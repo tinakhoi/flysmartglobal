@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -8,90 +7,66 @@
 <meta name="description" content="FLYSMARTGLOBAL - Compare flights, hotels, car rentals, airport transfers, travel insurance and tours worldwide.">
 <meta name="theme-color" content="#10233f">
 <title>FLYSMARTGLOBAL - Global Travel Search</title>
-
 <style>
-:root{
---navy:#10233f;--blue:#1769e0;--light:#eaf3ff;
---ink:#17243a;--muted:#637187;--line:#dce5f0;
---bg:#f5f8fc;--white:#fff;
-}
+:root{--navy:#10233f;--blue:#1769e0;--light:#eaf3ff;--ink:#17243a;--muted:#637187;--line:#dce5f0;--bg:#f5f8fc;--white:#fff}
 *{box-sizing:border-box}
 body{margin:0;font-family:Arial,Helvetica,sans-serif;background:var(--bg);color:var(--ink)}
 header{background:linear-gradient(120deg,#10233f,#174c88);color:white;padding:20px 18px 75px}
 nav{max-width:1100px;margin:auto;display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap}
-.logo{font-size:22px;font-weight:900;letter-spacing:.5px}
-.logo span{color:#72b7ff}
+.logo{font-size:22px;font-weight:900;letter-spacing:.5px}.logo span{color:#72b7ff}
 select{padding:10px;border-radius:8px;border:1px solid #ddd;background:white;color:#17243a}
 .hero{max-width:1100px;margin:45px auto 0}
 .hero h1{font-size:clamp(30px,5vw,48px);line-height:1.1;margin:0 0 12px}
 .hero p{color:#d9e9ff;line-height:1.6;max-width:680px}
 main{max-width:1100px;margin:-38px auto 45px;padding:0 18px}
 .panel,.card,.info{background:white;border:1px solid var(--line);border-radius:16px;box-shadow:0 10px 30px #10233f0c}
-.panel{padding:22px}
-.section{margin:32px 0 14px}
-.section h2{font-size:23px;margin:0 0 7px}
-.sub{font-size:14px;color:var(--muted);line-height:1.6}
+.panel{padding:22px}.section{margin:32px 0 14px}
+.section h2{font-size:23px;margin:0 0 7px}.sub{font-size:14px;color:var(--muted);line-height:1.6}
 .tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:18px 0}
 .tab{display:block;text-decoration:none;background:white;border:1px solid var(--line);border-radius:12px;padding:16px;color:var(--ink);font-weight:bold;text-align:center}
 .tab:hover{border-color:var(--blue);background:var(--light)}
 .tab span{display:block;font-size:12px;color:var(--muted);font-weight:normal;margin-top:6px}
-.widget-title{font-size:20px;margin:0 0 15px}
-.widget-area{min-height:100px}
+.widget-title{font-size:20px;margin:0 0 15px}.widget-area{min-height:100px}
 .cards{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
-.card{padding:20px}
-.card h3{margin:0 0 9px;font-size:18px}
+.card{padding:20px}.card h3{margin:0 0 9px;font-size:18px}
 .card p{font-size:14px;color:var(--muted);line-height:1.6;margin:0 0 12px}
 .kind{font-size:12px;font-weight:bold;color:#087e55;margin-bottom:9px}
 .status{display:inline-block;padding:6px 9px;border-radius:7px;background:#fff3d9;color:#795514;font-size:11px;font-weight:bold}
-.info{padding:18px;margin-top:18px}
-.info h3{margin:0 0 8px}
+.info{padding:18px;margin-top:18px}.info h3{margin:0 0 8px}
 .info p{font-size:13px;color:var(--muted);line-height:1.7;margin:0}
 .notice{background:#fff8e8;border:1px solid #f1dfb7;border-radius:12px;padding:15px;margin-top:18px;font-size:12px;line-height:1.7;color:#72551b}
 .policy{background:white;border:1px solid var(--line);border-radius:16px;padding:20px;margin-top:18px}
-.policy h2{font-size:18px}
-.policy h3{font-size:14px;margin-top:20px}
+.policy h2{font-size:18px}.policy h3{font-size:14px;margin-top:20px}
 .policy p{color:var(--muted);font-size:12px;line-height:1.7}
 footer{max-width:1100px;margin:auto;padding:0 18px 30px;color:var(--muted);font-size:12px;line-height:1.7}
-@media(max-width:650px){
-.tabs{grid-template-columns:repeat(2,1fr)}
-.cards{grid-template-columns:1fr}
-}
+@media(max-width:650px){.tabs{grid-template-columns:repeat(2,1fr)}.cards{grid-template-columns:1fr}}
 </style>
 </head>
-
 <body>
 <header>
 <nav>
 <div class="logo">FLYSMART<span>GLOBAL</span></div>
 <select id="language" aria-label="Language">
-<option value="en">English</option>
-<option value="es">Español</option>
-<option value="vi">Tiếng Việt</option>
+<option value="en">English</option><option value="es">Español</option><option value="vi">Tiếng Việt</option>
 </select>
 </nav>
-
 <div class="hero">
 <h1 id="headline">Your world. Your journey. Better travel choices.</h1>
 <p id="subtitle">Compare travel services around the world. Discover flights, hotels, car rentals, airport transfers and more.</p>
 </div>
 </header>
-
 <main>
-
 <section class="panel" id="flights">
 <h2 class="widget-title" id="flightTitle">Search flights worldwide</h2>
 <p class="sub" id="flightDescription">Compare flight options with our travel partner.</p>
-
 <div class="widget-area">
 <script async src="https://tpemb.com/content?currency=usd&trs=620597&shmarker=825546.flight_search&show_hotels=true&powered_by=true&locale=en&searchUrl=www.aviasales.com%2Fsearch&primary_override=%2332a8dd&color_button=%2332a8dd&color_icons=%2332a8dd&dark=%23262626&light=%23FFFFFF&secondary=%23FFFFFF&special=%23C4C4C4&color_focused=%2332a8dd&border_radius=0&plain=false&promo_id=7879&campaign_id=100" charset="utf-8"></script>
 </div>
 </section>
-
 <div class="section">
 <h2 id="servicesTitle">Explore all travel services</h2>
 <div class="sub" id="servicesDescription">Everything you need for your next journey in one place.</div>
 </div>
-
 <div class="tabs">
 <a class="tab" href="#flights">✈️ <span id="tabFlights">Flights</span><span id="tabFlightsDesc">Compare flight options</span></a>
 <a class="tab" href="#hotels">🏨 <span id="tabHotels">Hotels</span><span id="tabHotelsDesc">Find accommodation</span></a>
@@ -105,246 +80,157 @@ footer{max-width:1100px;margin:auto;padding:0 18px 30px;color:var(--muted);font-
 <div class="section" id="hotels">
 <h2 id="hotelTitle">Hotels & Accommodation</h2>
 <div class="sub" id="hotelDescription">Discover places to stay around the world.</div>
+<p id="hotelIntro">Explore accommodation options around the world with KKday.</p>
+<p><a id="hotelLink" href="https://kkday.tpo.li/57Qm6Uso" target="_blank" rel="nofollow sponsored noopener">Explore accommodation with KKday</a></p>
 </div>
-  <p>Explore accommodation options around the world with KKday.</p>
-<p>
-  <a href="https://kkday.tpo.li/57Qm6Uso"
-     target="_blank"
-     rel="nofollow sponsored noopener">
-     Explore accommodation with KKday
-  </a>
-</p>
 <section class="cards">
 <article class="card">
-<div class="kind">HOTELS</div>
-<h3>Worldwide hotel search</h3>
-<p>Find hotels, apartments and other accommodation for your trip. Hotel partner integration is being prepared.</p>
-<span class="status">PARTNER INTEGRATION IN PROGRESS</span>
+<div class="kind" id="hotelKind">HOTELS</div>
+<h3 id="hotelCardTitle">Worldwide hotel search</h3>
+<p id="hotelCardText">Find hotels, apartments and other accommodation for your trip. Hotel partner integration is being prepared.</p>
+<span class="status" id="hotelStatus">PARTNER INTEGRATION IN PROGRESS</span>
 </article>
 <article class="card">
-<div class="kind">TRAVEL STAYS</div>
-<h3>Compare your stay</h3>
-<p>Compare location, facilities, cancellation conditions and total price before booking.</p>
-<span class="status">COMING SOON</span>
+<div class="kind" id="stayKind">TRAVEL STAYS</div>
+<h3 id="stayTitle">Compare your stay</h3>
+<p id="stayText">Compare location, facilities, cancellation conditions and total price before booking.</p>
+<span class="status" id="stayStatus">COMING SOON</span>
 </article>
 </section>
 
 <div class="section" id="cars">
-  <h2 id="carTitle">Car Rental</h2>
-  <div class="sub">Compare rental cars and travel at your own pace.</div>
-
-  <p>Explore rental cars in destinations around the world with Localrent.</p>
-
-  <p>
-    <a href="https://localrent.tpo.li/5xKPxf9s"
-       target="_blank"
-       rel="nofollow sponsored noopener">
-       Explore rental cars with Localrent
-    </a>
-  </p>
+<h2 id="carTitle">Car Rental</h2>
+<div class="sub" id="carDescription">Compare rental cars and travel at your own pace.</div>
+<p id="carIntro">Explore rental cars in destinations around the world with Localrent.</p>
+<p><a id="carLink" href="https://localrent.tpo.li/5xKPxf9s" target="_blank" rel="nofollow sponsored noopener">Explore rental cars with Localrent</a></p>
 </div>
 <section class="cards">
 <article class="card">
-<div class="kind">CAR HIRE</div>
-<h3>Worldwide car rental</h3>
-<p>Explore rental cars at airports and destinations around the world. A booking partner will be added after approval.</p>
-<span class="status">PARTNER INTEGRATION IN PROGRESS</span>
+<div class="kind" id="carKind">CAR HIRE</div>
+<h3 id="carCardTitle">Worldwide car rental</h3>
+<p id="carCardText">Explore rental cars at airports and destinations around the world. A booking partner will be added after approval.</p>
+<span class="status" id="carStatus">PARTNER INTEGRATION IN PROGRESS</span>
 </article>
 </section>
 
 <div class="section" id="transfers">
-  <h2 id="transferTitle">Uber & Airport Transfers</h2>
-  <div class="sub">Explore transportation options at your destination.</div>
-
-  <p>Book convenient airport transfers and private transportation worldwide.</p>
-
-  <p>
-    <a href="https://kiwitaxi.tpo.li/2Fze38Lu"
-       target="_blank"
-       rel="nofollow sponsored noopener">
-       Book airport transfers with Kiwitaxi
-    </a>
-  </p>
+<h2 id="transferTitle">Uber & Airport Transfers</h2>
+<div class="sub" id="transferDescription">Explore transportation options at your destination.</div>
+<p id="transferIntro">Book convenient airport transfers and private transportation worldwide.</p>
+<p><a id="transferLink" href="https://kiwitaxi.tpo.li/2Fze38Lu" target="_blank" rel="nofollow sponsored noopener">Book airport transfers with Kiwitaxi</a></p>
 </div>
 <section class="cards">
 <article class="card">
-<div class="kind">RIDES</div>
-<h3>Uber and ride services</h3>
-<p>We plan to provide access to ride services where available. Availability and prices depend on the destination and provider.</p>
-<span class="status">PARTNER INTEGRATION IN PROGRESS</span>
+<div class="kind" id="rideKind">RIDES</div>
+<h3 id="rideTitle">Uber and ride services</h3>
+<p id="rideText">We plan to provide access to ride services where available. Availability and prices depend on the destination and provider.</p>
+<span class="status" id="rideStatus">PARTNER INTEGRATION IN PROGRESS</span>
 </article>
 <article class="card">
-<div class="kind">AIRPORT TRANSFERS</div>
-<h3>Airport pickup and transfers</h3>
-<p>Find transportation between airports, hotels and city destinations. Transfer booking integration is coming soon.</p>
-<span class="status">COMING SOON</span>
+<div class="kind" id="airportKind">AIRPORT TRANSFERS</div>
+<h3 id="airportTitle">Airport pickup and transfers</h3>
+<p id="airportText">Find transportation between airports, hotels and city destinations. Transfer booking integration is coming soon.</p>
+<span class="status" id="airportStatus">COMING SOON</span>
 </article>
 </section>
 
 <div class="section" id="insurance">
 <h2 id="insuranceTitle">Travel Insurance</h2>
-<div class="sub">Explore protection options before your trip.</div>
+<div class="sub" id="insuranceDescription">Explore protection options before your trip.</div>
 </div>
 <section class="cards">
 <article class="card">
-<div class="kind">TRAVEL PROTECTION</div>
-<h3>Travel insurance comparison</h3>
-<p>We plan to offer access to travel insurance partners. Review coverage, exclusions and policy conditions before purchasing.</p>
-<span class="status">PARTNER INTEGRATION IN PROGRESS</span>
+<div class="kind" id="insuranceKind">TRAVEL PROTECTION</div>
+<h3 id="insuranceCardTitle">Travel insurance comparison</h3>
+<p id="insuranceCardText">We plan to offer access to travel insurance partners. Review coverage, exclusions and policy conditions before purchasing.</p>
+<span class="status" id="insuranceStatus">PARTNER INTEGRATION IN PROGRESS</span>
 </article>
 </section>
 
 <div class="section" id="tours">
-  <h2 id="toursTitle">Tours & Activities</h2>
-  <div class="sub">Discover experiences and attractions around the world.</div>
-
-  <p>Explore tours, attractions and activities worldwide with our partners.</p>
-
-  <p>
-    <a href="https://klook.tpo.li/J6j8f2SN"
-       target="_blank"
-       rel="nofollow sponsored noopener">
-       Explore tours and activities with Klook
-    </a>
-  </p>
-
-  <p>
-    <a href="https://tiqets.tpo.li/gIrl6alA"
-       target="_blank"
-       rel="nofollow sponsored noopener">
-       Discover tickets and attractions with Tiqets
-    </a>
-  </p>
+<h2 id="toursTitle">Tours & Activities</h2>
+<div class="sub" id="toursDescription">Discover experiences and attractions around the world.</div>
+<p id="toursIntro">Explore tours, attractions and activities worldwide with our partners.</p>
+<p><a id="klookLink" href="https://klook.tpo.li/J6j8f2SN" target="_blank" rel="nofollow sponsored noopener">Explore tours and activities with Klook</a></p>
+<p><a id="tiqetsLink" href="https://tiqets.tpo.li/gIrl6alA" target="_blank" rel="nofollow sponsored noopener">Discover tickets and attractions with Tiqets</a></p>
 </div>
-  <div class="section" id="esim">
-  <h2 id="esimTitle">eSIM & International Data</h2>
-  <div class="sub">Stay connected while travelling around the world.</div>
 
-  <p>Find international eSIM plans for your destination with Airalo.</p>
-
-  <p>
-    <a href="https://airalo.tpo.li/FzRR9rih"
-       target="_blank"
-       rel="nofollow sponsored noopener">
-       Explore eSIM plans with Airalo
-    </a>
-  </p>
+<div class="section" id="esim">
+<h2 id="esimTitle">eSIM & International Data</h2>
+<div class="sub" id="esimDescription">Stay connected while travelling around the world.</div>
+<p id="esimIntro">Find international eSIM plans for your destination with Airalo.</p>
+<p><a id="esimLink" href="https://airalo.tpo.li/FzRR9rih" target="_blank" rel="nofollow sponsored noopener">Explore eSIM plans with Airalo</a></p>
 </div>
 <section class="cards">
 <article class="card">
-<div class="kind">EXPERIENCES</div>
-<h3>Things to do and see</h3>
-<p>Explore sightseeing, activities, attractions and local experiences. Booking partner integration is coming soon.</p>
-<span class="status">COMING SOON</span>
+<div class="kind" id="experienceKind">EXPERIENCES</div>
+<h3 id="experienceTitle">Things to do and see</h3>
+<p id="experienceText">Explore sightseeing, activities, attractions and local experiences. Booking partner integration is coming soon.</p>
+<span class="status" id="experienceStatus">COMING SOON</span>
 </article>
 </section>
 
-<div class="notice" id="affiliateNotice">
-<strong>Affiliate disclosure:</strong>
-FLYSMARTGLOBAL may earn a commission from qualifying bookings through partner links at no additional cost to you. Bookings and payments are handled by the relevant provider.
-</div>
-
+<div class="notice" id="affiliateNotice"><strong id="affiliateLabel">Affiliate disclosure:</strong> <span id="affiliateText">FLYSMARTGLOBAL may earn a commission from qualifying bookings through partner links at no additional cost to you. Bookings and payments are handled by the relevant provider.</span></div>
 <section class="policy">
 <h2 id="policyTitle">Booking, cancellation and refund information</h2>
 <p id="policyText">FLYSMARTGLOBAL is an independent travel comparison and affiliate referral website. We do not issue tickets, collect booking payments or control reservations made with travel providers. The relevant provider handles bookings, changes, cancellations and refunds. Always check the final price, conditions and provider policies before paying.</p>
-
 <h3 id="privacyTitle">Privacy notice</h3>
 <p id="privacyText">Do not enter passport details or payment-card information on this website. When you use a travel partner's service, that partner's privacy policy and terms apply.</p>
-
 <h3 id="contactTitle">Contact information</h3>
 <p id="contactText">For questions about an existing booking, payment, change, cancellation or refund, contact the provider shown on your booking confirmation.</p>
 </section>
-
 </main>
-
-<footer>
-© <span id="year"></span> FLYSMARTGLOBAL.
-Prices and availability may change. Confirm all details with the provider before booking.
-</footer>
+<footer>© <span id="year"></span> FLYSMARTGLOBAL. <span id="footerText">Prices and availability may change. Confirm all details with the provider before booking.</span></footer>
 
 <script>
 "use strict";
-
-const translations={
-en:{
+const translations = {
+en: {
 headline:"Your world. Your journey. Better travel choices.",
 subtitle:"Compare travel services around the world. Discover flights, hotels, car rentals, airport transfers and more.",
-flightTitle:"Search flights worldwide",
-flightDescription:"Compare flight options with our travel partner.",
-servicesTitle:"Explore all travel services",
-servicesDescription:"Everything you need for your next journey in one place.",
-hotelTitle:"Hotels & Accommodation",
-hotelDescription:"Discover places to stay around the world.",
-carTitle:"Car Rental",
-transferTitle:"Uber & Airport Transfers",
-insuranceTitle:"Travel Insurance",
-toursTitle:"Tours & Activities",
-tabFlights:"Flights",
-tabFlightsDesc:"Compare flight options",
-tabHotels:"Hotels",
-tabHotelsDesc:"Find accommodation",
-tabCars:"Car Rental",
-tabCarsDesc:"Compare rental cars",
-tabTransfers:"Uber & Transfers",
-tabTransfersDesc:"Airport transportation",
-tabInsurance:"Insurance",
-tabInsuranceDesc:"Travel protection",
-tabTours:"Tours & Activities",
-tabToursDesc:"Explore destinations",
-tabEsim:"eSIM",
-tabEsimDesc:"Stay connected worldwide",
-affiliate:"Affiliate disclosure: FLYSMARTGLOBAL may earn a commission from qualifying bookings through partner links at no additional cost to you. Bookings and payments are handled by the relevant provider.",
-policyTitle:"Booking, cancellation and refund information",
-policyText:"FLYSMARTGLOBAL is an independent travel comparison and affiliate referral website. We do not issue tickets, collect booking payments or control reservations made with travel providers. The relevant provider handles bookings, changes, cancellations and refunds. Always check the final price, conditions and provider policies before paying.",
-privacyTitle:"Privacy notice",
-privacyText:"Do not enter passport details or payment-card information on this website. When you use a travel partner's service, that partner's privacy policy and terms apply.",
-contactTitle:"Contact information",
-contactText:"For questions about an existing booking, payment, change, cancellation or refund, contact the provider shown on your booking confirmation."
+flightTitle:"Search flights worldwide",flightDescription:"Compare flight options with our travel partner.",
+servicesTitle:"Explore all travel services",servicesDescription:"Everything you need for your next journey in one place.",
+tabFlights:"Flights",tabFlightsDesc:"Compare flight options",tabHotels:"Hotels",tabHotelsDesc:"Find accommodation",tabCars:"Car Rental",tabCarsDesc:"Compare rental cars",tabTransfers:"Uber & Transfers",tabTransfersDesc:"Airport transportation",tabInsurance:"Insurance",tabInsuranceDesc:"Travel protection",tabTours:"Tours & Activities",tabToursDesc:"Explore destinations",tabEsim:"eSIM",tabEsimDesc:"Stay connected worldwide",
+hotelTitle:"Hotels & Accommodation",hotelDescription:"Discover places to stay around the world.",hotelIntro:"Explore accommodation options around the world with KKday.",hotelLink:"Explore accommodation with KKday",hotelKind:"HOTELS",hotelCardTitle:"Worldwide hotel search",hotelCardText:"Find hotels, apartments and other accommodation for your trip. Hotel partner integration is being prepared.",hotelStatus:"PARTNER INTEGRATION IN PROGRESS",stayKind:"TRAVEL STAYS",stayTitle:"Compare your stay",stayText:"Compare location, facilities, cancellation conditions and total price before booking.",stayStatus:"COMING SOON",
+carTitle:"Car Rental",carDescription:"Compare rental cars and travel at your own pace.",carIntro:"Explore rental cars in destinations around the world with Localrent.",carLink:"Explore rental cars with Localrent",carKind:"CAR HIRE",carCardTitle:"Worldwide car rental",carCardText:"Explore rental cars at airports and destinations around the world. A booking partner will be added after approval.",carStatus:"PARTNER INTEGRATION IN PROGRESS",
+transferTitle:"Uber & Airport Transfers",transferDescription:"Explore transportation options at your destination.",transferIntro:"Book convenient airport transfers and private transportation worldwide.",transferLink:"Book airport transfers with Kiwitaxi",rideKind:"RIDES",rideTitle:"Uber and ride services",rideText:"We plan to provide access to ride services where available. Availability and prices depend on the destination and provider.",rideStatus:"PARTNER INTEGRATION IN PROGRESS",airportKind:"AIRPORT TRANSFERS",airportTitle:"Airport pickup and transfers",airportText:"Find transportation between airports, hotels and city destinations. Transfer booking integration is coming soon.",airportStatus:"COMING SOON",
+insuranceTitle:"Travel Insurance",insuranceDescription:"Explore protection options before your trip.",insuranceKind:"TRAVEL PROTECTION",insuranceCardTitle:"Travel insurance comparison",insuranceCardText:"We plan to offer access to travel insurance partners. Review coverage, exclusions and policy conditions before purchasing.",insuranceStatus:"PARTNER INTEGRATION IN PROGRESS",
+toursTitle:"Tours & Activities",toursDescription:"Discover experiences and attractions around the world.",toursIntro:"Explore tours, attractions and activities worldwide with our partners.",klookLink:"Explore tours and activities with Klook",tiqetsLink:"Discover tickets and attractions with Tiqets",
+esimTitle:"eSIM & International Data",esimDescription:"Stay connected while travelling around the world.",esimIntro:"Find international eSIM plans for your destination with Airalo.",esimLink:"Explore eSIM plans with Airalo",experienceKind:"EXPERIENCES",experienceTitle:"Things to do and see",experienceText:"Explore sightseeing, activities, attractions and local experiences. Booking partner integration is coming soon.",experienceStatus:"COMING SOON",
+affiliateLabel:"Affiliate disclosure:",affiliateText:"FLYSMARTGLOBAL may earn a commission from qualifying bookings through partner links at no additional cost to you. Bookings and payments are handled by the relevant provider.",
+policyTitle:"Booking, cancellation and refund information",policyText:"FLYSMARTGLOBAL is an independent travel comparison and affiliate referral website. We do not issue tickets, collect booking payments or control reservations made with travel providers. The relevant provider handles bookings, changes, cancellations and refunds. Always check the final price, conditions and provider policies before paying.",privacyTitle:"Privacy notice",privacyText:"Do not enter passport details or payment-card information on this website. When you use a travel partner's service, that partner's privacy policy and terms apply.",contactTitle:"Contact information",contactText:"For questions about an existing booking, payment, change, cancellation or refund, contact the provider shown on your booking confirmation.",footerText:"Prices and availability may change. Confirm all details with the provider before booking."
 },
-es:{
+es: {
 headline:"Tu mundo. Tu viaje. Mejores opciones de viaje.",
-subtitle:"Compara servicios de viaje en todo el mundo. Descubre vuelos, hoteles, alquiler de coches y más.",
-flightTitle:"Buscar vuelos en todo el mundo",
-flightDescription:"Compara opciones de vuelos con nuestro socio de viajes.",
-servicesTitle:"Explora todos los servicios de viaje",
-servicesDescription:"Todo lo que necesitas para tu próximo viaje en un solo lugar.",
-hotelTitle:"Hoteles y alojamiento",
-hotelDescription:"Descubre alojamientos en todo el mundo.",
-carTitle:"Alquiler de coches",
-transferTitle:"Uber y traslados al aeropuerto",
-insuranceTitle:"Seguro de viaje",
-toursTitle:"Tours y actividades",
-affiliate:"Aviso de afiliación: FLYSMARTGLOBAL puede recibir comisiones por reservas que cumplan los requisitos, sin coste adicional para ti. Las reservas y los pagos son gestionados por el proveedor correspondiente.",
-policyTitle:"Información sobre reservas, cancelaciones y reembolsos",
-policyText:"FLYSMARTGLOBAL es un sitio independiente de comparación de viajes y referencias de afiliados. No emitimos billetes, no cobramos pagos ni controlamos reservas realizadas con proveedores. El proveedor correspondiente gestiona las reservas, cambios, cancelaciones y reembolsos. Comprueba siempre el precio final y las condiciones antes de pagar.",
-privacyTitle:"Aviso de privacidad",
-privacyText:"No introduzcas datos del pasaporte ni información de tarjetas de pago en este sitio. Al utilizar los servicios de un socio, se aplican sus políticas y condiciones.",
-contactTitle:"Información de contacto",
-contactText:"Para consultas sobre reservas, pagos, cambios, cancelaciones o reembolsos, contacta con el proveedor indicado en tu confirmación."
+subtitle:"Compara servicios de viaje en todo el mundo. Descubre vuelos, hoteles, alquiler de coches, traslados al aeropuerto y mucho más.",
+flightTitle:"Buscar vuelos en todo el mundo",flightDescription:"Compara opciones de vuelos con nuestro socio de viajes.",
+servicesTitle:"Explora todos los servicios de viaje",servicesDescription:"Todo lo que necesitas para tu próximo viaje en un solo lugar.",
+tabFlights:"Vuelos",tabFlightsDesc:"Comparar vuelos",tabHotels:"Hoteles",tabHotelsDesc:"Buscar alojamiento",tabCars:"Alquiler de coches",tabCarsDesc:"Comparar coches de alquiler",tabTransfers:"Uber y traslados",tabTransfersDesc:"Transporte al aeropuerto",tabInsurance:"Seguro",tabInsuranceDesc:"Protección para tu viaje",tabTours:"Tours y actividades",tabToursDesc:"Explorar destinos",tabEsim:"eSIM",tabEsimDesc:"Conéctate en todo el mundo",
+hotelTitle:"Hoteles y alojamiento",hotelDescription:"Descubre alojamientos en todo el mundo.",hotelIntro:"Explora opciones de alojamiento en todo el mundo con KKday.",hotelLink:"Explorar alojamientos con KKday",hotelKind:"HOTELES",hotelCardTitle:"Búsqueda de hoteles en todo el mundo",hotelCardText:"Encuentra hoteles, apartamentos y otros alojamientos para tu viaje. La integración de socios hoteleros está en preparación.",hotelStatus:"INTEGRACIÓN DE SOCIOS EN PROCESO",stayKind:"ALOJAMIENTOS",stayTitle:"Compara tu alojamiento",stayText:"Compara la ubicación, las instalaciones, las condiciones de cancelación y el precio total antes de reservar.",stayStatus:"PRÓXIMAMENTE",
+carTitle:"Alquiler de coches",carDescription:"Compara coches de alquiler y viaja a tu propio ritmo.",carIntro:"Explora coches de alquiler en destinos de todo el mundo con Localrent.",carLink:"Explorar coches de alquiler con Localrent",carKind:"ALQUILER DE COCHES",carCardTitle:"Alquiler de coches en todo el mundo",carCardText:"Explora coches de alquiler en aeropuertos y destinos de todo el mundo. Se añadirá un socio de reservas después de su aprobación.",carStatus:"INTEGRACIÓN DE SOCIOS EN PROCESO",
+transferTitle:"Uber y traslados al aeropuerto",transferDescription:"Explora opciones de transporte en tu destino.",transferIntro:"Reserva cómodos traslados al aeropuerto y transporte privado en todo el mundo.",transferLink:"Reservar traslados al aeropuerto con Kiwitaxi",rideKind:"TRANSPORTE",rideTitle:"Uber y servicios de transporte",rideText:"Planeamos ofrecer acceso a servicios de transporte donde estén disponibles. La disponibilidad y los precios dependen del destino y del proveedor.",rideStatus:"INTEGRACIÓN DE SOCIOS EN PROCESO",airportKind:"TRASLADOS AL AEROPUERTO",airportTitle:"Recogida y traslados al aeropuerto",airportText:"Encuentra transporte entre aeropuertos, hoteles y destinos urbanos. La integración de reservas de traslados llegará próximamente.",airportStatus:"PRÓXIMAMENTE",
+insuranceTitle:"Seguro de viaje",insuranceDescription:"Explora opciones de protección antes de tu viaje.",insuranceKind:"PROTECCIÓN DE VIAJE",insuranceCardTitle:"Comparación de seguros de viaje",insuranceCardText:"Planeamos ofrecer acceso a socios de seguros de viaje. Revisa la cobertura, las exclusiones y las condiciones de la póliza antes de comprar.",insuranceStatus:"INTEGRACIÓN DE SOCIOS EN PROCESO",
+toursTitle:"Tours y actividades",toursDescription:"Descubre experiencias y atracciones en todo el mundo.",toursIntro:"Explora tours, atracciones y actividades en todo el mundo con nuestros socios.",klookLink:"Explorar tours y actividades con Klook",tiqetsLink:"Descubrir entradas y atracciones con Tiqets",
+esimTitle:"eSIM y datos internacionales",esimDescription:"Mantente conectado mientras viajas por todo el mundo.",esimIntro:"Encuentra planes eSIM internacionales para tu destino con Airalo.",esimLink:"Explorar planes eSIM con Airalo",experienceKind:"EXPERIENCIAS",experienceTitle:"Qué hacer y qué visitar",experienceText:"Explora visitas turísticas, actividades, atracciones y experiencias locales. La integración de socios de reservas llegará próximamente.",experienceStatus:"PRÓXIMAMENTE",
+affiliateLabel:"Aviso de afiliación:",affiliateText:"FLYSMARTGLOBAL puede recibir una comisión por reservas que cumplan los requisitos a través de enlaces de socios, sin coste adicional para ti. Las reservas y los pagos son gestionados por el proveedor correspondiente.",
+policyTitle:"Información sobre reservas, cancelaciones y reembolsos",policyText:"FLYSMARTGLOBAL es un sitio independiente de comparación de viajes y referencias de afiliados. No emitimos billetes, no cobramos pagos ni controlamos reservas realizadas con proveedores. El proveedor correspondiente gestiona las reservas, cambios, cancelaciones y reembolsos. Comprueba siempre el precio final, las condiciones y las políticas del proveedor antes de pagar.",privacyTitle:"Aviso de privacidad",privacyText:"No introduzcas datos del pasaporte ni información de tarjetas de pago en este sitio. Al utilizar los servicios de un socio, se aplican sus políticas de privacidad y condiciones.",contactTitle:"Información de contacto",contactText:"Para consultas sobre reservas, pagos, cambios, cancelaciones o reembolsos, contacta con el proveedor indicado en tu confirmación de reserva.",footerText:"Los precios y la disponibilidad pueden cambiar. Confirma todos los detalles con el proveedor antes de reservar."
 },
-vi:{
+vi: {
 headline:"Khám phá thế giới. Lên kế hoạch chuyến đi thông minh.",
-subtitle:"So sánh dịch vụ du lịch toàn cầu: vé máy bay, khách sạn, thuê xe, xe đưa đón và nhiều dịch vụ khác.",
-flightTitle:"Tìm vé máy bay toàn cầu",
-flightDescription:"So sánh các lựa chọn chuyến bay qua đối tác du lịch.",
-servicesTitle:"Khám phá tất cả dịch vụ du lịch",
-servicesDescription:"Những dịch vụ cần thiết cho chuyến đi của bạn trong một website.",
-hotelTitle:"Khách sạn và chỗ ở",
-hotelDescription:"Tìm nơi lưu trú trên toàn thế giới.",
-carTitle:"Thuê xe tự lái",
-transferTitle:"Uber và xe đưa đón sân bay",
-insuranceTitle:"Bảo hiểm du lịch",
-toursTitle:"Tour và hoạt động tham quan",
-affiliate:"Thông báo affiliate: FLYSMARTGLOBAL có thể nhận hoa hồng từ các đặt chỗ đủ điều kiện qua liên kết đối tác mà không phát sinh thêm chi phí cho bạn. Việc đặt chỗ và thanh toán do nhà cung cấp xử lý.",
-policyTitle:"Thông tin đặt chỗ, hủy và hoàn tiền",
-policyText:"FLYSMARTGLOBAL là website độc lập chuyên so sánh dịch vụ du lịch và giới thiệu đối tác affiliate. Chúng tôi không xuất vé, không thu tiền đặt chỗ và không kiểm soát đặt chỗ tại các nhà cung cấp. Nhà cung cấp tương ứng xử lý việc đặt chỗ, thay đổi, hủy và hoàn tiền. Hãy kiểm tra giá cuối cùng và điều kiện trước khi thanh toán.",
-privacyTitle:"Thông báo quyền riêng tư",
-privacyText:"Không nhập thông tin hộ chiếu hoặc thẻ thanh toán trên website này. Khi sử dụng dịch vụ của đối tác, chính sách quyền riêng tư và điều khoản của đối tác sẽ được áp dụng.",
-contactTitle:"Thông tin liên hệ",
-contactText:"Nếu có thắc mắc về đặt chỗ, thanh toán, thay đổi, hủy hoặc hoàn tiền, hãy liên hệ nhà cung cấp ghi trên xác nhận đặt chỗ."
+subtitle:"So sánh dịch vụ du lịch toàn cầu: vé máy bay, khách sạn, thuê xe, xe đưa đón sân bay và nhiều dịch vụ khác.",
+flightTitle:"Tìm vé máy bay toàn cầu",flightDescription:"So sánh các lựa chọn chuyến bay qua đối tác du lịch.",
+servicesTitle:"Khám phá tất cả dịch vụ du lịch",servicesDescription:"Những dịch vụ cần thiết cho chuyến đi của bạn trong một website.",
+tabFlights:"Vé máy bay",tabFlightsDesc:"So sánh chuyến bay",tabHotels:"Khách sạn",tabHotelsDesc:"Tìm chỗ ở",tabCars:"Thuê xe",tabCarsDesc:"So sánh xe cho thuê",tabTransfers:"Uber và xe đưa đón",tabTransfersDesc:"Di chuyển sân bay",tabInsurance:"Bảo hiểm",tabInsuranceDesc:"Bảo vệ chuyến đi",tabTours:"Tour và hoạt động",tabToursDesc:"Khám phá điểm đến",tabEsim:"eSIM",tabEsimDesc:"Kết nối toàn cầu",
+hotelTitle:"Khách sạn và chỗ ở",hotelDescription:"Tìm nơi lưu trú trên toàn thế giới.",hotelIntro:"Khám phá các lựa chọn lưu trú trên toàn thế giới cùng KKday.",hotelLink:"Khám phá chỗ ở cùng KKday",hotelKind:"KHÁCH SẠN",hotelCardTitle:"Tìm khách sạn toàn cầu",hotelCardText:"Tìm khách sạn, căn hộ và các loại hình lưu trú khác cho chuyến đi của bạn. Việc tích hợp đối tác khách sạn đang được chuẩn bị.",hotelStatus:"ĐANG HOÀN THIỆN TÍCH HỢP ĐỐI TÁC",stayKind:"LƯU TRÚ",stayTitle:"So sánh nơi lưu trú",stayText:"So sánh vị trí, tiện nghi, điều kiện hủy và tổng giá trước khi đặt phòng.",stayStatus:"SẮP RA MẮT",
+carTitle:"Thuê xe",carDescription:"So sánh xe cho thuê và tự do khám phá theo lịch trình của bạn.",carIntro:"Khám phá dịch vụ thuê xe tại các điểm đến trên toàn thế giới với Localrent.",carLink:"Khám phá xe cho thuê với Localrent",carKind:"THUÊ XE",carCardTitle:"Thuê xe toàn cầu",carCardText:"Khám phá xe cho thuê tại sân bay và các điểm đến trên toàn thế giới. Đối tác đặt xe sẽ được bổ sung sau khi được phê duyệt.",carStatus:"ĐANG HOÀN THIỆN TÍCH HỢP ĐỐI TÁC",
+transferTitle:"Uber và xe đưa đón sân bay",transferDescription:"Khám phá các lựa chọn di chuyển tại điểm đến của bạn.",transferIntro:"Đặt xe đưa đón sân bay thuận tiện và dịch vụ xe riêng trên toàn thế giới.",transferLink:"Đặt xe đưa đón sân bay với Kiwitaxi",rideKind:"DỊCH VỤ DI CHUYỂN",rideTitle:"Uber và dịch vụ gọi xe",rideText:"Chúng tôi dự kiến cung cấp quyền truy cập các dịch vụ gọi xe tại những nơi có hỗ trợ. Tình trạng hoạt động và giá phụ thuộc vào điểm đến và nhà cung cấp.",rideStatus:"ĐANG HOÀN THIỆN TÍCH HỢP ĐỐI TÁC",airportKind:"XE ĐƯA ĐÓN SÂN BAY",airportTitle:"Đón khách và đưa đón sân bay",airportText:"Tìm phương tiện di chuyển giữa sân bay, khách sạn và các địa điểm trong thành phố. Tính năng đặt xe đưa đón sẽ được tích hợp trong thời gian tới.",airportStatus:"SẮP RA MẮT",
+insuranceTitle:"Bảo hiểm du lịch",insuranceDescription:"Tìm hiểu các lựa chọn bảo vệ trước chuyến đi.",insuranceKind:"BẢO VỆ DU LỊCH",insuranceCardTitle:"So sánh bảo hiểm du lịch",insuranceCardText:"Chúng tôi dự kiến cung cấp quyền truy cập các đối tác bảo hiểm du lịch. Hãy xem kỹ phạm vi bảo hiểm, trường hợp loại trừ và điều kiện hợp đồng trước khi mua.",insuranceStatus:"ĐANG HOÀN THIỆN TÍCH HỢP ĐỐI TÁC",
+toursTitle:"Tour và hoạt động",toursDescription:"Khám phá trải nghiệm và điểm tham quan trên toàn thế giới.",toursIntro:"Khám phá tour, điểm tham quan và hoạt động trên toàn thế giới cùng các đối tác của chúng tôi.",klookLink:"Khám phá tour và hoạt động với Klook",tiqetsLink:"Khám phá vé và điểm tham quan với Tiqets",
+esimTitle:"eSIM và dữ liệu quốc tế",esimDescription:"Giữ kết nối khi đi du lịch khắp thế giới.",esimIntro:"Tìm gói eSIM quốc tế cho điểm đến của bạn với Airalo.",esimLink:"Khám phá các gói eSIM với Airalo",experienceKind:"TRẢI NGHIỆM",experienceTitle:"Những hoạt động và địa điểm nên khám phá",experienceText:"Khám phá tham quan, hoạt động, điểm du lịch và trải nghiệm địa phương. Tính năng tích hợp đối tác đặt chỗ sẽ sớm được triển khai.",experienceStatus:"SẮP RA MẮT",
+affiliateLabel:"Thông báo liên kết tiếp thị:",affiliateText:"FLYSMARTGLOBAL có thể nhận hoa hồng từ các đặt chỗ đủ điều kiện thông qua liên kết đối tác mà không phát sinh thêm chi phí cho bạn. Việc đặt chỗ và thanh toán do nhà cung cấp tương ứng xử lý.",
+policyTitle:"Thông tin đặt chỗ, hủy và hoàn tiền",policyText:"FLYSMARTGLOBAL là website độc lập chuyên so sánh dịch vụ du lịch và giới thiệu đối tác liên kết. Chúng tôi không xuất vé, không thu tiền đặt chỗ và không kiểm soát các đặt chỗ tại nhà cung cấp du lịch. Nhà cung cấp tương ứng xử lý việc đặt chỗ, thay đổi, hủy và hoàn tiền. Hãy luôn kiểm tra giá cuối cùng, điều kiện và chính sách của nhà cung cấp trước khi thanh toán.",privacyTitle:"Thông báo quyền riêng tư",privacyText:"Không nhập thông tin hộ chiếu hoặc thẻ thanh toán trên website này. Khi sử dụng dịch vụ của đối tác, chính sách quyền riêng tư và điều khoản của đối tác đó sẽ được áp dụng.",contactTitle:"Thông tin liên hệ",contactText:"Nếu có thắc mắc về đặt chỗ, thanh toán, thay đổi, hủy hoặc hoàn tiền, hãy liên hệ nhà cung cấp được ghi trên xác nhận đặt chỗ của bạn.",footerText:"Giá và tình trạng chỗ có thể thay đổi. Hãy xác nhận mọi thông tin với nhà cung cấp trước khi đặt."
 }
 };
-
 function setLanguage(lang){
 const t=translations[lang]||translations.en;
 document.documentElement.lang=lang;
@@ -353,10 +239,9 @@ const el=document.getElementById(id);
 if(el)el.textContent=t[id];
 });
 }
-document.getElementById("language").addEventListener("change",function(){
-setLanguage(this.value);
-});
+document.getElementById("language").addEventListener("change",function(){setLanguage(this.value);});
 document.getElementById("year").textContent=new Date().getFullYear();
+setLanguage("en");
 </script>
 </body>
 </html>
