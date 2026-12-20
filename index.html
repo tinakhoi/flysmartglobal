@@ -1,131 +1,562 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta name='impact-site-verification' value='77bbc9a5-5e28-456b-9448-8e55a9b5dfd0'>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="Compare worldwide flight deals and find low fares and better-value trips with FLYSMARTGLOBAL.">
-  <title>Flysmartglobal - Find Better Flights Worldwide</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<meta name="impact-site-verification" value="77bbc9a5-5e28-456b-9448-8e55a9b5dfd0">
+
+<meta name="description" content="FLYSMARTGLOBAL helps travelers compare worldwide flight options and discover affordable trips.">
+
+<meta name="theme-color" content="#10233f">
+
+<title>FLYSMARTGLOBAL - Worldwide Flight Search</title>
+
 <style>
-:root{--navy:#10233f;--blue:#1769e0;--sky:#eaf3ff;--ink:#17243a;--muted:#637187;--line:#dce5f0;--green:#087e55;--paper:#f6f9fd}
-*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;color:var(--ink);background:var(--paper)}
-header{background:linear-gradient(115deg,#10233f,#174c88);color:white;padding:20px max(5vw,18px) 58px}
-nav{display:flex;align-items:center;justify-content:space-between;gap:14px;max-width:1120px;margin:auto}.brand{font-weight:900;letter-spacing:.5px;font-size:19px}.brand span{color:#72b7ff}
-nav select{background:#ffffff18;color:white;border:1px solid #ffffff66;border-radius:9px;padding:9px}
-.hero{max-width:1120px;margin:34px auto 0}.hero h1{font-size:clamp(30px,5vw,49px);line-height:1.08;margin:0 0 10px}.hero p{color:#d9e9ff;margin:0;max-width:650px}
-main{max-width:1120px;margin:-30px auto 45px;padding:0 18px}.panel,.card,.policy{background:white;border:1px solid var(--line);border-radius:17px;box-shadow:0 12px 34px #10233f0d}
-.panel{padding:22px}.fields{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.field label{display:block;font-size:12px;font-weight:800;color:var(--muted);margin:0 0 7px}.field input{width:100%;border:1px solid var(--line);border-radius:10px;padding:12px;color:var(--ink);background:white;font:inherit}
-.actions{display:flex;gap:10px;align-items:center;margin-top:15px;flex-wrap:wrap}.btn{border:0;background:var(--blue);color:white;border-radius:10px;padding:12px 18px;font-weight:800;cursor:pointer}.hint{font-size:12px;color:var(--muted)}
-.sectionhead{display:flex;justify-content:space-between;align-items:end;gap:12px;margin:30px 0 13px}.sectionhead h2{margin:0;font-size:22px}.sub{font-size:12px;color:var(--muted);margin-top:4px}
-.pills{display:flex;gap:8px;flex-wrap:wrap}.pill{border-radius:30px;background:#edf4ff;color:#1557a9;padding:6px 10px;font-size:11px;font-weight:800}
-.cards{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}.card{padding:18px}.card h3{margin:0 0 6px;font-size:17px}.card p{margin:0;color:var(--muted);font-size:13px;line-height:1.5}.card .kind{font-size:11px;font-weight:800;color:var(--green);margin-bottom:8px}.card .price{font-size:23px;font-weight:900;margin:10px 0 3px}.card a{display:inline-block;margin-top:12px;color:var(--blue);font-weight:800;text-decoration:none}
-.notice{margin-top:18px;background:#fff8e8;border:1px solid #f1dfb7;border-radius:12px;padding:13px;color:#72551b;font-size:12px;line-height:1.5}
-.policy{margin-top:18px;padding:18px}.policy h2{font-size:17px;margin:0 0 8px}.policy p{font-size:12px;line-height:1.6;color:var(--muted);margin:7px 0}
-footer{max-width:1120px;margin:0 auto;padding:0 18px 30px;color:var(--muted);font-size:11px;line-height:1.6}
-@media(max-width:760px){.fields{grid-template-columns:1fr 1fr}.cards{grid-template-columns:1fr}}@media(max-width:430px){.fields{grid-template-columns:1fr}.hero{margin-top:25px}}
+:root {
+  --navy:#10233f;
+  --blue:#1769e0;
+  --light:#eaf3ff;
+  --ink:#17243a;
+  --muted:#637187;
+  --line:#dce5f0;
+  --bg:#f5f8fc;
+}
+* {box-sizing:border-box}
+body {
+  margin:0;
+  font-family:Arial,Helvetica,sans-serif;
+  background:var(--bg);
+  color:var(--ink);
+}
+header {
+  background:linear-gradient(120deg,#10233f,#174c88);
+  color:white;
+  padding:22px 18px 65px;
+}
+nav {
+  max-width:1100px;
+  margin:auto;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:15px;
+}
+.logo {
+  font-size:21px;
+  font-weight:900;
+  letter-spacing:.5px;
+}
+.logo span {color:#72b7ff}
+select {
+  padding:10px;
+  border-radius:8px;
+  border:1px solid #ffffff77;
+  background:white;
+  color:#17243a;
+}
+.hero {
+  max-width:1100px;
+  margin:40px auto 0;
+}
+.hero h1 {
+  font-size:clamp(30px,5vw,48px);
+  line-height:1.1;
+  margin:0 0 12px;
+}
+.hero p {
+  color:#d9e9ff;
+  line-height:1.6;
+  max-width:650px;
+}
+main {
+  max-width:1100px;
+  margin:-32px auto 45px;
+  padding:0 18px;
+}
+.panel,.card,.policy {
+  background:white;
+  border:1px solid var(--line);
+  border-radius:16px;
+  box-shadow:0 10px 30px #10233f0c;
+}
+.panel {padding:22px}
+.fields {
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  gap:13px;
+}
+.field label {
+  display:block;
+  font-size:12px;
+  font-weight:bold;
+  color:var(--muted);
+  margin-bottom:7px;
+}
+.field input {
+  width:100%;
+  padding:13px;
+  border:1px solid var(--line);
+  border-radius:9px;
+  font-size:15px;
+  min-height:46px;
+}
+.field input:focus {
+  outline:2px solid #8dbdff;
+}
+.actions {
+  display:flex;
+  align-items:center;
+  gap:12px;
+  flex-wrap:wrap;
+  margin-top:17px;
+}
+button {
+  background:var(--blue);
+  color:white;
+  border:0;
+  border-radius:10px;
+  padding:14px 22px;
+  font-size:15px;
+  font-weight:bold;
+  cursor:pointer;
+}
+button:hover {background:#1055bd}
+.hint {
+  font-size:12px;
+  color:var(--muted);
+  line-height:1.5;
+}
+.error {
+  color:#b3261e;
+  font-size:13px;
+  margin-top:12px;
+}
+.section {
+  margin:30px 0 14px;
+}
+.section h2 {font-size:22px;margin:0 0 6px}
+.sub {font-size:13px;color:var(--muted)}
+.cards {
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:14px;
+}
+.card {padding:20px}
+.kind {
+  color:#087e55;
+  font-size:12px;
+  font-weight:bold;
+  margin-bottom:9px;
+}
+.card h3 {margin:0 0 8px}
+.card p {
+  color:var(--muted);
+  font-size:13px;
+  line-height:1.6;
+  margin:0;
+}
+.notice {
+  background:#fff8e8;
+  border:1px solid #f1dfb7;
+  border-radius:12px;
+  padding:15px;
+  margin-top:18px;
+  font-size:12px;
+  line-height:1.7;
+  color:#72551b;
+}
+.policy {
+  padding:20px;
+  margin-top:18px;
+}
+.policy h2 {font-size:18px}
+.policy h3 {font-size:14px;margin-top:20px}
+.policy p {
+  color:var(--muted);
+  font-size:12px;
+  line-height:1.7;
+}
+footer {
+  max-width:1100px;
+  margin:auto;
+  padding:0 18px 30px;
+  color:var(--muted);
+  font-size:12px;
+  line-height:1.7;
+}
+@media(max-width:750px) {
+  .fields {grid-template-columns:1fr 1fr}
+  .cards {grid-template-columns:1fr}
+}
+@media(max-width:430px) {
+  .fields {grid-template-columns:1fr}
+  .hero {margin-top:27px}
+}
 </style>
-  <script nowprocket data-noptimize="1" data-cfasync="false" data-wpfc-render="false" seraph-accel-crit="1" data-no-defer="1" data-cmp-ab="2">
-  (function () {
-      var script = document.createElement("script");
-      script.async = 1;
-      script.setAttribute("data-cmp-ab","2");
-      script.src = 'https://emrldtp.cc/NjIwNTUy.js?t=620552';
-      document.head.appendChild(script);
-  })();
-</script>
 </head>
-<script async src="https://tpemb.com/content?currency=usd&trs=620597&shmarker=825546&lat=21.0278&lng=105.8342&powered_by=true&search_host=www.aviasales.com%2Fsearch&locale=en&origin=HAN&value_min=0&value_max=1000000&round_trip=true&only_direct=false&radius=1&draggable=true&disable_zoom=false&show_logo=false&scrollwheel=false&primary=%233FABDB&secondary=%233FABDB&light=%23ffffff&width=1500&height=500&zoom=2&promo_id=4054&campaign_id=100" charset="utf-8"></script><script async src="https://tpemb.com/content?currency=usd&trs=620597&shmarker=825546&color_button=%23FF0000&target_host=www.aviasales.com%2Fsearch&locale=en&powered_by=true&with_fallback=false&non_direct_flights=true&min_lines=10&border_radius=0&color_background=%23FFFFFF&color_text=%23000000&color_border=%23FFFFFF&promo_id=2811&campaign_id=100" charset="utf-8"></script><script async src="https://tpemb.com/content?currency=usd&trs=620597&shmarker=825546&show_hotels=false&powered_by=true&locale=en&searchUrl=www.aviasales.com%2Fsearch&primary_override=%2332a8dd&color_button=%2332a8dd&color_icons=%2332a8dd&dark=%23262626&light=%23FFFFFF&secondary=%23FFFFFF&special=%23C4C4C4&color_focused=%2332a8dd&border_radius=5&plain=false&promo_id=7879&campaign_id=100" charset="utf-8"></script><body>
-  <header style="background:#10233f;color:white;padding:18px;text-align:center"cen
 
+<body>
 
+<header>
+<nav>
+  <div class="logo">FLYSMART<span>GLOBAL</span></div>
 
+  <select id="language" aria-label="Language">
+    <option value="en">English</option>
+    <option value="es">Español</option>
+    <option value="vi">Tiếng Việt</option>
+  </select>
+</nav>
 
-
-
-
-<header><nav><div class="brand">FLYSMARTGLOBAL<span></span></div><select id="lang" aria-label="Language"><option value="en">English</option><option value="es">Español</option><option value="vi">Tiếng Việt</option></select></nav>
-<div class="hero"><h1 id="headline">Find cheap flights. Fly smarter.</h1><p id="subhead">Compare low fares and better-value trips from destinations around the world.</p></div></header>
-<main>
-<section class="panel">
-<div class="fields">
-<div class="field"><label id="fromlabel">FROM (CITY OR AIRPORT)</label><input id="from" placeholder="City or airport"></div>
-<div class="field"><label id="tolabel">TO (CITY OR AIRPORT)</label><input id="to" placeholder="Anywhere"></div>
-<div class="field"><label id="departlabel">DEPARTURE</label><input id="depart" type="date"></div>
-<div class="field"><label id="returnlabel">RETURN (OPTIONAL)</label><input id="return" type="date"></div>
+<div class="hero">
+  <h1 id="headline">Find cheap flights. Fly smarter.</h1>
+  <p id="subtitle">Compare flight options and explore better-value trips around the world.</p>
 </div>
-<div class="actions"><button class="btn" id="search">Find flight options <script async src="https://tpemb.com/content?currency=usd&trs=620597&shmarker=825546&target_host=www.aviasales.com%2Fsearch&locale=en&limit=10&powered_by=true&primary=%230085FF&promo_id=4044&campaign_id=100" charset="utf-8"></script></button><span class="hint" id="searchhint">Search and booking will be provided by our approved travel partners.</span></div>
+</header>
+
+<main>
+
+<section class="panel">
+
+<div class="fields">
+
+<div class="field">
+<label id="fromLabel" for="from">FROM - AIRPORT CODE</label>
+<input id="from" type="text" placeholder="MEX" maxlength="3" autocomplete="off">
+</div>
+
+<div class="field">
+<label id="toLabel" for="to">TO - AIRPORT CODE</label>
+<input id="to" type="text" placeholder="HAN" maxlength="3" autocomplete="off">
+</div>
+
+<div class="field">
+<label id="departLabel" for="depart">DEPARTURE</label>
+<input id="depart" type="date">
+</div>
+
+<div class="field">
+<label id="returnLabel" for="return">RETURN - OPTIONAL</label>
+<input id="return" type="date">
+</div>
+
+</div>
+
+<div class="actions">
+<button id="searchButton" type="button">Find flight options</button>
+<span class="hint" id="searchHint">
+Search and booking are provided by our travel partner.
+</span>
+</div>
+
+<div class="error" id="error" role="status"></div>
+
 </section>
 
-<div class="sectionhead"><div><h2 id="dealshead">How we find better deals</h2><div class="sub" id="dealsub">Two ways to compare your options</div></div><div class="pills"><span class="pill">WORLDWIDE</span><span class="pill">3 LANGUAGES</span></div></div>
+<div class="section">
+<h2 id="dealsTitle">How to find better flight options</h2>
+<div class="sub" id="dealsSubtitle">Compare price and journey quality.</div>
+</div>
+
 <section class="cards">
-<article class="card"><div class="kind" id="cheapkind">LOWEST FARE</div><h3 id="cheaphead">Cheapest available option</h3><p id="cheaptext">Prioritizes the lowest displayed ticket price. Check baggage, airport changes, layovers and payment fees before booking.</p></article>
-<article class="card"><div class="kind" id="valuekind">BEST VALUE</div><h3 id="valuehead">Price + journey quality</h3><p id="valuetext">Balances ticket price with total travel time, stops and practical journey details. The lowest price is not always the best trip.</p></article>
+
+<article class="card">
+<div class="kind" id="cheapKind">LOWEST FARE</div>
+<h3 id="cheapTitle">Find lower ticket prices</h3>
+<p id="cheapText">
+Compare displayed fares and check baggage, airport changes,
+layovers and payment fees before booking.
+</p>
+</article>
+
+<article class="card">
+<div class="kind" id="valueKind">BEST VALUE</div>
+<h3 id="valueTitle">Price and journey quality</h3>
+<p id="valueText">
+Consider ticket price, total travel time, stops and practical
+journey details. The cheapest ticket is not always the best trip.
+</p>
+</article>
+
 </section>
 
-<div class="notice" id="affiliateNotice"><b>Affiliate disclosure:</b> We may earn a commission when you book through partner links, at no extra cost to you. Booking, payment, ticket changes, cancellations and refunds are handled by the airline or booking provider.</div>
+<div class="notice" id="affiliateNotice">
+<strong>Affiliate disclosure:</strong>
+FLYSMARTGLOBAL may earn a commission from qualifying bookings
+through partner links at no additional cost to you.
+Bookings, payments, changes, cancellations and refunds are
+handled by the relevant airline or booking provider.
+</div>
 
 <section class="policy">
-<h2 id="policyhead">Booking, cancellation and refund policy</h2>
-<p id="policytext">FLYSMARTGLOBAL is a flight comparison and affiliate referral website. We do not issue tickets, take payment for flights, or control airline/agency bookings. The airline or booking provider handles all bookings, changes, cancellations and refund requests. Refund eligibility depends on the fare rules, provider terms and applicable consumer laws. Nothing on this website removes rights that cannot legally be excluded.</p>
-<p id="privacytext"><b>Privacy:</b> Do not enter passport, payment-card or other sensitive travel-document information on this demonstration page. A privacy policy and secure email-alert service must be added before collecting visitor information.</p>
-</section>
-</main>
-  <script>
-function searchFlights() {
-  const from = document.getElementById("origin").value.trim();
-  const to = document.getElementById("destination").value.trim();
-  const depart = document.getElementById("departure").value;
 
-  if (!from || !to || !depart) {
-    alert("Please enter departure city, destination and departure date.");
+<h2 id="policyTitle">Booking, cancellation and refund information</h2>
+
+<p id="policyText">
+FLYSMARTGLOBAL is an independent flight comparison and affiliate
+referral website. We do not issue tickets, collect flight payments
+or control bookings made with airlines or travel agencies.
+The airline or booking provider handles bookings, changes,
+cancellations and refund requests. Refund eligibility depends
+on fare rules, provider terms and applicable law.
+Always check the final price and conditions before paying.
+</p>
+
+<h3 id="privacyTitle">Privacy notice</h3>
+
+<p id="privacyText">
+This website does not ask you to enter passport details,
+payment-card information or other sensitive personal information.
+When you search for flights, your search is passed to our travel
+partner. The partner's privacy policy and terms apply when you
+use its website.
+</p>
+
+<h3 id="contactTitle">Contact information</h3>
+
+<p id="contactText">
+For questions about a ticket, payment, change, cancellation or
+refund, contact the airline or booking provider shown on your
+booking confirmation. FLYSMARTGLOBAL does not control partner
+bookings.
+</p>
+
+</section>
+
+</main>
+
+<footer>
+© <span id="year"></span> FLYSMARTGLOBAL.
+<span id="footerText">
+Prices and availability may change. Confirm all details with
+the booking provider before booking.
+</span>
+</footer>
+
+<script>
+"use strict";
+
+/* LANGUAGE SETTINGS */
+
+const translations = {
+
+en: {
+headline:"Find cheap flights. Fly smarter.",
+subtitle:"Compare flight options and explore better-value trips around the world.",
+from:"FROM - AIRPORT CODE",
+to:"TO - AIRPORT CODE",
+depart:"DEPARTURE",
+ret:"RETURN - OPTIONAL",
+search:"Find flight options",
+hint:"Search and booking are provided by our travel partner.",
+deals:"How to find better flight options",
+dealsSub:"Compare price and journey quality.",
+cheapKind:"LOWEST FARE",
+cheapTitle:"Find lower ticket prices",
+cheapText:"Compare displayed fares and check baggage, airport changes, layovers and payment fees before booking.",
+valueKind:"BEST VALUE",
+valueTitle:"Price and journey quality",
+valueText:"Consider ticket price, total travel time, stops and practical journey details. The cheapest ticket is not always the best trip.",
+affiliate:"Affiliate disclosure: FLYSMARTGLOBAL may earn a commission from qualifying bookings through partner links at no additional cost to you. Bookings, payments, changes, cancellations and refunds are handled by the relevant airline or booking provider.",
+policyTitle:"Booking, cancellation and refund information",
+policyText:"FLYSMARTGLOBAL is an independent flight comparison and affiliate referral website. We do not issue tickets, collect flight payments or control bookings made with airlines or travel agencies. The airline or booking provider handles bookings, changes, cancellations and refund requests. Refund eligibility depends on fare rules, provider terms and applicable law. Always check the final price and conditions before paying.",
+privacyTitle:"Privacy notice",
+privacyText:"This website does not ask you to enter passport details, payment-card information or other sensitive personal information. When you search for flights, your search is passed to our travel partner. The partner's privacy policy and terms apply when you use its website.",
+contactTitle:"Contact information",
+contactText:"For questions about a ticket, payment, change, cancellation or refund, contact the airline or booking provider shown on your booking confirmation. FLYSMARTGLOBAL does not control partner bookings.",
+footer:"Prices and availability may change. Confirm all details with the booking provider before booking.",
+errorCode:"Enter valid three-letter airport codes, such as MEX and HAN.",
+errorDate:"Please select a departure date.",
+errorReturn:"The return date cannot be earlier than the departure date."
+},
+
+es: {
+headline:"Encuentra vuelos económicos. Viaja mejor.",
+subtitle:"Compara vuelos y descubre viajes con mejor relación calidad-precio en todo el mundo.",
+from:"ORIGEN - CÓDIGO DE AEROPUERTO",
+to:"DESTINO - CÓDIGO DE AEROPUERTO",
+depart:"IDA",
+ret:"REGRESO - OPCIONAL",
+search:"Buscar vuelos",
+hint:"La búsqueda y reserva se realizan con nuestro socio de viajes.",
+deals:"Cómo encontrar mejores vuelos",
+dealsSub:"Compara el precio y la calidad del viaje.",
+cheapKind:"TARIFA MÁS BAJA",
+cheapTitle:"Encuentra precios más bajos",
+cheapText:"Compara las tarifas mostradas y revisa el equipaje, los cambios de aeropuerto, las escalas y los cargos antes de reservar.",
+valueKind:"MEJOR VALOR",
+valueTitle:"Precio y calidad del viaje",
+valueText:"Considera el precio, el tiempo total, las escalas y los detalles prácticos. El billete más barato no siempre es el mejor viaje.",
+affiliate:"Aviso de afiliación: FLYSMARTGLOBAL puede recibir una comisión por reservas que cumplan los requisitos mediante enlaces de socios, sin coste adicional para ti. Las reservas, los pagos, los cambios, las cancelaciones y los reembolsos son gestionados por la aerolínea o el proveedor correspondiente.",
+policyTitle:"Información sobre reservas, cancelaciones y reembolsos",
+policyText:"FLYSMARTGLOBAL es un sitio independiente de comparación de vuelos y referencias de afiliados. No emitimos billetes, no cobramos los vuelos ni controlamos las reservas realizadas con aerolíneas o agencias. La aerolínea o el proveedor gestiona las reservas, los cambios, las cancelaciones y las solicitudes de reembolso. La elegibilidad depende de las reglas tarifarias, las condiciones del proveedor y la legislación aplicable. Comprueba el precio final y las condiciones antes de pagar.",
+privacyTitle:"Aviso de privacidad",
+privacyText:"Este sitio no solicita datos del pasaporte, información de tarjetas de pago ni otros datos personales sensibles. Cuando buscas vuelos, la búsqueda se transmite a nuestro socio de viajes. Se aplican la política de privacidad y las condiciones del socio cuando utilizas su sitio web.",
+contactTitle:"Información de contacto",
+contactText:"Para consultas sobre billetes, pagos, cambios, cancelaciones o reembolsos, contacta con la aerolínea o el proveedor indicado en la confirmación de tu reserva. FLYSMARTGLOBAL no controla las reservas de los socios.",
+footer:"Los precios y la disponibilidad pueden cambiar. Confirma todos los detalles con el proveedor antes de reservar.",
+errorCode:"Introduce códigos de aeropuerto válidos de tres letras, como MEX y HAN.",
+errorDate:"Selecciona una fecha de salida.",
+errorReturn:"La fecha de regreso no puede ser anterior a la fecha de salida."
+},
+
+vi: {
+headline:"Tìm vé máy bay giá tốt. Bay thông minh hơn.",
+subtitle:"So sánh chuyến bay và tìm hành trình đáng tiền trên toàn thế giới.",
+from:"ĐI TỪ - MÃ SÂN BAY",
+to:"ĐẾN - MÃ SÂN BAY",
+depart:"NGÀY ĐI",
+ret:"NGÀY VỀ - KHÔNG BẮT BUỘC",
+search:"Tìm chuyến bay",
+hint:"Việc tìm kiếm và đặt vé được thực hiện qua đối tác du lịch.",
+deals:"Cách tìm chuyến bay tốt hơn",
+dealsSub:"So sánh giá vé và chất lượng hành trình.",
+cheapKind:"GIÁ VÉ THẤP NHẤT",
+cheapTitle:"Tìm giá vé thấp hơn",
+cheapText:"So sánh giá vé hiển thị và kiểm tra hành lý, đổi sân bay, điểm quá cảnh và phí thanh toán trước khi đặt.",
+valueKind:"ĐÁNG TIỀN NHẤT",
+valueTitle:"Giá vé và chất lượng hành trình",
+valueText:"Cân nhắc giá vé, tổng thời gian di chuyển, điểm dừng và các chi tiết thực tế. Vé rẻ nhất chưa chắc là chuyến đi tốt nhất.",
+affiliate:"Thông báo affiliate: FLYSMARTGLOBAL có thể nhận hoa hồng từ các đặt chỗ đủ điều kiện qua liên kết đối tác mà không phát sinh thêm chi phí cho bạn. Việc đặt vé, thanh toán, đổi vé, hủy vé và hoàn tiền do hãng hàng không hoặc nhà cung cấp xử lý.",
+policyTitle:"Thông tin đặt vé, hủy vé và hoàn tiền",
+policyText:"FLYSMARTGLOBAL là website độc lập chuyên so sánh chuyến bay và giới thiệu đối tác affiliate. Chúng tôi không xuất vé, không thu tiền vé và không kiểm soát các đặt chỗ tại hãng hàng không hoặc đại lý. Hãng hàng không hoặc nhà cung cấp xử lý việc đặt chỗ, đổi, hủy và hoàn tiền. Điều kiện hoàn tiền phụ thuộc quy định giá vé, điều khoản nhà cung cấp và pháp luật áp dụng. Hãy kiểm tra giá cuối cùng và điều kiện trước khi thanh toán.",
+privacyTitle:"Thông báo quyền riêng tư",
+privacyText:"Website này không yêu cầu bạn nhập thông tin hộ chiếu, thẻ thanh toán hoặc dữ liệu cá nhân nhạy cảm khác. Khi bạn tìm chuyến bay, thông tin tìm kiếm được chuyển đến đối tác du lịch. Chính sách quyền riêng tư và điều khoản của đối tác sẽ áp dụng khi bạn sử dụng website của họ.",
+contactTitle:"Thông tin liên hệ",
+contactText:"Nếu có thắc mắc về vé, thanh toán, đổi, hủy hoặc hoàn tiền, hãy liên hệ hãng hàng không hoặc nhà cung cấp ghi trên xác nhận đặt chỗ. FLYSMARTGLOBAL không kiểm soát các đặt chỗ tại đối tác.",
+footer:"Giá vé và tình trạng chỗ có thể thay đổi. Hãy xác nhận thông tin với nhà cung cấp trước khi đặt vé.",
+errorCode:"Vui lòng nhập mã sân bay hợp lệ gồm 3 chữ cái, ví dụ MEX và HAN.",
+errorDate:"Vui lòng chọn ngày khởi hành.",
+errorReturn:"Ngày về không được sớm hơn ngày đi."
+}
+
+};
+
+function setLanguage(lang) {
+  const t = translations[lang] || translations.en;
+  document.documentElement.lang = lang;
+
+  const mapping = {
+    headline:"headline",
+    subtitle:"subtitle",
+    fromLabel:"from",
+    toLabel:"to",
+    departLabel:"depart",
+    returnLabel:"ret",
+    searchButton:"search",
+    searchHint:"hint",
+    dealsTitle:"deals",
+    dealsSubtitle:"dealsSub",
+    cheapKind:"cheapKind",
+    cheapTitle:"cheapTitle",
+    cheapText:"cheapText",
+    valueKind:"valueKind",
+    valueTitle:"valueTitle",
+    valueText:"valueText",
+    policyTitle:"policyTitle",
+    policyText:"policyText",
+    privacyTitle:"privacyTitle",
+    privacyText:"privacyText",
+    contactTitle:"contactTitle",
+    contactText:"contactText",
+    footerText:"footer"
+  };
+
+  Object.keys(mapping).forEach(function(id) {
+    document.getElementById(id).textContent = t[mapping[id]];
+  });
+
+  document.getElementById("affiliateNotice").textContent = t.affiliate;
+  document.getElementById("error").textContent = "";
+}
+
+document.getElementById("language").addEventListener("change", function() {
+  setLanguage(this.value);
+});
+
+/* FLIGHT SEARCH AND AFFILIATE TRACKING */
+
+function searchFlights() {
+
+  const lang = document.getElementById("language").value;
+  const t = translations[lang] || translations.en;
+
+  const from = document.getElementById("from").value.trim().toUpperCase();
+  const to = document.getElementById("to").value.trim().toUpperCase();
+  const depart = document.getElementById("depart").value;
+  const ret = document.getElementById("return").value;
+
+  const error = document.getElementById("error");
+  error.textContent = "";
+
+  if (!/^[A-Z]{3}$/.test(from) || !/^[A-Z]{3}$/.test(to) || from === to) {
+    error.textContent = t.errorCode;
     return;
   }
 
-  window.open("https://aviasales.tpo.li/sZctwxYz", "_blank");
+  if (!depart) {
+    error.textContent = t.errorDate;
+    return;
+  }
+
+  if (ret && ret < depart) {
+    error.textContent = t.errorReturn;
+    return;
+  }
+
+  const destination = new URL("https://www.aviasales.com/search");
+
+  destination.searchParams.set("origin_iata", from);
+  destination.searchParams.set("destination_iata", to);
+  destination.searchParams.set("depart_date", depart);
+  if (ret) {
+    destination.searchParams.set("return_date", ret);
+  }
+  destination.searchParams.set("currency", "usd");
+  destination.searchParams.set("language", lang);
+
+  /*
+    Existing Travelpayouts affiliate information:
+    Tracking ID: 620597
+    Marker: 825546
+    Promo ID: 4044
+    Campaign ID: 100
+  */
+
+  const affiliate = new URL("https://tpemb.com/r");
+
+  affiliate.searchParams.set("locale", lang);
+  affiliate.searchParams.set("marker", "825546");
+  affiliate.searchParams.set("trs", "620597");
+  affiliate.searchParams.set("p", "4044");
+  affiliate.searchParams.set("type", "click");
+  affiliate.searchParams.set("campaign_id", "100");
+  affiliate.searchParams.set("product_type", "tp_manual");
+  affiliate.searchParams.set("promo_kind", "widget");
+  affiliate.searchParams.set("u", destination.toString());
+
+  window.location.href = affiliate.toString();
 }
-</script>
-<footer>© <span id="year"></span> FLYSMARTGLOBAL · Compare the full trip cost before booking. Prices and availability must be confirmed with the booking provider.</footer>
-<script>
-const copy={
-en:{headline:"Find cheap flights. Fly smarter.",subhead:"Compare low fares and better-value trips from destinations around the world.",from:"FROM (CITY OR AIRPORT)",to:"TO (CITY OR AIRPORT)",depart:"DEPARTURE",ret:"RETURN (OPTIONAL)",search:"Find flight options",hint:"Search and booking will be provided by our approved travel partners.",deals:"How we find better deals",sub:"Two ways to compare your options",cheapkind:"LOWEST FARE",cheaphead:"Cheapest available option",cheaptext:"Prioritizes the lowest displayed ticket price. Check baggage, airport changes, layovers and payment fees before booking.",valuekind:"BEST VALUE",valuehead:"Price + journey quality",valuetext:"Balances ticket price with total travel time, stops and practical journey details. The lowest price is not always the best trip.",policyhead:"Booking, cancellation and refund policy",policytext:"FLYSMARTGLOBAL is a flight comparison and affiliate referral website. We do not issue tickets, take payment for flights, or control airline/agency bookings. The airline or booking provider handles all bookings, changes, cancellations and refund requests. Refund eligibility depends on the fare rules, provider terms and applicable consumer laws. Nothing on this website removes rights that cannot legally be excluded."},
-es:{headline:"Encuentra vuelos baratos. Viaja mejor.",subhead:"Compara tarifas económicas y viajes con mejor relación calidad-precio en todo el mundo.",from:"ORIGEN (CIUDAD O AEROPUERTO)",to:"DESTINO (CIUDAD O AEROPUERTO)",depart:"IDA",ret:"REGRESO (OPCIONAL)",search:"Buscar vuelos",hint:"La búsqueda y reserva se realizarán con nuestros socios de viajes aprobados.",deals:"Cómo encontramos mejores ofertas",sub:"Dos formas de comparar tus opciones",cheapkind:"TARIFA MÁS BAJA",cheaphead:"Opción disponible más barata",cheaptext:"Da prioridad al precio de billete mostrado más bajo. Revisa equipaje, cambios de aeropuerto, escalas y cargos antes de reservar.",valuekind:"MEJOR VALOR",valuehead:"Precio + calidad del viaje",valuetext:"Equilibra el precio con el tiempo total, las escalas y los detalles prácticos. El precio más bajo no siempre ofrece el mejor viaje.",policyhead:"Política de reservas, cancelaciones y reembolsos",policytext:"FLYSMARTGLOBAL es un sitio de comparación de vuelos y referencias de afiliados. No emitimos billetes ni cobramos vuelos. La aerolínea o proveedor gestiona reservas, cambios, cancelaciones y reembolsos. La elegibilidad depende de las reglas tarifarias, los términos del proveedor y las leyes aplicables."},
-vi:{headline:"Tìm vé máy bay rẻ. Bay thông minh hơn.",subhead:"So sánh giá vé thấp và hành trình đáng tiền trên toàn thế giới.",from:"ĐI TỪ (THÀNH PHỐ HOẶC SÂN BAY)",to:"ĐẾN (THÀNH PHỐ HOẶC SÂN BAY)",depart:"NGÀY ĐI",ret:"NGÀY VỀ (KHÔNG BẮT BUỘC)",search:"Tìm lựa chọn chuyến bay",hint:"Tìm kiếm và đặt vé sẽ được thực hiện qua đối tác du lịch được chấp thuận.",deals:"Cách chúng tôi tìm ưu đãi tốt",sub:"Hai cách so sánh lựa chọn",cheapkind:"GIÁ THẤP NHẤT",cheaphead:"Lựa chọn có giá thấp nhất",cheaptext:"Ưu tiên giá vé hiển thị thấp nhất. Hãy kiểm tra hành lý, đổi sân bay, thời gian nối chuyến và phí thanh toán trước khi đặt.",valuekind:"ĐÁNG TIỀN NHẤT",valuehead:"Giá vé + chất lượng hành trình",valuetext:"Cân bằng giá vé với tổng thời gian bay, số điểm dừng và chi tiết hành trình. Vé rẻ nhất chưa chắc là chuyến đi tốt nhất.",policyhead:"Chính sách đặt vé, hủy vé và hoàn tiền",policytext:"FLYSMARTGLOBAL là website so sánh chuyến bay và giới thiệu đối tác affiliate. Chúng tôi không xuất vé, không thu tiền vé và không kiểm soát đặt chỗ. Hãng hàng không hoặc nhà cung cấp xử lý việc đặt chỗ, đổi, hủy và hoàn tiền. Điều kiện hoàn tiền phụ thuộc quy định giá vé, điều khoản nhà cung cấp và pháp luật áp dụng."}
-};
-function setLang(){const c=copy[document.getElementById('lang').value];for(const [id,key] of Object.entries({headline:'headline',subhead:'subhead',fromlabel:'from',tolabel:'to',departlabel:'depart',returnlabel:'ret',search:'search',searchhint:'hint',dealshead:'deals',dealsub:'sub',cheapkind:'cheapkind',cheaphead:'cheaphead',cheaptext:'cheaptext',valuekind:'valuekind',valuehead:'valuehead',valuetext:'valuetext',policyhead:'policyhead',policytext:'policytext'})){document.getElementById(id).textContent=c[key]}}
-document.getElementById('lang').addEventListener('change',setLang);
-document.getElementById('year').textContent=new Date().getFullYear();
-document.getElementById('search').addEventListener('click',document.getElementById('search').addEventListener('click',()=>{
- const f=document.getElementById('from').value.trim().toUpperCase();
- const t=document.getElementById('to').value.trim().toUpperCase();
- const d=document.getElementById('depart').value;
- const r=document.getElementById('return').value;
 
- if(!f||!t||!d){
-  alert('Please enter origin, destination and departure date.');
-  return;
- }
+document.getElementById("searchButton").addEventListener("click", searchFlights);
 
- if(!/^[A-Z]{3}$/.test(f)||!/^[A-Z]{3}$/.test(t)){
-  alert('Please enter 3-letter airport codes, for example MEX or HAN.');
-  return;
- }
+document.getElementById("year").textContent = new Date().getFullYear();
 
- if(r&&r<d){
-  alert('Return date must be after departure date.');
-  return;
- }
+/* PREVENT PAST DEPARTURE DATES */
 
- const target='https://www.aviasales.com/search?origin_iata='+f+'&destination_iata='+t+'&depart_date='+d+'&return_date='+(r||'')+'&currency=usd&language=en';
+const now = new Date();
+const today = new Date(now.getTime() - now.getTimezoneOffset() * 60000)
+  .toISOString().slice(0,10);
 
- const link='https://tpemb.com/r?locale=en&marker=825546&trs=620597&p=4044&type=click&campaign_id=100&product_type=tp_manual&promo_kind=widget&u='+encodeURIComponent(target);
+document.getElementById("depart").min = today;
+document.getElementById("return").min = today;
 
- window.open(link,'_blank');
+document.getElementById("depart").addEventListener("change", function() {
+  document.getElementById("return").min = this.value || today;
 });
 
-
-
-
-
-
 </script>
-</body></html>
+
+</body>
+</html>
