@@ -468,6 +468,84 @@ header #language option{
   My Trips
 </button>
 </nav>
+  <!-- PREMIUM MY TRIPS -->
+<style>
+.my-trips-button{
+  padding:10px 16px;
+  border:1px solid rgba(255,255,255,.4);
+  border-radius:10px;
+  background:#1769e0;
+  color:#fff;
+  font-size:13px;
+  font-weight:700;
+  cursor:pointer;
+}
+.my-trips-button:hover{
+  background:#3184f5;
+}
+#fsg-my-trips{
+  display:none;
+  position:fixed;
+  inset:0;
+  z-index:10000;
+  padding:25px 15px;
+  overflow-y:auto;
+  background:rgba(5,18,32,.75);
+}
+#fsg-my-trips.fsg-trips-open{
+  display:block;
+}
+.fsg-trips-box{
+  max-width:650px;
+  margin:35px auto;
+  padding:24px;
+  border-radius:18px;
+  background:#fff;
+  color:#17243a;
+}
+.fsg-trips-header{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:12px;
+}
+.fsg-trips-header h2{
+  margin:0;
+  font-size:23px;
+}
+#fsg-my-trips-close{
+  border:0;
+  border-radius:8px;
+  padding:9px 13px;
+  cursor:pointer;
+}
+.fsg-trips-empty{
+  margin-top:20px;
+  padding:25px 15px;
+  border:1px dashed #cbd5e1;
+  border-radius:12px;
+  text-align:center;
+  color:#64748b;
+  line-height:1.7;
+}
+</style>
+
+<div id="fsg-my-trips">
+  <div class="fsg-trips-box">
+    <div class="fsg-trips-header">
+      <h2>My Trips</h2>
+      <button id="fsg-my-trips-close" type="button">✕</button>
+    </div>
+
+    <p>Manage and view your travel plans in one place.</p>
+
+    <div class="fsg-trips-empty">
+      <strong>No trips saved yet.</strong>
+      <p>Your saved travel plans will appear here.</p>
+    </div>
+  </div>
+</div>
+<!-- END PREMIUM MY TRIPS -->
 <div class="hero">
 <h1 id="headline">Your world. Your journey. Better travel choices.</h1>
 <p id="subtitle">Compare travel services around the world. Discover flights, hotels, car rentals, airport transfers and more.</p>
