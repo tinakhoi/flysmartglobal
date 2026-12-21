@@ -3999,21 +3999,36 @@ updateAssistantLanguage(mainLanguage ? mainLanguage.value : 'en');
 
   if (!nav || !panel || !close) return;
 
-  if (!document.getElementById("fsg-trust-button")) {
-    const button = document.createElement("button");
+  let button = document.getElementById("fsg-trust-button");
+
+  if (!button) {
+    button = document.createElement("button");
     button.id = "fsg-trust-button";
     button.type = "button";
-    button.textContent = (localStorage.getItem("fsg-lang") || "en") === "es"
-  ? "Centro de confianza y seguridad"
-  : (localStorage.getItem("fsg-lang") || "en") === "vi"
-    ? "Trung tâm tin cậy và bảo mật"
-    : "Trust & Privacy";
     nav.appendChild(button);
-
-    button.addEventListener("click", function(){
-      panel.classList.add("open");
-    });
   }
+
+  function updateTrustButton(){
+    const lang = language ? language.value : "en";
+
+    const labels = {
+      en: "Trust & Privacy",
+      es: "Centro de confianza y seguridad",
+      vi: "Trung tâm tin cậy và bảo mật"
+    };
+
+    button.textContent = labels[lang] || labels.en;
+  }
+
+  updateTrustButton();
+
+  if (language) {
+    language.addEventListener("change", updateTrustButton);
+  }
+
+  button.addEventListener("click", function(){
+    panel.classList.add("open");
+  });
 
   close.addEventListener("click", function(){
     panel.classList.remove("open");
