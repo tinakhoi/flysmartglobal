@@ -383,26 +383,6 @@ function reloadWidget(containerSelector, source, lang){
     widgetLang = "en";
   }
 
-  url.searchParams.set("locale", widgetLang);
-
-  const script = document.createElement("script");
-  script.async = true;
-  script.src = url.toString();
-  script.charset = "utf-8";
-
-  container.appendChild(script);
-}
-
-
-url.searchParams.set("locale", widgetLang);
-
-  const script = document.createElement("script");
-  script.async = true;
-  script.src = url.toString();
-  script.charset = "utf-8";
-
-  container.appendChild(script);
-}
 
 function setLanguage(lang, reloadWidgets = true){
   const t = translations[lang] || translations.en;
