@@ -1477,6 +1477,28 @@ setLanguage("en", false);
   });
 })();
 </script>
+<script>
+(function(){
+  const openButton = document.getElementById("myTripsButton");
+  const tripsPanel = document.getElementById("fsg-my-trips");
+  const closeButton = document.getElementById("fsg-my-trips-close");
 
+  if (!openButton || !tripsPanel || !closeButton) return;
+
+  openButton.addEventListener("click", function(){
+    tripsPanel.classList.add("fsg-trips-open");
+  });
+
+  closeButton.addEventListener("click", function(){
+    tripsPanel.classList.remove("fsg-trips-open");
+  });
+
+  tripsPanel.addEventListener("click", function(event){
+    if (event.target === tripsPanel) {
+      tripsPanel.classList.remove("fsg-trips-open");
+    }
+  });
+})();
+</script>
 </body>
 </html>
