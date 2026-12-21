@@ -7,10 +7,9 @@
 <meta name="description" content="FLYSMARTGLOBAL - Compare flights, hotels, car rentals, airport transfers, travel insurance and tours worldwide.">
 <meta name="theme-color" content="#10233f">
 <title>FLYSMARTGLOBAL - Global Travel Search</title>
-<style>
-   /* =========================================
+/* =========================================
    FLYSMARTGLOBAL - PREMIUM GLOBAL DESIGN
-   STEP 1.1 - VISUAL FOUNDATION
+   STEP 1.2 - VISUAL FOUNDATION
 ========================================= */
 
 :root {
@@ -35,13 +34,10 @@ body {
   color: var(--fsg-text);
   font-family: Inter, Arial, sans-serif;
   line-height: 1.65;
-  margin: 0;
 }
 
 header {
   background: linear-gradient(120deg, #071a35, #123d70);
-  color: white;
-  padding: 28px 20px;
 }
 
 header h1 {
@@ -59,24 +55,15 @@ h2 {
   font-weight: 800;
 }
 
-section {
-  margin-top: 28px;
-  margin-bottom: 28px;
-}
-
-.card,
-.service-card {
+.card {
   background: var(--fsg-white);
   border: 1px solid var(--fsg-border);
   border-radius: var(--fsg-radius);
   box-shadow: var(--fsg-shadow);
-  padding: 22px;
 }
 
 button {
-  border: 0;
   border-radius: 12px;
-  cursor: pointer;
   font-weight: 700;
   transition: transform .2s ease, box-shadow .2s ease;
 }
@@ -86,16 +73,6 @@ button:hover {
   box-shadow: 0 7px 18px rgba(18, 100, 216, .18);
 }
 
-input,
-select,
-textarea {
-  border: 1px solid #d7e1ee;
-  border-radius: 10px;
-  padding: 12px;
-  font: inherit;
-  max-width: 100%;
-}
-
 input:focus,
 select:focus,
 textarea:focus {
@@ -103,30 +80,14 @@ textarea:focus {
   border-color: var(--fsg-blue);
 }
 
-nav {
-  gap: 12px;
-}
-
 footer {
   background: var(--fsg-navy);
   color: #e8f0fb;
-  padding: 30px 20px;
 }
 
 @media (max-width: 700px) {
-  header {
-    padding: 22px 15px;
-  }
-
-  .card,
-  .service-card {
-    padding: 16px;
+  .card {
     border-radius: 14px;
-  }
-
-  section {
-    margin-top: 20px;
-    margin-bottom: 20px;
   }
 }
 
