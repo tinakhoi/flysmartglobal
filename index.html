@@ -1671,5 +1671,100 @@ setLanguage("en", false);
   });
 })();
 </script>
+  <script>
+(function(){
+  const openButton = document.getElementById("myWorldButton");
+  const worldPanel = document.getElementById("fsg-my-world");
+  const closeButton = document.getElementById("fsg-my-world-close");
+  const languageSelect = document.getElementById("language");
+
+  if (!openButton || !worldPanel || !closeButton) return;
+
+  const translations = {
+    en: {
+      button: "My World",
+      title: "My World",
+      intro: "Explore destinations, remember your journeys and plan your next adventure.",
+      discoverTitle: "Discover the World",
+      discoverText: "Explore countries and destinations around the globe.",
+      favoritesTitle: "Favorite Destinations",
+      favoritesText: "Keep your favorite places together.",
+      visitedTitle: "Countries Visited",
+      visitedText: "Keep track of the countries you have visited.",
+      wishlistTitle: "Travel Wishlist",
+      wishlistText: "Collect places you want to visit next."
+    },
+    es: {
+      button: "Mi mundo",
+      title: "Mi mundo",
+      intro: "Explora destinos, recuerda tus viajes y planifica tu próxima aventura.",
+      discoverTitle: "Descubre el mundo",
+      discoverText: "Explora países y destinos de todo el mundo.",
+      favoritesTitle: "Destinos favoritos",
+      favoritesText: "Guarda juntos tus lugares favoritos.",
+      visitedTitle: "Países visitados",
+      visitedText: "Lleva un registro de los países que has visitado.",
+      wishlistTitle: "Lista de deseos de viaje",
+      wishlistText: "Guarda los lugares que quieres visitar próximamente."
+    },
+    vi: {
+      button: "Thế giới của tôi",
+      title: "Thế giới của tôi",
+      intro: "Khám phá điểm đến, lưu lại hành trình và lên kế hoạch cho chuyến phiêu lưu tiếp theo.",
+      discoverTitle: "Khám phá thế giới",
+      discoverText: "Khám phá các quốc gia và điểm đến trên toàn cầu.",
+      favoritesTitle: "Điểm đến yêu thích",
+      favoritesText: "Lưu tập trung những địa điểm bạn yêu thích.",
+      visitedTitle: "Các quốc gia đã ghé thăm",
+      visitedText: "Theo dõi những quốc gia bạn đã từng ghé thăm.",
+      wishlistTitle: "Danh sách mong muốn",
+      wishlistText: "Lưu những địa điểm bạn muốn ghé thăm tiếp theo."
+    }
+  };
+
+  function updateWorldLanguage(){
+    const lang = languageSelect ? languageSelect.value : "en";
+    const t = translations[lang] || translations.en;
+
+    document.getElementById("myWorldButton").textContent = t.button;
+    document.getElementById("fsg-world-title").textContent = t.title;
+    document.getElementById("fsg-world-intro").textContent = t.intro;
+    document.getElementById("fsg-world-discover-title").textContent = t.discoverTitle;
+    document.getElementById("fsg-world-discover-text").textContent = t.discoverText;
+    document.getElementById("fsg-world-favorites-title").textContent = t.favoritesTitle;
+    document.getElementById("fsg-world-favorites-text").textContent = t.favoritesText;
+    document.getElementById("fsg-world-visited-title").textContent = t.visitedTitle;
+    document.getElementById("fsg-world-visited-text").textContent = t.visitedText;
+    document.getElementById("fsg-world-wishlist-title").textContent = t.wishlistTitle;
+    document.getElementById("fsg-world-wishlist-text").textContent = t.wishlistText;
+  }
+
+  openButton.addEventListener("click", function(){
+    worldPanel.classList.add("fsg-world-open");
+  });
+
+  closeButton.addEventListener("click", function(){
+    worldPanel.classList.remove("fsg-world-open");
+  });
+
+  worldPanel.addEventListener("click", function(event){
+    if (event.target === worldPanel) {
+      worldPanel.classList.remove("fsg-world-open");
+    }
+  });
+
+  document.addEventListener("keydown", function(event){
+    if (event.key === "Escape") {
+      worldPanel.classList.remove("fsg-world-open");
+    }
+  });
+
+  if (languageSelect) {
+    languageSelect.addEventListener("change", updateWorldLanguage);
+  }
+
+  updateWorldLanguage();
+})();
+</script>
 </body>
 </html>
