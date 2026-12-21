@@ -42,6 +42,91 @@ main{max-width:1100px;margin:-38px auto 45px;padding:0 18px}
 .policy p{color:var(--muted);font-size:12px;line-height:1.7}
 footer{max-width:1100px;margin:auto;padding:0 18px 30px;color:var(--muted);font-size:12px;line-height:1.7}
 @media(max-width:650px){.tabs{grid-template-columns:repeat(2,1fr)}.cards{grid-template-columns:1fr}}
+ /* =========================================
+   FLYSMARTGLOBAL - PREMIUM GLOBAL DESIGN
+   STEP 1.2 - VISUAL FOUNDATION
+========================================= */
+
+:root {
+  --fsg-navy: #071a35;
+  --fsg-blue: #1264d8;
+  --fsg-cyan: #20b8d5;
+  --fsg-bg: #f4f7fc;
+  --fsg-white: #ffffff;
+  --fsg-text: #172b4d;
+  --fsg-muted: #64748b;
+  --fsg-border: #e3eaf3;
+  --fsg-radius: 18px;
+  --fsg-shadow: 0 10px 35px rgba(15, 40, 80, .08);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background: var(--fsg-bg);
+  color: var(--fsg-text);
+  font-family: Inter, Arial, sans-serif;
+  line-height: 1.65;
+}
+
+header {
+  background: linear-gradient(120deg, #071a35, #123d70);
+}
+
+header h1 {
+  color: white;
+  font-weight: 800;
+  letter-spacing: -1px;
+}
+
+h1, h2, h3 {
+  line-height: 1.25;
+}
+
+h2 {
+  color: var(--fsg-navy);
+  font-weight: 800;
+}
+
+.card {
+  background: var(--fsg-white);
+  border: 1px solid var(--fsg-border);
+  border-radius: var(--fsg-radius);
+  box-shadow: var(--fsg-shadow);
+}
+
+button {
+  border-radius: 12px;
+  font-weight: 700;
+  transition: transform .2s ease, box-shadow .2s ease;
+}
+
+button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 7px 18px rgba(18, 100, 216, .18);
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  outline: 2px solid rgba(18, 100, 216, .18);
+  border-color: var(--fsg-blue);
+}
+
+footer {
+  background: var(--fsg-navy);
+  color: #e8f0fb;
+}
+
+@media (max-width: 700px) {
+  .card {
+    border-radius: 14px;
+  }
+}
+
+/* END PREMIUM DESIGN FOUNDATION */
 </style>
 </head>
 <body>
