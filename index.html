@@ -378,9 +378,12 @@ function reloadWidget(containerSelector, source, lang){
 
   let widgetLang = lang;
 
-  if(containerSelector === "#fsg-map-widget" &&
-     (lang === "vi" || lang === "es")){
+  if(containerSelector === "#fsg-map-widget"){
     widgetLang = "en";
+  }
+
+  if(containerSelector === "#fsg-popular-widget" && lang === "vi"){
+    widgetLang = "vn";
   }
 
   url.searchParams.set("locale", widgetLang);
