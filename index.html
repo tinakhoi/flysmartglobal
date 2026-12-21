@@ -2957,5 +2957,245 @@ setLanguage("en", false);
 })();
 </script>
 <!-- PREMIUM TRAVEL BUDDY & COMMUNITY END -->
+<!-- PREMIUM TRAVEL RESCUE & ALERTS START -->
+<style>
+#fsg-rescue-button {
+  padding: 10px 15px;
+  margin: 5px;
+  border: 0;
+  border-radius: 10px;
+  background: #b54735;
+  color: white;
+  font-weight: bold;
+  cursor: pointer;
+}
+#fsg-rescue-panel {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 100000;
+  background: rgba(0,0,0,.65);
+  align-items: center;
+  justify-content: center;
+  padding: 15px;
+}
+#fsg-rescue-panel.fsg-rescue-open {
+  display: flex;
+}
+#fsg-rescue-content {
+  background: white;
+  color: #222;
+  width: 100%;
+  max-width: 540px;
+  max-height: 85vh;
+  overflow-y: auto;
+  border-radius: 16px;
+  padding: 22px;
+}
+#fsg-rescue-content input {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 12px;
+  margin: 7px 0;
+  border: 1px solid #ccc;
+  border-radius: 9px;
+}
+.fsg-rescue-card {
+  background: #f3f6f7;
+  padding: 13px;
+  margin: 12px 0;
+  border-radius: 10px;
+}
+#fsg-rescue-save {
+  background: #087f8c;
+  color: white;
+  padding: 11px 16px;
+  border: 0;
+  border-radius: 8px;
+  cursor: pointer;
+}
+</style>
+
+<div id="fsg-rescue-panel">
+  <div id="fsg-rescue-content">
+    <button type="button" id="fsg-rescue-close">✕</button>
+    <h2 id="fsg-rescue-title">Travel Rescue & Alerts</h2>
+    <p id="fsg-rescue-intro">Your travel safety center.</p>
+
+    <div class="fsg-rescue-card">
+      <h3 id="fsg-rescue-flight">✈️ Flight Alerts</h3>
+      <p id="fsg-rescue-flight-info">
+        Live flight tracking is not connected yet.
+      </p>
+    </div>
+
+    <div class="fsg-rescue-card">
+      <h3 id="fsg-rescue-safety">🛡️ Travel Safety</h3>
+      <p id="fsg-rescue-safety-info">
+        Check official local travel advisories and weather updates before departure.
+      </p>
+    </div>
+
+    <div class="fsg-rescue-card">
+      <h3 id="fsg-rescue-contact">📞 Emergency Contacts</h3>
+      <input id="fsg-rescue-contact-name" placeholder="Contact name">
+      <input id="fsg-rescue-contact-phone" placeholder="Phone number">
+    </div>
+
+    <div class="fsg-rescue-card">
+      <h3 id="fsg-rescue-checklist">✅ Travel Checklist</h3>
+      <label><input type="checkbox" class="fsg-rescue-check"> Passport and travel documents</label><br>
+      <label><input type="checkbox" class="fsg-rescue-check"> Flight and hotel confirmations</label><br>
+      <label><input type="checkbox" class="fsg-rescue-check"> Travel insurance</label><br>
+      <label><input type="checkbox" class="fsg-rescue-check"> Emergency contacts</label>
+    </div>
+
+    <button type="button" id="fsg-rescue-save">Save information</button>
+    <p id="fsg-rescue-status"></p>
+  </div>
+</div>
+
+<script>
+(function(){
+  const nav = document.querySelector("header nav");
+  const panel = document.getElementById("fsg-rescue-panel");
+  const close = document.getElementById("fsg-rescue-close");
+  const save = document.getElementById("fsg-rescue-save");
+  const status = document.getElementById("fsg-rescue-status");
+  const language = document.getElementById("language");
+
+  if (!nav || !panel || !close || !save) return;
+
+  const button = document.createElement("button");
+  button.type = "button";
+  button.id = "fsg-rescue-button";
+  nav.appendChild(button);
+
+  const name = document.getElementById("fsg-rescue-contact-name");
+  const phone = document.getElementById("fsg-rescue-contact-phone");
+  const checks = Array.from(
+    document.querySelectorAll(".fsg-rescue-check")
+  );
+
+  const translations = {
+    en: {
+      button:"Travel Rescue",
+      title:"Travel Rescue & Alerts",
+      intro:"Your travel safety center.",
+      flight:"✈️ Flight Alerts",
+      flightInfo:"Live flight tracking is not connected yet.",
+      safety:"🛡️ Travel Safety",
+      safetyInfo:"Check official local travel advisories and weather updates before departure.",
+      contact:"📞 Emergency Contacts",
+      name:"Contact name",
+      phone:"Phone number",
+      checklist:"✅ Travel Checklist",
+      save:"Save information",
+      saved:"Information saved on this device."
+    },
+    es: {
+      button:"Asistencia de viaje",
+      title:"Asistencia y alertas de viaje",
+      intro:"Tu centro de seguridad durante el viaje.",
+      flight:"✈️ Alertas de vuelos",
+      flightInfo:"El seguimiento de vuelos en vivo aún no está conectado.",
+      safety:"🛡️ Seguridad en el viaje",
+      safetyInfo:"Consulta las alertas oficiales y el clima local antes de viajar.",
+      contact:"📞 Contactos de emergencia",
+      name:"Nombre del contacto",
+      phone:"Número de teléfono",
+      checklist:"✅ Lista de viaje",
+      save:"Guardar información",
+      saved:"Información guardada en este dispositivo."
+    },
+    vi: {
+      button:"Cứu hộ du lịch",
+      title:"Hỗ trợ & Cảnh báo du lịch",
+      intro:"Trung tâm an toàn cho chuyến đi của bạn.",
+      flight:"✈️ Cảnh báo chuyến bay",
+      flightInfo:"Chức năng theo dõi chuyến bay trực tiếp chưa được kết nối.",
+      safety:"🛡️ An toàn du lịch",
+      safetyInfo:"Kiểm tra cảnh báo du lịch chính thức và thời tiết địa phương trước khi khởi hành.",
+      contact:"📞 Liên hệ khẩn cấp",
+      name:"Tên người liên hệ",
+      phone:"Số điện thoại",
+      checklist:"✅ Danh sách chuẩn bị",
+      save:"Lưu thông tin",
+      saved:"Thông tin đã được lưu trên thiết bị này."
+    }
+  };
+
+  function words(){
+    const lang = language ? language.value : "en";
+    return translations[lang] || translations.en;
+  }
+
+  function render(){
+    const t = words();
+
+    button.textContent = t.button;
+    document.getElementById("fsg-rescue-title").textContent = t.title;
+    document.getElementById("fsg-rescue-intro").textContent = t.intro;
+    document.getElementById("fsg-rescue-flight").textContent = t.flight;
+    document.getElementById("fsg-rescue-flight-info").textContent = t.flightInfo;
+    document.getElementById("fsg-rescue-safety").textContent = t.safety;
+    document.getElementById("fsg-rescue-safety-info").textContent = t.safetyInfo;
+    document.getElementById("fsg-rescue-contact").textContent = t.contact;
+    document.getElementById("fsg-rescue-checklist").textContent = t.checklist;
+    name.placeholder = t.name;
+    phone.placeholder = t.phone;
+    save.textContent = t.save;
+  }
+
+  try {
+    const saved = JSON.parse(
+      localStorage.getItem("fsg_rescue") || "{}"
+    );
+
+    name.value = saved.name || "";
+    phone.value = saved.phone || "";
+
+    if (Array.isArray(saved.checks)) {
+      checks.forEach(function(check, index){
+        check.checked = saved.checks[index] === true;
+      });
+    }
+  } catch(error) {}
+
+  button.addEventListener("click", function(){
+    panel.classList.add("fsg-rescue-open");
+  });
+
+  close.addEventListener("click", function(){
+    panel.classList.remove("fsg-rescue-open");
+  });
+
+  panel.addEventListener("click", function(event){
+    if (event.target === panel) {
+      panel.classList.remove("fsg-rescue-open");
+    }
+  });
+
+  save.addEventListener("click", function(){
+    const data = {
+      name: name.value.trim(),
+      phone: phone.value.trim(),
+      checks: checks.map(function(check){
+        return check.checked;
+      })
+    };
+
+    localStorage.setItem("fsg_rescue", JSON.stringify(data));
+    status.textContent = words().saved;
+  });
+
+  if (language) {
+    language.addEventListener("change", render);
+  }
+
+  render();
+})();
+</script>
+<!-- PREMIUM TRAVEL RESCUE & ALERTS END -->
 </body>
 </html>
