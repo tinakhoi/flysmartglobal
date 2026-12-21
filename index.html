@@ -468,7 +468,8 @@ header #language option{
   My Trips
 </button>
 </nav>
-  <!-- PREMIUM MY TRIPS -->
+  
+<!-- PREMIUM MY TRIPS -->
 <style>
 .my-trips-button{
   padding:10px 16px;
@@ -533,19 +534,80 @@ header #language option{
 <div id="fsg-my-trips">
   <div class="fsg-trips-box">
     <div class="fsg-trips-header">
-      <h2>My Trips</h2>
+      <h2 id="fsg-trips-title">My Trips</h2>
       <button id="fsg-my-trips-close" type="button">✕</button>
     </div>
 
-    <p>Manage and view your travel plans in one place.</p>
+    <p id="fsg-trips-description">
+      Manage and view your travel plans in one place.
+    </p>
 
     <div class="fsg-trips-empty">
-      <strong>No trips saved yet.</strong>
-      <p>Your saved travel plans will appear here.</p>
+      <strong id="fsg-trips-empty-title">No trips saved yet.</strong>
+      <p id="fsg-trips-empty-description">
+        Your saved travel plans will appear here.
+      </p>
     </div>
   </div>
 </div>
+
+<script>
+(function(){
+  const languageSelect = document.getElementById("language");
+
+  const translations = {
+    en: {
+      button: "My Trips",
+      title: "My Trips",
+      description: "Manage and view your travel plans in one place.",
+      emptyTitle: "No trips saved yet.",
+      emptyDescription: "Your saved travel plans will appear here."
+    },
+    es: {
+      button: "Mis viajes",
+      title: "Mis viajes",
+      description: "Administra y consulta tus planes de viaje en un solo lugar.",
+      emptyTitle: "Todavía no tienes viajes guardados.",
+      emptyDescription: "Tus planes de viaje guardados aparecerán aquí."
+    },
+    vi: {
+      button: "Chuyến đi của tôi",
+      title: "Chuyến đi của tôi",
+      description: "Quản lý và xem các kế hoạch du lịch của bạn tại một nơi.",
+      emptyTitle: "Bạn chưa lưu chuyến đi nào.",
+      emptyDescription: "Các kế hoạch du lịch đã lưu sẽ xuất hiện tại đây."
+    }
+  };
+
+  function updateMyTripsLanguage(){
+    const selectedLanguage = languageSelect
+      ? languageSelect.value.toLowerCase()
+      : "en";
+
+    const t = translations[selectedLanguage] || translations.en;
+
+    const button = document.getElementById("myTripsButton");
+    const title = document.getElementById("fsg-trips-title");
+    const description = document.getElementById("fsg-trips-description");
+    const emptyTitle = document.getElementById("fsg-trips-empty-title");
+    const emptyDescription = document.getElementById("fsg-trips-empty-description");
+
+    if(button) button.textContent = t.button;
+    if(title) title.textContent = t.title;
+    if(description) description.textContent = t.description;
+    if(emptyTitle) emptyTitle.textContent = t.emptyTitle;
+    if(emptyDescription) emptyDescription.textContent = t.emptyDescription;
+  }
+
+  updateMyTripsLanguage();
+
+  if(languageSelect){
+    languageSelect.addEventListener("change", updateMyTripsLanguage);
+  }
+})();
+</script>
 <!-- END PREMIUM MY TRIPS -->
+
 <div class="hero">
 <h1 id="headline">Your world. Your journey. Better travel choices.</h1>
 <p id="subtitle">Compare travel services around the world. Discover flights, hotels, car rentals, airport transfers and more.</p>
