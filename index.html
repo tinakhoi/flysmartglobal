@@ -518,6 +518,7 @@ setLanguage("en");
   </form>
 </div>
 
+
 <script>
 (function(){
  const panel=document.getElementById('fsg-ai-panel');
@@ -525,19 +526,61 @@ setLanguage("en");
  const input=document.getElementById('fsg-ai-input');
  const lang=document.getElementById('fsg-ai-language');
 
- document.getElementById('fsg-ai-button').onclick=()=>panel.style.display='block';
+ const button=document.getElementById('fsg-ai-button');
+ const title=document.getElementById('fsg-ai-title');
+ const greeting=document.getElementById('fsg-ai-greeting');
+ const send=document.getElementById('fsg-ai-send');
+
+ button.onclick=()=>panel.style.display='block';
  document.getElementById('fsg-ai-close').onclick=()=>panel.style.display='none';
 
  const text={
-  en:{placeholder:'Ask about your trip...',send:'Send',wait:'Please wait...',error:'The AI service is not connected yet. Please try again later.'},
-  es:{placeholder:'Pregunta sobre tu viaje...',send:'Enviar',wait:'Un momento...',error:'El servicio de IA aún no está conectado. Inténtalo más tarde.'},
-  vi:{placeholder:'Hỏi về chuyến đi của bạn...',send:'Gửi',wait:'Vui lòng đợi...',error:'Dịch vụ AI chưa được kết nối. Vui lòng thử lại sau.'}
+  en:{
+   button:'✈ AI Travel Assistant',
+   title:'✈ FLYSMARTGLOBAL AI',
+   greeting:'Hello! I can help you plan flights, hotels, car rentals, airport transfers, travel insurance, tours and eSIM. What is your travel plan?',
+   placeholder:'Ask about your trip...',
+   send:'Send',
+   wait:'Please wait...',
+   error:'The AI service is not connected yet. Please try again later.'
+  },
+  es:{
+   button:'✈ Asistente de viajes IA',
+   title:'✈ FLYSMARTGLOBAL IA',
+   greeting:'¡Hola! Puedo ayudarte a planificar vuelos, hoteles, alquiler de coches, traslados al aeropuerto, seguro de viaje, tours y eSIM. ¿Cuál es tu plan de viaje?',
+   placeholder:'Pregunta sobre tu viaje...',
+   send:'Enviar',
+   wait:'Un momento...',
+   error:'El servicio de IA aún no está conectado. Inténtalo más tarde.'
+  },
+  vi:{
+   button:'✈ Trợ lý du lịch AI',
+   title:'✈ FLYSMARTGLOBAL AI',
+   greeting:'Xin chào! Tôi có thể giúp bạn lên kế hoạch vé máy bay, khách sạn, thuê xe, đưa đón sân bay, bảo hiểm du lịch, tour và eSIM. Bạn dự định đi đâu?',
+   placeholder:'Hỏi về chuyến đi của bạn...',
+   send:'Gửi',
+   wait:'Vui lòng đợi...',
+   error:'Dịch vụ AI chưa được kết nối. Vui lòng thử lại sau.'
+  }
  };
 
- lang.onchange=()=>{
-  input.placeholder=text[lang.value].placeholder;
-  document.getElementById('fsg-ai-send').textContent=text[lang.value].send;
- };
+ function updateAiLanguage(value){
+  const t=text[value]||text.en;
+  lang.value=value;
+  button.textContent=t.button;
+  title.textContent=t.title;
+  greeting.textContent=t.greeting;
+  input.placeholder=t.placeholder;
+  send.textContent=t.send;
+ }
+
+ lang.onchange=()=>updateAiLanguage(lang.value);
+
+ document.getElementById('language').addEventListener('change',function(){
+  updateAiLanguage(this.value);
+ });
+
+ updateAiLanguage(document.getElementById('language').value);
 
  document.getElementById('fsg-ai-form').onsubmit=async function(e){
   e.preventDefault();
@@ -560,7 +603,10 @@ setLanguage("en");
    const response=await fetch('/api/chat',{
     method:'POST',
     headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({message:question,language:lang.value})
+    body:JSON.stringify({
+     message:question,
+     language:lang.value
+    })
    });
    if(!response.ok)throw new Error('AI service unavailable');
    const data=await response.json();
