@@ -123,7 +123,61 @@ footer{max-width:1100px;margin:auto;padding:0 18px 30px;color:var(--muted);font-
 </script>
 <!-- END POPULAR ROUTES -->
 
-<div class="section">
+<!-- PRICES ON MAP WIDGET -->
+<style>
+#fsg-map{
+  margin:28px 0;
+  padding:24px 20px;
+  background:linear-gradient(135deg,#ffffff,#edf4ff);
+  border:1px solid #dce5f0;
+  border-radius:18px;
+  box-shadow:0 10px 28px #10233f12;
+}
+#fsg-map h2{
+  color:#10233f;
+  font-size:24px;
+  margin:0 0 8px;
+}
+#fsg-map p{
+  color:#637187;
+  font-size:14px;
+  line-height:1.6;
+  margin:0 0 18px;
+}
+#fsg-map-widget{
+  width:100%;
+  overflow:hidden;
+  border-radius:12px;
+}
+</style>
+
+<section id="fsg-map">
+  <h2 id="fsg-map-title">Explore Flight Prices on the Map</h2>
+  <p id="fsg-map-desc">Discover flight prices and destinations from Mexico City.</p>
+  <div id="fsg-map-widget">
+    <script async src="https://tpemb.com/content?currency=usd&trs=620597&shmarker=825546&lat=19.4361&lng=-99.0719&powered_by=true&search_host=www.aviasales.com%2Fsearch&locale=en&origin=MEX&value_min=0&value_max=1000000&round_trip=true&only_direct=false&radius=1&draggable=true&disable_zoom=false&show_logo=true&scrollwheel=true&primary=%233FABDB&secondary=%233FABDB&light=%23ffffff&width=1500&height=500&zoom=2&promo_id=4054&campaign_id=100" charset="utf-8"></script>
+  </div>
+</section>
+
+<script>
+(function(){
+ const language=document.getElementById('language');
+ function updateMap(){
+  const lang=language.value;
+  const titles={
+   en:['Explore Flight Prices on the Map','Discover flight prices and destinations from Mexico City.'],
+   es:['Explora precios de vuelos en el mapa','Descubre precios de vuelos y destinos desde Ciudad de México.'],
+   vi:['Khám phá giá vé máy bay trên bản đồ','Khám phá giá vé và các điểm đến khởi hành từ Mexico City.']
+  };
+  document.getElementById('fsg-map-title').textContent=titles[lang][0];
+  document.getElementById('fsg-map-desc').textContent=titles[lang][1];
+ }
+ language.addEventListener('change',updateMap);
+ updateMap();
+})();
+</script>
+<!-- END PRICES ON MAP -->
+  <div class="section">
 <h2 id="servicesTitle">Explore all travel services</h2>
 <div class="sub" id="servicesDescription">Everything you need for your next journey in one place.</div>
 </div>
