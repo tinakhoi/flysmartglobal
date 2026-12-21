@@ -611,6 +611,112 @@ header #language option{
 </script>
 <!-- END PREMIUM MY TRIPS -->
 
+<!-- PREMIUM MY WORLD -->
+<style>
+#fsg-my-world{
+  display:none;
+  position:fixed;
+  inset:0;
+  z-index:10001;
+  padding:25px 15px;
+  overflow-y:auto;
+  background:rgba(5,18,32,.75);
+}
+#fsg-my-world.fsg-world-open{
+  display:block;
+}
+.fsg-world-box{
+  max-width:750px;
+  margin:35px auto;
+  padding:24px;
+  border-radius:18px;
+  background:#fff;
+  color:#17243a;
+}
+.fsg-world-header{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:12px;
+}
+.fsg-world-header h2{
+  margin:0;
+  font-size:24px;
+}
+#fsg-my-world-close{
+  border:0;
+  border-radius:8px;
+  padding:9px 13px;
+  cursor:pointer;
+}
+.fsg-world-intro{
+  color:#64748b;
+  line-height:1.7;
+}
+.fsg-world-grid{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:15px;
+  margin-top:22px;
+}
+.fsg-world-card{
+  padding:20px;
+  border:1px solid #e2e8f0;
+  border-radius:14px;
+  background:#f8fafc;
+}
+.fsg-world-card h3{
+  margin:0 0 10px;
+  font-size:17px;
+}
+.fsg-world-card p{
+  margin:0;
+  color:#64748b;
+  line-height:1.6;
+}
+@media(max-width:520px){
+  .fsg-world-grid{
+    grid-template-columns:1fr;
+  }
+}
+</style>
+
+<div id="fsg-my-world">
+  <div class="fsg-world-box">
+    <div class="fsg-world-header">
+      <h2 id="fsg-world-title">My World</h2>
+      <button id="fsg-my-world-close" type="button">✕</button>
+    </div>
+
+    <p class="fsg-world-intro" id="fsg-world-intro">
+      Explore destinations, remember your journeys and plan your next adventure.
+    </p>
+
+    <div class="fsg-world-grid">
+      <div class="fsg-world-card">
+        <h3 id="fsg-world-discover-title">Discover the World</h3>
+        <p id="fsg-world-discover-text">Explore countries and destinations around the globe.</p>
+      </div>
+
+      <div class="fsg-world-card">
+        <h3 id="fsg-world-favorites-title">Favorite Destinations</h3>
+        <p id="fsg-world-favorites-text">Keep your favorite places together.</p>
+      </div>
+
+      <div class="fsg-world-card">
+        <h3 id="fsg-world-visited-title">Countries Visited</h3>
+        <p id="fsg-world-visited-text">Keep track of the countries you have visited.</p>
+      </div>
+
+      <div class="fsg-world-card">
+        <h3 id="fsg-world-wishlist-title">Travel Wishlist</h3>
+        <p id="fsg-world-wishlist-text">Collect places you want to visit next.</p>
+      </div>
+    </div>
+  </div>
+</div>
+<!-- END PREMIUM MY WORLD -->
+
 <div class="hero">
 <h1 id="headline">Your world. Your journey. Better travel choices.</h1>
 <p id="subtitle">Compare travel services around the world. Discover flights, hotels, car rentals, airport transfers and more.</p>
