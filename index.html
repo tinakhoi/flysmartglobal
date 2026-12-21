@@ -1316,10 +1316,36 @@ setLanguage("en", false);
   vi:{placeholder:'Hỏi về chuyến đi của bạn...',send:'Gửi',wait:'Vui lòng đợi...',error:'Dịch vụ AI chưa được kết nối. Vui lòng thử lại sau.'}
  };
 
- lang.onchange=()=>{
-  input.placeholder=text[lang.value].placeholder;
-  document.getElementById('fsg-ai-send').textContent=text[lang.value].send;
- };
+ const greetings = {
+  en: 'Hello! I can help you plan flights, hotels, car rentals, airport transfers, travel insurance, tours and eSIM. What is your travel plan?',
+  es: '¡Hola! Puedo ayudarte a planificar vuelos, hoteles, alquiler de coches, traslados al aeropuerto, seguros de viaje, tours y eSIM. ¿Cuál es tu plan de viaje?',
+  vi: 'Xin chào! Tôi có thể giúp bạn lên kế hoạch vé máy bay, khách sạn, thuê xe, đưa đón sân bay, bảo hiểm du lịch, tour và eSIM. Bạn dự định đi đâu?'
+};
+
+function updateAssistantLanguage(selectedLang){
+  const current = text[selectedLang] ? selectedLang : 'en';
+
+  lang.value = current;
+  input.placeholder = text[current].placeholder;
+  document.getElementById('fsg-ai-send').textContent = text[current].send;
+
+  const greeting = messages.firstElementChild;
+  if(greeting) greeting.textContent = greetings[current];
+}
+
+lang.onchange = function(){
+  updateAssistantLanguage(lang.value);
+};
+
+const mainLanguage = document.getElementById('language');
+
+if(mainLanguage){
+  mainLanguage.addEventListener('change', function(){
+    updateAssistantLanguage(this.value);
+  });
+}
+
+updateAssistantLanguage(mainLanguage ? mainLanguage.value : 'en');
 
  document.getElementById('fsg-ai-form').onsubmit=async function(e){
   e.preventDefault();
