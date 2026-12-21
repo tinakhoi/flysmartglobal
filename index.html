@@ -1379,5 +1379,26 @@ setLanguage("en", false);
 })();
 </script>
 <!-- PREMIUM GLOBAL SEARCH END --> 
+ </script>
+
+<script>
+(function(){
+  const currencySelect = document.getElementById("currency");
+  if (!currencySelect) return;
+
+  const savedCurrency = localStorage.getItem("fsg_currency");
+
+  if (savedCurrency && ["USD","MXN","EUR","VND"].includes(savedCurrency)) {
+    currencySelect.value = savedCurrency;
+  }
+
+  currencySelect.addEventListener("change", function(){
+    localStorage.setItem("fsg_currency", currencySelect.value);
+  });
+})();
+</script>
+
+</body>
+</html> 
 </body>
 </html>
