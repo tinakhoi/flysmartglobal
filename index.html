@@ -362,7 +362,10 @@ function reloadWidget(containerSelector, source, lang){
   container.innerHTML = "";
 
   const url = new URL(source);
-  url.searchParams.set("locale", lang);
+  url.searchParams.set(
+  "locale",
+  lang === "vi" ? "vn" : lang
+);
 
   const script = document.createElement("script");
   script.async = true;
