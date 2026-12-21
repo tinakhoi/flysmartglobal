@@ -348,21 +348,27 @@ policyTitle:"Thông tin đặt chỗ, hủy và hoàn tiền",policyText:"FLYSMA
 function setLanguage(lang){
 const t=translations[lang]||translations.en;
 document.documentElement.lang=lang;
+
 Object.keys(t).forEach(function(id){
 const el=document.getElementById(id);
 if(el)el.textContent=t[id];
 });
 
-const flightScript=document.querySelector('#flights .widget-area script');
-if(flightScript){
-const url=new URL(flightScript.src);
+const widgetScripts=document.querySelectorAll(
+'#flights .widget-area script, #fsg-popular-widget script, #fsg-map-widget script'
+);
+
+widgetScripts.forEach(function(oldScript){
+const url=new URL(oldScript.src);
 url.searchParams.set('locale',lang);
+
 const newScript=document.createElement('script');
 newScript.async=true;
 newScript.src=url.toString();
 newScript.charset='utf-8';
-flightScript.parentNode.replaceChild(newScript,flightScript);
-}
+
+oldScript.parentNode.replaceChild(newScript,oldScript);
+});
 }
 document.getElementById("language").addEventListener("change",function(){setLanguage(this.value);});
 document.getElementById("year").textContent=new Date().getFullYear();
