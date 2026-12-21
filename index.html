@@ -123,7 +123,8 @@ main{max-width:1100px;margin:-38px auto 45px;padding:0 18px}
   ]
 };
   document.getElementById('fsg-popular-title').textContent=titles[lang][0];
-  document.querySelector('#fsg-popular .route-label').textContent=titles[lang][2];
+document.getElementById('fsg-popular-desc').textContent=titles[lang][1];
+document.querySelector('#fsg-popular .route-label').textContent=titles[lang][2];
  }
  language.addEventListener('change',updatePopular);
  updatePopular();
