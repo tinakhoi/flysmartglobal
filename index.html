@@ -1213,7 +1213,165 @@ setLanguage("en", false);
     </div>
   </div>
 </div>
+<script>
+(function () {
+  const button = document.getElementById("fgGlobalSearchButton");
+  const panel = document.getElementById("fgGlobalSearchPanel");
+  const close = document.getElementById("fgSearchClose");
+  const input = document.getElementById("fgGlobalSearchInput");
+  const results = document.getElementById("fgSearchResults");
+  const title = document.getElementById("fgSearchTitle");
+  const languageSelect = document.getElementById("language");
 
+  if (!button || !panel || !close || !input || !results || !languageSelect) return;
+
+  const translations = {
+    en: {
+      button: "🔎 Search FLYSMARTGLOBAL",
+      title: "Search FLYSMARTGLOBAL",
+      placeholder: "Search flights, hotels, destinations...",
+      empty: "Search destinations, services and information.",
+      none: "No matching results found."
+    },
+    es: {
+      button: "🔎 Buscar en FLYSMARTGLOBAL",
+      title: "Buscar en FLYSMARTGLOBAL",
+      placeholder: "Buscar vuelos, hoteles, destinos...",
+      empty: "Busca destinos, servicios e información.",
+      none: "No se encontraron resultados."
+    },
+    vi: {
+      button: "🔎 Tìm kiếm FLYSMARTGLOBAL",
+      title: "Tìm kiếm FLYSMARTGLOBAL",
+      placeholder: "Tìm chuyến bay, khách sạn, điểm đến...",
+      empty: "Tìm điểm đến, dịch vụ và thông tin.",
+      none: "Không tìm thấy kết quả phù hợp."
+    }
+  };
+
+  let words;
+
+  function updateSearchLanguage() {
+    const lang = languageSelect.value;
+    words = translations[lang] || translations.en;
+    button.textContent = words.button;
+    title.textContent = words.title;
+    input.placeholder = words.placeholder;
+
+    if (!input.value.trim()) {
+      showMessage(words.empty);
+    } else {
+      searchWebsite(input.value);
+    }
+  }
+
+  function showMessage(message) {
+    results.textContent = "";
+    const item = document.createElement("div");
+    item.className = "fg-search-empty";
+    item.textContent = message;
+    results.appendChild(item);
+  }
+
+  function openSearch() {
+    panel.classList.add("fg-open");
+    panel.setAttribute("aria-hidden", "false");
+    input.focus();
+  }
+
+  function closeSearch() {
+    panel.classList.remove("fg-open");
+    panel.setAttribute("aria-hidden", "true");
+    input.value = "";
+    showMessage(words.empty);
+  }
+
+  button.addEventListener("click", openSearch);
+  close.addEventListener("click", closeSearch);
+
+  panel.addEventListener("click", function (event) {
+    if (event.target === panel) closeSearch();
+  });
+
+  document.addEventListener("keydown", function (event) {
+    if (event.key === "Escape") closeSearch();
+  });
+
+  function searchWebsite(query) {
+    results.textContent = "";
+    const normalizedQuery = query.trim().toLowerCase();
+
+    if (!normalizedQuery) {
+      showMessage(words.empty);
+      return;
+    }
+
+    const sections = Array.from(
+      document.querySelectorAll("main section, main article, section, article")
+    );
+
+    const matches = [];
+    const seen = new Set();
+
+    sections.forEach(function (section) {
+      if (section.closest("#fgGlobalSearchPanel")) return;
+
+      const text = (section.innerText || "").trim();
+      if (!text || !text.toLowerCase().includes(normalizedQuery)) return;
+
+      const heading = section.querySelector("h1, h2, h3, h4");
+      const label = heading ? heading.innerText.trim() : "FLYSMARTGLOBAL";
+      const key = label + "|" + text.slice(0, 100);
+
+      if (seen.has(key)) return;
+      seen.add(key);
+
+      matches.push({
+        section: section,
+        label: label,
+        description: text.slice(0, 180)
+      });
+    });
+
+    if (matches.length === 0) {
+      showMessage(words.none);
+      return;
+    }
+
+    matches.slice(0, 15).forEach(function (match) {
+      const item = document.createElement("button");
+      item.type = "button";
+      item.className = "fg-search-result";
+
+      const heading = document.createElement("strong");
+      heading.textContent = match.label;
+
+      const description = document.createElement("small");
+      description.textContent = match.description;
+
+      item.appendChild(heading);
+      item.appendChild(description);
+
+      item.addEventListener("click", function () {
+        closeSearch();
+        match.section.scrollIntoView({
+          behavior: "smooth",
+          block: "start"
+        });
+      });
+
+      results.appendChild(item);
+    });
+  }
+
+  input.addEventListener("input", function () {
+    searchWebsite(input.value);
+  });
+
+  languageSelect.addEventListener("change", updateSearchLanguage);
+  updateSearchLanguage();
+})();
+</script>
 <!-- PREMIUM GLOBAL SEARCH END --> 
 </body>
 </html>
