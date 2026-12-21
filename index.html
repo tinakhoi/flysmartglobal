@@ -2706,6 +2706,256 @@ setLanguage("en", false);
 })();
 </script>
 <!-- PREMIUM TRAVEL BUDDY & COMMUNITY END -->
+<!-- PREMIUM TRAVEL BUDDY & COMMUNITY START -->
+<style>
+#fsg-buddy-button {
+  padding: 10px 15px;
+  border: 0;
+  border-radius: 10px;
+  background: #087f8c;
+  color: white;
+  font-weight: 700;
+  cursor: pointer;
+  margin: 5px;
+}
+#fsg-buddy-panel {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  background: rgba(0,0,0,.65);
+  align-items: center;
+  justify-content: center;
+  padding: 15px;
+}
+#fsg-buddy-panel.fsg-buddy-open {
+  display: flex;
+}
+#fsg-buddy-content {
+  background: white;
+  color: #222;
+  width: 100%;
+  max-width: 520px;
+  max-height: 85vh;
+  overflow-y: auto;
+  border-radius: 16px;
+  padding: 22px;
+}
+#fsg-buddy-content input,
+#fsg-buddy-content textarea {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 12px;
+  margin: 7px 0;
+  border: 1px solid #ccc;
+  border-radius: 9px;
+}
+#fsg-buddy-content button {
+  padding: 10px 14px;
+  border: 0;
+  border-radius: 8px;
+  cursor: pointer;
+  margin: 5px 3px;
+}
+#fsg-buddy-post {
+  background: #087f8c;
+  color: white;
+}
+.fsg-buddy-item {
+  padding: 12px;
+  margin-top: 10px;
+  background: #f1f6f7;
+  border-radius: 10px;
+  overflow-wrap: anywhere;
+}
+</style>
 
+<button type="button" id="fsg-buddy-button">
+  Travel Buddy
+</button>
+
+<div id="fsg-buddy-panel">
+  <div id="fsg-buddy-content">
+    <button type="button" id="fsg-buddy-close">✕</button>
+    <h2 id="fsg-buddy-title">Travel Buddy & Community</h2>
+    <p id="fsg-buddy-intro">
+      Share your travel plans and find people interested in the same destinations.
+    </p>
+
+    <input id="fsg-buddy-name" type="text" placeholder="Your name">
+    <input id="fsg-buddy-destination" type="text" placeholder="Destination">
+    <input id="fsg-buddy-date" type="text" placeholder="Travel date">
+    <textarea id="fsg-buddy-message" rows="3"
+      placeholder="Write a short introduction..."></textarea>
+
+    <button type="button" id="fsg-buddy-post">Publish post</button>
+
+    <h3 id="fsg-buddy-community-title">Community posts</h3>
+    <div id="fsg-buddy-list"></div>
+  </div>
+</div>
+
+<script>
+(function(){
+  const panel = document.getElementById("fsg-buddy-panel");
+  const openButton = document.getElementById("fsg-buddy-button");
+  const closeButton = document.getElementById("fsg-buddy-close");
+  const postButton = document.getElementById("fsg-buddy-post");
+  const list = document.getElementById("fsg-buddy-list");
+  const language = document.getElementById("language");
+
+  if (!panel || !openButton || !closeButton || !postButton || !list) return;
+
+  let posts = [];
+
+  try {
+    posts = JSON.parse(localStorage.getItem("fsg_buddy_posts") || "[]");
+    if (!Array.isArray(posts)) posts = [];
+  } catch(error) {
+    posts = [];
+  }
+
+  function t(){
+    const lang = language ? language.value : "en";
+
+    const words = {
+      en: {
+        button:"Travel Buddy",
+        title:"Travel Buddy & Community",
+        intro:"Share your travel plans and find people interested in the same destinations.",
+        name:"Your name",
+        destination:"Destination",
+        date:"Travel date",
+        message:"Write a short introduction...",
+        publish:"Publish post",
+        community:"Community posts",
+        empty:"No community posts yet.",
+        remove:"Delete"
+      },
+      es: {
+        button:"Compañero de viaje",
+        title:"Compañeros de viaje y comunidad",
+        intro:"Comparte tus planes y encuentra personas interesadas en los mismos destinos.",
+        name:"Tu nombre",
+        destination:"Destino",
+        date:"Fecha del viaje",
+        message:"Escribe una breve presentación...",
+        publish:"Publicar",
+        community:"Publicaciones de la comunidad",
+        empty:"Todavía no hay publicaciones.",
+        remove:"Eliminar"
+      },
+      vi: {
+        button:"Bạn đồng hành",
+        title:"Bạn đồng hành & Cộng đồng",
+        intro:"Chia sẻ kế hoạch du lịch và tìm người cùng quan tâm đến điểm đến.",
+        name:"Tên của bạn",
+        destination:"Điểm đến",
+        date:"Ngày đi du lịch",
+        message:"Viết lời giới thiệu ngắn...",
+        publish:"Đăng bài",
+        community:"Bài đăng cộng đồng",
+        empty:"Chưa có bài đăng nào.",
+        remove:"Xóa"
+      }
+    };
+
+    return words[lang] || words.en;
+  }
+
+  function render(){
+    const w = t();
+
+    openButton.textContent = w.button;
+    document.getElementById("fsg-buddy-title").textContent = w.title;
+    document.getElementById("fsg-buddy-intro").textContent = w.intro;
+    document.getElementById("fsg-buddy-name").placeholder = w.name;
+    document.getElementById("fsg-buddy-destination").placeholder = w.destination;
+    document.getElementById("fsg-buddy-date").placeholder = w.date;
+    document.getElementById("fsg-buddy-message").placeholder = w.message;
+    postButton.textContent = w.publish;
+    document.getElementById("fsg-buddy-community-title").textContent = w.community;
+
+    list.innerHTML = "";
+
+    if (!posts.length) {
+      const empty = document.createElement("p");
+      empty.textContent = w.empty;
+      list.appendChild(empty);
+      return;
+    }
+
+    posts.forEach(function(post, index){
+      const item = document.createElement("div");
+      item.className = "fsg-buddy-item";
+
+      const details = document.createElement("p");
+      details.textContent =
+        post.name + " · " + post.destination + " · " + post.date;
+
+      const message = document.createElement("p");
+      message.textContent = post.message;
+
+      const remove = document.createElement("button");
+      remove.textContent = w.remove;
+
+      remove.addEventListener("click", function(){
+        posts.splice(index, 1);
+        localStorage.setItem("fsg_buddy_posts", JSON.stringify(posts));
+        render();
+      });
+
+      item.appendChild(details);
+      item.appendChild(message);
+      item.appendChild(remove);
+      list.appendChild(item);
+    });
+  }
+
+  openButton.addEventListener("click", function(){
+    panel.classList.add("fsg-buddy-open");
+  });
+
+  closeButton.addEventListener("click", function(){
+    panel.classList.remove("fsg-buddy-open");
+  });
+
+  panel.addEventListener("click", function(event){
+    if (event.target === panel) {
+      panel.classList.remove("fsg-buddy-open");
+    }
+  });
+
+  postButton.addEventListener("click", function(){
+    const name = document.getElementById("fsg-buddy-name").value.trim();
+    const destination = document.getElementById("fsg-buddy-destination").value.trim();
+    const date = document.getElementById("fsg-buddy-date").value.trim();
+    const message = document.getElementById("fsg-buddy-message").value.trim();
+
+    if (!name || !destination || !date || !message) {
+      alert("Please complete all fields.");
+      return;
+    }
+
+    posts.unshift({name, destination, date, message});
+
+    localStorage.setItem("fsg_buddy_posts", JSON.stringify(posts));
+
+    document.getElementById("fsg-buddy-name").value = "";
+    document.getElementById("fsg-buddy-destination").value = "";
+    document.getElementById("fsg-buddy-date").value = "";
+    document.getElementById("fsg-buddy-message").value = "";
+
+    render();
+  });
+
+  if (language) {
+    language.addEventListener("change", render);
+  }
+
+  render();
+})();
+</script>
+<!-- PREMIUM TRAVEL BUDDY & COMMUNITY END -->
 </body>
 </html>
