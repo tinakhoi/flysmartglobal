@@ -3932,5 +3932,42 @@ setLanguage("en", false);
   </div>
 </div>
 <!-- PREMIUM TRUST CENTER END -->
+<script>
+(function(){
+  const nav = document.querySelector("header nav");
+  const panel = document.getElementById("fsg-trust-panel");
+  const close = document.getElementById("fsg-trust-close");
+
+  if (!nav || !panel || !close) return;
+
+  if (!document.getElementById("fsg-trust-button")) {
+    const button = document.createElement("button");
+    button.id = "fsg-trust-button";
+    button.type = "button";
+    button.textContent = "Trust & Privacy";
+    nav.appendChild(button);
+
+    button.addEventListener("click", function(){
+      panel.classList.add("open");
+    });
+  }
+
+  close.addEventListener("click", function(){
+    panel.classList.remove("open");
+  });
+
+  panel.addEventListener("click", function(event){
+    if (event.target === panel) {
+      panel.classList.remove("open");
+    }
+  });
+
+  document.addEventListener("keydown", function(event){
+    if (event.key === "Escape") {
+      panel.classList.remove("open");
+    }
+  });
+})();
+</script>
 </body>
 </html>
