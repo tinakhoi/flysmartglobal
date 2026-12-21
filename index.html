@@ -3197,5 +3197,202 @@ setLanguage("en", false);
 })();
 </script>
 <!-- PREMIUM TRAVEL RESCUE & ALERTS END -->
+
+<!-- PREMIUM MULTI-COUNTRY START -->
+<style>
+#fsg-country-panel {
+  display:none;
+  position:fixed;
+  inset:0;
+  z-index:100001;
+  background:rgba(0,0,0,.65);
+  align-items:center;
+  justify-content:center;
+  padding:15px;
+}
+#fsg-country-panel.open {display:flex}
+#fsg-country-content {
+  background:white;
+  color:#222;
+  width:100%;
+  max-width:500px;
+  padding:22px;
+  border-radius:16px;
+  max-height:85vh;
+  overflow:auto;
+}
+#fsg-country-content select {
+  box-sizing:border-box;
+  width:100%;
+  padding:12px;
+  margin:8px 0 16px;
+  border:1px solid #ccc;
+  border-radius:9px;
+}
+#fsg-country-button,#fsg-country-save {
+  padding:11px 15px;
+  border:0;
+  border-radius:9px;
+  background:#087f8c;
+  color:white;
+  font-weight:bold;
+  cursor:pointer;
+  margin:5px;
+}
+</style>
+
+<div id="fsg-country-panel">
+  <div id="fsg-country-content">
+    <button type="button" id="fsg-country-close">✕</button>
+    <h2 id="fsg-country-title">Global Travel</h2>
+    <p id="fsg-country-intro">Choose your countries.</p>
+
+    <label id="fsg-country-home-label">Your country</label>
+    <select id="fsg-country-home">
+      <option value="Mexico">Mexico</option>
+      <option value="United States">United States</option>
+      <option value="Vietnam">Vietnam</option>
+      <option value="Canada">Canada</option>
+      <option value="United Kingdom">United Kingdom</option>
+      <option value="Spain">Spain</option>
+      <option value="France">France</option>
+      <option value="Germany">Germany</option>
+      <option value="Japan">Japan</option>
+      <option value="South Korea">South Korea</option>
+      <option value="Thailand">Thailand</option>
+      <option value="Australia">Australia</option>
+      <option value="Brazil">Brazil</option>
+      <option value="Other">Other</option>
+    </select>
+
+    <label id="fsg-country-destination-label">Destination country</label>
+    <select id="fsg-country-destination">
+      <option value="Mexico">Mexico</option>
+      <option value="United States">United States</option>
+      <option value="Vietnam">Vietnam</option>
+      <option value="Canada">Canada</option>
+      <option value="United Kingdom">United Kingdom</option>
+      <option value="Spain">Spain</option>
+      <option value="France">France</option>
+      <option value="Germany">Germany</option>
+      <option value="Japan">Japan</option>
+      <option value="South Korea">South Korea</option>
+      <option value="Thailand">Thailand</option>
+      <option value="Australia">Australia</option>
+      <option value="Brazil">Brazil</option>
+      <option value="Other">Other</option>
+    </select>
+
+    <button type="button" id="fsg-country-save">Save countries</button>
+    <p id="fsg-country-result"></p>
+  </div>
+</div>
+
+<script>
+(function(){
+  const nav = document.querySelector("header nav");
+  const panel = document.getElementById("fsg-country-panel");
+  const home = document.getElementById("fsg-country-home");
+  const destination = document.getElementById("fsg-country-destination");
+  const result = document.getElementById("fsg-country-result");
+  const language = document.getElementById("language");
+
+  if (!nav || !panel) return;
+
+  const button = document.createElement("button");
+  button.type = "button";
+  button.id = "fsg-country-button";
+  nav.appendChild(button);
+
+  const translations = {
+    en:{
+      button:"Global Travel",
+      title:"Global Travel",
+      intro:"Choose your home country and travel destination.",
+      home:"Your country",
+      destination:"Destination country",
+      save:"Save countries",
+      saved:"Your selections have been saved on this device.",
+      from:"Traveling from",
+      to:"Traveling to"
+    },
+    es:{
+      button:"Viajes globales",
+      title:"Viajes globales",
+      intro:"Elige tu país y tu destino de viaje.",
+      home:"Tu país",
+      destination:"País de destino",
+      save:"Guardar países",
+      saved:"Tus selecciones se guardaron en este dispositivo.",
+      from:"Viajas desde",
+      to:"Viajas hacia"
+    },
+    vi:{
+      button:"Du lịch toàn cầu",
+      title:"Du lịch toàn cầu",
+      intro:"Chọn quốc gia của bạn và quốc gia muốn đến.",
+      home:"Quốc gia của bạn",
+      destination:"Quốc gia muốn đến",
+      save:"Lưu quốc gia",
+      saved:"Lựa chọn đã được lưu trên thiết bị này.",
+      from:"Khởi hành từ",
+      to:"Điểm đến"
+    }
+  };
+
+  function words(){
+    return translations[language ? language.value : "en"]
+      || translations.en;
+  }
+
+  function render(){
+    const t = words();
+    button.textContent = t.button;
+    document.getElementById("fsg-country-title").textContent = t.title;
+    document.getElementById("fsg-country-intro").textContent = t.intro;
+    document.getElementById("fsg-country-home-label").textContent = t.home;
+    document.getElementById("fsg-country-destination-label").textContent = t.destination;
+    document.getElementById("fsg-country-save").textContent = t.save;
+  }
+
+  try {
+    const saved = JSON.parse(localStorage.getItem("fsg_countries") || "{}");
+    if (saved.home) home.value = saved.home;
+    if (saved.destination) destination.value = saved.destination;
+  } catch(error) {}
+
+  button.addEventListener("click",function(){
+    panel.classList.add("open");
+  });
+
+  document.getElementById("fsg-country-close").addEventListener("click",function(){
+    panel.classList.remove("open");
+  });
+
+  panel.addEventListener("click",function(event){
+    if(event.target === panel) panel.classList.remove("open");
+  });
+
+  document.getElementById("fsg-country-save").addEventListener("click",function(){
+    const data = {
+      home:home.value,
+      destination:destination.value
+    };
+
+    localStorage.setItem("fsg_countries",JSON.stringify(data));
+
+    const t = words();
+    result.textContent =
+      t.from + ": " + data.home + " | " +
+      t.to + ": " + data.destination + ". " + t.saved;
+  });
+
+  if(language) language.addEventListener("change",render);
+
+  render();
+})();
+</script>
+<!-- PREMIUM MULTI-COUNTRY END -->
+
 </body>
 </html>
