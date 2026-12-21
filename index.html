@@ -706,6 +706,160 @@ document.querySelector('#fsg-popular .route-label').textContent=titles[lang][2];
 </article>
 </section>
 
+<!-- PREMIUM TRUST & SECURITY CENTER -->
+<style>
+#fsg-trust{
+  margin:30px 0;
+  padding:26px 22px;
+  background:linear-gradient(135deg,#ffffff,#edf4ff);
+  border:1px solid #dce7f5;
+  border-radius:20px;
+  box-shadow:0 10px 28px rgba(16,35,63,.06);
+}
+#fsg-trust h2{
+  margin:0 0 8px;
+  color:#10233f;
+  font-size:25px;
+  font-weight:800;
+}
+#fsg-trust .trust-intro{
+  margin:0 0 20px;
+  color:#64748b;
+  font-size:14px;
+  line-height:1.7;
+}
+#fsg-trust .trust-grid{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:14px;
+}
+#fsg-trust .trust-card{
+  padding:19px;
+  background:#fff;
+  border:1px solid #e1e9f3;
+  border-radius:15px;
+}
+#fsg-trust .trust-card h3{
+  margin:0 0 8px;
+  color:#10233f;
+  font-size:16px;
+}
+#fsg-trust .trust-card p{
+  margin:0;
+  color:#64748b;
+  font-size:13px;
+  line-height:1.7;
+}
+#fsg-trust .trust-footer{
+  margin-top:16px;
+  padding:14px 16px;
+  background:#eaf3ff;
+  border-radius:12px;
+  color:#24466e;
+  font-size:13px;
+  line-height:1.7;
+}
+@media(max-width:650px){
+  #fsg-trust{padding:20px 15px}
+  #fsg-trust h2{font-size:22px}
+  #fsg-trust .trust-grid{grid-template-columns:1fr}
+}
+</style>
+
+<section id="fsg-trust">
+  <h2 id="trustTitle">Trust & Security Center</h2>
+  <p class="trust-intro" id="trustIntro">Important information to help you use FLYSMARTGLOBAL with confidence.</p>
+
+  <div class="trust-grid">
+    <article class="trust-card">
+      <h3 id="trustCard1Title">🔒 Privacy & Security</h3>
+      <p id="trustCard1Text">Protect your personal information. Do not enter passport or payment-card details directly on this website.</p>
+    </article>
+
+    <article class="trust-card">
+      <h3 id="trustCard2Title">✓ Trusted Travel Partners</h3>
+      <p id="trustCard2Text">Travel services are provided by external partners. Always review the provider's terms, policies and booking details.</p>
+    </article>
+
+    <article class="trust-card">
+      <h3 id="trustCard3Title">💳 Secure Payments</h3>
+      <p id="trustCard3Text">Payments are processed by the relevant travel provider. FLYSMARTGLOBAL does not collect booking payments.</p>
+    </article>
+
+    <article class="trust-card">
+      <h3 id="trustCard4Title">🌍 Transparent Information</h3>
+      <p id="trustCard4Text">Prices and availability may change. Confirm the final price and conditions with the provider before booking.</p>
+    </article>
+  </div>
+
+  <div class="trust-footer" id="trustFooter">
+    FLYSMARTGLOBAL is an independent travel comparison and affiliate referral website. We help travelers discover services from external providers.
+  </div>
+</section>
+
+<script>
+(function(){
+  const trustTranslations={
+    en:{
+      trustTitle:"Trust & Security Center",
+      trustIntro:"Important information to help you use FLYSMARTGLOBAL with confidence.",
+      trustCard1Title:"🔒 Privacy & Security",
+      trustCard1Text:"Protect your personal information. Do not enter passport or payment-card details directly on this website.",
+      trustCard2Title:"✓ Trusted Travel Partners",
+      trustCard2Text:"Travel services are provided by external partners. Always review the provider's terms, policies and booking details.",
+      trustCard3Title:"💳 Secure Payments",
+      trustCard3Text:"Payments are processed by the relevant travel provider. FLYSMARTGLOBAL does not collect booking payments.",
+      trustCard4Title:"🌍 Transparent Information",
+      trustCard4Text:"Prices and availability may change. Confirm the final price and conditions with the provider before booking.",
+      trustFooter:"FLYSMARTGLOBAL is an independent travel comparison and affiliate referral website. We help travelers discover services from external providers."
+    },
+    es:{
+      trustTitle:"Centro de confianza y seguridad",
+      trustIntro:"Información importante para utilizar FLYSMARTGLOBAL con confianza.",
+      trustCard1Title:"🔒 Privacidad y seguridad",
+      trustCard1Text:"Protege tu información personal. No introduzcas datos del pasaporte ni tarjetas de pago directamente en este sitio.",
+      trustCard2Title:"✓ Socios de viaje",
+      trustCard2Text:"Los servicios de viaje son proporcionados por socios externos. Revisa siempre sus términos, políticas y detalles de reserva.",
+      trustCard3Title:"💳 Pagos seguros",
+      trustCard3Text:"Los pagos son procesados por el proveedor de viajes correspondiente. FLYSMARTGLOBAL no cobra los pagos de las reservas.",
+      trustCard4Title:"🌍 Información transparente",
+      trustCard4Text:"Los precios y la disponibilidad pueden cambiar. Confirma el precio final y las condiciones con el proveedor antes de reservar.",
+      trustFooter:"FLYSMARTGLOBAL es un sitio independiente de comparación de viajes y referencias de afiliados. Ayudamos a los viajeros a descubrir servicios de proveedores externos."
+    },
+    vi:{
+      trustTitle:"Trung tâm Tin cậy và Bảo mật",
+      trustIntro:"Thông tin quan trọng giúp bạn sử dụng FLYSMARTGLOBAL an tâm hơn.",
+      trustCard1Title:"🔒 Quyền riêng tư và Bảo mật",
+      trustCard1Text:"Bảo vệ thông tin cá nhân. Không nhập thông tin hộ chiếu hoặc thẻ thanh toán trực tiếp trên website này.",
+      trustCard2Title:"✓ Đối tác du lịch",
+      trustCard2Text:"Các dịch vụ du lịch được cung cấp bởi đối tác bên ngoài. Hãy kiểm tra điều khoản, chính sách và thông tin đặt chỗ của nhà cung cấp.",
+      trustCard3Title:"💳 Thanh toán an toàn",
+      trustCard3Text:"Thanh toán được xử lý bởi nhà cung cấp dịch vụ du lịch tương ứng. FLYSMARTGLOBAL không trực tiếp thu tiền đặt chỗ.",
+      trustCard4Title:"🌍 Thông tin minh bạch",
+      trustCard4Text:"Giá và tình trạng chỗ có thể thay đổi. Hãy xác nhận giá cuối cùng và điều kiện với nhà cung cấp trước khi đặt.",
+      trustFooter:"FLYSMARTGLOBAL là website độc lập chuyên so sánh dịch vụ du lịch và giới thiệu đối tác liên kết. Chúng tôi giúp khách du lịch khám phá dịch vụ từ các nhà cung cấp bên ngoài."
+    }
+  };
+
+  function updateTrustLanguage(){
+    const lang=document.getElementById("language").value;
+    const t=trustTranslations[lang]||trustTranslations.en;
+
+    Object.keys(t).forEach(function(id){
+      const el=document.getElementById(id);
+      if(el) el.textContent=t[id];
+    });
+  }
+
+  document.getElementById("language").addEventListener("change",updateTrustLanguage);
+  updateTrustLanguage();
+})();
+</script>
+<!-- END PREMIUM TRUST & SECURITY CENTER -->
+
+
+<div class="notice" id="affiliateNotice"><strong id="affiliateLabel">Affiliate disclosure:</strong> <span id="affiliateText">FLYSMARTGLOBAL may earn a commission from qualifying bookings through partner links at no additional cost to you. Bookings and payments are handled by the relevant provider.</span></div>
+<section class="policy">
 <div class="notice" id="affiliateNotice"><strong id="affiliateLabel">Affiliate disclosure:</strong> <span id="affiliateText">FLYSMARTGLOBAL may earn a commission from qualifying bookings through partner links at no additional cost to you. Bookings and payments are handled by the relevant provider.</span></div>
 <section class="policy">
 <h2 id="policyTitle">Booking, cancellation and refund information</h2>
