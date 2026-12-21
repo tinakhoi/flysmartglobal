@@ -106,10 +106,22 @@ main{max-width:1100px;margin:-38px auto 45px;padding:0 18px}
  function updatePopular(){
   const lang=language.value;
   const titles={
-   en:['Popular Flight Routes','Explore popular destinations and discover flight prices from Mexico City.'],
-   es:['Rutas aéreas populares','Explora destinos populares y descubre precios de vuelos desde Ciudad de México.'],
-   vi:['Các tuyến bay phổ biến','Khám phá những điểm đến nổi bật và giá vé máy bay khởi hành từ Mexico City.']
-  };
+  en:[
+    'Popular Flight Routes',
+    'Explore popular destinations and discover flight prices from Mexico City.',
+    '✈ DISCOVER YOUR NEXT JOURNEY'
+  ],
+  es:[
+    'Rutas aéreas populares',
+    'Explora destinos populares y descubre precios de vuelos desde Ciudad de México.',
+    '✈ DESCUBRE TU PRÓXIMO VIAJE'
+  ],
+  vi:[
+    'Các tuyến bay phổ biến',
+    'Khám phá những điểm đến nổi bật và giá vé máy bay khởi hành từ Mexico City.',
+    '✈ KHÁM PHÁ HÀNH TRÌNH TIẾP THEO'
+  ]
+};
   document.getElementById('fsg-popular-title').textContent=titles[lang][0];
   document.getElementById('fsg-popular-desc').textContent=titles[lang][1];
  }
