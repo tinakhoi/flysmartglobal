@@ -4033,5 +4033,40 @@ setLanguage("en", false);
   render();
 })();
 </script> 
+  <!-- WALLET RESET BUTTON -->
+<script>
+(function(){
+  const panel = document.getElementById("fsg-wallet-panel");
+  if (!panel || document.getElementById("fsg-wallet-reset")) return;
+
+  const area = panel.firstElementChild || panel;
+
+  const button = document.createElement("button");
+  button.id = "fsg-wallet-reset";
+  button.type = "button";
+  button.textContent = "Reset Wallet";
+
+  button.style.cssText =
+    "display:block;margin:12px 0;padding:12px 18px;border:0;border-radius:10px;background:#c0392b;color:white;font-weight:bold;cursor:pointer;";
+
+  button.addEventListener("click", function(){
+    if (!confirm("Delete all wallet budget and expenses?")) return;
+
+    localStorage.setItem(
+      "fsg_wallet",
+      JSON.stringify({
+        budget: 0,
+        currency: "USD",
+        expenses: []
+      })
+    );
+
+    location.reload();
+  });
+
+  area.appendChild(button);
+})();
+</script>
+<!-- END WALLET RESET BUTTON -->
 </body>
 </html>
