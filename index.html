@@ -4088,5 +4088,45 @@ setLanguage("en", false);
 })();
 </script>
 <!-- END WALLET RESET BUTTON -->
+ <!-- LIVE TRACKER 3 LANGUAGES -->
+<script>
+(function(){
+  const language = document.getElementById("language");
+  const title = document.getElementById("liveTrackerTitle");
+  const description = document.getElementById("liveTrackerDescription");
+
+  if (!title || !description) return;
+
+  const translations = {
+    en: {
+      title: "Live Flight Tracker",
+      description: "Track aircraft around the world in real time."
+    },
+    es: {
+      title: "Seguimiento de Vuelos en Vivo",
+      description: "Sigue aviones de todo el mundo en tiempo real."
+    },
+    vi: {
+      title: "Theo Dõi Chuyến Bay Trực Tiếp",
+      description: "Theo dõi máy bay trên toàn thế giới theo thời gian thực."
+    }
+  };
+
+  function updateLanguage(){
+    const lang = language ? language.value : "en";
+    const t = translations[lang] || translations.en;
+
+    title.textContent = t.title;
+    description.textContent = t.description;
+  }
+
+  if (language) {
+    language.addEventListener("change", updateLanguage);
+  }
+
+  updateLanguage();
+})();
+</script>
+<!-- END LIVE TRACKER 3 LANGUAGES --> 
 </body>
 </html>
