@@ -361,11 +361,14 @@ function reloadWidget(containerSelector, source, lang){
 
   container.innerHTML = "";
 
-  const url = new URL(source);
-  url.searchParams.set(
-  "locale",
-  lang === "vi" ? "vn" : lang
-);
+  const let widgetLang = lang;
+
+if(containerSelector === "#fsg-map-widget" &&
+   (lang === "vi" || lang === "es")){
+  widgetLang = "en";
+}
+
+url.searchParams.set("locale", widgetLang);
 
   const script = document.createElement("script");
   script.async = true;
