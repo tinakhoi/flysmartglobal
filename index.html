@@ -352,15 +352,17 @@ Object.keys(t).forEach(function(id){
 const el=document.getElementById(id);
 if(el)el.textContent=t[id];
 });
-}
-  const flightScript=document.querySelector('#flights .widget-area script');
+
+const flightScript=document.querySelector('#flights .widget-area script');
 if(flightScript){
 const url=new URL(flightScript.src);
 url.searchParams.set('locale',lang);
 const newScript=document.createElement('script');
+newScript.async=true;
 newScript.src=url.toString();
 newScript.charset='utf-8';
 flightScript.parentNode.replaceChild(newScript,flightScript);
+}
 }
 document.getElementById("language").addEventListener("change",function(){setLanguage(this.value);});
 document.getElementById("year").textContent=new Date().getFullYear();
