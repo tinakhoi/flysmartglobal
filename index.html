@@ -3623,5 +3623,268 @@ setLanguage("en", false);
 </script>
 <!-- PREMIUM PARTNER HUB END -->
 
+<!-- PREMIUM ADMIN DASHBOARD START -->
+<style>
+#fsg-admin-button {
+  padding:10px 15px;
+  margin:5px;
+  border:0;
+  border-radius:10px;
+  background:#252d40;
+  color:white;
+  font-weight:bold;
+  cursor:pointer;
+}
+#fsg-admin-panel {
+  display:none;
+  position:fixed;
+  inset:0;
+  z-index:100003;
+  background:rgba(0,0,0,.7);
+  align-items:center;
+  justify-content:center;
+  padding:12px;
+}
+#fsg-admin-panel.open {display:flex}
+#fsg-admin-content {
+  background:#f7f9fc;
+  color:#202b3c;
+  width:100%;
+  max-width:650px;
+  max-height:90vh;
+  overflow-y:auto;
+  padding:20px;
+  border-radius:16px;
+}
+.fsg-admin-grid {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:12px;
+  margin:16px 0;
+}
+.fsg-admin-card {
+  background:white;
+  padding:16px;
+  border-radius:12px;
+  box-shadow:0 2px 8px rgba(0,0,0,.06);
+}
+.fsg-admin-number {
+  font-size:27px;
+  font-weight:bold;
+  color:#087f8c;
+}
+.fsg-admin-note {
+  font-size:13px;
+  color:#667085;
+}
+@media(max-width:420px) {
+  .fsg-admin-grid {grid-template-columns:1fr}
+}
+</style>
+
+<div id="fsg-admin-panel">
+  <div id="fsg-admin-content">
+    <button type="button" id="fsg-admin-close">✕</button>
+    <h2 id="fsg-admin-title">Admin Dashboard</h2>
+    <p id="fsg-admin-intro">FLYSMARTGLOBAL overview</p>
+
+    <div class="fsg-admin-grid">
+      <div class="fsg-admin-card">
+        <div id="fsg-admin-partner-label">Partner requests</div>
+        <div class="fsg-admin-number" id="fsg-admin-partners">0</div>
+      </div>
+
+      <div class="fsg-admin-card">
+        <div id="fsg-admin-buddy-label">Travel Buddy posts</div>
+        <div class="fsg-admin-number" id="fsg-admin-buddy">0</div>
+      </div>
+
+      <div class="fsg-admin-card">
+        <div id="fsg-admin-wishlist-label">Wishlist destinations</div>
+        <div class="fsg-admin-number" id="fsg-admin-wishlist">0</div>
+      </div>
+
+      <div class="fsg-admin-card">
+        <div id="fsg-admin-wallet-label">Travel Wallet</div>
+        <div class="fsg-admin-number" id="fsg-admin-wallet">—</div>
+        <div class="fsg-admin-note" id="fsg-admin-wallet-note">Local data status</div>
+      </div>
+    </div>
+
+    <div class="fsg-admin-card">
+      <h3 id="fsg-admin-status-title">Website feature status</h3>
+      <p>✓ Flight Search – <span id="fsg-admin-status-flight">Available</span></p>
+      <p>✓ My Trips – <span id="fsg-admin-status-trips">Interface available</span></p>
+      <p>✓ My World – <span id="fsg-admin-status-world">Interface available</span></p>
+      <p>✓ Travel Buddy – <span id="fsg-admin-status-community">Local storage</span></p>
+      <p>✓ Partner Hub – <span id="fsg-admin-status-partner">Local storage</span></p>
+      <p>✓ Travel Rescue – <span id="fsg-admin-status-rescue">Local storage</span></p>
+    </div>
+
+    <p class="fsg-admin-note" id="fsg-admin-disclaimer">
+      These statistics show data stored in this browser only.
+      This is not a secure server-side administration system.
+    </p>
+
+    <button type="button" id="fsg-admin-refresh">
+      Refresh dashboard
+    </button>
+  </div>
+</div>
+
+<script>
+(function(){
+  const nav = document.querySelector("header nav");
+  const panel = document.getElementById("fsg-admin-panel");
+  const language = document.getElementById("language");
+
+  if (!nav || !panel) return;
+
+  const button = document.createElement("button");
+  button.type = "button";
+  button.id = "fsg-admin-button";
+  nav.appendChild(button);
+
+  const translations = {
+    en:{
+      button:"Admin",
+      title:"Admin Dashboard",
+      intro:"FLYSMARTGLOBAL overview",
+      partners:"Partner requests",
+      buddy:"Travel Buddy posts",
+      wishlist:"Wishlist destinations",
+      wallet:"Travel Wallet",
+      walletNote:"Local data status",
+      status:"Website feature status",
+      flight:"Available",
+      trips:"Interface available",
+      world:"Interface available",
+      community:"Local storage",
+      partner:"Local storage",
+      rescue:"Local storage",
+      disclaimer:"These statistics show data stored in this browser only. This is not a secure server-side administration system.",
+      refresh:"Refresh dashboard",
+      saved:"Saved",
+      empty:"Not saved"
+    },
+    es:{
+      button:"Administración",
+      title:"Panel de administración",
+      intro:"Resumen de FLYSMARTGLOBAL",
+      partners:"Solicitudes de socios",
+      buddy:"Publicaciones de viajeros",
+      wishlist:"Destinos guardados",
+      wallet:"Cartera de viaje",
+      walletNote:"Estado de datos locales",
+      status:"Estado de funciones",
+      flight:"Disponible",
+      trips:"Interfaz disponible",
+      world:"Interfaz disponible",
+      community:"Almacenamiento local",
+      partner:"Almacenamiento local",
+      rescue:"Almacenamiento local",
+      disclaimer:"Estas estadísticas muestran únicamente los datos guardados en este navegador. No es un sistema administrativo seguro en el servidor.",
+      refresh:"Actualizar panel",
+      saved:"Guardado",
+      empty:"Sin datos"
+    },
+    vi:{
+      button:"Quản trị",
+      title:"Bảng điều khiển quản trị",
+      intro:"Tổng quan FLYSMARTGLOBAL",
+      partners:"Yêu cầu hợp tác",
+      buddy:"Bài đăng Travel Buddy",
+      wishlist:"Điểm đến yêu thích",
+      wallet:"Ví du lịch",
+      walletNote:"Trạng thái dữ liệu cục bộ",
+      status:"Trạng thái chức năng",
+      flight:"Có sẵn",
+      trips:"Đã có giao diện",
+      world:"Đã có giao diện",
+      community:"Lưu trên trình duyệt",
+      partner:"Lưu trên trình duyệt",
+      rescue:"Lưu trên trình duyệt",
+      disclaimer:"Thống kê chỉ hiển thị dữ liệu lưu trên trình duyệt này. Đây chưa phải hệ thống quản trị máy chủ bảo mật.",
+      refresh:"Làm mới bảng điều khiển",
+      saved:"Đã lưu",
+      empty:"Chưa có dữ liệu"
+    }
+  };
+
+  function readArray(key){
+    try {
+      const value = JSON.parse(localStorage.getItem(key) || "[]");
+      return Array.isArray(value) ? value : [];
+    } catch(error) {
+      return [];
+    }
+  }
+
+  function words(){
+    return translations[language ? language.value : "en"]
+      || translations.en;
+  }
+
+  function update(){
+    const t = words();
+
+    button.textContent = t.button;
+    document.getElementById("fsg-admin-title").textContent = t.title;
+    document.getElementById("fsg-admin-intro").textContent = t.intro;
+    document.getElementById("fsg-admin-partner-label").textContent = t.partners;
+    document.getElementById("fsg-admin-buddy-label").textContent = t.buddy;
+    document.getElementById("fsg-admin-wishlist-label").textContent = t.wishlist;
+    document.getElementById("fsg-admin-wallet-label").textContent = t.wallet;
+    document.getElementById("fsg-admin-wallet-note").textContent = t.walletNote;
+    document.getElementById("fsg-admin-status-title").textContent = t.status;
+    document.getElementById("fsg-admin-status-flight").textContent = t.flight;
+    document.getElementById("fsg-admin-status-trips").textContent = t.trips;
+    document.getElementById("fsg-admin-status-world").textContent = t.world;
+    document.getElementById("fsg-admin-status-community").textContent = t.community;
+    document.getElementById("fsg-admin-status-partner").textContent = t.partner;
+    document.getElementById("fsg-admin-status-rescue").textContent = t.rescue;
+    document.getElementById("fsg-admin-disclaimer").textContent = t.disclaimer;
+    document.getElementById("fsg-admin-refresh").textContent = t.refresh;
+
+    document.getElementById("fsg-admin-partners").textContent =
+      readArray("fsg_partner_requests").length;
+
+    document.getElementById("fsg-admin-buddy").textContent =
+      readArray("fsg_buddy_posts").length;
+
+    document.getElementById("fsg-admin-wishlist").textContent =
+      readArray("fsg_wishlist").length;
+
+    let walletSaved = false;
+    try {
+      walletSaved = localStorage.getItem("fsg_wallet") !== null;
+    } catch(error) {}
+
+    document.getElementById("fsg-admin-wallet").textContent =
+      walletSaved ? t.saved : t.empty;
+  }
+
+  button.addEventListener("click",function(){
+    update();
+    panel.classList.add("open");
+  });
+
+  document.getElementById("fsg-admin-close").addEventListener("click",function(){
+    panel.classList.remove("open");
+  });
+
+  panel.addEventListener("click",function(event){
+    if(event.target === panel) panel.classList.remove("open");
+  });
+
+  document.getElementById("fsg-admin-refresh").addEventListener("click",update);
+
+  if(language) language.addEventListener("change",update);
+
+  update();
+})();
+</script>
+<!-- PREMIUM ADMIN DASHBOARD END -->
+
 </body>
 </html>
