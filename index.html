@@ -1766,5 +1766,179 @@ setLanguage("en", false);
   updateWorldLanguage();
 })();
 </script>
+  <!-- PREMIUM WISHLIST FUNCTION -->
+<script>
+(function(){
+  const wishlistText = document.getElementById("fsg-world-wishlist-text");
+  const languageSelect = document.getElementById("language");
+
+  if (!wishlistText || document.getElementById("fsg-wishlist-app")) return;
+
+  const app = document.createElement("div");
+  app.id = "fsg-wishlist-app";
+
+  app.style.marginTop = "14px";
+  app.style.width = "100%";
+
+  app.innerHTML = `
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
+      <input
+        id="fsg-wishlist-input"
+        type="text"
+        style="flex:1;min-width:150px;padding:12px;border:1px solid #ccc;border-radius:10px;"
+      >
+      <button
+        id="fsg-wishlist-add"
+        type="button"
+        style="padding:12px 18px;border:0;border-radius:10px;background:#087f8c;color:white;font-weight:bold;cursor:pointer;"
+      ></button>
+    </div>
+    <div id="fsg-wishlist-list"></div>
+  `;
+
+  wishlistText.insertAdjacentElement("afterend", app);
+
+  const input = document.getElementById("fsg-wishlist-input");
+  const addButton = document.getElementById("fsg-wishlist-add");
+  const list = document.getElementById("fsg-wishlist-list");
+
+  let destinations = [];
+
+  try {
+    destinations = JSON.parse(
+      localStorage.getItem("fsg_wishlist") || "[]"
+    );
+
+    if (!Array.isArray(destinations)) destinations = [];
+  } catch(error) {
+    destinations = [];
+  }
+
+  function getLanguage(){
+    return languageSelect ? languageSelect.value : "en";
+  }
+
+  function translate(){
+    const lang = getLanguage();
+
+    const words = {
+      en: {
+        placeholder: "Enter a destination...",
+        add: "Add",
+        remove: "Remove",
+        empty: "Your wishlist is empty."
+      },
+      es: {
+        placeholder: "Escribe un destino...",
+        add: "Agregar",
+        remove: "Eliminar",
+        empty: "Tu lista de deseos está vacía."
+      },
+      vi: {
+        placeholder: "Nhập địa điểm muốn đi...",
+        add: "Thêm",
+        remove: "Xóa",
+        empty: "Danh sách điểm đến của bạn đang trống."
+      }
+    };
+
+    const t = words[lang] || words.en;
+
+    input.placeholder = t.placeholder;
+    addButton.textContent = t.add;
+
+    render(t);
+  }
+
+  function save(){
+    localStorage.setItem(
+      "fsg_wishlist",
+      JSON.stringify(destinations)
+    );
+  }
+
+  function render(t){
+    list.innerHTML = "";
+
+    if (destinations.length === 0) {
+      const empty = document.createElement("p");
+      empty.textContent = t.empty;
+      empty.style.color = "#777";
+      list.appendChild(empty);
+      return;
+    }
+
+    destinations.forEach(function(destination, index){
+      const item = document.createElement("div");
+
+      item.style.display = "flex";
+      item.style.justifyContent = "space-between";
+      item.style.alignItems = "center";
+      item.style.gap = "10px";
+      item.style.padding = "10px";
+      item.style.marginBottom = "8px";
+      item.style.background = "#f3f7f8";
+      item.style.borderRadius = "10px";
+
+      const name = document.createElement("span");
+      name.textContent = "📍 " + destination;
+      name.style.fontWeight = "600";
+      name.style.overflowWrap = "anywhere";
+
+      const removeButton = document.createElement("button");
+      removeButton.type = "button";
+      removeButton.textContent = t.remove;
+      removeButton.style.border = "0";
+      removeButton.style.borderRadius = "8px";
+      removeButton.style.padding = "8px 10px";
+      removeButton.style.background = "#eeeeee";
+      removeButton.style.cursor = "pointer";
+
+      removeButton.addEventListener("click", function(){
+        destinations.splice(index, 1);
+        save();
+        translate();
+      });
+
+      item.appendChild(name);
+      item.appendChild(removeButton);
+      list.appendChild(item);
+    });
+  }
+
+  addButton.addEventListener("click", function(){
+    const destination = input.value.trim();
+
+    if (!destination) return;
+
+    const alreadyExists = destinations.some(function(item){
+      return item.toLowerCase() === destination.toLowerCase();
+    });
+
+    if (alreadyExists) {
+      input.value = "";
+      return;
+    }
+
+    destinations.push(destination);
+    save();
+    input.value = "";
+    translate();
+  });
+
+  input.addEventListener("keydown", function(event){
+    if (event.key === "Enter") {
+      addButton.click();
+    }
+  });
+
+  if (languageSelect) {
+    languageSelect.addEventListener("change", translate);
+  }
+
+  translate();
+})();
+</script>
+<!-- END PREMIUM WISHLIST FUNCTION -->
 </body>
 </html>
