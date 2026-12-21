@@ -367,7 +367,7 @@ policyTitle:"Thông tin đặt chỗ, hủy và hoàn tiền",policyText:"FLYSMA
     if(!oldScript)return;
 
     const url=new URL(oldScript.src);
-    const widgetLang = (selector === '#fsg-popular-widget' && lang === 'vi') ? 'en' : lang;
+    const widgetLang = lang;
 url.searchParams.set('locale',widgetLang);
 
     const scriptUrl=url.toString();
