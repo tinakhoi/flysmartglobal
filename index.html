@@ -1076,5 +1076,303 @@ setLanguage("en", false);
  };
 })();
 </script>
+ <!-- PREMIUM GLOBAL SEARCH START -->
+<style>
+#fgGlobalSearchButton {
+  position: fixed;
+  right: 18px;
+  bottom: 20px;
+  z-index: 9998;
+  border: 0;
+  border-radius: 50px;
+  padding: 13px 20px;
+  background: #102a43;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 5px 20px rgba(0,0,0,.2);
+}
+#fgGlobalSearchPanel {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: rgba(5,18,32,.72);
+  padding: 12vh 16px 20px;
+}
+#fgGlobalSearchPanel.fg-open {
+  display: block;
+}
+.fg-search-box {
+  max-width: 650px;
+  margin: auto;
+  padding: 24px;
+  border-radius: 18px;
+  background: #fff;
+  color: #102a43;
+  box-shadow: 0 15px 50px rgba(0,0,0,.25);
+}
+.fg-search-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+.fg-search-header h2 {
+  margin: 0;
+  font-size: 21px;
+}
+#fgSearchClose {
+  border: 0;
+  background: #edf2f7;
+  border-radius: 8px;
+  padding: 8px 12px;
+  cursor: pointer;
+}
+#fgGlobalSearchInput {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 15px;
+  border: 1px solid #cbd5e0;
+  border-radius: 10px;
+  font-size: 16px;
+  outline: none;
+}
+#fgGlobalSearchInput:focus {
+  border-color: #3182ce;
+  box-shadow: 0 0 0 3px rgba(49,130,206,.15);
+}
+#fgSearchResults {
+  margin-top: 16px;
+  max-height: 45vh;
+  overflow-y: auto;
+}
+.fg-search-result {
+  display: block;
+  width: 100%;
+  padding: 13px;
+  margin-bottom: 8px;
+  text-align: left;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background: #fff;
+  color: #102a43;
+  cursor: pointer;
+}
+.fg-search-result:hover {
+  background: #edf6ff;
+  border-color: #90cdf4;
+}
+.fg-search-result strong {
+  display: block;
+  margin-bottom: 4px;
+}
+.fg-search-result small {
+  color: #526477;
+}
+.fg-search-empty {
+  padding: 15px;
+  color: #526477;
+  text-align: center;
+}
+@media(max-width:600px) {
+  .fg-search-box {
+    padding: 18px;
+  }
+  #fgGlobalSearchButton {
+    right: 12px;
+    bottom: 14px;
+  }
+}
+</style>
+
+<button id="fgGlobalSearchButton" type="button">
+  🔎 Search FLYSMARTGLOBAL
+</button>
+
+<div id="fgGlobalSearchPanel" aria-hidden="true">
+  <div class="fg-search-box">
+    <div class="fg-search-header">
+      <h2 id="fgSearchTitle">Search FLYSMARTGLOBAL</h2>
+      <button id="fgSearchClose" type="button">✕</button>
+    </div>
+
+    <input
+      id="fgGlobalSearchInput"
+      type="search"
+      placeholder="Search flights, hotels, destinations..."
+      autocomplete="off"
+    >
+
+    <div id="fgSearchResults">
+      <div class="fg-search-empty">
+        Search destinations, services and information.
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  const button = document.getElementById("fgGlobalSearchButton");
+  const panel = document.getElementById("fgGlobalSearchPanel");
+  const close = document.getElementById("fgSearchClose");
+  const input = document.getElementById("fgGlobalSearchInput");
+  const results = document.getElementById("fgSearchResults");
+  const title = document.getElementById("fgSearchTitle");
+
+  if (!button || !panel || !close || !input || !results) return;
+
+  const language = (document.documentElement.lang || "en").toLowerCase();
+
+  const translations = {
+    en: {
+      button: "🔎 Search FLYSMARTGLOBAL",
+      title: "Search FLYSMARTGLOBAL",
+      placeholder: "Search flights, hotels, destinations...",
+      empty: "Search destinations, services and information.",
+      none: "No matching results found."
+    },
+    es: {
+      button: "🔎 Buscar en FLYSMARTGLOBAL",
+      title: "Buscar en FLYSMARTGLOBAL",
+      placeholder: "Buscar vuelos, hoteles, destinos...",
+      empty: "Busca destinos, servicios e información.",
+      none: "No se encontraron resultados."
+    },
+    vi: {
+      button: "🔎 Tìm kiếm FLYSMARTGLOBAL",
+      title: "Tìm kiếm FLYSMARTGLOBAL",
+      placeholder: "Tìm chuyến bay, khách sạn, điểm đến...",
+      empty: "Tìm điểm đến, dịch vụ và thông tin.",
+      none: "Không tìm thấy kết quả phù hợp."
+    }
+  };
+
+  const lang = language.startsWith("es")
+    ? "es"
+    : language.startsWith("vi")
+      ? "vi"
+      : "en";
+
+  const words = translations[lang];
+
+  button.textContent = words.button;
+  title.textContent = words.title;
+  input.placeholder = words.placeholder;
+  results.textContent = "";
+
+  const initialMessage = document.createElement("div");
+  initialMessage.className = "fg-search-empty";
+  initialMessage.textContent = words.empty;
+  results.appendChild(initialMessage);
+
+  function openSearch() {
+    panel.classList.add("fg-open");
+    panel.setAttribute("aria-hidden", "false");
+    input.focus();
+  }
+
+  function closeSearch() {
+    panel.classList.remove("fg-open");
+    panel.setAttribute("aria-hidden", "true");
+    input.value = "";
+  }
+
+  button.addEventListener("click", openSearch);
+  close.addEventListener("click", closeSearch);
+
+  panel.addEventListener("click", function (event) {
+    if (event.target === panel) closeSearch();
+  });
+
+  document.addEventListener("keydown", function (event) {
+    if (event.key === "Escape") closeSearch();
+  });
+
+  function searchWebsite(query) {
+    results.textContent = "";
+
+    const normalizedQuery = query.trim().toLowerCase();
+
+    if (!normalizedQuery) {
+      const message = document.createElement("div");
+      message.className = "fg-search-empty";
+      message.textContent = words.empty;
+      results.appendChild(message);
+      return;
+    }
+
+    const sections = Array.from(
+      document.querySelectorAll("main section, main article, section, article")
+    );
+
+    const matches = [];
+    const seen = new Set();
+
+    sections.forEach(function (section) {
+      if (section.closest("#fgGlobalSearchPanel")) return;
+
+      const text = (section.innerText || "").trim();
+      if (!text || !text.toLowerCase().includes(normalizedQuery)) return;
+
+      const heading = section.querySelector("h1, h2, h3, h4");
+      const label = heading
+        ? heading.innerText.trim()
+        : "FLYSMARTGLOBAL";
+
+      const key = label + "|" + text.slice(0, 100);
+      if (seen.has(key)) return;
+      seen.add(key);
+
+      matches.push({
+        section: section,
+        label: label,
+        description: text.slice(0, 180)
+      });
+    });
+
+    if (matches.length === 0) {
+      const message = document.createElement("div");
+      message.className = "fg-search-empty";
+      message.textContent = words.none;
+      results.appendChild(message);
+      return;
+    }
+
+    matches.slice(0, 15).forEach(function (match) {
+      const item = document.createElement("button");
+      item.type = "button";
+      item.className = "fg-search-result";
+
+      const heading = document.createElement("strong");
+      heading.textContent = match.label;
+
+      const description = document.createElement("small");
+      description.textContent = match.description;
+
+      item.appendChild(heading);
+      item.appendChild(description);
+
+      item.addEventListener("click", function () {
+        closeSearch();
+        match.section.scrollIntoView({
+          behavior: "smooth",
+          block: "start"
+        });
+      });
+
+      results.appendChild(item);
+    });
+  }
+
+  input.addEventListener("input", function () {
+    searchWebsite(input.value);
+  });
+})();
+</script>
+<!-- PREMIUM GLOBAL SEARCH END --> 
 </body>
 </html>
