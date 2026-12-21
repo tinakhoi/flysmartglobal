@@ -4002,7 +4002,11 @@ updateAssistantLanguage(mainLanguage ? mainLanguage.value : 'en');
     const button = document.createElement("button");
     button.id = "fsg-trust-button";
     button.type = "button";
-    button.textContent = "Trust & Privacy";
+    button.textContent = (localStorage.getItem("fsg-lang") || "en") === "es"
+  ? "Centro de confianza y seguridad"
+  : (localStorage.getItem("fsg-lang") || "en") === "vi"
+    ? "Trung tâm tin cậy và bảo mật"
+    : "Trust & Privacy";
     nav.appendChild(button);
 
     button.addEventListener("click", function(){
