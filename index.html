@@ -3969,5 +3969,69 @@ setLanguage("en", false);
   });
 })();
 </script>
+ <script>
+(function(){
+  const body = document.getElementById("fsg-trust-body");
+  const title = document.getElementById("fsg-trust-title");
+  const language = document.getElementById("language");
+
+  if (!body || !title) return;
+
+  function render(){
+    const lang = language ? language.value : "en";
+
+    const content = {
+      en: {
+        title: "Trust, Security & Privacy",
+        sections: [
+          ["Privacy Policy", "FLYSMARTGLOBAL is a travel comparison and affiliate website. We do not directly sell tickets or process travel bookings. Information submitted through local website tools may be stored in your browser."],
+          ["Terms of Use", "Travel prices, availability and service conditions are provided by external partners and may change. Users must review the final terms on the partner website before booking."],
+          ["Affiliate Disclosure", "Some links may be affiliate links. FLYSMARTGLOBAL may earn a commission when users make qualifying purchases through partner links, at no additional cost to the user."],
+          ["Security & Support", "Never share passwords, payment card details or sensitive personal information through public forms. For assistance, contact the website operator through the official contact channel when available."]
+        ]
+      },
+      es: {
+        title: "Confianza, Seguridad y Privacidad",
+        sections: [
+          ["Política de privacidad", "FLYSMARTGLOBAL es un sitio web de comparación de viajes y afiliados. No vendemos billetes directamente ni procesamos reservas. La información enviada mediante herramientas locales puede guardarse en su navegador."],
+          ["Términos de uso", "Los precios, la disponibilidad y las condiciones son proporcionados por socios externos y pueden cambiar. Revise las condiciones finales en el sitio del socio antes de reservar."],
+          ["Aviso de afiliación", "Algunos enlaces pueden ser enlaces de afiliados. FLYSMARTGLOBAL puede recibir una comisión por compras válidas, sin costo adicional para el usuario."],
+          ["Seguridad y soporte", "No comparta contraseñas, datos de tarjetas ni información personal sensible mediante formularios públicos. Utilice los canales oficiales de contacto cuando estén disponibles."]
+        ]
+      },
+      vi: {
+        title: "Tin cậy, Bảo mật & Quyền riêng tư",
+        sections: [
+          ["Chính sách quyền riêng tư", "FLYSMARTGLOBAL là website so sánh dịch vụ du lịch và tiếp thị liên kết. Chúng tôi không trực tiếp bán vé hoặc xử lý đặt chỗ. Thông tin nhập vào các công cụ lưu trữ tại trình duyệt có thể được lưu trên thiết bị của bạn."],
+          ["Điều khoản sử dụng", "Giá vé, tình trạng chỗ và điều kiện dịch vụ do đối tác bên ngoài cung cấp và có thể thay đổi. Người dùng cần kiểm tra điều kiện cuối cùng trên website đối tác trước khi đặt dịch vụ."],
+          ["Thông báo tiếp thị liên kết", "Một số liên kết có thể là liên kết tiếp thị liên kết. FLYSMARTGLOBAL có thể nhận hoa hồng từ giao dịch đủ điều kiện mà không làm tăng chi phí của người dùng."],
+          ["Bảo mật và hỗ trợ", "Không chia sẻ mật khẩu, thông tin thẻ thanh toán hoặc dữ liệu cá nhân nhạy cảm qua biểu mẫu công khai. Hãy sử dụng kênh liên hệ chính thức khi có."]
+        ]
+      }
+    };
+
+    const selected = content[lang] || content.en;
+    title.textContent = selected.title;
+    body.innerHTML = "";
+
+    selected.sections.forEach(function(section){
+      const heading = document.createElement("h3");
+      heading.textContent = section[0];
+
+      const paragraph = document.createElement("p");
+      paragraph.textContent = section[1];
+
+      body.appendChild(heading);
+      body.appendChild(paragraph);
+    });
+  }
+
+  if (language) {
+    language.addEventListener("change", render);
+  }
+
+  render();
+})();
+</script> 
 </body>
 </html>
