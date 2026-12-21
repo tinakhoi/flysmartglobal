@@ -4162,14 +4162,14 @@ updateAssistantLanguage(mainLanguage ? mainLanguage.value : 'en');
 })();
 </script>
 <!-- END LIVE TRACKER 3 LANGUAGES --> 
-  <!-- LIVE TRACKER GUIDE TRANSLATIONS -->
+<!-- LIVE TRACKER GUIDE TRANSLATIONS -->
 <script>
 (function(){
-  const language = document.getElementById("language");
   const title = document.getElementById("liveGuideTitle");
   const description = document.getElementById("liveGuideText");
+  const trackerTitle = document.getElementById("liveTrackerTitle");
 
-  if (!title || !description) return;
+  if (!title || !description || !trackerTitle) return;
 
   const translations = {
     en: {
@@ -4187,17 +4187,28 @@ updateAssistantLanguage(mainLanguage ? mainLanguage.value : 'en');
   };
 
   function updateGuide(){
-    const lang = language ? language.value : "en";
-    const t = translations[lang] || translations.en;
-    title.textContent = t.title;
-    description.textContent = t.text;
-  }
+    const currentTitle = trackerTitle.textContent.trim();
 
-  if (language) {
-    language.addEventListener("change", updateGuide);
+    let lang = "en";
+
+    if (currentTitle === "Seguimiento de Vuelos en Vivo") {
+      lang = "es";
+    } else if (currentTitle === "Theo Dõi Chuyến Bay Trực Tiếp") {
+      lang = "vi";
+    }
+
+    title.textContent = translations[lang].title;
+    description.textContent = translations[lang].text;
   }
 
   updateGuide();
+
+  const observer = new MutationObserver(updateGuide);
+  observer.observe(trackerTitle, {
+    childList: true,
+    characterData: true,
+    subtree: true
+  });
 })();
 </script>
 <!-- END LIVE TRACKER GUIDE TRANSLATIONS -->
