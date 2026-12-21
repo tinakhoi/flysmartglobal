@@ -344,8 +344,8 @@ esimTitle:"eSIM và dữ liệu quốc tế",esimDescription:"Giữ kết nối 
 affiliateLabel:"Thông báo liên kết tiếp thị:",affiliateText:"FLYSMARTGLOBAL có thể nhận hoa hồng từ các đặt chỗ đủ điều kiện thông qua liên kết đối tác mà không phát sinh thêm chi phí cho bạn. Việc đặt chỗ và thanh toán do nhà cung cấp tương ứng xử lý.",
 policyTitle:"Thông tin đặt chỗ, hủy và hoàn tiền",policyText:"FLYSMARTGLOBAL là website độc lập chuyên so sánh dịch vụ du lịch và giới thiệu đối tác liên kết. Chúng tôi không xuất vé, không thu tiền đặt chỗ và không kiểm soát các đặt chỗ tại nhà cung cấp du lịch. Nhà cung cấp tương ứng xử lý việc đặt chỗ, thay đổi, hủy và hoàn tiền. Hãy luôn kiểm tra giá cuối cùng, điều kiện và chính sách của nhà cung cấp trước khi thanh toán.",privacyTitle:"Thông báo quyền riêng tư",privacyText:"Không nhập thông tin hộ chiếu hoặc thẻ thanh toán trên website này. Khi sử dụng dịch vụ của đối tác, chính sách quyền riêng tư và điều khoản của đối tác đó sẽ được áp dụng.",contactTitle:"Thông tin liên hệ",contactText:"Nếu có thắc mắc về đặt chỗ, thanh toán, thay đổi, hủy hoặc hoàn tiền, hãy liên hệ nhà cung cấp được ghi trên xác nhận đặt chỗ của bạn.",footerText:"Giá và tình trạng chỗ có thể thay đổi. Hãy xác nhận mọi thông tin với nhà cung cấp trước khi đặt."
 }
-};
-function setLanguage(lang){
+},
+  function setLanguage(lang){
 const t=translations[lang]||translations.en;
 document.documentElement.lang=lang;
 
@@ -354,20 +354,29 @@ const el=document.getElementById(id);
 if(el)el.textContent=t[id];
 });
 
-const widgetScripts=document.querySelectorAll(
-'#flights .widget-area script, #fsg-popular-widget script, #fsg-map-widget script'
-);
+const widgetContainers=[
+document.querySelector('#flights .widget-area'),
+document.getElementById('fsg-popular-widget'),
+document.getElementById('fsg-map-widget')
+];
 
-widgetScripts.forEach(function(oldScript){
+widgetContainers.forEach(function(container){
+if(!container)return;
+
+const oldScript=container.querySelector('script');
+if(!oldScript)return;
+
 const url=new URL(oldScript.src);
 url.searchParams.set('locale',lang);
+
+container.innerHTML='';
 
 const newScript=document.createElement('script');
 newScript.async=true;
 newScript.src=url.toString();
 newScript.charset='utf-8';
 
-oldScript.parentNode.replaceChild(newScript,oldScript);
+container.appendChild(newScript);
 });
 }
 document.getElementById("language").addEventListener("change",function(){setLanguage(this.value);});
