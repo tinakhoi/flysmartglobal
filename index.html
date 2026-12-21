@@ -1940,5 +1940,396 @@ setLanguage("en", false);
 })();
 </script>
 <!-- END PREMIUM WISHLIST FUNCTION -->
+ 
+<!-- PREMIUM TRAVEL WALLET START -->
+<style>
+#fsg-wallet-button{
+  padding:10px 16px;
+  border:1px solid rgba(255,255,255,.4);
+  border-radius:10px;
+  background:#087e70;
+  color:white;
+  font-size:13px;
+  font-weight:700;
+  cursor:pointer;
+}
+#fsg-wallet-panel{
+  display:none;
+  position:fixed;
+  inset:0;
+  z-index:10003;
+  padding:20px 14px;
+  overflow-y:auto;
+  background:rgba(5,18,32,.78);
+}
+#fsg-wallet-panel.fsg-wallet-open{display:block}
+.fsg-wallet-box{
+  max-width:650px;
+  margin:25px auto;
+  padding:23px;
+  border-radius:18px;
+  background:white;
+  color:#17243a;
+}
+.fsg-wallet-header{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:10px;
+}
+.fsg-wallet-header h2{margin:0;font-size:23px}
+#fsg-wallet-close{
+  border:0;
+  border-radius:8px;
+  padding:9px 13px;
+  cursor:pointer;
+}
+.fsg-wallet-field{margin-top:16px}
+.fsg-wallet-field label{
+  display:block;
+  margin-bottom:7px;
+  font-size:13px;
+  font-weight:bold;
+}
+.fsg-wallet-field input,
+.fsg-wallet-field select{
+  width:100%;
+  padding:12px;
+  border:1px solid #ccd6e2;
+  border-radius:9px;
+  font-size:15px;
+}
+#fsg-wallet-save,
+#fsg-wallet-add{
+  margin-top:12px;
+  padding:12px 17px;
+  border:0;
+  border-radius:9px;
+  background:#087e70;
+  color:white;
+  font-weight:bold;
+  cursor:pointer;
+}
+.fsg-wallet-summary{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:12px;
+  margin-top:20px;
+}
+.fsg-wallet-stat{
+  padding:16px;
+  border-radius:12px;
+  background:#eef6f7;
+}
+.fsg-wallet-stat small{color:#64748b}
+.fsg-wallet-stat strong{
+  display:block;
+  margin-top:8px;
+  font-size:20px;
+  overflow-wrap:anywhere;
+}
+#fsg-wallet-expenses{margin-top:18px}
+.fsg-wallet-expense{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:10px;
+  padding:12px;
+  margin-top:8px;
+  border:1px solid #e2e8f0;
+  border-radius:10px;
+}
+.fsg-wallet-expense button{
+  border:0;
+  border-radius:7px;
+  padding:7px 10px;
+  cursor:pointer;
+}
+@media(max-width:520px){
+  .fsg-wallet-box{padding:17px}
+  .fsg-wallet-summary{grid-template-columns:1fr}
+}
+</style>
+
+<script>
+(function(){
+  const nav = document.querySelector("header nav");
+  if(!nav || document.getElementById("fsg-wallet-button")) return;
+
+  const button = document.createElement("button");
+  button.id = "fsg-wallet-button";
+  button.type = "button";
+  button.textContent = "Travel Wallet";
+  nav.appendChild(button);
+
+  const panel = document.createElement("div");
+  panel.id = "fsg-wallet-panel";
+
+  panel.innerHTML = `
+    <div class="fsg-wallet-box">
+      <div class="fsg-wallet-header">
+        <h2 id="fsg-wallet-title">Travel Wallet</h2>
+        <button id="fsg-wallet-close" type="button">✕</button>
+      </div>
+
+      <p id="fsg-wallet-intro">
+        Plan your travel budget and track your expenses.
+      </p>
+
+      <div class="fsg-wallet-field">
+        <label id="fsg-wallet-currency-label" for="fsg-wallet-currency">Currency</label>
+        <select id="fsg-wallet-currency">
+          <option value="USD">USD ($)</option>
+          <option value="MXN">MXN ($)</option>
+          <option value="EUR">EUR (€)</option>
+          <option value="VND">VND (₫)</option>
+        </select>
+      </div>
+
+      <div class="fsg-wallet-field">
+        <label id="fsg-wallet-budget-label" for="fsg-wallet-budget">Travel budget</label>
+        <input id="fsg-wallet-budget" type="number" min="0" step="0.01" placeholder="Enter your budget">
+        <button id="fsg-wallet-save" type="button">Save budget</button>
+      </div>
+
+      <div class="fsg-wallet-summary">
+        <div class="fsg-wallet-stat">
+          <small id="fsg-wallet-total-label">Total spent</small>
+          <strong id="fsg-wallet-total">$0</strong>
+        </div>
+        <div class="fsg-wallet-stat">
+          <small id="fsg-wallet-remaining-label">Remaining budget</small>
+          <strong id="fsg-wallet-remaining">$0</strong>
+        </div>
+      </div>
+
+      <div class="fsg-wallet-field">
+        <label id="fsg-wallet-expense-label" for="fsg-wallet-expense-name">Expense description</label>
+        <input id="fsg-wallet-expense-name" type="text" placeholder="Hotel, food, transport...">
+      </div>
+
+      <div class="fsg-wallet-field">
+        <label id="fsg-wallet-amount-label" for="fsg-wallet-amount">Expense amount</label>
+        <input id="fsg-wallet-amount" type="number" min="0.01" step="0.01" placeholder="Enter amount">
+        <button id="fsg-wallet-add" type="button">Add expense</button>
+      </div>
+
+      <h3 id="fsg-wallet-history-title">Expense history</h3>
+      <div id="fsg-wallet-expenses"></div>
+    </div>
+  `;
+
+  document.body.appendChild(panel);
+
+  const $ = id => document.getElementById(id);
+
+  const translations = {
+    en:{
+      button:"Travel Wallet",title:"Travel Wallet",
+      intro:"Plan your travel budget and track your expenses.",
+      currency:"Currency",budget:"Travel budget",
+      save:"Save budget",spent:"Total spent",
+      remaining:"Remaining budget",expense:"Expense description",
+      expensePlaceholder:"Hotel, food, transport...",
+      amount:"Expense amount",add:"Add expense",
+      history:"Expense history",remove:"Remove",
+      empty:"No expenses recorded yet.",
+      budgetSaved:"Budget saved.",
+      invalid:"Please enter a valid amount and description."
+    },
+    es:{
+      button:"Billetera de viaje",title:"Billetera de viaje",
+      intro:"Planifica tu presupuesto y controla tus gastos.",
+      currency:"Moneda",budget:"Presupuesto de viaje",
+      save:"Guardar presupuesto",spent:"Total gastado",
+      remaining:"Presupuesto restante",expense:"Descripción del gasto",
+      expensePlaceholder:"Hotel, comida, transporte...",
+      amount:"Importe del gasto",add:"Agregar gasto",
+      history:"Historial de gastos",remove:"Eliminar",
+      empty:"Todavía no hay gastos registrados.",
+      budgetSaved:"Presupuesto guardado.",
+      invalid:"Introduce un importe y una descripción válidos."
+    },
+    vi:{
+      button:"Ví du lịch",title:"Ví du lịch",
+      intro:"Lập ngân sách và theo dõi chi tiêu chuyến đi.",
+      currency:"Đơn vị tiền tệ",budget:"Ngân sách chuyến đi",
+      save:"Lưu ngân sách",spent:"Tổng đã chi",
+      remaining:"Ngân sách còn lại",expense:"Nội dung chi tiêu",
+      expensePlaceholder:"Khách sạn, ăn uống, đi lại...",
+      amount:"Số tiền chi",add:"Thêm khoản chi",
+      history:"Lịch sử chi tiêu",remove:"Xóa",
+      empty:"Chưa có khoản chi nào.",
+      budgetSaved:"Đã lưu ngân sách.",
+      invalid:"Vui lòng nhập nội dung và số tiền hợp lệ."
+    }
+  };
+
+  let data = {budget:0,currency:"USD",expenses:[]};
+
+  try{
+    const saved = JSON.parse(localStorage.getItem("fsg_wallet") || "null");
+    if(saved && typeof saved === "object"){
+      data.budget = Number(saved.budget) || 0;
+      data.currency = ["USD","MXN","EUR","VND"].includes(saved.currency)
+        ? saved.currency : "USD";
+      data.expenses = Array.isArray(saved.expenses)
+        ? saved.expenses.filter(item =>
+            item && typeof item.name === "string" &&
+            Number.isFinite(Number(item.amount)) &&
+            Number(item.amount) > 0
+          )
+        : [];
+    }
+  }catch(error){}
+
+  const currencySelect = $("fsg-wallet-currency");
+  const budgetInput = $("fsg-wallet-budget");
+  const nameInput = $("fsg-wallet-expense-name");
+  const amountInput = $("fsg-wallet-amount");
+
+  currencySelect.value = data.currency;
+  budgetInput.value = data.budget || "";
+
+  function language(){
+    const selected = $("language");
+    return selected ? selected.value : "en";
+  }
+
+  function words(){
+    return translations[language()] || translations.en;
+  }
+
+  function save(){
+    localStorage.setItem("fsg_wallet",JSON.stringify(data));
+  }
+
+  function money(value){
+    return new Intl.NumberFormat(
+      language() === "vi" ? "vi-VN" :
+      language() === "es" ? "es-ES" : "en-US",
+      {style:"currency",currency:data.currency,
+       maximumFractionDigits:data.currency === "VND" ? 0 : 2}
+    ).format(value);
+  }
+
+  function render(){
+    const t = words();
+    const total = data.expenses.reduce(
+      (sum,item) => sum + Number(item.amount),0
+    );
+
+    $("fsg-wallet-total").textContent = money(total);
+    $("fsg-wallet-remaining").textContent = money(data.budget-total);
+
+    const list = $("fsg-wallet-expenses");
+    list.textContent = "";
+
+    if(data.expenses.length === 0){
+      const empty = document.createElement("p");
+      empty.textContent = t.empty;
+      empty.style.color = "#64748b";
+      list.appendChild(empty);
+      return;
+    }
+
+    data.expenses.forEach((item,index)=>{
+      const row = document.createElement("div");
+      row.className = "fsg-wallet-expense";
+
+      const description = document.createElement("span");
+      description.textContent = item.name + " — " + money(item.amount);
+
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.textContent = t.remove;
+
+      remove.addEventListener("click",()=>{
+        data.expenses.splice(index,1);
+        save();
+        render();
+      });
+
+      row.append(description,remove);
+      list.appendChild(row);
+    });
+  }
+
+  function translate(){
+    const t = words();
+
+    $("fsg-wallet-button").textContent = t.button;
+    $("fsg-wallet-title").textContent = t.title;
+    $("fsg-wallet-intro").textContent = t.intro;
+    $("fsg-wallet-currency-label").textContent = t.currency;
+    $("fsg-wallet-budget-label").textContent = t.budget;
+    $("fsg-wallet-save").textContent = t.save;
+    $("fsg-wallet-total-label").textContent = t.spent;
+    $("fsg-wallet-remaining-label").textContent = t.remaining;
+    $("fsg-wallet-expense-label").textContent = t.expense;
+    $("fsg-wallet-expense-name").placeholder = t.expensePlaceholder;
+    $("fsg-wallet-amount-label").textContent = t.amount;
+    $("fsg-wallet-add").textContent = t.add;
+    $("fsg-wallet-history-title").textContent = t.history;
+
+    render();
+  }
+
+  button.addEventListener("click",()=>{
+    panel.classList.add("fsg-wallet-open");
+  });
+
+  $("fsg-wallet-close").addEventListener("click",()=>{
+    panel.classList.remove("fsg-wallet-open");
+  });
+
+  panel.addEventListener("click",event=>{
+    if(event.target === panel) panel.classList.remove("fsg-wallet-open");
+  });
+
+  document.addEventListener("keydown",event=>{
+    if(event.key === "Escape") panel.classList.remove("fsg-wallet-open");
+  });
+
+  $("fsg-wallet-save").addEventListener("click",()=>{
+    const value = Number(budgetInput.value);
+    if(!Number.isFinite(value) || value < 0) return;
+    data.budget = value;
+    save();
+    render();
+    alert(words().budgetSaved);
+  });
+
+  $("fsg-wallet-add").addEventListener("click",()=>{
+    const name = nameInput.value.trim();
+    const amount = Number(amountInput.value);
+
+    if(!name || !Number.isFinite(amount) || amount <= 0){
+      alert(words().invalid);
+      return;
+    }
+
+    data.expenses.push({name,amount});
+    nameInput.value = "";
+    amountInput.value = "";
+    save();
+    render();
+  });
+
+  currencySelect.addEventListener("change",()=>{
+    data.currency = currencySelect.value;
+    save();
+    render();
+  });
+
+  if($("language")){
+    $("language").addEventListener("change",translate);
+  }
+
+  translate();
+})();
+</script>
+<!-- PREMIUM TRAVEL WALLET END -->
+ 
 </body>
 </html>
