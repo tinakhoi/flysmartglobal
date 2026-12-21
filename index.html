@@ -4162,5 +4162,44 @@ updateAssistantLanguage(mainLanguage ? mainLanguage.value : 'en');
 })();
 </script>
 <!-- END LIVE TRACKER 3 LANGUAGES --> 
+  <!-- LIVE TRACKER GUIDE TRANSLATIONS -->
+<script>
+(function(){
+  const language = document.getElementById("language");
+  const title = document.getElementById("liveGuideTitle");
+  const description = document.getElementById("liveGuideText");
+
+  if (!title || !description) return;
+
+  const translations = {
+    en: {
+      title: "How to use Live Flight Tracker",
+      text: "Explore the map, zoom in or out, move around the world and select an aircraft to view available flight information."
+    },
+    es: {
+      title: "Cómo usar el rastreador de vuelos en vivo",
+      text: "Explora el mapa, acerca o aleja la vista, desplázate por el mundo y selecciona un avión para ver la información de vuelo disponible."
+    },
+    vi: {
+      title: "Cách sử dụng bản đồ theo dõi chuyến bay",
+      text: "Khám phá bản đồ, phóng to hoặc thu nhỏ, di chuyển đến các khu vực trên thế giới và chọn máy bay để xem thông tin chuyến bay hiện có."
+    }
+  };
+
+  function updateGuide(){
+    const lang = language ? language.value : "en";
+    const t = translations[lang] || translations.en;
+    title.textContent = t.title;
+    description.textContent = t.text;
+  }
+
+  if (language) {
+    language.addEventListener("change", updateGuide);
+  }
+
+  updateGuide();
+})();
+</script>
+<!-- END LIVE TRACKER GUIDE TRANSLATIONS -->
 </body>
 </html>
