@@ -243,5 +243,94 @@ document.getElementById("language").addEventListener("change",function(){setLang
 document.getElementById("year").textContent=new Date().getFullYear();
 setLanguage("en");
 </script>
+<!-- FLYSMARTGLOBAL AI TRAVEL ASSISTANT -->
+<style>
+#fsg-ai-button{position:fixed;right:18px;bottom:18px;z-index:9999;background:#0879d1;color:white;border:0;border-radius:50px;padding:15px 20px;font-size:16px;font-weight:bold;cursor:pointer;box-shadow:0 3px 15px #777}
+#fsg-ai-panel{display:none;position:fixed;right:15px;bottom:80px;width:min(360px,calc(100vw - 30px));height:480px;max-height:70vh;background:white;color:#222;border:1px solid #ddd;border-radius:15px;z-index:9999;box-shadow:0 5px 25px #777;overflow:hidden;font-family:Arial,sans-serif}
+#fsg-ai-head{background:#0879d1;color:white;padding:14px;font-weight:bold;display:flex;justify-content:space-between}
+#fsg-ai-language{width:100%;padding:9px;border:0;border-bottom:1px solid #ddd}
+#fsg-ai-messages{height:310px;overflow-y:auto;padding:12px;font-size:14px}
+.fsg-ai-message{padding:10px;margin:7px 0;border-radius:10px;background:#eef5fb;white-space:pre-wrap}
+.fsg-ai-user{background:#d8edff;text-align:right}
+#fsg-ai-form{display:flex;padding:9px;gap:6px;border-top:1px solid #ddd}
+#fsg-ai-input{min-width:0;flex:1;padding:10px;border:1px solid #ccc;border-radius:8px}
+#fsg-ai-send{background:#0879d1;color:white;border:0;border-radius:8px;padding:10px 14px}
+</style>
+
+<button id="fsg-ai-button" type="button">✈ AI Travel Assistant</button>
+
+<div id="fsg-ai-panel">
+  <div id="fsg-ai-head">
+    <span>✈ FLYSMARTGLOBAL AI</span>
+    <button id="fsg-ai-close" type="button" style="background:none;border:0;color:white;font-size:20px">×</button>
+  </div>
+  <select id="fsg-ai-language">
+    <option value="en">English</option>
+    <option value="es">Español</option>
+    <option value="vi">Tiếng Việt</option>
+  </select>
+  <div id="fsg-ai-messages">
+    <div class="fsg-ai-message">Hello! I can help you plan flights, hotels, car rentals, airport transfers, travel insurance, tours and eSIM. What is your travel plan?</div>
+  </div>
+  <form id="fsg-ai-form">
+    <input id="fsg-ai-input" placeholder="Ask about your trip..." autocomplete="off" required>
+    <button id="fsg-ai-send" type="submit">Send</button>
+  </form>
+</div>
+
+<script>
+(function(){
+ const panel=document.getElementById('fsg-ai-panel');
+ const messages=document.getElementById('fsg-ai-messages');
+ const input=document.getElementById('fsg-ai-input');
+ const lang=document.getElementById('fsg-ai-language');
+
+ document.getElementById('fsg-ai-button').onclick=()=>panel.style.display='block';
+ document.getElementById('fsg-ai-close').onclick=()=>panel.style.display='none';
+
+ const text={
+  en:{placeholder:'Ask about your trip...',send:'Send',wait:'Please wait...',error:'The AI service is not connected yet. Please try again later.'},
+  es:{placeholder:'Pregunta sobre tu viaje...',send:'Enviar',wait:'Un momento...',error:'El servicio de IA aún no está conectado. Inténtalo más tarde.'},
+  vi:{placeholder:'Hỏi về chuyến đi của bạn...',send:'Gửi',wait:'Vui lòng đợi...',error:'Dịch vụ AI chưa được kết nối. Vui lòng thử lại sau.'}
+ };
+
+ lang.onchange=()=>{
+  input.placeholder=text[lang.value].placeholder;
+  document.getElementById('fsg-ai-send').textContent=text[lang.value].send;
+ };
+
+ document.getElementById('fsg-ai-form').onsubmit=async function(e){
+  e.preventDefault();
+  const question=input.value.trim();
+  if(!question)return;
+
+  const user=document.createElement('div');
+  user.className='fsg-ai-message fsg-ai-user';
+  user.textContent=question;
+  messages.appendChild(user);
+  input.value='';
+
+  const reply=document.createElement('div');
+  reply.className='fsg-ai-message';
+  reply.textContent=text[lang.value].wait;
+  messages.appendChild(reply);
+  messages.scrollTop=messages.scrollHeight;
+
+  try{
+   const response=await fetch('/api/chat',{
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({message:question,language:lang.value})
+   });
+   if(!response.ok)throw new Error('AI service unavailable');
+   const data=await response.json();
+   reply.textContent=data.reply||text[lang.value].error;
+  }catch(error){
+   reply.textContent=text[lang.value].error;
+  }
+  messages.scrollTop=messages.scrollHeight;
+ };
+})();
+</script>
 </body>
 </html>
