@@ -346,38 +346,40 @@ policyTitle:"Thông tin đặt chỗ, hủy và hoàn tiền",policyText:"FLYSMA
 }
 };
   function setLanguage(lang){
-const t=translations[lang]||translations.en;
-document.documentElement.lang=lang;
+  const t=translations[lang]||translations.en;
+  document.documentElement.lang=lang;
 
-Object.keys(t).forEach(function(id){
-const el=document.getElementById(id);
-if(el)el.textContent=t[id];
-});
+  Object.keys(t).forEach(function(id){
+    const el=document.getElementById(id);
+    if(el)el.textContent=t[id];
+  });
 
-const widgetContainers=[
-document.querySelector('#flights .widget-area'),
-document.getElementById('fsg-popular-widget'),
-document.getElementById('fsg-map-widget')
-];
+  const widgets=[
+    '#flights .widget-area',
+    '#fsg-popular-widget',
+    '#fsg-map-widget'
+  ];
 
-widgetContainers.forEach(function(container){
-if(!container)return;
+  widgets.forEach(function(selector){
+    const container=document.querySelector(selector);
+    if(!container)return;
 
-const oldScript=container.querySelector('script');
-if(!oldScript)return;
+    const oldScript=container.querySelector('script');
+    if(!oldScript)return;
 
-const url=new URL(oldScript.src);
-url.searchParams.set('locale',lang);
+    const url=new URL(oldScript.src);
+    url.searchParams.set('locale',lang);
 
-container.innerHTML='';
+    const scriptUrl=url.toString();
+    container.innerHTML='';
 
-const newScript=document.createElement('script');
-newScript.async=true;
-newScript.src=url.toString();
-newScript.charset='utf-8';
+    const newScript=document.createElement('script');
+    newScript.async=true;
+    newScript.charset='utf-8';
+    newScript.src=scriptUrl;
 
-container.appendChild(newScript);
-});
+    container.appendChild(newScript);
+  });
 }
 document.getElementById("language").addEventListener("change",function(){setLanguage(this.value);});
 document.getElementById("year").textContent=new Date().getFullYear();
