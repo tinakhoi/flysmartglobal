@@ -355,18 +355,32 @@ const widgetSources = {
   )?.src
 };
 
+
 function reloadWidget(containerSelector, source, lang){
   const container = document.querySelector(containerSelector);
   if(!container || !source) return;
 
   container.innerHTML = "";
 
-  const let widgetLang = lang;
+  const url = new URL(source);
 
-if(containerSelector === "#fsg-map-widget" &&
-   (lang === "vi" || lang === "es")){
-  widgetLang = "en";
+  let widgetLang = lang;
+
+  if(containerSelector === "#fsg-map-widget" &&
+     (lang === "vi" || lang === "es")){
+    widgetLang = "en";
+  }
+
+  url.searchParams.set("locale", widgetLang);
+
+  const script = document.createElement("script");
+  script.async = true;
+  script.src = url.toString();
+  script.charset = "utf-8";
+
+  container.appendChild(script);
 }
+
 
 url.searchParams.set("locale", widgetLang);
 
