@@ -1,0 +1,109 @@
+/**
+ * FLYSMARTGLOBAL API — Cloudflare Worker + D1
+ * Deploy only after creating the D1 binding and setting secrets.
+ * All monetary values are stored as provider-reported minor units and original currency.
+ */
+const SESSION_SECONDS = 60 *  60 * 24 * 14;
+const COOKIE = "__Host-fsg_session";
+const JSON_HEADERS = {"content-type":"application/json; charset=utf-8","cache-control":"no-store"};
+const json = (data, status=200, headers={}) => new Response(JSON.stringify(data), {status,headers:{...JSON_HEADERS,...headers}});
+const fail = (message,status=400) => json({ok:false,error:message},status);
+const b64 = bytes => btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+const unb64 = value => Uint8Array.from(atob(value.replace(/-/g,"+").replace(/_/g,"/")+"===".slice((value.length+3)%4)),c=>c.charCodeAt(0));
+const randomId = () => crypto.randomUUID();
+const hex = bytes => [...new Uint8Array(bytes)].map(x=>x.toString(16).padStart(2,"0")).join("");
+async function sha(value){return hex(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(value)));}
+async function derive(password,salt){const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(password),"PBKDF2",false,["deriveBits"]);return b64(await crypto.subtle.deriveBits({name:"PBKDF2",salt:unb64(salt),iterations:210000,hash:"SHA-256"},key,256));}
+async function sign(payload,secret){const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(secret),{name:"HMAC",hash:"SHA-256"},false,["sign"]);return b64(await crypto.subtle.sign("HMAC",key,new TextEncoder().encode(payload)));}
+function cookieValue(request){const raw=request.headers.get("Cookie")||"";const part=raw.split(";").map(x=>x.trim()).find(x=>x.startsWith(COOKIE+"="));return part?decodeURIComponent(part.slice(COOKIE.length+1)):"";}
+function setCookie(token,maxAge){return COOKIE+"="+encodeURIComponent(token)+"; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age="+maxAge;}
+function clearCookie(){return COOKIE+"=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0";}
+function originAllowed(request,env){const origin=request.headers.get("Origin");return !origin || origin===env.SITE_ORIGIN;}
+function cors(request,env){const origin=request.headers.get("Origin");const h={...JSON_HEADERS,"Vary":"Origin"};if(origin&&origin===env.SITE_ORIGIN){h["Access-Control-Allow-Origin"]=origin;h["Access-Control-Allow-Credentials"]="true";h["Access-Control-Allow-Headers"]="Content-Type, X-FSG-CSRF, X-Partner-Secret";h["Access-Control-Allow-Methods"]="GET, POST, PUT, DELETE, OPTIONS";}return h;}
+async function body(request){try{return await request.json();}catch{return null;}}
+async function currentUser(request,env){const token=cookieValue(request);if(!token)return null;const [sid,signature]=token.split(".");if(!sid||!signature)return null;const expected=await sign(sid,env.SESSION_SECRET);if(signature!==expected)return null;const row=await env.DB.prepare("SELECT u.id,u.email,u.role,u.status,s.id AS session_id FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.id=? AND s.token_hash=? AND s.expires_at>?").bind(sid,await sha(token),new Date().toISOString()).first();return row&&row.status==="active"?row:null;}
+async function audit(env,actor,action,targetType=null,targetId=null,details={}){await env.DB.prepare("INSERT INTO audit_logs(id,actor_user_id,action,target_type,target_id,details_json) VALUES(?,?,?,?,?,?)").bind(randomId(),actor||null,action,targetType,targetId,JSON.stringify(details)).run();}
+function validEmail(s){return typeof s==="string"&&s.length<=254&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);}
+function validDate(s){return !s||(/^\d{4}-\d{2}-\d{2}$/.test(s)&&!Number.isNaN(Date.parse(s+"T00:00:00Z")));}
+async function handle(request,env){
+  if(!env.DB||!env.SESSION_SECRET||!env.SITE_ORIGIN)return fail("API is not configured",503);
+  const url=new URL(request.url),path=url.pathname.replace(/\/+$/,"")||"/",method=request.method;
+  if(method==="OPTIONS")return new Response(null,{status:204,headers:cors(request,env)});
+  if(!originAllowed(request,env))return fail("Origin not allowed",403);
+  const headers=cors(request,env);
+  if(path==="/api/health"&&method==="GET")return json({ok:true,service:"flysmartglobal-api",time:new Date().toISOString()},200,headers);
+  if(path==="/api/auth/register"&&method==="POST"){
+    const b=await body(request);if(!b||!validEmail(b.email)||typeof b.password!=="string"||b.password.length<12||b.password.length>128)return fail("Enter a valid email and a password of 12–128 characters.");
+    const email=b.email.trim().toLowerCase();const salt=b64(crypto.getRandomValues(new Uint8Array(16)));const hash=await derive(b.password,salt);const id=randomId();
+    try{await env.DB.prepare("INSERT INTO users(id,email,password_hash,password_salt) VALUES(?,?,?,?)").bind(id,email,hash,salt).run();}catch{return fail("An account with this email may already exist.",409);}
+    return createSession(id,email,"user",env,headers);
+  }
+  if(path==="/api/auth/login"&&method==="POST"){
+    const b=await body(request);if(!b||!validEmail(b.email)||typeof b.password!=="string")return fail("Invalid email or password.",400);
+    const attemptKey=await sha((request.headers.get("CF-Connecting-IP")||"unknown")+"|"+b.email.trim().toLowerCase());
+    const attempts=await env.DB.prepare("SELECT COUNT(*) AS n FROM auth_attempts WHERE attempt_key=? AND attempted_at>datetime('now','-15 minutes')").bind(attemptKey).first();
+    if(attempts.n>=8)return fail("Too many login attempts. Try again in 15 minutes.",429);
+    const u=await env.DB.prepare("SELECT id,email,password_hash,password_salt,role,status FROM users WHERE email=?").bind(b.email.trim().toLowerCase()).first();
+    if(!u||u.status!=="active"||await derive(b.password,u.password_salt)!==u.password_hash){
+      await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) VALUES(?,?)").bind(randomId(),attemptKey).run();
+      return fail("Invalid email or password.",401);
+    }
+    await env.DB.prepare("DELETE FROM auth_attempts WHERE attempted_at<datetime('now','-1 day')").run();
+    return createSession(u.id,u.email,u.role,env,headers);
+  }
+  if(path==="/api/auth/logout"&&method==="POST"){const user=await currentUser(request,env);if(user)await env.DB.prepare("DELETE FROM sessions WHERE id=?").bind(user.session_id).run();return json({ok:true},200,{...headers,"Set-Cookie":clearCookie()});}
+  if(path==="/api/auth/me"&&method==="GET"){const u=await currentUser(request,env);return json({ok:true,user:u?{id:u.id,email:u.email,role:u.role}:null},200,headers);}
+  if(path==="/api/admin/bootstrap"&&method==="POST"){
+    if(!env.ADMIN_BOOTSTRAP_SECRET||request.headers.get("X-FSG-CSRF")!==env.ADMIN_BOOTSTRAP_SECRET)return fail("Bootstrap authorization failed.",403);
+    const count=await env.DB.prepare("SELECT COUNT(*) AS n FROM users WHERE role IN ('admin','super_admin')").first();
+    if(count.n>0)return fail("An administrator has already been initialized.",409);
+    const b=await body(request);if(!b||!validEmail(b.email)||typeof b.password!=="string"||b.password.length<16)return fail("Provide an email and a password of at least 16 characters.");
+    const email=b.email.trim().toLowerCase(),salt=b64(crypto.getRandomValues(new Uint8Array(16))),hash=await derive(b.password,salt),id=randomId();
+    try{await env.DB.prepare("INSERT INTO users(id,email,password_hash,password_salt,role) VALUES(?,?,?,?, 'super_admin')").bind(id,email,hash,salt).run();}catch{return fail("Could not create the administrator.",409);}
+    await audit(env,id,"admin.bootstrap","user",id);return createSession(id,email,"super_admin",env,headers);
+  }
+  const user=await currentUser(request,env);
+  if(path.startsWith("/api/")&&!user&&!(path==="/api/partner/postback"&&method==="POST"))return fail("Authentication required.",401);
+  if(path==="/api/trips"&&method==="GET"){
+    const rows=await env.DB.prepare("SELECT id,origin,destination,start_date AS start,end_date AS end,notes,created_at,updated_at FROM trips WHERE user_id=? ORDER BY start_date,created_at DESC").bind(user.id).all();return json({ok:true,trips:rows.results},200,headers);
+  }
+  if(path==="/api/trips"&&method==="POST"){
+    const b=await body(request);if(!b||typeof b.destination!=="string"||!b.destination.trim()||b.destination.length>120||!validDate(b.start)||!validDate(b.end)||b.notes?.length>1500)return fail("Invalid trip details.");
+    if(b.start&&b.end&&b.end<b.start)return fail("Return date cannot be before departure.");
+    const id=randomId();await env.DB.prepare("INSERT INTO trips(id,user_id,origin,destination,start_date,end_date,notes) VALUES(?,?,?,?,?,?,?)").bind(id,user.id,String(b.origin||"").slice(0,120),b.destination.trim(),b.start||"",b.end||"",String(b.notes||"").slice(0,1500)).run();return json({ok:true,id},201,headers);
+  }
+  const tripMatch=path.match(/^\/api\/trips\/([\w-]+)$/);
+  if(tripMatch&&method==="PUT"){
+    const b=await body(request);if(!b||typeof b.destination!=="string"||!b.destination.trim()||b.destination.length>120||!validDate(b.start)||!validDate(b.end)||b.notes?.length>1500)return fail("Invalid trip details.");
+    const r=await env.DB.prepare("UPDATE trips SET origin=?,destination=?,start_date=?,end_date=?,notes=?,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=? AND user_id=?").bind(String(b.origin||"").slice(0,120),b.destination.trim(),b.start||"",b.end||"",String(b.notes||"").slice(0,1500),tripMatch[1],user.id).run();return json({ok:true,changed:!!r.meta.changes},200,headers);
+  }
+  if(tripMatch&&method==="DELETE"){const r=await env.DB.prepare("DELETE FROM trips WHERE id=? AND user_id=?").bind(tripMatch[1],user.id).run();return json({ok:true,changed:!!r.meta.changes},200,headers);}
+  if(path==="/api/admin/overview"&&method==="GET"){
+    if(!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
+    const [users,trips,events,commissions]=await Promise.all([
+      env.DB.prepare("SELECT COUNT(*) n FROM users").first(),env.DB.prepare("SELECT COUNT(*) n FROM trips").first(),
+      env.DB.prepare("SELECT COUNT(*) n FROM affiliate_events").first(),
+      env.DB.prepare("SELECT currency,SUM(amount_minor) amount_minor,COUNT(*) events FROM affiliate_events WHERE status IN ('approved','confirmed','paid') GROUP BY currency").all()
+    ]);
+    return json({ok:true,users:users.n,trips:trips.n,affiliateEvents:events.n,confirmedCommissions:commissions.results},200,headers);
+  }
+  if(path==="/api/admin/users"&&method==="GET"){
+    if(!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
+    const rows=await env.DB.prepare("SELECT id,email,role,status,created_at FROM users ORDER BY created_at DESC LIMIT 200").all();return json({ok:true,users:rows.results},200,headers);
+  }
+  if(path==="/api/admin/users/role"&&method==="POST"){
+    if(user.role!=="super_admin")return fail("Super Admin access required.",403);
+    const b=await body(request);if(!b||!b.userId||!["user","admin"].includes(b.role))return fail("Invalid role change.");
+    await env.DB.prepare("UPDATE users SET role=?,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=?").bind(b.role,b.userId).run();await audit(env,user.id,"user.role.change","user",b.userId,{role:b.role});return json({ok:true},200,headers);
+  }
+  if(path==="/api/partner/postback"&&method==="POST"){
+    if(!env.AFFILIATE_INGEST_SECRET||request.headers.get("X-Partner-Secret")!==env.AFFILIATE_INGEST_SECRET)return fail("Partner authorization failed.",403);
+    const b=await body(request);if(!b||typeof b.provider!=="string"||typeof b.eventId!=="string"||typeof b.eventType!=="string")return fail("Missing provider event fields.");
+    const amount=Number.isSafeInteger(b.amountMinor)?b.amountMinor:null;const id=randomId();
+    try{await env.DB.prepare("INSERT INTO affiliate_events(id,provider,event_type,provider_event_id,click_id,sub_id,currency,amount_minor,status,occurred_at,raw_json) VALUES(?,?,?,?,?,?,?,?,?,?,?)").bind(id,b.provider.slice(0,80),b.eventType.slice(0,60),b.eventId.slice(0,180),String(b.clickId||"").slice(0,180)||null,String(b.subId||"").slice(0,180)||null,String(b.currency||"").slice(0,3)||null,amount,String(b.status||"pending").slice(0,40),String(b.occurredAt||"").slice(0,40)||null,JSON.stringify(b).slice(0,10000)).run();}catch{return fail("Duplicate or invalid partner event.",409);}
+    return json({ok:true,accepted:true},201,headers);
+  }
+  return fail("Not found.",404);
+}
+async function createSession(userId,email,role,env,headers){const sid=randomId(),token=sid+"."+await sign(sid,env.SESSION_SECRET),expires=new Date(Date.now()+SESSION_SECONDS*1000).toISOString();await env.DB.prepare("INSERT INTO sessions(id,user_id,token_hash,expires_at) VALUES(?,?,?,?)").bind(sid,userId,await sha(token),expires).run();return json({ok:true,user:{id:userId,email,role}},200,{...headers,"Set-Cookie":setCookie(token,SESSION_SECONDS)});}
+export default {async fetch(request,env){try{return await handle(request,env);}catch(e){return json({ok:false,error:"Internal server error."},500,JSON_HEADERS);}}};
