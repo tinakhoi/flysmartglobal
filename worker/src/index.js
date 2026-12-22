@@ -114,7 +114,7 @@ async function handle(request,env){
     await audit(env,user.id,"safe_trip.share.stop","live_share",b.shareId);return json({ok:true},200,headers);
   }
   if(path==="/api/safe-trip/shares"&&method==="GET"){
-    const rows=await env.DB.prepare("SELECT s.id,u.email,l.latitude,l.longitude,l.accuracy,l.updated_at FROM live_shares s JOIN users u ON u.id=s.owner_id JOIN trusted_contacts c ON c.owner_id=s.owner_id AND c.contact_user_id=? AND c.status='accepted' LEFT JOIN live_locations l ON l.share_id=s.id WHERE s.active=1 ORDER BY l.updated_at DESC").bind(user.id).all();
+    const rows=await env.DB.prepare("SELECT s.id,u.email,l.latitude,l.longitude,l.accuracy,l.updated_at FROM live_shares s JOIN users u ON u.id=s.owner_id JOIN trusted_contacts c ON c.owner_id=s.owner_id AND c.contact_user_id=? AND c.status='accepted' LEFT JOIN live_locations l ON l.share_id=s.id WHERE s.active=1 AND l.updated_at>datetime('now','-2 minutes') ORDER BY l.updated_at DESC").bind(user.id).all();
     return json({ok:true,shares:rows.results},200,headers);
   }
   if(path==="/api/trips"&&method==="GET"){
