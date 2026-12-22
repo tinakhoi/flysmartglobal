@@ -1304,21 +1304,20 @@ setLanguage("en", false);
     <option value="vi">Tiếng Việt</option>
   
      </select>
+<div id="fsg-ai-voice-controls" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;width:100%;box-sizing:border-box;padding:12px 10px">
+  <select id="fsg-ai-voice-gender" style="flex:1 1 120px;min-width:0;padding:12px;border-radius:10px;font-size:14px">
+    <option value="female">Female voice</option>
+    <option value="male">Male voice</option>
+  </select>
 
-  <div id="fsg-ai-voice-controls" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 0">
-    <select id="fsg-ai-voice-gender" style="padding:8px;border-radius:8px">
-      <option value="female">Female voice</option>
-      <option value="male">Male voice</option>
-    </select>
+  <button id="fsg-ai-voice-toggle" type="button" style="flex:1 1 110px;padding:12px;border-radius:10px;font-size:14px;white-space:nowrap">
+    🔊 Voice ON
+  </button>
 
-    <button id="fsg-ai-voice-toggle" type="button" style="padding:8px 12px;border-radius:8px">
-      🔊 Voice ON
-    </button>
-
-    <button id="fsg-ai-mic" type="button" style="padding:8px 12px;border-radius:8px">
-      🎤 Speak
-    </button>
-  </div>
+  <button id="fsg-ai-mic" type="button" style="flex:1 1 110px;padding:12px;border-radius:10px;font-size:14px;white-space:nowrap">
+    🎤 Speak
+  </button>
+</div>
 
   <div id="fsg-ai-voice-status" style="font-size:12px;color:#64748b;padding-bottom:8px"></div>
 
