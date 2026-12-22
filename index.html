@@ -1526,9 +1526,10 @@ if(SpeechRecognitionAPI){
       reply.textContent =
         'AI Error (' + response.status + '): ' +
         (data.error || 'Unknown error');
-    } else {
+       } else {
       reply.textContent = data.reply || 'AI returned an empty response.';
-    }
+      speakAI(reply.textContent);
+    } 
 
   } catch (error) {
     reply.textContent = 'Connection error: ' + error.message;
