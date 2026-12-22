@@ -78,7 +78,9 @@ Users must book directly with the travel provider.
 
     const result = await response.json();
 
-    if (!response.ok) {
+        if (!response.ok) {
+      console.error("Gemini API error:", response.status, result.error?.message);
+
       return json({
         error: "AI provider request failed.",
         details: result.error?.message || "Please try again."
