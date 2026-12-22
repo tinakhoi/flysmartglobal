@@ -68,10 +68,10 @@ Users must book directly with the travel provider.
             role: "user",
             parts: [{ text: message }]
           }],
-          generationConfig: {
-            temperature: 0.7,
-            maxOutputTokens: 1000
-          }
+           generationConfig: {
+  temperature: 0.5,
+  maxOutputTokens: 400
+}
         })
       }
     );
