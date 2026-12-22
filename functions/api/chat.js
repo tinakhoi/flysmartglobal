@@ -15,7 +15,9 @@ export async function onRequestPost(context) {
     const apiKey = context.env.GEMINI_API_KEY;
 
     if (!apiKey) {
-      return json({ error: "AI API key is not configured." }, 500);
+      return json({
+        error: "AI API key is not configured."
+      }, 500);
     }
 
     const body = await context.request.json();
@@ -30,11 +32,15 @@ export async function onRequestPost(context) {
     const language = languages[body.language] || "English";
 
     if (!message) {
-      return json({ error: "Please enter a message." }, 400);
+      return json({
+        error: "Please enter a message."
+      }, 400);
     }
 
     if (message.length > 4000) {
-      return json({ error: "Message is too long." }, 400);
+      return json({
+        error: "Message is too long."
+      }, 400);
     }
 
     const systemPrompt = `
@@ -50,59 +56,84 @@ Never invent live prices, availability or bookings.
 Users must book directly with travel providers.
 `;
 
-    const response = await fetch(
-      "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent",
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "x-goog-api-key": apiKey
-        },
-        signal: AbortSignal.timeout(15000),
-        body: JSON.stringify({
-          systemInstruction: {
-            parts: [{ text: systemPrompt }]
-          },
-          contents: [{
-            role: "user",
-            parts: [{ text: message }]
-          }],
-          generationConfig: {
-            temperature: 0.5,
-            maxOutputTokens: 400
+    const models = [
+      "gemini-3.8-flash",
+      "gemini-3.5-flash-lite"
+    ];
+
+    let lastError = null;
+
+    for (const model of models) {
+      try {
+        const response = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+          {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "x-goog-api-key": apiKey
+            },
+            signal: AbortSignal.timeout(20000),
+            body: JSON.stringify({
+              systemInstruction: {
+                parts: [{ text: systemPrompt }]
+              },
+              contents: [{
+                role: "user",
+                parts: [{ text: message }]
+              }],
+              generationConfig: {
+                temperature: 0.5,
+                maxOutputTokens: 400
+              }
+            })
           }
-        })
+        );
+
+        const result = await response.json();
+
+        if (!response.ok) {
+          console.error(
+            "Gemini API error:",
+            model,
+            response.status,
+            result.error?.message
+          );
+
+          lastError = response.status;
+
+          if ([429, 500, 502, 503, 504].includes(response.status)) {
+            continue;
+          }
+
+          return json({
+            error: "AI provider request failed."
+          }, 502);
+        }
+
+        const reply = result.candidates?.[0]?.content?.parts
+          ?.map(part => part.text || "")
+          .join("")
+          .trim();
+
+        if (reply) {
+          return json({ reply });
+        }
+
+        console.error("Gemini returned an empty response:", model);
+        lastError = 502;
+
+      } catch (error) {
+        console.error("Gemini request error:", model, error);
+        lastError = 500;
       }
-    );
-
-    const result = await response.json();
-
-    if (!response.ok) {
-      console.error(
-        "Gemini API error:",
-        response.status,
-        result.error?.message
-      );
-
-      return json({
-        error: "AI provider request failed."
-      }, 502);
     }
 
-    const reply = result.candidates?.[0]?.content?.parts
-      ?.map(part => part.text || "")
-      .join("")
-      .trim();
-
-    if (!reply) {
-      console.error("Gemini returned an empty response.");
-
-      return json({
-        error: "AI returned an empty response."
-      }, 502);
-    }
-
-    return json({ reply });
+    return json({
+      error: lastError === 503 || lastError === 429
+        ? "AI is temporarily busy. Please try again shortly."
+        : "AI provider request failed. Please try again."
+    }, 502);
 
   } catch (error) {
     console.error("AI function error:", error);
