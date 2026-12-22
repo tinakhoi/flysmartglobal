@@ -1507,26 +1507,6 @@ if(SpeechRecognitionAPI){
     'Voice recognition is not supported by this browser.';
 }
 
-
-  micButton.onclick = function(){
-    if(micButton.textContent.includes('Stop')){
-      recognition.stop();
-      return;
-    }
-
-    recognition.lang = lang.value === 'vi' ? 'vi-VN' :
-                       lang.value === 'es' ? 'es-ES' : 'en-US';
-
-    recognition.start();
-  };
-
-}else{
-  micButton.disabled = true;
-  micButton.textContent = 'Microphone unavailable';
-  voiceStatus.textContent =
-    'Voice recognition is not supported by this browser.';
-}
-
 // ===== END AI VOICE =====
  document.getElementById('fsg-ai-form').onsubmit=async function(e){
   
