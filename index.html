@@ -1255,40 +1255,7 @@ function reloadWidget(containerSelector, source, lang, currency){
 }
 
 function setLanguage(lang, reloadWidgets = true){
-  const t = translations[lang] || translations.en;
-  document.documentElement.lang = lang;
-
-  Object.keys(t).forEach(function(id){
-    const el = document.getElementById(id);
-    if(el) el.textContent = t[id];
-  });
-
-  if(reloadWidgets){
-    const currencySelect = document.getElementById("currency");
-    const selectedCurrency = currencySelect ? currencySelect.value : "USD";
-
-    reloadWidget("#flights .widget-area", widgetSources.flights, lang, selectedCurrency);
-    reloadWidget("#fsg-popular-widget", widgetSources.popular, lang, selectedCurrency);
-    reloadWidget("#fsg-map-widget", widgetSources.map, lang, selectedCurrency);
-  }
-}
   
-  const t = translations[lang] || translations.en;
-  document.documentElement.lang = lang;
-
-  Object.keys(t).forEach(function(id){
-    const el = document.getElementById(id);
-    if(el) el.textContent = t[id];
-  });
-
-  if(reloadWidgets){
-    reloadWidget("#flights .widget-area", widgetSources.flights, lang);
-    reloadWidget("#fsg-popular-widget", widgetSources.popular, lang);
-    reloadWidget("#fsg-map-widget", widgetSources.map, lang);
-  }
-}
-
-document.getElementById("language").addEventListener("change",function(){
   setLanguage(this.value, true);
 });
 
