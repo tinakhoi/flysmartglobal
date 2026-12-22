@@ -1,0 +1,4 @@
+# Local development only. Never commit real values.
+SESSION_SECRET=replace-with-at-least-32-random-bytes
+ADMIN_BOOTSTRAP_SECRET=replace-with-a-long-one-time-random-secret
+AFFILIATE_INGEST_SECRET=replace-with-a-separate-long-random-secret
