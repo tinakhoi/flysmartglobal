@@ -1376,7 +1376,120 @@ if(mainLanguage){
 }
 
 updateAssistantLanguage(mainLanguage ? mainLanguage.value : 'en');
+// ===== FLYSMARTGLOBAL AI VOICE =====
 
+const voiceGender = document.getElementById('fsg-ai-voice-gender');
+const voiceToggle = document.getElementById('fsg-ai-voice-toggle');
+const micButton = document.getElementById('fsg-ai-mic');
+const voiceStatus = document.getElementById('fsg-ai-voice-status');
+
+let voiceEnabled = true;
+let recognition = null;
+
+function getLanguageCode(){
+  return lang.value === 'es' ? 'es' :
+         lang.value === 'vi' ? 'vi' : 'en';
+}
+
+function speakAI(textToSpeak){
+  if(!voiceEnabled || !('speechSynthesis' in window)) return;
+
+  window.speechSynthesis.cancel();
+
+  const speech = new SpeechSynthesisUtterance(textToSpeak);
+  const language = getLanguageCode();
+
+  speech.lang = language === 'vi' ? 'vi-VN' :
+                language === 'es' ? 'es-ES' : 'en-US';
+
+  const voices = window.speechSynthesis.getVoices();
+  const matchingVoices = voices.filter(v =>
+    v.lang.toLowerCase().startsWith(language)
+  );
+
+  const femaleNames = /female|woman|zira|samantha|victoria|karen|susan|aria|jenny|monica|paulina/i;
+  const maleNames = /male|man|david|mark|james|daniel|alex|jorge|diego|guy/i;
+
+  const genderPattern = voiceGender.value === 'female'
+    ? femaleNames : maleNames;
+
+  const selectedVoice =
+    matchingVoices.find(v => genderPattern.test(v.name)) ||
+    matchingVoices[0];
+
+  if(selectedVoice){
+    speech.voice = selectedVoice;
+  }
+
+  speech.onstart = () => {
+    voiceStatus.textContent = '🔊 AI is speaking...';
+  };
+
+  speech.onend = () => {
+    voiceStatus.textContent = '';
+  };
+
+  window.speechSynthesis.speak(speech);
+}
+
+voiceToggle.onclick = function(){
+  voiceEnabled = !voiceEnabled;
+
+  voiceToggle.textContent = voiceEnabled
+    ? '🔊 Voice ON' : '🔇 Voice OFF';
+
+  if(!voiceEnabled && 'speechSynthesis' in window){
+    window.speechSynthesis.cancel();
+  }
+};
+
+const SpeechRecognitionAPI =
+  window.SpeechRecognition || window.webkitSpeechRecognition;
+
+if(SpeechRecognitionAPI){
+  recognition = new SpeechRecognitionAPI();
+  recognition.interimResults = false;
+  recognition.continuous = false;
+
+  recognition.onstart = function(){
+    micButton.textContent = '⏹ Stop';
+    voiceStatus.textContent = '🎤 Listening...';
+  };
+
+  recognition.onresult = function(event){
+    const spokenText = event.results[0][0].transcript;
+    input.value = spokenText;
+    document.getElementById('fsg-ai-form').requestSubmit();
+  };
+
+  recognition.onerror = function(){
+    voiceStatus.textContent = 'Microphone error. Please try again.';
+  };
+
+  recognition.onend = function(){
+    micButton.textContent = '🎤 Speak';
+  };
+
+  micButton.onclick = function(){
+    if(micButton.textContent.includes('Stop')){
+      recognition.stop();
+      return;
+    }
+
+    recognition.lang = lang.value === 'vi' ? 'vi-VN' :
+                       lang.value === 'es' ? 'es-ES' : 'en-US';
+
+    recognition.start();
+  };
+
+}else{
+  micButton.disabled = true;
+  micButton.textContent = 'Microphone unavailable';
+  voiceStatus.textContent =
+    'Voice recognition is not supported by this browser.';
+}
+
+// ===== END AI VOICE =====
  document.getElementById('fsg-ai-form').onsubmit=async function(e){
   
   e.preventDefault();
