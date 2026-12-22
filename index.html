@@ -1302,9 +1302,27 @@ setLanguage("en", false);
     <option value="en">English</option>
     <option value="es">Español</option>
     <option value="vi">Tiếng Việt</option>
-  </select>
-  <div id="fsg-ai-messages">
-    <div class="fsg-ai-message">Hello! I can help you plan flights, hotels, car rentals, airport transfers, travel insurance, tours and eSIM. What is your travel plan?</div>
+  
+     </select>
+
+  <div id="fsg-ai-voice-controls" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 0">
+    <select id="fsg-ai-voice-gender" style="padding:8px;border-radius:8px">
+      <option value="female">Female voice</option>
+      <option value="male">Male voice</option>
+    </select>
+
+    <button id="fsg-ai-voice-toggle" type="button" style="padding:8px 12px;border-radius:8px">
+      🔊 Voice ON
+    </button>
+
+    <button id="fsg-ai-mic" type="button" style="padding:8px 12px;border-radius:8px">
+      🎤 Speak
+    </button>
+  </div>
+
+  <div id="fsg-ai-voice-status" style="font-size:12px;color:#64748b;padding-bottom:8px"></div>
+
+  <div id="fsg-ai-messages"> <div class="fsg-ai-message">Hello! I can help you plan flights, hotels, car rentals, airport transfers, travel insurance, tours and eSIM. What is your travel plan?</div>
   </div>
   <form id="fsg-ai-form">
     <input id="fsg-ai-input" placeholder="Ask about your trip..." autocomplete="off" required>
