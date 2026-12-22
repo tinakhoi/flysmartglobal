@@ -1359,7 +1359,9 @@ setLanguage("en", false);
  const input=document.getElementById('fsg-ai-input');
  const lang=document.getElementById('fsg-ai-language');
 
- document.getElementById('fsg-ai-button').onclick=()=>panel.style.display='block';
+document.getElementById('fsg-ai-button').onclick=()=>{
+  panel.style.display='flex';
+};
  document.getElementById('fsg-ai-close').onclick=()=>panel.style.display='none';
 
  const text={
