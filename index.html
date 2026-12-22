@@ -1998,9 +1998,19 @@ if(SpeechRecognitionAPI){
     currencySelect.value = savedCurrency;
   }
 
-  currencySelect.addEventListener("change", function(){
-    localStorage.setItem("fsg_currency", currencySelect.value);
-  });
+ currencySelect.addEventListener("change", function(){
+  localStorage.setItem("fsg_currency", currencySelect.value);
+
+  const languageSelect = document.getElementById("language");
+  const selectedLanguage = languageSelect ? languageSelect.value : "en";
+
+  setLanguage(selectedLanguage, true);
+});
+
+const languageSelect = document.getElementById("language");
+const selectedLanguage = languageSelect ? languageSelect.value : "en";
+
+setLanguage(selectedLanguage, true); 
 })();
 </script>
 <script>
