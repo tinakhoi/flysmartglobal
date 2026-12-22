@@ -1460,15 +1460,17 @@ if(SpeechRecognitionAPI){
     voiceStatus.textContent = '🎤 Listening...';
   };
 
-  recognition.onresult = function(event){
-    const spokenText = event.results[0][0].transcript.trim();
+   recognition.onresult = function(event){
+    const spokenText = event.results[event.resultIndex][0].transcript.trim();
 
     if(spokenText){
       input.value = spokenText;
-      voiceStatus.textContent = 'Sending your question...';
+      voiceStatus.textContent = 'Sending to AI: ' + spokenText;
       document.getElementById('fsg-ai-form').requestSubmit();
+    }else{
+      voiceStatus.textContent = 'No speech detected. Please try again.';
     }
-  };
+  }; 
 
   recognition.onerror = function(event){
     voiceStatus.textContent =
