@@ -64,6 +64,59 @@ async function handle(request,env){
   }
   const user=await currentUser(request,env);
   if(path.startsWith("/api/")&&!user&&!(path==="/api/partner/postback"&&method==="POST"))return fail("Authentication required.",401);
+
+  // Trusted contacts and consent-based live Safe Trip sharing.
+  if(path==="/api/safe-trip/contacts"&&method==="GET"){
+    const rows=await env.DB.prepare("SELECT MIN(c.id) id,CASE WHEN SUM(CASE WHEN c.status='accepted' THEN 1 ELSE 0 END)>0 THEN 'accepted' ELSE 'pending' END status,u.email,MAX(c.created_at) created_at,MAX(CASE WHEN c.contact_user_id=? THEN 1 ELSE 0 END) incoming FROM trusted_contacts c JOIN users u ON u.id=CASE WHEN c.owner_id=? THEN c.contact_user_id ELSE c.owner_id END WHERE c.owner_id=? OR c.contact_user_id=? GROUP BY u.id ORDER BY MAX(c.created_at) DESC").bind(user.id,user.id,user.id,user.id).all();
+    return json({ok:true,contacts:rows.results.map(x=>({...x,incoming:!!x.incoming}))},200,headers);
+  }
+  if(path==="/api/safe-trip/invite"&&method==="POST"){
+    const b=await body(request);if(!b||!validEmail(b.email)||b.email.trim().toLowerCase()===user.email.toLowerCase())return fail("Enter another registered user's valid email.");
+    const target=await env.DB.prepare("SELECT id FROM users WHERE email=? AND status='active'").bind(b.email.trim().toLowerCase()).first();
+    if(!target)return fail("No active FLYSMARTGLOBAL account found for that email.",404);
+    const existing=await env.DB.prepare("SELECT id,status FROM trusted_contacts WHERE (owner_id=? AND contact_user_id=?) OR (owner_id=? AND contact_user_id=?)").bind(user.id,target.id,target.id,user.id).first();
+    if(existing)return fail("A contact request or connection already exists.",409);
+    await env.DB.prepare("INSERT INTO trusted_contacts(id,owner_id,contact_user_id,status) VALUES(?,?,?,'pending')").bind(randomId(),user.id,target.id).run();
+    await audit(env,user.id,"safe_trip.contact.invite","user",target.id);
+    return json({ok:true},201,headers);
+  }
+  const contactMatch=path.match(/^\/api\/safe-trip\/contacts\/([\w-]+)\/accept$/);
+  if(contactMatch&&method==="POST"){
+    const invite=await env.DB.prepare("SELECT owner_id,contact_user_id FROM trusted_contacts WHERE id=? AND contact_user_id=? AND status='pending'").bind(contactMatch[1],user.id).first();
+    if(!invite)return fail("Invitation not found.",404);
+    await env.DB.prepare("UPDATE trusted_contacts SET status='accepted',updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=?").bind(contactMatch[1]).run();
+    const reciprocal=await env.DB.prepare("SELECT id FROM trusted_contacts WHERE owner_id=? AND contact_user_id=?").bind(user.id,invite.owner_id).first();
+    if(!reciprocal)await env.DB.prepare("INSERT INTO trusted_contacts(id,owner_id,contact_user_id,status) VALUES(?,?,?,'accepted')").bind(randomId(),user.id,invite.owner_id).run();
+    await audit(env,user.id,"safe_trip.contact.accept","contact",contactMatch[1]);return json({ok:true},200,headers);
+  }
+  const rejectMatch=path.match(/^\/api\/safe-trip\/contacts\/([\w-]+)$/);
+  if(rejectMatch&&method==="DELETE"){
+    const r=await env.DB.prepare("DELETE FROM trusted_contacts WHERE id=? AND (owner_id=? OR contact_user_id=?)").bind(rejectMatch[1],user.id,user.id).run();
+    return json({ok:true,changed:!!r.meta.changes},200,headers);
+  }
+  if(path==="/api/safe-trip/share/start"&&method==="POST"){
+    const allowed=await env.DB.prepare("SELECT COUNT(*) n FROM trusted_contacts WHERE status='accepted' AND (owner_id=? OR contact_user_id=?)").bind(user.id,user.id).first();
+    if(!allowed.n)return fail("Add and accept at least one trusted contact before sharing.",400);
+    await env.DB.prepare("UPDATE live_shares SET active=0,stopped_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE owner_id=? AND active=1").bind(user.id).run();
+    const id=randomId();await env.DB.prepare("INSERT INTO live_shares(id,owner_id,active) VALUES(?,?,1)").bind(id,user.id).run();
+    await audit(env,user.id,"safe_trip.share.start","live_share",id);return json({ok:true,shareId:id},201,headers);
+  }
+  if(path==="/api/safe-trip/share/location"&&method==="POST"){
+    const b=await body(request);if(!b||typeof b.shareId!=="string"||!Number.isFinite(b.latitude)||!Number.isFinite(b.longitude)||Math.abs(b.latitude)>90||Math.abs(b.longitude)>180)return fail("Invalid location.");
+    const active=await env.DB.prepare("SELECT id FROM live_shares WHERE id=? AND owner_id=? AND active=1").bind(b.shareId,user.id).first();if(!active)return fail("Sharing session is no longer active.",409);
+    await env.DB.prepare("INSERT INTO live_locations(share_id,latitude,longitude,accuracy,updated_at) VALUES(?,?,?,?,strftime('%Y-%m-%dT%H:%M:%fZ','now')) ON CONFLICT(share_id) DO UPDATE SET latitude=excluded.latitude,longitude=excluded.longitude,accuracy=excluded.accuracy,updated_at=excluded.updated_at").bind(b.shareId,b.latitude,b.longitude,Number.isFinite(b.accuracy)?b.accuracy:null).run();
+    return json({ok:true},200,headers);
+  }
+  if(path==="/api/safe-trip/share/stop"&&method==="POST"){
+    const b=await body(request);if(!b||typeof b.shareId!=="string")return fail("Invalid sharing session.");
+    await env.DB.prepare("UPDATE live_shares SET active=0,stopped_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=? AND owner_id=? AND active=1").bind(b.shareId,user.id).run();
+    await env.DB.prepare("DELETE FROM live_locations WHERE share_id=?").bind(b.shareId).run();
+    await audit(env,user.id,"safe_trip.share.stop","live_share",b.shareId);return json({ok:true},200,headers);
+  }
+  if(path==="/api/safe-trip/shares"&&method==="GET"){
+    const rows=await env.DB.prepare("SELECT s.id,u.email,l.latitude,l.longitude,l.accuracy,l.updated_at FROM live_shares s JOIN users u ON u.id=s.owner_id JOIN trusted_contacts c ON c.owner_id=s.owner_id AND c.contact_user_id=? AND c.status='accepted' LEFT JOIN live_locations l ON l.share_id=s.id WHERE s.active=1 AND l.updated_at>datetime('now','-2 minutes') ORDER BY l.updated_at DESC").bind(user.id).all();
+    return json({ok:true,shares:rows.results},200,headers);
+  }
   if(path==="/api/trips"&&method==="GET"){
     const rows=await env.DB.prepare("SELECT id,origin,destination,start_date AS start,end_date AS end,notes,created_at,updated_at FROM trips WHERE user_id=? ORDER BY start_date,created_at DESC").bind(user.id).all();return json({ok:true,trips:rows.results},200,headers);
   }
