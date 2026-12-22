@@ -1529,101 +1529,111 @@ voiceToggle.onclick = function(){
   }
 };
 
+     
 const SpeechRecognitionAPI =
   window.SpeechRecognition ||
   window.webkitSpeechRecognition;
+
+let pushToTalk = false;
+let voiceFinalText = '';
+let voiceInterimText = '';
 
 if(SpeechRecognitionAPI){
 
   recognition = new SpeechRecognitionAPI();
 
-  recognition.continuous = true;
+  recognition.continuous = false;
   recognition.interimResults = true;
   recognition.maxAlternatives = 1;
 
   recognition.onstart = function(){
     micIsRunning = true;
-    micButton.textContent = '⏹ Stop';
+    micButton.textContent = '🎤 Release to Send';
     voiceStatus.textContent = '🎤 Listening...';
-  };
-
-  recognition.onspeechstart = function(){
-    voiceStatus.textContent = '🎤 Hearing your voice...';
   };
 
   recognition.onresult = function(event){
 
-    let finalText = '';
-    let interimText = '';
+    voiceFinalText = '';
+    voiceInterimText = '';
 
-    for(let i = event.resultIndex; i < event.results.length; i++){
+    for(let i = 0; i < event.results.length; i++){
+
       const result = event.results[i];
       const transcript = result[0].transcript;
 
       if(result.isFinal){
-        finalText += transcript;
+        voiceFinalText += transcript + ' ';
       }else{
-        interimText += transcript;
+        voiceInterimText += transcript + ' ';
       }
     }
 
-    if(interimText && !finalText){
-      voiceStatus.textContent = '🎤 Hearing: ' + interimText;
-    }
-
-    if(finalText.trim()){
-
-      waitingForAI = true;
-
-      const spokenText = finalText.trim();
-
-      input.value = spokenText;
-      voiceStatus.textContent = 'Sending to AI: ' + spokenText;
-
-      recognition.stop();
-
-      aiForm.requestSubmit();
-    }
-  };
-
-  recognition.onnomatch = function(){
-    voiceStatus.textContent = 'Voice not recognized. Please speak again.';
+    voiceStatus.textContent =
+      '🎤 ' + (voiceFinalText + voiceInterimText).trim();
   };
 
   recognition.onerror = function(event){
-
     voiceStatus.textContent =
-      'Chrome voice error: ' + event.error;
-
-    if(event.error === 'not-allowed' ||
-       event.error === 'service-not-allowed' ||
-       event.error === 'audio-capture'){
-      stopVoiceSession('Microphone error: ' + event.error);
-    }
+      'Voice error: ' + event.error;
+    pushToTalk = false;
   };
 
   recognition.onend = function(){
 
     micIsRunning = false;
+    micButton.textContent = '🎤 Hold to Talk';
 
-    if(voiceSessionActive && !waitingForAI && !aiIsSpeaking){
-      voiceStatus.textContent = '🎤 Restarting listening...';
-      resumeVoiceListening();
+    if(pushToTalk) return;
+
+    const spokenText =
+      (voiceFinalText || voiceInterimText).trim();
+
+    if(spokenText){
+
+      waitingForAI = true;
+      input.value = spokenText;
+      voiceStatus.textContent = 'Sending to AI...';
+
+      aiForm.requestSubmit();
+
+    }else{
+      voiceStatus.textContent = 'No speech detected.';
     }
   };
 
-  micButton.onclick = function(){
+  micButton.onpointerdown = function(event){
 
-    if(voiceSessionActive){
-      stopVoiceSession('Voice stopped.');
-      return;
+    event.preventDefault();
+
+    if(pushToTalk || waitingForAI) return;
+
+    pushToTalk = true;
+    voiceFinalText = '';
+    voiceInterimText = '';
+
+    try{
+      recognition.start();
+    }catch(error){
+      pushToTalk = false;
+      voiceStatus.textContent = 'Please try again.';
     }
-
-    voiceSessionActive = true;
-    waitingForAI = false;
-
-    startVoiceListening();
   };
+
+  function releaseMicrophone(){
+
+    if(!pushToTalk) return;
+
+    pushToTalk = false;
+
+    if(micIsRunning){
+      recognition.stop();
+    }
+  }
+
+  micButton.onpointerup = releaseMicrophone;
+  micButton.onpointercancel = releaseMicrophone;
+  micButton.onpointerleave = releaseMicrophone;
 
 }else{
 
@@ -1633,6 +1643,7 @@ if(SpeechRecognitionAPI){
   voiceStatus.textContent =
     'Voice recognition is not supported by this browser.';
 }
+ 
 
 // ===== END AI VOICE =====
  document.getElementById('fsg-ai-form').onsubmit=async function(e){
