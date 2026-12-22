@@ -1280,10 +1280,33 @@ setLanguage("en", false);
 <!-- FLYSMARTGLOBAL AI TRAVEL ASSISTANT -->
 <style>
 #fsg-ai-button{position:fixed;right:18px;bottom:78px;z-index:9999;background:#0879d1;color:white;border:0;border-radius:50px;padding:15px 20px;font-size:16px;font-weight:bold;cursor:pointer;box-shadow:0 3px 15px #777}
-#fsg-ai-panel{display:none;position:fixed;right:15px;bottom:80px;width:min(360px,calc(100vw - 30px));height:480px;max-height:70vh;background:white;color:#222;border:1px solid #ddd;border-radius:15px;z-index:9999;box-shadow:0 5px 25px #777;overflow:hidden;font-family:Arial,sans-serif}
+#fsg-ai-panel{
+  display:none;
+  flex-direction:column;
+  position:fixed;
+  right:15px;
+  bottom:80px;
+  width:min(360px,calc(100vw - 30px));
+  height:min(650px,calc(100vh - 110px));
+  max-height:calc(100vh - 110px);
+  background:white;
+  color:#222;
+  border:1px solid #ddd;
+  border-radius:15px;
+  z-index:9999;
+  box-shadow:0 5px 25px #777;
+  overflow:hidden;
+  font-family:Arial,sans-serif;
+}
 #fsg-ai-head{background:#0879d1;color:white;padding:14px;font-weight:bold;display:flex;justify-content:space-between}
 #fsg-ai-language{width:100%;padding:9px;border:0;border-bottom:1px solid #ddd}
-#fsg-ai-messages{height:310px;overflow-y:auto;padding:12px;font-size:14px}
+#fsg-ai-messages{
+  flex:1;
+  min-height:80px;
+  overflow-y:auto;
+  padding:12px;
+  font-size:14px;
+}
 .fsg-ai-message{padding:10px;margin:7px 0;border-radius:10px;background:#eef5fb;white-space:pre-wrap}
 .fsg-ai-user{background:#d8edff;text-align:right}
 #fsg-ai-form{display:flex;padding:9px;gap:6px;border-top:1px solid #ddd}
