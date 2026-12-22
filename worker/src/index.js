@@ -40,8 +40,15 @@ async function handle(request,env){
   }
   if(path==="/api/auth/login"&&method==="POST"){
     const b=await body(request);if(!b||!validEmail(b.email)||typeof b.password!=="string")return fail("Invalid email or password.",400);
+    const attemptKey=await sha((request.headers.get("CF-Connecting-IP")||"unknown")+"|"+b.email.trim().toLowerCase());
+    const attempts=await env.DB.prepare("SELECT COUNT(*) AS n FROM auth_attempts WHERE attempt_key=? AND attempted_at>datetime('now','-15 minutes')").bind(attemptKey).first();
+    if(attempts.n>=8)return fail("Too many login attempts. Try again in 15 minutes.",429);
     const u=await env.DB.prepare("SELECT id,email,password_hash,password_salt,role,status FROM users WHERE email=?").bind(b.email.trim().toLowerCase()).first();
-    if(!u||u.status!=="active"||await derive(b.password,u.password_salt)!==u.password_hash)return fail("Invalid email or password.",401);
+    if(!u||u.status!=="active"||await derive(b.password,u.password_salt)!==u.password_hash){
+      await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) VALUES(?,?)").bind(randomId(),attemptKey).run();
+      return fail("Invalid email or password.",401);
+    }
+    await env.DB.prepare("DELETE FROM auth_attempts WHERE attempted_at<datetime('now','-1 day')").run();
     return createSession(u.id,u.email,u.role,env,headers);
   }
   if(path==="/api/auth/logout"&&method==="POST"){const user=await currentUser(request,env);if(user)await env.DB.prepare("DELETE FROM sessions WHERE id=?").bind(user.session_id).run();return json({ok:true},200,{...headers,"Set-Cookie":clearCookie()});}
