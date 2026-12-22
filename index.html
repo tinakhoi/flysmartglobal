@@ -1400,6 +1400,7 @@ if(mainLanguage){
 }
 
 updateAssistantLanguage(mainLanguage ? mainLanguage.value : 'en');
+
 // ===== FLYSMARTGLOBAL AI VOICE =====
 
 const voiceGender = document.getElementById('fsg-ai-voice-gender');
@@ -1410,13 +1411,38 @@ const voiceStatus = document.getElementById('fsg-ai-voice-status');
 let voiceEnabled = true;
 let recognition = null;
 
+let voiceSessionActive = false;
+let waitingForAI = false;
+let aiIsSpeaking = false;
+let micIsRunning = false;
+
+let startVoiceListening = null;
+
 function getLanguageCode(){
   return lang.value === 'es' ? 'es' :
          lang.value === 'vi' ? 'vi' : 'en';
 }
 
+function resumeVoiceListening(){
+  waitingForAI = false;
+
+  if(!voiceSessionActive || aiIsSpeaking || !startVoiceListening){
+    return;
+  }
+
+  setTimeout(function(){
+    if(voiceSessionActive && !waitingForAI && !aiIsSpeaking){
+      startVoiceListening();
+    }
+  }, 500);
+}
+
 function speakAI(textToSpeak){
-  if(!voiceEnabled || !('speechSynthesis' in window)) return;
+  if(!voiceEnabled || !('speechSynthesis' in window)){
+    aiIsSpeaking = false;
+    resumeVoiceListening();
+    return;
+  }
 
   window.speechSynthesis.cancel();
 
@@ -1427,6 +1453,7 @@ function speakAI(textToSpeak){
                 language === 'es' ? 'es-ES' : 'en-US';
 
   const voices = window.speechSynthesis.getVoices();
+
   const matchingVoices = voices.filter(v =>
     v.lang.toLowerCase().startsWith(language)
   );
@@ -1445,12 +1472,20 @@ function speakAI(textToSpeak){
     speech.voice = selectedVoice;
   }
 
-  speech.onstart = () => {
+  aiIsSpeaking = true;
+
+  speech.onstart = function(){
     voiceStatus.textContent = '🔊 AI is speaking...';
   };
 
-  speech.onend = () => {
-    voiceStatus.textContent = '';
+  speech.onend = function(){
+    aiIsSpeaking = false;
+    resumeVoiceListening();
+  };
+
+  speech.onerror = function(){
+    aiIsSpeaking = false;
+    resumeVoiceListening();
   };
 
   window.speechSynthesis.speak(speech);
@@ -1464,56 +1499,24 @@ voiceToggle.onclick = function(){
 
   if(!voiceEnabled && 'speechSynthesis' in window){
     window.speechSynthesis.cancel();
+    aiIsSpeaking = false;
+    resumeVoiceListening();
   }
 };
-
 
 const SpeechRecognitionAPI =
   window.SpeechRecognition || window.webkitSpeechRecognition;
 
 if(SpeechRecognitionAPI){
+
   recognition = new SpeechRecognitionAPI();
+
   recognition.interimResults = false;
   recognition.continuous = false;
-  recognition.lang = 'en-US';
 
-  let micIsRunning = false;
+  startVoiceListening = function(){
 
-  recognition.onstart = function(){
-    micIsRunning = true;
-    micButton.textContent = '⏹ Stop';
-    voiceStatus.textContent = '🎤 Listening...';
-  };
-
-   recognition.onresult = function(event){
-    const spokenText = event.results[event.resultIndex][0].transcript.trim();
-
-    if(spokenText){
-      input.value = spokenText;
-      voiceStatus.textContent = 'Sending to AI: ' + spokenText;
-      document.getElementById('fsg-ai-form').requestSubmit();
-    }else{
-      voiceStatus.textContent = 'No speech detected. Please try again.';
-    }
-  }; 
-
-  recognition.onerror = function(event){
-    voiceStatus.textContent =
-      'Microphone error: ' + event.error;
-  };
-
-  recognition.onend = function(){
-    micIsRunning = false;
-    micButton.textContent = '🎤 Speak';
-
-    if(voiceStatus.textContent === '🎤 Listening...'){
-      voiceStatus.textContent = 'Ready. Tap Speak to try again.';
-    }
-  };
-
-  micButton.onclick = function(){
-    if(micIsRunning){
-      recognition.stop();
+    if(!voiceSessionActive || waitingForAI || aiIsSpeaking || micIsRunning){
       return;
     }
 
@@ -1523,18 +1526,109 @@ if(SpeechRecognitionAPI){
     try{
       recognition.start();
     }catch(error){
-      voiceStatus.textContent = 'Please try again.';
+      console.log('Voice start:', error.message);
     }
   };
 
+  recognition.onstart = function(){
+    micIsRunning = true;
+    micButton.textContent = '⏹ Stop';
+    voiceStatus.textContent = '🎤 Listening...';
+  };
+
+  recognition.onresult = function(event){
+
+    const spokenText =
+      event.results[event.resultIndex][0].transcript.trim();
+
+    if(spokenText){
+
+      waitingForAI = true;
+
+      input.value = spokenText;
+
+      voiceStatus.textContent = 'Sending to AI: ' + spokenText;
+
+      recognition.stop();
+
+      document.getElementById('fsg-ai-form').requestSubmit();
+    }
+  };
+
+  recognition.onerror = function(event){
+
+    if(event.error === 'not-allowed' ||
+       event.error === 'service-not-allowed' ||
+       event.error === 'audio-capture'){
+
+      voiceSessionActive = false;
+      waitingForAI = false;
+
+      micButton.textContent = '🎤 Speak';
+
+      voiceStatus.textContent = 'Microphone error: ' + event.error;
+
+      return;
+    }
+
+    if(event.error !== 'aborted'){
+      voiceStatus.textContent = 'Microphone: ' + event.error;
+    }
+  };
+
+  recognition.onend = function(){
+
+    micIsRunning = false;
+
+    if(!voiceSessionActive){
+      micButton.textContent = '🎤 Speak';
+      return;
+    }
+
+    if(!waitingForAI && !aiIsSpeaking){
+      resumeVoiceListening();
+    }
+  };
+
+  micButton.onclick = function(){
+
+    if(voiceSessionActive){
+
+      voiceSessionActive = false;
+      waitingForAI = false;
+      aiIsSpeaking = false;
+
+      if(recognition && micIsRunning){
+        recognition.stop();
+      }
+
+      if('speechSynthesis' in window){
+        window.speechSynthesis.cancel();
+      }
+
+      micButton.textContent = '🎤 Speak';
+      voiceStatus.textContent = 'Voice stopped.';
+
+      return;
+    }
+
+    voiceSessionActive = true;
+    waitingForAI = false;
+
+    startVoiceListening();
+  };
+
 }else{
+
   micButton.disabled = true;
   micButton.textContent = 'Microphone unavailable';
+
   voiceStatus.textContent =
     'Voice recognition is not supported by this browser.';
 }
 
 // ===== END AI VOICE =====
+
  document.getElementById('fsg-ai-form').onsubmit=async function(e){
   
   e.preventDefault();
