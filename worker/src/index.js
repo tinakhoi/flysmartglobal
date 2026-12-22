@@ -80,7 +80,7 @@ async function handle(request,env){
     await audit(env,user.id,"safe_trip.contact.invite","user",target.id);
     return json({ok:true},201,headers);
   }
-  const contactMatch=path.match(/^\/api\/safe-trip\/contacts\/([\\w-]+)\/accept$/);
+  const contactMatch=path.match(/^\/api\/safe-trip\/contacts\/([\w-]+)\/accept$/);
   if(contactMatch&&method==="POST"){
     const invite=await env.DB.prepare("SELECT owner_id,contact_user_id FROM trusted_contacts WHERE id=? AND contact_user_id=? AND status='pending'").bind(contactMatch[1],user.id).first();
     if(!invite)return fail("Invitation not found.",404);
@@ -89,7 +89,7 @@ async function handle(request,env){
     if(!reciprocal)await env.DB.prepare("INSERT INTO trusted_contacts(id,owner_id,contact_user_id,status) VALUES(?,?,?,'accepted')").bind(randomId(),user.id,invite.owner_id).run();
     await audit(env,user.id,"safe_trip.contact.accept","contact",contactMatch[1]);return json({ok:true},200,headers);
   }
-  const rejectMatch=path.match(/^\/api\/safe-trip\/contacts\/([\\w-]+)$/);
+  const rejectMatch=path.match(/^\/api\/safe-trip\/contacts\/([\w-]+)$/);
   if(rejectMatch&&method==="DELETE"){
     const r=await env.DB.prepare("DELETE FROM trusted_contacts WHERE id=? AND (owner_id=? OR contact_user_id=?)").bind(rejectMatch[1],user.id,user.id).run();
     return json({ok:true,changed:!!r.meta.changes},200,headers);
