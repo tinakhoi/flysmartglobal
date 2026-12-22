@@ -67,8 +67,8 @@ async function handle(request,env){
 
   // Trusted contacts and consent-based live Safe Trip sharing.
   if(path==="/api/safe-trip/contacts"&&method==="GET"){
-    const rows=await env.DB.prepare("SELECT c.id,c.status,u.email,c.created_at FROM trusted_contacts c JOIN users u ON u.id=CASE WHEN c.owner_id=? THEN c.contact_user_id ELSE c.owner_id END WHERE c.owner_id=? OR c.contact_user_id=? ORDER BY c.created_at DESC").bind(user.id,user.id,user.id).all();
-    return json({ok:true,contacts:rows.results.map(x=>({...x,incoming:x.status==="pending"}))},200,headers);
+    const rows=await env.DB.prepare("undefined").bind(user.id,user.id,user.id,user.id).all();
+    return json({ok:true,contacts:rows.results.map(x=>({...x,incoming:!!x.incoming}))},200,headers);
   }
   if(path==="/api/safe-trip/invite"&&method==="POST"){
     const b=await body(request);if(!b||!validEmail(b.email)||b.email.trim().toLowerCase()===user.email.toLowerCase())return fail("Enter another registered user's valid email.");
@@ -82,8 +82,11 @@ async function handle(request,env){
   }
   const contactMatch=path.match(/^\/api\/safe-trip\/contacts\/([\\w-]+)\/accept$/);
   if(contactMatch&&method==="POST"){
-    const r=await env.DB.prepare("UPDATE trusted_contacts SET status='accepted',updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=? AND contact_user_id=? AND status='pending'").bind(contactMatch[1],user.id).run();
-    if(!r.meta.changes)return fail("Invitation not found.",404);
+    const invite=await env.DB.prepare("SELECT owner_id,contact_user_id FROM trusted_contacts WHERE id=? AND contact_user_id=? AND status='pending'").bind(contactMatch[1],user.id).first();
+    if(!invite)return fail("Invitation not found.",404);
+    await env.DB.prepare("UPDATE trusted_contacts SET status='accepted',updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=?").bind(contactMatch[1]).run();
+    const reciprocal=await env.DB.prepare("SELECT id FROM trusted_contacts WHERE owner_id=? AND contact_user_id=?").bind(user.id,invite.owner_id).first();
+    if(!reciprocal)await env.DB.prepare("INSERT INTO trusted_contacts(id,owner_id,contact_user_id,status) VALUES(?,?,?,'accepted')").bind(randomId(),user.id,invite.owner_id).run();
     await audit(env,user.id,"safe_trip.contact.accept","contact",contactMatch[1]);return json({ok:true},200,headers);
   }
   const rejectMatch=path.match(/^\/api\/safe-trip\/contacts\/([\\w-]+)$/);
