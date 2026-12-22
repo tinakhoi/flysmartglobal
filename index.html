@@ -1254,15 +1254,33 @@ function reloadWidget(containerSelector, source, lang, currency){
   container.appendChild(script);
 }
 
+
 function setLanguage(lang, reloadWidgets = true){
-  
+  const t = translations[lang] || translations.en;
+  document.documentElement.lang = lang;
+
+  Object.keys(t).forEach(function(id){
+    const el = document.getElementById(id);
+    if(el) el.textContent = t[id];
+  });
+
+  if(reloadWidgets){
+    const currencySelect = document.getElementById("currency");
+    const selectedCurrency = currencySelect ? currencySelect.value : "USD";
+
+    reloadWidget("#flights .widget-area", widgetSources.flights, lang, selectedCurrency);
+    reloadWidget("#fsg-popular-widget", widgetSources.popular, lang, selectedCurrency);
+    reloadWidget("#fsg-map-widget", widgetSources.map, lang, selectedCurrency);
+  }
+}
+
+document.getElementById("language").addEventListener("change",function(){
   setLanguage(this.value, true);
 });
 
 document.getElementById("year").textContent = new Date().getFullYear();
 
 setLanguage("en", false);
-
 </script>
 <!-- FLYSMARTGLOBAL AI TRAVEL ASSISTANT -->
 <style>
