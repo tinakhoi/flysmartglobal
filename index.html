@@ -1376,17 +1376,30 @@ updateAssistantLanguage(mainLanguage ? mainLanguage.value : 'en');
   messages.appendChild(reply);
   messages.scrollTop=messages.scrollHeight;
 
-  try{
-   const response=await fetch('/api/chat',{
-    method:'POST',
-    headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({message:question,language:lang.value})
-   });
-   if(!response.ok)throw new Error('AI service unavailable');
-   const data=await response.json();
-   reply.textContent=data.reply||text[lang.value].error;
-  }catch(error){
-   reply.textContent=text[lang.value].error;
+    try {
+    const response = await fetch('/api/chat', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        message: question,
+        language: lang.value
+      })
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      reply.textContent =
+        'AI Error (' + response.status + '): ' +
+        (data.error || 'Unknown error');
+    } else {
+      reply.textContent = data.reply || 'AI returned an empty response.';
+    }
+
+  } catch (error) {
+    reply.textContent = 'Connection error: ' + error.message;
   }
   messages.scrollTop=messages.scrollHeight;
  };
