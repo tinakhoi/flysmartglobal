@@ -4,6 +4,7 @@ from html.parser import HTMLParser
 from pathlib import Path
 import subprocess
 import re
+import sqlite3
 import tempfile
 import xml.etree.ElementTree as ET
 
@@ -513,6 +514,29 @@ else:
                   "idx_trips_user_client", "WHERE client_id IS NOT NULL"):
         if token not in migration_text:
             errors.append(f"Trip sync migration is missing: {token}")
+# Exercise the new SQLite migration against the repository's initial schema.
+try:
+    connection = sqlite3.connect(":memory:")
+    initial_schema = (ROOT / "worker/migrations/0001_initial.sql").read_text(encoding="utf-8")
+    sync_schema = trip_sync_migration.read_text(encoding="utf-8")
+    connection.executescript(initial_schema)
+    connection.executescript(sync_schema)
+    columns = {row[1] for row in connection.execute("PRAGMA table_info(trips)")}
+    if "client_id" not in columns:
+        errors.append("Trip sync migration did not create trips.client_id")
+    connection.execute("INSERT INTO users(id,email,password_hash,password_salt) VALUES('u1','one@example.test','hash','salt')")
+    connection.execute("INSERT INTO users(id,email,password_hash,password_salt) VALUES('u2','two@example.test','hash','salt')")
+    connection.execute("INSERT INTO trips(id,user_id,client_id,destination) VALUES('t1','u1','same-client-id','Paris')")
+    connection.execute("INSERT INTO trips(id,user_id,client_id,destination) VALUES('t2','u2','same-client-id','Tokyo')")
+    try:
+        connection.execute("INSERT INTO trips(id,user_id,client_id,destination) VALUES('t3','u1','same-client-id','Rome')")
+        errors.append("Trip sync migration does not enforce per-account client ID uniqueness")
+    except sqlite3.IntegrityError:
+        pass
+    connection.close()
+except Exception as exc:
+    errors.append(f"Trip sync migration SQLite test failed: {exc}")
+
 worker_api_file = ROOT / "worker/src/index.js"
 worker_api_text = worker_api_file.read_text(encoding="utf-8") if worker_api_file.exists() else ""
 for token in ("SELECT id,client_id,origin,destination", "b.clientId",
