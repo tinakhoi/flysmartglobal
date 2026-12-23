@@ -76,7 +76,7 @@ async function embassy(){
   const cards=(Array.isArray(results)?results:[]).map(item=>{
    const tags=item.extratags||{},phone=tags.phone||tags["contact:phone"]||"",website=tags.website||tags["contact:website"]||"",lat=Number(item.lat),lon=Number(item.lon);
    const tel=phone?'<a class="fsg-em-action" href="tel:'+esc(phone.replace(/[^0-9+]/g,""))+'">☎ '+esc(t().phone)+": "+esc(phone)+"</a>":"";
-   const web=website&&/^https?:\\/\\//i.test(website)?'<a class="fsg-em-action" target="_blank" rel="noopener noreferrer" href="'+esc(website)+'">'+esc(t().website)+"</a>":"";
+   const web=website&&(website.startsWith("https://")||website.startsWith("http://"))?'<a class="fsg-em-action" target="_blank" rel="noopener noreferrer" href="'+esc(website)+'">'+esc(t().website)+"</a>":"";
    const map=Number.isFinite(lat)&&Number.isFinite(lon)?'<a class="fsg-em-action" target="_blank" rel="noopener noreferrer" href="https://www.openstreetmap.org/?mlat='+lat+"&mlon="+lon+"#map=18/"+lat+"/"+lon+'">🧭 '+esc(t().directions)+"</a>":"";
    return '<article class="fsg-em-place"><strong>'+esc(item.name||item.display_name||"Diplomatic office")+"</strong><p>"+esc(item.display_name||"")+"</p>"+tel+web+map+"</article>";
   }).join("");
