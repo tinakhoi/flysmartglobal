@@ -51,8 +51,9 @@ function renderSources(rows){
 }
 function renderChanges(rows){
  const list=document.getElementById("fsg-admin-source-changes");list.textContent="";
- if(!rows||!rows.length){list.append(node("p","",t().noChanges));return;}
- rows.forEach(change=>{
+ const safetyChanges=(rows||[]).filter(change=>String(change.topic||"").startsWith("travel_safety_"));
+ if(!safetyChanges.length){list.append(node("p","",t().noChanges));return;}
+ safetyChanges.forEach(change=>{
   const card=node("article","fsg-admin-source-row");
   card.append(node("strong","",change.source_title+" · "+change.country_code+" · "+change.jurisdiction));
   const link=node("a","",change.source_url);link.href=change.source_url;link.target="_blank";link.rel="noopener noreferrer";card.append(link);
