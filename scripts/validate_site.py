@@ -224,8 +224,9 @@ if 'window.addEventListener("fsg:language-changed",render)' not in safe_trip_tex
 for token in ('fsg-safe-ride-title', 'fsg-safe-duration', 'rideDetails:details', 'durationMinutes'):
     if token not in safe_trip_text:
         errors.append(f"Safe Trip ride detail and duration UI is missing: {token}")
+nav_for_safe_trip = (ROOT / "traveler-navigation.js").read_text(encoding="utf-8") if (ROOT / "traveler-navigation.js").exists() else ""
 for token in ('safeTrip:"Safe Trip"', 'safeTrip:"Viaje seguro"', 'safeTrip:"An toàn chuyến đi"', 'button("safeTrip")'):
-    if token not in nav_js:
+    if token not in nav_for_safe_trip:
         errors.append(f"Safe Trip is missing from traveler navigation: {token}")
 ride_migration = ROOT / "worker" / "migrations" / "0005_safe_trip_ride_details.sql"
 if not ride_migration.exists():
