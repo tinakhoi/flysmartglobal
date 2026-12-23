@@ -49,7 +49,9 @@ function build(){
  if(fb)fb.href="https://www.facebook.com/sharer/sharer.php?u="+u;
  if(wa)wa.href="https://wa.me/?text="+q+"%20"+u;
  if(tg)tg.href="https://t.me/share/url?url="+u+"&text="+q;
- if(pin)pin.href="https://www.pinterest.com/pin/create/button/?url="+u+"&description="+q;\n if(li)li.href="https://www.linkedin.com/sharing/share-offsite/?url="+u;\n if(native)native.onclick=async()=>{if(navigator.share){try{await navigator.share({title:"FLYSMARTGLOBAL",text:shareText,url:page});}catch(_){}}else if(copyBtn){copyBtn.click();}};
+ if(pin)pin.href="https://www.pinterest.com/pin/create/button/?url="+u+"&description="+q;
+ if(li)li.href="https://www.linkedin.com/sharing/share-offsite/?url="+u;
+ if(native)native.onclick=async()=>{if(navigator.share){try{await navigator.share({title:"FLYSMARTGLOBAL",text:shareText,url:page});}catch(_){}}else if(copyBtn){copyBtn.click();}};
 }
 const form=el("fsg-dd-form");
 if(form)form.addEventListener("submit",e=>{e.preventDefault();build();});
