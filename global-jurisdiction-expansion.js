@@ -24,36 +24,86 @@ panel.className="fsg-law-panel";
 panel.style.marginTop="18px";
 panel.innerHTML='<h3 id="fsg-global-title"></h3><p id="fsg-global-intro" class="fsg-law-lead"></p><div class="fsg-law-grid" id="fsg-global-cards"></div><div class="fsg-law-note" id="fsg-global-note"></div>';
 root.querySelector(".fsg-law-panel").appendChild(panel);
-for(const code of ["ca","uk","es","vn"]){if(![...select.options].some(o=>o.value===code)){const o=document.createElement("option");o.value=code;select.appendChild(o);}}
+
+// Offer a country selector for the full ISO country list. Only the six curated
+// countries show FLYSMARTGLOBAL's reviewed guide cards; other countries use a
+// clearly labelled official-source discovery search rather than invented links.
+const countryCodes=("ad ae af ag ai al am ao aq ar as at au aw ax az ba bb bd be bf bg bh bi bj bl bm bn bo bq br bs bt bv bw by bz ca cc cd cf cg ch ci ck cl cm cn co cr cu cv cw cx cy cz de dj dk dm do dz ec ee eg eh er es et fi fj fk fm fo fr ga gb gd ge gf gg gh gi gl gm gn gp gq gr gs gt gu gw gy hk hm hn hr ht hu id ie il im in io iq ir is it je jm jo jp ke kg kh ki km kn kp kr kw ky kz la lb lc li lk lr ls lt lu lv ly ma mc md me mf mg mh mk ml mm mn mo mp mq mr ms mt mu mv mw mx my mz na nc ne nf ng ni nl no np nr nu nz om pa pe pf pg ph pk pl pm pn pr ps pt pw py qa re ro rs ru rw sa sb sc sd se sg sh si sj sk sl sm sn so sr ss st sv sx sy sz tc td tf tg th tj tk tl tm tn to tr tt tv tw tz ua ug um us uy uz va vc ve vg vi vn vu wf ws xk ye yt za zm zw").split(" ");
+const displayNames=typeof Intl!=="undefined"&&Intl.DisplayNames?new Intl.DisplayNames([langEl?.value||"en"],{type:"region"}):null;
+for(const code of countryCodes){
+ if(![...select.options].some(o=>o.value===code)){
+  const o=document.createElement("option");o.value=code;
+  o.textContent=displayNames?.of(code.toUpperCase())||code.toUpperCase();
+  select.appendChild(o);
+ }
+}
 const oldCards=root.querySelector("#fsg-law-cards");
 const oldSources=root.querySelector(".fsg-law-sources");
 const oldChecklist=root.querySelector("#fsg-law-checks")?.closest(".fsg-law-card");
 function escapeHtml(v){return String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function discoveryContent(code,l,q){
+ const name=select.selectedOptions[0]?.textContent||code.toUpperCase();
+ const status=document.getElementById("fsg-law-status")?.selectedOptions[0]?.textContent||"tourist / visitor";
+ const topic=document.getElementById("fsg-law-topic")?.selectedOptions[0]?.textContent||"all topics";
+ const copy={
+  en:{title:"Official government sources for "+name,intro:"A country guide is not yet curated in FLYSMARTGLOBAL for this destination. Use these targeted searches to locate the responsible government authority. Search results are not verified by FLYSMARTGLOBAL; open the original government website and confirm the current rule, jurisdiction and effective date before acting.",note:"Coverage status: official-source discovery only — not a verified country guide. Avoid relying on blogs, forums, agents or search snippets as legal authority.",labels:["Entry, visas and permitted stay","Foreign visitors and driving rules","Driver licence and IDP recognition","Vehicle, insurance and registration","Rights, obligations and official help"]},
+  es:{title:"Fuentes oficiales del gobierno para "+name,intro:"FLYSMARTGLOBAL todavía no tiene una guía nacional revisada para este destino. Utiliza estas búsquedas para localizar a la autoridad gubernamental competente. Los resultados no están verificados por FLYSMARTGLOBAL; abre el sitio oficial y confirma la norma, jurisdicción y fecha de vigencia antes de actuar.",note:"Estado de cobertura: búsqueda de fuentes oficiales únicamente; no es una guía nacional verificada. No uses blogs, foros, agentes ni fragmentos de búsqueda como autoridad legal.",labels:["Entrada, visas y estancia autorizada","Conducción para visitantes extranjeros","Reconocimiento de licencia e IDP","Vehículo, seguro y registro","Derechos, obligaciones y ayuda oficial"]},
+  vi:{title:"Nguồn chính phủ chính thức tại "+name,intro:"FLYSMARTGLOBAL chưa có cẩm nang quốc gia đã được rà soát cho điểm đến này. Dùng các tìm kiếm có mục tiêu dưới đây để tìm đúng cơ quan nhà nước phụ trách. Kết quả tìm kiếm chưa được FLYSMARTGLOBAL xác minh; hãy mở trang chính phủ gốc và kiểm tra quy định, phạm vi áp dụng và ngày hiệu lực trước khi làm theo.",note:"Trạng thái bao phủ: mới hỗ trợ tìm nguồn chính phủ, chưa phải cẩm nang quốc gia đã xác minh. Không xem blog, diễn đàn, môi giới hoặc đoạn trích tìm kiếm là căn cứ pháp lý.",labels:["Nhập cảnh, visa và thời hạn lưu trú","Quy định lái xe của khách nước ngoài","Công nhận bằng lái và IDP","Phương tiện, bảo hiểm và đăng ký","Quyền, nghĩa vụ và hỗ trợ chính thức"]}
+ };
+ const t=copy[l]||copy.en;
+ const intents=[
+  "official government immigration authority entry requirements visa permitted stay",
+  "official government foreign visitor driving rules foreign driving licence",
+  "official government driver licence international driving permit recognition",
+  "official government vehicle registration motor insurance road traffic rules",
+  "official government rights obligations complaints public services foreigners"
+ ];
+ const extra=q?(" "+q):"";
+ const queryBase='"'+name+'" '+status+" "+topic;
+ const links=intents.map((intent,i)=>{
+  const query=queryBase+" "+intent+extra;
+  const href="https://www.google.com/search?q="+encodeURIComponent(query);
+  return '<article class="fsg-law-card"><h3>'+escapeHtml(t.labels[i])+'</h3><p>'+escapeHtml(query)+'</p><a href="'+href+'" target="_blank" rel="noopener noreferrer">'+(l==="vi"?"Tìm nguồn chính phủ ↗":l==="es"?"Buscar fuentes oficiales ↗":"Find government sources ↗")+'</a></article>';
+ }).join("");
+ return {title:t.title,intro:t.intro,note:t.note,links};
+}
 function render(){
-const code=select.value;
-const l=["en","es","vi"].includes(langEl?.value)?langEl.value:"en";
-const t=labels[l];
-for(const o of select.options){if(t[o.value])o.textContent=t[o.value];}
-const enabled=!!data[code];
-panel.hidden=!enabled;
-if(oldCards)oldCards.hidden=enabled;
-if(oldSources)oldSources.hidden=enabled;
-if(oldChecklist)oldChecklist.hidden=enabled;
-if(!enabled)return;
-document.getElementById("fsg-global-title").textContent=t.title;
-document.getElementById("fsg-global-intro").textContent=t.intro;
-const q=(document.getElementById("fsg-law-search")?.value||"").trim().toLowerCase();
-const groups=[["imm",t.imm],["drive",t.drive],["law",t.law]];
-document.getElementById("fsg-global-cards").innerHTML=groups.map(([key,title])=>{
-const rows=data[code][key].filter(x=>(x[0]+" "+x[1]).toLowerCase().includes(q));
-return '<article class="fsg-law-card"><h3>'+escapeHtml(title)+'</h3>'+rows.map(x=>'<p><a href="'+escapeHtml(x[1])+'" target="_blank" rel="noopener noreferrer">'+escapeHtml(t.source)+': '+escapeHtml(x[0])+' ↗</a></p>').join("")+'</article>';
-}).join("");
-document.getElementById("fsg-global-note").textContent=t.check+": "+t.note[code];
-const foot=document.getElementById("fsg-law-footnote");
-if(foot)foot.textContent=t.intro;
+ const code=select.value;
+ const l=["en","es","vi"].includes(langEl?.value)?langEl.value:"en";
+ const t=labels[l];
+ for(const o of select.options){
+  if(t[o.value])o.textContent=t[o.value];
+  else if(displayNames)o.textContent=displayNames.of(o.value.toUpperCase())||o.value.toUpperCase();
+ }
+ const curated=!!data[code];
+ const baseCountry=code==="us"||code==="mx";
+ panel.hidden=baseCountry;
+ if(oldCards)oldCards.hidden=curated||!baseCountry;
+ if(oldSources)oldSources.hidden=curated||!baseCountry;
+ if(oldChecklist)oldChecklist.hidden=curated||!baseCountry;
+ if(baseCountry)return;
+ if(curated){
+  document.getElementById("fsg-global-title").textContent=t.title;
+  document.getElementById("fsg-global-intro").textContent=t.intro;
+  const q=(document.getElementById("fsg-law-search")?.value||"").trim().toLowerCase();
+  const groups=[["imm",t.imm],["drive",t.drive],["law",t.law]];
+  document.getElementById("fsg-global-cards").innerHTML=groups.map(([key,title])=>{
+   const rows=data[code][key].filter(x=>(x[0]+" "+x[1]).toLowerCase().includes(q));
+   return '<article class="fsg-law-card"><h3>'+escapeHtml(title)+'</h3>'+rows.map(x=>'<p><a href="'+escapeHtml(x[1])+'" target="_blank" rel="noopener noreferrer">'+escapeHtml(t.source)+': '+escapeHtml(x[0])+' ↗</a></p>').join("")+'</article>';
+  }).join("");
+  document.getElementById("fsg-global-note").textContent=t.check+": "+t.note[code];
+  const foot=document.getElementById("fsg-law-footnote");if(foot)foot.textContent=t.intro;
+  return;
+ }
+ const result=discoveryContent(code,l,(document.getElementById("fsg-law-search")?.value||"").trim());
+ document.getElementById("fsg-global-title").textContent=result.title;
+ document.getElementById("fsg-global-intro").textContent=result.intro;
+ document.getElementById("fsg-global-cards").innerHTML=result.links;
+ document.getElementById("fsg-global-note").textContent=result.note;
 }
 select.addEventListener("change",render);
 document.getElementById("fsg-law-search")?.addEventListener("input",render);
+document.getElementById("fsg-law-search-form")?.addEventListener("submit",render);
 langEl?.addEventListener("change",render);
 window.addEventListener("fsg:language-changed",render);
 render();
