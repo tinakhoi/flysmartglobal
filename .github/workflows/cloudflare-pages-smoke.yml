@@ -12,6 +12,24 @@ on:
       - "my-trips.js"
       - "platform-features.js"
       - "traveler-navigation.js"
+      - "travel-guide/**"
+      - "sitemap.xml"
+      - "flight-search.js"
+      - "affiliate-tracking.js"
+      - "affiliate-click-tracking.js"
+      - "destination-discovery.js"
+      - "destination-local-time.js"
+      - "destination-dashboard.js"
+      - "destination-currency.js"
+      - "trip-planning.js"
+      - "safe-trip.js"
+      - "emergency-help.js"
+      - "account-wallet.js"
+      - "wallet-budget.js"
+      - "travel-readiness.js"
+      - "immigration-dmv-center.js"
+      - "functions/api/**"
+      - "worker/src/**"
       - ".github/workflows/cloudflare-pages-smoke.yml"
   workflow_dispatch:
 
@@ -87,6 +105,28 @@ jobs:
             exit 1
           fi
           echo "Published Global Search entry point and My Trips local save/account-sync module verified."
+
+
+      - name: Verify published Traveler Guide, localized Aviasales handoff and affiliate tracking
+        shell: bash
+        run: |
+          set -euo pipefail
+          BASE="https://flysmartglobal.pages.dev"
+          curl -fsSL --max-time 30 "$BASE/travel-guide/?fsg-smoke=${GITHUB_SHA}" -o /tmp/fsg-guide.html
+          grep -Fq 'Traveler Guide &amp; Help Center' /tmp/fsg-guide.html
+          grep -Fq 'Guía del viajero y centro de ayuda' /tmp/fsg-guide.html
+          grep -Fq 'Hướng dẫn Traveler &amp; Trung tâm trợ giúp' /tmp/fsg-guide.html
+          grep -Fq 'id:"partnerhub"' /tmp/fsg-guide.html
+          grep -Fq 'id:"trust"' /tmp/fsg-guide.html
+          curl -fsSL --max-time 30 "$BASE/flight-search.js?v=20261223-2&fsg-smoke=${GITHUB_SHA}" -o /tmp/fsg-flight.js
+          grep -Fq 'marker=825546&trs=620597&shmarker=825546.flight_search' /tmp/fsg-flight.js
+          grep -Fq 'id="fsg-aviasales-direct-link"' /tmp/fsg-flight.js
+          curl -fsSL --max-time 30 "$BASE/affiliate-click-tracking.js?v=20261223-privacy-minimal-3&fsg-smoke=${GITHUB_SHA}" -o /tmp/fsg-affiliate.js
+          grep -Fq 'aviasales.com' /tmp/fsg-affiliate.js
+          grep -Fq '/api/affiliate/click' /tmp/fsg-affiliate.js
+          curl -fsSL --max-time 30 "$BASE/api/health" -o /tmp/fsg-health.json
+          grep -Fq '"ok":true' /tmp/fsg-health.json
+          echo "Published multilingual guides, Aviasales partner IDs, click tracking and same-origin API health verified."
 
       - name: Verify published PWA service worker
         shell: bash
