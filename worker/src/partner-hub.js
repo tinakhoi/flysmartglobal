@@ -10,7 +10,8 @@ const fail=(error,status=400)=>json({ok:false,error},status);
 const rid=()=>crypto.randomUUID();
 const enc=new TextEncoder();
 const b64url=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
-async function digest(s){return [...new Uint8Array(await crypto.subtle.digest("SHA-256",enc.encode(s)))].map(x=>x.toString(16).padStart(2,"0")).join("");}\nasync function digestB64(s){return b64url(await crypto.subtle.digest("SHA-256",enc.encode(s)));}
+async function digest(s){return [...new Uint8Array(await crypto.subtle.digest("SHA-256",enc.encode(s)))].map(x=>x.toString(16).padStart(2,"0")).join("");}
+async function digestB64(s){return b64url(await crypto.subtle.digest("SHA-256",enc.encode(s)));}
 async function hmac(s,key){const k=await crypto.subtle.importKey("raw",enc.encode(key),{name:"HMAC",hash:"SHA-256"},false,["sign"]);return b64url(await crypto.subtle.sign("HMAC",k,enc.encode(s)));}
 function safeEqual(a,b){if(typeof a!=="string"||typeof b!=="string"||a.length!==b.length)return false;let n=0;for(let i=0;i<a.length;i++)n|=a.charCodeAt(i)^b.charCodeAt(i);return n===0;}
 function cookie(request){const s=(request.headers.get("Cookie")||"").split(";").map(x=>x.trim()).find(x=>x.startsWith("__Host-fsg_session="));return s?decodeURIComponent(s.slice(19)):"";}
