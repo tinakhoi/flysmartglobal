@@ -107,7 +107,7 @@ if affiliate_file.exists():
     for provider in ("Wise", "Xe", "Remitly", "WorldRemit", "Western Union"):
         if f'name:"{provider}"' not in affiliate:
             errors.append(f"Affiliate money-transfer center is missing provider candidate: {provider}")
-    for token in ('compare:"So sánh các lựa chọn chuyển tiền quốc tế"', 'providerQuote:"Consultar cotización en el sitio del proveedor"', 'providerQuote:"Xem báo giá trên website nhà cung cấp"', 'originByLanguage={en:"US",es:"MX",vi:"VN"}'):
+    for token in ('compare:"So sánh lựa chọn chuyển tiền quốc tế"', 'providerQuote:"Consultar cotización en el sitio del proveedor"', 'providerQuote:"Xem báo giá trực tiếp trên website đối tác"', 'originByLanguage={en:"US",es:"MX",vi:"VN"}'):
         if token not in affiliate:
             errors.append(f"Affiliate center Vietnamese localization or VND origin is missing: {token}")
 
@@ -328,7 +328,7 @@ for token in (
     'Khám phá phương tiện di chuyển sân bay',
     'Chọn eSIM du lịch',
     'Khám phá tour và vé tham quan',
-    'destination-discovery.js?v=20261223-vi-copy'
+    'destination-discovery.js?v=20261223-mobile-copy-fix'
 ):
     if token not in index_text:
         errors.append(f"Vietnamese homepage translation or language-refresh wiring is missing: {token}")
