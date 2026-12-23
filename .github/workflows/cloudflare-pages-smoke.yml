@@ -28,16 +28,16 @@ jobs:
           EXPECTED='global-country-law-search.js?v=20261223-search-howto-context'
           READY=0
           for attempt in $(seq 1 30); do
-            STATUS=$(curl -sS -L --max-time 20 -o /tmp/fsg-home.html -w '%{http_code}' "\${BASE}/?fsg-smoke=\${GITHUB_SHA}" || true)
-            if [[ "\${STATUS}" == "200" ]] && grep -Fq "\${EXPECTED}" /tmp/fsg-home.html; then
+            STATUS=$(curl -sS -L --max-time 20 -o /tmp/fsg-home.html -w '%{http_code}' "${BASE}/?fsg-smoke=${GITHUB_SHA}" || true)
+            if [[ "${STATUS}" == "200" ]] && grep -Fq "${EXPECTED}" /tmp/fsg-home.html; then
               READY=1
               echo "Cloudflare Pages is serving the expected commit assets."
               break
             fi
-            echo "Attempt \${attempt}/30: homepage HTTP \${STATUS}; waiting for deployment."
+            echo "Attempt ${attempt}/30: homepage HTTP ${STATUS}; waiting for deployment."
             sleep 15
           done
-          if [[ "\${READY}" != "1" ]]; then
+          if [[ "${READY}" != "1" ]]; then
             echo "::error::Cloudflare Pages did not publish the expected homepage within the deployment window."
             exit 1
           fi
