@@ -406,7 +406,7 @@ else:
     readiness_text = readiness_file.read_text(encoding="utf-8")
     for token in ('en: {', 'es: {', 'vi: {', 'localStorage', 'fsg_travel_readiness_v1',
                   'fsg:language-changed', 'passportValid:', 'visaCheck:', 'window.print()',
-                  'Do not enter passport numbers', 'official government websites'):
+                  'Never asks for passport numbers', 'official government websites'):
         if token not in readiness_text:
             errors.append(f"Travel Readiness checklist is missing required behavior or safeguard: {token}")
 if '"/travel-readiness.js?v=1"' not in index_text:
