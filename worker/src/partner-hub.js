@@ -41,7 +41,7 @@ async function postback(request,env){
   const existing=await env.DB.prepare("SELECT id,status FROM partner_conversions WHERE partner_id=? AND transaction_id=?").bind(partnerId,b.transactionId).first();
   if(existing){
     const status=b.eventType==="cancelled"?"cancelled":b.eventType==="refunded"?"refunded":b.eventType==="disputed"?"disputed":existing.status;
-    if(status!==existing.status){await env.DB.prepare("UPDATE partner_conversions SET status=? WHERE id=? AND partner_id=?").bind(status,existing.id,partnerId).run();await env.DB.prepare("INSERT INTO partner_conversion_events(id,conversion_id,event_type,payload_json) VALUES(?,?,?,?)").bind(rid(),existing.id,b.eventType,JSON.stringify({source:"signed_postback"})).run();}
+    if(status!==existing.status){await env.DB.prepare("UPDATE partner_conversions SET status=? WHERE id=? AND partner_id=?").bind(status,existing.id,partnerId).run();await env.DB.prepare("INSERT INTO partner_conversion_events(id,conversion_id,event_type,payload_json) VALUES(?,?,?,?)").bind(rid(),existing.id,b.eventType,JSON.stringify({source:"signed_postback"})).run();if(["cancelled","refunded"].includes(status)){const cv=await env.DB.prepare("SELECT commission_minor,commission_currency FROM partner_conversions WHERE id=?").bind(existing.id).first();if(Number(cv?.commission_minor)>0)await env.DB.prepare("INSERT INTO partner_commission_ledger(id,partner_id,conversion_id,entry_type,amount_minor,currency,memo) VALUES(?,?,?,'reversal',?,?,?)").bind(rid(),partnerId,existing.id,-Math.abs(cv.commission_minor),cv.commission_currency,"Commission reversal after "+status).run();}}
     return json({ok:true,duplicate:true,conversionId:existing.id});
   }
   if(b.eventType!=="booked")return fail("A first event must be booked.",409);
