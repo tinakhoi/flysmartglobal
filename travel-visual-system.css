@@ -293,3 +293,45 @@
   .fsg-flight-visual>img,.fsg-dd-hero>img,.fsg-dd-card,.fsg-dd-card-media img{transition:none}
   .fsg-dd-card:hover{transform:none}
 }
+
+
+/* Distinct, consistent service-heading icon tiles across the full site. */
+#flights .widget-title::before,
+#hotels h2::before,
+#cars h2::before,
+#transfers h2::before,
+#insurance h2::before,
+#tours h2::before,
+#esim h2::before,
+#fsg-destination-discovery #fsg-dd-title::before,
+#fsg-destination-currency #fsg-fx-title::before{
+  display:inline-grid;
+  place-items:center;
+  width:40px;
+  height:40px;
+  margin:0 11px 0 0;
+  border:1px solid #d8e6f6;
+  border-radius:12px;
+  background:linear-gradient(145deg,#fff,#edf5ff);
+  box-shadow:0 4px 12px rgba(16,35,63,.07);
+  font-size:21px;
+  vertical-align:middle;
+}
+#flights .widget-title::before{content:"✈️"}
+#hotels h2::before{content:"🏨"}
+#cars h2::before{content:"🚗"}
+#transfers h2::before{content:"🚕"}
+#insurance h2::before{content:"🛡️"}
+#tours h2::before{content:"🎟️"}
+#esim h2::before{content:"📶"}
+#fsg-destination-discovery #fsg-dd-title::before{content:"🧭"}
+#fsg-destination-currency #fsg-fx-title::before{content:"💱"}
+@media(max-width:640px){
+  #flights .widget-title::before,
+  #hotels h2::before,#cars h2::before,#transfers h2::before,
+  #insurance h2::before,#tours h2::before,#esim h2::before,
+  #fsg-destination-discovery #fsg-dd-title::before,
+  #fsg-destination-currency #fsg-fx-title::before{
+    width:34px;height:34px;margin-right:8px;font-size:18px;
+  }
+}
