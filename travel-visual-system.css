@@ -407,3 +407,31 @@
     flex-basis:34px;width:34px;height:34px;font-size:17px;
   }
 }
+
+
+/* Localized fallback for provider widgets that do not support the selected language. */
+.fsg-map-language-fallback{
+  display:flex;
+  min-height:190px;
+  flex-direction:column;
+  align-items:flex-start;
+  justify-content:center;
+  gap:14px;
+  padding:24px;
+  border:1px solid #dce8f6;
+  border-radius:14px;
+  background:linear-gradient(135deg,#f7fbff,#edf5ff);
+  color:#263b55;
+}
+.fsg-map-language-fallback p{margin:0;max-width:680px;line-height:1.7}
+.fsg-map-language-fallback a{
+  display:inline-flex;
+  align-items:center;
+  min-height:42px;
+  padding:0 16px;
+  border-radius:9px;
+  background:#1769e0;
+  color:#fff;
+  font-weight:750;
+  text-decoration:none;
+}
