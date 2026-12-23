@@ -84,7 +84,7 @@ Users must book directly with travel providers.
               }],
               generationConfig: {
                 temperature: 0.5,
-                maxOutputTokens: 400
+                maxOutputTokens: 1800
               }
             })
           }

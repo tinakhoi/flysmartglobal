@@ -284,7 +284,9 @@
       "Departure: "+(start||"Not specified")+". Return: "+(end||"Not specified")+". Duration: "+days+" days.",
       "Travelers: "+travelers+". Target total budget: "+(budget?budget+" "+currency:"Not specified")+".",
       "Interests and pace: "+(interests||"Balanced first-time visitor itinerary")+".",
-      "Provide a day-by-day plan, practical transport suggestions, meal/activity budget ranges only if clearly labeled as estimates, and a concise packing/booking checklist.",
+      "Return a structured day-by-day itinerary with morning, afternoon and evening activities, realistic travel-time buffers, meal suggestions, and practical transport between stops.",
+      "When a target budget is supplied, allocate it across flights, accommodation, food, local transport, activities, connectivity, insurance and contingency; show per-person and group totals and flag any likely overrun. Do not invent supplier quotes or imply these are live prices.",
+      "Separate verified facts from planning assumptions. If current prices, opening hours, entry rules or transport timetables are unavailable, say what must be checked and where. Finish with a short booking-priority and preparation checklist.",
       "Do not invent live ticket, hotel or tour prices, current availability, exact opening hours, visa rules or emergency phone numbers. Flag items the traveler must verify from official sources.",
       "For multiple cities, divide days sensibly and note intercity transport as an estimate, not a quote."
     ].join("\n");
