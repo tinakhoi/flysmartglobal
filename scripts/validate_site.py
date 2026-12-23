@@ -123,6 +123,20 @@ else:
         if token not in fx:
             errors.append(f"Destination currency module is missing destination integration: {token}")
 
+index_file = ROOT / "index.html"
+if index_file.exists():
+    homepage = index_file.read_text(encoding="utf-8")
+    if "fsg-destination-currency" not in homepage or "/destination-currency.js" not in homepage:
+        errors.append("Destination currency widget is not connected to the homepage")
+
+destination_file = ROOT / "destination-discovery.js"
+if destination_file.exists() and "fsg:destination-selected" not in destination_file.read_text(encoding="utf-8"):
+    errors.append("Destination Discovery does not notify the local-currency module")
+
+free_api_doc = ROOT / "docs" / "FREE_API_INTEGRATIONS.md"
+if not free_api_doc.exists() or "Frankfurter" not in free_api_doc.read_text(encoding="utf-8"):
+    errors.append("Free API integration policy documentation is missing")
+
 sitemap = ROOT / "sitemap.xml"
 if sitemap.exists():
     try:
