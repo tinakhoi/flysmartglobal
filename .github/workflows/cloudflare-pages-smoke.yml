@@ -118,9 +118,12 @@ jobs:
           grep -Fq 'Hướng dẫn Traveler & Trung tâm trợ giúp' /tmp/fsg-guide.html
           grep -Fq 'id:"partnerhub"' /tmp/fsg-guide.html
           grep -Fq 'id:"trust"' /tmp/fsg-guide.html
-          curl -fsSL --max-time 30 "$BASE/flight-search.js?v=20261223-2&fsg-smoke=${GITHUB_SHA}" -o /tmp/fsg-flight.js
+          curl -fsSL --max-time 30 "$BASE/flight-search.js?v=20261223-3&fsg-smoke=${GITHUB_SHA}" -o /tmp/fsg-flight.js
           grep -Fq 'marker=825546&trs=620597&shmarker=825546.flight_search' /tmp/fsg-flight.js
           grep -Fq 'id="fsg-aviasales-direct-link"' /tmp/fsg-flight.js
+          grep -Fq 'fsg:flight-search' /tmp/fsg-home.html
+          grep -Fq 'function loadRouteWidgets(origin)' /tmp/fsg-home.html
+          if grep -Eq 'from_name=MEX|origin=MEX|lat=19\.4361' /tmp/fsg-home.html; then echo "::error::A hard-coded Mexico origin remains in a flight widget."; exit 1; fi
           curl -fsSL --max-time 30 "$BASE/affiliate-click-tracking.js?v=20261223-privacy-minimal-3&fsg-smoke=${GITHUB_SHA}" -o /tmp/fsg-affiliate.js
           grep -Fq 'aviasales.com' /tmp/fsg-affiliate.js
           grep -Fq '/api/affiliate/click' /tmp/fsg-affiliate.js
