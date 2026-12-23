@@ -107,7 +107,8 @@ async function handle(request,env){
     const clean=k=>typeof raw[k]==="string"?raw[k].trim().slice(0,({company:80,plate:24,color:40,model:80,driver:80,pickup:180,destination:180}[k]||0)):"";
     const ride={company:clean("company"),plate:clean("plate"),color:clean("color"),model:clean("model"),driver:clean("driver"),pickup:clean("pickup"),destination:clean("destination")};
     const minutes=Number(b.durationMinutes),durationMs=minutes===0?4*60*60*1000:minutes*60*1000;
-    await env.DB.prepare("UPDATE live_shares SET active=0,stopped_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE owner_id=? AND active=1").bind(user.id).run();
+    await env.DB.prepare("UPDATE live_shares SET active=0,stopped_at=strftime('%Y-%m-%dT%H:%M:%fZ','now'),ride_company='',vehicle_plate='',vehicle_color='',vehicle_model='',driver_name='',pickup='',destination='' WHERE owner_id=? AND active=1").bind(user.id).run();
+    await env.DB.prepare("DELETE FROM live_locations WHERE share_id IN (SELECT id FROM live_shares WHERE owner_id=? AND active=0)").bind(user.id).run();
     const id=randomId(),expiresAt=new Date(Date.now()+durationMs).toISOString();
     await env.DB.prepare("INSERT INTO live_shares(id,owner_id,active,expires_at,share_minutes,ride_company,vehicle_plate,vehicle_color,vehicle_model,driver_name,pickup,destination) VALUES(?,?,1,?,?,?,?,?,?,?,?,?)").bind(id,user.id,expiresAt,minutes,ride.company,ride.plate,ride.color,ride.model,ride.driver,ride.pickup,ride.destination).run();
     await audit(env,user.id,"safe_trip.share.start","live_share",id,{expiresAt,shareMinutes:minutes});
@@ -115,18 +116,18 @@ async function handle(request,env){
   }
   if(path==="/api/safe-trip/share/location"&&method==="POST"){
     const b=await body(request);if(!b||typeof b.shareId!=="string"||!Number.isFinite(b.latitude)||!Number.isFinite(b.longitude)||Math.abs(b.latitude)>90||Math.abs(b.longitude)>180)return fail("Invalid location.");
-    const active=await env.DB.prepare("SELECT id FROM live_shares WHERE id=? AND owner_id=? AND active=1 AND expires_at>strftime('%Y-%m-%dT%H:%M:%fZ','now')").bind(b.shareId,user.id).first();if(!active){await env.DB.prepare("UPDATE live_shares SET active=0,stopped_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=? AND owner_id=?").bind(b.shareId,user.id).run();await env.DB.prepare("DELETE FROM live_locations WHERE share_id=?").bind(b.shareId).run();return fail("Sharing session has expired or is no longer active.",409);}
+    const active=await env.DB.prepare("SELECT id FROM live_shares WHERE id=? AND owner_id=? AND active=1 AND expires_at>strftime('%Y-%m-%dT%H:%M:%fZ','now')").bind(b.shareId,user.id).first();if(!active){await env.DB.prepare("UPDATE live_shares SET active=0,stopped_at=strftime('%Y-%m-%dT%H:%M:%fZ','now'),ride_company='',vehicle_plate='',vehicle_color='',vehicle_model='',driver_name='',pickup='',destination='' WHERE id=? AND owner_id=?").bind(b.shareId,user.id).run();await env.DB.prepare("DELETE FROM live_locations WHERE share_id=?").bind(b.shareId).run();return fail("Sharing session has expired or is no longer active.",409);}
     await env.DB.prepare("INSERT INTO live_locations(share_id,latitude,longitude,accuracy,updated_at) VALUES(?,?,?,?,strftime('%Y-%m-%dT%H:%M:%fZ','now')) ON CONFLICT(share_id) DO UPDATE SET latitude=excluded.latitude,longitude=excluded.longitude,accuracy=excluded.accuracy,updated_at=excluded.updated_at").bind(b.shareId,b.latitude,b.longitude,Number.isFinite(b.accuracy)?b.accuracy:null).run();
     return json({ok:true},200,headers);
   }
   if(path==="/api/safe-trip/share/stop"&&method==="POST"){
     const b=await body(request);if(!b||typeof b.shareId!=="string")return fail("Invalid sharing session.");
-    await env.DB.prepare("UPDATE live_shares SET active=0,stopped_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=? AND owner_id=? AND active=1").bind(b.shareId,user.id).run();
+    await env.DB.prepare("UPDATE live_shares SET active=0,stopped_at=strftime('%Y-%m-%dT%H:%M:%fZ','now'),ride_company='',vehicle_plate='',vehicle_color='',vehicle_model='',driver_name='',pickup='',destination='' WHERE id=? AND owner_id=? AND active=1").bind(b.shareId,user.id).run();
     await env.DB.prepare("DELETE FROM live_locations WHERE share_id=?").bind(b.shareId).run();
     await audit(env,user.id,"safe_trip.share.stop","live_share",b.shareId);return json({ok:true},200,headers);
   }
   if(path==="/api/safe-trip/shares"&&method==="GET"){
-    await env.DB.prepare("UPDATE live_shares SET active=0,stopped_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE active=1 AND expires_at<=strftime('%Y-%m-%dT%H:%M:%fZ','now')").run();
+    await env.DB.prepare("UPDATE live_shares SET active=0,stopped_at=strftime('%Y-%m-%dT%H:%M:%fZ','now'),ride_company='',vehicle_plate='',vehicle_color='',vehicle_model='',driver_name='',pickup='',destination='' WHERE active=1 AND expires_at<=strftime('%Y-%m-%dT%H:%M:%fZ','now')").run();
     await env.DB.prepare("DELETE FROM live_locations WHERE share_id IN (SELECT id FROM live_shares WHERE active=0)").run();
     const rows=await env.DB.prepare("SELECT s.id,u.email,l.latitude,l.longitude,l.accuracy,l.updated_at,s.ride_company,s.vehicle_plate,s.vehicle_color,s.vehicle_model,s.driver_name,s.pickup,s.destination,s.share_minutes FROM live_shares s JOIN users u ON u.id=s.owner_id JOIN trusted_contacts c ON c.owner_id=s.owner_id AND c.contact_user_id=? AND c.status='accepted' LEFT JOIN live_locations l ON l.share_id=s.id WHERE s.active=1 AND s.expires_at>strftime('%Y-%m-%dT%H:%M:%fZ','now') AND l.updated_at>datetime('now','-2 minutes') ORDER BY l.updated_at DESC").bind(user.id).all();
     return json({ok:true,shares:rows.results.map(x=>({...x,ride_details:{company:x.ride_company,plate:x.vehicle_plate,color:x.vehicle_color,model:x.vehicle_model,driver:x.driver_name,pickup:x.pickup,destination:x.destination}}))},200,headers);
