@@ -470,6 +470,39 @@ if '.fsg-module-visual img' not in visual_css:
 if 'href="/module-visuals.css?v=1"' not in index_text or 'src="/module-visuals.js?v=1"' not in index_text:
     errors.append("Traveler module visual assets are not connected to the homepage")
 
+
+# My Trips account sync must be explicitly consented, authenticated and remain usable locally.
+my_trips_file = ROOT / "my-trips.js"
+my_trips_text = my_trips_file.read_text(encoding="utf-8") if my_trips_file.exists() else ""
+for token in ('async function syncTrips()', 'window.confirm(t().syncConsent)',
+              'fetch("/api/auth/me"', 'fetch("/api/trips"',
+              'credentials: "same-origin"', 'remoteId', 'syncUnavailable',
+              'Deleting on this device does not delete the account copy'):
+    if token not in my_trips_text:
+        errors.append(f"My Trips account sync is missing required consent or behavior: {token}")
+
+# Travel Wallet provides a local-only budget organizer; no payment/crypto execution.
+wallet_budget_file = ROOT / "wallet-budget.js"
+wallet_budget_text = wallet_budget_file.read_text(encoding="utf-8") if wallet_budget_file.exists() else ""
+if not wallet_budget_file.exists():
+    errors.append("Travel Wallet budget planner module is missing")
+for token in ('fsg_wallet_budget_v1', 'localStorage', 'en:{', 'es:{', 'vi:{',
+              'Trip Budget Planner', 'Planificador del presupuesto del viaje',
+              'Lập ngân sách chuyến đi', 'No bank, card, payment or exchange connection',
+              'noConvert'):
+    if token not in wallet_budget_text:
+        errors.append(f"Travel Wallet budget planner is missing a localization or safety requirement: {token}")
+if 'src="/wallet-budget.js?v=1"' not in index_text:
+    errors.append("Travel Wallet budget planner is not loaded by the homepage")
+nav_wallet_file = ROOT / "traveler-navigation.js"
+nav_wallet_text = nav_wallet_file.read_text(encoding="utf-8") if nav_wallet_file.exists() else ""
+if 'wallet:"fsg-account-button"' not in nav_wallet_text:
+    errors.append("Travel Wallet navigation is not connected to the account panel")
+account_wallet_file = ROOT / "account-wallet.js"
+account_wallet_text = account_wallet_file.read_text(encoding="utf-8") if account_wallet_file.exists() else ""
+if '[data-fsg-open="fsg-wallet-button"]' not in account_wallet_text:
+    errors.append("Legacy Travel Wallet shortcut is not connected to the account panel")
+
 print(f"Checked {checked_js} JavaScript files and {checked_html} HTML pages.")
 if errors:
     print("\n".join(f"ERROR: {item}" for item in errors))
