@@ -38,6 +38,7 @@ function build(){
  const t=copy[currentLang()], destination=safeText(el("fsg-dd-input").value);
  if(!destination){el("fsg-dd-result").textContent=t.empty;return;}
  el("fsg-dd-result").textContent=destination;
+ window.dispatchEvent(new CustomEvent("fsg:destination-selected",{detail:{destination}}));
  ["tours","transport","stay","esim"].forEach(id=>{
   const p=linkFor(id),a=el("fsg-dd-"+id+"-button");
   if(a&&p){a.href=p.url;a.target="_blank";a.rel="sponsored nofollow noopener";a.textContent=t.go+" · "+p.name;}
