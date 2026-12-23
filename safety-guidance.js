@@ -33,7 +33,7 @@ const style=document.createElement("style");style.textContent="#fsg-safety-guide
 function list(id,items){const node=$(id);node.textContent="";items.forEach(item=>{const li=document.createElement("li");li.textContent=item;node.append(li);});}
 function render(){const t=words[ $("language")?.value||"en" ]||words.en;const map={"fsg-sg-eyebrow":"eyebrow","fsg-sg-title":"title","fsg-sg-intro":"intro","fsg-sg-passport":"passport","fsg-sg-baggage":"baggage","fsg-sg-scams":"scams","fsg-sg-insurance":"insurance","fsg-sg-advisories":"advisories","fsg-sg-sources":"sources","fsg-sg-source-note":"sourceNote","fsg-sg-review":"review","fsg-sg-review-date":"reviewDate","fsg-sg-disclaimer":"disclaimer"};Object.keys(map).forEach(id=>$(id).textContent=t[map[id]]);list("fsg-sg-passport-steps",t.passportSteps);list("fsg-sg-baggage-steps",t.baggageSteps);list("fsg-sg-scam-steps",t.scamSteps);list("fsg-sg-insurance-steps",t.insuranceSteps);list("fsg-sg-advisory-steps",t.advisorySteps);}
 const links=$("fsg-sg-links"),sourceNodes=[];
-refs.forEach(ref=>{const li=document.createElement("li");li.className="fsg-sg-source-card";const a=document.createElement("a");a.href=ref.url;a.target="_blank";a.rel="noopener noreferrer";a.textContent=ref.title;const meta=document.createElement("p");const state=document.createElement("p");state.className="fsg-sg-source-status";const checked=document.createElement("p");li.append(a,meta,state,checked);links.append(li);sourceNodes.push({ref,meta,state,checked});});
+refs.forEach(ref=>{const li=document.createElement("li");li.className="fsg-sg-source-card";const a=document.createElement("a");a.href=ref.url;a.target="_blank";a.rel="noopener noreferrer";a.textContent=ref.title;const meta=document.createElement("p");const state=document.createElement("p");state.className="fsg-sg-source-status";const checked=document.createElement("p");li.append(a,meta,state,checked);links.append(li);sourceNodes.push({ref,a,meta,state,checked});});
 function renderSourceMetadata(){
  const t=words[$("language")?.value||"en"]||words.en;
  sourceNodes.forEach(({ref,meta,state,checked})=>{
@@ -53,7 +53,7 @@ async function refreshMonitoredSources(){
    const row=byId.get(ref.id);if(!row)return;
    if(row.monitor_status==="attention"){state.textContent=t.sourceNeedsRecheck;state.className="fsg-sg-source-status is-review";}
    const monitored=row.last_checked_at?new Date(row.last_checked_at).toLocaleString($("language")?.value==="vi"?"vi-VN":$("language")?.value==="es"?"es-MX":"en-US"):(t.sourcePending);
-   checked.textContent=t.sourceLastChecked+": 23 Dec 2026 · "+t.sourceMonitor+": "+(row.monitor_status==="checked"?"HTTP "+(row.last_http_status||"OK")+" · "+monitored:row.monitor_status==="attention"?t.sourceNeedsRecheck:monitored);
+   checked.textContent=t.sourceLastChecked+": 23 Dec 2026 · "+t.sourceMonitor+": "+(row.monitor_status==="checked"?"HTTP "+(row.last_http_status||"OK")+" · "+monitored:row.monitor_status==="attention"?t.sourceNeedsRecheck:row.monitor_status==="inactive"?t.sourceInactive:monitored);
   });
  }catch(e){/* Keep the manually reviewed directory visible when the optional API is not configured. */}
 }
