@@ -150,7 +150,7 @@ for token in ('currencyByLanguage = { en: "USD", es: "MXN", vi: "VND" }',
               'setLanguage(languageControl.value, true)',
               'localStorage.setItem("fsg_language", selectedLanguage)',
               'fsg:language-changed',
-              'safe-trip.js?v=20261223-4'):
+              'safe-trip.js?v=20261223-5'):
     if token not in index_text:
         errors.append(f"Trilingual language/currency integration is missing: {token}")
 for widget_id in ("#flights .widget-area", "#fsg-popular-widget", "#fsg-map-widget"):
@@ -236,6 +236,23 @@ else:
     for token in ("ride_company", "vehicle_plate", "vehicle_color", "vehicle_model", "driver_name", "pickup", "destination", "share_minutes"):
         if token not in migration_text:
             errors.append(f"Safe Trip ride-details migration is missing field: {token}")
+
+# Safe Trip API must be bridged through Pages and restrict credentialed CORS to explicit origins.
+pages_api = ROOT / "functions" / "api" / "[[path]].js"
+if not pages_api.exists() or "worker/src/index.js" not in pages_api.read_text(encoding="utf-8"):
+    errors.append("Cloudflare Pages same-origin API bridge is missing")
+worker_config = ROOT / "worker" / "wrangler.toml"
+if not worker_config.exists():
+    errors.append("Safe Trip Worker configuration is missing")
+else:
+    worker_config_text = worker_config.read_text(encoding="utf-8")
+    if "SITE_ORIGINS" not in worker_config_text or "https://smartglobal.pages.dev" not in worker_config_text:
+        errors.append("Approved FLYSMARTGLOBAL production origins are missing from Worker configuration")
+if worker_file.exists():
+    worker_source = worker_file.read_text(encoding="utf-8")
+    for token in ("function allowedOrigins(env)", "allowedOrigins(env).has(origin)", "Access-Control-Allow-Credentials"):
+        if token not in worker_source:
+            errors.append(f"Safe Trip API CORS allowlist is missing: {token}")
 
 # Safe Trip location sharing must expire on the server, not only in the browser.
 worker_file = ROOT / "worker" / "src" / "index.js"
