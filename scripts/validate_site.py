@@ -710,6 +710,25 @@ if 'new MutationObserver(()=>scan())' not in visual_text or 'observer.observe(do
 if '/traveler-navigation.js?v=20261223-global-search-fix' not in index_text or '/module-visuals.js?v=20261223-dynamic-panels' not in index_text:
     errors.append("Global Search or dynamic module imagery cache version was not refreshed")
 
+# Privacy-minimal affiliate click measurement.
+affiliate_tracker = ROOT / "affiliate-click-tracking.js"
+affiliate_tracker_text = affiliate_tracker.read_text(encoding="utf-8") if affiliate_tracker.exists() else ""
+affiliate_migration = ROOT / "worker/migrations/0006_affiliate_clicks.sql"
+affiliate_migration_text = affiliate_migration.read_text(encoding="utf-8") if affiliate_migration.exists() else ""
+if not affiliate_tracker_text or '"/api/affiliate/click"' not in affiliate_tracker_text:
+    errors.append("Affiliate click tracker is missing or does not call the first-party API")
+if '/affiliate-click-tracking.js?v=20261223-privacy-minimal' not in index_text:
+    errors.append("Homepage does not load the affiliate click tracker")
+if 'path==="/api/affiliate/click"' not in worker_api_text or "INSERT INTO affiliate_clicks" not in worker_api_text:
+    errors.append("Worker affiliate click endpoint is missing")
+for token in ("CREATE TABLE IF NOT EXISTS affiliate_clicks", "click_id TEXT PRIMARY KEY", "source_path TEXT NOT NULL"):
+    if token not in affiliate_migration_text:
+        errors.append(f"Affiliate click D1 migration is missing: {token}")
+if "clicksByProvider" not in (ROOT / "affiliate-center.js").read_text(encoding="utf-8"):
+    errors.append("Affiliate admin report does not display click breakdowns")
+if "clicksByProvider" not in worker_api_text or "affiliateClicks" not in worker_api_text:
+    errors.append("Admin API does not return affiliate click totals and provider breakdown")
+
 print(f"Checked {checked_js} JavaScript files and {checked_html} HTML pages.")
 if errors:
     print("\n".join(f"ERROR: {item}" for item in errors))
