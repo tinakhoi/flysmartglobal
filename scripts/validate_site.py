@@ -463,7 +463,7 @@ visual_js = (ROOT / "module-visuals.js").read_text(encoding="utf-8") if (ROOT / 
 visual_css = (ROOT / "module-visuals.css").read_text(encoding="utf-8") if (ROOT / "module-visuals.css").exists() else ""
 for token in ('#fsg-ai-panel', '.fg-search-box', '#fsg-buddy-content',
               '#fsg-rescue-content', '#fsg-country-content', '#fsg-partner-content',
-              '#fsg-admin-content', '#fsg-trust-content', '.fsg-trips-box', '#fsg-account-panel',
+              '#fsg-admin-content', '#fsg-trust-content', '.fsg-trips-box', '.fsg-account-box',
               '#fsg-foreigner-law-center', '#fsg-emergency-help', '#fsg-destination-v2',
               '#fsg-my-world', '#fsg-readiness-panel',
               'img.alt=item.alt[language()]', 'img.loading="lazy"', 'img.decoding="async"'):
