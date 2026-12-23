@@ -21,7 +21,7 @@
 .fsg-traveler-nav__mobile-dock .fsg-traveler-nav__more-trigger{border:0;border-radius:10px;background:transparent}
 .fsg-traveler-nav__mobile-dock .fsg-traveler-nav__more-trigger:hover,.fsg-traveler-nav__mobile-dock .fsg-traveler-nav__more.is-open .fsg-traveler-nav__more-trigger{background:#edf5ff;color:var(--fsg-nav-blue)}
 .fsg-legacy-nav-action{display:none!important}
-body{scroll-padding-top:18px}
+header nav #currency{display:none!important}\nbody{scroll-padding-top:18px}
 #flights,#fsg-emergency-help,#fsg-trust-links{scroll-margin-top:22px}
 @media(max-width:760px){
  .fsg-traveler-nav{padding:0 12px 14px}
