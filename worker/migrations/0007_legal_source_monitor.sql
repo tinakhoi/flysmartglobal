@@ -72,6 +72,24 @@ INSERT OR IGNORE INTO legal_sources(id,country_code,jurisdiction,topic,agency,ti
 ('us-state-dmv-directory','US','US-STATE-ALL','driver_license','USA.gov','Official state motor vehicle agency directory','https://www.usa.gov/state-motor-vehicle-services',24),
 ('us-federal-register-dhs','US','US-FEDERAL','legislation','U.S. Federal Register','Department of Homeland Security rules and notices','https://www.federalregister.gov/agencies/homeland-security-department',12);
 
+
+-- Additional official-source coverage: Canada, United Kingdom, Spain and Vietnam.
+INSERT OR IGNORE INTO legal_sources(id,country_code,jurisdiction,topic,agency,title,url,check_interval_hours) VALUES
+('ca-ircc-notices','CA','CA-FEDERAL','immigration','Immigration, Refugees and Citizenship Canada','IRCC official notices','https://www.canada.ca/en/immigration-refugees-citizenship/news/notices.html',6),
+('ca-ircc-programs','CA','CA-FEDERAL','immigration','Immigration, Refugees and Citizenship Canada','IRCC immigration and citizenship services','https://www.canada.ca/en/immigration-refugees-citizenship.html',12),
+('ca-driving-provincial','CA','CA-PROV-TERR','driver_license','Government of Canada / IRCC','Driving in Canada – provincial and territorial rules','https://www.canada.ca/en/immigration-refugees-citizenship/services/settle-canada/driving.html',12),
+('ca-transport-road','CA','CA-FEDERAL','road_transport','Transport Canada','Road transportation and federal road safety','https://tc.canada.ca/en/corporate-services/road-transportation',24),
+('uk-immigration-rules','GB','GB-UK','immigration','UK Home Office','UK Immigration Rules','https://www.gov.uk/guidance/immigration-rules',6),
+('ukvi-guidance','GB','GB-UK','immigration','UK Visas and Immigration','UKVI official guidance','https://www.gov.uk/government/organisations/uk-visas-and-immigration',12),
+('uk-driving-foreign-license','GB','GB-GREAT-BRITAIN','driver_license','Driver and Vehicle Licensing Agency / GOV.UK','Driving in Great Britain on a non-GB licence','https://www.gov.uk/driving-nongb-licence',12),
+('uk-dvla','GB','GB-GREAT-BRITAIN','vehicle_registration','Driver and Vehicle Licensing Agency','DVLA driver and vehicle licensing','https://www.gov.uk/government/organisations/driver-and-vehicle-licensing-agency',12),
+('es-immigration-regime','ES','ES-NATIONAL','immigration','Ministerio de Inclusión, Seguridad Social y Migraciones','General foreigners and immigration regime','https://www.inclusion.gob.es/es/web/migraciones/regimen-general-de-extranjeria',12),
+('es-boe-regulation','ES','ES-NATIONAL','legislation','Boletín Oficial del Estado','Royal Decree 1155/2024 – foreigners regulation','https://www.boe.es/buscar/act.php?id=BOE-A-2024-24099',12),
+('es-dgt-foreign-license','ES','ES-NATIONAL','driver_license','Dirección General de Tráfico','Driving in Spain with a foreign licence','https://www.dgt.es/nuestros-servicios/permisos-de-conducir/permisos-extranjeros-y-de-fuerzas-y-cuerpos-de-seguridad/conducir-con-un-permiso-extranjero/',12),
+('vn-evisa','VN','VN-NATIONAL','visa','Vietnam Immigration Department / Ministry of Public Security','Vietnam official e-Visa portal','https://evisa.gov.vn/',6),
+('vn-mps-public-services','VN','VN-NATIONAL','driver_license','Ministry of Public Security','Public service portal – driving licence procedures','https://dichvucong.bocongan.gov.vn/',12),
+('vn-legal-database','VN','VN-NATIONAL','legislation','Vietnam Government legal documents database','Official legal documents database','https://vbpl.vn/',12);
+
 -- Curated official updates verified against the cited government pages on 2026-12-23.
 INSERT OR IGNORE INTO legal_updates(id,source_id,country_code,jurisdiction,topic,title_en,title_es,title_vi,summary_en,summary_es,summary_vi,source_url,published_at,effective_at,review_status,reviewed_at) VALUES
 ('mx-update-family-regularization-20261214','mx-family-regularization','MX','MX-FEDERAL','immigration',
@@ -138,3 +156,39 @@ INSERT OR IGNORE INTO legal_updates(id,source_id,country_code,jurisdiction,topic
 'USCIS informó el 16 de diciembre de 2026 que DHS publicó un aviso en el Federal Register para terminar la designación de Estatus de Protección Temporal de Sudán a partir del 16 de febrero de 2027. Se aplica a un país y estatus específicos. Las personas afectadas deben revisar el aviso oficial para conocer órdenes judiciales, disposiciones transitorias y plazos individuales.',
 'USCIS đưa tin ngày 16/12/2026 rằng DHS đã công bố thông báo trên Federal Register về việc chấm dứt diện Temporary Protected Status (TPS) của Sudan từ ngày 16/02/2027. Quy định này chỉ liên quan đến quốc gia và tình trạng cụ thể. Người bị ảnh hưởng cần kiểm tra thông báo chính thức về lệnh tòa, điều khoản chuyển tiếp và thời hạn cá nhân.',
 'https://www.uscis.gov/newsroom/alerts/','2026-12-16','2027-02-16','published','2026-12-23T00:00:00Z');
+
+-- Reviewed official notices and guidance updates for the additional countries.
+INSERT OR IGNORE INTO legal_updates(id,source_id,country_code,jurisdiction,topic,title_en,title_es,title_vi,summary_en,summary_es,summary_vi,source_url,published_at,effective_at,review_status,reviewed_at) VALUES
+('ca-update-resettlement-notice-20261218','ca-ircc-notices','CA','CA-FEDERAL','immigration_program',
+'Canada: IRCC publishes a new resettlement-program notice',
+'Canadá: IRCC publica un nuevo aviso sobre los programas de reasentamiento',
+'Canada: IRCC công bố thông báo mới về các chương trình tái định cư',
+'IRCC lists a notice dated 18 December 2026 titled “Canada is taking steps to responsibly manage our resettlement programs.” The notice may affect specific resettlement pathways; read the full official notice to determine scope and any effective dates before relying on it.',
+'IRCC incluye un aviso del 18 de diciembre de 2026 titulado “Canada is taking steps to responsibly manage our resettlement programs”. El aviso puede afectar vías específicas de reasentamiento; lee el texto oficial completo para determinar su alcance y las fechas de vigencia.',
+'IRCC liệt kê thông báo ngày 18/12/2026 có tiêu đề “Canada is taking steps to responsibly manage our resettlement programs”. Thông báo có thể ảnh hưởng một số diện tái định cư cụ thể; cần đọc toàn văn nguồn chính thức để xác định phạm vi và ngày hiệu lực.',
+'https://www.canada.ca/en/immigration-refugees-citizenship/news/notices.html','2026-12-18',NULL,'published','2026-12-23T00:00:00Z'),
+('ca-update-student-cap-allocations-20261201','ca-ircc-notices','CA','CA-FEDERAL','study_permit',
+'Canada: 2027 provincial and territorial allocations under the international student cap',
+'Canadá: asignaciones provinciales y territoriales de 2027 bajo el límite de estudiantes internacionales',
+'Canada: phân bổ chỉ tiêu sinh viên quốc tế năm 2027 cho các tỉnh bang và vùng lãnh thổ',
+'IRCC lists a notice dated 1 December 2026 about 2027 provincial and territorial allocations under the international student cap. Students and institutions should check the official notice and the current study-permit instructions for the relevant province or territory.',
+'IRCC incluye un aviso del 1 de diciembre de 2026 sobre las asignaciones de 2027 para provincias y territorios bajo el límite de estudiantes internacionales. Estudiantes e instituciones deben consultar el aviso oficial y las instrucciones vigentes para la provincia o territorio correspondiente.',
+'IRCC liệt kê thông báo ngày 01/12/2026 về phân bổ chỉ tiêu năm 2027 cho các tỉnh bang và vùng lãnh thổ theo giới hạn sinh viên quốc tế. Sinh viên và cơ sở giáo dục cần kiểm tra thông báo chính thức cùng hướng dẫn giấy phép học tập hiện hành tại địa phương liên quan.',
+'https://www.canada.ca/en/immigration-refugees-citizenship/news/notices.html','2026-12-01',NULL,'published','2026-12-23T00:00:00Z'),
+('uk-update-immigration-rules-20261029','uk-immigration-rules','GB','GB-UK','immigration_rules',
+'United Kingdom: Immigration Rules updated on 29 October 2026',
+'Reino Unido: las Immigration Rules se actualizaron el 29 de octubre de 2026',
+'Vương quốc Anh: Immigration Rules được cập nhật ngày 29/10/2026',
+'The Home Office guidance page records an update on 29 October 2026. The consolidated Immigration Rules and statements of changes contain different commencement dates; check the exact route, paragraph and effective date relevant to the application.',
+'La página de orientación del Home Office registra una actualización del 29 de octubre de 2026. Las reglas consolidadas y las declaraciones de cambios pueden tener distintas fechas de entrada en vigor; comprueba la categoría, el párrafo y la fecha aplicables.',
+'Trang hướng dẫn của Home Office ghi nhận cập nhật ngày 29/10/2026. Bản Immigration Rules hợp nhất và các tuyên bố sửa đổi có thể có ngày bắt đầu áp dụng khác nhau; cần kiểm tra đúng diện, điều khoản và ngày hiệu lực của hồ sơ.',
+'https://www.gov.uk/guidance/immigration-rules','2026-10-29',NULL,'published','2026-12-23T00:00:00Z'),
+('es-update-dgt-foreign-licenses-20260626','es-dgt-foreign-license','ES','ES-NATIONAL','driver_license',
+'Spain: DGT updates guidance on driving with a foreign licence',
+'España: la DGT actualiza la información sobre conducir con un permiso extranjero',
+'Tây Ban Nha: DGT cập nhật hướng dẫn lái xe bằng giấy phép nước ngoài',
+'The DGT page for driving with a foreign licence shows an update dated 26 June 2026. Recognition and exchange depend on the issuing country, applicable agreements and the driver’s circumstances. Check the current DGT country list and requirements before driving or exchanging a licence.',
+'La página de la DGT sobre conducir con un permiso extranjero muestra una actualización del 26 de junio de 2026. El reconocimiento y el canje dependen del país emisor, los convenios aplicables y las circunstancias del conductor. Consulta la lista y los requisitos vigentes de la DGT antes de conducir o canjear.',
+'Trang DGT về lái xe bằng bằng nước ngoài ghi nhận cập nhật ngày 26/06/2026. Việc công nhận và đổi bằng phụ thuộc quốc gia cấp, thỏa thuận áp dụng và hoàn cảnh người lái. Hãy kiểm tra danh sách quốc gia và điều kiện hiện hành của DGT trước khi lái xe hoặc đổi bằng.',
+'https://www.dgt.es/nuestros-servicios/permisos-de-conducir/permisos-extranjeros-y-de-fuerzas-y-cuerpos-de-seguridad/conducir-con-un-permiso-extranjero/','2026-06-26',NULL,'published','2026-12-23T00:00:00Z');
+
