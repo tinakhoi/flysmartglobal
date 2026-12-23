@@ -50,8 +50,8 @@
   farePanel.append(panel);
   const form=panel.querySelector("form"),status=panel.querySelector(".fsg-alert-status"),list=panel.querySelector(".fsg-alert-list");
   const now=new Date(),month=now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0");form.elements.month.min=month;form.elements.month.value=month;
-  form.elements.targetPrice=document.createElement("input");form.elements.targetPrice.type="number";form.elements.targetPrice.name="targetPrice";form.elements.targetPrice.min="0.01";form.elements.targetPrice.step="0.01";form.elements.targetPrice.required=true;form.elements.targetPrice.placeholder="e.g. 250";
-  const targetLabel=panel.querySelector(".fsg-alert-target");targetLabel.append(form.elements.targetPrice);
+  const targetInput=document.createElement("input");targetInput.type="number";targetInput.name="targetPrice";targetInput.min="0.01";targetInput.step="0.01";targetInput.required=true;targetInput.placeholder="e.g. 250";
+  const targetLabel=panel.querySelector(".fsg-alert-target");targetLabel.append(document.createTextNode(t().target+" "),targetInput);
   function fillFromCalendar(){form.elements.origin.value=$("fsg-tp-fare-origin").value.trim().toUpperCase();form.elements.destination.value=$("fsg-tp-fare-destination").value.trim().toUpperCase();form.elements.month.value=$("fsg-tp-fare-month").value||month;form.elements.currency.value=$("fsg-tp-currency").value;}
   $("fsg-tp-fare-search").addEventListener("click",fillFromCalendar);
   function translateAlert(){panel.querySelector(".fsg-alert-title").textContent=t().alertTitle;panel.querySelector(".fsg-alert-copy").textContent=t().alertText;targetLabel.firstChild&&(targetLabel.firstChild.textContent=t().target+" ");panel.querySelector("button[type=submit]").textContent=t().save;panel.querySelector(".fsg-alert-list-title").textContent=t().savedList;form.querySelector('[name=origin]').previousSibling.textContent=lang()==="vi"?"Mã nơi đi":lang()==="es"?"Origen":"Origin";form.querySelector('[name=destination]').previousSibling.textContent=lang()==="vi"?"Mã nơi đến":lang()==="es"?"Destino":"Destination";form.querySelector('[name=month]').previousSibling.textContent=lang()==="vi"?"Tháng bay":lang()==="es"?"Mes de viaje":"Travel month";form.querySelector('[name=currency]').previousSibling.textContent=lang()==="vi"?"Tiền tệ":lang()==="es"?"Moneda":"Currency";}
@@ -65,7 +65,7 @@
   }
   form.addEventListener("submit",async e=>{
    e.preventDefault();const button=form.querySelector("button");button.disabled=true;button.textContent=t().loading;status.textContent="";
-   const payload={origin:form.elements.origin.value.trim().toUpperCase(),destination:form.elements.destination.value.trim().toUpperCase(),month:form.elements.month.value,currency:form.elements.currency.value,targetPrice:Number(form.elements.targetPrice.value)};
+   const payload={origin:form.elements.origin.value.trim().toUpperCase(),destination:form.elements.destination.value.trim().toUpperCase(),month:form.elements.month.value,currency:form.elements.currency.value,targetPrice:Number(targetInput.value)};
    try{const r=await fetch("/api/flights/price-alerts",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});const d=await r.json();if(r.status===401){status.textContent=t().signIn;return;}if(!r.ok||!d.ok)throw new Error();status.textContent=t().saved;await loadAlerts();}
    catch{status.textContent=t().error;}finally{button.disabled=false;button.textContent=t().save;}
   });
