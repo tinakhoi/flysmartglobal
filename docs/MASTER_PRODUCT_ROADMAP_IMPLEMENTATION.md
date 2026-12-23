@@ -201,6 +201,25 @@ Known repository / infrastructure context:
 
 **Done when:** each displayed provider has a verified status and the user can distinguish an affiliate redirect from a live API-powered offer.
 
+### Phase 7A — International money-transfer and currency-conversion referrals (P1)
+
+**Goal:** Help travelers compare reputable providers for converting currency or sending money internationally, while FLYSMARTGLOBAL earns referral commissions from approved programmes.
+
+1. Build a dedicated “International Transfers & Currency Conversion” area inside Travel & Money Partners and the Destination Dashboard.
+2. Let users choose a sending country, receiving country, amount band, source currency, destination currency and preferred payout method. Do not request bank login details, card numbers, OTPs or identity documents on FSG.
+3. Show provider eligibility by corridor and payout method only when confirmed by the provider or a trusted data/API source.
+4. Compare provider-returned quote fields when available: exchange rate, transfer fee, recipient amount, delivery estimate, quote timestamp and quote expiry. Clearly label indicative estimates versus executable provider quotes.
+5. The customer selects a provider and continues to that provider's official website/app. The provider performs KYC/AML, screening, quote acceptance, payment collection, conversion, transfer, payout, complaints and refunds.
+6. FSG must never receive, hold, exchange, route, match, pool, offset, net, transmit or settle customer funds. Do not build customer-to-customer remittance matching or private settlement.
+7. Register only providers with verifiable legal identity, country/corridor coverage, support channels, transparent fees, complaint process, privacy/security information and appropriate regulatory authorization for the relevant markets.
+8. Start with Wise and Xe as programme-application candidates only. Their current links in the Partner Center are application pages, not approved FSG tracking links. Do not mark them active or forecast commissions until written programme approval and a working tracking link are verified.
+9. Research additional licensed transfer providers corridor by corridor; do not imply that a provider supports every country or payout method.
+10. Record outbound referral clicks with consent-aware analytics. Count commissions only from authenticated partner postbacks/API reports, then reconcile pending, approved, reversed and paid events with the partner dashboard.
+11. Disclose affiliate compensation beside the comparison and explain that the provider controls the final quote, eligibility, checkout and transaction.
+12. Localize the entire flow, including fees, quote expiry, eligibility, warnings, disclosures and errors, in EN/ES/VI.
+
+**Done when:** the comparison uses verified corridor data, the provider owns every regulated transaction, approved tracking links are tested, real partner conversions reconcile, and no customer funds pass through FSG.
+
 ### Phase 8 — Affiliate revenue and analytics (P1)
 
 **Goal:** Measure actual referrals and partner-reported revenue.
