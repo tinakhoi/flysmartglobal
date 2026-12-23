@@ -10,7 +10,7 @@ const fail=(error,status=400)=>json({ok:false,error},status);
 const rid=()=>crypto.randomUUID();
 const enc=new TextEncoder();
 const b64url=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
-async function digest(s){return b64url(await crypto.subtle.digest("SHA-256",enc.encode(s)));}
+async function digest(s){return [...new Uint8Array(await crypto.subtle.digest("SHA-256",enc.encode(s)))].map(x=>x.toString(16).padStart(2,"0")).join("");}\nasync function digestB64(s){return b64url(await crypto.subtle.digest("SHA-256",enc.encode(s)));}
 async function hmac(s,key){const k=await crypto.subtle.importKey("raw",enc.encode(key),{name:"HMAC",hash:"SHA-256"},false,["sign"]);return b64url(await crypto.subtle.sign("HMAC",k,enc.encode(s)));}
 function safeEqual(a,b){if(typeof a!=="string"||typeof b!=="string"||a.length!==b.length)return false;let n=0;for(let i=0;i<a.length;i++)n|=a.charCodeAt(i)^b.charCodeAt(i);return n===0;}
 function cookie(request){const s=(request.headers.get("Cookie")||"").split(";").map(x=>x.trim()).find(x=>x.startsWith("__Host-fsg_session="));return s?decodeURIComponent(s.slice(19)):"";}
@@ -123,7 +123,7 @@ export async function handlePartnerHub(request,env){
     const b=await readBody();if(typeof b?.partnerId!=="string")return fail("Partner ID required.");
     const target=await env.DB.prepare("SELECT id,status,tier FROM partners WHERE id=?").bind(b.partnerId).first();if(!target||target.status!=="approved"||target.tier!=="A")return fail("Only approved Tier A partners can receive postback credentials.",403);
     const secret="fsgp_"+rid().replace(/-/g,"")+rid().replace(/-/g,"");
-    await env.DB.prepare("UPDATE partners SET postback_secret_hash=? WHERE id=?").bind(await digest(secret),target.id).run();
+    await env.DB.prepare("UPDATE partners SET postback_secret_hash=? WHERE id=?").bind(await digestB64(secret),target.id).run();
     await audit(env,target.id,user.id,"admin.partner.credential.rotate","partner",target.id);
     return json({ok:true,partnerId:target.id,secret,warning:"Copy this secret now. It is shown once and cannot be retrieved later."},201);
   }
