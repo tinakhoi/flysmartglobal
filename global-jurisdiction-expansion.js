@@ -58,7 +58,9 @@ function discoveryContent(code,l,q){
   "official government rights obligations complaints public services foreigners"
  ];
  const extra=q?(" "+q):"";
- const queryBase='"'+name+'" '+status+" "+topic;
+ const passportCode=document.getElementById("fsg-law-search")?.dataset.passportNationality||"";
+ const passportName=passportCode&&typeof Intl!=="undefined"&&Intl.DisplayNames?new Intl.DisplayNames([l],{type:"region"}).of(passportCode.toUpperCase()):"";
+ const queryBase='"'+name+'" '+status+" "+topic+(passportName?" passport nationality "+passportName:"");
  const links=intents.map((intent,i)=>{
   const query=queryBase+" "+intent+extra;
   const href="https://www.google.com/search?q="+encodeURIComponent(query);
