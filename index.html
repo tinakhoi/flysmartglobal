@@ -1414,6 +1414,8 @@ function setLanguage(lang, reloadWidgets = true){
   if(currencySelect) currencySelect.value = selectedCurrency;
   try { localStorage.setItem("fsg_currency", selectedCurrency); } catch(e) {}
 
+  window.dispatchEvent(new Event("fsg:language-changed"));
+
   if(reloadWidgets){
     reloadWidget("#flights .widget-area", widgetSources.flights, lang, selectedCurrency);
     reloadWidget("#fsg-popular-widget", widgetSources.popular, lang, selectedCurrency);
