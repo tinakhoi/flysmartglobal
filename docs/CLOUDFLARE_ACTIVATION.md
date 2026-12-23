@@ -45,6 +45,10 @@ In the Cloudflare dashboard:
 
 The Pages API bridge at `functions/api/[[path]].js` calls the shared Worker handler. The D1 binding and required secrets must exist in the Pages Functions environment as well as in the standalone Worker environment.
 
+### Create the first administrator safely
+
+After the Pages Functions D1 binding and ADMIN_BOOTSTRAP_SECRET are configured, create the first super_admin account exactly once through the Pages API endpoint POST https://flysmartglobal.pages.dev/api/admin/bootstrap. Send the bootstrap secret in the X-FSG-CSRF header and the administrator email/password in the JSON body using a trusted password manager or secure API client. Do not send credentials or the bootstrap secret in public chat, commit them to Git, or share them with support. The endpoint refuses to bootstrap another administrator once one already exists. After the first administrator is created and sign-in is verified, remove the bootstrap secret from the Pages environment if no further bootstrap is needed.
+
 ## 4. Configure Worker secrets and deploy scheduled monitoring
 
 From the repository root, set secrets using Wrangler prompts:
