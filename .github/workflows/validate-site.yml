@@ -1,5 +1,5 @@
 name: Validate FLYSMARTGLOBAL site
-# Feature branch push validation covers the latest complete site snapshot (including the Safe Trip handoff).
+# Feature branch push validation covers the latest complete site snapshot (including Safe Trip live refresh and cleanup).
 
 on:
   pull_request:
