@@ -483,10 +483,9 @@ header #language option{
 <select id="language" aria-label="Language">
 <option value="en">English</option><option value="es">Español</option><option value="vi">Tiếng Việt</option>
 </select>
-  <select id="currency" aria-label="Currency">
+  <select id="currency" aria-label="Currency automatically follows website language" disabled>
   <option value="USD">USD ($)</option>
   <option value="MXN">MXN ($)</option>
-  <option value="EUR">EUR (€)</option>
   <option value="VND">VND (₫)</option>
 </select>
   <button type="button" id="myTripsButton" class="my-trips-button">
@@ -1369,10 +1368,13 @@ function setLanguage(lang, reloadWidgets = true){
     if(el) el.textContent = t[id];
   });
 
-  if(reloadWidgets){
-    const currencySelect = document.getElementById("currency");
-    const selectedCurrency = currencySelect ? currencySelect.value : "USD";
+  const currencyByLanguage = { en: "USD", es: "MXN", vi: "VND" };
+  const selectedCurrency = currencyByLanguage[lang] || "USD";
+  const currencySelect = document.getElementById("currency");
+  if(currencySelect) currencySelect.value = selectedCurrency;
+  try { localStorage.setItem("fsg_currency", selectedCurrency); } catch(e) {}
 
+  if(reloadWidgets){
     reloadWidget("#flights .widget-area", widgetSources.flights, lang, selectedCurrency);
     reloadWidget("#fsg-popular-widget", widgetSources.popular, lang, selectedCurrency);
     reloadWidget("#fsg-map-widget", widgetSources.map, lang, selectedCurrency);
@@ -2094,28 +2096,12 @@ if(SpeechRecognitionAPI){
 
 <script>
 (function(){
-  const currencySelect = document.getElementById("currency");
-  if (!currencySelect) return;
-
-  const savedCurrency = localStorage.getItem("fsg_currency");
-
-  if (savedCurrency && ["USD","MXN","EUR","VND"].includes(savedCurrency)) {
-    currencySelect.value = savedCurrency;
-  }
-
- currencySelect.addEventListener("change", function(){
-  localStorage.setItem("fsg_currency", currencySelect.value);
-
   const languageSelect = document.getElementById("language");
   const selectedLanguage = languageSelect ? languageSelect.value : "en";
-
+  const currencySelect = document.getElementById("currency");
+  const currencyByLanguage = { en: "USD", es: "MXN", vi: "VND" };
+  if(currencySelect) currencySelect.value = currencyByLanguage[selectedLanguage] || "USD";
   setLanguage(selectedLanguage, true);
-});
-
-const languageSelect = document.getElementById("language");
-const selectedLanguage = languageSelect ? languageSelect.value : "en";
-
-setLanguage(selectedLanguage, true); 
 })();
 </script>
 <script>
