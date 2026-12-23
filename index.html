@@ -527,8 +527,70 @@ header{
   <button type="button" id="myWorldButton" class="my-trips-button">
   My World
 </button>
+
 </nav>
-  
+
+<!-- FLYSMARTGLOBAL PRIMARY TRAVELER NAVIGATION -->
+<nav class="fsg-traveler-nav" aria-label="Primary traveler navigation">
+  <div class="fsg-traveler-nav__bar">
+    <a class="fsg-traveler-nav__item fsg-traveler-nav__item--active" href="#flights"><span class="fsg-traveler-nav__icon">✈️</span><span data-fsg-nav="explore">Explore</span></a>
+    <button class="fsg-traveler-nav__item" type="button" data-fsg-open="myTripsButton"><span class="fsg-traveler-nav__icon">🧳</span><span data-fsg-nav="trips">My Trips</span></button>
+    <button class="fsg-traveler-nav__item" type="button" data-fsg-open="myWorldButton"><span class="fsg-traveler-nav__icon">🌍</span><span data-fsg-nav="world">My World</span></button>
+    <button class="fsg-traveler-nav__item" type="button" data-fsg-open="fsg-safe-trip-button"><span class="fsg-traveler-nav__icon">🛡️</span><span data-fsg-nav="safe">Safe Trip</span></button>
+    <button class="fsg-traveler-nav__item" type="button" data-fsg-open="fsg-buddy-button"><span class="fsg-traveler-nav__icon">🤝</span><span data-fsg-nav="buddy">Travel Buddy</span></button>
+    <a class="fsg-traveler-nav__item" href="#fsg-destination-discovery"><span class="fsg-traveler-nav__icon">🧭</span><span data-fsg-nav="destinations">Destinations</span></a>
+    <div class="fsg-traveler-nav__more">
+      <button class="fsg-traveler-nav__more-trigger" type="button" aria-expanded="false"><span class="fsg-traveler-nav__icon">☰</span><span data-fsg-nav="more">More</span></button>
+      <div class="fsg-traveler-nav__menu">
+        <button type="button" data-fsg-open="fsg-rescue-button">🚨 <span data-fsg-nav="rescue">Travel Rescue & Alerts</span></button>
+        <a href="#fsg-global-search">🔎 <span data-fsg-nav="search">Global Search</span></a>
+        <a href="#fsg-trust">🔒 <span data-fsg-nav="trust">Trust & Security</span></a>
+        <button type="button" data-fsg-open="fsg-partner-button">🤝 <span data-fsg-nav="partners">Travel Partners</span></button>
+        <button type="button" data-fsg-open="fsg-wallet-button">👛 <span data-fsg-nav="wallet">Travel Wallet</span></button>
+        <button type="button" data-fsg-open="fsg-admin-button">⚙️ <span data-fsg-nav="admin">Admin Dashboard</span></button>
+      </div>
+    </div>
+  </div>
+  <div class="fsg-traveler-nav__mobile-dock" aria-label="Quick access">
+    <a class="fsg-traveler-nav__item fsg-traveler-nav__item--active" href="#flights"><span class="fsg-traveler-nav__icon">✈️</span><span data-fsg-nav="explore">Explore</span></a>
+    <button class="fsg-traveler-nav__item" type="button" data-fsg-open="myTripsButton"><span class="fsg-traveler-nav__icon">🧳</span><span data-fsg-nav="trips">My Trips</span></button>
+    <button class="fsg-traveler-nav__item" type="button" data-fsg-open="fsg-safe-trip-button"><span class="fsg-traveler-nav__icon">🛡️</span><span data-fsg-nav="safe">Safe Trip</span></button>
+    <button class="fsg-traveler-nav__item" type="button" data-fsg-open="myWorldButton"><span class="fsg-traveler-nav__icon">🌍</span><span data-fsg-nav="world">My World</span></button>
+    <div class="fsg-traveler-nav__more fsg-traveler-nav__mobile-more">
+      <button class="fsg-traveler-nav__more-trigger" type="button" aria-expanded="false"><span class="fsg-traveler-nav__icon">☰</span><span data-fsg-nav="more">More</span></button>
+      <div class="fsg-traveler-nav__menu">
+        <button type="button" data-fsg-open="fsg-buddy-button">🤝 <span data-fsg-nav="buddy">Travel Buddy</span></button>
+        <button type="button" data-fsg-open="fsg-rescue-button">🚨 <span data-fsg-nav="rescue">Travel Rescue & Alerts</span></button>
+        <a href="#fsg-global-search">🔎 <span data-fsg-nav="search">Global Search</span></a>
+        <a href="#fsg-destination-discovery">🧭 <span data-fsg-nav="destinations">Destinations</span></a>
+        <a href="#fsg-trust">🔒 <span data-fsg-nav="trust">Trust & Security</span></a>
+        <button type="button" data-fsg-open="fsg-partner-button">🤝 <span data-fsg-nav="partners">Travel Partners</span></button>
+        <button type="button" data-fsg-open="fsg-wallet-button">👛 <span data-fsg-nav="wallet">Travel Wallet</span></button>
+        <button type="button" data-fsg-open="fsg-admin-button">⚙️ <span data-fsg-nav="admin">Admin Dashboard</span></button>
+      </div>
+    </div>
+  </div>
+</nav>
+<style>
+/* Keep generated legacy triggers available to scripts but out of the visual header. */
+header nav > #fsg-safe-trip-button,
+header nav > #fsg-buddy-button,
+header nav > #fsg-wallet-button,
+header nav > #fsg-rescue-button,
+header nav > #fsg-partner-button,
+header nav > #fsg-admin-button{display:none!important}
+.fsg-traveler-nav__menu button{font-family:Arial,Helvetica,sans-serif}
+.fsg-traveler-nav__menu button span{display:inline}
+.fsg-traveler-nav__menu a span{display:inline}
+@media(max-width:760px){
+  .fsg-traveler-nav{padding:0!important}
+  .fsg-traveler-nav__mobile-dock{gap:2px}
+  .fsg-traveler-nav__mobile-dock .fsg-traveler-nav__item{min-height:60px}
+  .fsg-traveler-nav__menu{z-index:10001}
+}
+</style>
+<!-- END PRIMARY TRAVELER NAVIGATION -->
+
 <!-- PREMIUM MY TRIPS -->
 <style>
 .my-trips-button{
@@ -5013,5 +5075,44 @@ if(SpeechRecognitionAPI){
 })();
 </script>
 <script src="/traveler-navigation.js?v=20261223-1" defer></script>
+
+<script>
+(function(){
+  const lang=document.getElementById("language");
+  const words={
+    en:{explore:"Explore",trips:"My Trips",world:"My World",safe:"Safe Trip",buddy:"Travel Buddy",destinations:"Destinations",more:"More",rescue:"Travel Rescue & Alerts",search:"Global Search",trust:"Trust & Security",partners:"Travel Partners",wallet:"Travel Wallet",admin:"Admin Dashboard"},
+    es:{explore:"Explorar",trips:"Mis viajes",world:"Mi mundo",safe:"Viaje seguro",buddy:"Compañero de viaje",destinations:"Destinos",more:"Más",rescue:"Rescate y alertas",search:"Búsqueda global",trust:"Confianza y seguridad",partners:"Socios de viaje",wallet:"Cartera de viaje",admin:"Panel de administración"},
+    vi:{explore:"Khám phá",trips:"Chuyến đi của tôi",world:"Thế giới của tôi",safe:"An toàn chuyến đi",buddy:"Bạn đồng hành",destinations:"Điểm đến",more:"Thêm",rescue:"Cứu hộ & Cảnh báo",search:"Tìm kiếm toàn cầu",trust:"Tin cậy & Bảo mật",partners:"Đối tác du lịch",wallet:"Ví du lịch",admin:"Bảng quản trị"}
+  };
+  function translate(){
+    const t=words[lang?.value]||words.en;
+    document.querySelectorAll("[data-fsg-nav]").forEach(el=>{const k=el.getAttribute("data-fsg-nav");if(t[k])el.textContent=t[k];});
+  }
+  document.querySelectorAll(".fsg-traveler-nav__more-trigger").forEach(btn=>{
+    btn.addEventListener("click",()=>{
+      const wrap=btn.closest(".fsg-traveler-nav__more");
+      const open=wrap.classList.toggle("is-open");
+      btn.setAttribute("aria-expanded",String(open));
+    });
+  });
+  document.addEventListener("click",e=>{
+    document.querySelectorAll(".fsg-traveler-nav__more.is-open").forEach(w=>{
+      if(!w.contains(e.target)){w.classList.remove("is-open");w.querySelector(".fsg-traveler-nav__more-trigger")?.setAttribute("aria-expanded","false");}
+    });
+  });
+  document.querySelectorAll("[data-fsg-open]").forEach(btn=>{
+    btn.addEventListener("click",()=>{
+      const target=document.getElementById(btn.getAttribute("data-fsg-open"));
+      if(target)target.click();
+      document.querySelectorAll(".fsg-traveler-nav__more.is-open").forEach(w=>w.classList.remove("is-open"));
+    });
+  });
+  document.querySelectorAll(".fsg-traveler-nav a").forEach(a=>a.addEventListener("click",()=>document.querySelectorAll(".fsg-traveler-nav__more.is-open").forEach(w=>w.classList.remove("is-open"))));
+  lang?.addEventListener("change",translate);
+  window.addEventListener("fsg:language-changed",translate);
+  translate();
+})();
+</script>
+
 </body>
 </html>
