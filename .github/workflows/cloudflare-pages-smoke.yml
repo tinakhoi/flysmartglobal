@@ -71,7 +71,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          curl -fsSL --max-time 30 "https://flysmartglobal.pages.dev/sw.js?fsg-smoke=\${GITHUB_SHA}" -o /tmp/fsg-sw.js
+          curl -fsSL --max-time 30 "https://flysmartglobal.pages.dev/sw.js?fsg-smoke=${GITHUB_SHA}" -o /tmp/fsg-sw.js
           grep -Fq 'fsg-offline-shell-v2' /tmp/fsg-sw.js
           grep -Fq '/\.(?:css|js|svg|png|webp|ico|woff2?)$/i' /tmp/fsg-sw.js
           grep -Fq 'url.pathname.startsWith("/api/")' /tmp/fsg-sw.js
