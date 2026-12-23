@@ -1,0 +1,41 @@
+/* FLYSMARTGLOBAL professional traveler navigation — EN / ES / VI */
+(function(){
+  "use strict";
+  if(window.__FSG_TRAVELER_NAV__) return;
+  window.__FSG_TRAVELER_NAV__=true;
+  const copy={
+    en:{explore:"Explore",trips:"My Trips",world:"My World",buddy:"Travel Buddy",rescue:"Travel Rescue",more:"More",wallet:"Travel Wallet",global:"Global Travel",emergency:"Emergency Help Center",partners:"Partner Center",trust:"Trust & Privacy",menu:"More travel tools"},
+    es:{explore:"Explorar",trips:"Mis viajes",world:"Mi mundo",buddy:"Compañero de viaje",rescue:"Rescate de viaje",more:"Más",wallet:"Cartera de viaje",global:"Viajes globales",emergency:"Centro de ayuda de emergencia",partners:"Centro de socios",trust:"Confianza y privacidad",menu:"Más herramientas de viaje"},
+    vi:{explore:"Khám phá",trips:"Chuyến đi của tôi",world:"Thế giới của tôi",buddy:"Bạn đồng hành",rescue:"Cứu hộ du lịch",more:"Thêm",wallet:"Ví du lịch",global:"Du lịch toàn cầu",emergency:"Trung tâm trợ giúp khẩn cấp",partners:"Trung tâm đối tác",trust:"Tin cậy & quyền riêng tư",menu:"Thêm công cụ du lịch"}
+  };
+  const icon={explore:"⌕",trips:"✈",world:"◎",buddy:"♧",rescue:"✚",more:"☰",wallet:"▣",global:"🌐",emergency:"🚨",partners:"🤝",trust:"🔐"};
+  const actionIds={trips:"myTripsButton",world:"myWorldButton",buddy:"fsg-buddy-button",rescue:"fsg-rescue-button",wallet:"fsg-wallet-button",global:"fsg-country-button",partners:"fsg-partner-button"};
+  const actionOrder=["trips","world","buddy","rescue","wallet","global","emergency","partners","trust"];
+  function lang(){const el=document.getElementById("language");return el&&copy[el.value]?el.value:"en";}
+  function button(key,extra){const b=document.createElement("button");b.type="button";b.className="fsg-traveler-nav__item"+(extra||"");b.dataset.navAction=key;b.innerHTML='<span class="fsg-traveler-nav__icon" aria-hidden="true">'+icon[key]+'</span><span data-nav-label="'+key+'"></span>';return b;}
+  function link(key,href,extra){const a=document.createElement("a");a.className="fsg-traveler-nav__item"+(extra||"");a.href=href;a.innerHTML='<span class="fsg-traveler-nav__icon" aria-hidden="true">'+icon[key]+'</span><span data-nav-label="'+key+'"></span>';return a;}
+  function makeMore(mobile){const wrap=document.createElement("div");wrap.className="fsg-traveler-nav__more"+(mobile?" fsg-traveler-nav__mobile-more":"");const trigger=document.createElement("button");trigger.type="button";trigger.className="fsg-traveler-nav__more-trigger";trigger.setAttribute("aria-expanded","false");trigger.innerHTML='<span class="fsg-traveler-nav__icon" aria-hidden="true">☰</span> <span data-nav-label="more"></span>';const menu=document.createElement("div");menu.className="fsg-traveler-nav__menu";menu.setAttribute("aria-label","More travel tools");actionOrder.slice(4).forEach((key,i)=>{if(i===2){const divider=document.createElement("div");divider.className="fsg-nav-menu-divider";menu.appendChild(divider);}const item=key==="emergency"||key==="trust"?link(key,key==="emergency"?"#fsg-emergency-help":"#fsg-trust-links"):button(key);menu.appendChild(item);});trigger.addEventListener("click",()=>{const open=wrap.classList.toggle("is-open");trigger.setAttribute("aria-expanded",String(open));});wrap.append(trigger,menu);return wrap;}
+  function build(){
+    const headerNav=document.querySelector("header nav");if(!headerNav||document.getElementById("fsg-traveler-nav"))return;
+    const shell=document.createElement("div");shell.id="fsg-traveler-nav";shell.className="fsg-traveler-nav";
+    const bar=document.createElement("div");bar.className="fsg-traveler-nav__bar";bar.setAttribute("aria-label","Traveler navigation");
+    bar.append(link("explore","#flights"," fsg-traveler-nav__item--active"),button("trips"),button("world"),button("buddy"),button("rescue"),makeMore(false));
+    const dock=document.createElement("div");dock.className="fsg-traveler-nav__mobile-dock";dock.setAttribute("aria-label","Mobile traveler navigation");
+    dock.append(link("explore","#flights"," fsg-traveler-nav__item--active"),button("trips"),button("world"),button("rescue"));
+    shell.append(bar,dock,makeMore(true));headerNav.insertAdjacentElement("afterend",shell);
+    shell.addEventListener("click",event=>{
+      const target=event.target.closest("[data-nav-action]");if(!target)return;
+      const key=target.dataset.navAction,id=actionIds[key],legacy=id&&document.getElementById(id);
+      if(legacy){legacy.click();closeMenus(shell);return;}
+    });
+    shell.querySelectorAll('a[href^="#"]').forEach(a=>a.addEventListener("click",()=>closeMenus(shell)));
+    document.addEventListener("click",event=>{if(!shell.contains(event.target))closeMenus(shell);});
+    document.addEventListener("keydown",event=>{if(event.key==="Escape")closeMenus(shell);});
+    translate();
+  }
+  function closeMenus(root){root.querySelectorAll(".fsg-traveler-nav__more.is-open").forEach(w=>{w.classList.remove("is-open");w.querySelector("button").setAttribute("aria-expanded","false");});}
+  function translate(){const t=copy[lang()];document.querySelectorAll("[data-nav-label]").forEach(el=>{const key=el.dataset.navLabel;if(t[key])el.textContent=t[key];});document.querySelectorAll("[data-nav-action]").forEach(el=>{const key=el.dataset.navAction;el.setAttribute("aria-label",t[key]||key);});}
+  function hideLegacy(){Object.values(actionIds).concat(["fsg-admin-button"]).forEach(id=>{const el=document.getElementById(id);if(el){el.classList.add("fsg-legacy-nav-action");el.setAttribute("aria-hidden","true");}});}
+  function start(){build();hideLegacy();const observer=new MutationObserver(()=>hideLegacy());observer.observe(document.querySelector("header nav")||document.body,{childList:true,subtree:true});const language=document.getElementById("language");if(language)language.addEventListener("change",translate);document.addEventListener("fsg:language-changed",translate);}
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start,{once:true});else start();
+})();
