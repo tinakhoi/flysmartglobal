@@ -168,6 +168,11 @@ else:
             errors.append(f"Partner handoff is missing language support: {token}")
 
 
+wallet_code = index_text
+for token in ('function languageCurrency()', 'en:"USD",es:"MXN",vi:"VND"', 'data.currencyMode = saved.currencyMode === "manual" ? "manual" : "language"', 'data.currencyMode = "manual"', 'window.addEventListener("fsg:language-changed"'):
+    if token not in wallet_code:
+        errors.append(f"Travel Wallet language-based currency default is missing: {token}")
+
 safe_trip_text = (ROOT / "safe-trip.js").read_text(encoding="utf-8")
 if 'window.addEventListener("fsg:language-changed",render)' not in safe_trip_text:
     errors.append("Safe Trip does not refresh translations when the global language changes")
