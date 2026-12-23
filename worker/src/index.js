@@ -1,3 +1,4 @@
+import { runLegalMonitor, publicLegalSources, publicLegalUpdates, adminLegalChanges, adminLegalSources, reviewLegalChange } from "./legal-monitor.js";
 /**
  * FLYSMARTGLOBAL API — Cloudflare Worker + D1
  * Deploy only after creating the D1 binding and setting secrets.
@@ -33,6 +34,15 @@ async function handle(request,env){
   if(!originAllowed(request,env))return fail("Origin not allowed",403);
   const headers=cors(request,env);
   if(path==="/api/health"&&method==="GET")return json({ok:true,service:"flysmartglobal-api",time:new Date().toISOString()},200,headers);
+
+
+  // Public legal source freshness and reviewed official updates.
+  if(path==="/api/legal/sources"&&method==="GET"){
+    try{return json(await publicLegalSources(env),200,{...headers,"Cache-Control":"public, max-age=300"});}catch{return fail("Legal source monitoring is not configured yet.",503);}
+  }
+  if(path==="/api/legal/updates"&&method==="GET"){
+    try{return json(await publicLegalUpdates(env),200,{...headers,"Cache-Control":"public, max-age=300"});}catch{return fail("Legal updates are not configured yet.",503);}
+  }
 
   // Public cached fare calendar. Prices are historical/cache-derived, not guaranteed live quotes.
   if(path==="/api/flights/price-calendar"&&method==="GET"){
@@ -168,6 +178,29 @@ async function handle(request,env){
     const r=await env.DB.prepare("UPDATE trips SET origin=?,destination=?,start_date=?,end_date=?,notes=?,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=? AND user_id=?").bind(String(b.origin||"").slice(0,120),b.destination.trim(),b.start||"",b.end||"",String(b.notes||"").slice(0,1500),tripMatch[1],user.id).run();return json({ok:true,changed:!!r.meta.changes},200,headers);
   }
   if(tripMatch&&method==="DELETE"){const r=await env.DB.prepare("DELETE FROM trips WHERE id=? AND user_id=?").bind(tripMatch[1],user.id).run();return json({ok:true,changed:!!r.meta.changes},200,headers);}
+
+  if(path==="/api/admin/legal/sources"&&method==="GET"){
+    if(!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
+    return json(await adminLegalSources(env),200,headers);
+  }
+  if(path==="/api/admin/legal/changes"&&method==="GET"){
+    if(!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
+    return json(await adminLegalChanges(env),200,headers);
+  }
+  if(path==="/api/admin/legal/changes/review"&&method==="POST"){
+    if(!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
+    const result=await reviewLegalChange(env,user,await body(request));
+    if(!result.ok)return fail(result.error,result.status||400);
+    await audit(env,user.id,"legal.source_change.review","legal_source_change",null,{decision:"reviewed"});
+    return json({ok:true},200,headers);
+  }
+  if(path==="/api/admin/legal/check"&&method==="POST"){
+    if(!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
+    const result=await runLegalMonitor(env);
+    await audit(env,user.id,"legal.source_monitor.run","legal_source_monitor",null,result);
+    return json({ok:true,...result},200,headers);
+  }
+
   if(path==="/api/admin/overview"&&method==="GET"){
     if(!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
     const [users,trips,events,commissions]=await Promise.all([
@@ -196,4 +229,4 @@ async function handle(request,env){
   return fail("Not found.",404);
 }
 async function createSession(userId,email,role,env,headers){const sid=randomId(),token=sid+"."+await sign(sid,env.SESSION_SECRET),expires=new Date(Date.now()+SESSION_SECONDS*1000).toISOString();await env.DB.prepare("INSERT INTO sessions(id,user_id,token_hash,expires_at) VALUES(?,?,?,?)").bind(sid,userId,await sha(token),expires).run();return json({ok:true,user:{id:userId,email,role}},200,{...headers,"Set-Cookie":setCookie(token,SESSION_SECONDS)});}
-export default {async fetch(request,env){try{return await handle(request,env);}catch(e){return json({ok:false,error:"Internal server error."},500,JSON_HEADERS);}}};
+export default {async fetch(request,env){try{return await handle(request,env);}catch(e){return json({ok:false,error:"Internal server error."},500,JSON_HEADERS);}},async scheduled(controller,env,ctx){ctx.waitUntil(runLegalMonitor(env));}};
