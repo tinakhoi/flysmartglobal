@@ -132,6 +132,7 @@
       const parsed = JSON.parse(localStorage.getItem(KEY) || "[]");
       entries = Array.isArray(parsed) ? parsed.filter(x =>
         x && typeof x.id === "string" && typeof x.place === "string" &&
+        typeof x.country === "string" &&
         ["wishlist","favorite","visited"].includes(x.status)
       ).slice(0,300) : [];
     } catch (_) {
@@ -284,7 +285,7 @@
     const url=URL.createObjectURL(blob);
     const a=document.createElement("a");
     a.href=url;a.download="flysmartglobal-my-world.json";a.click();
-    URL.revokeObjectURL(url);
+    window.setTimeout(() => URL.revokeObjectURL(url), 1500);
   });
 
   $("fsg-world-import-button").addEventListener("click",()=>$("fsg-world-import-file").click());
