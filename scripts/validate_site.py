@@ -440,8 +440,8 @@ if fx_file.exists() and 'target.options[0].textContent=t.choose' not in fx_file.
 
 # Global Search must be available from the single generated responsive traveler
 # navigation, and every result must render a relevant thumbnail with an accessible alt label.
-if 'button("search")' not in nav_js if nav_js_file.exists() else True:
-    errors.append("Generated traveler navigation is missing its Global Search action")
+if 'const menuOrder=["buddy","wallet","global","search"' not in nav_js if nav_js_file.exists() else True:
+    errors.append("Generated traveler navigation is missing its Global Search menu item")
 if 'search:"fgGlobalSearchButton"' not in nav_js if nav_js_file.exists() else True:
     errors.append("Generated Global Search action is not connected to its legacy feature button")
 if index_text.count("FLYSMARTGLOBAL PRIMARY TRAVELER NAVIGATION") > 0:
