@@ -1502,7 +1502,8 @@ function reloadWidget(containerSelector, source, lang, currency){
 
   const url = new URL(source);
 
-  const localeByLanguage = { en: "en", es: "es", vi: "vi" };
+  // FLYSMARTGLOBAL uses "vi" internally; this Travelpayouts widget requires "vn".
+  const localeByLanguage = { en: "en", es: "es", vi: "vn" };
 
   // Travelpayouts documents Spanish and Vietnamese for search/popular-route tools.
   // Its Map widget does not list either language, so show a translated fallback instead

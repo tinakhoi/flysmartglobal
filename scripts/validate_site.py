@@ -3,6 +3,7 @@
 from html.parser import HTMLParser
 from pathlib import Path
 import subprocess
+import re
 import tempfile
 import xml.etree.ElementTree as ET
 
@@ -144,7 +145,7 @@ if not free_api_doc.exists() or "Frankfurter" not in free_api_doc.read_text(enco
 # Ensure language selection controls all affiliate widget currencies/locales.
 index_text = (ROOT / "index.html").read_text(encoding="utf-8")
 for token in ('currencyByLanguage = { en: "USD", es: "MXN", vi: "VND" }',
-              'localeByLanguage = { en: "en", es: "es", vi: "vi" }',
+              'localeByLanguage = { en: "en", es: "es", vi: "vn" }',
               'setLanguage(languageControl.value, true)',
               'localStorage.setItem("fsg_language", selectedLanguage)',
               'fsg:language-changed',
@@ -184,9 +185,12 @@ else:
     for token in (".fsg-flight-visual", ".fsg-dd-card-media img", "@media(max-width:640px)", "prefers-reduced-motion"):
         if token not in visual_css_text:
             errors.append(f"Travel visual stylesheet is missing responsive/accessibility rule: {token}")
-for token in ('/travel-visual-system.css?v=1', 'fsg-flight-visual', 'fsg-dd-hero', 'fsg-dd-tours-image', 'fsg-dd-transport-image', 'fsg-dd-stay-image', 'fsg-dd-esim-image', 'fsg-fx-image'):
+for token in ('fsg-flight-visual', 'fsg-dd-hero', 'fsg-dd-tours-image', 'fsg-dd-transport-image', 'fsg-dd-stay-image', 'fsg-dd-esim-image', 'fsg-fx-image'):
     if token not in index_text:
         errors.append(f"Travel visual markup or stylesheet link is missing: {token}")
+if not re.search(r'/travel-visual-system\.css\?v=[^"\\s]+', index_text):
+    errors.append("Versioned premium travel stylesheet is not linked from the homepage")
+
 if not destination_js.exists():
     errors.append("Destination discovery translations for travel visuals are missing")
 else:
@@ -248,12 +252,6 @@ if sitemap.exists():
 else:
     errors.append("sitemap.xml is missing")
 
-print(f"Checked {checked_js} JavaScript files and {checked_html} HTML pages.")
-if errors:
-    print("\n".join(f"ERROR: {item}" for item in errors))
-    raise SystemExit(1)
-print("All static site checks passed.")
-
 # Seven-category service discovery must stay localized and linked to real sections.
 for token in ('fsg-service-discovery', 'fsg-service-hotel-title', 'fsg-service-car-title',
               'fsg-service-ride-title', 'fsg-service-transfer-title',
@@ -264,3 +262,9 @@ for token in ('fsg-service-discovery', 'fsg-service-hotel-title', 'fsg-service-c
 for target in ('#hotels', '#cars', '#transfers', '#insurance', '#tours', '#fsg-trust-links'):
     if f'href="{target}"' not in index_text:
         errors.append(f"Seven-category service discovery is missing section link: {target}")
+
+print(f"Checked {checked_js} JavaScript files and {checked_html} HTML pages.")
+if errors:
+    print("\n".join(f"ERROR: {item}" for item in errors))
+    raise SystemExit(1)
+print("All static site checks passed.")
