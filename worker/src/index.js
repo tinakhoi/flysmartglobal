@@ -100,11 +100,18 @@ async function handle(request,env){
     return json({ok:true,changed:!!r.meta.changes},200,headers);
   }
   if(path==="/api/safe-trip/share/start"&&method==="POST"){
+    const b=await body(request);if(!b||![0,30,60,240].includes(Number(b.durationMinutes??240)))return fail("Choose a valid sharing duration.");
     const allowed=await env.DB.prepare("SELECT COUNT(*) n FROM trusted_contacts WHERE status='accepted' AND (owner_id=? OR contact_user_id=?)").bind(user.id,user.id).first();
     if(!allowed.n)return fail("Add and accept at least one trusted contact before sharing.",400);
+    const raw=b.rideDetails&&typeof b.rideDetails==="object"?b.rideDetails:{};
+    const clean=k=>typeof raw[k]==="string"?raw[k].trim().slice(0,({company:80,plate:24,color:40,model:80,driver:80,pickup:180,destination:180}[k]||0)):"";
+    const ride={company:clean("company"),plate:clean("plate"),color:clean("color"),model:clean("model"),driver:clean("driver"),pickup:clean("pickup"),destination:clean("destination")};
+    const minutes=Number(b.durationMinutes),durationMs=minutes===0?4*60*60*1000:minutes*60*1000;
     await env.DB.prepare("UPDATE live_shares SET active=0,stopped_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE owner_id=? AND active=1").bind(user.id).run();
-    const id=randomId(),expiresAt=new Date(Date.now()+4*60*60*1000).toISOString();await env.DB.prepare("INSERT INTO live_shares(id,owner_id,active,expires_at) VALUES(?,?,1,?)").bind(id,user.id,expiresAt).run();
-    await audit(env,user.id,"safe_trip.share.start","live_share",id,{expiresAt});return json({ok:true,shareId:id,expiresAt},201,headers);
+    const id=randomId(),expiresAt=new Date(Date.now()+durationMs).toISOString();
+    await env.DB.prepare("INSERT INTO live_shares(id,owner_id,active,expires_at,share_minutes,ride_company,vehicle_plate,vehicle_color,vehicle_model,driver_name,pickup,destination) VALUES(?,?,1,?,?,?,?,?,?,?,?,?)").bind(id,user.id,expiresAt,minutes,ride.company,ride.plate,ride.color,ride.model,ride.driver,ride.pickup,ride.destination).run();
+    await audit(env,user.id,"safe_trip.share.start","live_share",id,{expiresAt,shareMinutes:minutes});
+    return json({ok:true,shareId:id,expiresAt},201,headers);
   }
   if(path==="/api/safe-trip/share/location"&&method==="POST"){
     const b=await body(request);if(!b||typeof b.shareId!=="string"||!Number.isFinite(b.latitude)||!Number.isFinite(b.longitude)||Math.abs(b.latitude)>90||Math.abs(b.longitude)>180)return fail("Invalid location.");
@@ -121,8 +128,8 @@ async function handle(request,env){
   if(path==="/api/safe-trip/shares"&&method==="GET"){
     await env.DB.prepare("UPDATE live_shares SET active=0,stopped_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE active=1 AND expires_at<=strftime('%Y-%m-%dT%H:%M:%fZ','now')").run();
     await env.DB.prepare("DELETE FROM live_locations WHERE share_id IN (SELECT id FROM live_shares WHERE active=0)").run();
-    const rows=await env.DB.prepare("SELECT s.id,u.email,l.latitude,l.longitude,l.accuracy,l.updated_at FROM live_shares s JOIN users u ON u.id=s.owner_id JOIN trusted_contacts c ON c.owner_id=s.owner_id AND c.contact_user_id=? AND c.status='accepted' LEFT JOIN live_locations l ON l.share_id=s.id WHERE s.active=1 AND s.expires_at>strftime('%Y-%m-%dT%H:%M:%fZ','now') AND l.updated_at>datetime('now','-2 minutes') ORDER BY l.updated_at DESC").bind(user.id).all();
-    return json({ok:true,shares:rows.results},200,headers);
+    const rows=await env.DB.prepare("SELECT s.id,u.email,l.latitude,l.longitude,l.accuracy,l.updated_at,s.ride_company,s.vehicle_plate,s.vehicle_color,s.vehicle_model,s.driver_name,s.pickup,s.destination,s.share_minutes FROM live_shares s JOIN users u ON u.id=s.owner_id JOIN trusted_contacts c ON c.owner_id=s.owner_id AND c.contact_user_id=? AND c.status='accepted' LEFT JOIN live_locations l ON l.share_id=s.id WHERE s.active=1 AND s.expires_at>strftime('%Y-%m-%dT%H:%M:%fZ','now') AND l.updated_at>datetime('now','-2 minutes') ORDER BY l.updated_at DESC").bind(user.id).all();
+    return json({ok:true,shares:rows.results.map(x=>({...x,ride_details:{company:x.ride_company,plate:x.vehicle_plate,color:x.vehicle_color,model:x.vehicle_model,driver:x.driver_name,pickup:x.pickup,destination:x.destination}}))},200,headers);
   }
   if(path==="/api/trips"&&method==="GET"){
     const rows=await env.DB.prepare("SELECT id,origin,destination,start_date AS start,end_date AS end,notes,created_at,updated_at FROM trips WHERE user_id=? ORDER BY start_date,created_at DESC").bind(user.id).all();return json({ok:true,trips:rows.results},200,headers);
