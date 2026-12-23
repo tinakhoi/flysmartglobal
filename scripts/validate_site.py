@@ -374,7 +374,7 @@ else:
         'rescue:"Travel Rescue"', 'rescue:"Rescate de viaje"', 'rescue:"Cứu hộ du lịch"',
         'wallet:"Travel Wallet"', 'global:"Global Travel"', 'search:"Global Search"', 'search:"Búsqueda global"', 'search:"Tìm kiếm toàn cầu"', 'search:"fgGlobalSearchButton"', 'emergency:"Emergency Help Center"',
         'partners:"Partner Center"', 'trust:"Trust & Privacy"',
-        'fsg-admin-button', 'fsg-legacy-nav-action'
+        'fsg-admin-button', 'trust:"fsg-trust-button"', 'const menuOrder=["buddy","wallet","global","destinations","search","emergency","partners","trust","admin"]', 'fsg-legacy-nav-action'
     ):
         if token not in nav_js:
             errors.append(f"Traveler navigation is missing required content or action wiring: {token}")
