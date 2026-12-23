@@ -150,7 +150,7 @@ for token in ('currencyByLanguage = { en: "USD", es: "MXN", vi: "VND" }',
               'setLanguage(languageControl.value, true)',
               'localStorage.setItem("fsg_language", selectedLanguage)',
               'fsg:language-changed',
-              'safe-trip.js?v=20261223-3'):
+              'safe-trip.js?v=20261223-4'):
     if token not in index_text:
         errors.append(f"Trilingual language/currency integration is missing: {token}")
 for widget_id in ("#flights .widget-area", "#fsg-popular-widget", "#fsg-map-widget"):
