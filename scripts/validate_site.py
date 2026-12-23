@@ -101,6 +101,6 @@ else:
 
 print(f"Checked {checked_js} JavaScript files and {checked_html} HTML pages.")
 if errors:
-    print("\\n".join(f"ERROR: {item}" for item in errors))
+    print("\n".join(f"ERROR: {item}" for item in errors))
     raise SystemExit(1)
 print("All static site checks passed.")
