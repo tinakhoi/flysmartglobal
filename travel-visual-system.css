@@ -335,3 +335,75 @@
     width:34px;height:34px;margin-right:8px;font-size:18px;
   }
 }
+
+
+/* Premium introduction rows: one recognizable service icon beside each intro. */
+#flights #flightDescription,
+#hotels #hotelDescription,
+#cars #carDescription,
+#transfers #transferDescription,
+#insurance #insuranceDescription,
+#tours #toursDescription,
+#esim #esimDescription,
+#fsg-destination-discovery #fsg-dd-intro,
+#fsg-destination-currency #fsg-fx-intro{
+  display:flex;
+  align-items:center;
+  gap:11px;
+  max-width:900px;
+  min-height:42px;
+  margin:10px 0 16px;
+  color:#52657d;
+  font-size:14px;
+  line-height:1.65;
+}
+#flights #flightDescription::before,
+#hotels #hotelDescription::before,
+#cars #carDescription::before,
+#transfers #transferDescription::before,
+#insurance #insuranceDescription::before,
+#tours #toursDescription::before,
+#esim #esimDescription::before,
+#fsg-destination-discovery #fsg-dd-intro::before,
+#fsg-destination-currency #fsg-fx-intro::before{
+  display:grid;
+  place-items:center;
+  flex:0 0 38px;
+  width:38px;
+  height:38px;
+  border:1px solid #dce8f6;
+  border-radius:12px;
+  background:linear-gradient(145deg,#fff,#edf5ff);
+  box-shadow:0 4px 12px rgba(16,35,63,.055);
+  font-size:19px;
+}
+#flights #flightDescription::before{content:"🌐"}
+#hotels #hotelDescription::before{content:"🛏️"}
+#cars #carDescription::before{content:"🗝️"}
+#transfers #transferDescription::before{content:"🧳"}
+#insurance #insuranceDescription::before{content:"🛡️"}
+#tours #toursDescription::before{content:"🗺️"}
+#esim #esimDescription::before{content:"📡"}
+#fsg-destination-discovery #fsg-dd-intro::before{content:"📍"}
+#fsg-destination-currency #fsg-fx-intro::before{content:"💱"}
+@media(max-width:640px){
+  #flights #flightDescription,
+  #hotels #hotelDescription,#cars #carDescription,
+  #transfers #transferDescription,#insurance #insuranceDescription,
+  #tours #toursDescription,#esim #esimDescription,
+  #fsg-destination-discovery #fsg-dd-intro,
+  #fsg-destination-currency #fsg-fx-intro{
+    align-items:flex-start;
+    gap:9px;
+    font-size:13px;
+    margin:8px 0 13px;
+  }
+  #flights #flightDescription::before,
+  #hotels #hotelDescription::before,#cars #carDescription::before,
+  #transfers #transferDescription::before,#insurance #insuranceDescription::before,
+  #tours #toursDescription::before,#esim #esimDescription::before,
+  #fsg-destination-discovery #fsg-dd-intro::before,
+  #fsg-destination-currency #fsg-fx-intro::before{
+    flex-basis:34px;width:34px;height:34px;font-size:17px;
+  }
+}
