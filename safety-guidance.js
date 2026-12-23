@@ -49,13 +49,16 @@ async function refreshMonitoredSources(){
   if(!response.ok)throw new Error("not configured");
   const data=await response.json(),byId=new Map((data.sources||[]).map(x=>[x.id,x]));
   const t=words[$("language")?.value||"en"]||words.en;
-  sourceNodes.forEach(({ref,a,state,checked})=>{
+  sourceNodes.forEach(({ref,a,meta,state,checked})=>{
    const row=byId.get(ref.id);if(!row)return;
+   if(row.audience)meta.textContent=t.sourceApplies+": "+ref.country+" · "+t.sourceAudience+": "+row.audience+" · "+t.sourceCategory+": "+ref.category;
    if(row.monitor_status==="inactive"){state.textContent=t.sourceInactive;state.className="fsg-sg-source-status is-review";a.removeAttribute("href");a.setAttribute("aria-disabled","true");}
    else{a.href=ref.url;a.removeAttribute("aria-disabled");}
    if(row.monitor_status==="attention"){state.textContent=t.sourceNeedsRecheck;state.className="fsg-sg-source-status is-review";}
-   const monitored=row.last_checked_at?new Date(row.last_checked_at).toLocaleString($("language")?.value==="vi"?"vi-VN":$("language")?.value==="es"?"es-MX":"en-US"):(t.sourcePending);
-   checked.textContent=t.sourceLastChecked+": 23 Dec 2026 · "+t.sourceMonitor+": "+(row.monitor_status==="checked"?"HTTP "+(row.last_http_status||"OK")+" · "+monitored:row.monitor_status==="attention"?t.sourceNeedsRecheck:row.monitor_status==="inactive"?t.sourceInactive:monitored);
+   const locale=$("language")?.value==="vi"?"vi-VN":$("language")?.value==="es"?"es-MX":"en-US";
+   const checkedAt=row.last_verified_at?new Date(row.last_verified_at).toLocaleDateString(locale):"—";
+   const monitored=row.last_checked_at?new Date(row.last_checked_at).toLocaleString(locale):t.sourcePending;
+   checked.textContent=t.sourceLastChecked+": "+checkedAt+" · "+t.sourceMonitor+": "+(row.monitor_status==="checked"?"HTTP "+(row.last_http_status||"OK")+" · "+monitored:row.monitor_status==="attention"?t.sourceNeedsRecheck:row.monitor_status==="inactive"?t.sourceInactive:monitored);
   });
  }catch(e){/* Keep the manually reviewed directory visible when the optional API is not configured. */}
 }
