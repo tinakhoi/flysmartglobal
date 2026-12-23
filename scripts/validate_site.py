@@ -123,7 +123,7 @@ if not fx_file.exists():
     errors.append("Destination currency reference module is missing")
 else:
     fx = fx_file.read_text(encoding="utf-8")
-    for token in ("api.frankfurter.dev/v2/rate/", 'sourceCurrency={en:"USD",es:"MXN",vi:"VND"}', "not a payment", "unavailable"):
+    for token in ("api.frankfurter.dev/v2/rate/", 'function localeCurrency()', 'id="fsg-fx-source-currency"', "not a payment", "unavailable"):
         if token not in fx:
             errors.append(f"Destination currency module is missing expected guardrail: {token}")
 
@@ -134,7 +134,7 @@ else:
 index_file = ROOT / "index.html"
 if index_file.exists():
     homepage = index_file.read_text(encoding="utf-8")
-    if "fsg-destination-currency" not in homepage or "/destination-currency.js" not in homepage:
+    if "fsg-destination-currency" not in homepage or "/destination-currency.js" not in homepage or "fsg-fx-source-currency" not in homepage:
         errors.append("Destination currency widget is not connected to the homepage")
 
 destination_file = ROOT / "destination-discovery.js"
