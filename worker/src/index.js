@@ -129,6 +129,7 @@ async function handle(request,env){
   // Non-custodial wallet account directory: informational fiat ledgers only.
   // No deposits, withdrawals, payments, FX execution, crypto or token transfers.
   if(path==="/api/wallet"&&method==="GET"){
+    if(!user)return fail("Authentication required.",401);
     const [assets,wallets]=await Promise.all([
       env.DB.prepare("SELECT asset_code,asset_name,asset_kind,decimals,enabled,transferable,redeemable,legal_review_required FROM wallet_assets WHERE enabled=1 AND asset_kind='fiat' ORDER BY CASE asset_code WHEN 'USD' THEN 1 WHEN 'MXN' THEN 2 WHEN 'EUR' THEN 3 WHEN 'VND' THEN 4 ELSE 5 END").all(),
       env.DB.prepare("SELECT w.id,w.asset_code,a.asset_name,a.decimals,COALESCE((SELECT SUM(CASE e.direction WHEN 'credit' THEN e.amount_minor ELSE -e.amount_minor END) FROM ledger_entries e JOIN ledger_transactions t ON t.id=e.transaction_id WHERE e.account_id=w.available_account_id AND t.status='posted'),0) AS available_minor,COALESCE((SELECT SUM(CASE e.direction WHEN 'credit' THEN e.amount_minor ELSE -e.amount_minor END) FROM ledger_entries e JOIN ledger_transactions t ON t.id=e.transaction_id WHERE e.account_id=w.pending_account_id AND t.status='posted'),0) AS pending_minor,w.created_at FROM user_wallets w JOIN wallet_assets a ON a.asset_code=w.asset_code WHERE w.user_id=? ORDER BY w.created_at").bind(user.id).all()
@@ -136,6 +137,7 @@ async function handle(request,env){
     return json({ok:true,assets:assets.results,wallets:wallets.results,mode:"informational_only",moneyMovementEnabled:false,cryptoEnabled:false},200,headers);
   }
   if(path==="/api/wallet"&&method==="POST"){
+    if(!user)return fail("Authentication required.",401);
     const b=await body(request);
     const assetCode=typeof b?.assetCode==="string"?b.assetCode.toUpperCase():"";
     if(!/^(USD|MXN|EUR|VND)$/.test(assetCode))return fail("Choose an available display currency: USD, MXN, EUR or VND.");
