@@ -385,6 +385,19 @@ for token in ('/traveler-navigation.css?v=20261223-1',
     if token not in index_text:
         errors.append(f"Homepage is not loading the professional traveler navigation asset: {token}")
 
+
+# Shared localization runtime: keep future modules on the same EN/ES/VI contract.
+i18n_file = ROOT / "fsg-i18n.js"
+if not i18n_file.exists():
+    errors.append("Shared FSGI18N localization runtime is missing")
+else:
+    i18n_text = i18n_file.read_text(encoding="utf-8")
+    for token in ("SUPPORTED_LANGUAGES", '"en", "es", "vi"', "function register(", "function t(", "function apply(", "function subscribe(", 'fsg:language-changed'):
+        if token not in i18n_text:
+            errors.append(f"Shared localization runtime is missing required contract: {token}")
+if '"/fsg-i18n.js?v=1"' not in index_text:
+    errors.append("Shared FSGI18N runtime is not loaded by the homepage")
+
 print(f"Checked {checked_js} JavaScript files and {checked_html} HTML pages.")
 if errors:
     print("\n".join(f"ERROR: {item}" for item in errors))
