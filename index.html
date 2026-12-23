@@ -543,7 +543,7 @@ header{
       <button class="fsg-traveler-nav__more-trigger" type="button" aria-expanded="false"><span class="fsg-traveler-nav__icon">☰</span><span data-fsg-nav="more">More</span></button>
       <div class="fsg-traveler-nav__menu">
         <button type="button" data-fsg-open="fsg-rescue-button">🚨 <span data-fsg-nav="rescue">Travel Rescue & Alerts</span></button>
-        <a href="#fsg-global-search">🔎 <span data-fsg-nav="search">Global Search</span></a>
+        <button type="button" data-fsg-open="fgGlobalSearchButton">🔎 <span data-fsg-nav="search">Global Search</span></button>
         <a href="#fsg-trust">🔒 <span data-fsg-nav="trust">Trust & Security</span></a>
         <button type="button" data-fsg-open="fsg-partner-button">🤝 <span data-fsg-nav="partners">Travel Partners</span></button>
         <button type="button" data-fsg-open="fsg-wallet-button">👛 <span data-fsg-nav="wallet">Travel Wallet</span></button>
@@ -579,6 +579,8 @@ header nav > #fsg-wallet-button,
 header nav > #fsg-rescue-button,
 header nav > #fsg-partner-button,
 header nav > #fsg-admin-button{display:none!important}
+header nav #currency{display:none!important}
+@media(max-width:760px){header nav #myTripsButton,header nav #myWorldButton{display:none!important}}
 .fsg-traveler-nav__menu button{font-family:Arial,Helvetica,sans-serif}
 .fsg-traveler-nav__menu button span{display:inline}
 .fsg-traveler-nav__menu a span{display:inline}
