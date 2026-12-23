@@ -1476,6 +1476,14 @@ document.querySelector('#fsg-popular .route-label').textContent=titles[lang][2];
 })();
 </script>
 <footer>© <span id="year"></span> FLYSMARTGLOBAL. <span id="footerText">Prices and availability may change. Confirm all details with the provider before booking.</span></footer>
+<script>
+(function(){
+ const link=document.createElement("a");link.id="fsg-legal-footer";link.href="/legal/";link.style.cssText="display:inline-block;margin-left:12px;color:inherit;text-decoration:underline";
+ const labels={en:"Legal & Privacy",es:"Aviso legal y privacidad",vi:"Pháp lý & Quyền riêng tư"};
+ function update(){const l=document.getElementById("language")?.value||"en";link.textContent=labels[l]||labels.en;}
+ document.querySelector("footer")?.append(link);document.getElementById("language")?.addEventListener("change",update);window.addEventListener("fsg:language-changed",update);update();
+})();
+</script>
 
 <script>
 "use strict";
