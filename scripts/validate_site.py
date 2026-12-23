@@ -552,6 +552,23 @@ for token in ("SELECT id,client_id,origin,destination", "b.clientId",
     if token not in worker_api_text:
         errors.append(f"Worker trip sync API is missing idempotent client identity behavior: {token}")
 
+# Legal-source monitoring must run on a schedule and expose freshness/error state transparently.
+worker_config_file = ROOT / "worker/wrangler.toml"
+worker_config_text = worker_config_file.read_text(encoding="utf-8") if worker_config_file.exists() else ""
+for token in ('[triggers]', 'crons = ["0 */6 * * *"]'):
+    if token not in worker_config_text:
+        errors.append(f"Automatic legal-source monitoring schedule is missing: {token}")
+for token in ('async scheduled(controller,env,ctx)', 'ctx.waitUntil(runLegalMonitor(env))',
+              'review_status=\'needs_review\'', 'human review'):
+    if token not in worker_api_text and token not in (ROOT / "worker/src/legal-monitor.js").read_text(encoding="utf-8"):
+        errors.append(f"Legal monitoring safety or scheduled execution is missing: {token}")
+legal_ui_file = ROOT / "legal-monitor-ui.js"
+legal_ui_text = legal_ui_file.read_text(encoding="utf-8") if legal_ui_file.exists() else ""
+for token in ('frequency:"Check interval"', 'frequency:"Frecuencia de revisión"',
+              'frequency:"Chu kỳ kiểm tra"', 'x.last_error', 'x.last_http_status'):
+    if token not in legal_ui_text:
+        errors.append(f"Legal source transparency UI is missing: {token}")
+
 print(f"Checked {checked_js} JavaScript files and {checked_html} HTML pages.")
 if errors:
     print("\n".join(f"ERROR: {item}" for item in errors))
