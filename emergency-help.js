@@ -83,12 +83,13 @@ async function embassy(){
   out.innerHTML=cards||"<p>"+esc(t().embassyNoResults)+"</p>";
   out.innerHTML+='<p class="fsg-em-muted">'+esc(t().embassySource)+new Date().toLocaleString(language())+"</p>";
  }catch(error){out.textContent=t().embassyError;}
- const normalized=n.toLocaleLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim();
+ const normalized=n.toLocaleLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[.,]/g,"").trim();
  const directories=[
   {names:["united states","united states of america","usa","us","american","estados unidos"],url:"https://www.usembassy.gov/"},
   {names:["netherlands","holland","dutch","nederland","paises bajos"],url:"https://www.netherlandsworldwide.nl/contact"},
   {names:["united kingdom","uk","britain","great britain","british","reino unido"],url:"https://www.gov.uk/world/embassies"},
-  {names:["mexico","mexican","mexicana","mexicano","méxico"],url:"https://www.gob.mx/sre/documentos/representaciones-de-mexico-en-resto-del-mundo"}
+  {names:["mexico","mexican","mexicana","mexicano","méxico"],url:"https://www.gob.mx/sre/documentos/representaciones-de-mexico-en-resto-del-mundo"},
+  {names:["vietnam","viet nam","vietnamese"],url:"https://lanhsuvietnam.gov.vn/"}
  ];
  const direct=directories.find(item=>item.names.includes(normalized));
  const directoryUrl=direct?direct.url:"https://www.google.com/search?q="+encodeURIComponent(officialQuery);
