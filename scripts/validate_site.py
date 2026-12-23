@@ -150,7 +150,7 @@ for token in ('currencyByLanguage = { en: "USD", es: "MXN", vi: "VND" }',
               'setLanguage(languageControl.value, true)',
               'localStorage.setItem("fsg_language", selectedLanguage)',
               'fsg:language-changed',
-              'safe-trip.js?v=20261223-5'):
+              'safe-trip.js?v=20261223-6'):
     if token not in index_text:
         errors.append(f"Trilingual language/currency integration is missing: {token}")
 for widget_id in ("#flights .widget-area", "#fsg-popular-widget", "#fsg-map-widget"):
@@ -227,6 +227,9 @@ if "fsg_safe_road_v2" in platform_features_text or "getCurrentPosition" in platf
 safe_trip_text = (ROOT / "safe-trip.js").read_text(encoding="utf-8")
 if 'window.addEventListener("fsg:language-changed",render)' not in safe_trip_text:
     errors.append("Safe Trip does not refresh translations when the global language changes")
+for token in ("startRefreshPolling", "setInterval(", "clearInterval(", "10000"):
+    if token not in safe_trip_text:
+        errors.append(f"Safe Trip live refresh lifecycle is missing: {token}")
 for token in ('fsg-safe-ride-title', 'fsg-safe-duration', 'rideDetails:details', 'durationMinutes'):
     if token not in safe_trip_text:
         errors.append(f"Safe Trip ride detail and duration UI is missing: {token}")
