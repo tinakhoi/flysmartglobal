@@ -29,7 +29,7 @@ const grid=document.createElement("div");grid.className="fsg-aj-grid";
 g.partners.forEach(p=>{const item=document.createElement("article");item.className="fsg-aj-item";
 const img=document.createElement("img");img.src="https://www.google.com/s2/favicons?domain="+encodeURIComponent(p.domain)+"&sz=128";img.alt=p.name+" logo";img.loading="lazy";img.onerror=function(){this.style.display="none";const fallback=document.createElement("span");fallback.className="fsg-aj-logo-fallback";fallback.textContent=p.name.replace(/[^A-Za-z0-9]/g,"").slice(0,1).toUpperCase()||"P";this.parentNode.insertBefore(fallback,this.nextSibling);};
 const body=document.createElement("div");body.className="fsg-aj-copy";const name=document.createElement("strong");name.textContent=p.name;const desc=document.createElement("p");desc.textContent=p.desc[t]||p.desc.en;
-const a=document.createElement("a");a.href=p.url;a.target="_blank";a.rel="sponsored nofollow noopener";a.textContent=t.visit;
+const a=document.createElement("a");a.href=p.url;a.target="_blank";a.rel="sponsored nofollow noopener";a.dataset.fsgProvider=p.name;a.dataset.fsgCategory=g.id;a.textContent=t.visit;
 body.append(name,desc,a);item.append(img,body);grid.appendChild(item);});
 box.appendChild(grid);const note=document.createElement("p");note.className="fsg-aj-note";note.textContent=t.note;box.appendChild(note);host.insertBefore(box,host.firstChild);
 });
