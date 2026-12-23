@@ -36,7 +36,7 @@ function render(){
 function hotline(){
  const box=$("fsg-em-hotline");if(!countryCode){box.hidden=true;return;}const entry=numbers[countryCode]||(eu.includes(countryCode)?["112","https://digital-strategy.ec.europa.eu/en/policies/112"]:null);box.hidden=false;
  if(!entry){box.innerHTML="<strong>☎ "+esc(t().number)+":</strong> "+esc(t().notListed)+" <a target=\"_blank\" rel=\"noopener\" href=\""+mapUrl("official emergency number "+countryName)+"\">"+esc(t().official)+"</a>";return;}
- box.innerHTML="<strong>☎ "+esc(t().number)+":</strong> <a class=\"fsg-em-hotline-number\" href=\"tel:"+entry[0].replace(/[^0-9+]/g,"")+"\">"+esc(entry[0])+"</a> <a target=\"_blank\" rel=\"noopener\" href=\""+entry[1]+"\">"+esc(t().official)+"</a><p>"+esc(t().numberNote)+"</p>";
+ box.innerHTML="<strong>☎ "+esc(t().number)+":</strong> <a class=\"fsg-em-hotline-number\" href=\"tel:"+entry[0].split(/[\/,]/)[0].trim().replace(/[^0-9+]/g,"")+"\">"+esc(entry[0])+"</a> <a target=\"_blank\" rel=\"noopener\" href=\""+entry[1]+"\">"+esc(t().official)+"</a><p>"+esc(t().numberNote)+"</p>";
 }
 function reverse(){
  fetch("https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat="+point.lat+"&lon="+point.lon,{headers:{Accept:"application/json"}}).then(r=>r.ok?r.json():null).then(j=>{if(j){countryCode=j.address?.country_code||"";countryName=j.address?.country||"";hotline();}}).catch(()=>hotline());
