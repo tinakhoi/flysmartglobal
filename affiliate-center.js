@@ -19,7 +19,13 @@ const travel=[
  {name:"Tiqets",desc:"Museum, attraction and activity tickets.",url:"https://tiqets.tpo.li/gIrl6alA",kind:"active"},
  {name:"Localrent",desc:"Car rental and local vehicle hire.",url:"https://localrent.tpo.li/5xKPxf9s",kind:"active"},
  {name:"Kiwitaxi",desc:"Airport transfers and private ground transport.",url:"https://kiwitaxi.tpo.li/2Fze38Lu",kind:"active"},
- {name:"Travelpayouts",desc:"Affiliate network for flights, hotels, transfers, insurance, tours and car rental. Apply or manage programmes in your partner account.",url:"https://www.travelpayouts.com/",kind:"apply"}
+ {name:"Travelpayouts",desc:"Affiliate network for flights, hotels, transfers, insurance, tours and car rental. Apply or manage programmes in your partner account.",url:"https://www.travelpayouts.com/",kind:"apply"},
+ {name:"Trip.com",desc:"Hotels, flights, trains, tours, tickets, car rentals and airport transfers. Official programme advertises up to 7% basic commission and a 30-day website cookie; approval and payout terms are set in the partner account.",url:"https://www.trip.com/partners/index",kind:"apply"},
+ {name:"Bookaway",desc:"Bus, train, ferry and ground transport bookings. Official affiliate page advertises commission starting at 5%, 30-day attribution and monthly payouts after a $50 threshold; application approval is required.",url:"https://www.bookaway.com/affiliates",kind:"apply"},
+ {name:"Headout",desc:"Tours, attractions, tickets and local experiences. Offers affiliate links, widgets and API integrations; commission and payout details are provided in the partner dashboard after joining.",url:"https://partner.headout.com/",kind:"apply"},
+ {name:"Gray Line",desc:"Sightseeing tours and city experiences. Official programme advertises 5% pay-per-sale, with payment on the travel date; subject to approval and programme terms.",url:"https://www.grayline.com/affiliates/gray-line-affiliate-program/",kind:"apply"},
+ {name:"Tripadvisor",desc:"Travel inspiration and hotel click-out referrals. Apply through an approved affiliate network; its programme describes a share of Tripadvisor’s partner commission, not a percentage of the hotel booking price.",url:"https://www.tripadvisor.com/affiliates?tab=gettingStarted",kind:"apply"},
+ {name:"Baboo",desc:"Custom trips and tailor-made itineraries. Official affiliate page advertises 5%–7.5% commission on eligible sales; application and payout conditions must be confirmed in the account.",url:"https://a.baboo.travel/baboo-affiliates-program/",kind:"apply"},
 ];
 const currency=[
  {name:"Wise",desc:"International transfers, multi-currency account and card. Website affiliates apply through Partnerize; a personal tracking link is issued only after approval.",url:"https://wise.com/partner/website-partnerships",kind:"apply"},
