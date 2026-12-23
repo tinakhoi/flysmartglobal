@@ -130,7 +130,16 @@ jobs:
           grep -Fq '/api/affiliate/click' /tmp/fsg-affiliate.js
           curl -fsSL --max-time 30 "$BASE/api/health" -o /tmp/fsg-health.json
           grep -Fq '"ok":true' /tmp/fsg-health.json
-          echo "Published multilingual guides, Aviasales partner IDs, click tracking and same-origin API health verified."
+          curl -fsSL --max-time 30 "$BASE/api/auth/me" -o /tmp/fsg-auth.json
+          grep -Fq '"user":null' /tmp/fsg-auth.json
+          for endpoint in /api/trips /api/wallet /api/safe-trip/contacts; do
+            STATUS=$(curl -sS --max-time 30 -o /tmp/fsg-protected.json -w '%{http_code}' "$BASE$endpoint")
+            if [[ "$STATUS" != "401" ]]; then
+              echo "::error::Expected unauthenticated $endpoint to return HTTP 401, got $STATUS."
+              exit 1
+            fi
+          done
+          echo "Published multilingual guides, Aviasales partner IDs, click tracking, API health, auth session and protected trip/wallet/Safe Trip routes verified."
 
       - name: Verify published PWA service worker
         shell: bash
