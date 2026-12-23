@@ -9,6 +9,9 @@ database_name = "flysmartglobal"
 database_id = "REPLACE_WITH_CLOUDFLARE_D1_DATABASE_ID"
 migrations_dir = "migrations"
 
+[triggers]
+crons = ["0 */6 * * *"]
+
 [vars]
 SITE_ORIGIN = "https://flysmartglobal.pages.dev"
 SITE_ORIGINS = "https://flysmartglobal.pages.dev,https://smartglobal.pages.dev"

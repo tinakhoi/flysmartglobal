@@ -1,0 +1,19 @@
+{
+  "id": "/",
+  "name": "FLYSMARTGLOBAL – Global Travel Companion",
+  "short_name": "FLYSMART",
+  "description": "Discover destinations, compare travel options and organize your journey with FLYSMARTGLOBAL.",
+  "lang": "en",
+  "start_url": "/?source=pwa",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#f3f6fb",
+  "theme_color": "#071a35",
+  "categories": ["travel", "navigation", "lifestyle"],
+  "icons": [
+    { "src": "/icons/fsg-app-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "/icons/fsg-maskable-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }
+  ]
+}

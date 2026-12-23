@@ -502,11 +502,21 @@ header{
 </style>
 <link rel="stylesheet" href="/travel-visual-system.css?v=2">
 <link rel="stylesheet" href="/site-icon-system.css?v=20261223-1">
-<link rel="stylesheet" href="/traveler-navigation.css?v=20261223-1">
+<link rel="stylesheet" href="/traveler-navigation.css?v=20261223-single-nav">
+<link rel="stylesheet" href="/module-visuals.css?v=1">
 <style>
 .fsg-top-notice{width:100%;padding:9px 16px;text-align:center;background:#071a35;color:#fff;font-size:13px;font-weight:600;letter-spacing:.01em}
 .fsg-top-notice span{display:block;max-width:1200px;margin:0 auto}
 </style>
+
+<meta name="theme-color" content="#071a35">
+<meta name="application-name" content="FLYSMARTGLOBAL">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="FLYSMARTGLOBAL">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icons/fsg-app-icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icons/fsg-app-icon.svg">
 </head>
 <body>
 <div class="fsg-top-notice" role="status"><span id="fsg-top-notice-text">Compare flight options through our travel partners.</span></div>
@@ -530,69 +540,7 @@ header{
 
 </nav>
 
-<!-- FLYSMARTGLOBAL PRIMARY TRAVELER NAVIGATION -->
-<nav class="fsg-traveler-nav" aria-label="Primary traveler navigation">
-  <div class="fsg-traveler-nav__bar">
-    <a class="fsg-traveler-nav__item fsg-traveler-nav__item--active" href="#flights"><span class="fsg-traveler-nav__icon">✈️</span><span data-fsg-nav="explore">Explore</span></a>
-    <button class="fsg-traveler-nav__item" type="button" data-fsg-open="myTripsButton"><span class="fsg-traveler-nav__icon">🧳</span><span data-fsg-nav="trips">My Trips</span></button>
-    <button class="fsg-traveler-nav__item" type="button" data-fsg-open="myWorldButton"><span class="fsg-traveler-nav__icon">🌍</span><span data-fsg-nav="world">My World</span></button>
-    <button class="fsg-traveler-nav__item" type="button" data-fsg-open="fsg-safe-trip-button"><span class="fsg-traveler-nav__icon">🛡️</span><span data-fsg-nav="safe">Safe Trip</span></button>
-    <button class="fsg-traveler-nav__item" type="button" data-fsg-open="fsg-buddy-button"><span class="fsg-traveler-nav__icon">🤝</span><span data-fsg-nav="buddy">Travel Buddy</span></button>
-    <a class="fsg-traveler-nav__item" href="#fsg-destination-discovery"><span class="fsg-traveler-nav__icon">🧭</span><span data-fsg-nav="destinations">Destinations</span></a>
-    <div class="fsg-traveler-nav__more">
-      <button class="fsg-traveler-nav__more-trigger" type="button" aria-expanded="false"><span class="fsg-traveler-nav__icon">☰</span><span data-fsg-nav="more">More</span></button>
-      <div class="fsg-traveler-nav__menu">
-        <button type="button" data-fsg-open="fsg-rescue-button">🚨 <span data-fsg-nav="rescue">Travel Rescue & Alerts</span></button>
-        <button type="button" data-fsg-open="fgGlobalSearchButton">🔎 <span data-fsg-nav="search">Global Search</span></button>
-        <a href="#fsg-trust">🔒 <span data-fsg-nav="trust">Trust & Security</span></a>
-        <button type="button" data-fsg-open="fsg-partner-button">🤝 <span data-fsg-nav="partners">Travel Partners</span></button>
-        <button type="button" data-fsg-open="fsg-wallet-button">👛 <span data-fsg-nav="wallet">Travel Wallet</span></button>
-        <button type="button" data-fsg-open="fsg-admin-button">⚙️ <span data-fsg-nav="admin">Admin Dashboard</span></button>
-      </div>
-    </div>
-  </div>
-  <div class="fsg-traveler-nav__mobile-dock" aria-label="Quick access">
-    <a class="fsg-traveler-nav__item fsg-traveler-nav__item--active" href="#flights"><span class="fsg-traveler-nav__icon">✈️</span><span data-fsg-nav="explore">Explore</span></a>
-    <button class="fsg-traveler-nav__item" type="button" data-fsg-open="myTripsButton"><span class="fsg-traveler-nav__icon">🧳</span><span data-fsg-nav="trips">My Trips</span></button>
-    <button class="fsg-traveler-nav__item" type="button" data-fsg-open="fsg-safe-trip-button"><span class="fsg-traveler-nav__icon">🛡️</span><span data-fsg-nav="safe">Safe Trip</span></button>
-    <button class="fsg-traveler-nav__item" type="button" data-fsg-open="myWorldButton"><span class="fsg-traveler-nav__icon">🌍</span><span data-fsg-nav="world">My World</span></button>
-    <div class="fsg-traveler-nav__more fsg-traveler-nav__mobile-more">
-      <button class="fsg-traveler-nav__more-trigger" type="button" aria-expanded="false"><span class="fsg-traveler-nav__icon">☰</span><span data-fsg-nav="more">More</span></button>
-      <div class="fsg-traveler-nav__menu">
-        <button type="button" data-fsg-open="fsg-buddy-button">🤝 <span data-fsg-nav="buddy">Travel Buddy</span></button>
-        <button type="button" data-fsg-open="fsg-rescue-button">🚨 <span data-fsg-nav="rescue">Travel Rescue & Alerts</span></button>
-        <a href="#fsg-global-search">🔎 <span data-fsg-nav="search">Global Search</span></a>
-        <a href="#fsg-destination-discovery">🧭 <span data-fsg-nav="destinations">Destinations</span></a>
-        <a href="#fsg-trust">🔒 <span data-fsg-nav="trust">Trust & Security</span></a>
-        <button type="button" data-fsg-open="fsg-partner-button">🤝 <span data-fsg-nav="partners">Travel Partners</span></button>
-        <button type="button" data-fsg-open="fsg-wallet-button">👛 <span data-fsg-nav="wallet">Travel Wallet</span></button>
-        <button type="button" data-fsg-open="fsg-admin-button">⚙️ <span data-fsg-nav="admin">Admin Dashboard</span></button>
-      </div>
-    </div>
-  </div>
-</nav>
-<style>
-/* Keep generated legacy triggers available to scripts but out of the visual header. */
-.fsg-traveler-nav{display:block!important}
-header nav > #fsg-safe-trip-button,
-header nav > #fsg-buddy-button,
-header nav > #fsg-wallet-button,
-header nav > #fsg-rescue-button,
-header nav > #fsg-partner-button,
-header nav > #fsg-admin-button{display:none!important}
-header nav #currency{display:none!important}
-@media(max-width:760px){header nav #myTripsButton,header nav #myWorldButton{display:none!important}}
-.fsg-traveler-nav__menu button{font-family:Arial,Helvetica,sans-serif}
-.fsg-traveler-nav__menu button span{display:inline}
-.fsg-traveler-nav__menu a span{display:inline}
-@media(max-width:760px){
-  .fsg-traveler-nav{padding:0!important}
-  .fsg-traveler-nav__mobile-dock{gap:2px}
-  .fsg-traveler-nav__mobile-dock .fsg-traveler-nav__item{min-height:60px}
-  .fsg-traveler-nav__menu{z-index:10001}
-}
-</style>
-<!-- END PRIMARY TRAVELER NAVIGATION -->
+
 
 <!-- PREMIUM MY TRIPS -->
 <style>
@@ -654,6 +602,9 @@ header nav #currency{display:none!important}
   color:#64748b;
   line-height:1.7;
 }
+
+.fsg-trip-form-panel{margin:18px 0;padding:18px;border:1px solid #dce5f0;border-radius:14px;background:#f8fbff}.fsg-trip-form-panel h3{margin:0 0 14px;color:#10233f}.fsg-trip-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.fsg-trip-fields label{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:700;color:#33445d}.fsg-trip-fields input,.fsg-trip-fields textarea{width:100%;min-width:0;padding:11px;border:1px solid #cbd8e8;border-radius:9px;background:#fff;color:#17243a;font:inherit}.fsg-trip-notes-field{grid-column:1/-1}.fsg-trip-privacy{font-size:12px;color:#64748b;line-height:1.5}.fsg-trip-form-actions,.fsg-trip-actions{display:flex;gap:9px;flex-wrap:wrap}.fsg-trip-form-actions button,.fsg-trip-actions button{border:0;border-radius:9px;padding:10px 14px;background:#1769e0;color:#fff;font-weight:700;cursor:pointer}.fsg-trip-form-actions button[hidden]{display:none}.fsg-trip-actions .fsg-trip-delete{background:#f1f5f9;color:#334155}.fsg-trip-card{margin:12px 0;padding:16px;border:1px solid #dce5f0;border-radius:13px;background:#fff}.fsg-trip-card h3{margin:0 0 7px;color:#10233f}.fsg-trip-card p{margin:5px 0;color:#64748b;font-size:13px;line-height:1.55;overflow-wrap:anywhere}.fsg-trip-card .fsg-trip-actions{margin-top:12px}#fsg-trip-status{min-height:20px;font-size:13px;color:#087e55}#fsg-trip-status[data-state="error"]{color:#b42318}
+@media(max-width:560px){.fsg-trip-fields{grid-template-columns:1fr}.fsg-trip-notes-field{grid-column:auto}.fsg-trips-box{padding:18px}}
 </style>
 
 <div id="fsg-my-trips">
@@ -667,12 +618,22 @@ header nav #currency{display:none!important}
       Manage and view your travel plans in one place.
     </p>
 
-    <div class="fsg-trips-empty">
-      <strong id="fsg-trips-empty-title">No trips saved yet.</strong>
-      <p id="fsg-trips-empty-description">
-        Your saved travel plans will appear here.
-      </p>
-    </div>
+    <section class="fsg-trip-form-panel" aria-labelledby="fsg-trip-form-title">
+      <h3 id="fsg-trip-form-title">Add a trip</h3>
+      <form id="fsg-trip-form">
+        <div class="fsg-trip-fields">
+          <label><span id="fsg-trip-origin-label">From (optional)</span><input id="fsg-trip-origin" type="text" maxlength="120" autocomplete="off"></label>
+          <label><span id="fsg-trip-destination-label">Destination *</span><input id="fsg-trip-destination" type="text" maxlength="120" required autocomplete="off"></label>
+          <label><span id="fsg-trip-start-label">Departure date</span><input id="fsg-trip-start" type="date"></label>
+          <label><span id="fsg-trip-end-label">Return date</span><input id="fsg-trip-end" type="date"></label>
+          <label class="fsg-trip-notes-field"><span id="fsg-trip-notes-label">Trip notes (optional)</span><textarea id="fsg-trip-notes" rows="3" maxlength="1000"></textarea></label>
+        </div>
+        <p class="fsg-trip-privacy" id="fsg-trip-notes-hint">Do not add passport details, payment information or booking passwords.</p>
+        <div class="fsg-trip-form-actions"><button id="fsg-trip-save" type="submit">Save trip</button><button id="fsg-trip-cancel" type="button" hidden>Cancel</button></div>
+      </form>
+    </section>
+    <p id="fsg-trip-status" role="status" aria-live="polite"></p>
+    <div id="fsg-trip-list" aria-live="polite"></div>
   </div>
 </div>
 
@@ -875,6 +836,8 @@ header nav #currency{display:none!important}
     <div class="fsg-fx-controls">
       <label for="fsg-fx-amount" id="fsg-fx-amount-label">Amount</label>
       <input id="fsg-fx-amount" type="number" min="0" max="1000000000000" step="any" value="100" inputmode="decimal">
+      <label for="fsg-fx-source-currency" id="fsg-fx-source-label">Your currency</label>
+      <select id="fsg-fx-source-currency"><option value="USD">USD — US dollar</option><option value="MXN">MXN — Mexican peso</option><option value="VND">VND — Vietnamese dong</option><option value="EUR">EUR — Euro</option><option value="GBP">GBP — British pound</option><option value="CAD">CAD — Canadian dollar</option><option value="JPY">JPY — Japanese yen</option><option value="KRW">KRW — South Korean won</option><option value="THB">THB — Thai baht</option><option value="SGD">SGD — Singapore dollar</option><option value="AUD">AUD — Australian dollar</option><option value="NZD">NZD — New Zealand dollar</option><option value="CHF">CHF — Swiss franc</option><option value="INR">INR — Indian rupee</option><option value="BRL">BRL — Brazilian real</option><option value="COP">COP — Colombian peso</option><option value="ARS">ARS — Argentine peso</option><option value="IDR">IDR — Indonesian rupiah</option><option value="AED">AED — UAE dirham</option><option value="TRY">TRY — Turkish lira</option><option value="ZAR">ZAR — South African rand</option></select>
       <label for="fsg-fx-target" id="fsg-fx-target-label">Destination currency (auto-detected when recognized)</label>
       <select id="fsg-fx-target">
         <option value="">Choose currency</option>
@@ -892,7 +855,9 @@ header nav #currency{display:none!important}
 #fsg-destination-currency{margin:20px 0;padding:18px;border:1px solid #dce5f0;border-radius:14px;background:#f7faff}#fsg-destination-currency h3{margin:0 0 8px}#fsg-destination-currency p{font-size:13px;line-height:1.6;color:#637187}.fsg-fx-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;align-items:end}.fsg-fx-controls label{font-size:12px;font-weight:700}.fsg-fx-controls input,.fsg-fx-controls select{width:100%;min-width:0;padding:11px;border:1px solid #ccd8e7;border-radius:9px;background:white;color:#17243a}.fsg-fx-controls button{grid-column:1/-1;padding:12px;border:0;border-radius:9px;background:#1769e0;color:#fff;font-weight:700;cursor:pointer}#fsg-fx-result{font-weight:700;color:#10233f}@media(max-width:620px){.fsg-fx-controls{grid-template-columns:1fr}}#fsg-destination-discovery{margin-top:24px}.fsg-dd-eyebrow{font-size:11px;font-weight:800;letter-spacing:1.2px;color:#1769e0;margin-bottom:9px}.fsg-dd-form label{display:block;font-size:13px;font-weight:700;margin:14px 0 7px}.fsg-dd-search{display:flex;gap:9px;flex-wrap:wrap}.fsg-dd-search input{flex:1;min-width:180px;padding:13px;border:1px solid #ccd8e7;border-radius:10px;font-size:15px}.fsg-dd-search button,.fsg-dd-share button{border:0;border-radius:10px;padding:12px 16px;background:#1769e0;color:white;font-weight:700;cursor:pointer}.fsg-dd-result{font-weight:800;color:#10233f;margin:16px 0 10px}.fsg-dd-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.fsg-dd-card{padding:17px;border:1px solid #e1e9f3;border-radius:14px;background:#fbfdff}.fsg-dd-card h3{margin:0 0 7px;font-size:16px}.fsg-dd-card p,.fsg-dd-note{font-size:13px;line-height:1.6;color:#64748b}.fsg-dd-card a{display:inline-block;margin:6px 8px 0 0;font-size:13px}.fsg-dd-share{margin-top:18px;padding-top:15px;border-top:1px solid #e5ebf3}.fsg-dd-share>div{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.fsg-dd-share a{padding:9px 12px;border:1px solid #dce5f0;border-radius:9px;text-decoration:none;font-size:12px}.fsg-dd-share button{font-size:12px;padding:9px 12px}.fsg-dd-note{margin:12px 0 0}@media(max-width:620px){.fsg-dd-grid{grid-template-columns:1fr}.fsg-dd-search button{width:100%}}
 </style>
 <script src="/destination-discovery.js?v=20261223-mobile-copy-fix" defer></script>
-<script src="/destination-currency.js" defer></script>
+<script src="/destination-currency.js?v=20261223-source-currency" defer></script>
+<script src="/destination-local-time.js?v=20261223-city-only" defer></script>
+<script src="/destination-dashboard.js?v=20261223-weather-v2" defer></script>
 <!-- END DESTINATION DISCOVERY -->
   <!-- PREMIUM LIVE FLIGHT TRACKER START -->
 <section class="panel" id="live-flight-tracker">
@@ -1193,6 +1158,7 @@ document.querySelector('#fsg-popular .route-label').textContent=titles[lang][2];
 </div>
 <section class="cards">
 <article class="card">
+<img class="fsg-service-card-photo" src="https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1000&q=82" alt="Hotel accommodation and resort exterior" loading="lazy" decoding="async">
 <div class="kind" id="hotelKind">HOTELS</div>
 <h3 id="hotelCardTitle">Worldwide hotel search</h3>
 <p id="hotelCardText">Find hotels, apartments and other accommodation for your trip. Hotel partner integration is being prepared.</p>
@@ -1214,6 +1180,7 @@ document.querySelector('#fsg-popular .route-label').textContent=titles[lang][2];
 </div>
 <section class="cards">
 <article class="card">
+<img class="fsg-service-card-photo" src="https://images.unsplash.com/photo-1557800524-af842580933c?ixid=MnwxMjA3fDB8MHxzZWFyY2h8MTF8fHJlbnQlMjBhJTIwY2FyfGVufDB8fDB8fA%3D%3D&ixlib=rb-4.0.3&q=80&w=1000" alt="Rental car ready for a scenic road trip" loading="lazy" decoding="async">
 <div class="kind" id="carKind">CAR HIRE</div>
 <h3 id="carCardTitle">Worldwide car rental</h3>
 <p id="carCardText">Explore rental cars at airports and destinations around the world. A booking partner will be added after approval.</p>
@@ -1229,12 +1196,14 @@ document.querySelector('#fsg-popular .route-label').textContent=titles[lang][2];
 </div>
 <section class="cards">
 <article class="card">
+<img class="fsg-service-card-photo" src="https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=1000&q=82" alt="Vehicle for local rides and ground transport" loading="lazy" decoding="async">
 <div class="kind" id="rideKind">RIDES</div>
 <h3 id="rideTitle">Uber and ride services</h3>
 <p id="rideText">We plan to provide access to ride services where available. Availability and prices depend on the destination and provider.</p>
 <span class="status" id="rideStatus">PARTNER INTEGRATION IN PROGRESS</span>
 </article>
 <article class="card">
+<img class="fsg-service-card-photo" src="https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=1000&q=82" alt="Airport transfer vehicle" loading="lazy" decoding="async">
 <div class="kind" id="airportKind">AIRPORT TRANSFERS</div>
 <h3 id="airportTitle">Airport pickup and transfers</h3>
 <p id="airportText">Find transportation between airports, hotels and city destinations. Transfer booking integration is coming soon.</p>
@@ -1248,6 +1217,7 @@ document.querySelector('#fsg-popular .route-label').textContent=titles[lang][2];
 </div>
 <section class="cards">
 <article class="card">
+<img class="fsg-service-card-photo" src="https://a.storyblok.com/f/330989/1536x1024/fecc32517f/travel-insurance.png" alt="Travel insurance and trip protection illustration" loading="lazy" decoding="async">
 <div class="kind" id="insuranceKind">TRAVEL PROTECTION</div>
 <h3 id="insuranceCardTitle">Travel insurance comparison</h3>
 <p id="insuranceCardText">We plan to offer access to travel insurance partners. Review coverage, exclusions and policy conditions before purchasing.</p>
@@ -1271,6 +1241,7 @@ document.querySelector('#fsg-popular .route-label').textContent=titles[lang][2];
 </div>
 <section class="cards">
 <article class="card">
+<img class="fsg-service-card-photo" src="https://images.unsplash.com/photo-1600714480856-dc99b28892eb?fm=jpg&ixid=M3wxMjA3fDB8MHxzZWFyY2h8Mnx8dG91cmd1aWRlfGVufDB8fDB8fHww&ixlib=rb-4.1.0&q=60&w=1200" alt="Travelers joining a guided city tour" loading="lazy" decoding="async">
 <div class="kind" id="experienceKind">EXPERIENCES</div>
 <h3 id="experienceTitle">Things to do and see</h3>
 <p id="experienceText">Explore sightseeing, activities, attractions and local experiences. Booking partner integration is coming soon.</p>
@@ -2141,7 +2112,16 @@ if(SpeechRecognitionAPI){
  };
 })();
 </script>
- <!-- PREMIUM GLOBAL SEARCH START -->
+ <style id="fsg-service-card-media">
+/* Consistent editorial photography for the core travel-service cards. */
+.fsg-service-card-photo{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:13px;margin:0 0 15px;background:#e8eef5}
+.cards .card{overflow:hidden}
+#fgGlobalSearchPanel{box-sizing:border-box;overflow-y:auto}
+#fgGlobalSearchPanel .fg-search-box{max-height:82vh;overflow-y:auto}
+@media(max-width:600px){#fgGlobalSearchPanel{padding:7vh 10px 16px}}
+</style>
+
+<!-- PREMIUM GLOBAL SEARCH START -->
 <style>
 #fgGlobalSearchButton {
   position: fixed;
@@ -2226,6 +2206,12 @@ if(SpeechRecognitionAPI){
   color: #102a43;
   cursor: pointer;
 }
+.fg-search-result{display:flex;align-items:center;gap:12px;min-height:88px}
+.fg-search-result__image{width:104px;height:72px;flex:0 0 104px;object-fit:cover;border-radius:9px;background:#e8eef5}
+.fg-search-result__copy{display:block;min-width:0}
+.fg-search-result__copy strong{display:block;white-space:normal}
+.fg-search-result__copy small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.4}
+@media(max-width:480px){.fg-search-result__image{width:82px;height:64px;flex-basis:82px}}
 .fg-search-result:hover {
   background: #edf6ff;
   border-color: #90cdf4;
@@ -2257,7 +2243,7 @@ if(SpeechRecognitionAPI){
   🔎 Search FLYSMARTGLOBAL
 </button>
 
-<div id="fgGlobalSearchPanel" aria-hidden="true">
+<div id="fgGlobalSearchPanel" role="dialog" aria-modal="true" aria-labelledby="fgSearchTitle" aria-hidden="true">
   <div class="fg-search-box">
     <div class="fg-search-header">
       <h2 id="fgSearchTitle">Search FLYSMARTGLOBAL</h2>
@@ -2352,6 +2338,15 @@ if(SpeechRecognitionAPI){
   }
 
   button.addEventListener("click", openSearch);
+  document.addEventListener("fsg:open-global-search", openSearch);
+  // The legacy primary navigation uses data-fsg-open rather than the
+  // generated navigation's data-nav-action. Wire both to the same opener.
+  document.querySelectorAll('[data-fsg-open="fgGlobalSearchButton"]').forEach(function (navButton) {
+    navButton.addEventListener("click", function (event) {
+      event.preventDefault();
+      openSearch();
+    });
+  });
   close.addEventListener("click", closeSearch);
 
   panel.addEventListener("click", function (event) {
@@ -2361,6 +2356,33 @@ if(SpeechRecognitionAPI){
   document.addEventListener("keydown", function (event) {
     if (event.key === "Escape") closeSearch();
   });
+
+  function searchFallbackImage(text) {
+    const value = String(text || "").toLowerCase();
+    const images = {
+      flight: "https://images.unsplash.com/photo-1436491865332-7a61a109cc05?auto=format&fit=crop&w=700&q=75",
+      hotel: "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=700&q=75",
+      stay: "https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&w=700&q=75",
+      car: "https://images.unsplash.com/photo-1557800524-af842580933c?ixlib=rb-4.0.3&q=75&w=700",
+      transfer: "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=700&q=75",
+      insurance: "https://a.storyblok.com/f/330989/1536x1024/fecc32517f/travel-insurance.png",
+      tour: "https://images.unsplash.com/photo-1600714480856-dc99b28892eb?auto=format&fit=crop&w=700&q=75",
+      esim: "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=700&q=75",
+      destination: "https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&w=700&q=75",
+      currency: "https://images.unsplash.com/photo-1526304640581-d334cdbbf45e?auto=format&fit=crop&w=700&q=75",
+      safety: "https://images.unsplash.com/photo-1516483638261-f4dbaf036963?auto=format&fit=crop&w=700&q=75"
+    };
+    if (/flight|airline|airport/.test(value)) return images.flight;
+    if (/hotel|accommodation|stay|lodging/.test(value)) return images.hotel;
+    if (/car|rental|driving/.test(value)) return images.car;
+    if (/transfer|taxi|ride|transport/.test(value)) return images.transfer;
+    if (/insurance|protection/.test(value)) return images.insurance;
+    if (/tour|activity|attraction|experience/.test(value)) return images.tour;
+    if (/esim|sim|connectivity|mobile/.test(value)) return images.esim;
+    if (/currency|money|budget|exchange/.test(value)) return images.currency;
+    if (/safe|rescue|emergency|security|law|visa|immigration|dmv/.test(value)) return images.safety;
+    return images.destination;
+  }
 
   function searchWebsite(query) {
     results.textContent = "";
@@ -2394,7 +2416,8 @@ if(SpeechRecognitionAPI){
       matches.push({
         section: section,
         label: label,
-        description: text.slice(0, 180)
+        description: text.slice(0, 180),
+        image: (section.querySelector("img") && section.querySelector("img").src) || searchFallbackImage(label + " " + text)
       });
     });
 
@@ -2408,14 +2431,25 @@ if(SpeechRecognitionAPI){
       item.type = "button";
       item.className = "fg-search-result";
 
+      const image = document.createElement("img");
+      image.className = "fg-search-result__image";
+      image.src = match.image;
+      image.alt = match.label;
+      image.loading = "lazy";
+      image.decoding = "async";
+
+      const copy = document.createElement("span");
+      copy.className = "fg-search-result__copy";
       const heading = document.createElement("strong");
       heading.textContent = match.label;
 
       const description = document.createElement("small");
       description.textContent = match.description;
 
-      item.appendChild(heading);
-      item.appendChild(description);
+      copy.appendChild(heading);
+      copy.appendChild(description);
+      item.appendChild(image);
+      item.appendChild(copy);
 
       item.addEventListener("click", function () {
         closeSearch();
@@ -3156,381 +3190,7 @@ if(SpeechRecognitionAPI){
 </script>
 <!-- PREMIUM TRAVEL WALLET END -->
  
-<!-- PREMIUM TRAVEL BUDDY & COMMUNITY START -->
-<style>
-#fsg-buddy-button{
-  padding:10px 16px;
-  border:1px solid rgba(255,255,255,.4);
-  border-radius:10px;
-  background:#7354c7;
-  color:white;
-  font-size:13px;
-  font-weight:700;
-  cursor:pointer;
-}
-#fsg-community-panel{
-  display:none;
-  position:fixed;
-  inset:0;
-  z-index:10004;
-  padding:20px 14px;
-  overflow-y:auto;
-  background:rgba(5,18,32,.8);
-}
-#fsg-community-panel.fsg-community-open{display:block}
-.fsg-community-box{
-  max-width:760px;
-  margin:20px auto;
-  padding:23px;
-  border-radius:18px;
-  background:#fff;
-  color:#17243a;
-}
-.fsg-community-header{
-  display:flex;
-  justify-content:space-between;
-  align-items:center;
-  gap:12px;
-}
-.fsg-community-header h2{margin:0;font-size:23px}
-#fsg-community-close{
-  border:0;
-  border-radius:8px;
-  padding:9px 13px;
-  cursor:pointer;
-}
-.fsg-community-section{
-  margin-top:22px;
-  padding:18px;
-  border:1px solid #e2e8f0;
-  border-radius:14px;
-  background:#f8fafc;
-}
-.fsg-community-section h3{margin:0 0 14px}
-.fsg-community-section input,
-.fsg-community-section textarea{
-  width:100%;
-  padding:12px;
-  margin:6px 0;
-  border:1px solid #ccd6e2;
-  border-radius:9px;
-  font:inherit;
-}
-.fsg-community-section textarea{
-  min-height:90px;
-  resize:vertical;
-}
-.fsg-community-action{
-  margin-top:10px;
-  padding:11px 16px;
-  border:0;
-  border-radius:9px;
-  background:#7354c7;
-  color:white;
-  font-weight:bold;
-  cursor:pointer;
-}
-.fsg-community-post{
-  margin-top:12px;
-  padding:15px;
-  border:1px solid #e2e8f0;
-  border-radius:12px;
-  background:white;
-  overflow-wrap:anywhere;
-}
-.fsg-community-post strong{display:block;margin-bottom:7px}
-.fsg-community-post p{white-space:pre-wrap;line-height:1.6}
-.fsg-community-post button{
-  padding:7px 11px;
-  border:0;
-  border-radius:7px;
-  cursor:pointer;
-}
-@media(max-width:520px){
-  .fsg-community-box{padding:16px}
-}
-</style>
 
-<script>
-(function(){
-  const nav=document.querySelector("header nav");
-  if(!nav || document.getElementById("fsg-buddy-button")) return;
-
-  const button=document.createElement("button");
-  button.id="fsg-buddy-button";
-  button.type="button";
-  button.textContent="Travel Buddy";
-  nav.appendChild(button);
-
-  const panel=document.createElement("div");
-  panel.id="fsg-community-panel";
-
-  panel.innerHTML=`
-    <div class="fsg-community-box">
-      <div class="fsg-community-header">
-        <h2 id="fsg-community-title">Travel Buddy & Community</h2>
-        <button id="fsg-community-close" type="button">✕</button>
-      </div>
-
-      <p id="fsg-community-intro">
-        Connect your travel plans with your travel memories.
-      </p>
-
-      <div class="fsg-community-section">
-        <h3 id="fsg-buddy-title">Travel Buddy Profile</h3>
-        <input id="fsg-buddy-name" type="text" maxlength="60">
-        <input id="fsg-buddy-location" type="text" maxlength="100">
-        <textarea id="fsg-buddy-interests" maxlength="500"></textarea>
-        <button class="fsg-community-action" id="fsg-buddy-save" type="button">
-          Save profile
-        </button>
-        <p id="fsg-buddy-status" aria-live="polite"></p>
-      </div>
-
-      <div class="fsg-community-section">
-        <h3 id="fsg-community-share-title">Community Travel Stories</h3>
-        <input id="fsg-community-post-title" type="text" maxlength="100">
-        <textarea id="fsg-community-post-text" maxlength="2000"></textarea>
-        <button class="fsg-community-action" id="fsg-community-publish" type="button">
-          Save post
-        </button>
-        <div id="fsg-community-posts"></div>
-      </div>
-    </div>
-  `;
-
-  document.body.appendChild(panel);
-
-  const $=id=>document.getElementById(id);
-
-  const translations={
-    en:{
-      button:"Travel Buddy",
-      title:"Travel Buddy & Community",
-      intro:"Connect your travel plans with your travel memories.",
-      buddyTitle:"Travel Buddy Profile",
-      name:"Your name or nickname",
-      location:"Your location or next destination",
-      interests:"Travel interests and preferred activities",
-      saveProfile:"Save profile",
-      savedProfile:"Your profile has been saved on this device.",
-      shareTitle:"Community Travel Stories",
-      postTitle:"Post title",
-      postText:"Share your travel story or useful travel tips...",
-      publish:"Save post",
-      empty:"No travel stories saved yet.",
-      remove:"Delete",
-      missing:"Please enter a name and travel destination.",
-      missingPost:"Please enter a title and story."
-    },
-    es:{
-      button:"Compañero de viaje",
-      title:"Compañeros de viaje y comunidad",
-      intro:"Conecta tus planes de viaje con tus recuerdos.",
-      buddyTitle:"Perfil de compañero de viaje",
-      name:"Tu nombre o apodo",
-      location:"Tu ubicación o próximo destino",
-      interests:"Intereses y actividades de viaje preferidas",
-      saveProfile:"Guardar perfil",
-      savedProfile:"Tu perfil se ha guardado en este dispositivo.",
-      shareTitle:"Historias de viaje de la comunidad",
-      postTitle:"Título de la publicación",
-      postText:"Comparte tu historia o consejos de viaje...",
-      publish:"Guardar publicación",
-      empty:"Todavía no hay historias guardadas.",
-      remove:"Eliminar",
-      missing:"Introduce tu nombre y destino.",
-      missingPost:"Introduce un título y una historia."
-    },
-    vi:{
-      button:"Bạn đồng hành",
-      title:"Bạn đồng hành và Cộng đồng",
-      intro:"Kết nối kế hoạch du lịch và chia sẻ trải nghiệm.",
-      buddyTitle:"Hồ sơ tìm bạn đồng hành",
-      name:"Tên hoặc biệt danh của bạn",
-      location:"Nơi bạn đang ở hoặc điểm đến sắp tới",
-      interests:"Sở thích và hoạt động du lịch mong muốn",
-      saveProfile:"Lưu hồ sơ",
-      savedProfile:"Hồ sơ đã được lưu trên thiết bị này.",
-      shareTitle:"Câu chuyện du lịch cộng đồng",
-      postTitle:"Tiêu đề bài viết",
-      postText:"Chia sẻ câu chuyện hoặc kinh nghiệm du lịch...",
-      publish:"Lưu bài viết",
-      empty:"Chưa có câu chuyện du lịch nào.",
-      remove:"Xóa",
-      missing:"Vui lòng nhập tên và điểm đến.",
-      missingPost:"Vui lòng nhập tiêu đề và nội dung bài viết."
-    }
-  };
-
-  let profile={name:"",location:"",interests:""};
-  let posts=[];
-
-  try{
-    const savedProfile=JSON.parse(
-      localStorage.getItem("fsg_buddy_profile")||"null"
-    );
-    if(savedProfile && typeof savedProfile==="object"){
-      profile={
-        name:String(savedProfile.name||""),
-        location:String(savedProfile.location||""),
-        interests:String(savedProfile.interests||"")
-      };
-    }
-
-    const savedPosts=JSON.parse(
-      localStorage.getItem("fsg_community_posts")||"[]"
-    );
-    if(Array.isArray(savedPosts)){
-      posts=savedPosts.filter(post=>
-        post &&
-        typeof post.title==="string" &&
-        typeof post.text==="string"
-      );
-    }
-  }catch(error){}
-
-  $("fsg-buddy-name").value=profile.name;
-  $("fsg-buddy-location").value=profile.location;
-  $("fsg-buddy-interests").value=profile.interests;
-
-  function language(){
-    const select=$("language");
-    return select ? select.value : "en";
-  }
-
-  function words(){
-    return translations[language()]||translations.en;
-  }
-
-  function renderPosts(){
-    const container=$("fsg-community-posts");
-    const t=words();
-    container.textContent="";
-
-    if(posts.length===0){
-      const empty=document.createElement("p");
-      empty.textContent=t.empty;
-      container.appendChild(empty);
-      return;
-    }
-
-    posts.forEach((post,index)=>{
-      const article=document.createElement("article");
-      article.className="fsg-community-post";
-
-      const heading=document.createElement("strong");
-      heading.textContent=post.title;
-
-      const content=document.createElement("p");
-      content.textContent=post.text;
-
-      const remove=document.createElement("button");
-      remove.type="button";
-      remove.textContent=t.remove;
-
-      remove.addEventListener("click",()=>{
-        posts.splice(index,1);
-        localStorage.setItem(
-          "fsg_community_posts",
-          JSON.stringify(posts)
-        );
-        renderPosts();
-      });
-
-      article.append(heading,content,remove);
-      container.appendChild(article);
-    });
-  }
-
-  function translate(){
-    const t=words();
-
-    $("fsg-buddy-button").textContent=t.button;
-    $("fsg-community-title").textContent=t.title;
-    $("fsg-community-intro").textContent=t.intro;
-    $("fsg-buddy-title").textContent=t.buddyTitle;
-    $("fsg-buddy-name").placeholder=t.name;
-    $("fsg-buddy-location").placeholder=t.location;
-    $("fsg-buddy-interests").placeholder=t.interests;
-    $("fsg-buddy-save").textContent=t.saveProfile;
-    $("fsg-community-share-title").textContent=t.shareTitle;
-    $("fsg-community-post-title").placeholder=t.postTitle;
-    $("fsg-community-post-text").placeholder=t.postText;
-    $("fsg-community-publish").textContent=t.publish;
-
-    renderPosts();
-  }
-
-  button.addEventListener("click",()=>{
-    panel.classList.add("fsg-community-open");
-  });
-
-  $("fsg-community-close").addEventListener("click",()=>{
-    panel.classList.remove("fsg-community-open");
-  });
-
-  panel.addEventListener("click",event=>{
-    if(event.target===panel){
-      panel.classList.remove("fsg-community-open");
-    }
-  });
-
-  document.addEventListener("keydown",event=>{
-    if(event.key==="Escape"){
-      panel.classList.remove("fsg-community-open");
-    }
-  });
-
-  $("fsg-buddy-save").addEventListener("click",()=>{
-    profile={
-      name:$("fsg-buddy-name").value.trim(),
-      location:$("fsg-buddy-location").value.trim(),
-      interests:$("fsg-buddy-interests").value.trim()
-    };
-
-    if(!profile.name || !profile.location){
-      alert(words().missing);
-      return;
-    }
-
-    localStorage.setItem(
-      "fsg_buddy_profile",
-      JSON.stringify(profile)
-    );
-
-    $("fsg-buddy-status").textContent=words().savedProfile;
-  });
-
-  $("fsg-community-publish").addEventListener("click",()=>{
-    const title=$("fsg-community-post-title").value.trim();
-    const text=$("fsg-community-post-text").value.trim();
-
-    if(!title || !text){
-      alert(words().missingPost);
-      return;
-    }
-
-    posts.unshift({title,text});
-
-    localStorage.setItem(
-      "fsg_community_posts",
-      JSON.stringify(posts)
-    );
-
-    $("fsg-community-post-title").value="";
-    $("fsg-community-post-text").value="";
-    renderPosts();
-  });
-
-  if($("language")){
-    $("language").addEventListener("change",translate);
-  }
-
-  translate();
-})();
-</script>
-<!-- PREMIUM TRAVEL BUDDY & COMMUNITY END -->
 <!-- PREMIUM TRAVEL BUDDY & COMMUNITY START -->
 <style>
 #fsg-buddy-button {
@@ -4608,7 +4268,7 @@ if(SpeechRecognitionAPI){
       community:"Almacenamiento local",
       partner:"Almacenamiento local",
       rescue:"Almacenamiento local",
-      disclaimer:"Estas estadísticas muestran únicamente los datos guardados en este navegador. No es un sistema administrativo seguro en el servidor.",
+      disclaimer:"Las estadísticas del panel se guardan solo en este navegador. El registro de fuentes oficiales está en el servidor y solo está disponible para administradores autorizados.",
       refresh:"Actualizar panel",
       saved:"Guardado",
       empty:"Sin datos"
@@ -4629,7 +4289,7 @@ if(SpeechRecognitionAPI){
       community:"Lưu trên trình duyệt",
       partner:"Lưu trên trình duyệt",
       rescue:"Lưu trên trình duyệt",
-      disclaimer:"Thống kê chỉ hiển thị dữ liệu lưu trên trình duyệt này. Đây chưa phải hệ thống quản trị máy chủ bảo mật.",
+      disclaimer:"Thống kê bảng điều khiển chỉ lưu trên trình duyệt này. Danh bạ nguồn chính thức được quản lý trên máy chủ và chỉ quản trị viên được cấp quyền mới truy cập.",
       refresh:"Làm mới bảng điều khiển",
       saved:"Đã lưu",
       empty:"Chưa có dữ liệu"
@@ -5005,10 +4665,11 @@ if(SpeechRecognitionAPI){
 <!-- END LIVE TRACKER GUIDE TRANSLATIONS -->
 <script src="/trip-planning.js?v=20261222-2" defer></script>
 <script src="/safe-trip.js?v=20261223-6" defer></script>
-<script src="/emergency-help.js?v=20261222-2" defer></script>
-<script src="/safety-guidance.js?v=20261222-1" defer></script>
+<script src="/emergency-help.js?v=20261223-nearby-emergency-heading-v2" defer></script>
+<script src="/safety-guidance.js?v=20261223-dedicated-page" defer></script>
 <script src="/platform-features.js?v=20261223-4" defer></script>
 <script src="/account-wallet.js" defer></script>
+<script src="/wallet-budget.js?v=1" defer></script>
 <script src="/affiliate-center.js" defer></script>
 <script src="/affiliate-journey.js?v=20261223" defer></script>
 <script src="/partner-language.js?v=20261223" defer></script>
@@ -5078,7 +4739,13 @@ if(SpeechRecognitionAPI){
  if(lang)lang.addEventListener("change",update);update();
 })();
 </script>
-<script src="/traveler-navigation.js?v=20261223-1" defer></script>
+<script src="/fsg-i18n.js?v=1" defer></script>
+<script src="/traveler-navigation.js?v=20261223-global-search-fix" defer></script>
+<script src="/travel-readiness.js?v=1" defer></script>
+<script src="/pwa-register.js?v=1" defer></script>
+<script src="/immigration-dmv-center.js?v=20261223-1" defer></script>
+<script src="/legal-monitor-ui.js?v=20261223-safety-filter" defer></script>
+<script src="/global-jurisdiction-expansion.js?v=20261223-1" defer></script>
 
 <script>
 (function(){
@@ -5118,5 +4785,9 @@ if(SpeechRecognitionAPI){
 })();
 </script>
 
+<script src="/my-trips.js?v=1" defer></script>
+<script src="/my-world.js?v=1" defer></script>
+<script src="/module-visuals.js?v=20261223-dynamic-panels" defer></script>
+<script src="/admin-source-manager.js?v=20261223-review-queue-v2" defer></script>
 </body>
 </html>

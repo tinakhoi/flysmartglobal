@@ -3,6 +3,7 @@
  * Deploy only after creating the D1 binding and setting secrets.
  * All monetary values are stored as provider-reported minor units and original currency.
  */
+import { runLegalMonitor, publicLegalSources, publicLegalUpdates, adminLegalChanges, adminLegalSources, reviewLegalChange } from "./legal-monitor.js";
 const SESSION_SECONDS = 60 *  60 * 24 * 14;
 const COOKIE = "__Host-fsg_session";
 const JSON_HEADERS = {"content-type":"application/json; charset=utf-8","cache-control":"no-store"};
@@ -34,7 +35,24 @@ async function handle(request,env){
   const headers=cors(request,env);
   if(path==="/api/health"&&method==="GET")return json({ok:true,service:"flysmartglobal-api",time:new Date().toISOString()},200,headers);
 
-  // Public cached fare calendar. Prices are historical/cache-derived, not guaranteed live quotes.
+  // Public, jurisdiction-scoped official travel-safety source registry.
+  if(path==="/api/travel-safety/sources"&&method==="GET"){
+    try{
+      const rows=await env.DB.prepare("SELECT s.id,s.active,s.audience,s.last_verified_at,s.verification_status,s.country_code,s.jurisdiction,s.topic,s.agency,s.title,s.url,s.check_interval_hours,s.last_checked_at,s.last_http_status,CASE WHEN s.active=0 OR s.verification_status='inactive' THEN 'inactive' WHEN s.verification_status='needs_recheck' OR s.last_error IS NOT NULL OR EXISTS(SELECT 1 FROM legal_source_changes c WHERE c.source_id=s.id AND c.review_status='needs_review') THEN 'attention' WHEN s.last_checked_at IS NULL THEN 'pending' ELSE 'checked' END AS monitor_status FROM legal_sources s WHERE s.topic LIKE 'travel_safety_%' ORDER BY s.country_code,s.jurisdiction,s.agency").all();
+      return json({ok:true,sources:rows.results},200,{...headers,"Cache-Control":"public, max-age=300"});
+    }catch{return fail("Travel safety source registry is not configured yet.",503);}
+  }
+
+  // Public legal source freshness and reviewed official updates.
+  if(path==="/api/legal/sources"&&method==="GET"){
+    try{return json(await publicLegalSources(env),200,{...headers,"Cache-Control":"public, max-age=300"});}catch{return fail("Legal source monitoring is not configured yet.",503);}
+  }
+  if(path==="/api/legal/updates"&&method==="GET"){
+    try{return json(await publicLegalUpdates(env),200,{...headers,"Cache-Control":"public, max-age=300"});}catch{return fail("Legal updates are not configured yet.",503);}
+  }
+
+
+    // Public cached fare calendar. Prices are historical/cache-derived, not guaranteed live quotes.
   if(path==="/api/flights/price-calendar"&&method==="GET"){
     if(!env.TRAVELPAYOUTS_API_TOKEN)return json({ok:false,error:"Flight price data is not configured yet."},503,headers);
     const origin=String(url.searchParams.get("origin")||"").toUpperCase();
@@ -155,12 +173,35 @@ async function handle(request,env){
     return json({ok:true,shares:rows.results.map(x=>({...x,ride_details:{company:x.ride_company,plate:x.vehicle_plate,color:x.vehicle_color,model:x.vehicle_model,driver:x.driver_name,pickup:x.pickup,destination:x.destination}}))},200,headers);
   }
   if(path==="/api/trips"&&method==="GET"){
-    const rows=await env.DB.prepare("SELECT id,origin,destination,start_date AS start,end_date AS end,notes,created_at,updated_at FROM trips WHERE user_id=? ORDER BY start_date,created_at DESC").bind(user.id).all();return json({ok:true,trips:rows.results},200,headers);
+    const rows=await env.DB.prepare("SELECT id,client_id,origin,destination,start_date AS start,end_date AS end,notes,created_at,updated_at FROM trips WHERE user_id=? ORDER BY start_date,created_at DESC").bind(user.id).all();return json({ok:true,trips:rows.results},200,headers);
   }
   if(path==="/api/trips"&&method==="POST"){
     const b=await body(request);if(!b||typeof b.destination!=="string"||!b.destination.trim()||b.destination.length>120||!validDate(b.start)||!validDate(b.end)||b.notes?.length>1500)return fail("Invalid trip details.");
     if(b.start&&b.end&&b.end<b.start)return fail("Return date cannot be before departure.");
-    const id=randomId();await env.DB.prepare("INSERT INTO trips(id,user_id,origin,destination,start_date,end_date,notes) VALUES(?,?,?,?,?,?,?)").bind(id,user.id,String(b.origin||"").slice(0,120),b.destination.trim(),b.start||"",b.end||"",String(b.notes||"").slice(0,1500)).run();return json({ok:true,id},201,headers);
+    const clientId=b.clientId==null?null:(typeof b.clientId==="string"&&/^[A-Za-z0-9_-]{1,80}$/.test(b.clientId)?b.clientId:null);
+    if(b.clientId!=null&&!clientId)return fail("Invalid trip sync identifier.");
+    const origin=String(b.origin||"").slice(0,120),destination=b.destination.trim(),start=b.start||"",end=b.end||"",notes=String(b.notes||"").slice(0,1500);
+    if(clientId){
+      const existing=await env.DB.prepare("SELECT id FROM trips WHERE user_id=? AND client_id=?").bind(user.id,clientId).first();
+      if(existing){
+        await env.DB.prepare("UPDATE trips SET origin=?,destination=?,start_date=?,end_date=?,notes=?,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=? AND user_id=?").bind(origin,destination,start,end,notes,existing.id,user.id).run();
+        return json({ok:true,id:existing.id,updated:true},200,headers);
+      }
+    }
+    const id=randomId();
+    try{
+      await env.DB.prepare("INSERT INTO trips(id,user_id,client_id,origin,destination,start_date,end_date,notes) VALUES(?,?,?,?,?,?,?,?)").bind(id,user.id,clientId,origin,destination,start,end,notes).run();
+    }catch(error){
+      if(clientId){
+        const existing=await env.DB.prepare("SELECT id FROM trips WHERE user_id=? AND client_id=?").bind(user.id,clientId).first();
+        if(existing){
+          await env.DB.prepare("UPDATE trips SET origin=?,destination=?,start_date=?,end_date=?,notes=?,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=? AND user_id=?").bind(origin,destination,start,end,notes,existing.id,user.id).run();
+          return json({ok:true,id:existing.id,updated:true},200,headers);
+        }
+      }
+      return fail("Could not save trip. Try again.",500);
+    }
+    return json({ok:true,id},201,headers);
   }
   const tripMatch=path.match(/^\/api\/trips\/([\w-]+)$/);
   if(tripMatch&&method==="PUT"){
@@ -168,7 +209,45 @@ async function handle(request,env){
     const r=await env.DB.prepare("UPDATE trips SET origin=?,destination=?,start_date=?,end_date=?,notes=?,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=? AND user_id=?").bind(String(b.origin||"").slice(0,120),b.destination.trim(),b.start||"",b.end||"",String(b.notes||"").slice(0,1500),tripMatch[1],user.id).run();return json({ok:true,changed:!!r.meta.changes},200,headers);
   }
   if(tripMatch&&method==="DELETE"){const r=await env.DB.prepare("DELETE FROM trips WHERE id=? AND user_id=?").bind(tripMatch[1],user.id).run();return json({ok:true,changed:!!r.meta.changes},200,headers);}
-  if(path==="/api/admin/overview"&&method==="GET"){
+  if(path==="/api/admin/legal/sources"&&method==="GET"){
+    if(!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
+    return json(await adminLegalSources(env),200,headers);
+  }
+  const travelSafetySourceMatch=path.match(/^\/api\/admin\/legal\/sources\/([a-z0-9-]+)$/);
+  if(travelSafetySourceMatch&&method==="PUT"){
+    if(!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
+    const input=await body(request),status=input?.verificationStatus;
+    if(!["verified","needs_recheck","inactive"].includes(status))return fail("Invalid source verification status.",400);
+    const source=await env.DB.prepare("SELECT id,audience FROM legal_sources WHERE id=? AND topic LIKE 'travel_safety_%'").bind(travelSafetySourceMatch[1]).first();
+    if(!source)return fail("Travel safety source not found.",404);
+    const audience=typeof input.audience==="string"?input.audience.trim():source.audience;
+    if(!audience||audience.length>500)return fail("A clear audience and jurisdiction scope is required.",400);
+    if(status==="verified"&&input.confirmed!==true)return fail("Confirm that the official URL, page content and audience were reviewed.",400);
+    const active=status==="inactive"?0:1,verifiedAt=status==="verified"?new Date().toISOString():null;
+    await env.DB.prepare("UPDATE legal_sources SET active=?,verification_status=?,audience=?,last_verified_at=COALESCE(?,last_verified_at),last_error=CASE WHEN ?='verified' THEN NULL ELSE last_error END WHERE id=?").bind(active,status,audience,verifiedAt,status,source.id).run();
+    await audit(env,user.id,"travel_safety.source_status.update","legal_source",source.id,{verification_status:status});
+    return json({ok:true,id:source.id,verificationStatus:status,lastVerifiedAt:verifiedAt},200,headers);
+  }
+  if(path==="/api/admin/legal/changes"&&method==="GET"){
+    if(!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
+    return json(await adminLegalChanges(env),200,headers);
+  }
+  if(path==="/api/admin/legal/changes/review"&&method==="POST"){
+    if(!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
+    const result=await reviewLegalChange(env,user,await body(request));
+    if(!result.ok)return fail(result.error,result.status||400);
+    await audit(env,user.id,"legal.source_change.review","legal_source_change",null,{decision:"reviewed"});
+    return json({ok:true},200,headers);
+  }
+  if(path==="/api/admin/legal/check"&&method==="POST"){
+    if(!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
+    const result=await runLegalMonitor(env);
+    await audit(env,user.id,"legal.source_monitor.run","legal_source_monitor",null,result);
+    return json({ok:true,...result},200,headers);
+  }
+
+
+    if(path==="/api/admin/overview"&&method==="GET"){
     if(!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
     const [users,trips,events,commissions]=await Promise.all([
       env.DB.prepare("SELECT COUNT(*) n FROM users").first(),env.DB.prepare("SELECT COUNT(*) n FROM trips").first(),
@@ -196,4 +275,4 @@ async function handle(request,env){
   return fail("Not found.",404);
 }
 async function createSession(userId,email,role,env,headers){const sid=randomId(),token=sid+"."+await sign(sid,env.SESSION_SECRET),expires=new Date(Date.now()+SESSION_SECONDS*1000).toISOString();await env.DB.prepare("INSERT INTO sessions(id,user_id,token_hash,expires_at) VALUES(?,?,?,?)").bind(sid,userId,await sha(token),expires).run();return json({ok:true,user:{id:userId,email,role}},200,{...headers,"Set-Cookie":setCookie(token,SESSION_SECONDS)});}
-export default {async fetch(request,env){try{return await handle(request,env);}catch(e){return json({ok:false,error:"Internal server error."},500,JSON_HEADERS);}}};
+export default {async fetch(request,env){try{return await handle(request,env);}catch(e){return json({ok:false,error:"Internal server error."},500,JSON_HEADERS);}},async scheduled(controller,env,ctx){ctx.waitUntil(runLegalMonitor(env));}};
