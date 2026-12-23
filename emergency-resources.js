@@ -85,8 +85,9 @@
       const option=document.createElement("option"); option.value=code; option.textContent=name; select.appendChild(option);
     }
   });
-  passport.value = "VN";
-  destination.value = "MX";
+  passport.value = "";
+  destination.value = "";
+  for (const select of [passport,destination]) { const option=document.createElement("option"); option.value=""; option.textContent=copy[lang()].select; option.disabled=true; option.selected=true; select.prepend(option); }
 
   let current = null;
   const mapsUrl = (query, location) => "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(query + (location ? " near " + location : ""));
@@ -150,7 +151,7 @@
       }catch{$("fsg-emg-status").textContent=t.locationFail;}
     },err=>{$("fsg-emg-status").textContent=err.code===1?t.gpsDenied:t.locationFail;},{enableHighAccuracy:false,timeout:12000,maximumAge:60000});
   });
-  destination.addEventListener("change",()=>{if(current)renderResults();});
+  destination.addEventListener("change",()=>{if(current){current.countryCode=destination.value;renderResults();}});
   passport.addEventListener("change",()=>{if(current)renderResults();});
   langEl?.addEventListener("change",render);
   window.addEventListener("fsg:language-changed",render);
