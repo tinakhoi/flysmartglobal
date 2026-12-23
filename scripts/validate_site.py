@@ -436,6 +436,22 @@ if dd_file.exists() and 'if(result && !safeText(input&&input.value))result.textC
 if fx_file.exists() and 'target.options[0].textContent=t.choose' not in fx_file.read_text(encoding="utf-8"):
     errors.append("Destination currency placeholder option is not translated")
 
+# Global Search must open from both the legacy and generated traveler navigation,
+# and every result must render a relevant thumbnail with an accessible alt label.
+if 'data-fsg-open="fgGlobalSearchButton"' not in index_text:
+    errors.append("Legacy Global Search navigation trigger is missing")
+if 'document.querySelectorAll(\'[data-fsg-open="fgGlobalSearchButton"]\')' not in index_text:
+    errors.append("Global Search legacy navigation trigger is not connected to the modal")
+for token in ("function searchFallbackImage(", "fg-search-result__image", "image.alt = match.label",
+              "image.loading = \"lazy\"", "aria-modal=\"true\""):
+    if token not in index_text:
+        errors.append(f"Global Search image/accessibility behavior is missing: {token}")
+for token in ('id="hotelKind"', 'id="carKind"', 'id="rideKind"', 'id="airportKind"',
+              'id="insuranceKind"', 'id="experienceKind"'):
+    position = index_text.find(token)
+    if position < 0 or '<img class="fsg-service-card-photo"' not in index_text[max(0, position-500):position]:
+        errors.append(f"Travel service card is missing its photo: {token}")
+
 print(f"Checked {checked_js} JavaScript files and {checked_html} HTML pages.")
 if errors:
     print("\n".join(f"ERROR: {item}" for item in errors))
