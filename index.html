@@ -1383,7 +1383,9 @@ function reloadWidget(containerSelector, source, lang, currency){
   let widgetLang = lang;
 
   const localeByLanguage = { en: "en", es: "es", vi: "vi" };
-  widgetLang = localeByLanguage[lang] || "en";
+  // Travelpayouts documents only a limited language set for its map widget.
+  // Keep the map UI in English where Vietnamese/Spanish are unsupported, but still switch its currency.
+  widgetLang = containerSelector === "#fsg-map-widget" ? "en" : (localeByLanguage[lang] || "en");
 
   // All three Travelpayouts widgets must follow the selected site language currency.
   // Keep affiliate/tracking parameters from the original partner URL unchanged.
