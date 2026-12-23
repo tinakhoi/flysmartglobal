@@ -96,6 +96,8 @@ $("fsg-law-source-links").innerHTML=links[country].map(a=>'<a href="'+a[1]+'" ta
 $("fsg-law-checks").innerHTML=[d.check1,d.check2,d.check3,d.check4,d.check5].map(x=>"<li>"+x+"</li>").join("");
 if($("fsg-law-nav"))$("fsg-law-nav").textContent=d.nav;
 }
-["fsg-law-country","fsg-law-status","fsg-law-topic"].forEach(id=>$(id).addEventListener("change",render));\n$("fsg-law-search").addEventListener("input",render);\n$("fsg-law-search-form").addEventListener("submit",event=>{event.preventDefault();render();$("fsg-law-cards").scrollIntoView({behavior:"smooth",block:"nearest"});});
+["fsg-law-country","fsg-law-status","fsg-law-topic"].forEach(id=>$(id).addEventListener("change",render));
+$("fsg-law-search").addEventListener("input",render);
+$("fsg-law-search-form").addEventListener("submit",event=>{event.preventDefault();render();$("fsg-law-cards").scrollIntoView({behavior:"smooth",block:"nearest"});});
 langEl?.addEventListener("change",render);window.addEventListener("fsg:language-changed",render);render();
 })();
