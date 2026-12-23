@@ -873,19 +873,7 @@ for token in ('url.pathname.startsWith("/api/")', 'url.pathname.startsWith("/adm
 
 # Backend migrations are an ordered setup requirement. Accept either the documented
 # setup placeholder or a real canonical UUID configured for this repository.
-database_id_match = re.search(r'^database_id\s*=\s*"([^"]+)"\s*for migration_number in range(1, 10):
-    if not list((ROOT / "worker" / "migrations").glob(f"{migration_number:04d}_*.sql")):
-        errors.append(f"Required ordered D1 migration {migration_number:04d} is missing")
-if "SESSION_SECRET" not in worker_config_text and "SESSION_SECRET" not in (ROOT / "worker" / "README.md").read_text(encoding="utf-8"):
-    errors.append("Backend setup documentation must require SESSION_SECRET")
-
-print(f"Checked {checked_js} JavaScript files and {checked_html} HTML pages.")
-if errors:
-    print("\n".join(f"ERROR: {item}" for item in errors))
-    raise SystemExit(1)
-print("All static site checks passed.")
-
-, worker_config_text, re.MULTILINE)
+database_id_match = re.search(r'^database_id\s*=\s*"([^"]+)"\s*$', worker_config_text, re.MULTILINE)
 database_id_value = database_id_match.group(1) if database_id_match else ""
 is_setup_placeholder = database_id_value == "REPLACE_WITH_CLOUDFLARE_D1_DATABASE_ID"
 is_real_database_id = bool(re.fullmatch(
@@ -905,4 +893,3 @@ if errors:
     print("\n".join(f"ERROR: {item}" for item in errors))
     raise SystemExit(1)
 print("All static site checks passed.")
-
