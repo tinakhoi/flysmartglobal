@@ -76,7 +76,7 @@
       if(el.matches("#fsg-dd-title,#fsg-fx-title")) return;
       decorate(el,"heading");
     });
-    scope.querySelectorAll("#fsg-destination-v2 .fsg-v2-card strong,#fsg-destination-v2 .fsg-v2-link,.fsg-world-card h3,.fsg-ac-card h4,.fsg-partner-card h3,.fsg-v2-card strong,.fsg-v2-field span,form label").forEach(el=>decorate(el,"item"));
+    scope.querySelectorAll("#fsg-destination-v2 .fsg-v2-card strong,#fsg-destination-v2 .fsg-v2-link,.fsg-world-card h3,.fsg-ac-card h4,.fsg-partner-card h3,.fsg-v2-card strong,form label").forEach(el=>decorate(el,"item"));
     scope.querySelectorAll("main button,header button,#fsg-destination-v2 button,#fsg-rescue-panel button,#fsg-wallet-panel button,#fsg-account-panel button,#fsg-affiliate-center button,#fsg-my-trips button,#fsg-my-world button").forEach(el=>{
       if(el.id.includes("close") || el.textContent.trim()==="✕" || el.textContent.trim()==="×") return;
       decorate(el,"action");
