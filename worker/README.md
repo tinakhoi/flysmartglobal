@@ -11,6 +11,23 @@ Cloudflare Worker API + D1 schema for authenticated accounts, cross-device trips
 - Idempotency protection for partner event IDs (provider + event ID).
 - Audit records for bootstrap and role changes.
 
+## Cloudflare Pages production binding (same-origin API)
+
+The repository includes `functions/api/[[path]].js`, which forwards same-origin `/api/*` requests to the Worker handler. For the website to use this bridge, configure the **Pages project** as well as D1:
+
+1. In Cloudflare Dashboard, open **Workers & Pages → flysmartglobal → Settings → Functions**.
+2. Add a D1 database binding named exactly `DB`, selecting the `flysmartglobal` database.
+3. Under **Settings → Variables and Secrets**, add:
+   - `SITE_ORIGIN` = `https://flysmartglobal.pages.dev`
+   - `SESSION_SECRET` = a randomly generated secret with at least 32 random bytes (secret)
+   - `ADMIN_BOOTSTRAP_SECRET` = a separate one-time random secret (secret; remove after bootstrap)
+   - `AFFILIATE_INGEST_SECRET` = a separate secret only if partner postbacks are enabled
+   - `TRAVELPAYOUTS_API_TOKEN` = optional secret for the cached fare calendar
+4. Apply D1 migrations `0001` through `0009` to the same database before using account, Safe Trip, legal-source or affiliate analytics endpoints.
+5. Redeploy the Pages project after adding bindings and variables. Check `/api/health`; an `ok:true` response confirms the API handler is configured, but does not by itself prove every migration or feature works.
+
+The Pages bridge handles browser API requests. The separate Worker deployment described below is still required for the six-hour scheduled legal-source monitor. Configure its D1 binding and secrets to the same database and values, then deploy it. Do not expose any secret in browser JavaScript or send secrets in chat.
+
 ## Required setup before deployment
 1. Create a Cloudflare D1 database named `flysmartglobal`.
 2. Replace `database_id` in `wrangler.toml` with the real D1 database ID.
