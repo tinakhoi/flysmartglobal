@@ -655,7 +655,7 @@ else:
     except Exception as exc:
         errors.append(f"Official travel safety migrations failed SQLite validation: {exc}")
 
-if 'path==="/api/travel-safety/sources"' not in worker_api_text or "c.review_status='needs_review'" not in worker_api_text or "s.active=0 THEN 'inactive'" not in worker_api_text:
+if 'path==="/api/travel-safety/sources"' not in worker_api_text or "c.review_status='needs_review'" not in worker_api_text or "s.active=0 OR s.verification_status='inactive'" not in worker_api_text:
     errors.append("Public travel safety source registry or human-review status is missing")
 
 # Admin-only management for verified official travel-safety references.
