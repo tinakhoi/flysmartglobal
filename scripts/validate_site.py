@@ -789,9 +789,9 @@ else:
         if token not in mobile_css_text:
             errors.append(f"Mobile floating-control overlap fix is missing: {token}")
 for token in ('id="gls-passport"', 'passport:"Passport nationality"', 'passport:"Nacionalidad del pasaporte"', 'passport:"Quốc tịch trên hộ chiếu"', 'dataset.passportNationality'):
-        if token not in global_law_text:
-            errors.append(f"Passport-nationality context is missing from global law search: {token}")
-    if '".fsg-law-controls"' not in global_law_text or 'function syncLegacyGuide()' not in global_law_text:
+    if token not in global_law_text:
+        errors.append(f"Passport-nationality context is missing from global law search: {token}")
+if '".fsg-law-controls"' not in global_law_text or 'function syncLegacyGuide()' not in global_law_text:
     errors.append("Country law search must use one visible search form and synchronize its filters to curated country guides")
 expansion_file = ROOT / "global-jurisdiction-expansion.js"
 if not expansion_file.exists() or 'legacyPanel.hidden=baseCountry' not in expansion_file.read_text(encoding="utf-8"):
