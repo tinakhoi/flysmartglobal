@@ -2675,14 +2675,20 @@ if(SpeechRecognitionAPI){
     }
   };
 
-  let data = {budget:0,currency:"USD",expenses:[]};
+  function languageCurrency(){
+    const selected = document.getElementById("language");
+    return ({en:"USD",es:"MXN",vi:"VND"}[selected ? selected.value : "en"] || "USD");
+  }
+
+  let data = {budget:0,currency:languageCurrency(),currencyMode:"language",expenses:[]};
 
   try{
     const saved = JSON.parse(localStorage.getItem("fsg_wallet") || "null");
     if(saved && typeof saved === "object"){
       data.budget = Number(saved.budget) || 0;
-      data.currency = ["USD","MXN","EUR","VND"].includes(saved.currency)
-        ? saved.currency : "USD";
+      data.currencyMode = saved.currencyMode === "manual" ? "manual" : "language";
+      data.currency = data.currencyMode === "manual" && ["USD","MXN","EUR","VND"].includes(saved.currency)
+        ? saved.currency : languageCurrency();
       data.expenses = Array.isArray(saved.expenses)
         ? saved.expenses.filter(item =>
             item && typeof item.name === "string" &&
@@ -2700,6 +2706,22 @@ if(SpeechRecognitionAPI){
 
   currencySelect.value = data.currency;
   budgetInput.value = data.budget || "";
+
+  currencySelect.addEventListener("change",function(){
+    data.currency = this.value;
+    data.currencyMode = "manual";
+    save();
+    render();
+  });
+
+  window.addEventListener("fsg:language-changed",function(){
+    if(data.currencyMode !== "manual"){
+      data.currency = languageCurrency();
+      currencySelect.value = data.currency;
+      save();
+      render();
+    }
+  });
 
   function language(){
     const selected = $("language");
