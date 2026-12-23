@@ -36,3 +36,4 @@ button:focus-visible,.fsg-v2-link:focus-visible{outline:3px solid #8bc7ff;outlin
  .fsg-semantic-icon--heading{width:33px;height:33px;margin-right:8px;font-size:18px}
  .fsg-semantic-icon--item{width:25px;height:25px;font-size:14px}
 }
+.fsg-semantic-icon--label{width:22px;height:22px;margin:0 7px 0 0;border:1px solid #e0e9f4;border-radius:7px;background:#f2f7fd;font-size:13px;}
