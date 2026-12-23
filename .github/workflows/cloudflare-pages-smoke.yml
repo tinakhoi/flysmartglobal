@@ -9,6 +9,9 @@ on:
       - "global-country-law-search.js"
       - "global-jurisdiction-expansion.js"
       - "sw.js"
+      - "my-trips.js"
+      - "platform-features.js"
+      - "traveler-navigation.js"
       - ".github/workflows/cloudflare-pages-smoke.yml"
   workflow_dispatch:
 
@@ -26,7 +29,7 @@ jobs:
         run: |
           set -euo pipefail
           BASE="https://flysmartglobal.pages.dev"
-          EXPECTED='global-country-law-search.js?v=20261223-law-topic-coverage'
+          EXPECTED='platform-features.js?v=20261223-my-trips-owner-fix'
           READY=0
           for attempt in $(seq 1 30); do
             STATUS=$(curl -sS -L --max-time 20 -o /tmp/fsg-home.html -w '%{http_code}' "${BASE}/?fsg-smoke=${GITHUB_SHA}" || true)
@@ -66,6 +69,24 @@ jobs:
           grep -Fq 'dataset.passportNationality' /tmp/fsg-law.js
           grep -Fq 'passport nationality' /tmp/fsg-law-guides.js
           echo "Published all-country search, separate passport nationality and synchronized guide verified."
+
+      - name: Verify published Global Search and My Trips behavior
+        shell: bash
+        run: |
+          set -euo pipefail
+          BASE="https://flysmartglobal.pages.dev"
+          grep -Fq 'id="fgGlobalSearchPanel"' /tmp/fsg-home.html
+          grep -Fq 'document.addEventListener("fsg:open-global-search", openSearch)' /tmp/fsg-home.html
+          curl -fsSL --max-time 30 "$BASE/my-trips.js?v=1&fsg-smoke=\${GITHUB_SHA}" -o /tmp/fsg-my-trips.js
+          curl -fsSL --max-time 30 "$BASE/platform-features.js?v=20261223-my-trips-owner-fix&fsg-smoke=\${GITHUB_SHA}" -o /tmp/fsg-platform-features.js
+          grep -Fq 'localStorage.setItem(STORAGE_KEY, JSON.stringify(trips))' /tmp/fsg-my-trips.js
+          grep -Fq 'async function syncTrips()' /tmp/fsg-my-trips.js
+          grep -Fq 'syncButton.addEventListener("click", syncTrips)' /tmp/fsg-my-trips.js
+          if grep -Fq 'stopImmediatePropagation()' /tmp/fsg-platform-features.js; then
+            echo "::error::A legacy capture handler still intercepts the My Trips button."
+            exit 1
+          fi
+          echo "Published Global Search entry point and My Trips local save/account-sync module verified."
 
       - name: Verify published PWA service worker
         shell: bash
