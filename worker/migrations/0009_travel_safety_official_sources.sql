@@ -1,4 +1,10 @@
 -- Curated official travel-safety references. Scope is explicit: nationality, destination and route determine applicability.
+-- Extend the shared source registry with the metadata required for human verification.
+ALTER TABLE legal_sources ADD COLUMN audience TEXT;
+ALTER TABLE legal_sources ADD COLUMN last_verified_at TEXT;
+ALTER TABLE legal_sources ADD COLUMN verification_status TEXT NOT NULL DEFAULT 'needs_recheck'
+  CHECK(verification_status IN ('verified','needs_recheck','inactive'));
+
 -- These rows are monitored by the existing six-hour source checker. Page changes only create human-review items.
 INSERT OR IGNORE INTO legal_sources(id,country_code,jurisdiction,topic,agency,title,url,check_interval_hours) VALUES
 ('mx-travel-safety-911','MX','MX-FEDERAL','travel_safety_emergency','Gobierno de México','National emergency number 911','https://www.gob.mx/911/es/articulos/servicio-de-atencion-de-llamadas-de-emergencias-9-1-1?idiom=es',6),
@@ -17,3 +23,21 @@ INSERT OR IGNORE INTO legal_sources(id,country_code,jurisdiction,topic,agency,ti
 ('uk-world-embassy-directory','GB','GB-GLOBAL','travel_safety_consular','UK Foreign, Commonwealth & Development Office','British embassy, high commission and consulate directory','https://www.gov.uk/world/embassies',12),
 ('mx-sre-representations-directory','MX','MX-GLOBAL','travel_safety_consular','Secretaría de Relaciones Exteriores','Mexican representations abroad directory','https://www.gob.mx/sre/documentos/representaciones-de-mexico-en-resto-del-mundo',12),
 ('vn-consular-overseas-missions','VN','VN-GLOBAL','travel_safety_consular','Ministry of Foreign Affairs / Consular Department','Vietnamese overseas missions and consular portal','https://lanhsuvietnam.gov.vn/',12);
+
+-- Manual verification metadata. "verified" is assigned only to sources reviewed for URL, content and audience.
+UPDATE legal_sources SET audience='Anyone in Mexico; local police, ambulance, fire and civil-protection emergencies',last_verified_at='2026-12-23T00:00:00Z',verification_status='verified' WHERE id='mx-travel-safety-911';
+UPDATE legal_sources SET audience='People in Mexico City, including international visitors',last_verified_at='2026-12-23T00:00:00Z',verification_status='verified' WHERE id='mx-cdmx-travel-emergency';
+UPDATE legal_sources SET audience='Mexico City local emergency coordination; recheck this page before relying on specific service details',verification_status='needs_recheck' WHERE id='mx-cdmx-c5-travel-safety';
+UPDATE legal_sources SET audience='U.S. citizens abroad; not a general passport procedure for other nationalities',last_verified_at='2026-12-23T00:00:00Z',verification_status='verified' WHERE id='us-passport-lost-abroad';
+UPDATE legal_sources SET audience='Dutch nationals abroad; procedures depend on residence and destination',last_verified_at='2026-12-23T00:00:00Z',verification_status='verified' WHERE id='nl-passport-lost-abroad';
+UPDATE legal_sources SET audience='U.S. domestic flights; international itineraries only as applicable under treaty and route rules',last_verified_at='2026-12-23T00:00:00Z',verification_status='verified' WHERE id='us-dot-baggage-rights';
+UPDATE legal_sources SET audience='U.S. citizens planning or taking trips abroad; insurance coverage remains policy-specific',last_verified_at='2026-12-23T00:00:00Z',verification_status='verified' WHERE id='us-state-travel-insurance';
+UPDATE legal_sources SET audience='U.S. citizens and U.S. travel guidance; not a universal government scam bulletin',last_verified_at='2026-12-23T00:00:00Z',verification_status='verified' WHERE id='us-state-travel-scams';
+UPDATE legal_sources SET audience='British nationals and UK government travel advice; not a universal legal rule',last_verified_at='2026-12-23T00:00:00Z',verification_status='verified' WHERE id='uk-fcdo-mexico-advisory';
+UPDATE legal_sources SET audience='U.S. citizens and U.S. government travel advice; not a universal travel advisory',last_verified_at='2026-12-23T00:00:00Z',verification_status='verified' WHERE id='us-state-mexico-advisory';
+UPDATE legal_sources SET audience='U.S. citizens in Mexico; consular services and emergency contact instructions',last_verified_at='2026-12-23T00:00:00Z',verification_status='verified' WHERE id='us-embassy-mexico-consular';
+UPDATE legal_sources SET audience='U.S. citizens abroad; worldwide U.S. mission directory',last_verified_at='2026-12-23T00:00:00Z',verification_status='verified' WHERE id='us-embassy-global-directory';
+UPDATE legal_sources SET audience='Dutch nationals abroad; Netherlands Worldwide contact and embassy/consulate directory',last_verified_at='2026-12-23T00:00:00Z',verification_status='verified' WHERE id='nl-worldwide-contact-directory';
+UPDATE legal_sources SET audience='British nationals abroad; official UK embassy, high commission and consulate directory',last_verified_at='2026-12-23T00:00:00Z',verification_status='verified' WHERE id='uk-world-embassy-directory';
+UPDATE legal_sources SET audience='Mexican nationals abroad; SRE representations directory; verify current office details',verification_status='needs_recheck' WHERE id='mx-sre-representations-directory';
+UPDATE legal_sources SET audience='Vietnamese nationals abroad; Ministry of Foreign Affairs consular portal; individual mission details need recheck',verification_status='needs_recheck' WHERE id='vn-consular-overseas-missions';
