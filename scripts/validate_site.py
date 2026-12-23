@@ -597,6 +597,67 @@ for token in ('frequency:"Check interval"', 'frequency:"Frecuencia de revisión"
     if token not in legal_ui_text:
         errors.append(f"Legal source transparency UI is missing: {token}")
 
+# Global Travel Safety & Official Resources: emergency-first, jurisdiction-aware and privacy-safe.
+emergency_file = ROOT / "emergency-help.js"
+emergency_text = emergency_file.read_text(encoding="utf-8") if emergency_file.exists() else ""
+for token in ('active="alerts"', 'alerts:"Emergency numbers"', 'alerts:"Números de emergencia"',
+              'alerts:"Số điện thoại khẩn cấp"', 'fsg-em-destination-country',
+              'fsg-em-nationality-caption', 'fsg-em-destination-caption',
+              'navigator.geolocation.getCurrentPosition', 'getCurrentPosition(p=>setPoint',
+              'embassy()','officialDirectory','https://www.gob.mx/911/',
+              'https://mexicocity.cdmx.gob.mx/e/emergency/?lang=en'):
+    if token not in emergency_text:
+        errors.append(f"Emergency-first travel assistance is missing: {token}")
+if 'navigator.geolocation.watchPosition' in emergency_text or 'localStorage' in emergency_text:
+    errors.append("Emergency help must not continuously track or persist precise GPS coordinates")
+if 'fsg-em-nationality").value=countryName' in emergency_text:
+    errors.append("Passport nationality must never be inferred from GPS destination")
+priority = ['alerts:"Emergency numbers"', 'hospital:"Hospitals & ER"', 'police:"Police stations"',
+            'ambulance:"Ambulance & medical rescue"', 'fire:"Fire & rescue"',
+            'pharmacy:"Pharmacies"', 'embassy:"Embassies & consulates"', 'tourist:"Tourist assistance"']
+positions = [emergency_text.find(x) for x in priority]
+if any(p < 0 for p in positions) or positions != sorted(positions):
+    errors.append("Emergency service categories are not in the required emergency-first order")
+for asset in ('/emergency-help.js?v=20261223-emergency-first',
+              '/safety-guidance.js?v=20261223-official-sources'):
+    if asset not in index_text:
+        errors.append(f"Homepage is not loading the updated travel safety module: {asset}")
+
+safety_file = ROOT / "safety-guidance.js"
+safety_text = safety_file.read_text(encoding="utf-8") if safety_file.exists() else ""
+for token in ('insuranceSteps:', 'advisorySteps:', 'sourceApplies:', 'sourceAudience:',
+              'sourceCategory:', 'sourceVerified:', 'sourceNeedsRecheck:', 'sourceInactive:',
+              '/api/travel-safety/sources', 'mx-travel-safety-911', 'us-dot-baggage-rights',
+              'uk-fcdo-mexico-advisory', 'nl-passport-lost-abroad'):
+    if token not in safety_text:
+        errors.append(f"Official travel safety guides or source metadata are missing: {token}")
+
+safety_migration = ROOT / "worker/migrations/0009_travel_safety_official_sources.sql"
+if not safety_migration.exists():
+    errors.append("Official travel safety source monitoring migration 0009 is missing")
+else:
+    safety_migration_text = safety_migration.read_text(encoding="utf-8")
+    for token in ('mx-travel-safety-911','mx-cdmx-travel-emergency','us-passport-lost-abroad',
+                  'nl-passport-lost-abroad','us-dot-baggage-rights','us-state-travel-insurance',
+                  'uk-fcdo-mexico-advisory','us-state-mexico-advisory'):
+        if token not in safety_migration_text:
+            errors.append(f"Official travel safety monitoring migration is missing source: {token}")
+    try:
+        connection = sqlite3.connect(":memory:")
+        for migration_name in ("0001_initial.sql","0007_legal_source_monitor.sql",
+                               "0008_trip_client_sync.sql","0009_travel_safety_official_sources.sql"):
+            migration_path = ROOT / "worker/migrations" / migration_name
+            if migration_path.exists():
+                connection.executescript(migration_path.read_text(encoding="utf-8"))
+        count = connection.execute("SELECT COUNT(*) FROM legal_sources WHERE topic LIKE 'travel_safety_%'").fetchone()[0]
+        if count < 10:
+            errors.append("Official travel safety migration did not seed the expected country-scoped source records")
+    except Exception as exc:
+        errors.append(f"Official travel safety migrations failed SQLite validation: {exc}")
+
+if 'path==="/api/travel-safety/sources"' not in worker_api_text or "c.review_status='needs_review'" not in worker_api_text:
+    errors.append("Public travel safety source registry or human-review status is missing")
+
 print(f"Checked {checked_js} JavaScript files and {checked_html} HTML pages.")
 if errors:
     print("\n".join(f"ERROR: {item}" for item in errors))
