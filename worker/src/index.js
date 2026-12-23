@@ -50,7 +50,7 @@ async function handle(request,env){
     if(!upstream.ok)return json({ok:false,error:"Flight price source did not return a usable response."},502,headers);
     let data;try{data=await upstream.json();}catch{return json({ok:false,error:"Flight price source returned invalid data."},502,headers);}
     if(data.success===false||!Array.isArray(data.prices))return json({ok:true,source:"Travelpayouts Aviasales Data API",cachedData:true,prices:[],message:"No matching cached fare data was returned for this route and month."},200,{...headers,"Cache-Control":"public, max-age=900"});
-    const prices=data.prices.filter(p=>p&&p.show_to_affiliates===true&&Number.isFinite(Number(p.value))&&p.depart_date&&p.origin===origin&&p.destination===destination).slice(0,31).map(p=>({price:Number(p.value),currency,departureDate:String(p.depart_date),returnDate:p.return_date?String(p.return_date):null,stops:Number.isFinite(Number(p.number_of_changes))?Number(p.number_of_changes):null,foundAt:p.found_at?String(p.found_at):null,actual:p.actual===true}));
+    const prices=data.prices.filter(p=>p&&p.show_to_affiliates===true&&p.actual===true&&Number.isFinite(Number(p.value))&&p.depart_date&&p.origin===origin&&p.destination===destination).slice(0,31).map(p=>({price:Number(p.value),currency,departureDate:String(p.depart_date),returnDate:p.return_date?String(p.return_date):null,stops:Number.isFinite(Number(p.number_of_changes))?Number(p.number_of_changes):null,foundAt:p.found_at?String(p.found_at):null,actual:p.actual===true}));
     return json({ok:true,source:"Travelpayouts Aviasales Data API",cachedData:true,prices},200,{...headers,"Cache-Control":"public, max-age=900"});
   }
   if(path==="/api/auth/register"&&method==="POST"){
