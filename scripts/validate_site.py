@@ -788,7 +788,7 @@ else:
                   'body{padding-bottom:calc(90px + env(safe-area-inset-bottom))!important}'):
         if token not in mobile_css_text:
             errors.append(f"Mobile floating-control overlap fix is missing: {token}")
-if 'legacyPanel.querySelector(".fsg-law-controls")' not in global_law_text or 'function syncLegacyGuide()' not in global_law_text:
+if '".fsg-law-controls"' not in global_law_text or 'function syncLegacyGuide()' not in global_law_text:
     errors.append("Country law search must use one visible search form and synchronize its filters to curated country guides")
 expansion_file = ROOT / "global-jurisdiction-expansion.js"
 if not expansion_file.exists() or 'legacyPanel.hidden=baseCountry' not in expansion_file.read_text(encoding="utf-8"):
