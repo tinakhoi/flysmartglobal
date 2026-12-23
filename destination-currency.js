@@ -51,7 +51,7 @@ function detectCurrency(destination){
 }
 const cache=new Map();
 function language(){return lang&&text[lang.value]?lang.value:"en";}
-function setCopy(){const t=text[language()];const put=(id,value)=>{const el=document.getElementById(id);if(el)el.textContent=value;};put("fsg-fx-title",t.title);put("fsg-fx-intro",t.intro);put("fsg-fx-amount-label",t.amount);put("fsg-fx-target-label",t.target);button.textContent=t.convert;source.textContent=t.source;if(!target.value)result.textContent=t.choose;}
+function setCopy(){const t=text[language()];const put=(id,value)=>{const el=document.getElementById(id);if(el)el.textContent=value;};put("fsg-fx-title",t.title);put("fsg-fx-intro",t.intro);put("fsg-fx-amount-label",t.amount);put("fsg-fx-target-label",t.target);if(target.options&&target.options.length)target.options[0].textContent=t.choose;button.textContent=t.convert;source.textContent=t.source;if(!target.value)result.textContent=t.choose;}
 function fmt(value,currency,locale){try{return new Intl.NumberFormat(locale,{style:"currency",currency,maximumFractionDigits:currency==="VND"||currency==="JPY"||currency==="KRW"?0:2}).format(value);}catch{return value.toLocaleString()+" "+currency;}}
 async function convert(){
  const t=text[language()],n=Number(amount.value),to=target.value,from=sourceCurrency[language()];
