@@ -44,19 +44,19 @@ if(rescue&&!$("fsg-safe-road-v2")){
   const box=document.createElement("section");
   box.id="fsg-safe-road-v2";
   box.className="fsg-v2-card";
-  box.innerHTML='<h3 id="fsg-safe-title"></h3><p class="fsg-v2-muted" id="fsg-safe-intro"></p><button class="fsg-v2-btn" id="fsg-safe-open-trip" type="button"></button><p class="fsg-v2-muted" id="fsg-safe-status" role="status"></p>';
+  box.innerHTML='<h3 id="fsg-rescue-safe-title"></h3><p class="fsg-v2-muted" id="fsg-rescue-safe-intro"></p><button class="fsg-v2-btn" id="fsg-rescue-safe-open-trip" type="button"></button><p class="fsg-v2-muted" id="fsg-rescue-safe-status" role="status"></p>';
   (rescue.querySelector("#fsg-rescue-content")||rescue).append(box);
 }
 function renderSafe(){
   if(!$("fsg-safe-road-v2"))return;
-  $("fsg-safe-title").textContent=t().safe;
-  $("fsg-safe-intro").textContent=t().safeIntro;
-  $("fsg-safe-open-trip").textContent=t().safe;
+  $("fsg-rescue-safe-title").textContent=t().safe;
+  $("fsg-rescue-safe-intro").textContent=t().safeIntro;
+  $("fsg-rescue-safe-open-trip").textContent=t().safe;
 }
-$("fsg-safe-open-trip")?.addEventListener("click",()=>{
+$("fsg-rescue-safe-open-trip")?.addEventListener("click",()=>{
   const fullPanelButton=$("fsg-safe-trip-button");
   if(fullPanelButton)fullPanelButton.click();
-  else $("fsg-safe-status").textContent=t().unavailable;
+  else $("fsg-rescue-safe-status").textContent=t().unavailable;
 });
 function update(){labels();renderTrips();renderAdmin();renderSafe();if($("myTripsButton"))$("myTripsButton").textContent=t().trips;if($("currency"))$("currency").style.display="none";}
 $("language")?.addEventListener("change",update);update();
