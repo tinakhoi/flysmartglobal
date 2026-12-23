@@ -26,6 +26,7 @@ const travel=[
  {name:"Gray Line",desc:"Sightseeing tours and city experiences. Official programme advertises 5% pay-per-sale, with payment on the travel date; subject to approval and programme terms.",url:"https://www.grayline.com/affiliates/gray-line-affiliate-program/",kind:"apply"},
  {name:"Tripadvisor",desc:"Travel inspiration and hotel click-out referrals. Apply through an approved affiliate network; its programme describes a share of Tripadvisor’s partner commission, not a percentage of the hotel booking price.",url:"https://www.tripadvisor.com/affiliates?tab=gettingStarted",kind:"apply"},
  {name:"Baboo",desc:"Custom trips and tailor-made itineraries. Official affiliate page advertises 5%–7.5% commission on eligible sales; application and payout conditions must be confirmed in the account.",url:"https://a.baboo.travel/baboo-affiliates-program/",kind:"apply"},
+ {name:"Bounce Luggage Storage",desc:"Luggage storage for travelers in cities and near attractions. Apply to the official affiliate programme; commission, eligibility and payout terms are confirmed after approval.",url:"https://bounce.com/ls/affiliates",kind:"apply"},
 ];
 const currency=[
  {name:"Wise",desc:"International transfers, multi-currency account and card. Website affiliates apply through Partnerize; a personal tracking link is issued only after approval.",url:"https://wise.com/partner/website-partnerships",kind:"apply"},
