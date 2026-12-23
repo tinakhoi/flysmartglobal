@@ -30,7 +30,7 @@
       flexible:"Cheapest Dates Finder", flexibleText:"Flexible-date fare comparison requires current partner fare data. Use the flight search above for actual quotes; this guide does not claim to know the cheapest date.",
       alerts:"Price Alerts", alertsText:"Price monitoring and notifications are not active until a fare-data source and delivery service are connected.",
       provider:"Flight search, quotes and availability are supplied by the travel partner. Confirm final price and conditions with the provider.", flightNote:"Enter your route, travel dates and traveler details in the partner search form. Search results and prices come from Aviasales and participating providers; confirm baggage, fees and the final price before booking.",
-      currencyUSD:"US dollar (USD)", currencyMXN:"Mexican peso (MXN)", currencyEUR:"Euro (EUR)", currencyVND:"Vietnamese đồng (VND)"
+      fareTitle:"Flexible-date price calendar",fareIntro:"Search Aviasales cached fare data by route and month. Prices are not live quotes and may be stale.",fareOrigin:"Origin IATA code",fareDestination:"Destination IATA code",fareMonth:"Travel month",fareSearch:"Find dates",fareLoading:"Checking cached fares…",fareEmpty:"No matching cached prices were returned. Try another route or month.",fareError:"Price data is not connected yet. The administrator must add the Travelpayouts API token in Cloudflare.",fareSource:"Source: Travelpayouts Aviasales Data API. Cached prices are indicative; confirm the final fare with the provider.",fareDate:"Departure",farePrice:"Cached price",fareStops:"Stops",fareFound:"Data found",currencyUSD:"US dollar (USD)", currencyMXN:"Mexican peso (MXN)", currencyEUR:"Euro (EUR)", currencyVND:"Vietnamese đồng (VND)"
     },
     es: {
       kicker:"PLANIFICA TODO EL VIAJE", title:"Planifica mejor. Conoce el coste total.",
@@ -52,7 +52,7 @@
       flexible:"Buscador de fechas económicas", flexibleText:"La comparación de tarifas flexibles requiere datos actuales de los socios. Usa la búsqueda de vuelos para consultar precios reales; esta guía no identifica la fecha más barata.",
       alerts:"Alertas de precio", alertsText:"El seguimiento de tarifas y las notificaciones no están activos hasta conectar datos de vuelos y un servicio de avisos.",
       provider:"La búsqueda, las tarifas y la disponibilidad de vuelos proceden del socio de viajes. Confirma el precio final y las condiciones con el proveedor.", flightNote:"Introduce la ruta, las fechas y los viajeros en el formulario del socio. Los resultados y precios proceden de Aviasales y proveedores participantes; confirma equipaje, cargos y precio final antes de reservar.",
-      currencyUSD:"Dólar estadounidense (USD)", currencyMXN:"Peso mexicano (MXN)", currencyEUR:"Euro (EUR)", currencyVND:"Dong vietnamita (VND)"
+      fareTitle:"Calendario de precios por fechas flexibles",fareIntro:"Consulta datos de tarifas almacenadas de Aviasales por ruta y mes. No son cotizaciones en vivo y pueden estar desactualizadas.",fareOrigin:"Código IATA de origen",fareDestination:"Código IATA de destino",fareMonth:"Mes del viaje",fareSearch:"Buscar fechas",fareLoading:"Consultando tarifas almacenadas…",fareEmpty:"No hay precios almacenados para esta ruta y mes. Prueba otra ruta o fecha.",fareError:"Los datos de precios aún no están conectados. El administrador debe añadir el token API de Travelpayouts en Cloudflare.",fareSource:"Fuente: Travelpayouts Aviasales Data API. Los precios almacenados son orientativos; confirma la tarifa final con el proveedor.",fareDate:"Salida",farePrice:"Precio almacenado",fareStops:"Escalas",fareFound:"Datos encontrados",currencyUSD:"Dólar estadounidense (USD)", currencyMXN:"Peso mexicano (MXN)", currencyEUR:"Euro (EUR)", currencyVND:"Dong vietnamita (VND)"
     },
     vi: {
       kicker:"LẬP KẾ HOẠCH TOÀN HÀNH TRÌNH", title:"Lên kế hoạch thông minh. Biết tổng chi phí.",
@@ -73,7 +73,7 @@
       flexible:"Tìm ngày bay tiết kiệm", flexibleText:"So sánh giá theo ngày linh hoạt cần dữ liệu giá vé cập nhật từ đối tác. Hãy dùng tìm kiếm chuyến bay phía trên để xem báo giá thực tế; công cụ này không tự khẳng định ngày rẻ nhất.",
       alerts:"Cảnh báo giá vé", alertsText:"Theo dõi giá và gửi thông báo chưa hoạt động cho đến khi kết nối nguồn giá vé và dịch vụ gửi thông báo.",
       provider:"Tìm kiếm chuyến bay, báo giá và tình trạng chỗ do đối tác du lịch cung cấp. Xác nhận giá cuối cùng và điều kiện với nhà cung cấp.", flightNote:"Nhập tuyến bay, ngày đi và số hành khách trong biểu mẫu tìm kiếm của đối tác. Kết quả và giá do Aviasales cùng nhà cung cấp tham gia cung cấp; hãy kiểm tra hành lý, phụ phí và giá cuối cùng trước khi đặt.",
-      kicker:"LẬP KẾ HOẠCH TOÀN HÀNH TRÌNH", currencyUSD:"Đô la Mỹ (USD)", currencyMXN:"Peso Mexico (MXN)", currencyEUR:"Euro (EUR)", currencyVND:"Đồng Việt Nam (VND)"
+      kicker:"LẬP KẾ HOẠCH TOÀN HÀNH TRÌNH", fareTitle:"Lịch giá vé theo ngày linh hoạt",fareIntro:"Tra cứu dữ liệu giá vé Aviasales đã lưu theo tuyến và tháng. Đây không phải báo giá trực tiếp và có thể đã cũ.",fareOrigin:"Mã IATA nơi đi",fareDestination:"Mã IATA nơi đến",fareMonth:"Tháng khởi hành",fareSearch:"Tìm ngày bay",fareLoading:"Đang kiểm tra dữ liệu giá đã lưu…",fareEmpty:"Không có giá phù hợp trong dữ liệu đã lưu. Hãy thử tuyến hoặc tháng khác.",fareError:"Nguồn giá chưa được kết nối. Quản trị viên cần thêm Travelpayouts API token trong Cloudflare.",fareSource:"Nguồn: Travelpayouts Aviasales Data API. Giá đã lưu chỉ để tham khảo; hãy xác nhận giá cuối cùng với nhà cung cấp.",fareDate:"Ngày đi",farePrice:"Giá đã lưu",fareStops:"Điểm dừng",fareFound:"Thời điểm dữ liệu",currencyUSD:"Đô la Mỹ (USD)", currencyMXN:"Peso Mexico (MXN)", currencyEUR:"Euro (EUR)", currencyVND:"Đồng Việt Nam (VND)"
     }
   };
 
@@ -115,6 +115,17 @@
       <article><h3 id="fsg-tp-flex-title"></h3><p id="fsg-tp-flex-text"></p></article>
       <article><h3 id="fsg-tp-alert-title"></h3><p id="fsg-tp-alert-text"></p></article>
     </div>
+    <section class="fsg-tp-fare-panel" aria-labelledby="fsg-tp-fare-title">
+      <h3 id="fsg-tp-fare-title"></h3><p class="sub" id="fsg-tp-fare-intro"></p>
+      <form id="fsg-tp-fares" class="fsg-tp-fields">
+        <label><span id="fsg-tp-fare-origin-label"></span><input id="fsg-tp-fare-origin" maxlength="3" minlength="3" pattern="[A-Za-z]{3}" autocomplete="off" required></label>
+        <label><span id="fsg-tp-fare-destination-label"></span><input id="fsg-tp-fare-destination" maxlength="3" minlength="3" pattern="[A-Za-z]{3}" autocomplete="off" required></label>
+        <label><span id="fsg-tp-fare-month-label"></span><input id="fsg-tp-fare-month" type="month" required></label>
+        <button class="fsg-tp-primary" id="fsg-tp-fare-search" type="submit"></button>
+      </form>
+      <p class="fsg-tp-note" id="fsg-tp-fare-source"></p>
+      <div id="fsg-tp-fare-results" aria-live="polite"></div>
+    </section>
     <p class="fsg-tp-provider" id="fsg-tp-provider"></p>
   `;
   const flights = $("flights");
@@ -167,6 +178,7 @@
     #fsg-trip-planning .fsg-tp-status-grid h3{font-size:15px}
     #fsg-trip-planning .fsg-tp-status-grid p{margin:0;font-size:13px;line-height:1.55;color:#596b80}
     #fsg-trip-planning .fsg-tp-provider{font-size:12px;line-height:1.55;color:#64748b;margin:14px 0 0}
+    #fsg-trip-planning .fsg-tp-fare-panel{margin-top:16px;padding:16px;border:1px solid #dce5f0;border-radius:13px;background:#fbfdff}#fsg-trip-planning .fsg-tp-fare-panel form{max-width:760px}#fsg-trip-planning .fsg-tp-fare-panel button{align-self:end}#fsg-trip-planning .fsg-tp-fare-table{width:100%;border-collapse:collapse;margin-top:12px;font-size:13px}#fsg-trip-planning .fsg-tp-fare-table th,#fsg-trip-planning .fsg-tp-fare-table td{padding:9px;border-bottom:1px solid #e2e8f0;text-align:left}
     @media(max-width:720px){#fsg-trip-planning .fsg-tp-grid{grid-template-columns:1fr}#fsg-trip-planning .fsg-tp-status-grid{grid-template-columns:1fr}}
     @media(max-width:430px){#fsg-trip-planning .fsg-tp-fields,#fsg-trip-planning .fsg-tp-budget-grid{grid-template-columns:1fr}}
     #flights.fsg-flight-primary{border:2px solid #b8d2ee;box-shadow:0 14px 34px #123a6418;scroll-margin-top:16px}
@@ -213,6 +225,7 @@
       "fsg-tp-multi-title":"multi","fsg-tp-multi-text":"multiText",
       "fsg-tp-flex-title":"flexible","fsg-tp-flex-text":"flexibleText",
       "fsg-tp-alert-title":"alerts","fsg-tp-alert-text":"alertsText",
+"fsg-tp-fare-title":"fareTitle","fsg-tp-fare-intro":"fareIntro","fsg-tp-fare-origin-label":"fareOrigin","fsg-tp-fare-destination-label":"fareDestination","fsg-tp-fare-month-label":"fareMonth","fsg-tp-fare-search":"fareSearch","fsg-tp-fare-source":"fareSource",
       "fsg-tp-provider":"provider"
     };
     Object.keys(ids).forEach(id=>{const node=$(id);if(node)node.textContent=t[ids[id]];});
@@ -227,6 +240,30 @@
     updateBudget();
   }
   let lastPlan = "";
+  $("fsg-tp-fares").addEventListener("submit",async event=>{
+    event.preventDefault();
+    const t=currentCopy(),button=$("fsg-tp-fare-search"),results=$("fsg-tp-fare-results");
+    const origin=$("fsg-tp-fare-origin").value.trim().toUpperCase(),destination=$("fsg-tp-fare-destination").value.trim().toUpperCase(),month=$("fsg-tp-fare-month").value;
+    if(!/^[A-Z]{3}$/.test(origin)||!/^[A-Z]{3}$/.test(destination)||!month)return;
+    button.disabled=true;button.textContent=t.fareLoading;results.textContent=t.fareLoading;
+    const market=({en:"US",es:"MX",vi:"VN"}[language()]||"US"),currency=$("fsg-tp-currency").value;
+    try{
+      const query=new URLSearchParams({origin,destination,month,market,currency});
+      const response=await fetch("/api/flights/price-calendar?"+query.toString(),{credentials:"same-origin",cache:"no-store"});
+      const data=await response.json();
+      if(!response.ok||!data.ok)throw new Error(data.error||"Unavailable");
+      results.textContent="";
+      if(!Array.isArray(data.prices)||!data.prices.length){results.textContent=t.fareEmpty;return;}
+      const table=document.createElement("table");table.className="fsg-tp-fare-table";
+      const head=document.createElement("thead"),row=document.createElement("tr");
+      [t.fareDate,t.farePrice,t.fareStops,t.fareFound].forEach(label=>{const th=document.createElement("th");th.textContent=label;row.appendChild(th);});head.appendChild(row);table.appendChild(head);
+      const body=document.createElement("tbody");
+      data.prices.forEach(item=>{const tr=document.createElement("tr");const vals=[item.departureDate,money(Number(item.price)),item.stops===null?"—":String(item.stops),item.foundAt?new Date(item.foundAt).toLocaleString(language()):"—"];vals.forEach(value=>{const td=document.createElement("td");td.textContent=value;tr.appendChild(td);});body.appendChild(tr);});
+      table.appendChild(body);results.appendChild(table);
+      const note=document.createElement("p");note.className="fsg-tp-note";note.textContent=t.fareSource;results.appendChild(note);
+    }catch(error){results.textContent=error.message==="Flight price data is not configured yet."?t.fareError:t.fareError;}
+    finally{button.disabled=false;button.textContent=t.fareSearch;}
+  });
   $("fsg-tp-form").addEventListener("submit",async event=>{
     event.preventDefault();
     const t=currentCopy(),destination=$("fsg-tp-destination").value.trim();
