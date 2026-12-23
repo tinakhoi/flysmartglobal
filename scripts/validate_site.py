@@ -492,7 +492,7 @@ if not wallet_budget_file.exists():
     errors.append("Travel Wallet budget planner module is missing")
 for token in ('fsg_wallet_budget_v1', 'localStorage', 'en:{', 'es:{', 'vi:{',
               'Trip Budget Planner', 'Planificador del presupuesto del viaje',
-              'Lập ngân sách chuyến đi', 'No bank, card, payment or exchange connection',
+              'Lập ngân sách chuyến đi', 'no bank, card, payment or exchange connection',
               'noConvert'):
     if token not in wallet_budget_text:
         errors.append(f"Travel Wallet budget planner is missing a localization or safety requirement: {token}")
