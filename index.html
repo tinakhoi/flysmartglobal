@@ -851,7 +851,7 @@ header nav #currency{display:none!important}
 <p class="sub" id="flightDescription">Compare flight options with our travel partner.</p>
 <div class="fsg-flight-visual" aria-label="Air travel worldwide"><img src="https://images.unsplash.com/photo-1436491865332-7a61a109cc05?auto=format&fit=crop&w=1600&q=85" alt="Airplane wing above clouds" fetchpriority="high"><div class="fsg-flight-visual-copy"><span>FLYSMARTGLOBAL</span><strong id="fsg-flight-visual-title">Your journey starts here</strong><p id="fsg-flight-visual-text">Explore flight options and discover more at every destination.</p></div></div>
 <div class="widget-area">
-<script async src="https://tpemb.com/content?currency=usd&trs=620597&shmarker=825546.flight_search&show_hotels=true&powered_by=true&locale=vn&searchUrl=www.aviasales.com%2Fsearch&primary_override=%23071a35&color_button=%231264d8&color_icons=%231264d8&dark=%23262626&light=%23FFFFFF&secondary=%23FFFFFF&special=%23C4C4C4&color_focused=%231264d8&border_radius=12&plain=false&promo_id=7879&campaign_id=100" charset="utf-8"></script>
+<script type="text/plain" data-fsg-widget-src="https://tpemb.com/content?currency=usd&trs=620597&shmarker=825546.flight_search&show_hotels=true&powered_by=true&locale=en&searchUrl=www.aviasales.com%2Fsearch&primary_override=%23071a35&color_button=%231264d8&color_icons=%231264d8&dark=%23262626&light=%23FFFFFF&secondary=%23FFFFFF&special=%23C4C4C4&color_focused=%231264d8&border_radius=12&plain=false&promo_id=7879&campaign_id=100" charset="utf-8"></script>
 </div>
 </section>
 
@@ -959,7 +959,7 @@ header nav #currency{display:none!important}
   <p id="fsg-popular-desc">Explore popular destinations and discover flight prices from Mexico City.</p>
 
   <div id="fsg-popular-widget">
-    <script async src="https://tpemb.com/content?currency=usd&trs=620597&shmarker=825546&from_name=MEX&locale=en&powered_by=true&limit=4&primary_color=00AE98&results_background_color=FFFFFF&form_background_color=FFFFFF&campaign_id=111&promo_id=3411" charset="utf-8"></script>
+    <script type="text/plain" data-fsg-widget-src="https://tpemb.com/content?currency=usd&trs=620597&shmarker=825546&from_name=MEX&locale=en&powered_by=true&limit=4&primary_color=00AE98&results_background_color=FFFFFF&form_background_color=FFFFFF&campaign_id=111&promo_id=3411" charset="utf-8"></script>
   </div>
 </section>
 
@@ -990,6 +990,7 @@ document.getElementById('fsg-popular-desc').textContent=titles[lang][1];
 document.querySelector('#fsg-popular .route-label').textContent=titles[lang][2];
  }
  language.addEventListener('change',updatePopular);
+ window.addEventListener('fsg:language-changed',updatePopular);
  updatePopular();
 })();
 </script>
@@ -1027,7 +1028,7 @@ document.querySelector('#fsg-popular .route-label').textContent=titles[lang][2];
   <h2 id="fsg-map-title">Explore Flight Prices on the Map</h2>
   <p id="fsg-map-desc">Discover flight prices and destinations from Mexico City.</p>
   <div id="fsg-map-widget">
-    <script async src="https://tpemb.com/content?currency=usd&trs=620597&shmarker=825546&lat=19.4361&lng=-99.0719&powered_by=true&search_host=www.aviasales.com%2Fsearch&locale=en&origin=MEX&value_min=0&value_max=1000000&round_trip=true&only_direct=false&radius=1&draggable=true&disable_zoom=false&show_logo=true&scrollwheel=true&primary=%233FABDB&secondary=%233FABDB&light=%23ffffff&width=1500&height=500&zoom=2&promo_id=4054&campaign_id=100" charset="utf-8"></script>
+    <script type="text/plain" data-fsg-widget-src="https://tpemb.com/content?currency=usd&trs=620597&shmarker=825546&lat=19.4361&lng=-99.0719&powered_by=true&search_host=www.aviasales.com%2Fsearch&locale=en&origin=MEX&value_min=0&value_max=1000000&round_trip=true&only_direct=false&radius=1&draggable=true&disable_zoom=false&show_logo=true&scrollwheel=true&primary=%233FABDB&secondary=%233FABDB&light=%23ffffff&width=1500&height=500&zoom=2&promo_id=4054&campaign_id=100" charset="utf-8"></script>
   </div>
 </section>
 
@@ -1610,16 +1611,16 @@ policyTitle:"Thông tin đặt chỗ, hủy và hoàn tiền",policyText:"FLYSMA
 
 const widgetSources = {
   flights: document.querySelector(
-    "#flights .widget-area script"
-  )?.src,
+    "#flights .widget-area script[data-fsg-widget-src]"
+  )?.dataset.fsgWidgetSrc,
 
   popular: document.querySelector(
-    "#fsg-popular-widget script"
-  )?.src,
+    "#fsg-popular-widget script[data-fsg-widget-src]"
+  )?.dataset.fsgWidgetSrc,
 
   map: document.querySelector(
-    "#fsg-map-widget script"
-  )?.src
+    "#fsg-map-widget script[data-fsg-widget-src]"
+  )?.dataset.fsgWidgetSrc
 };
 
  
