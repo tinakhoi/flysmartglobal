@@ -897,6 +897,13 @@ for migration_number in range(1, 10):
 if "SESSION_SECRET" not in worker_config_text and "SESSION_SECRET" not in (ROOT / "worker" / "README.md").read_text(encoding="utf-8"):
     errors.append("Backend setup documentation must require SESSION_SECRET")
 
+# Flight discovery widgets must not load a fixed MEX origin. They should wait for a traveler search and use that route.
+for token in ('selectedFlightOrigin', 'fsg:flight-search', 'function loadRouteWidgets(origin)', 'from_name', 'search a flight above to load popular routes'):
+    if token not in index_text and token not in (ROOT / "index.html").read_text(encoding="utf-8"):
+        errors.append(f"Personalized route widget behavior is missing: {token}")
+if 'from_name=MEX' in index_text or 'origin=MEX' in index_text or 'lat=19.4361' in index_text:
+    errors.append("Flight discovery widgets must not load with a hard-coded Mexico City origin")
+
 # Traveler Guide must cover the active platform modules in EN / ES / VI and open the real app controls.
 guide_file = ROOT / "travel-guide" / "index.html"
 if not guide_file.exists():
