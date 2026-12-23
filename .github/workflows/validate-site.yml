@@ -1,8 +1,11 @@
 name: Validate FLYSMARTGLOBAL site
+# Feature branch push validation covers the latest complete site snapshot (including Safe Trip live refresh, cleanup, and unique element IDs).
 
 on:
   pull_request:
     types: [opened, synchronize, reopened]
+  push:
+    branches: [feature/smart-trip-planner-total-cost]
   workflow_dispatch:
 
 permissions:

@@ -15,7 +15,7 @@
 .fsg-traveler-nav__menu .fsg-nav-menu-divider{height:1px;margin:5px 3px;background:#e8eef6}
 .fsg-traveler-nav__mobile-dock{display:none}
 .fsg-traveler-nav__mobile-dock .fsg-traveler-nav__item,.fsg-traveler-nav__mobile-dock .fsg-traveler-nav__more-trigger{flex:1;min-width:0;min-height:58px;flex-direction:column;gap:4px;padding:7px 3px;color:#51627a;font-size:10px}
-.fsg-traveler-nav__mobile-dock .fsg-traveler-nav__icon{font-size:19px}
+.fsg-traveler-nav__mobile-dock .fsg-traveler-nav__item span:last-child,.fsg-traveler-nav__mobile-dock .fsg-traveler-nav__more-trigger span:last-child{font-size:9px;line-height:1.1;text-align:center;white-space:normal}.fsg-traveler-nav__mobile-dock .fsg-traveler-nav__icon{font-size:19px}
 .fsg-traveler-nav__mobile-dock .fsg-traveler-nav__item--active{color:var(--fsg-nav-blue);background:#edf5ff;box-shadow:none}
 .fsg-traveler-nav__mobile-dock .fsg-traveler-nav__more{flex:1;min-width:0;margin:0}
 .fsg-traveler-nav__mobile-dock .fsg-traveler-nav__more-trigger{border:0;border-radius:10px;background:transparent}

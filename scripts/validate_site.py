@@ -98,15 +98,16 @@ if safe_trip_file.exists():
 affiliate_file = ROOT / "affiliate-center.js"
 if affiliate_file.exists():
     affiliate = affiliate_file.read_text(encoding="utf-8")
-    if "Some basic widget options may be available" not in affiliate or "Impact-issued tracking code" not in affiliate:
-        errors.append("Skyscanner widget access and affiliate tracking requirements must be accurately disclosed")
+    for token in ("Affiliate disclosure:", "providerQuote:", "Live provider quotes are not connected yet.", "never receives, exchanges or transfers their money."):
+        if token not in affiliate:
+            errors.append(f"Affiliate partner centre is missing a truthful provider/referral disclosure: {token}")
     for label in ("Transferencias internacionales", "Chuyển tiền quốc tế", "International transfers"):
         if label not in affiliate:
             errors.append(f"Affiliate money-transfer center is missing localized text: {label}")
     for provider in ("Wise", "Xe", "Remitly", "WorldRemit", "Western Union"):
         if f'name:"{provider}"' not in affiliate:
             errors.append(f"Affiliate money-transfer center is missing provider candidate: {provider}")
-    for token in ('compare:"So sánh các lựa chọn chuyển tiền quốc tế"', 'providerQuote:"Xem báo giá trên website nhà cung cấp"', 'originByLanguage={en:"US",es:"MX",vi:"VN"}'):
+    for token in ('compare:"So sánh các lựa chọn chuyển tiền quốc tế"', 'providerQuote:"Consultar cotización en el sitio del proveedor"', 'providerQuote:"Xem báo giá trên website nhà cung cấp"', 'originByLanguage={en:"US",es:"MX",vi:"VN"}'):
         if token not in affiliate:
             errors.append(f"Affiliate center Vietnamese localization or VND origin is missing: {token}")
 
@@ -145,11 +146,11 @@ if not free_api_doc.exists() or "Frankfurter" not in free_api_doc.read_text(enco
 # Ensure language selection controls all affiliate widget currencies/locales.
 index_text = (ROOT / "index.html").read_text(encoding="utf-8")
 for token in ('currencyByLanguage = { en: "USD", es: "MXN", vi: "VND" }',
-              'localeByLanguage = { en: "en", es: "es", vi: "vn" }',
+              'localeByLanguage = { en: "en", es: "es", vi: "vi" }',
               'setLanguage(languageControl.value, true)',
               'localStorage.setItem("fsg_language", selectedLanguage)',
               'fsg:language-changed',
-              'safe-trip.js?v=20261222-language-fix'):
+              'safe-trip.js?v=20261223-6'):
     if token not in index_text:
         errors.append(f"Trilingual language/currency integration is missing: {token}")
 for widget_id in ("#flights .widget-area", "#fsg-popular-widget", "#fsg-map-widget"):
@@ -169,8 +170,9 @@ else:
             errors.append(f"Partner handoff is missing language support: {token}")
 
 
-wallet_code = index_text
-for token in ('function languageCurrency()', 'en:"USD",es:"MXN",vi:"VND"', 'data.currencyMode = saved.currencyMode === "manual" ? "manual" : "language"', 'data.currencyMode = "manual"', 'window.addEventListener("fsg:language-changed"'):
+wallet_file = ROOT / "account-wallet.js"
+wallet_code = wallet_file.read_text(encoding="utf-8") if wallet_file.exists() else ""
+for token in ('walletCurrencyByLanguage={en:"USD",es:"MXN",vi:"VND"}', 'id="fsg-wallet-currency"', 'fsg:language-changed'):
     if token not in wallet_code:
         errors.append(f"Travel Wallet language-based currency default is missing: {token}")
 
@@ -216,9 +218,54 @@ for token in ('navigator.languages', 'navigator.language', 'localStorage.setItem
     if token not in index_text:
         errors.append(f"First-visit language preference setup is missing: {token}")
 
+platform_features_text = (ROOT / "platform-features.js").read_text(encoding="utf-8")
+for duplicate_id in ('id="fsg-safe-title"', 'id="fsg-safe-intro"', 'id="fsg-safe-status"'):
+    if duplicate_id in platform_features_text:
+        errors.append(f"Rescue Safe Trip handoff must not duplicate full Safe Trip element ID: {duplicate_id}")
+for token in ("safe:\"Open Safe Trip\"", "safe:\"Abrir Viaje seguro\"", "safe:\"Mở An toàn chuyến đi\"", 'id="fsg-rescue-safe-open-trip"', "fullPanelButton.click()"):
+    if token not in platform_features_text:
+        errors.append(f"Travel Rescue Safe Trip handoff is missing: {token}")
+if "fsg_safe_road_v2" in platform_features_text or "getCurrentPosition" in platform_features_text[platform_features_text.find("// Keep one authoritative safety workflow"):]:
+    errors.append("Duplicate one-time Safe on Road location capture must not compete with full Safe Trip")
 safe_trip_text = (ROOT / "safe-trip.js").read_text(encoding="utf-8")
 if 'window.addEventListener("fsg:language-changed",render)' not in safe_trip_text:
     errors.append("Safe Trip does not refresh translations when the global language changes")
+for token in ("startRefreshPolling", "setInterval(", "clearInterval(", "10000"):
+    if token not in safe_trip_text:
+        errors.append(f"Safe Trip live refresh lifecycle is missing: {token}")
+for token in ('fsg-safe-ride-title', 'fsg-safe-duration', 'rideDetails:details', 'durationMinutes'):
+    if token not in safe_trip_text:
+        errors.append(f"Safe Trip ride detail and duration UI is missing: {token}")
+nav_for_safe_trip = (ROOT / "traveler-navigation.js").read_text(encoding="utf-8") if (ROOT / "traveler-navigation.js").exists() else ""
+for token in ('safeTrip:"Safe Trip"', 'safeTrip:"Viaje seguro"', 'safeTrip:"An toàn chuyến đi"', 'button("safeTrip")'):
+    if token not in nav_for_safe_trip:
+        errors.append(f"Safe Trip is missing from traveler navigation: {token}")
+ride_migration = ROOT / "worker" / "migrations" / "0005_safe_trip_ride_details.sql"
+if not ride_migration.exists():
+    errors.append("Safe Trip ride-details database migration is missing")
+else:
+    migration_text = ride_migration.read_text(encoding="utf-8")
+    for token in ("ride_company", "vehicle_plate", "vehicle_color", "vehicle_model", "driver_name", "pickup", "destination", "share_minutes"):
+        if token not in migration_text:
+            errors.append(f"Safe Trip ride-details migration is missing field: {token}")
+
+# Safe Trip API must be bridged through Pages and restrict credentialed CORS to explicit origins.
+pages_api = ROOT / "functions" / "api" / "[[path]].js"
+if not pages_api.exists() or "worker/src/index.js" not in pages_api.read_text(encoding="utf-8"):
+    errors.append("Cloudflare Pages same-origin API bridge is missing")
+worker_config = ROOT / "worker" / "wrangler.toml"
+if not worker_config.exists():
+    errors.append("Safe Trip Worker configuration is missing")
+else:
+    worker_config_text = worker_config.read_text(encoding="utf-8")
+    if "SITE_ORIGINS" not in worker_config_text or "https://smartglobal.pages.dev" not in worker_config_text:
+        errors.append("Approved FLYSMARTGLOBAL production origins are missing from Worker configuration")
+worker_source_file = ROOT / "worker" / "src" / "index.js"
+if worker_source_file.exists():
+    worker_source = worker_source_file.read_text(encoding="utf-8")
+    for token in ("function allowedOrigins(env)", "allowedOrigins(env).has(origin)", "Access-Control-Allow-Credentials"):
+        if token not in worker_source:
+            errors.append(f"Safe Trip API CORS allowlist is missing: {token}")
 
 # Safe Trip location sharing must expire on the server, not only in the browser.
 worker_file = ROOT / "worker" / "src" / "index.js"
@@ -256,7 +303,7 @@ else:
 # Homepage destination, service, trust and guide translations must stay synchronized.
 for token in (
     "vi:['Khám phá giá vé máy bay trên bản đồ','Khám phá giá vé và các điểm đến khởi hành từ Thành phố Mexico.']",
-    'window.addEventListener("fsg:language-changed",updateMap)',
+    "window.addEventListener('fsg:language-changed',updateMap)",
     'id="travel-guides-intro"',
     'id="guide-tools-title"', 'id="guide-savings-title"', 'id="guide-transfer-title"',
     'id="guide-esim-title"', 'id="guide-tours-title"',

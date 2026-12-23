@@ -503,8 +503,13 @@ header{
 <link rel="stylesheet" href="/travel-visual-system.css?v=2">
 <link rel="stylesheet" href="/site-icon-system.css?v=20261223-1">
 <link rel="stylesheet" href="/traveler-navigation.css?v=20261223-1">
+<style>
+.fsg-top-notice{width:100%;padding:9px 16px;text-align:center;background:#071a35;color:#fff;font-size:13px;font-weight:600;letter-spacing:.01em}
+.fsg-top-notice span{display:block;max-width:1200px;margin:0 auto}
+</style>
 </head>
 <body>
+<div class="fsg-top-notice" role="status"><span id="fsg-top-notice-text">Compare flight options through our travel partners.</span></div>
 <header>
 <nav>
 <div class="logo">FLYSMART<span>GLOBAL</span></div>
@@ -522,8 +527,73 @@ header{
   <button type="button" id="myWorldButton" class="my-trips-button">
   My World
 </button>
+
 </nav>
-  
+
+<!-- FLYSMARTGLOBAL PRIMARY TRAVELER NAVIGATION -->
+<nav class="fsg-traveler-nav" aria-label="Primary traveler navigation">
+  <div class="fsg-traveler-nav__bar">
+    <a class="fsg-traveler-nav__item fsg-traveler-nav__item--active" href="#flights"><span class="fsg-traveler-nav__icon">✈️</span><span data-fsg-nav="explore">Explore</span></a>
+    <button class="fsg-traveler-nav__item" type="button" data-fsg-open="myTripsButton"><span class="fsg-traveler-nav__icon">🧳</span><span data-fsg-nav="trips">My Trips</span></button>
+    <button class="fsg-traveler-nav__item" type="button" data-fsg-open="myWorldButton"><span class="fsg-traveler-nav__icon">🌍</span><span data-fsg-nav="world">My World</span></button>
+    <button class="fsg-traveler-nav__item" type="button" data-fsg-open="fsg-safe-trip-button"><span class="fsg-traveler-nav__icon">🛡️</span><span data-fsg-nav="safe">Safe Trip</span></button>
+    <button class="fsg-traveler-nav__item" type="button" data-fsg-open="fsg-buddy-button"><span class="fsg-traveler-nav__icon">🤝</span><span data-fsg-nav="buddy">Travel Buddy</span></button>
+    <a class="fsg-traveler-nav__item" href="#fsg-destination-discovery"><span class="fsg-traveler-nav__icon">🧭</span><span data-fsg-nav="destinations">Destinations</span></a>
+    <div class="fsg-traveler-nav__more">
+      <button class="fsg-traveler-nav__more-trigger" type="button" aria-expanded="false"><span class="fsg-traveler-nav__icon">☰</span><span data-fsg-nav="more">More</span></button>
+      <div class="fsg-traveler-nav__menu">
+        <button type="button" data-fsg-open="fsg-rescue-button">🚨 <span data-fsg-nav="rescue">Travel Rescue & Alerts</span></button>
+        <button type="button" data-fsg-open="fgGlobalSearchButton">🔎 <span data-fsg-nav="search">Global Search</span></button>
+        <a href="#fsg-trust">🔒 <span data-fsg-nav="trust">Trust & Security</span></a>
+        <button type="button" data-fsg-open="fsg-partner-button">🤝 <span data-fsg-nav="partners">Travel Partners</span></button>
+        <button type="button" data-fsg-open="fsg-wallet-button">👛 <span data-fsg-nav="wallet">Travel Wallet</span></button>
+        <button type="button" data-fsg-open="fsg-admin-button">⚙️ <span data-fsg-nav="admin">Admin Dashboard</span></button>
+      </div>
+    </div>
+  </div>
+  <div class="fsg-traveler-nav__mobile-dock" aria-label="Quick access">
+    <a class="fsg-traveler-nav__item fsg-traveler-nav__item--active" href="#flights"><span class="fsg-traveler-nav__icon">✈️</span><span data-fsg-nav="explore">Explore</span></a>
+    <button class="fsg-traveler-nav__item" type="button" data-fsg-open="myTripsButton"><span class="fsg-traveler-nav__icon">🧳</span><span data-fsg-nav="trips">My Trips</span></button>
+    <button class="fsg-traveler-nav__item" type="button" data-fsg-open="fsg-safe-trip-button"><span class="fsg-traveler-nav__icon">🛡️</span><span data-fsg-nav="safe">Safe Trip</span></button>
+    <button class="fsg-traveler-nav__item" type="button" data-fsg-open="myWorldButton"><span class="fsg-traveler-nav__icon">🌍</span><span data-fsg-nav="world">My World</span></button>
+    <div class="fsg-traveler-nav__more fsg-traveler-nav__mobile-more">
+      <button class="fsg-traveler-nav__more-trigger" type="button" aria-expanded="false"><span class="fsg-traveler-nav__icon">☰</span><span data-fsg-nav="more">More</span></button>
+      <div class="fsg-traveler-nav__menu">
+        <button type="button" data-fsg-open="fsg-buddy-button">🤝 <span data-fsg-nav="buddy">Travel Buddy</span></button>
+        <button type="button" data-fsg-open="fsg-rescue-button">🚨 <span data-fsg-nav="rescue">Travel Rescue & Alerts</span></button>
+        <a href="#fsg-global-search">🔎 <span data-fsg-nav="search">Global Search</span></a>
+        <a href="#fsg-destination-discovery">🧭 <span data-fsg-nav="destinations">Destinations</span></a>
+        <a href="#fsg-trust">🔒 <span data-fsg-nav="trust">Trust & Security</span></a>
+        <button type="button" data-fsg-open="fsg-partner-button">🤝 <span data-fsg-nav="partners">Travel Partners</span></button>
+        <button type="button" data-fsg-open="fsg-wallet-button">👛 <span data-fsg-nav="wallet">Travel Wallet</span></button>
+        <button type="button" data-fsg-open="fsg-admin-button">⚙️ <span data-fsg-nav="admin">Admin Dashboard</span></button>
+      </div>
+    </div>
+  </div>
+</nav>
+<style>
+/* Keep generated legacy triggers available to scripts but out of the visual header. */
+.fsg-traveler-nav{display:block!important}
+header nav > #fsg-safe-trip-button,
+header nav > #fsg-buddy-button,
+header nav > #fsg-wallet-button,
+header nav > #fsg-rescue-button,
+header nav > #fsg-partner-button,
+header nav > #fsg-admin-button{display:none!important}
+header nav #currency{display:none!important}
+@media(max-width:760px){header nav #myTripsButton,header nav #myWorldButton{display:none!important}}
+.fsg-traveler-nav__menu button{font-family:Arial,Helvetica,sans-serif}
+.fsg-traveler-nav__menu button span{display:inline}
+.fsg-traveler-nav__menu a span{display:inline}
+@media(max-width:760px){
+  .fsg-traveler-nav{padding:0!important}
+  .fsg-traveler-nav__mobile-dock{gap:2px}
+  .fsg-traveler-nav__mobile-dock .fsg-traveler-nav__item{min-height:60px}
+  .fsg-traveler-nav__menu{z-index:10001}
+}
+</style>
+<!-- END PRIMARY TRAVELER NAVIGATION -->
+
 <!-- PREMIUM MY TRIPS -->
 <style>
 .my-trips-button{
@@ -781,7 +851,7 @@ header{
 <p class="sub" id="flightDescription">Compare flight options with our travel partner.</p>
 <div class="fsg-flight-visual" aria-label="Air travel worldwide"><img src="https://images.unsplash.com/photo-1436491865332-7a61a109cc05?auto=format&fit=crop&w=1600&q=85" alt="Airplane wing above clouds" fetchpriority="high"><div class="fsg-flight-visual-copy"><span>FLYSMARTGLOBAL</span><strong id="fsg-flight-visual-title">Your journey starts here</strong><p id="fsg-flight-visual-text">Explore flight options and discover more at every destination.</p></div></div>
 <div class="widget-area">
-<script async src="https://tpemb.com/content?currency=usd&trs=620597&shmarker=825546.flight_search&show_hotels=true&powered_by=true&locale=en&searchUrl=www.aviasales.com%2Fsearch&primary_override=%2332a8dd&color_button=%2332a8dd&color_icons=%2332a8dd&dark=%23262626&light=%23FFFFFF&secondary=%23FFFFFF&special=%23C4C4C4&color_focused=%2332a8dd&border_radius=0&plain=false&promo_id=7879&campaign_id=100" charset="utf-8"></script>
+<script async src="https://tpemb.com/content?currency=usd&trs=620597&shmarker=825546.flight_search&show_hotels=true&powered_by=true&locale=vi&searchUrl=www.aviasales.com%2Fsearch&primary_override=%23071a35&color_button=%231264d8&color_icons=%231264d8&dark=%23262626&light=%23FFFFFF&secondary=%23FFFFFF&special=%23C4C4C4&color_focused=%231264d8&border_radius=12&plain=false&promo_id=7879&campaign_id=100" charset="utf-8"></script>
 </div>
 </section>
 
@@ -1476,12 +1546,21 @@ document.querySelector('#fsg-popular .route-label').textContent=titles[lang][2];
 })();
 </script>
 <footer>© <span id="year"></span> FLYSMARTGLOBAL. <span id="footerText">Prices and availability may change. Confirm all details with the provider before booking.</span></footer>
+<script>
+(function(){
+ const link=document.createElement("a");link.id="fsg-legal-footer";link.href="/legal/";link.style.cssText="display:inline-block;margin-left:12px;color:inherit;text-decoration:underline";
+ const labels={en:"Legal & Privacy",es:"Aviso legal y privacidad",vi:"Pháp lý & Quyền riêng tư"};
+ function update(){const l=document.getElementById("language")?.value||"en";link.textContent=labels[l]||labels.en;}
+ document.querySelector("footer")?.append(link);document.getElementById("language")?.addEventListener("change",update);window.addEventListener("fsg:language-changed",update);update();
+})();
+</script>
 
 <script>
 "use strict";
 const translations = {
 en: {
 headline:"Your world. Your journey. Better travel choices.",
+ topNotice:"Compare flight options through our travel partners.",flightVisualTitle:"Your journey starts here",flightVisualText:"Explore flight options and discover more at every destination.",
 subtitle:"Compare travel services around the world. Discover flights, hotels, car rentals, airport transfers and more.",
 flightTitle:"Search flights worldwide",flightDescription:"Compare flight options with our travel partner.",
 servicesTitle:"Explore all travel services",servicesDescription:"Everything you need for your next journey in one place.",
@@ -1497,6 +1576,7 @@ policyTitle:"Booking, cancellation and refund information",policyText:"FLYSMARTG
 },
 es: {
 headline:"Tu mundo. Tu viaje. Mejores opciones de viaje.",
+ topNotice:"Compara opciones de vuelos a través de nuestros socios de viajes.",flightVisualTitle:"Tu viaje comienza aquí",flightVisualText:"Descubre opciones de vuelos y nuevas experiencias en cada destino.",
 subtitle:"Compara servicios de viaje en todo el mundo. Descubre vuelos, hoteles, alquiler de coches, traslados al aeropuerto y mucho más.",
 flightTitle:"Buscar vuelos en todo el mundo",flightDescription:"Compara opciones de vuelos con nuestro socio de viajes.",
 servicesTitle:"Explora todos los servicios de viaje",servicesDescription:"Todo lo que necesitas para tu próximo viaje en un solo lugar.",
@@ -1512,6 +1592,7 @@ policyTitle:"Información sobre reservas, cancelaciones y reembolsos",policyText
 },
 vi: {
 headline:"Khám phá thế giới. Lên kế hoạch chuyến đi thông minh.",
+ topNotice:"So sánh các lựa chọn chuyến bay qua đối tác du lịch.",flightVisualTitle:"Hành trình của bạn bắt đầu từ đây",flightVisualText:"Khám phá chuyến bay và nhiều trải nghiệm tại mỗi điểm đến.",
 subtitle:"So sánh dịch vụ du lịch toàn cầu: vé máy bay, khách sạn, thuê xe, xe đưa đón sân bay và nhiều dịch vụ khác.",
 flightTitle:"Tìm vé máy bay toàn cầu",flightDescription:"So sánh các lựa chọn chuyến bay qua đối tác du lịch.",
 servicesTitle:"Khám phá tất cả dịch vụ du lịch",servicesDescription:"Những dịch vụ cần thiết cho chuyến đi của bạn trong một website.",
@@ -1550,8 +1631,8 @@ function reloadWidget(containerSelector, source, lang, currency){
 
   const url = new URL(source);
 
-  // FLYSMARTGLOBAL uses "vi" internally; this Travelpayouts widget requires "vn".
-  const localeByLanguage = { en: "en", es: "es", vi: "vn" };
+  // Travelpayouts officially uses "vi" for Vietnamese (not "vn").
+  const localeByLanguage = { en: "en", es: "es", vi: "vi" };
 
   // Travelpayouts documents Spanish and Vietnamese for search/popular-route tools.
   // Its Map widget does not list either language, so show a translated fallback instead
@@ -1599,6 +1680,11 @@ function setLanguage(lang, reloadWidgets = true){
     const el = document.getElementById(id);
     if(el) el.textContent = t[id];
   });
+
+  const visualTitle = document.getElementById("fsg-flight-visual-title");
+  const visualText = document.getElementById("fsg-flight-visual-text");
+  if(visualTitle) visualTitle.textContent = t.flightVisualTitle || "";
+  if(visualText) visualText.textContent = t.flightVisualText || "";
 
   const currencyByLanguage = { en: "USD", es: "MXN", vi: "VND" };
   const selectedCurrency = currencyByLanguage[lang] || "USD";
@@ -4916,9 +5002,11 @@ if(SpeechRecognitionAPI){
 })();
 </script>
 <!-- END LIVE TRACKER GUIDE TRANSLATIONS -->
-<script src="/safe-trip.js?v=20261222-language-fix" defer></script>
-<script src="/emergency-help.js?v=20261222-1" defer></script>
-<script src="/platform-features.js" defer></script>
+<script src="/trip-planning.js?v=20261222-2" defer></script>
+<script src="/safe-trip.js?v=20261223-6" defer></script>
+<script src="/emergency-help.js?v=20261222-2" defer></script>
+<script src="/safety-guidance.js?v=20261222-1" defer></script>
+<script src="/platform-features.js?v=20261223-4" defer></script>
 <script src="/account-wallet.js" defer></script>
 <script src="/affiliate-center.js" defer></script>
 <script src="/affiliate-journey.js?v=20261223" defer></script>
@@ -4990,5 +5078,44 @@ if(SpeechRecognitionAPI){
 })();
 </script>
 <script src="/traveler-navigation.js?v=20261223-1" defer></script>
+
+<script>
+(function(){
+  const lang=document.getElementById("language");
+  const words={
+    en:{explore:"Explore",trips:"My Trips",world:"My World",safe:"Safe Trip",buddy:"Travel Buddy",destinations:"Destinations",more:"More",rescue:"Travel Rescue & Alerts",search:"Global Search",trust:"Trust & Security",partners:"Travel Partners",wallet:"Travel Wallet",admin:"Admin Dashboard"},
+    es:{explore:"Explorar",trips:"Mis viajes",world:"Mi mundo",safe:"Viaje seguro",buddy:"Compañero de viaje",destinations:"Destinos",more:"Más",rescue:"Rescate y alertas",search:"Búsqueda global",trust:"Confianza y seguridad",partners:"Socios de viaje",wallet:"Cartera de viaje",admin:"Panel de administración"},
+    vi:{explore:"Khám phá",trips:"Chuyến đi của tôi",world:"Thế giới của tôi",safe:"An toàn chuyến đi",buddy:"Bạn đồng hành",destinations:"Điểm đến",more:"Thêm",rescue:"Cứu hộ & Cảnh báo",search:"Tìm kiếm toàn cầu",trust:"Tin cậy & Bảo mật",partners:"Đối tác du lịch",wallet:"Ví du lịch",admin:"Bảng quản trị"}
+  };
+  function translate(){
+    const t=words[lang?.value]||words.en;
+    document.querySelectorAll("[data-fsg-nav]").forEach(el=>{const k=el.getAttribute("data-fsg-nav");if(t[k])el.textContent=t[k];});
+  }
+  document.querySelectorAll(".fsg-traveler-nav__more-trigger").forEach(btn=>{
+    btn.addEventListener("click",()=>{
+      const wrap=btn.closest(".fsg-traveler-nav__more");
+      const open=wrap.classList.toggle("is-open");
+      btn.setAttribute("aria-expanded",String(open));
+    });
+  });
+  document.addEventListener("click",e=>{
+    document.querySelectorAll(".fsg-traveler-nav__more.is-open").forEach(w=>{
+      if(!w.contains(e.target)){w.classList.remove("is-open");w.querySelector(".fsg-traveler-nav__more-trigger")?.setAttribute("aria-expanded","false");}
+    });
+  });
+  document.querySelectorAll("[data-fsg-open]").forEach(btn=>{
+    btn.addEventListener("click",()=>{
+      const target=document.getElementById(btn.getAttribute("data-fsg-open"));
+      if(target)target.click();
+      document.querySelectorAll(".fsg-traveler-nav__more.is-open").forEach(w=>w.classList.remove("is-open"));
+    });
+  });
+  document.querySelectorAll(".fsg-traveler-nav a").forEach(a=>a.addEventListener("click",()=>document.querySelectorAll(".fsg-traveler-nav__more.is-open").forEach(w=>w.classList.remove("is-open"))));
+  lang?.addEventListener("change",translate);
+  window.addEventListener("fsg:language-changed",translate);
+  translate();
+})();
+</script>
+
 </body>
 </html>
