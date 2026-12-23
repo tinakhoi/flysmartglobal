@@ -1,6 +1,7 @@
 /* FLYSMARTGLOBAL Destination Local Time
  * Uses the browser's IANA time-zone database via Intl; no location tracking or external API.
  * Only displays a city clock when the entered destination matches a curated city alias.
+ * Country/region-only aliases are deliberately excluded because many countries span time zones.
  */
 (function(){
 "use strict";
@@ -9,11 +10,11 @@ if(!root)return;
 const lang=document.getElementById("language");
 const zones=[
  {zone:"America/Mexico_City",names:["mexico city","ciudad de mexico","ciudad de méxico","cdmx"]},
- {zone:"America/Cancun",names:["cancun","cancún","playa del carmen","tulum","quintana roo"]},
- {zone:"America/Tijuana",names:["tijuana","baja california"]},
+ {zone:"America/Cancun",names:["cancun","cancún","playa del carmen","tulum"]},
+ {zone:"America/Tijuana",names:["tijuana"]},
  {zone:"America/Monterrey",names:["monterrey"]},
  {zone:"America/Chihuahua",names:["chihuahua"]},
- {zone:"America/Merida",names:["merida","mérida","yucatan","yucatán"]},
+ {zone:"America/Merida",names:["merida","mérida"]},
  {zone:"America/New_York",names:["new york","new york city","miami","boston","washington dc","washington d c","orlando","atlanta"]},
  {zone:"America/Chicago",names:["chicago","dallas","houston","austin","new orleans"]},
  {zone:"America/Denver",names:["denver","salt lake city"]},
@@ -23,35 +24,35 @@ const zones=[
  {zone:"America/Sao_Paulo",names:["sao paulo","são paulo","rio de janeiro","brasilia","brasília"]},
  {zone:"America/Bogota",names:["bogota","bogotá","medellin","medellín","cartagena"]},
  {zone:"America/Lima",names:["lima","cusco","cuzco"]},
- {zone:"America/Santiago",names:["santiago","chile"]},
- {zone:"America/Argentina/Buenos_Aires",names:["buenos aires","argentina"]},
- {zone:"Europe/London",names:["london","united kingdom","uk","england","scotland"]},
- {zone:"Europe/Paris",names:["paris","france","lyon","nice"]},
- {zone:"Europe/Madrid",names:["madrid","barcelona","spain","españa","españa"]},
- {zone:"Europe/Rome",names:["rome","roma","italy","italia","milan","milano"]},
- {zone:"Europe/Berlin",names:["berlin","germany","munich","munich"]},
- {zone:"Europe/Amsterdam",names:["amsterdam","netherlands"]},
- {zone:"Europe/Lisbon",names:["lisbon","porto","portugal"]},
- {zone:"Europe/Athens",names:["athens","greece"]},
+ {zone:"America/Santiago",names:["santiago"]},
+ {zone:"America/Argentina/Buenos_Aires",names:["buenos aires"]},
+ {zone:"Europe/London",names:["london"]},
+ {zone:"Europe/Paris",names:["paris","lyon","nice"]},
+ {zone:"Europe/Madrid",names:["madrid","barcelona","españa","españa"]},
+ {zone:"Europe/Rome",names:["rome","roma","milan","milano"]},
+ {zone:"Europe/Berlin",names:["berlin","munich","munich"]},
+ {zone:"Europe/Amsterdam",names:["amsterdam"]},
+ {zone:"Europe/Lisbon",names:["lisbon","porto"]},
+ {zone:"Europe/Athens",names:["athens"]},
  {zone:"Europe/Istanbul",names:["istanbul","turkey","türkiye"]},
- {zone:"Africa/Cairo",names:["cairo","egypt"]},
- {zone:"Africa/Johannesburg",names:["johannesburg","cape town","south africa"]},
- {zone:"Asia/Dubai",names:["dubai","abu dhabi","united arab emirates","uae"]},
- {zone:"Asia/Kolkata",names:["delhi","new delhi","mumbai","india","goa"]},
- {zone:"Asia/Bangkok",names:["bangkok","phuket","chiang mai","thailand"]},
+ {zone:"Africa/Cairo",names:["cairo"]},
+ {zone:"Africa/Johannesburg",names:["johannesburg","cape town"]},
+ {zone:"Asia/Dubai",names:["dubai","abu dhabi"]},
+ {zone:"Asia/Kolkata",names:["delhi","new delhi","mumbai","goa"]},
+ {zone:"Asia/Bangkok",names:["bangkok","phuket","chiang mai"]},
  {zone:"Asia/Singapore",names:["singapore"]},
- {zone:"Asia/Ho_Chi_Minh",names:["ho chi minh city","ho chi minh","saigon","sai gon","sài gòn","hanoi","ha noi","hà nội","da nang","đà nẵng","hoi an","hội an","vietnam","viet nam","việt nam"]},
- {zone:"Asia/Manila",names:["manila","philippines"]},
+ {zone:"Asia/Ho_Chi_Minh",names:["ho chi minh city","ho chi minh","saigon","sai gon","sài gòn","hanoi","ha noi","hà nội","da nang","đà nẵng","hoi an","hội an"]},
+ {zone:"Asia/Manila",names:["manila"]},
  {zone:"Asia/Jakarta",names:["jakarta"]},
- {zone:"Asia/Kuala_Lumpur",names:["kuala lumpur","malaysia"]},
+ {zone:"Asia/Kuala_Lumpur",names:["kuala lumpur"]},
  {zone:"Asia/Hong_Kong",names:["hong kong"]},
- {zone:"Asia/Shanghai",names:["shanghai","beijing","china","pekin"]},
- {zone:"Asia/Tokyo",names:["tokyo","osaka","kyoto","japan","japon"]},
- {zone:"Asia/Seoul",names:["seoul","busan","south korea"]},
+ {zone:"Asia/Shanghai",names:["shanghai","beijing","pekin"]},
+ {zone:"Asia/Tokyo",names:["tokyo","osaka","kyoto","japon"]},
+ {zone:"Asia/Seoul",names:["seoul","busan"]},
  {zone:"Australia/Sydney",names:["sydney","canberra"]},
  {zone:"Australia/Melbourne",names:["melbourne"]},
  {zone:"Australia/Brisbane",names:["brisbane"]},
- {zone:"Pacific/Auckland",names:["auckland","wellington","new zealand"]}
+ {zone:"Pacific/Auckland",names:["auckland","wellington"]}
 ];
 const words={
  en:{title:"Local time at your destination",intro:"Check the destination's local clock before arranging airport pickups, calls or activities.",unknown:"We couldn't reliably identify a time zone from that destination name. Enter a specific city (not only a country) for a more accurate local clock.",time:"Local date and time",zone:"IANA time zone",source:"Time-zone rules are supplied by the browser's IANA time-zone database. Daylight-saving changes are applied automatically when supported.",updated:"Updates automatically."},
