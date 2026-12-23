@@ -5,7 +5,7 @@ on:
   pull_request:
     types: [opened, synchronize, reopened]
   push:
-    branches: [main, feature/smart-trip-planner-total-cost, feature/global-travel-companion-foundation]
+    branches: [main, feature/smart-trip-planner-total-cost, feature/global-travel-companion-foundation, feature/partner-hub-foundation]
   workflow_dispatch:
 
 permissions:
@@ -27,4 +27,7 @@ jobs:
         with:
           python-version: "3.x"
       - name: Validate JavaScript, HTML references and sitemap
-        run: python scripts/validate_site.py
+        run: |
+          python scripts/validate_site.py
+          node --check worker/src/partner-hub.js
+          node --check partner-hub/app.js
