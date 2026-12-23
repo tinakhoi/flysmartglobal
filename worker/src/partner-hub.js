@@ -36,8 +36,8 @@ async function postback(request,env){
   try{await env.DB.prepare("INSERT INTO partner_api_nonces(partner_id,nonce) VALUES(?,?)").bind(partnerId,nonce).run();}catch{return fail("Replayed postback nonce.",409);}
   let b;try{b=JSON.parse(raw);}catch{return fail("Invalid JSON body.");}
   if(!b||typeof b.transactionId!=="string"||b.transactionId.length>180||typeof b.clickId!=="string"||!Number.isSafeInteger(b.orderValueMinor)||b.orderValueMinor<0||! /^[A-Z]{3}$/.test(b.currency||"")||!["booked","cancelled","refunded","disputed"].includes(b.eventType))return fail("Invalid conversion event.");
-  const click=await env.DB.prepare("SELECT click_id,partner_id,listing_id,clicked_at FROM partner_clicks WHERE click_id=? AND partner_id=?").bind(b.clickId,partnerId).first();
-  if(!click)return fail("Click attribution could not be verified.",422);
+  const click=await env.DB.prepare("SELECT click_id,partner_id,listing_id,clicked_at,click_status FROM partner_clicks WHERE click_id=? AND partner_id=?").bind(b.clickId,partnerId).first();
+  if(!click)return fail("Click attribution could not be verified.",422);if(click.click_status!=="recorded")return fail("Click was flagged for review and cannot be attributed automatically.",422);
   const listing=await env.DB.prepare("SELECT id FROM partner_listings WHERE id=? AND partner_id=?").bind(click.listing_id,partnerId).first();if(!listing)return fail("Listing ownership mismatch.",403);
   const existing=await env.DB.prepare("SELECT id,status FROM partner_conversions WHERE partner_id=? AND transaction_id=?").bind(partnerId,b.transactionId).first();
   if(existing){
@@ -71,7 +71,7 @@ export async function handlePartnerHub(request,env){
     const listing=await env.DB.prepare("SELECT l.id,l.partner_id,l.target_url,p.status partner_status,p.tier FROM partner_listings l JOIN partners p ON p.id=l.partner_id WHERE l.id=? AND l.status='approved'").bind(go[1]).first();
     if(!listing||listing.partner_status!=="approved"||!validUrl(listing.target_url))return fail("Listing unavailable.",404);
     const clickId=rid(),source=(url.searchParams.get("src")||"").slice(0,80),campaign=(url.searchParams.get("campaign")||"").slice(0,100),sub=(url.searchParams.get("sub")||"").slice(0,120);
-    await env.DB.prepare("INSERT INTO partner_clicks(click_id,partner_id,listing_id,source,campaign,sub_id) VALUES(?,?,?,?,?,?)").bind(clickId,listing.partner_id,listing.id,source,campaign,sub).run();
+    const recent=await env.DB.prepare("SELECT COUNT(*) n FROM partner_clicks WHERE partner_id=? AND clicked_at>datetime('now','-1 minute')").bind(listing.partner_id).first();const clickStatus=Number(recent?.n||0)>100?"suspected_fraud":"recorded";\n    await env.DB.prepare("INSERT INTO partner_clicks(click_id,partner_id,listing_id,source,campaign,sub_id,click_status) VALUES(?,?,?,?,?,?,?)").bind(clickId,listing.partner_id,listing.id,source,campaign,sub,clickStatus).run();
     const destination=new URL(listing.target_url);destination.searchParams.set("click_id",clickId);if(source)destination.searchParams.set("fsg_source",source);if(campaign)destination.searchParams.set("fsg_campaign",campaign);return Response.redirect(destination.toString(),302);
   }
   const user=await getUser(request,env);
