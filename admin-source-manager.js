@@ -29,7 +29,9 @@ async function updateSource(id,status,audience){
   document.getElementById("fsg-admin-source-status").textContent=t().saved;await loadSources(false);
  }catch(e){document.getElementById("fsg-admin-source-status").textContent=t().failed;}
 }
+let cachedSources=[],cachedChanges=[];
 function renderSources(rows){
+ cachedSources=rows||[];
  const list=document.getElementById("fsg-admin-source-list");list.textContent="";
  const sources=(rows||[]).filter(x=>String(x.topic||"").startsWith("travel_safety_"));
  if(!sources.length){list.append(node("p","",t().none));return;}
@@ -50,6 +52,7 @@ function renderSources(rows){
  });
 }
 function renderChanges(rows){
+ cachedChanges=rows||[];
  const list=document.getElementById("fsg-admin-source-changes");list.textContent="";
  const safetyChanges=(rows||[]).filter(change=>String(change.topic||"").startsWith("travel_safety_"));
  if(!safetyChanges.length){list.append(node("p","",t().noChanges));return;}
@@ -83,7 +86,8 @@ async function loadSources(showLoading=true){
  }catch(e){status.textContent=t().error;list.textContent="";}
 }
 document.getElementById("fsg-admin-source-load").addEventListener("click",()=>loadSources(true));
-language?.addEventListener("change",paint);
-window.addEventListener("fsg:language-changed",paint);
+function refreshLanguage(){paint();if(cachedSources.length)renderSources(cachedSources);if(cachedChanges.length)renderChanges(cachedChanges);}
+language?.addEventListener("change",refreshLanguage);
+window.addEventListener("fsg:language-changed",refreshLanguage);
 paint();
 })();
