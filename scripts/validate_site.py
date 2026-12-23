@@ -1,0 +1,196 @@
+#!/usr/bin/env python3
+"""Dependency-free static checks for the FLYSMARTGLOBAL Pages site."""
+from html.parser import HTMLParser
+from pathlib import Path
+import subprocess
+import tempfile
+import xml.etree.ElementTree as ET
+
+ROOT = Path(__file__).resolve().parents[1]
+errors = []
+checked_js = 0
+checked_html = 0
+
+class ScriptParser(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.scripts = []
+        self.current = None
+        self.assets = []
+
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        if tag == "script":
+            self.current = {"attrs": attrs, "body": []}
+        if tag == "script" and attrs.get("src"):
+            self.assets.append(attrs["src"])
+        if tag == "link" and "stylesheet" in attrs.get("rel", "").lower().split():
+            if attrs.get("href"):
+                self.assets.append(attrs["href"])
+
+    def handle_data(self, data):
+        if self.current is not None:
+            self.current["body"].append(data)
+
+    def handle_endtag(self, tag):
+        if tag == "script" and self.current is not None:
+            self.scripts.append(self.current)
+            self.current = None
+
+def local_path(url):
+    url = url.split("?", 1)[0].split("#", 1)[0]
+    if not url or url.startswith(("http://", "https://", "data:", "mailto:", "tel:", "//")):
+        return None
+    if url.startswith("/"):
+        return ROOT / url.lstrip("/")
+    return None
+
+for js in sorted(ROOT.rglob("*.js")):
+    if any(part in {"node_modules", ".git"} for part in js.parts):
+        continue
+    result = subprocess.run(["node", "--check", str(js)], capture_output=True, text=True)
+    checked_js += 1
+    if result.returncode:
+        errors.append(f"JavaScript syntax error in {js.relative_to(ROOT)}: {result.stderr.strip()}")
+
+for html in sorted(ROOT.rglob("*.html")):
+    if any(part in {"node_modules", ".git"} for part in html.parts):
+        continue
+    parser = ScriptParser()
+    try:
+        parser.feed(html.read_text(encoding="utf-8"))
+        parser.close()
+    except Exception as exc:
+        errors.append(f"HTML parse error in {html.relative_to(ROOT)}: {exc}")
+        continue
+    checked_html += 1
+    for asset in parser.assets:
+        path = local_path(asset)
+        if path is not None and not path.exists():
+            errors.append(f"Missing local asset in {html.relative_to(ROOT)}: {asset}")
+    for number, block in enumerate(parser.scripts, 1):
+        attrs = block["attrs"]
+        if attrs.get("src") or attrs.get("type", "").lower() in {"application/ld+json", "application/json"}:
+            continue
+        source = "".join(block["body"]).strip()
+        if not source:
+            continue
+        with tempfile.NamedTemporaryFile("w", suffix=".js", encoding="utf-8") as tmp:
+            tmp.write(source)
+            tmp.flush()
+            result = subprocess.run(["node", "--check", tmp.name], capture_output=True, text=True)
+        if result.returncode:
+            errors.append(f"Inline JavaScript syntax error in {html.relative_to(ROOT)} script #{number}: {result.stderr.strip()}")
+
+# Keep critical EN/ES/VI feature labels localized and prevent this regression.
+safe_trip_file = ROOT / "safe-trip.js"
+if safe_trip_file.exists():
+    safe_trip = safe_trip_file.read_text(encoding="utf-8")
+    for lang, expected in (("en", 'button:"Safe Trip"'), ("es", 'button:"Viaje seguro"'), ("vi", 'button:"An toàn chuyến đi"')):
+        start = safe_trip.find(f"{lang}:{{")
+        end = safe_trip.find("},", start) if start >= 0 else -1
+        if start < 0 or end < 0 or expected not in safe_trip[start:end]:
+            errors.append(f"Safe Trip {lang.upper()} label is missing or not localized: {expected}")
+        elif lang != "en" and "Safe Trip" in safe_trip[start:end]:
+            errors.append(f"Safe Trip {lang.upper()} translation still contains the English feature name")
+
+affiliate_file = ROOT / "affiliate-center.js"
+if affiliate_file.exists():
+    affiliate = affiliate_file.read_text(encoding="utf-8")
+    if "Some basic widget options may be available" not in affiliate or "Impact-issued tracking code" not in affiliate:
+        errors.append("Skyscanner widget access and affiliate tracking requirements must be accurately disclosed")
+    for label in ("Transferencias internacionales", "Chuyển tiền quốc tế", "International transfers"):
+        if label not in affiliate:
+            errors.append(f"Affiliate money-transfer center is missing localized text: {label}")
+    for provider in ("Wise", "Xe", "Remitly", "WorldRemit", "Western Union"):
+        if f'name:"{provider}"' not in affiliate:
+            errors.append(f"Affiliate money-transfer center is missing provider candidate: {provider}")
+
+vi_trust = ROOT / "vi" / "trust-safety" / "index.html"
+if vi_trust.exists() and "<h2>An toàn chuyến đi và dữ liệu vị trí</h2>" not in vi_trust.read_text(encoding="utf-8"):
+    errors.append("Vietnamese Trust Center Safe Trip heading is not localized")
+
+fx_file = ROOT / "destination-currency.js"
+if not fx_file.exists():
+    errors.append("Destination currency reference module is missing")
+else:
+    fx = fx_file.read_text(encoding="utf-8")
+    for token in ("api.frankfurter.dev/v2/rate/", 'sourceCurrency={en:"USD",es:"MXN",vi:"VND"}', "not a payment", "unavailable"):
+        if token not in fx:
+            errors.append(f"Destination currency module is missing expected guardrail: {token}")
+
+    for token in ("fsg:destination-selected", "destinationCurrencies", "Frankfurter"):
+        if token not in fx:
+            errors.append(f"Destination currency module is missing destination integration: {token}")
+
+index_file = ROOT / "index.html"
+if index_file.exists():
+    homepage = index_file.read_text(encoding="utf-8")
+    if "fsg-destination-currency" not in homepage or "/destination-currency.js" not in homepage:
+        errors.append("Destination currency widget is not connected to the homepage")
+
+destination_file = ROOT / "destination-discovery.js"
+if destination_file.exists() and "fsg:destination-selected" not in destination_file.read_text(encoding="utf-8"):
+    errors.append("Destination Discovery does not notify the local-currency module")
+
+free_api_doc = ROOT / "docs" / "FREE_API_INTEGRATIONS.md"
+if not free_api_doc.exists() or "Frankfurter" not in free_api_doc.read_text(encoding="utf-8"):
+    errors.append("Free API integration policy documentation is missing")
+
+# Ensure language selection controls all affiliate widget currencies/locales.
+index_text = (ROOT / "index.html").read_text(encoding="utf-8")
+for token in ('currencyByLanguage = { en: "USD", es: "MXN", vi: "VND" }',
+              'localeByLanguage = { en: "en", es: "es", vi: "vi" }',
+              'setLanguage(languageControl.value, true)',
+              'localStorage.setItem("fsg_language", selectedLanguage)',
+              'fsg:language-changed',
+              'safe-trip.js?v=20261222-language-fix'):
+    if token not in index_text:
+        errors.append(f"Trilingual language/currency integration is missing: {token}")
+for widget_id in ("#flights .widget-area", "#fsg-popular-widget", "#fsg-map-widget"):
+    if f'reloadWidget("{widget_id}",' not in index_text:
+        errors.append(f"Language currency update is not wired to widget {widget_id}")
+if "localeByLanguage[lang]" not in index_text or 'searchParams.set("currency"' not in index_text:
+    errors.append("Flight widgets must receive the matching locale and currency query parameters")
+
+safe_trip_text = (ROOT / "safe-trip.js").read_text(encoding="utf-8")
+if 'window.addEventListener("fsg:language-changed",render)' not in safe_trip_text:
+    errors.append("Safe Trip does not refresh translations when the global language changes")
+
+# Safe Trip location sharing must expire on the server, not only in the browser.
+worker_file = ROOT / "worker" / "src" / "index.js"
+expiry_migration = ROOT / "worker" / "migrations" / "0004_safe_trip_expiry.sql"
+if not worker_file.exists() or not expiry_migration.exists():
+    errors.append("Safe Trip server-side expiry code or migration is missing")
+else:
+    worker = worker_file.read_text(encoding="utf-8")
+    migration = expiry_migration.read_text(encoding="utf-8")
+    for token in ("4*60*60*1000", "expires_at>strftime", "expires_at<=strftime"):
+        if token not in worker:
+            errors.append(f"Safe Trip API is missing expiry enforcement: {token}")
+    for token in ("ALTER TABLE live_shares ADD COLUMN expires_at TEXT", "'+4 hours'", "DELETE FROM live_locations"):
+        if token not in migration:
+            errors.append(f"Safe Trip expiry migration is missing: {token}")
+
+sitemap = ROOT / "sitemap.xml"
+if sitemap.exists():
+    try:
+        tree = ET.parse(sitemap)
+        ns = {"sm": "http://www.sitemaps.org/schemas/sitemap/0.9"}
+        for node in tree.findall(".//sm:loc", ns):
+            url = (node.text or "").strip()
+            path = local_path(url.replace("https://flysmartglobal.pages.dev", ""))
+            if path is not None:
+                target = path / "index.html" if path.is_dir() else path
+                if not target.exists():
+                    errors.append(f"Sitemap URL has no matching file: {url}")
+    except ET.ParseError as exc:
+        errors.append(f"Invalid sitemap.xml: {exc}")
+else:
+    errors.append("sitemap.xml is missing")
+
+print(f"Checked {checked_js} JavaScript files and {checked_html} HTML pages.")
+if errors:
+    print("\n".join(f"ERROR: {item}" for item in errors))
+    raise SystemExit(1)
+print("All static site checks passed.")

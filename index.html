@@ -474,6 +474,31 @@ header #language option{
   }
 }
 
+/* FLYSMARTGLOBAL MEXICO CITY HERO IMAGE — licensed CC BY 2.0 */
+header{
+  background-image:
+    linear-gradient(90deg,rgba(5,18,38,.86) 0%,rgba(5,18,38,.62) 48%,rgba(5,18,38,.20) 100%),
+    url("https://upload.wikimedia.org/wikipedia/commons/thumb/7/71/Mexico_City_8_Feb_2024_-_Flickr_themed_sky.jpg/1280px-Mexico_City_8_Feb_2024_-_Flickr_themed_sky.jpg");
+  background-position:center 48%;
+  background-size:cover;
+  background-repeat:no-repeat;
+}
+.hero-photo-credit{
+  display:inline-block;
+  margin-top:14px;
+  color:rgba(255,255,255,.82);
+  font-size:11px;
+  line-height:1.5;
+  text-decoration:none;
+  font-weight:500;
+}
+.hero-photo-credit a{color:#fff;text-decoration:underline;font-weight:600}
+.hero-photo-credit a:hover{color:#b9dcff}
+@media(max-width:650px){
+  header{background-position:54% center}
+  .hero-photo-credit{font-size:10px}
+}
+
 </style>
 </head>
 <body>
@@ -744,6 +769,7 @@ header #language option{
 <div class="hero">
 <h1 id="headline">Your world. Your journey. Better travel choices.</h1>
 <p id="subtitle">Compare travel services around the world. Discover flights, hotels, car rentals, airport transfers and more.</p>
+<div class="hero-photo-credit">Photo: <a href="https://commons.wikimedia.org/wiki/File:Mexico_City_8_Feb_2024_-_Flickr_themed_sky.jpg" target="_blank" rel="noopener noreferrer">Eneas De Troya / Wikimedia Commons</a> · <a href="https://creativecommons.org/licenses/by/2.0/" target="_blank" rel="noopener noreferrer">CC BY 2.0</a></div>
 </div>
 </header>
 <main>
@@ -768,13 +794,30 @@ header #language option{
     <article class="fsg-dd-card"><h3 id="fsg-dd-stay-title">Places to stay</h3><p id="fsg-dd-stay-text">Explore accommodation options from travel partners. Airbnb affiliate tracking is not active for FLYSMARTGLOBAL.</p><a id="fsg-dd-stay-button" href="https://kkday.tpo.li/57Qm6Uso" target="_blank" rel="sponsored nofollow noopener">Explore partner · KKday</a></article>
     <article class="fsg-dd-card"><h3 id="fsg-dd-esim-title">Travel eSIM</h3><p id="fsg-dd-esim-text">Check mobile data options before you arrive.</p><a id="fsg-dd-esim-button" href="https://airalo.tpo.li/FzRR9rih" target="_blank" rel="sponsored nofollow noopener">Explore partner · Airalo</a></article>
   </div>
+  <section id="fsg-destination-currency" class="fsg-dd-currency" aria-labelledby="fsg-fx-title">
+    <h3 id="fsg-fx-title">Destination currency reference</h3>
+    <p id="fsg-fx-intro">Estimate local-currency amounts using published reference exchange rates. This is not a payment or money-transfer quote.</p>
+    <div class="fsg-fx-controls">
+      <label for="fsg-fx-amount" id="fsg-fx-amount-label">Amount</label>
+      <input id="fsg-fx-amount" type="number" min="0" max="1000000000000" step="any" value="100" inputmode="decimal">
+      <label for="fsg-fx-target" id="fsg-fx-target-label">Destination currency (auto-detected when recognized)</label>
+      <select id="fsg-fx-target">
+        <option value="">Choose currency</option>
+        <option value="MXN">MXN — Mexican peso</option><option value="USD">USD — US dollar</option><option value="VND">VND — Vietnamese dong</option><option value="EUR">EUR — Euro</option><option value="GBP">GBP — British pound</option><option value="CAD">CAD — Canadian dollar</option><option value="JPY">JPY — Japanese yen</option><option value="KRW">KRW — South Korean won</option><option value="THB">THB — Thai baht</option><option value="SGD">SGD — Singapore dollar</option><option value="AUD">AUD — Australian dollar</option><option value="NZD">NZD — New Zealand dollar</option><option value="CHF">CHF — Swiss franc</option><option value="INR">INR — Indian rupee</option><option value="BRL">BRL — Brazilian real</option><option value="COP">COP — Colombian peso</option><option value="ARS">ARS — Argentine peso</option><option value="IDR">IDR — Indonesian rupiah</option><option value="AED">AED — UAE dirham</option><option value="TRY">TRY — Turkish lira</option><option value="ZAR">ZAR — South African rand</option>
+      </select>
+      <button type="button" id="fsg-fx-convert">Convert reference amount</button>
+    </div>
+    <p id="fsg-fx-result" role="status" aria-live="polite">Choose a destination currency to view an estimate.</p>
+    <p id="fsg-fx-source" class="fsg-dd-note">Reference rates by Frankfurter. Rates may be delayed and are not provider checkout prices.</p>
+  </section>
   <div class="fsg-dd-share"><strong id="fsg-dd-share">Share this destination</strong><div><a id="fsg-dd-whatsapp" target="_blank" rel="noopener noreferrer">WhatsApp</a><a id="fsg-dd-facebook" target="_blank" rel="noopener noreferrer">Facebook</a><a id="fsg-dd-linkedin" target="_blank" rel="noopener noreferrer">LinkedIn</a><a id="fsg-dd-pinterest" target="_blank" rel="noopener noreferrer">Pinterest</a><a id="fsg-dd-telegram" target="_blank" rel="noopener noreferrer">Telegram</a><button type="button" id="fsg-dd-native">More apps on your device</button><button type="button" id="fsg-dd-copy">Copy link</button></div></div>
   <p class="fsg-dd-note" id="fsg-dd-note">Suggestions open partner websites. Prices, availability and booking are confirmed by each provider.</p><p class="fsg-dd-note" id="fsg-dd-safety">Share only public destination information. Never share booking references, passport details, live location, payment information or private contact details. Sharing is manual; FLYSMARTGLOBAL never posts automatically or asks for social-media passwords.</p><p class="fsg-dd-note" id="fsg-dd-disclosure">Affiliate disclosure: FLYSMARTGLOBAL may earn a commission from eligible partner links at no extra cost to you. Provider terms apply.</p>
 </section>
 <style>
-#fsg-destination-discovery{margin-top:24px}.fsg-dd-eyebrow{font-size:11px;font-weight:800;letter-spacing:1.2px;color:#1769e0;margin-bottom:9px}.fsg-dd-form label{display:block;font-size:13px;font-weight:700;margin:14px 0 7px}.fsg-dd-search{display:flex;gap:9px;flex-wrap:wrap}.fsg-dd-search input{flex:1;min-width:180px;padding:13px;border:1px solid #ccd8e7;border-radius:10px;font-size:15px}.fsg-dd-search button,.fsg-dd-share button{border:0;border-radius:10px;padding:12px 16px;background:#1769e0;color:white;font-weight:700;cursor:pointer}.fsg-dd-result{font-weight:800;color:#10233f;margin:16px 0 10px}.fsg-dd-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.fsg-dd-card{padding:17px;border:1px solid #e1e9f3;border-radius:14px;background:#fbfdff}.fsg-dd-card h3{margin:0 0 7px;font-size:16px}.fsg-dd-card p,.fsg-dd-note{font-size:13px;line-height:1.6;color:#64748b}.fsg-dd-card a{display:inline-block;margin:6px 8px 0 0;font-size:13px}.fsg-dd-share{margin-top:18px;padding-top:15px;border-top:1px solid #e5ebf3}.fsg-dd-share>div{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.fsg-dd-share a{padding:9px 12px;border:1px solid #dce5f0;border-radius:9px;text-decoration:none;font-size:12px}.fsg-dd-share button{font-size:12px;padding:9px 12px}.fsg-dd-note{margin:12px 0 0}@media(max-width:620px){.fsg-dd-grid{grid-template-columns:1fr}.fsg-dd-search button{width:100%}}
+#fsg-destination-currency{margin:20px 0;padding:18px;border:1px solid #dce5f0;border-radius:14px;background:#f7faff}#fsg-destination-currency h3{margin:0 0 8px}#fsg-destination-currency p{font-size:13px;line-height:1.6;color:#637187}.fsg-fx-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;align-items:end}.fsg-fx-controls label{font-size:12px;font-weight:700}.fsg-fx-controls input,.fsg-fx-controls select{width:100%;min-width:0;padding:11px;border:1px solid #ccd8e7;border-radius:9px;background:white;color:#17243a}.fsg-fx-controls button{grid-column:1/-1;padding:12px;border:0;border-radius:9px;background:#1769e0;color:#fff;font-weight:700;cursor:pointer}#fsg-fx-result{font-weight:700;color:#10233f}@media(max-width:620px){.fsg-fx-controls{grid-template-columns:1fr}}#fsg-destination-discovery{margin-top:24px}.fsg-dd-eyebrow{font-size:11px;font-weight:800;letter-spacing:1.2px;color:#1769e0;margin-bottom:9px}.fsg-dd-form label{display:block;font-size:13px;font-weight:700;margin:14px 0 7px}.fsg-dd-search{display:flex;gap:9px;flex-wrap:wrap}.fsg-dd-search input{flex:1;min-width:180px;padding:13px;border:1px solid #ccd8e7;border-radius:10px;font-size:15px}.fsg-dd-search button,.fsg-dd-share button{border:0;border-radius:10px;padding:12px 16px;background:#1769e0;color:white;font-weight:700;cursor:pointer}.fsg-dd-result{font-weight:800;color:#10233f;margin:16px 0 10px}.fsg-dd-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.fsg-dd-card{padding:17px;border:1px solid #e1e9f3;border-radius:14px;background:#fbfdff}.fsg-dd-card h3{margin:0 0 7px;font-size:16px}.fsg-dd-card p,.fsg-dd-note{font-size:13px;line-height:1.6;color:#64748b}.fsg-dd-card a{display:inline-block;margin:6px 8px 0 0;font-size:13px}.fsg-dd-share{margin-top:18px;padding-top:15px;border-top:1px solid #e5ebf3}.fsg-dd-share>div{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.fsg-dd-share a{padding:9px 12px;border:1px solid #dce5f0;border-radius:9px;text-decoration:none;font-size:12px}.fsg-dd-share button{font-size:12px;padding:9px 12px}.fsg-dd-note{margin:12px 0 0}@media(max-width:620px){.fsg-dd-grid{grid-template-columns:1fr}.fsg-dd-search button{width:100%}}
 </style>
 <script src="/destination-discovery.js" defer></script>
+<script src="/destination-currency.js" defer></script>
 <!-- END DESTINATION DISCOVERY -->
   <!-- PREMIUM LIVE FLIGHT TRACKER START -->
 <section class="panel" id="live-flight-tracker">
@@ -1339,14 +1382,13 @@ function reloadWidget(containerSelector, source, lang, currency){
 
   let widgetLang = lang;
 
-  if(containerSelector === "#fsg-map-widget"){
-    widgetLang = "en";
-  }
+  const localeByLanguage = { en: "en", es: "es", vi: "vi" };
+  // Travelpayouts documents only a limited language set for its map widget.
+  // Keep the map UI in English where Vietnamese/Spanish are unsupported, but still switch its currency.
+  widgetLang = containerSelector === "#fsg-map-widget" ? "en" : (localeByLanguage[lang] || "en");
 
-  if(containerSelector === "#fsg-popular-widget" && lang === "vi"){
-    widgetLang = "vn";
-  }
-
+  // All three Travelpayouts widgets must follow the selected site language currency.
+  // Keep affiliate/tracking parameters from the original partner URL unchanged.
   url.searchParams.set("locale", widgetLang);
   url.searchParams.set("currency", (currency || "USD").toLowerCase());
 
@@ -1374,6 +1416,8 @@ function setLanguage(lang, reloadWidgets = true){
   if(currencySelect) currencySelect.value = selectedCurrency;
   try { localStorage.setItem("fsg_currency", selectedCurrency); } catch(e) {}
 
+  window.dispatchEvent(new Event("fsg:language-changed"));
+
   if(reloadWidgets){
     reloadWidget("#flights .widget-area", widgetSources.flights, lang, selectedCurrency);
     reloadWidget("#fsg-popular-widget", widgetSources.popular, lang, selectedCurrency);
@@ -1381,13 +1425,23 @@ function setLanguage(lang, reloadWidgets = true){
   }
 }
 
-document.getElementById("language").addEventListener("change",function(){
-  setLanguage(this.value, true);
+const languageControl = document.getElementById("language");
+const supportedLanguages = ["en", "es", "vi"];
+try {
+  const savedLanguage = localStorage.getItem("fsg_language");
+  if (savedLanguage && supportedLanguages.includes(savedLanguage)) languageControl.value = savedLanguage;
+} catch(e) {}
+
+languageControl.addEventListener("change", function(){
+  const selectedLanguage = supportedLanguages.includes(this.value) ? this.value : "en";
+  try { localStorage.setItem("fsg_language", selectedLanguage); } catch(e) {}
+  setLanguage(selectedLanguage, true);
 });
 
 document.getElementById("year").textContent = new Date().getFullYear();
 
-setLanguage("en", false);
+// Apply the selected language/currency on first load too, not only after a manual change.
+setLanguage(languageControl.value, true);
 </script>
 <!-- FLYSMARTGLOBAL AI TRAVEL ASSISTANT -->
 <style>
@@ -4634,7 +4688,7 @@ if(SpeechRecognitionAPI){
 })();
 </script>
 <!-- END LIVE TRACKER GUIDE TRANSLATIONS -->
-<script src="/safe-trip.js" defer></script>
+<script src="/safe-trip.js?v=20261222-language-fix" defer></script>
 <script src="/platform-features.js" defer></script>
 <script src="/account-wallet.js" defer></script>
 <script src="/affiliate-center.js" defer></script>
@@ -4690,5 +4744,18 @@ if(SpeechRecognitionAPI){
 </script>
 <!-- END FLYSMARTGLOBAL VISION TRANSLATIONS -->
 
+
+<section id="fsg-trust-links" aria-label="Trust and privacy" style="max-width:1100px;margin:20px auto 32px;padding:16px 20px;background:#fff;border:1px solid #dce5f0;border-radius:14px;display:flex;gap:14px;flex-wrap:wrap;align-items:center;justify-content:center">
+  <a id="fsg-trust-link" href="/trust-safety/" style="font-weight:700">Trust, Safety &amp; Privacy Center</a>
+  <a href="/trust-safety/">English</a><a href="/es/trust-safety/">Español</a><a href="/vi/trust-safety/">Tiếng Việt</a>
+</section>
+<script>
+(function(){
+ const lang=document.getElementById("language"),label=document.getElementById("fsg-trust-link");
+ const names={en:"Trust, Safety & Privacy Center",es:"Centro de Confianza, Seguridad y Privacidad",vi:"Trung tâm Tin cậy, An toàn & Quyền riêng tư"};
+ function update(){if(label)label.textContent=names[lang&&names[lang.value]?lang.value:"en"];}
+ if(lang)lang.addEventListener("change",update);update();
+})();
+</script>
 </body>
 </html>
