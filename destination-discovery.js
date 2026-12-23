@@ -38,6 +38,10 @@ function render(){
  [["fsg-dd-tours-image",v.altTours],["fsg-dd-transport-image",v.altTransport],["fsg-dd-stay-image",v.altStay],["fsg-dd-esim-image",v.altEsim],["fsg-fx-image",v.altCurrency]].forEach(([id,alt])=>{const n=document.getElementById(id);if(n)n.alt=alt;});
  ["eyebrow","title","intro","label","search","note","share","copy","disclosure","safety"].forEach(k=>{const n=el("fsg-dd-"+k);if(n)n.textContent=t[k];});
  const input=el("fsg-dd-input");if(input)input.placeholder=t.placeholder;
+ // The initial empty-state message is part of the live interface too; translate it
+ // whenever the language changes, without overwriting a destination already entered.
+ const result=el("fsg-dd-result");
+ if(result && !safeText(input&&input.value))result.textContent=t.empty;
  ["tours","transport","stay","esim"].forEach(k=>{
   const a=el("fsg-dd-"+k+"-title"),b=el("fsg-dd-"+k+"-text"),btn=el("fsg-dd-"+k+"-button");
   if(a)a.textContent=t[k];if(b)b.textContent=t[k+"Text"];if(btn){btn.textContent=t.go;const partner=linkFor(k);if(partner){btn.href=partner.url;btn.target="_self";btn.rel="sponsored nofollow";}}
