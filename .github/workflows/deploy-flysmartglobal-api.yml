@@ -1,5 +1,7 @@
 name: Deploy FLYSMARTGLOBAL API
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
     inputs:
       apply_migrations:
