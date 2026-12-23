@@ -31,14 +31,11 @@ jobs:
         run: npm install --global wrangler@4
       - name: Validate Worker syntax
         run: node --check src/index.js
-      - name: Configure D1 database ID
-        env:
-          D1_DATABASE_ID: ${{ secrets.FSG_D1_DATABASE_ID }}
+      - name: Validate D1 configuration
         run: |
-          if [ -z "$D1_DATABASE_ID" ]; then
-            echo "Missing FSG_D1_DATABASE_ID repository secret"; exit 1
+          if ! grep -Eq '^database_id = "[0-9a-f-]{36}"$' wrangler.toml; then
+            echo "Missing or invalid D1 database_id in worker/wrangler.toml"; exit 1
           fi
-          sed -i "s/REPLACE_WITH_CLOUDFLARE_D1_DATABASE_ID/$D1_DATABASE_ID/" wrangler.toml
       - name: Apply D1 migrations
         if: ${{ inputs.apply_migrations }}
         env:
