@@ -58,6 +58,11 @@ async function postback(request,env){
 export async function handlePartnerHub(request,env){
   if(!env.DB)return fail("Database unavailable.",503);
   const url=new URL(request.url),path=url.pathname.replace(/\/+$/,"")||"/",method=request.method;
+  if(path==="/api/partners/catalog"&&method==="GET"){
+    const category=url.searchParams.get("category")||"",country=(url.searchParams.get("country")||"").toUpperCase(),destination=(url.searchParams.get("destination")||"").slice(0,100);
+    const rows=await env.DB.prepare("SELECT l.id,l.partner_id,p.display_name AS partner_name,l.category,l.title,l.description,l.destination_country,l.destination_name,l.currency,l.price_minor,l.price_type,l.language,l.sponsored,l.attributes_json FROM partner_listings l JOIN partners p ON p.id=l.partner_id WHERE l.status='approved' AND p.status='approved' AND (?='' OR l.category=?) AND (?='' OR l.destination_country=?) AND (?='' OR lower(l.destination_name) LIKE lower(?)) ORDER BY l.sponsored DESC,l.title LIMIT 100").bind(category,category,country,country,destination,"%"+destination+"%").all();
+    return json({ok:true,rankingPolicy:"relevance_then_labelled_sponsorship; never commission_bid",listings:rows.results.map(x=>({...x,attributes:JSON.parse(x.attributes_json||"{}"),attributes_json:undefined,bookingUrl:"/api/go/"+x.id}))});
+  }
   if(path==="/api/partners/postback"&&method==="POST")return postback(request,env);
   const go=path.match(/^\/api\/go\/([A-Za-z0-9_-]{8,80})$/);
   if(go&&method==="GET"){
@@ -183,6 +188,22 @@ export async function handlePartnerHub(request,env){
     if(action==="tier"){if(!["A","B","C"].includes(b?.tier))return fail("Invalid partner tier.");await env.DB.prepare("UPDATE partners SET tier=? WHERE id=?").bind(b.tier,pid).run();}
     if(action==="commission"){if(!Number.isInteger(b?.rateBps)||b.rateBps<0||b.rateBps>10000||! /^[A-Z]{3}$/.test(b.currency||""))return fail("Invalid commission rate or currency.");await env.DB.prepare("INSERT INTO partner_commission_rules(id,partner_id,rate_bps,currency,created_by) VALUES(?,?,?,?,?)").bind(rid(),pid,b.rateBps,b.currency,user.id).run();}
     await audit(env,pid,user.id,"admin.partner."+action,"partner",pid,b||{});return json({ok:true});
+  }
+  if(path==="/api/partners/statements"&&method==="GET"){
+    if(!partner)return fail("Partner account not found.",404);
+    const rows=await env.DB.prepare("SELECT id,period_start,period_end,currency,clicks,conversions,commission_minor,status,created_at FROM partner_statements WHERE partner_id=? ORDER BY period_start DESC LIMIT 120").bind(partner.id).all();
+    return json({ok:true,statements:rows.results});
+  }
+  if(path==="/api/admin/partners/statements/create"&&method==="POST"){
+    if(!admin)return fail("Administrator access required.",403);
+    const b=await readBody();if(typeof b?.partnerId!=="string"||typeof b.periodStart!=="string"||typeof b.periodEnd!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(b.periodStart)||!/^\d{4}-\d{2}-\d{2}$/.test(b.periodEnd)||b.periodEnd<b.periodStart)return fail("Provide a partner and valid statement period.");
+    const p=await env.DB.prepare("SELECT id FROM partners WHERE id=?").bind(b.partnerId).first();if(!p)return fail("Partner not found.",404);
+    const currencies=await env.DB.prepare("SELECT currency,SUM(amount_minor) amount_minor FROM partner_commission_ledger WHERE partner_id=? AND created_at>=? AND created_at<date(?,'+1 day') GROUP BY currency").bind(p.id,b.periodStart,b.periodEnd).all();
+    const clicks=await env.DB.prepare("SELECT COUNT(*) n FROM partner_clicks WHERE partner_id=? AND clicked_at>=? AND clicked_at<date(?,'+1 day')").bind(p.id,b.periodStart,b.periodEnd).first();
+    const conversions=await env.DB.prepare("SELECT COUNT(*) n FROM partner_conversions WHERE partner_id=? AND reported_at>=? AND reported_at<date(?,'+1 day')").bind(p.id,b.periodStart,b.periodEnd).first();
+    const created=[];for(const row of currencies.results){const id=rid();await env.DB.prepare("INSERT INTO partner_statements(id,partner_id,period_start,period_end,currency,clicks,conversions,commission_minor,status) VALUES(?,?,?,?,?,?,?,?,'issued') ON CONFLICT(partner_id,period_start,period_end,currency) DO NOTHING").bind(id,p.id,b.periodStart,b.periodEnd,row.currency,clicks.n,conversions.n,row.amount_minor||0).run();created.push({currency:row.currency,amountMinor:row.amount_minor||0});}
+    await audit(env,p.id,user.id,"admin.statement.create","statement",null,{periodStart:b.periodStart,periodEnd:b.periodEnd,currencies:created});
+    return json({ok:true,statements:created,clicks:clicks.n,conversions:conversions.n});
   }
   if(path==="/api/admin/partners/reconciliation"&&method==="GET"){
     if(!admin)return fail("Administrator access required.",403);const rows=await env.DB.prepare("SELECT p.id,p.display_name,p.tier,p.status,COUNT(DISTINCT c.click_id) clicks,COUNT(DISTINCT v.id) conversions,COALESCE(SUM(v.commission_minor),0) commission_minor,COALESCE(v.commission_currency,p.payout_currency) currency FROM partners p LEFT JOIN partner_clicks c ON c.partner_id=p.id LEFT JOIN partner_conversions v ON v.partner_id=p.id GROUP BY p.id ORDER BY p.display_name").all();return json({ok:true,partners:rows.results});
