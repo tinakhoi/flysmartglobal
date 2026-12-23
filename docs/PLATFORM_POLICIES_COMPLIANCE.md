@@ -107,3 +107,21 @@ Fill the placeholders in `/policies/index.html`:
 - Partner legal entity and contract signatory details
 
 This file is an operational baseline; it does not itself make FSG compliant or eliminate legal risk.
+
+## 11. Flight-planning functions and notification configuration
+
+The Smart Trip Planner now has a structured multi-stop editor. Stops are kept in traveler order and passed into the existing AI itinerary request as a route string. This is itinerary assistance only; it does not create multi-city flight tickets or reserve multiple segments.
+
+The flexible-date finder calls `GET /api/flights/price-calendar`, backed by the Travelpayouts Aviasales cached month-matrix endpoint. Results are sorted by the lowest returned cached fare. They are not live quotes, and the provider checkout remains authoritative. The endpoint returns a configuration error until `TRAVELPAYOUTS_API_TOKEN` is set as a Cloudflare Worker secret.
+
+Price alerts:
+- Migration: `worker/migrations/0011_flight_price_alerts.sql`.
+- Authenticated endpoints: `GET/POST /api/flights/price-alerts` and `DELETE /api/flights/price-alerts/:id`.
+- Alert records are private to the signed-in user; target prices are stored in integer minor units.
+- The Worker scheduled handler checks eligible alerts every six hours using cached partner fare data.
+- Email delivery uses Resend and requires Worker secrets/vars `RESEND_API_KEY` and `FSG_ALERT_FROM_EMAIL`.
+- `TRAVELPAYOUTS_API_TOKEN`, `RESEND_API_KEY` and a verified sender address must be configured before monitoring and email notifications can operate. Until configured, the UI must explicitly say alerts are saved but automated monitoring or email is not active.
+- Alert messages must say cached fares are indicative and not a live quote or booking confirmation.
+- Alerts do not buy tickets, hold fares, or guarantee price availability.
+
+Production remains unchanged while this branch is reviewed. Before enabling alerts in production, apply migration 0011 to the production D1 database and deploy the matching Worker code together; do not deploy only one side of the schema/API change. Configure secrets through Cloudflare dashboard/CLI without committing their values.
