@@ -661,7 +661,7 @@ if 'path==="/api/travel-safety/sources"' not in worker_api_text or "c.review_sta
 # Admin-only management for verified official travel-safety references.
 admin_source_file = ROOT / "admin-source-manager.js"
 admin_source_text = admin_source_file.read_text(encoding="utf-8") if admin_source_file.exists() else ""
-for token in ('/api/auth/me', '/api/admin/legal/sources', 'verificationStatus',
+for token in ('/api/auth/me', '/api/admin/legal/sources', '/api/admin/legal/changes', '/api/admin/legal/changes/review', 'reviewChange', 'travel_safety_', 'verificationStatus',
               'needs_recheck', 'inactive', 'confirmVerified', 'confirmRetire'):
     if token not in admin_source_text:
         errors.append(f"Admin official-source manager is missing: {token}")
