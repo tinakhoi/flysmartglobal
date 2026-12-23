@@ -3,6 +3,8 @@ name: Validate FLYSMARTGLOBAL site
 on:
   pull_request:
     types: [opened, synchronize, reopened]
+  push:
+    branches: [feature/smart-trip-planner-total-cost]
   workflow_dispatch:
 
 permissions:
