@@ -69,6 +69,7 @@ if(form)form.addEventListener("submit",e=>{e.preventDefault();build();});
 const copyBtn=el("fsg-dd-copy");
 if(copyBtn)copyBtn.addEventListener("click",async()=>{const t=copy[currentLang()];const d=safeText(el("fsg-dd-input").value);if(!d)return;const url=location.origin+location.pathname+"?destination="+encodeURIComponent(d);try{await navigator.clipboard.writeText(url);copyBtn.textContent=t.copied;}catch(_){copyBtn.textContent=url;}});
 if(langEl)langEl.addEventListener("change",()=>{render();if(safeText(el("fsg-dd-input").value))build();});
+window.addEventListener("fsg:language-changed",()=>{render();if(safeText(el("fsg-dd-input").value))build();});
 const params=new URLSearchParams(location.search);const dest=params.get("destination");if(dest)el("fsg-dd-input").value=dest;
 render();if(dest)build();
 })();

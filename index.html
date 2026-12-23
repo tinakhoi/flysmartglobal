@@ -820,7 +820,7 @@ header{
 <style>
 #fsg-destination-currency{margin:20px 0;padding:18px;border:1px solid #dce5f0;border-radius:14px;background:#f7faff}#fsg-destination-currency h3{margin:0 0 8px}#fsg-destination-currency p{font-size:13px;line-height:1.6;color:#637187}.fsg-fx-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;align-items:end}.fsg-fx-controls label{font-size:12px;font-weight:700}.fsg-fx-controls input,.fsg-fx-controls select{width:100%;min-width:0;padding:11px;border:1px solid #ccd8e7;border-radius:9px;background:white;color:#17243a}.fsg-fx-controls button{grid-column:1/-1;padding:12px;border:0;border-radius:9px;background:#1769e0;color:#fff;font-weight:700;cursor:pointer}#fsg-fx-result{font-weight:700;color:#10233f}@media(max-width:620px){.fsg-fx-controls{grid-template-columns:1fr}}#fsg-destination-discovery{margin-top:24px}.fsg-dd-eyebrow{font-size:11px;font-weight:800;letter-spacing:1.2px;color:#1769e0;margin-bottom:9px}.fsg-dd-form label{display:block;font-size:13px;font-weight:700;margin:14px 0 7px}.fsg-dd-search{display:flex;gap:9px;flex-wrap:wrap}.fsg-dd-search input{flex:1;min-width:180px;padding:13px;border:1px solid #ccd8e7;border-radius:10px;font-size:15px}.fsg-dd-search button,.fsg-dd-share button{border:0;border-radius:10px;padding:12px 16px;background:#1769e0;color:white;font-weight:700;cursor:pointer}.fsg-dd-result{font-weight:800;color:#10233f;margin:16px 0 10px}.fsg-dd-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.fsg-dd-card{padding:17px;border:1px solid #e1e9f3;border-radius:14px;background:#fbfdff}.fsg-dd-card h3{margin:0 0 7px;font-size:16px}.fsg-dd-card p,.fsg-dd-note{font-size:13px;line-height:1.6;color:#64748b}.fsg-dd-card a{display:inline-block;margin:6px 8px 0 0;font-size:13px}.fsg-dd-share{margin-top:18px;padding-top:15px;border-top:1px solid #e5ebf3}.fsg-dd-share>div{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.fsg-dd-share a{padding:9px 12px;border:1px solid #dce5f0;border-radius:9px;text-decoration:none;font-size:12px}.fsg-dd-share button{font-size:12px;padding:9px 12px}.fsg-dd-note{margin:12px 0 0}@media(max-width:620px){.fsg-dd-grid{grid-template-columns:1fr}.fsg-dd-search button{width:100%}}
 </style>
-<script src="/destination-discovery.js" defer></script>
+<script src="/destination-discovery.js?v=20261223-vi-copy" defer></script>
 <script src="/destination-currency.js" defer></script>
 <!-- END DESTINATION DISCOVERY -->
   <!-- PREMIUM LIVE FLIGHT TRACKER START -->
@@ -968,12 +968,13 @@ document.querySelector('#fsg-popular .route-label').textContent=titles[lang][2];
   const titles={
    en:['Explore Flight Prices on the Map','Discover flight prices and destinations from Mexico City.'],
    es:['Explora precios de vuelos en el mapa','Descubre precios de vuelos y destinos desde Ciudad de México.'],
-   vi:['Khám phá giá vé máy bay trên bản đồ','Khám phá giá vé và các điểm đến khởi hành từ Mexico City.']
+   vi:['Khám phá giá vé máy bay trên bản đồ','Khám phá giá vé và các điểm đến khởi hành từ Thành phố Mexico.']
   };
   document.getElementById('fsg-map-title').textContent=titles[lang][0];
   document.getElementById('fsg-map-desc').textContent=titles[lang][1];
  }
- language.addEventListener('change',updateMap);
+ if(language) language.addEventListener('change',updateMap);
+ window.addEventListener('fsg:language-changed',updateMap);
  updateMap();
 })();
 </script>
@@ -1106,6 +1107,7 @@ document.querySelector('#fsg-popular .route-label').textContent=titles[lang][2];
     });
   }
   if(language) language.addEventListener("change",render);
+  window.addEventListener("fsg:language-changed",render);
   render();
 })();
 </script>
@@ -1349,7 +1351,9 @@ document.querySelector('#fsg-popular .route-label').textContent=titles[lang][2];
     });
   }
 
-  document.getElementById("language").addEventListener("change",updateTrustLanguage);
+  const languageControl=document.getElementById("language");
+  if(languageControl) languageControl.addEventListener("change",updateTrustLanguage);
+  window.addEventListener("fsg:language-changed",updateTrustLanguage);
   updateTrustLanguage();
 })();
 </script>
@@ -1419,15 +1423,57 @@ document.querySelector('#fsg-popular .route-label').textContent=titles[lang][2];
 </main>
 <section class="section" aria-labelledby="travel-guides-title">
   <h2 id="travel-guides-title">Free Travel Tools &amp; Smart Travel Guides</h2>
-  <p class="sub">Plan better, compare options and make informed decisions with practical travel resources from FLYSMARTGLOBAL.</p>
+  <p class="sub" id="travel-guides-intro">Plan better, compare options and make informed decisions with practical travel resources from FLYSMARTGLOBAL.</p>
   <div class="cards">
-    <article class="card"><h3>Free Travel Tools</h3><p>Destination weather, local time, nearby places, trip organization and travel planning resources.</p><a href="/travel-tools/">Explore free travel tools</a></article>
-    <article class="card"><h3>Smart Travel Savings</h3><p>Practical ways to compare prices and manage your travel budget across the journey.</p><a href="/cheap-travel/">Read budget travel guide</a></article>
-    <article class="card"><h3>Airport Transfers</h3><p>Compare private transfers and public ground transport before you travel.</p><a href="/airport-transfers/">Explore airport transport</a></article>
-    <article class="card"><h3>Travel eSIM Guide</h3><p>Check device compatibility, coverage, data allowance and plan validity.</p><a href="/esim/">Choose a travel eSIM</a></article>
-    <article class="card"><h3>Tours &amp; Attraction Tickets</h3><p>Discover local experiences and review booking conditions before purchase.</p><a href="/tours-tickets/">Explore tours and tickets</a></article>
+    <article class="card"><h3 id="guide-tools-title">Free Travel Tools</h3><p id="guide-tools-text">Destination weather, local time, nearby places, trip organization and travel planning resources.</p><a id="guide-tools-link" href="/travel-tools/">Explore free travel tools</a></article>
+    <article class="card"><h3 id="guide-savings-title">Smart Travel Savings</h3><p id="guide-savings-text">Practical ways to compare prices and manage your travel budget across the journey.</p><a id="guide-savings-link" href="/cheap-travel/">Read budget travel guide</a></article>
+    <article class="card"><h3 id="guide-transfer-title">Airport Transfers</h3><p id="guide-transfer-text">Compare private transfers and public ground transport before you travel.</p><a id="guide-transfer-link" href="/airport-transfers/">Explore airport transport</a></article>
+    <article class="card"><h3 id="guide-esim-title">Travel eSIM Guide</h3><p id="guide-esim-text">Check device compatibility, coverage, data allowance and plan validity.</p><a id="guide-esim-link" href="/esim/">Choose a travel eSIM</a></article>
+    <article class="card"><h3 id="guide-tours-title">Tours &amp; Attraction Tickets</h3><p id="guide-tours-text">Discover local experiences and review booking conditions before purchase.</p><a id="guide-tours-link" href="/tours-tickets/">Explore tours and tickets</a></article>
   </div>
 </section>
+<script>
+(function(){
+  const language=document.getElementById("language");
+  const translations={
+    en:{
+      "travel-guides-title":"Free Travel Tools & Smart Travel Guides",
+      "travel-guides-intro":"Plan better, compare options and make informed decisions with practical travel resources from FLYSMARTGLOBAL.",
+      "guide-tools-title":"Free Travel Tools","guide-tools-text":"Destination weather, local time, nearby places, trip organization and travel planning resources.","guide-tools-link":"Explore free travel tools",
+      "guide-savings-title":"Smart Travel Savings","guide-savings-text":"Practical ways to compare prices and manage your travel budget across the journey.","guide-savings-link":"Read budget travel guide",
+      "guide-transfer-title":"Airport Transfers","guide-transfer-text":"Compare private transfers and public ground transport before you travel.","guide-transfer-link":"Explore airport transport",
+      "guide-esim-title":"Travel eSIM Guide","guide-esim-text":"Check device compatibility, coverage, data allowance and plan validity.","guide-esim-link":"Choose a travel eSIM",
+      "guide-tours-title":"Tours & Attraction Tickets","guide-tours-text":"Discover local experiences and review booking conditions before purchase.","guide-tours-link":"Explore tours and tickets"
+    },
+    es:{
+      "travel-guides-title":"Herramientas de viaje gratuitas y guías inteligentes",
+      "travel-guides-intro":"Planifica mejor, compara opciones y toma decisiones informadas con los recursos prácticos de FLYSMARTGLOBAL.",
+      "guide-tools-title":"Herramientas de viaje gratuitas","guide-tools-text":"Clima del destino, hora local, lugares cercanos, organización del viaje y recursos para planificar.","guide-tools-link":"Explorar herramientas gratuitas",
+      "guide-savings-title":"Ahorra inteligentemente en tus viajes","guide-savings-text":"Consejos prácticos para comparar precios y administrar tu presupuesto durante el viaje.","guide-savings-link":"Leer la guía para viajar con ahorro",
+      "guide-transfer-title":"Traslados al aeropuerto","guide-transfer-text":"Compara traslados privados y transporte público antes de viajar.","guide-transfer-link":"Explorar transporte al aeropuerto",
+      "guide-esim-title":"Guía de eSIM para viajes","guide-esim-text":"Comprueba la compatibilidad del dispositivo, la cobertura, los datos incluidos y la vigencia del plan.","guide-esim-link":"Elegir una eSIM de viaje",
+      "guide-tours-title":"Tours y entradas a atracciones","guide-tours-text":"Descubre experiencias locales y revisa las condiciones de reserva antes de comprar.","guide-tours-link":"Explorar tours y entradas"
+    },
+    vi:{
+      "travel-guides-title":"Công cụ du lịch miễn phí & Cẩm nang du lịch thông minh",
+      "travel-guides-intro":"Lên kế hoạch tốt hơn, so sánh các lựa chọn và đưa ra quyết định sáng suốt với những tài nguyên du lịch thiết thực từ FLYSMARTGLOBAL.",
+      "guide-tools-title":"Công cụ du lịch miễn phí","guide-tools-text":"Thời tiết tại điểm đến, giờ địa phương, địa điểm gần bạn, sắp xếp chuyến đi và các công cụ lập kế hoạch du lịch.","guide-tools-link":"Khám phá công cụ du lịch miễn phí",
+      "guide-savings-title":"Bí quyết tiết kiệm khi du lịch","guide-savings-text":"Các cách thiết thực để so sánh giá và quản lý ngân sách trong suốt hành trình.","guide-savings-link":"Đọc cẩm nang du lịch tiết kiệm",
+      "guide-transfer-title":"Xe đưa đón sân bay","guide-transfer-text":"So sánh dịch vụ xe riêng và phương tiện công cộng trước chuyến đi.","guide-transfer-link":"Khám phá phương tiện di chuyển sân bay",
+      "guide-esim-title":"Cẩm nang eSIM du lịch","guide-esim-text":"Kiểm tra khả năng tương thích của thiết bị, phạm vi phủ sóng, dung lượng dữ liệu và thời hạn gói cước.","guide-esim-link":"Chọn eSIM du lịch",
+      "guide-tours-title":"Tour & Vé tham quan","guide-tours-text":"Khám phá trải nghiệm địa phương và xem kỹ điều kiện đặt dịch vụ trước khi mua.","guide-tours-link":"Khám phá tour và vé tham quan"
+    }
+  };
+  function render(){
+    const lang=language&&translations[language.value]?language.value:"en";
+    const copy=translations[lang];
+    Object.keys(copy).forEach(id=>{const node=document.getElementById(id);if(node)node.textContent=copy[id];});
+  }
+  if(language)language.addEventListener("change",render);
+  window.addEventListener("fsg:language-changed",render);
+  render();
+})();
+</script>
 <footer>© <span id="year"></span> FLYSMARTGLOBAL. <span id="footerText">Prices and availability may change. Confirm all details with the provider before booking.</span></footer>
 
 <script>
