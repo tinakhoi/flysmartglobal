@@ -2338,6 +2338,7 @@ if(SpeechRecognitionAPI){
   }
 
   button.addEventListener("click", openSearch);
+  document.addEventListener("fsg:open-global-search", openSearch);
   // The legacy primary navigation uses data-fsg-open rather than the
   // generated navigation's data-nav-action. Wire both to the same opener.
   document.querySelectorAll('[data-fsg-open="fgGlobalSearchButton"]').forEach(function (navButton) {
@@ -4739,7 +4740,7 @@ if(SpeechRecognitionAPI){
 })();
 </script>
 <script src="/fsg-i18n.js?v=1" defer></script>
-<script src="/traveler-navigation.js?v=20261223-single-nav" defer></script>
+<script src="/traveler-navigation.js?v=20261223-global-search-fix" defer></script>
 <script src="/travel-readiness.js?v=1" defer></script>
 <script src="/pwa-register.js?v=1" defer></script>
 <script src="/immigration-dmv-center.js?v=20261223-1" defer></script>
@@ -4786,7 +4787,7 @@ if(SpeechRecognitionAPI){
 
 <script src="/my-trips.js?v=1" defer></script>
 <script src="/my-world.js?v=1" defer></script>
-<script src="/module-visuals.js?v=20261223-destination-weather" defer></script>
+<script src="/module-visuals.js?v=20261223-dynamic-panels" defer></script>
 <script src="/admin-source-manager.js?v=20261223-review-queue-v2" defer></script>
 </body>
 </html>
