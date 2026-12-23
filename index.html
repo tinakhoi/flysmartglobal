@@ -503,8 +503,13 @@ header{
 <link rel="stylesheet" href="/travel-visual-system.css?v=2">
 <link rel="stylesheet" href="/site-icon-system.css?v=20261223-1">
 <link rel="stylesheet" href="/traveler-navigation.css?v=20261223-1">
+<style>
+.fsg-top-notice{width:100%;padding:9px 16px;text-align:center;background:#071a35;color:#fff;font-size:13px;font-weight:600;letter-spacing:.01em}
+.fsg-top-notice span{display:block;max-width:1200px;margin:0 auto}
+</style>
 </head>
 <body>
+<div class="fsg-top-notice" role="status"><span id="fsg-top-notice-text">Compare flight options through our travel partners.</span></div>
 <header>
 <nav>
 <div class="logo">FLYSMART<span>GLOBAL</span></div>
@@ -1490,6 +1495,7 @@ document.querySelector('#fsg-popular .route-label').textContent=titles[lang][2];
 const translations = {
 en: {
 headline:"Your world. Your journey. Better travel choices.",
+ topNotice:"Compare flight options through our travel partners.",flightVisualTitle:"Your journey starts here",flightVisualText:"Explore flight options and discover more at every destination.",
 subtitle:"Compare travel services around the world. Discover flights, hotels, car rentals, airport transfers and more.",
 flightTitle:"Search flights worldwide",flightDescription:"Compare flight options with our travel partner.",
 servicesTitle:"Explore all travel services",servicesDescription:"Everything you need for your next journey in one place.",
@@ -1505,6 +1511,7 @@ policyTitle:"Booking, cancellation and refund information",policyText:"FLYSMARTG
 },
 es: {
 headline:"Tu mundo. Tu viaje. Mejores opciones de viaje.",
+ topNotice:"Compara opciones de vuelos a través de nuestros socios de viajes.",flightVisualTitle:"Tu viaje comienza aquí",flightVisualText:"Descubre opciones de vuelos y nuevas experiencias en cada destino.",
 subtitle:"Compara servicios de viaje en todo el mundo. Descubre vuelos, hoteles, alquiler de coches, traslados al aeropuerto y mucho más.",
 flightTitle:"Buscar vuelos en todo el mundo",flightDescription:"Compara opciones de vuelos con nuestro socio de viajes.",
 servicesTitle:"Explora todos los servicios de viaje",servicesDescription:"Todo lo que necesitas para tu próximo viaje en un solo lugar.",
@@ -1520,6 +1527,7 @@ policyTitle:"Información sobre reservas, cancelaciones y reembolsos",policyText
 },
 vi: {
 headline:"Khám phá thế giới. Lên kế hoạch chuyến đi thông minh.",
+ topNotice:"So sánh các lựa chọn chuyến bay qua đối tác du lịch.",flightVisualTitle:"Hành trình của bạn bắt đầu từ đây",flightVisualText:"Khám phá chuyến bay và nhiều trải nghiệm tại mỗi điểm đến.",
 subtitle:"So sánh dịch vụ du lịch toàn cầu: vé máy bay, khách sạn, thuê xe, xe đưa đón sân bay và nhiều dịch vụ khác.",
 flightTitle:"Tìm vé máy bay toàn cầu",flightDescription:"So sánh các lựa chọn chuyến bay qua đối tác du lịch.",
 servicesTitle:"Khám phá tất cả dịch vụ du lịch",servicesDescription:"Những dịch vụ cần thiết cho chuyến đi của bạn trong một website.",
@@ -1607,6 +1615,11 @@ function setLanguage(lang, reloadWidgets = true){
     const el = document.getElementById(id);
     if(el) el.textContent = t[id];
   });
+
+  const visualTitle = document.getElementById("fsg-flight-visual-title");
+  const visualText = document.getElementById("fsg-flight-visual-text");
+  if(visualTitle) visualTitle.textContent = t.flightVisualTitle || "";
+  if(visualText) visualText.textContent = t.flightVisualText || "";
 
   const currencyByLanguage = { en: "USD", es: "MXN", vi: "VND" };
   const selectedCurrency = currencyByLanguage[lang] || "USD";
