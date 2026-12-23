@@ -110,7 +110,20 @@ vi_trust = ROOT / "vi" / "trust-safety" / "index.html"
 if vi_trust.exists() and "<h2>An toàn chuyến đi và dữ liệu vị trí</h2>" not in vi_trust.read_text(encoding="utf-8"):
     errors.append("Vietnamese Trust Center Safe Trip heading is not localized")
 
-fx_file = ROOT / "destination-currency.js"\nif not fx_file.exists():\n    errors.append("Destination currency reference module is missing")\nelse:\n    fx = fx_file.read_text(encoding="utf-8")\n    for token in ("api.frankfurter.dev/v2/rate/", 'sourceCurrency={en:"USD",es:"MXN",vi:"VND"}', "not a payment", "unavailable"):\n        if token not in fx:\n            errors.append(f"Destination currency module is missing expected guardrail: {token}")\n\n    for token in ("fsg:destination-selected", "destinationCurrencies", "Frankfurter"):\n        if token not in fx:\n            errors.append(f"Destination currency module is missing destination integration: {token}")\n\nsitemap = ROOT / "sitemap.xml"
+fx_file = ROOT / "destination-currency.js"
+if not fx_file.exists():
+    errors.append("Destination currency reference module is missing")
+else:
+    fx = fx_file.read_text(encoding="utf-8")
+    for token in ("api.frankfurter.dev/v2/rate/", 'sourceCurrency={en:"USD",es:"MXN",vi:"VND"}', "not a payment", "unavailable"):
+        if token not in fx:
+            errors.append(f"Destination currency module is missing expected guardrail: {token}")
+
+    for token in ("fsg:destination-selected", "destinationCurrencies", "Frankfurter"):
+        if token not in fx:
+            errors.append(f"Destination currency module is missing destination integration: {token}")
+
+sitemap = ROOT / "sitemap.xml"
 if sitemap.exists():
     try:
         tree = ET.parse(sitemap)
