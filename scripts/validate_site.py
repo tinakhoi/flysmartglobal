@@ -452,6 +452,24 @@ for token in ('id="hotelKind"', 'id="carKind"', 'id="rideKind"', 'id="airportKin
     if position < 0 or '<img class="fsg-service-card-photo"' not in index_text[max(0, position-500):position]:
         errors.append(f"Travel service card is missing its photo: {token}")
 
+
+# Core traveler modules should have distinct, accessible, language-aware visual headers.
+for path in ("module-visuals.js", "module-visuals.css"):
+    if not (ROOT / path).exists():
+        errors.append(f"Traveler module visual asset is missing: {path}")
+visual_js = (ROOT / "module-visuals.js").read_text(encoding="utf-8") if (ROOT / "module-visuals.js").exists() else ""
+visual_css = (ROOT / "module-visuals.css").read_text(encoding="utf-8") if (ROOT / "module-visuals.css").exists() else ""
+for token in ('#fsg-ai-panel', '.fg-search-box', '#fsg-buddy-content',
+              '#fsg-rescue-content', '#fsg-country-content', '#fsg-partner-content',
+              '#fsg-admin-content', '#fsg-trust-content', '.fsg-trips-box',
+              'img.alt=item.alt[language()]', 'img.loading="lazy"', 'img.decoding="async"'):
+    if token not in visual_js:
+        errors.append(f"Traveler module imagery is missing required target or accessibility behavior: {token}")
+if '.fsg-module-visual img' not in visual_css:
+    errors.append("Traveler module visual styling is missing")
+if 'href="/module-visuals.css?v=1"' not in index_text or 'src="/module-visuals.js?v=1"' not in index_text:
+    errors.append("Traveler module visual assets are not connected to the homepage")
+
 print(f"Checked {checked_js} JavaScript files and {checked_html} HTML pages.")
 if errors:
     print("\n".join(f"ERROR: {item}" for item in errors))
