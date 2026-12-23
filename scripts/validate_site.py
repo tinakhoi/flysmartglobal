@@ -143,6 +143,21 @@ free_api_doc = ROOT / "docs" / "FREE_API_INTEGRATIONS.md"
 if not free_api_doc.exists() or "Frankfurter" not in free_api_doc.read_text(encoding="utf-8"):
     errors.append("Free API integration policy documentation is missing")
 
+# Keep the flexible-date fare calendar connected and honestly labeled in EN/ES/VI.
+trip_planner = ROOT / "trip-planning.js"
+worker_file = ROOT / "worker" / "src" / "index.js"
+if not trip_planner.exists() or not worker_file.exists():
+    errors.append("Flexible-date price calendar source files are missing")
+else:
+    planner_text = trip_planner.read_text(encoding="utf-8")
+    worker_text = worker_file.read_text(encoding="utf-8")
+    for token in ('fareTitle:"Flexible-date price calendar"', 'fareTitle:"Calendario de precios por fechas flexibles"', 'fareTitle:"Lịch giá vé theo ngày linh hoạt"', '/api/flights/price-calendar?', 'fareSource'):
+        if token not in planner_text:
+            errors.append(f"Flexible-date price calendar UI is missing: {token}")
+    for token in ('/api/flights/price-calendar', 'TRAVELPAYOUTS_API_TOKEN', 'show_to_affiliates:"true"', 'cachedData:true', 'api.travelpayouts.com/v2/prices/month-matrix'):
+        if token not in worker_text:
+            errors.append(f"Secure cached fare-data proxy is missing: {token}")
+
 # Ensure language selection controls all affiliate widget currencies/locales.
 index_text = (ROOT / "index.html").read_text(encoding="utf-8")
 for token in ('currencyByLanguage = { en: "USD", es: "MXN", vi: "VND" }',

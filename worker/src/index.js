@@ -33,6 +33,26 @@ async function handle(request,env){
   if(!originAllowed(request,env))return fail("Origin not allowed",403);
   const headers=cors(request,env);
   if(path==="/api/health"&&method==="GET")return json({ok:true,service:"flysmartglobal-api",time:new Date().toISOString()},200,headers);
+
+  // Public cached fare calendar. Prices are historical/cache-derived, not guaranteed live quotes.
+  if(path==="/api/flights/price-calendar"&&method==="GET"){
+    if(!env.TRAVELPAYOUTS_API_TOKEN)return json({ok:false,error:"Flight price data is not configured yet."},503,headers);
+    const origin=String(url.searchParams.get("origin")||"").toUpperCase();
+    const destination=String(url.searchParams.get("destination")||"").toUpperCase();
+    const month=String(url.searchParams.get("month")||"");
+    const currency=String(url.searchParams.get("currency")||"USD").toUpperCase();
+    const market=String(url.searchParams.get("market")||"MX").toUpperCase();
+    if(!/^[A-Z]{3}$/.test(origin)||!/^[A-Z]{3}$/.test(destination)||origin===destination||!/^[0-9]{4}-(0[1-9]|1[0-2])$/.test(month)||!["USD","MXN","EUR","VND"].includes(currency)||!["US","MX","ES","VN"].includes(market))return json({ok:false,error:"Enter valid airport/city codes, month, currency and market."},400,headers);
+    const endpoint=new URL("https://api.travelpayouts.com/v2/prices/month-matrix");
+    endpoint.search=new URLSearchParams({origin,destination,month:month+"-01",currency,market,show_to_affiliates:"true",token:env.TRAVELPAYOUTS_API_TOKEN}).toString();
+    let upstream;
+    try{upstream=await fetch(endpoint.toString(),{headers:{Accept:"application/json"},signal:AbortSignal.timeout(12000)});}catch{return json({ok:false,error:"Flight price source is temporarily unavailable."},502,headers);}
+    if(!upstream.ok)return json({ok:false,error:"Flight price source did not return a usable response."},502,headers);
+    let data;try{data=await upstream.json();}catch{return json({ok:false,error:"Flight price source returned invalid data."},502,headers);}
+    if(data.success===false||!Array.isArray(data.prices))return json({ok:true,source:"Travelpayouts Aviasales Data API",cachedData:true,prices:[],message:"No matching cached fare data was returned for this route and month."},200,{...headers,"Cache-Control":"public, max-age=900"});
+    const prices=data.prices.filter(p=>p&&p.show_to_affiliates===true&&p.actual===true&&Number.isFinite(Number(p.value))&&p.depart_date&&p.origin===origin&&p.destination===destination).slice(0,31).map(p=>({price:Number(p.value),currency,departureDate:String(p.depart_date),returnDate:p.return_date?String(p.return_date):null,stops:Number.isFinite(Number(p.number_of_changes))?Number(p.number_of_changes):null,foundAt:p.found_at?String(p.found_at):null,actual:p.actual===true}));
+    return json({ok:true,source:"Travelpayouts Aviasales Data API",cachedData:true,prices},200,{...headers,"Cache-Control":"public, max-age=900"});
+  }
   if(path==="/api/auth/register"&&method==="POST"){
     await env.DB.prepare("DELETE FROM auth_attempts WHERE attempted_at<datetime('now','-1 day')").run();
     const registrationKey=await sha("register|"+(request.headers.get("CF-Connecting-IP")||"unknown"));
