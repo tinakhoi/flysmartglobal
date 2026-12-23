@@ -17,6 +17,7 @@
     {target:"#fsg-destination-v2",after:"#fsg-d-title",cls:"destination",src:"https://images.unsplash.com/photo-1476514525535-07fb3b4ae5f1?auto=format&fit=crop&w=1200&q=82",alt:{en:"Mountain lake destination travel",es:"Destino de viaje junto a un lago de montaña",vi:"Điểm đến du lịch bên hồ trên núi"}}
     ,{target:"#fsg-my-world",after:".fsg-world-box",cls:"world",src:"https://images.unsplash.com/photo-1469474968028-56623f02e42e?auto=format&fit=crop&w=1200&q=82",alt:{en:"Travel collection and world destinations",es:"Colección de viajes y destinos del mundo",vi:"Bộ sưu tập du lịch và các điểm đến thế giới"}}
     ,{target:"#fsg-readiness-panel",after:null,cls:"readiness",src:"https://images.unsplash.com/photo-1494783367193-149034c05e8f?auto=format&fit=crop&w=1200&q=82",alt:{en:"Preparing for a journey with travel essentials",es:"Preparativos y artículos esenciales para viajar",vi:"Chuẩn bị hành lý và vật dụng cần thiết cho chuyến đi"}}
+    ,{target:"#fsg-destination-dashboard",after:null,cls:"weather",src:"https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=1200&q=82",alt:{en:"Weather and landscapes at a travel destination",es:"Clima y paisajes de un destino de viaje",vi:"Thời tiết và phong cảnh tại điểm đến du lịch"}}
   ];
   function language(){const el=document.getElementById("language");return el&&["en","es","vi"].includes(el.value)?el.value:"en";}
   function add(item){
