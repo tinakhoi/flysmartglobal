@@ -141,6 +141,23 @@ destination_file = ROOT / "destination-discovery.js"
 if destination_file.exists() and "fsg:destination-selected" not in destination_file.read_text(encoding="utf-8"):
     errors.append("Destination Discovery does not notify the local-currency module")
 
+# Destination weather dashboard must be localized, opt-in for location, and clearly sourced.
+weather_file = ROOT / "destination-dashboard.js"
+if not weather_file.exists():
+    errors.append("Destination weather dashboard module is missing")
+else:
+    weather_text = weather_file.read_text(encoding="utf-8")
+    for token in ('en: {', 'es: {', 'vi: {', 'api.open-meteo.com/v1/forecast',
+                  'geocoding-api.open-meteo.com/v1/search', 'navigator.geolocation.getCurrentPosition',
+                  'Use my location', 'No background', 'Open-Meteo', 'fsg:destination-selected',
+                  'getCurrentPosition(position=>'):
+        if token not in weather_text:
+            errors.append(f"Destination weather dashboard is missing a required localization or privacy/source guardrail: {token}")
+    if 'localStorage' in weather_text or 'watchPosition' in weather_text:
+        errors.append("Destination weather dashboard must not persist or continuously track location")
+if 'destination-dashboard.js?v=20261223-weather' not in index_text:
+    errors.append("Destination weather dashboard is not loaded by the homepage")
+
 free_api_doc = ROOT / "docs" / "FREE_API_INTEGRATIONS.md"
 if not free_api_doc.exists() or "Frankfurter" not in free_api_doc.read_text(encoding="utf-8"):
     errors.append("Free API integration policy documentation is missing")
