@@ -63,7 +63,27 @@ async function load(k){
 function setPoint(lat,lon,label){point={lat:Number(lat),lon:Number(lon)};cache={};cacheAt={};$("fsg-em-query").value=label||point.lat.toFixed(5)+", "+point.lon.toFixed(5);reverse();load(active);}
 function locate(){if(!navigator.geolocation){status(t().denied);return;}status(t().locating);navigator.geolocation.getCurrentPosition(p=>setPoint(p.coords.latitude,p.coords.longitude),()=>status(t().denied),{enableHighAccuracy:true,timeout:15000,maximumAge:60000});}
 async function search(){const q=$("fsg-em-query").value.trim();if(!q)return;status(t().searching);try{const r=await fetch("https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q="+encodeURIComponent(q),{headers:{Accept:"application/json"}});if(!r.ok)throw Error();const a=await r.json();if(!a.length){status(t().none);return;}setPoint(a[0].lat,a[0].lon,a[0].display_name);}catch(e){status(t().error);$("fsg-em-map-fallback").innerHTML='<a target="_blank" rel="noopener" href="'+mapUrl(q)+'">'+esc(t().map)+'</a>';}}
-function embassy(){const n=$("fsg-em-nationality").value.trim(),place=$("fsg-em-destination-country").value.trim();if(!n||!place){$("fsg-em-embassy-results").textContent=t().nationality+" · "+t().destinationCaption;return;}const q=n+" foreign ministry official embassy consulate in "+place+" emergency passport lost";$("fsg-em-embassy-results").innerHTML='<a class="fsg-em-action" target="_blank" rel="noopener" href="https://www.openstreetmap.org/search?query='+encodeURIComponent(n+" embassy consulate "+place)+'">🏛️ '+esc(t().map)+'</a><p><a class="fsg-em-action" target="_blank" rel="noopener" href="https://www.google.com/search?q='+encodeURIComponent(q)+'">🔎 '+esc(t().officialDirectory)+'</a></p><p class="fsg-em-muted">'+esc(t().officialDirectoryNote)+'</p>';}
+async function embassy(){
+ const n=$("fsg-em-nationality").value.trim(),place=$("fsg-em-destination-country").value.trim(),out=$("fsg-em-embassy-results");
+ if(!n||!place){out.textContent=t().nationality+" · "+t().destinationCaption;return;}
+ const q=n+" embassy consulate in "+place,officialQuery=n+" foreign ministry official consular directory in "+place+" emergency passport lost";
+ out.textContent=t().embassySearching;
+ try{
+  const endpoint="https://nominatim.openstreetmap.org/search?format=jsonv2&limit=8&addressdetails=1&extratags=1&q="+encodeURIComponent(q);
+  const response=await fetch(endpoint,{headers:{Accept:"application/json"}});if(!response.ok)throw new Error("Map search unavailable");
+  const results=await response.json();
+  const cards=(Array.isArray(results)?results:[]).map(item=>{
+   const tags=item.extratags||{},phone=tags.phone||tags["contact:phone"]||"",website=tags.website||tags["contact:website"]||"",lat=Number(item.lat),lon=Number(item.lon);
+   const tel=phone?'<a class="fsg-em-action" href="tel:'+esc(phone.replace(/[^0-9+]/g,""))+'">☎ '+esc(t().phone)+": "+esc(phone)+"</a>":"";
+   const web=website&&/^https?:\\/\\//i.test(website)?'<a class="fsg-em-action" target="_blank" rel="noopener noreferrer" href="'+esc(website)+'">'+esc(t().website)+"</a>":"";
+   const map=Number.isFinite(lat)&&Number.isFinite(lon)?'<a class="fsg-em-action" target="_blank" rel="noopener noreferrer" href="https://www.openstreetmap.org/?mlat='+lat+"&mlon="+lon+"#map=18/"+lat+"/"+lon+'">🧭 '+esc(t().directions)+"</a>":"";
+   return '<article class="fsg-em-place"><strong>'+esc(item.name||item.display_name||"Diplomatic office")+"</strong><p>"+esc(item.display_name||"")+"</p>"+tel+web+map+"</article>";
+  }).join("");
+  out.innerHTML=cards||"<p>"+esc(t().embassyNoResults)+"</p>";
+  out.innerHTML+='<p class="fsg-em-muted">'+esc(t().embassySource)+new Date().toLocaleString(language())+"</p>";
+ }catch(error){out.textContent=t().embassyError;}
+ out.innerHTML+='<p><a class="fsg-em-action" target="_blank" rel="noopener noreferrer" href="https://www.google.com/search?q='+encodeURIComponent(officialQuery)+'">🔎 '+esc(t().officialDirectory)+"</a></p>"+'<p class="fsg-em-muted">'+esc(t().embassyVerify)+" "+esc(t().officialDirectoryNote)+"</p>";
+}
 $("fsg-em-gps").onclick=locate;$("fsg-em-search").onclick=search;$("fsg-em-query").onkeydown=e=>{if(e.key==="Enter")search();};$("fsg-em-embassy-search").onclick=embassy;
 if($("language"))$("language").addEventListener("change",()=>{render();hotline();if(point)load(active);});
 render();hotline();
