@@ -744,6 +744,22 @@ else:
 if '/global-country-law-search.js?v=20261223-all-countries' not in index_text:
     errors.append("Homepage does not load the all-country law search module")
 
+# Immigration/DMV guide search must work with both Enter and the visible desktop button.
+law_guide = ROOT / "immigration-dmv-center.js"
+if not law_guide.exists():
+    errors.append("Immigration/DMV guide module is missing")
+else:
+    law_text = law_guide.read_text(encoding="utf-8")
+    for token in ('id="fsg-law-search-form"', 'id="fsg-law-search-submit"', 'type="submit"',
+                  'addEventListener("submit"', 'event.preventDefault()', 'd.searchButton',
+                  'searchButton:"Search"', 'searchButton:"Buscar"', 'searchButton:"Tìm kiếm"'):
+        if token not in law_text:
+            errors.append(f"Immigration guide search form is missing or not localized: {token}")
+    if 'addEventListener("input",render)' not in law_text:
+        errors.append("Immigration guide live search filtering is not connected")
+    if not re.search(r'@media\\(max-width:520px\\).*?fsg-law-search-form', law_text, re.S):
+        errors.append("Immigration guide search button has no narrow-screen layout")
+
 print(f"Checked {checked_js} JavaScript files and {checked_html} HTML pages.")
 if errors:
     print("\n".join(f"ERROR: {item}" for item in errors))
