@@ -40,12 +40,12 @@ const destinationCurrencies={
  TRY:["turkey","türkiye","turquia","istanbul","antalya","ankara"],
  ZAR:["south africa","sudafrica","south africa","cape town","johannesburg"]
 };
-function normalizeDestination(value){return String(value||"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase().replace(/[^a-z0-9\\s]/g," ").replace(/\\s+/g," ").trim();}
+function normalizeDestination(value){return String(value||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9\s]/g," ").replace(/\s+/g," ").trim();}
 function detectCurrency(destination){
  const normalized=normalizeDestination(destination);
  if(!normalized)return "";
  for(const [currency,aliases] of Object.entries(destinationCurrencies)){
-  if(aliases.some(alias=>{const a=normalizeDestination(alias);return normalized===a||normalized.includes(a);}))return currency;
+  if(aliases.some(alias=>{const a=normalizeDestination(alias);return normalized===a||(" "+normalized+" ").includes(" "+a+" ");}))return currency;
  }
  return "";
 }
@@ -79,5 +79,6 @@ button.addEventListener("click",convert);
 if(lang)lang.addEventListener("change",setCopy);
 target.addEventListener("change",()=>{target.dataset.manual="1";});
 window.addEventListener("fsg:destination-selected",event=>{const detected=detectCurrency(event.detail&&event.detail.destination);if(detected){target.value=detected;delete target.dataset.manual;result.textContent=text[language()].choose;}else{target.value="";delete target.dataset.manual;result.textContent=text[language()].choose;}});
+const sharedDestination=new URLSearchParams(location.search).get("destination");if(sharedDestination){const detected=detectCurrency(sharedDestination);if(detected)target.value=detected;}
 setCopy();
 })();
