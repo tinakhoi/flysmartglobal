@@ -293,6 +293,36 @@ for target in ('#hotels', '#cars', '#transfers', '#insurance', '#tours', '#fsg-t
     if f'href="{target}"' not in index_text:
         errors.append(f"Seven-category service discovery is missing section link: {target}")
 
+
+# Professional traveler navigation must remain responsive and fully trilingual.
+nav_js_file = ROOT / "traveler-navigation.js"
+nav_css_file = ROOT / "traveler-navigation.css"
+if not nav_js_file.exists() or not nav_css_file.exists():
+    errors.append("Professional traveler navigation JavaScript or CSS is missing")
+else:
+    nav_js = nav_js_file.read_text(encoding="utf-8")
+    nav_css = nav_css_file.read_text(encoding="utf-8")
+    for token in (
+        'en:{explore:"Explore"', 'es:{explore:"Explorar"', 'vi:{explore:"Khám phá"',
+        'trips:"My Trips"', 'trips:"Mis viajes"', 'trips:"Chuyến đi của tôi"',
+        'world:"My World"', 'world:"Mi mundo"', 'world:"Thế giới của tôi"',
+        'buddy:"Travel Buddy"', 'buddy:"Compañero de viaje"', 'buddy:"Bạn đồng hành"',
+        'rescue:"Travel Rescue"', 'rescue:"Rescate de viaje"', 'rescue:"Cứu hộ du lịch"',
+        'wallet:"Travel Wallet"', 'global:"Global Travel"', 'emergency:"Emergency Help Center"',
+        'partners:"Partner Center"', 'trust:"Trust & Privacy"',
+        'fsg-admin-button', 'fsg-legacy-nav-action'
+    ):
+        if token not in nav_js:
+            errors.append(f"Traveler navigation is missing required content or action wiring: {token}")
+    for token in ('.fsg-traveler-nav__bar', '.fsg-traveler-nav__mobile-dock',
+                  '@media(max-width:760px)', 'env(safe-area-inset-bottom)'):
+        if token not in nav_css:
+            errors.append(f"Traveler navigation responsive styling is missing: {token}")
+for token in ('/traveler-navigation.css?v=20261223-1',
+              '/traveler-navigation.js?v=20261223-1'):
+    if token not in index_text:
+        errors.append(f"Homepage is not loading the professional traveler navigation asset: {token}")
+
 print(f"Checked {checked_js} JavaScript files and {checked_html} HTML pages.")
 if errors:
     print("\n".join(f"ERROR: {item}" for item in errors))
