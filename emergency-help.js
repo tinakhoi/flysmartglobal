@@ -83,7 +83,7 @@ async function embassy(){
   out.innerHTML=cards||"<p>"+esc(t().embassyNoResults)+"</p>";
   out.innerHTML+='<p class="fsg-em-muted">'+esc(t().embassySource)+new Date().toLocaleString(language())+"</p>";
  }catch(error){out.textContent=t().embassyError;}
- const normalized=n.toLocaleLowerCase().normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").trim();
+ const normalized=n.toLocaleLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim();
  const directories=[
   {names:["united states","united states of america","usa","us","american","estados unidos"],url:"https://www.usembassy.gov/"},
   {names:["netherlands","holland","dutch","nederland","paises bajos"],url:"https://www.netherlandsworldwide.nl/contact"},
