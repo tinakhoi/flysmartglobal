@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# CI also runs on pushes to the platform integration branch.
 """Dependency-free static checks for the FLYSMARTGLOBAL Pages site."""
 from html.parser import HTMLParser
 from pathlib import Path
