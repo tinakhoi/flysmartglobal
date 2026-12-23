@@ -619,7 +619,7 @@ positions = [emergency_text.find(x) for x in priority]
 if any(p < 0 for p in positions) or positions != sorted(positions):
     errors.append("Emergency service categories are not in the required emergency-first order")
 for asset in ('/emergency-help.js?v=20261223-nearby-emergency-heading-v2',
-              '/safety-guidance.js?v=20261223-quick-help', '/legal-monitor-ui.js?v=20261223-safety-filter'):
+              '/safety-guidance.js?v=20261223-dedicated-page', '/legal-monitor-ui.js?v=20261223-safety-filter'):
     if asset not in index_text:
         errors.append(f"Homepage is not loading the updated travel safety module: {asset}")
 
@@ -662,6 +662,19 @@ legal_ui_file = ROOT / "legal-monitor-ui.js"
 legal_ui_text = legal_ui_file.read_text(encoding="utf-8") if legal_ui_file.exists() else ""
 if '.filter(x=>!String(x.topic||"").startsWith("travel_safety_"))' not in legal_ui_text:
     errors.append("Immigration / DMV legal monitor is mixing in travel safety source records")
+
+# Dedicated Global Travel Safety page and homepage entry point.
+travel_safety_page = ROOT / "travel-safety/index.html"
+travel_safety_page_text = travel_safety_page.read_text(encoding="utf-8") if travel_safety_page.exists() else ""
+for token in ('Global Travel Safety & Official Resources', 'id="language"',
+              '/emergency-help.js?v=20261223-nearby-emergency-heading-v2',
+              '/safety-guidance.js?v=20261223-quick-help'):
+    if token not in travel_safety_page_text:
+        errors.append(f"Dedicated Global Travel Safety page is missing: {token}")
+if "https://flysmartglobal.pages.dev/travel-safety/" not in (ROOT / "sitemap.xml").read_text(encoding="utf-8"):
+    errors.append("Dedicated Global Travel Safety page is missing from sitemap")
+if 'id="fsg-sg-open-full"' not in safety_text or 'href="/travel-safety/"' not in safety_text:
+    errors.append("Homepage does not link to the dedicated Global Travel Safety page")
 
 # Admin-only management for verified official travel-safety references.
 admin_source_file = ROOT / "admin-source-manager.js"
