@@ -18,7 +18,7 @@
     const wrap=document.createElement("div");wrap.className="fsg-traveler-nav__more"+(mobile?" fsg-traveler-nav__mobile-more":"");
     const trigger=document.createElement("button");trigger.type="button";trigger.className="fsg-traveler-nav__more-trigger";trigger.setAttribute("aria-expanded","false");trigger.setAttribute("aria-haspopup","true");trigger.innerHTML='<span class="fsg-traveler-nav__icon" aria-hidden="true">☰</span><span data-nav-label="more"></span>';
     const menu=document.createElement("div");menu.className="fsg-traveler-nav__menu";menu.setAttribute("aria-label","More travel tools");
-    menuOrder.forEach((key,i)=>{if(i===3){const divider=document.createElement("div");divider.className="fsg-nav-menu-divider";menu.appendChild(divider);}const item=key==="emergency"||key==="trust"?link(key,key==="emergency"?"#fsg-emergency-help":"#fsg-trust-links"):button(key);menu.appendChild(item);});
+    menuOrder.forEach((key,i)=>{if(i===4){const divider=document.createElement("div");divider.className="fsg-nav-menu-divider";menu.appendChild(divider);}const item=key==="emergency"||key==="trust"?link(key,key==="emergency"?"#fsg-emergency-help":"#fsg-trust-links"):button(key);menu.appendChild(item);});
     trigger.addEventListener("click",()=>{const open=wrap.classList.toggle("is-open");trigger.setAttribute("aria-expanded",String(open));});
     wrap.append(trigger,menu);return wrap;
   }
