@@ -77,8 +77,8 @@ jobs:
           BASE="https://flysmartglobal.pages.dev"
           grep -Fq 'id="fgGlobalSearchPanel"' /tmp/fsg-home.html
           grep -Fq 'document.addEventListener("fsg:open-global-search", openSearch)' /tmp/fsg-home.html
-          curl -fsSL --max-time 30 "$BASE/my-trips.js?v=1&fsg-smoke=\${GITHUB_SHA}" -o /tmp/fsg-my-trips.js
-          curl -fsSL --max-time 30 "$BASE/platform-features.js?v=20261223-my-trips-owner-fix&fsg-smoke=\${GITHUB_SHA}" -o /tmp/fsg-platform-features.js
+          curl -fsSL --max-time 30 "$BASE/my-trips.js?v=1&fsg-smoke=${GITHUB_SHA}" -o /tmp/fsg-my-trips.js
+          curl -fsSL --max-time 30 "$BASE/platform-features.js?v=20261223-my-trips-owner-fix&fsg-smoke=${GITHUB_SHA}" -o /tmp/fsg-platform-features.js
           grep -Fq 'localStorage.setItem(STORAGE_KEY, JSON.stringify(trips))' /tmp/fsg-my-trips.js
           grep -Fq 'async function syncTrips()' /tmp/fsg-my-trips.js
           grep -Fq 'syncButton.addEventListener("click", syncTrips)' /tmp/fsg-my-trips.js
