@@ -12,6 +12,16 @@ const root=document.getElementById("fsg-foreigner-law-center");if(!root||documen
 const panel=document.createElement("section");panel.id="fsg-global-law-search";panel.style.cssText="margin:0 0 22px;padding:22px;border:1px solid #dce5f0;border-radius:18px;background:#fff;box-shadow:0 10px 28px rgba(16,35,63,.05)";
 panel.innerHTML='<style>#fsg-global-law-search .gls-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:18px 0}#fsg-global-law-search label{display:grid;gap:6px;font-size:13px;font-weight:700}#fsg-global-law-search select,#fsg-global-law-search input{box-sizing:border-box;width:100%;min-width:0;padding:12px;border:1px solid #cbd7e5;border-radius:10px;background:#fff;color:#17243a}#fsg-global-law-search .gls-results{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px}#fsg-global-law-search .gls-card{padding:15px;border:1px solid #e1e9f3;border-radius:12px;background:#f9fbfe}#fsg-global-law-search .gls-card p{font-size:13px;line-height:1.55;color:#5e6d82}#fsg-global-law-search a{font-weight:700;color:#1769e0}#fsg-global-law-search .gls-note{font-size:12px;line-height:1.6;color:#64748b;margin-top:14px}#fsg-global-law-search button:focus-visible,#fsg-global-law-search input:focus-visible,#fsg-global-law-search select:focus-visible{outline:3px solid rgba(23,105,224,.28);outline-offset:2px}@media(max-width:520px){#fsg-global-law-search #gls-search-form{align-items:stretch;flex-direction:column}#fsg-global-law-search #gls-search-submit{width:100%}}@media(max-width:700px){#fsg-global-law-search .gls-grid,#fsg-global-law-search .gls-results{grid-template-columns:1fr}}</style><div style="font-size:11px;letter-spacing:1px;font-weight:800;color:#1769e0" id="gls-kicker"></div><h2 id="gls-title" style="font-size:clamp(22px,3vw,30px);margin:8px 0"></h2><p id="gls-intro" style="line-height:1.65;color:#64748b"></p><div class="gls-grid"><label><span id="gls-country-label"></span><select id="gls-country"></select></label><label><span id="gls-profile-label"></span><select id="gls-profile"></select></label><label><span id="gls-topic-label"></span><select id="gls-topic"></select></label></div><form id="gls-search-form" role="search" style="display:flex;align-items:end;gap:10px;margin-top:12px"><label style="flex:1;min-width:0"><span id="gls-search-label"></span><input id="gls-search" type="search" autocomplete="off"></label><button id="gls-search-submit" type="submit" style="min-height:43px;padding:0 22px;border:0;border-radius:10px;background:#1769e0;color:#fff;font-weight:750;cursor:pointer;white-space:nowrap"></button></form><h3 id="gls-results-title" style="margin:20px 0 8px"></h3><div id="gls-results" class="gls-results"></div><div id="gls-discovery" class="gls-note"></div><p id="gls-legal" class="gls-note"></p>';
 root.insertBefore(panel,root.firstChild);
+// Keep one primary global search. Hide the legacy duplicate controls while
+// preserving the country-specific official guide panel populated below.
+const legacyPanel=root.querySelector(".fsg-law-panel");
+if(legacyPanel){
+  [".fsg-law-kicker","#fsg-law-title","#fsg-law-intro",".fsg-law-controls","#fsg-law-search-form","#fsg-law-cards",".fsg-law-sources",".fsg-law-note","#fsg-law-footnote"].forEach(selector=>{
+    const node=legacyPanel.querySelector(selector);if(node)node.hidden=true;
+  });
+  const checklist=legacyPanel.querySelector("#fsg-law-checks")?.closest(".fsg-law-card");
+  if(checklist)checklist.hidden=true;
+}
 const $=id=>document.getElementById(id);let sources=[],loadState="loading";
 function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function categoryMatch(topic,k){if(k==="all")return true;const map={immigration:["immigration","visa","border_entry","immigration_policy","immigration_program","naturalization"],driving:["driving_law","driver_license","road_transport"],license:["driver_license","driving_law"],vehicle:["vehicle_registration","road_transport","driver_license"],rights:["rights","legal_aid","consumer_rights","legislation","fees"]};return(map[k]||[]).includes(String(topic||"").toLowerCase());}
@@ -31,6 +41,16 @@ const imm="https://www.google.com/search?q="+encodeURIComponent(countryName+" of
 const drv="https://www.google.com/search?q="+encodeURIComponent(countryName+" official government foreign driving licence road traffic vehicle authority");
 $("gls-discovery").innerHTML='<strong>'+t.discover+'</strong><p><a href="'+imm+'" target="_blank" rel="noopener noreferrer">'+t.immSearch+' ↗</a> &nbsp; <a href="'+drv+'" target="_blank" rel="noopener noreferrer">'+t.driveSearch+' ↗</a></p><p>'+t.notice+'</p>';
 }
-["gls-country","gls-profile","gls-topic"].forEach(id=>$(id).addEventListener("change",render));$("gls-search").addEventListener("input",render);$("gls-search-form").addEventListener("submit",event=>{event.preventDefault();render();$("gls-results").scrollIntoView({behavior:"smooth",block:"nearest"});});langEl?.addEventListener("change",render);window.addEventListener("fsg:language-changed",render);
-render();fetch("/api/legal/sources",{headers:{Accept:"application/json"}}).then(r=>{if(!r.ok)throw new Error("unavailable");return r.json();}).then(d=>{sources=Array.isArray(d.sources)?d.sources:[];loadState="ready";render();}).catch(()=>{loadState="error";render();});
+function syncLegacyGuide(){
+ const country=$("fsg-law-country"),profile=$("fsg-law-status"),topic=$("fsg-law-topic"),search=$("fsg-law-search");
+ if(country){country.value=$("gls-country").value.toLowerCase();country.dispatchEvent(new Event("change"));}
+ if(profile){profile.value=$("gls-profile").value;profile.dispatchEvent(new Event("change"));}
+ if(topic){topic.value=$("gls-topic").value==="driving"?"driver":$("gls-topic").value;topic.dispatchEvent(new Event("change"));}
+ if(search){search.value=$("gls-search").value;search.dispatchEvent(new Event("input"));}
+}
+["gls-country","gls-profile","gls-topic"].forEach(id=>$(id).addEventListener("change",()=>{render();syncLegacyGuide();}));
+$("gls-search").addEventListener("input",()=>{render();syncLegacyGuide();});
+$("gls-search-form").addEventListener("submit",event=>{event.preventDefault();render();syncLegacyGuide();$("gls-results").scrollIntoView({behavior:"smooth",block:"nearest"});});
+langEl?.addEventListener("change",render);window.addEventListener("fsg:language-changed",render);
+render();syncLegacyGuide();fetch("/api/legal/sources",{headers:{Accept:"application/json"}}).then(r=>{if(!r.ok)throw new Error("unavailable");return r.json();}).then(d=>{sources=Array.isArray(d.sources)?d.sources:[];loadState="ready";render();}).catch(()=>{loadState="error";render();});
 })();
