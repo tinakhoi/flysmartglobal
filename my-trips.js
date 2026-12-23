@@ -266,6 +266,7 @@
         };
         let remoteId = String(trip.remoteId || "");
         if (!remoteId && remoteByClientId.has(String(trip.id))) remoteId = String(remoteByClientId.get(String(trip.id)).id);
+        if (remoteId) trip.remoteId = remoteId;
         if (remoteId && remoteById.has(remoteId)) {
           const update = await fetch("/api/trips/" + encodeURIComponent(remoteId), {
             method: "PUT", credentials: "same-origin",
