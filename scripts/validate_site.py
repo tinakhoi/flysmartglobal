@@ -481,9 +481,12 @@ my_trips_text = my_trips_file.read_text(encoding="utf-8") if my_trips_file.exist
 for token in ('async function syncTrips()', 'window.confirm(t().syncConsent)',
               'fetch("/api/auth/me"', 'fetch("/api/trips"',
               'credentials: "same-origin"', 'remoteId', 'remoteByClientId', 'clientId: String(trip.id)', 'syncUnavailable',
-              'deleting on this device does not delete the account copy'):
+              'deleting on this device does not delete the account copy',
+              'async function deleteTrip(id)', 'method: "DELETE"',
+              'fetch("/api/trips/" + encodeURIComponent(String(trip.remoteId))',
+              'deleteSignIn', 'deleteFailed'):
     if token not in my_trips_text:
-        errors.append(f"My Trips account sync is missing required consent or behavior: {token}")
+        errors.append(f"My Trips account sync/delete behavior is missing required consent or behavior: {token}")
 
 # Travel Wallet provides a local-only budget organizer; no payment/crypto execution.
 wallet_budget_file = ROOT / "wallet-budget.js"
