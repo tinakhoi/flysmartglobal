@@ -101,6 +101,7 @@ CREATE TABLE IF NOT EXISTS partner_commission_rules (
   partner_id TEXT NOT NULL REFERENCES partners(id),
   listing_id TEXT REFERENCES partner_listings(id),
   rate_bps INTEGER NOT NULL CHECK(rate_bps BETWEEN 0 AND 10000),
+  attribution_window_days INTEGER NOT NULL DEFAULT 30 CHECK(attribution_window_days BETWEEN 1 AND 180),
   currency TEXT NOT NULL DEFAULT 'USD',
   effective_from TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
   effective_to TEXT,
