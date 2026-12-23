@@ -744,6 +744,38 @@ else:
 if '/global-country-law-search.js?v=20261223-all-countries' not in index_text:
     errors.append("Homepage does not load the all-country law search module")
 
+# Immigration/DMV guide search must work with both Enter and the visible desktop button.
+law_guide = ROOT / "immigration-dmv-center.js"
+if not law_guide.exists():
+    errors.append("Immigration/DMV guide module is missing")
+else:
+    law_text = law_guide.read_text(encoding="utf-8")
+    for token in ('id="fsg-law-search-form"', 'id="fsg-law-search-submit"', 'type="submit"',
+                  'addEventListener("submit"', 'event.preventDefault()', 'd.searchButton',
+                  'searchButton:"Search"', 'searchButton:"Buscar"', 'searchButton:"Tìm kiếm"'):
+        if token not in law_text:
+            errors.append(f"Immigration guide search form is missing or not localized: {token}")
+    if 'addEventListener("input",render)' not in law_text:
+        errors.append("Immigration guide live search filtering is not connected")
+    if '@media(max-width:520px)' not in law_text or '.fsg-law-search-form button' not in law_text:
+        errors.append("Immigration guide search button has no narrow-screen layout")
+
+# The global country-by-country law search also needs an explicit submit control and Enter support.
+global_law_search = ROOT / "global-country-law-search.js"
+if not global_law_search.exists():
+    errors.append("Global country-by-country law search module is missing")
+else:
+    global_law_text = global_law_search.read_text(encoding="utf-8")
+    for token in ('id="gls-search-form"', 'id="gls-search-submit"', 'type="submit"',
+                  'addEventListener("submit"', 'event.preventDefault()', 't.searchButton',
+                  'searchButton:"Search"', 'searchButton:"Buscar"', 'searchButton:"Tìm kiếm"'):
+        if token not in global_law_text:
+            errors.append(f"Global country law search is missing Enter/button/localization behavior: {token}")
+    if 'addEventListener("input",render)' not in global_law_text:
+        errors.append("Global country law search live filtering is not connected")
+    if '@media(max-width:520px)' not in global_law_text or '#gls-search-submit{width:100%}' not in global_law_text:
+        errors.append("Global country law search button has no narrow-screen layout")
+
 print(f"Checked {checked_js} JavaScript files and {checked_html} HTML pages.")
 if errors:
     print("\n".join(f"ERROR: {item}" for item in errors))
