@@ -551,3 +551,35 @@
   .fsg-service-discovery-grid{grid-template-columns:1fr}
   .fsg-service-tile{min-height:82px}
 }
+
+/* Global Emergency Help Center */
+.fsg-emergency-service-tile{border-color:#f2c9cc;background:linear-gradient(145deg,#fff,#fff7f7)}
+.fsg-emergency-icon{background:linear-gradient(145deg,#fff0f0,#ffe1e3);border-color:#f4c5c9}
+.fsg-emergency-panel{margin:28px 0;padding:clamp(17px,3vw,28px);border:1px solid #f0c9cc;border-radius:22px;background:linear-gradient(145deg,#fff,#fff8f8);box-shadow:0 14px 38px rgba(91,20,30,.07);scroll-margin-top:24px}
+.fsg-emergency-heading{display:flex;align-items:center;gap:15px;margin-bottom:18px}
+.fsg-emergency-mark{display:grid;place-items:center;flex:0 0 58px;width:58px;height:58px;border-radius:17px;background:#a51e2b;color:#fff;font-size:30px}
+.fsg-emergency-kicker{display:block;margin-bottom:6px;color:#a51e2b;font-size:10px;font-weight:850;letter-spacing:.13em}
+.fsg-emergency-heading h2{margin:0 0 6px;color:#18283e;font-size:clamp(21px,3vw,29px)}
+.fsg-emergency-heading p{margin:0;color:#66758a;font-size:13px;line-height:1.65}
+.fsg-emergency-controls{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0 8px}
+.fsg-em-primary,.fsg-em-manual button{min-height:46px;padding:10px 15px;border:0;border-radius:10px;background:#a51e2b;color:#fff;font:inherit;font-weight:800;cursor:pointer}
+.fsg-em-manual{display:flex;flex:1;min-width:min(100%,280px);gap:8px}
+.fsg-em-manual input{box-sizing:border-box;flex:1;min-width:0;min-height:46px;padding:10px 12px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;color:#172b45;font:inherit}
+.fsg-em-manual button{background:#173f70}
+.fsg-em-status{min-height:20px;margin:8px 0 12px;color:#52657d;font-size:13px}
+.fsg-emergency-hotline{margin:12px 0;padding:14px 16px;border:1px solid #f0c2c6;border-radius:12px;background:#fff0f1;color:#7d1722;line-height:1.65}
+.fsg-emergency-hotline[hidden]{display:none}.fsg-emergency-hotline a{color:#8f1722;font-weight:800}.fsg-emergency-hotline-number{margin:0 8px;font-size:22px}.fsg-emergency-hotline p{margin:5px 0 0;font-size:12px}
+.fsg-emergency-layout{display:grid;grid-template-columns:minmax(190px,240px) minmax(0,1fr);gap:16px;margin-top:14px}
+.fsg-emergency-categories{display:flex;flex-direction:column;gap:7px}
+.fsg-em-category{padding:12px;text-align:left;border:1px solid #e1e8f0;border-radius:10px;background:#fff;color:#233b56;font:inherit;font-size:13px;font-weight:750;cursor:pointer}
+.fsg-em-category.active{border-color:#d98b91;background:#fff0f1;color:#921d28}
+.fsg-emergency-results{min-width:0}.fsg-emergency-results h3,.fsg-emergency-embassy h3{margin:0 0 10px;color:#1d3048;font-size:17px}
+.fsg-em-place{margin:0 0 10px;padding:13px;border:1px solid #e2e8f0;border-radius:12px;background:#fff}
+.fsg-em-place-head{display:flex;justify-content:space-between;gap:12px;color:#1c3048}.fsg-em-place-head span{flex:0 0 auto;color:#a51e2b;font-size:12px;font-weight:800}
+.fsg-em-place p{margin:7px 0;color:#637187;font-size:12px;line-height:1.55;overflow-wrap:anywhere}
+.fsg-em-action{display:inline-flex;align-items:center;margin:5px 7px 0 0;padding:8px 10px;border:1px solid #dce5f0;border-radius:8px;background:#f7faff;color:#174e85;font-size:12px;font-weight:750;text-decoration:none}
+.fsg-em-muted{color:#7a8798}.fsg-emergency-embassy{margin-top:18px;padding:16px;border:1px solid #dbe5f0;border-radius:14px;background:#fff}
+.fsg-emergency-embassy>p,.fsg-emergency-privacy{color:#65758b;font-size:12px;line-height:1.65}
+.fsg-emergency-disclaimer{margin:14px 0 0;padding:12px;border-radius:10px;background:#fff0f1;color:#7d1722;font-size:12px;line-height:1.6}
+#fsg-em-map-fallback{margin-top:10px}#fsg-em-map-fallback a{color:#174e85;font-weight:750}
+@media(max-width:650px){.fsg-emergency-layout{grid-template-columns:1fr}.fsg-emergency-categories{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.fsg-em-category{font-size:11px;padding:10px 8px}.fsg-emergency-controls{flex-direction:column}.fsg-em-primary{width:100%}.fsg-em-manual{width:100%}.fsg-emergency-heading{align-items:flex-start}.fsg-emergency-mark{flex-basis:48px;width:48px;height:48px;font-size:25px}}
