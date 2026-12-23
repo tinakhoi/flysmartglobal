@@ -913,7 +913,7 @@ else:
     for token in ('const LANGS=["en","es","vi"]', 'id="guide-search"', 'id="guide-filter"', 'id="guide-grid"', 'setup:"How to set up and use it"', 'setup:"Configuración y uso"', 'setup:"Cách thiết lập và sử dụng"', 'id:"flights"', 'id:"discovery"', 'id:"dashboard"', 'id:"currency"', 'id:"trips"', 'id:"world"', 'id:"planner"', 'id:"budget"', 'id:"readiness"', 'id:"safe"', 'id:"emergency"', 'id:"safety"', 'id:"law"', 'id:"wallet"', 'id:"ai"', 'id:"partners"', 'id:"search"', 'id:"tracker"', 'id:"routes"', 'id:"hotels"', 'id:"cars"', 'id:"transfers"', 'id:"insurance"', 'id:"tours"', 'id:"esim"', 'id:"buddy"', 'id:"rescue"', 'id:"partnerhub"', 'id:"trust"'):
         if token not in guide_text:
             errors.append(f"Traveler Guide is missing a required language, search/filter or app guide: {token}")
-for token in ('Deep links from the Traveler Guide', 'const actions={trips:"myTripsButton",world:"myWorldButton",wallet:"fsg-account-button",safe:"fsg-safe-trip-button",buddy:"fsg-buddy-button",rescue:"fsg-rescue-button",ai:"fsg-ai-button",partners:"fsg-partner-button",readiness:"fsg-readiness-launch"}', 'fsg:open-global-search'):
+for token in ('Deep links from the Traveler Guide', 'const actions={trips:"myTripsButton",world:"myWorldButton",wallet:"fsg-account-button",safe:"fsg-safe-trip-button",law:"fsg-country-button",buddy:"fsg-buddy-button",rescue:"fsg-rescue-button",ai:"fsg-ai-button",partners:"fsg-partner-button",readiness:"fsg-readiness-launch"}', 'fsg:open-global-search'):
     if token not in index_text:
         errors.append(f"Traveler Guide deep-link launcher is missing: {token}")
 if '/traveler-navigation.js?v=20261223-guide' not in index_text:
