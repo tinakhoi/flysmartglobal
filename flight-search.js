@@ -28,9 +28,9 @@
   `;
   host.appendChild(form);
   const words={
-    en:{origin:"From (3-letter airport/city code)",destination:"To (3-letter airport/city code)",depart:"Departure",return:"Return (optional)",adults:"Adults",search:"Search flights",openAviasales:"Visit Aviasales",note:"Your search opens on Aviasales with the FLYSMARTGLOBAL partner marker. Prices and booking are handled by the provider."},
-    es:{origin:"Origen (código de aeropuerto/ciudad de 3 letras)",destination:"Destino (código de aeropuerto/ciudad de 3 letras)",depart:"Salida",return:"Regreso (opcional)",adults:"Adultos",search:"Buscar vuelos",openAviasales:"Visitar Aviasales",note:"La búsqueda se abrirá en Aviasales con el identificador de socio de FLYSMARTGLOBAL. El proveedor gestiona los precios y la reserva."},
-    vi:{origin:"Điểm khởi hành (mã sân bay/thành phố 3 chữ)",destination:"Điểm đến (mã sân bay/thành phố 3 chữ)",depart:"Ngày khởi hành",return:"Ngày về (không bắt buộc)",adults:"Số người lớn",search:"Tìm chuyến bay",openAviasales:"Mở Aviasales",note:"Kết quả tìm kiếm mở trên Aviasales cùng mã đối tác FLYSMARTGLOBAL. Nhà cung cấp chịu trách nhiệm về giá và đặt vé."}
+    en:{origin:"From (3-letter airport/city code)",destination:"To (3-letter airport/city code)",depart:"Departure",return:"Return (optional)",adults:"Adults",search:"Search flights",openAviasales:"Visit Aviasales",note:"Your search opens on Aviasales with the FLYSMARTGLOBAL partner marker. Prices and booking are handled by the provider.",sameAirport:"Choose two different airports or cities."},
+    es:{origin:"Origen (código de aeropuerto/ciudad de 3 letras)",destination:"Destino (código de aeropuerto/ciudad de 3 letras)",depart:"Salida",return:"Regreso (opcional)",adults:"Adultos",search:"Buscar vuelos",openAviasales:"Visitar Aviasales",note:"La búsqueda se abrirá en Aviasales con el identificador de socio de FLYSMARTGLOBAL. El proveedor gestiona los precios y la reserva.",sameAirport:"Elige dos aeropuertos o ciudades diferentes."},
+    vi:{origin:"Điểm khởi hành (mã sân bay/thành phố 3 chữ)",destination:"Điểm đến (mã sân bay/thành phố 3 chữ)",depart:"Ngày khởi hành",return:"Ngày về (không bắt buộc)",adults:"Số người lớn",search:"Tìm chuyến bay",openAviasales:"Mở Aviasales",note:"Kết quả tìm kiếm mở trên Aviasales cùng mã đối tác FLYSMARTGLOBAL. Nhà cung cấp chịu trách nhiệm về giá và đặt vé.",sameAirport:"Hãy chọn hai sân bay hoặc thành phố khác nhau."}
   };
   const lang=()=>["en","es","vi"].includes(document.getElementById("language")?.value)?document.getElementById("language").value:"en";
   function translate(){const current=lang(),t=words[current],direct=form.querySelector("#fsg-aviasales-direct-link");form.querySelectorAll("[data-i18n]").forEach(el=>{el.textContent=t[el.dataset.i18n];});if(direct){const locale=current==="es"?"es":"en";direct.href="https://www.aviasales.com/?marker=825546&trs=620597&shmarker=825546.flight_search&locale="+locale;}}
@@ -41,7 +41,7 @@
   form.addEventListener("submit",e=>{
     e.preventDefault();
     const origin=form.origin.value.trim().toUpperCase(),dest=form.destination.value.trim().toUpperCase(),departure=depart.value,returnDate=ret.value,adults=Number(form.adults.value);
-    if(!/^[A-Z]{3}$/.test(origin)||!/^[A-Z]{3}$/.test(dest)||origin===dest||!departure||adults<1||adults>9||!Number.isInteger(adults)||(returnDate&&returnDate<departure)){form.reportValidity();return;}
+    if(origin===dest&&/^[A-Z]{3}$/.test(origin)){form.querySelector("#fsg-flight-destination").setCustomValidity(words[lang()].sameAirport);form.reportValidity();form.querySelector("#fsg-flight-destination").setCustomValidity("");return;}if(!/^[A-Z]{3}$/.test(origin)||!/^[A-Z]{3}$/.test(dest)||!departure||adults<1||adults>9||!Number.isInteger(adults)||(returnDate&&returnDate<departure)){form.reportValidity();return;}
     const ddmm=d=>d.slice(8,10)+d.slice(5,7);
     const params=origin+ddmm(departure)+dest+(returnDate?ddmm(returnDate):"")+String(adults);
     const locale=lang()==="es"?"es":"en";
