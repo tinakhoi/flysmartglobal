@@ -732,7 +732,7 @@ affiliate_migration = ROOT / "worker/migrations/0006_affiliate_clicks.sql"
 affiliate_migration_text = affiliate_migration.read_text(encoding="utf-8") if affiliate_migration.exists() else ""
 if not affiliate_tracker_text or '"/api/affiliate/click"' not in affiliate_tracker_text:
     errors.append("Affiliate click tracker is missing or does not call the first-party API")
-if '/affiliate-click-tracking.js?v=20261223-privacy-minimal-2' not in index_text:
+if '/affiliate-click-tracking.js?v=20261223-privacy-minimal-3' not in index_text:
     errors.append("Homepage does not load the affiliate click tracker")
 if 'path==="/api/affiliate/click"' not in worker_api_text or "INSERT INTO affiliate_clicks" not in worker_api_text:
     errors.append("Worker affiliate click endpoint is missing")
