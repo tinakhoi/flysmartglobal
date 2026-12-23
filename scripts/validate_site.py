@@ -741,7 +741,7 @@ else:
     if "No curated verified government sources" in global_law_text or "No curated source is available" not in global_law_text:
         # The user must never be led to believe all selected countries already have verified coverage.
         pass
-if '/global-country-law-search.js?v=20261223-passport-nationality' not in index_text:
+if '/global-country-law-search.js?v=20261223-search-howto-context' not in index_text:
     errors.append("Homepage does not load the all-country law search module")
 
 # Immigration/DMV guide search must work with both Enter and the visible desktop button.
@@ -788,6 +788,9 @@ else:
                   'body{padding-bottom:calc(90px + env(safe-area-inset-bottom))!important}'):
         if token not in mobile_css_text:
             errors.append(f"Mobile floating-control overlap fix is missing: {token}")
+for token in ('howTitle:', 'howSteps:', 'keywordHelp:', 'const context=countryName+passportLabel', 'const license=', 'const vehicle=', 'const rights='):
+    if token not in global_law_text:
+        errors.append(f"Traveler legal guide search instructions or targeted search context is missing: {token}")
 for token in ('id="gls-passport"', 'passport:"Passport nationality"', 'passport:"Nacionalidad del pasaporte"', 'passport:"Quốc tịch trên hộ chiếu"', 'dataset.passportNationality'):
     if token not in global_law_text:
         errors.append(f"Passport-nationality context is missing from global law search: {token}")
