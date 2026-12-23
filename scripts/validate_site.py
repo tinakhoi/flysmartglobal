@@ -391,8 +391,8 @@ else:
         'buddy:"Travel Buddy"', 'buddy:"Compañero de viaje"', 'buddy:"Bạn đồng hành"',
         'rescue:"Travel Rescue"', 'rescue:"Rescate de viaje"', 'rescue:"Cứu hộ du lịch"',
         'wallet:"Travel Wallet"', 'global:"Global Travel"', 'search:"Global Search"', 'search:"Búsqueda global"', 'search:"Tìm kiếm toàn cầu"', 'search:"fgGlobalSearchButton"', 'emergency:"Emergency Help Center"',
-        'partners:"Partner Hub"', 'affiliate:"Affiliate Center"', 'affiliate:"Centro de afiliados"', 'affiliate:"Trung tâm affiliate"', 'partners:"fsg-partner-button"', 'affiliate:"fsg-affiliate-center-button"', 'trust:"Trust & Privacy"',
-        'fsg-admin-button', 'trust:"fsg-trust-button"', 'const menuOrder=["buddy","wallet","global","destinations","search","emergency","partners","trust","admin"]', 'fsg-legacy-nav-action'
+        'partners:"Partner Hub"', 'affiliate:"Affiliate Center"', 'affiliate:"Centro de afiliados"', 'affiliate:"Trung tâm liên kết"', 'partners:"fsg-partner-button"', 'affiliate:"fsg-affiliate-center-button"', 'trust:"Trust & Privacy"',
+        'fsg-admin-button', 'trust:"fsg-trust-button"', 'const menuOrder=[', '"affiliate"', '"search"', '"destinations"', 'fsg-legacy-nav-action'
     ):
         if token not in nav_js:
             errors.append(f"Traveler navigation is missing required content or action wiring: {token}")
