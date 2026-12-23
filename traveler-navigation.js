@@ -21,7 +21,7 @@
     const bar=document.createElement("div");bar.className="fsg-traveler-nav__bar";bar.setAttribute("aria-label","Traveler navigation");
     bar.append(link("explore","#flights"," fsg-traveler-nav__item--active"),button("trips"),button("world"),button("buddy"),button("rescue"),makeMore(false));
     const dock=document.createElement("div");dock.className="fsg-traveler-nav__mobile-dock";dock.setAttribute("aria-label","Mobile traveler navigation");
-    dock.append(link("explore","#flights"," fsg-traveler-nav__item--active"),button("trips"),button("world"),button("rescue"));
+    dock.append(link("explore","#flights"," fsg-traveler-nav__item--active"),button("trips"),button("world"),button("buddy"),button("rescue"));
     shell.append(bar,dock,makeMore(true));headerNav.insertAdjacentElement("afterend",shell);
     shell.addEventListener("click",event=>{
       const target=event.target.closest("[data-nav-action]");if(!target)return;
