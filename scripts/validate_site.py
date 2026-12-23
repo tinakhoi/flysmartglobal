@@ -94,6 +94,9 @@ if safe_trip_file.exists():
         elif lang != "en" and "Safe Trip" in safe_trip[start:end]:
             errors.append(f"Safe Trip {lang.upper()} translation still contains the English feature name")
 
+    if "Some basic widget options may be available" not in affiliate or "Impact-issued tracking code" not in affiliate:
+        errors.append("Skyscanner widget access and affiliate tracking requirements must be accurately disclosed")
+
 affiliate_file = ROOT / "affiliate-center.js"
 if affiliate_file.exists():
     affiliate = affiliate_file.read_text(encoding="utf-8")
