@@ -35,7 +35,8 @@ $("gls-passport").innerHTML='<option value="">'+esc(t.choosePassport)+'</option>
 $("gls-profile").innerHTML=["visitor","student","worker","resident"].map(k=>'<option value="'+k+'">'+t[k]+'</option>').join("");$("gls-profile").value=profile||"visitor";
 $("gls-topic").innerHTML=["all","immigration","driving","license","vehicle","rights"].map(k=>'<option value="'+k+'">'+t[k]+'</option>').join("");$("gls-topic").value=topic||"all";
 const countryName=$("gls-country").selectedOptions[0]?.textContent||country;
-const passportName=$("gls-passport").selectedOptions[0]?.textContent||"";
+const passportCode=$("gls-passport").value;
+const passportName=passportCode?($("gls-passport").selectedOptions[0]?.textContent||passportCode):"";
 $("gls-context").textContent=t.country+": "+countryName+" · "+t.passport+": "+(passportName||t.notSelected)+" · "+t.profile+": "+t[profile];
 const found=sources.filter(x=>String(x.country_code||"").toUpperCase()===country&&categoryMatch(x.topic,topic)&&[x.title,x.agency,x.jurisdiction,x.topic,x.audience].join(" ").toLowerCase().includes(q));
 const active=found.filter(x=>x.active!==0&&x.monitor_status!=="inactive");
