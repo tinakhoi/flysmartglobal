@@ -113,9 +113,9 @@ jobs:
           set -euo pipefail
           BASE="https://flysmartglobal.pages.dev"
           curl -fsSL --max-time 30 "$BASE/travel-guide/?fsg-smoke=${GITHUB_SHA}" -o /tmp/fsg-guide.html
-          grep -Fq 'Traveler Guide &amp; Help Center' /tmp/fsg-guide.html
+          grep -Fq 'Traveler Guide & Help Center' /tmp/fsg-guide.html
           grep -Fq 'Guía del viajero y centro de ayuda' /tmp/fsg-guide.html
-          grep -Fq 'Hướng dẫn Traveler &amp; Trung tâm trợ giúp' /tmp/fsg-guide.html
+          grep -Fq 'Hướng dẫn Traveler & Trung tâm trợ giúp' /tmp/fsg-guide.html
           grep -Fq 'id:"partnerhub"' /tmp/fsg-guide.html
           grep -Fq 'id:"trust"' /tmp/fsg-guide.html
           curl -fsSL --max-time 30 "$BASE/flight-search.js?v=20261223-2&fsg-smoke=${GITHUB_SHA}" -o /tmp/fsg-flight.js
