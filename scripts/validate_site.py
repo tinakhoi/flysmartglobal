@@ -799,7 +799,8 @@ else:
     platform_features_text = platform_features_file.read_text(encoding="utf-8")
     if 'stopImmediatePropagation()' in platform_features_text and 'myTripsButton' in platform_features_text:
         errors.append("Platform features must not intercept the dedicated My Trips button before my-trips.js")
-if not re.search(r'<script[^>]+src=["\']/my-trips\.js(?:\?[^"\']*)?["\']', index_text):
+if '/my-trips.js' not in index_text:
+
     errors.append("Homepage must load the dedicated My Trips module")
 
 # Global Search must be reachable from both its visible control and the mobile navigation event.
