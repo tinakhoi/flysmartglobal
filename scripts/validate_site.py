@@ -438,12 +438,14 @@ if dd_file.exists() and 'if(result && !safeText(input&&input.value))result.textC
 if fx_file.exists() and 'target.options[0].textContent=t.choose' not in fx_file.read_text(encoding="utf-8"):
     errors.append("Destination currency placeholder option is not translated")
 
-# Global Search must open from both the legacy and generated traveler navigation,
-# and every result must render a relevant thumbnail with an accessible alt label.
-if 'data-fsg-open="fgGlobalSearchButton"' not in index_text:
-    errors.append("Legacy Global Search navigation trigger is missing")
-if 'document.querySelectorAll(\'[data-fsg-open="fgGlobalSearchButton"]\')' not in index_text:
-    errors.append("Global Search legacy navigation trigger is not connected to the modal")
+# Global Search must be available from the single generated responsive traveler
+# navigation, and every result must render a relevant thumbnail with an accessible alt label.
+if 'button("search")' not in nav_js if nav_js_file.exists() else True:
+    errors.append("Generated traveler navigation is missing its Global Search action")
+if 'search:"fgGlobalSearchButton"' not in nav_js if nav_js_file.exists() else True:
+    errors.append("Generated Global Search action is not connected to its legacy feature button")
+if index_text.count("FLYSMARTGLOBAL PRIMARY TRAVELER NAVIGATION") > 0:
+    errors.append("Homepage still contains the duplicate hand-authored traveler navigation")
 for token in ("function searchFallbackImage(", "fg-search-result__image", "image.alt = match.label",
               "image.loading = \"lazy\"", "aria-modal=\"true\""):
     if token not in index_text:
