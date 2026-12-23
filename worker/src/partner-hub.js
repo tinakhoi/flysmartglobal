@@ -22,7 +22,7 @@ function validCode(s){return typeof s==="string"&&/^[A-Z]{2}$/.test(s);}
 async function postback(request,env){
   const raw=await request.text();if(raw.length>20000)return fail("Payload too large.",413);
   const timestamp=request.headers.get("X-FSG-Timestamp")||"",nonce=request.headers.get("X-FSG-Nonce")||"",signature=request.headers.get("X-FSG-Signature")||"",partnerId=request.headers.get("X-FSG-Partner")||"";
-  if(!/^\d{10,13}$/.test(timestamp)||!/^[-A-Za-z0-9_]{12,100}$/.test(nonce)||!partnerId||!signature)return fail("Missing signed postback headers.",401);
+  if(!/^(?:\d{10}|\d{13})$/.test(timestamp)||!/^[-A-Za-z0-9_]{12,100}$/.test(nonce)||!partnerId||!signature)return fail("Missing signed postback headers.",401);
   const ts=Number(timestamp.length===13?timestamp:timestamp+"000");if(Math.abs(Date.now()-ts)>5*60*1000)return fail("Postback timestamp outside allowed window.",401);
   const p=await env.DB.prepare("SELECT id,status,tier,postback_secret_hash FROM partners WHERE id=?").bind(partnerId).first();
   if(!p||p.status!=="approved"||p.tier!=="A"||!p.postback_secret_hash)return fail("Partner is not authorized for API postbacks.",403);
