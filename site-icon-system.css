@@ -1,0 +1,38 @@
+/* FLYSMARTGLOBAL semantic icon system — consistent across EN / ES / VI. */
+.fsg-semantic-icon{
+  display:inline-grid;
+  place-items:center;
+  flex:0 0 auto;
+  line-height:1;
+  vertical-align:middle;
+  user-select:none;
+}
+.fsg-semantic-icon--heading{
+  width:38px;height:38px;margin:0 11px 0 0;
+  border:1px solid #d9e6f5;border-radius:12px;
+  background:linear-gradient(145deg,#fff,#edf5ff);
+  box-shadow:0 4px 12px rgba(16,35,63,.07);
+  font-size:20px;
+}
+.fsg-semantic-icon--item{
+  width:27px;height:27px;margin:0 8px 0 0;
+  border:1px solid #e0e9f4;border-radius:9px;
+  background:#f2f7fd;font-size:15px;
+}
+.fsg-semantic-icon--action{
+  width:20px;height:20px;margin:0 7px 0 0;
+  border-radius:6px;background:rgba(255,255,255,.16);
+  font-size:14px;
+}
+.fsg-v2-card strong,.fsg-v2-link,.fsg-world-card h3,.fsg-ac-card h4,.fsg-partner-card h3{
+  display:inline-flex;align-items:center;gap:4px;
+}
+.fsg-v2-card strong{display:flex}
+.fsg-v2-link{align-items:center;padding:8px 10px;border:1px solid #e0e9f4;border-radius:9px;background:#f8fbff;text-decoration:none}
+.fsg-v2-link:hover{border-color:#9fc5f5;background:#fff}
+button .fsg-semantic-icon--action{background:rgba(255,255,255,.14)}
+button:focus-visible,.fsg-v2-link:focus-visible{outline:3px solid #8bc7ff;outline-offset:3px}
+@media(max-width:640px){
+ .fsg-semantic-icon--heading{width:33px;height:33px;margin-right:8px;font-size:18px}
+ .fsg-semantic-icon--item{width:25px;height:25px;font-size:14px}
+}
