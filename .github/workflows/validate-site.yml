@@ -5,7 +5,7 @@ on:
   pull_request:
     types: [opened, synchronize, reopened]
   push:
-    branches: [feature/smart-trip-planner-total-cost]
+    branches: [main, feature/smart-trip-planner-total-cost]
   workflow_dispatch:
 
 permissions:
