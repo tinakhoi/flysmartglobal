@@ -371,3 +371,38 @@ A task is not done because a button, page, database table or PR exists. It is do
 - and production release is explicitly approved.
 
 **Default release policy:** keep work in feature branches and Cloudflare Preview until the owner reviews the evidence and approves the merge and production deployment.
+
+## 14. Growth, traveler acquisition and affiliate conversion playbook
+
+**Objective:** grow qualified traveler traffic and earn only from useful, disclosed referrals—not intrusive ads or misleading claims.
+
+### Acquisition priorities
+1. Start with destination and route clusters that can be maintained accurately: Mexico inbound/outbound travel, Mexico City, major Mexican airports and city guides, then expand only when local partner coverage and content quality are verified.
+2. Publish genuinely useful EN/ES/VI pages for each destination: airport arrival, transport options, SIM/eSIM, local transit, attractions, tours, luggage storage, accommodation areas, accessibility, seasonal travel and practical safety.
+3. Build route-intent pages around traveler questions (for example, airport-to-city transport, where to stay, what to book ahead, local connectivity) rather than mass-producing thin city pages.
+4. Add clear internal links from flight search and destination pages to relevant services; the traveler must choose the destination manually because third-party flight widgets are cross-origin.
+5. Use structured data only when the page qualifies and the values are visible and accurate. Never add fabricated ratings, reviews, prices, availability, event dates or aggregate offer data.
+6. Keep canonical, hreflang, sitemap, page title, description, image alt text and language-specific internal navigation consistent. Do not publish a translated URL until the translation is complete.
+7. Share useful destination guides through user-initiated WhatsApp, Facebook, LinkedIn, Pinterest, Telegram and native share actions. No auto-posting, purchased followers, cookie stuffing, pop-up redirects or unsolicited messages.
+
+### Conversion design
+- Put the primary next step close to the traveler's intent: search flights, choose destination, compare relevant services, then continue to the provider.
+- Explain whether a link is an active FSG tracking link or only an official partner application/customer link.
+- Prefer relevant partner cards over showing every partner on every destination. Use a provider only for the service it actually supplies.
+- Add clear affiliate disclosure near outbound recommendations and a short provider-responsibility note before the outbound click.
+- Keep the traveler in control: no forced redirects, fake countdowns, fabricated scarcity, preselected paid add-ons or dark patterns.
+- Measure privacy-conscious funnel events: destination selected, partner card viewed, outbound click, account signup, trip saved and partner-confirmed conversion. Do not count outbound clicks as bookings or revenue.
+- Attribute revenue only from authenticated partner reports/postbacks and reconcile currency, reversal/refund, event time and partner transaction identifiers. Never estimate commission as confirmed income.
+
+### Partner and data-source strategy
+- Skyscanner: use only widget options/code permitted by the current official widget terms. The programme FAQ says some widgets may be available without signing up, while tracked affiliate widgets require approved Impact access and the correct tracking code. Do not claim FSG commission until approval and attribution are verified.
+- Wise: apply through the official website-partner programme. Wise says comparison sites seeking real-time exchange rates and fees should contact it about API access. Keep the current referral UI separate from any future live quote/API integration.
+- Xe: evaluate referral approval separately from Xe Rates API licensing. Its published API plans have request and refresh limits and may involve paid subscriptions; trial/sample data must never be shown as real market rates. Budget approval and API terms are required before integration.
+- Remitly, WorldRemit and Western Union: keep corridor coverage and payout method provider-determined until reliable country-pair eligibility data is contractually available.
+- Add new partners only after verifying the official application page, countries served, exact service, tracking method, customer support, cancellation/refund responsibility and prohibited promotion rules.
+
+### Traveler trust and quality scorecard
+Track real, privacy-conscious measures: organic search visits, engaged destination sessions, outbound click-through rate, returning travelers, saved trips, broken-link rate, language coverage, partner-confirmed conversion, reversal rate and support response time. Publish no public statistics until the data source, time window and calculation are defined.
+
+### Release gate
+Every growth page or affiliate module must pass EN/ES/VI review, mobile layout, link validation, accessibility checks, affiliate disclosure, source/date checks and the site's no-fabrication policy. Search ranking and revenue are goals, never guarantees.
