@@ -40,7 +40,7 @@ function render(){
  const input=el("fsg-dd-input");if(input)input.placeholder=t.placeholder;
  ["tours","transport","stay","esim"].forEach(k=>{
   const a=el("fsg-dd-"+k+"-title"),b=el("fsg-dd-"+k+"-text"),btn=el("fsg-dd-"+k+"-button");
-  if(a)a.textContent=t[k];if(b)b.textContent=t[k+"Text"];if(btn){btn.textContent=t.go;const partner=linkFor(k);if(partner){btn.href=partner.url;btn.target="_blank";btn.rel="sponsored nofollow noopener";}}
+  if(a)a.textContent=t[k];if(b)b.textContent=t[k+"Text"];if(btn){btn.textContent=t.go;const partner=linkFor(k);if(partner){btn.href=partner.url;btn.target="_self";btn.rel="sponsored nofollow";}}
  });
 }
 function linkFor(id){return partners.find(p=>p.id===id);}
@@ -48,10 +48,11 @@ function build(){
  const t=copy[currentLang()], destination=safeText(el("fsg-dd-input").value);
  if(!destination){el("fsg-dd-result").textContent=t.empty;return;}
  el("fsg-dd-result").textContent=destination;
+ refreshShareLinks();
  window.dispatchEvent(new CustomEvent("fsg:destination-selected",{detail:{destination}}));
  ["tours","transport","stay","esim"].forEach(id=>{
   const p=linkFor(id),a=el("fsg-dd-"+id+"-button");
-  if(a&&p){a.href=p.url;a.target="_blank";a.rel="sponsored nofollow noopener";a.textContent=t.go+" · "+p.name;}
+  if(a&&p){a.href=p.url;a.target="_self";a.rel="sponsored nofollow";a.textContent=t.go+" · "+p.name;}
  });
 }
 function shareDetails(){
@@ -74,8 +75,24 @@ function refreshShareLinks(){
 const form=el("fsg-dd-form");
 if(form)form.addEventListener("submit",e=>{e.preventDefault();build();});
 const copyBtn=el("fsg-dd-copy");
-if(copyBtn)copyBtn.addEventListener("click",async()=>{const t=copy[currentLang()],details=shareDetails();try{if(navigator.clipboard&&navigator.clipboard.writeText){await navigator.clipboard.writeText(details.page);}else{const field=document.createElement("textarea");field.value=details.page;field.setAttribute("readonly","");field.style.position="fixed";field.style.opacity="0";document.body.appendChild(field);field.select();const ok=document.execCommand("copy");field.remove();if(!ok)throw new Error("copy unavailable");}copyBtn.textContent=t.copied;setTimeout(()=>{copyBtn.textContent=copy[currentLang()].copy;},2200);}catch(_){window.prompt("Copy this destination link:",details.page);}});
-if(langEl)langEl.addEventListener("change",()=>{render();if(safeText(el("fsg-dd-input").value))build();});
+function showCopyFallback(url){
+ let panel=el("fsg-dd-copy-fallback");
+ if(!panel){panel=document.createElement("div");panel.id="fsg-dd-copy-fallback";panel.style.cssText="margin-top:10px;padding:12px;border:1px solid #b9c9dc;border-radius:10px;background:#fff";const label=document.createElement("label");label.textContent=currentLang()==="vi"?"Giữ vào ô bên dưới để sao chép liên kết:":currentLang()==="es"?"Mantén pulsado el campo para copiar el enlace:":"Press and hold the field below to copy the link:";label.style.cssText="display:block;font-size:13px;font-weight:700;margin-bottom:7px";const field=document.createElement("input");field.id="fsg-dd-copy-fallback-input";field.type="text";field.readOnly=true;field.autocomplete="off";field.style.cssText="width:100%;box-sizing:border-box;padding:11px;border:1px solid #ccd8e7;border-radius:8px;font-size:13px";panel.append(label,field);const share=root.querySelector(".fsg-dd-share");if(share)share.appendChild(panel);}
+ const field=el("fsg-dd-copy-fallback-input");if(field){field.value=url;field.focus();field.select();}
+}
+if(copyBtn)copyBtn.addEventListener("click",async()=>{
+ const t=copy[currentLang()],details=shareDetails();
+ try{
+  if(!navigator.clipboard||!navigator.clipboard.writeText)throw new Error("clipboard unavailable");
+  await navigator.clipboard.writeText(details.page);
+  copyBtn.textContent=t.copied;
+  const panel=el("fsg-dd-copy-fallback");if(panel)panel.remove();
+  setTimeout(()=>{copyBtn.textContent=copy[currentLang()].copy;},2200);
+ }catch(_){showCopyFallback(details.page);}
+});
+const destinationInput=el("fsg-dd-input");
+if(destinationInput)destinationInput.addEventListener("input",refreshShareLinks);
+if(langEl)langEl.addEventListener("change",()=>{render();refreshShareLinks();if(safeText(el("fsg-dd-input").value))build();});
 window.addEventListener("fsg:language-changed",()=>{render();if(safeText(el("fsg-dd-input").value))build();});
 const params=new URLSearchParams(location.search);const dest=params.get("destination");if(dest)el("fsg-dd-input").value=dest;
 render();refreshShareLinks();if(dest)build();
