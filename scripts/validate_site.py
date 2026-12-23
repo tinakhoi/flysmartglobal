@@ -604,7 +604,7 @@ for token in ('active="alerts"', 'alerts:"Emergency numbers"', 'alerts:"Números
               'alerts:"Số điện thoại khẩn cấp"', 'fsg-em-destination-country',
               'fsg-em-nationality-caption', 'fsg-em-destination-caption',
               'navigator.geolocation.getCurrentPosition', 'getCurrentPosition(p=>setPoint',
-              'embassy()','officialDirectory','https://www.gob.mx/911/',
+              'async function embassy()','embassySearching','embassyNoResults','embassyVerify','locationLookup','async function embassy()','officialDirectory','https://www.gob.mx/911/',
               'https://mexicocity.cdmx.gob.mx/e/emergency/?lang=en'):
     if token not in emergency_text:
         errors.append(f"Emergency-first travel assistance is missing: {token}")
@@ -618,7 +618,7 @@ priority = ['alerts:"Emergency numbers"', 'hospital:"Hospitals & ER"', 'police:"
 positions = [emergency_text.find(x) for x in priority]
 if any(p < 0 for p in positions) or positions != sorted(positions):
     errors.append("Emergency service categories are not in the required emergency-first order")
-for asset in ('/emergency-help.js?v=20261223-emergency-first-v2',
+for asset in ('/emergency-help.js?v=20261223-embassy-results',
               '/safety-guidance.js?v=20261223-official-sources-v2'):
     if asset not in index_text:
         errors.append(f"Homepage is not loading the updated travel safety module: {asset}")
