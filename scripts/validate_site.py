@@ -418,7 +418,7 @@ else:
         if token not in nav_css:
             errors.append(f"Traveler navigation responsive styling is missing: {token}")
 for token in ('/traveler-navigation.css?v=20261223-mobile-dock-overlap-fix',
-              '/traveler-navigation.js?v=20261223-global-search-fix'):
+              '/traveler-navigation.js?v=20261223-guide'):
     if token not in index_text:
         errors.append(f"Homepage is not loading the professional traveler navigation asset: {token}")
 
@@ -731,7 +731,7 @@ if 'document.addEventListener("fsg:open-global-search", openSearch)' not in inde
     errors.append("Global Search panel is not listening for the generated navigation open event")
 if 'new MutationObserver(()=>scan())' not in visual_text or 'observer.observe(document.body,{childList:true,subtree:true})' not in visual_text:
     errors.append("Module imagery does not retry when traveler panels are created dynamically")
-if '/traveler-navigation.js?v=20261223-global-search-fix' not in index_text or '/module-visuals.js?v=20261223-dynamic-panels' not in index_text:
+if '/traveler-navigation.js?v=20261223-guide' not in index_text or '/module-visuals.js?v=20261223-dynamic-panels' not in index_text:
     errors.append("Global Search or dynamic module imagery cache version was not refreshed")
 
 # Privacy-minimal affiliate click measurement.
