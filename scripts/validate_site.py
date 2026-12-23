@@ -644,14 +644,29 @@ else:
             errors.append(f"Official travel safety monitoring migration is missing source: {token}")
     try:
         connection = sqlite3.connect(":memory:")
-        for migration_name in ("0001_initial.sql","0007_legal_source_monitor.sql",
-                               "0008_trip_client_sync.sql","0009_travel_safety_official_sources.sql"):
-            migration_path = ROOT / "worker/migrations" / migration_name
-            if migration_path.exists():
-                connection.executescript(migration_path.read_text(encoding="utf-8"))
+        migration_files = sorted((ROOT / "worker/migrations").glob("[0-9][0-9][0-9][0-9]_*.sql"))
+        expected_numbers = [f"{number:04d}" for number in range(1, 10)]
+        actual_numbers = [item.name[:4] for item in migration_files]
+        if actual_numbers != expected_numbers:
+            errors.append("D1 migrations must be present in a continuous 0001–0009 sequence")
+        for migration_path in migration_files:
+            connection.executescript(migration_path.read_text(encoding="utf-8"))
         count = connection.execute("SELECT COUNT(*) FROM legal_sources WHERE topic LIKE 'travel_safety_%'").fetchone()[0]
         if count < 10:
             errors.append("Official travel safety migration did not seed the expected country-scoped source records")
+        for table in ("users", "sessions", "trips", "trusted_contacts", "live_shares",
+                      "live_locations", "wallet_assets", "ledger_transactions", "affiliate_clicks",
+                      "legal_sources", "legal_source_changes", "legal_updates"):
+            exists = connection.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (table,)).fetchone()
+            if not exists:
+                errors.append(f"Full D1 migration chain did not create required table: {table}")
+        trip_columns = {row[1] for row in connection.execute("PRAGMA table_info(trips)")}
+        if "client_id" not in trip_columns:
+            errors.append("Full D1 migration chain did not add trips.client_id")
+        safety_columns = {row[1] for row in connection.execute("PRAGMA table_info(legal_sources)")}
+        for column in ("audience", "last_verified_at", "verification_status"):
+            if column not in safety_columns:
+                errors.append(f"Full D1 migration chain did not add legal_sources.{column}")
     except Exception as exc:
         errors.append(f"Official travel safety migrations failed SQLite validation: {exc}")
 
