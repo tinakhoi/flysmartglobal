@@ -123,7 +123,7 @@ if not fx_file.exists():
     errors.append("Destination currency reference module is missing")
 else:
     fx = fx_file.read_text(encoding="utf-8")
-    for token in ("api.frankfurter.dev/v2/rate/", 'function localeCurrency()', 'id="fsg-fx-source-currency"', "not a payment", "unavailable"):
+    for token in ("api.frankfurter.dev/v2/rate/", 'function localeCurrency()', 'getElementById("fsg-fx-source-currency")', "not a payment", "unavailable"):
         if token not in fx:
             errors.append(f"Destination currency module is missing expected guardrail: {token}")
 
