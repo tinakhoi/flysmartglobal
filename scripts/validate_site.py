@@ -725,7 +725,7 @@ for token in ("CREATE TABLE IF NOT EXISTS affiliate_clicks", "click_id TEXT PRIM
     if token not in affiliate_migration_text:
         errors.append(f"Affiliate click D1 migration is missing: {token}")
 if "clicksByProvider" not in (ROOT / "affiliate-center.js").read_text(encoding="utf-8"):
-    errors.append("Affiliate admin report does not display click breakdowns")
+    errors.append("Affiliate admin report does not display click breakdowns")\nif "clicksByProvider" not in worker_api_text or "affiliateClicks" not in worker_api_text:\n    errors.append("Admin API does not return affiliate click totals and provider breakdown")
 
 print(f"Checked {checked_js} JavaScript files and {checked_html} HTML pages.")
 if errors:
