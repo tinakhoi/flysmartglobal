@@ -40,7 +40,7 @@ function render(){
  const input=el("fsg-dd-input");if(input)input.placeholder=t.placeholder;
  ["tours","transport","stay","esim"].forEach(k=>{
   const a=el("fsg-dd-"+k+"-title"),b=el("fsg-dd-"+k+"-text"),btn=el("fsg-dd-"+k+"-button");
-  if(a)a.textContent=t[k];if(b)b.textContent=t[k+"Text"];if(btn)btn.textContent=t.go;
+  if(a)a.textContent=t[k];if(b)b.textContent=t[k+"Text"];if(btn){btn.textContent=t.go;const partner=linkFor(k);if(partner){btn.href=partner.url;btn.target="_blank";btn.rel="sponsored nofollow noopener";}}
  });
 }
 function linkFor(id){return partners.find(p=>p.id===id);}
