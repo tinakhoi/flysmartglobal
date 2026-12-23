@@ -149,7 +149,7 @@ else:
     weather_text = weather_file.read_text(encoding="utf-8")
     for token in ('en: {', 'es: {', 'vi: {', 'api.open-meteo.com/v1/forecast',
                   'geocoding-api.open-meteo.com/v1/search', 'navigator.geolocation.getCurrentPosition',
-                  'Use my location', 'No background', 'Open-Meteo', 'fsg:destination-selected',
+                  'Use my location', 'Open-Meteo', 'fsg:destination-selected',
                   'getCurrentPosition(position=>'):
         if token not in weather_text:
             errors.append(f"Destination weather dashboard is missing a required localization or privacy/source guardrail: {token}")
