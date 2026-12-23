@@ -1382,7 +1382,7 @@ function reloadWidget(containerSelector, source, lang, currency){
 
   let widgetLang = lang;
 
-  const localeByLanguage = { en: "en", es: "es", vi: "vi" };
+  const localeByLanguage = { en: "en", es: "es", vi: "vn" };
   // Travelpayouts documents only a limited language set for its map widget.
   // Keep the map UI in English where Vietnamese/Spanish are unsupported, but still switch its currency.
   widgetLang = containerSelector === "#fsg-map-widget" ? "en" : (localeByLanguage[lang] || "en");
