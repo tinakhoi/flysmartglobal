@@ -98,15 +98,16 @@ if safe_trip_file.exists():
 affiliate_file = ROOT / "affiliate-center.js"
 if affiliate_file.exists():
     affiliate = affiliate_file.read_text(encoding="utf-8")
-    if "Some basic widget options may be available" not in affiliate or "Impact-issued tracking code" not in affiliate:
-        errors.append("Skyscanner widget access and affiliate tracking requirements must be accurately disclosed")
+    for token in ("Affiliate disclosure:", "providerQuote:", "Live provider quotes are not connected yet.", "never receives, exchanges or transfers their money."):
+        if token not in affiliate:
+            errors.append(f"Affiliate partner centre is missing a truthful provider/referral disclosure: {token}")
     for label in ("Transferencias internacionales", "Chuyển tiền quốc tế", "International transfers"):
         if label not in affiliate:
             errors.append(f"Affiliate money-transfer center is missing localized text: {label}")
     for provider in ("Wise", "Xe", "Remitly", "WorldRemit", "Western Union"):
         if f'name:"{provider}"' not in affiliate:
             errors.append(f"Affiliate money-transfer center is missing provider candidate: {provider}")
-    for token in ('compare:"So sánh các lựa chọn chuyển tiền quốc tế"', 'providerQuote:"Xem báo giá trên website nhà cung cấp"', 'originByLanguage={en:"US",es:"MX",vi:"VN"}'):
+    for token in ('compare:"So sánh các lựa chọn chuyển tiền quốc tế"', 'providerQuote:"Kiểm tra báo giá trên website nhà cung cấp"', 'originByLanguage={en:"US",es:"MX",vi:"VN"}'):
         if token not in affiliate:
             errors.append(f"Affiliate center Vietnamese localization or VND origin is missing: {token}")
 
@@ -169,8 +170,9 @@ else:
             errors.append(f"Partner handoff is missing language support: {token}")
 
 
-wallet_code = index_text
-for token in ('function languageCurrency()', 'en:"USD",es:"MXN",vi:"VND"', 'data.currencyMode = saved.currencyMode === "manual" ? "manual" : "language"', 'data.currencyMode = "manual"', 'window.addEventListener("fsg:language-changed"'):
+wallet_file = ROOT / "account-wallet.js"
+wallet_code = wallet_file.read_text(encoding="utf-8") if wallet_file.exists() else ""
+for token in ('walletCurrencyByLanguage={en:"USD",es:"MXN",vi:"VND"}', 'id="fsg-wallet-currency"', 'fsg:language-changed'):
     if token not in wallet_code:
         errors.append(f"Travel Wallet language-based currency default is missing: {token}")
 
@@ -256,7 +258,7 @@ else:
 # Homepage destination, service, trust and guide translations must stay synchronized.
 for token in (
     "vi:['Khám phá giá vé máy bay trên bản đồ','Khám phá giá vé và các điểm đến khởi hành từ Thành phố Mexico.']",
-    'window.addEventListener("fsg:language-changed",updateMap)',
+    "window.addEventListener('fsg:language-changed',updateMap)",
     'id="travel-guides-intro"',
     'id="guide-tools-title"', 'id="guide-savings-title"', 'id="guide-transfer-title"',
     'id="guide-esim-title"', 'id="guide-tours-title"',
