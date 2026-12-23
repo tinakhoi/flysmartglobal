@@ -33,3 +33,25 @@ body{scroll-padding-top:18px}
  .fsg-traveler-nav__mobile-more .fsg-traveler-nav__menu{position:fixed;right:14px;bottom:calc(max(10px,env(safe-area-inset-bottom)) + 76px);top:auto;max-height:min(65vh,480px);overflow:auto}
 }
 @media(prefers-reduced-motion:reduce){.fsg-traveler-nav__item,.fsg-traveler-nav__more-trigger{transition:none}}
+/* Mobile floating controls: keep the persistent bottom dock unobstructed. */
+@media(max-width:760px){
+  #fgGlobalSearchButton{display:none!important}
+  #fsg-ai-button{
+    z-index:9988!important;
+    right:12px!important;
+    bottom:calc(96px + env(safe-area-inset-bottom))!important;
+    max-width:calc(100vw - 24px);
+    padding:12px 15px!important;
+    font-size:14px!important;
+  }
+  #fsg-ai-panel{
+    z-index:10002!important;
+    left:10px!important;
+    right:10px!important;
+    bottom:calc(96px + env(safe-area-inset-bottom))!important;
+    width:auto!important;
+    height:min(650px,calc(100dvh - 122px))!important;
+    max-height:calc(100dvh - 122px)!important;
+  }
+  body{padding-bottom:calc(90px + env(safe-area-inset-bottom))!important}
+}
