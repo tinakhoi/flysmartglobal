@@ -36,7 +36,7 @@ async function postback(request,env){
   try{await env.DB.prepare("INSERT INTO partner_api_nonces(partner_id,nonce) VALUES(?,?)").bind(partnerId,nonce).run();}catch{return fail("Replayed postback nonce.",409);}
   let b;try{b=JSON.parse(raw);}catch{return fail("Invalid JSON body.");}
   if(!b||typeof b.transactionId!=="string"||b.transactionId.length>180||typeof b.clickId!=="string"||!Number.isSafeInteger(b.orderValueMinor)||b.orderValueMinor<0||! /^[A-Z]{3}$/.test(b.currency||"")||!["booked","cancelled","refunded","disputed"].includes(b.eventType))return fail("Invalid conversion event.");
-  const click=await env.DB.prepare("SELECT click_id,partner_id,listing_id FROM partner_clicks WHERE click_id=? AND partner_id=?").bind(b.clickId,partnerId).first();
+  const click=await env.DB.prepare("SELECT click_id,partner_id,listing_id,clicked_at FROM partner_clicks WHERE click_id=? AND partner_id=?").bind(b.clickId,partnerId).first();
   if(!click)return fail("Click attribution could not be verified.",422);
   const listing=await env.DB.prepare("SELECT id FROM partner_listings WHERE id=? AND partner_id=?").bind(click.listing_id,partnerId).first();if(!listing)return fail("Listing ownership mismatch.",403);
   const existing=await env.DB.prepare("SELECT id,status FROM partner_conversions WHERE partner_id=? AND transaction_id=?").bind(partnerId,b.transactionId).first();
@@ -46,8 +46,8 @@ async function postback(request,env){
     return json({ok:true,duplicate:true,conversionId:existing.id});
   }
   if(b.eventType!=="booked")return fail("A first event must be booked.",409);
-  const rule=await env.DB.prepare("SELECT rate_bps,currency FROM partner_commission_rules WHERE partner_id=? AND (listing_id=? OR listing_id IS NULL) AND effective_from<=? AND (effective_to IS NULL OR effective_to>?) ORDER BY CASE WHEN listing_id IS NULL THEN 1 ELSE 0 END,effective_from DESC LIMIT 1").bind(partnerId,click.listing_id,new Date().toISOString(),new Date().toISOString()).first();
-  const commission=Math.floor(b.orderValueMinor*Number(rule?.rate_bps||0)/10000),commissionCurrency=rule?.currency||b.currency;
+  const rule=await env.DB.prepare("SELECT rate_bps,currency,attribution_window_days FROM partner_commission_rules WHERE partner_id=? AND (listing_id=? OR listing_id IS NULL) AND effective_from<=? AND (effective_to IS NULL OR effective_to>?) ORDER BY CASE WHEN listing_id IS NULL THEN 1 ELSE 0 END,effective_from DESC LIMIT 1").bind(partnerId,click.listing_id,new Date().toISOString(),new Date().toISOString()).first();
+  const windowDays=Number(rule?.attribution_window_days||30);if(Date.parse(click.clicked_at)<Date.now()-windowDays*86400000)return fail("Click is outside the partner attribution window.",422);if(rule&&rule.currency!==b.currency)return fail("Commission rule currency must match reported order currency; FX conversion is not enabled.",422);\n  const commission=Math.floor(b.orderValueMinor*Number(rule?.rate_bps||0)/10000),commissionCurrency=rule?.currency||b.currency;
   const id=rid();
   await env.DB.batch([
     env.DB.prepare("INSERT INTO partner_conversions(id,partner_id,listing_id,click_id,transaction_id,order_value_minor,order_currency,commission_minor,commission_currency,status,occurred_at,source_type) VALUES(?,?,?,?,?,?,?,?,?,'pending',?,'postback')").bind(id,partnerId,click.listing_id,b.clickId,b.transactionId,b.orderValueMinor,b.currency,commission,commissionCurrency,String(b.occurredAt||new Date().toISOString()).slice(0,40)),
@@ -205,6 +205,15 @@ export async function handlePartnerHub(request,env){
     const created=[];for(const row of currencies.results){const id=rid();await env.DB.prepare("INSERT INTO partner_statements(id,partner_id,period_start,period_end,currency,clicks,conversions,commission_minor,status) VALUES(?,?,?,?,?,?,?,?,'issued') ON CONFLICT(partner_id,period_start,period_end,currency) DO NOTHING").bind(id,p.id,b.periodStart,b.periodEnd,row.currency,clicks.n,conversions.n,row.amount_minor||0).run();created.push({currency:row.currency,amountMinor:row.amount_minor||0});}
     await audit(env,p.id,user.id,"admin.statement.create","statement",null,{periodStart:b.periodStart,periodEnd:b.periodEnd,currencies:created});
     return json({ok:true,statements:created,clicks:clicks.n,conversions:conversions.n});
+  }
+  const conversionAdmin=path.match(/^\/api\/admin\/partners\/conversions\/([\w-]+)\/status$/);
+  if(conversionAdmin&&method==="POST"){
+    if(!admin)return fail("Administrator access required.",403);const b=await readBody();
+    if(!["pending","on_hold","approved","payable","cancelled","refunded","disputed","unverified"].includes(b?.status))return fail("Invalid conversion status. Paid requires a confirmed payment allocation.");
+    const cv=await env.DB.prepare("SELECT id,partner_id,status FROM partner_conversions WHERE id=?").bind(conversionAdmin[1]).first();if(!cv)return fail("Conversion not found.",404);
+    await env.DB.prepare("UPDATE partner_conversions SET status=? WHERE id=?").bind(b.status,cv.id).run();
+    await env.DB.prepare("INSERT INTO partner_conversion_events(id,conversion_id,event_type,payload_json) VALUES(?,?,?,?)").bind(rid(),cv.id,"admin_status_"+b.status,JSON.stringify({actor:user.id,reason:String(b.reason||"").slice(0,500)})).run();
+    await audit(env,cv.partner_id,user.id,"admin.conversion.status","conversion",cv.id,{from:cv.status,to:b.status,reason:String(b.reason||"").slice(0,500)});return json({ok:true,status:b.status});
   }
   if(path==="/api/admin/partners/reconciliation"&&method==="GET"){
     if(!admin)return fail("Administrator access required.",403);const rows=await env.DB.prepare("SELECT p.id,p.display_name,p.tier,p.status,COUNT(DISTINCT c.click_id) clicks,COUNT(DISTINCT v.id) conversions,COALESCE(SUM(v.commission_minor),0) commission_minor,COALESCE(v.commission_currency,p.payout_currency) currency FROM partners p LEFT JOIN partner_clicks c ON c.partner_id=p.id LEFT JOIN partner_conversions v ON v.partner_id=p.id GROUP BY p.id ORDER BY p.display_name").all();return json({ok:true,partners:rows.results});
