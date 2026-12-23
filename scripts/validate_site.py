@@ -618,7 +618,7 @@ priority = ['alerts:"Emergency numbers"', 'hospital:"Hospitals & ER"', 'police:"
 positions = [emergency_text.find(x) for x in priority]
 if any(p < 0 for p in positions) or positions != sorted(positions):
     errors.append("Emergency service categories are not in the required emergency-first order")
-for asset in ('/emergency-help.js?v=20261223-embassy-results-v2',
+for asset in ('/emergency-help.js?v=20261223-official-embassy-directories',
               '/safety-guidance.js?v=20261223-official-sources-v2'):
     if asset not in index_text:
         errors.append(f"Homepage is not loading the updated travel safety module: {asset}")
@@ -628,7 +628,7 @@ safety_text = safety_file.read_text(encoding="utf-8") if safety_file.exists() el
 for token in ('insuranceSteps:', 'advisorySteps:', 'sourceApplies:', 'sourceAudience:',
               'sourceCategory:', 'sourceVerified:', 'sourceNeedsRecheck:', 'sourceInactive:',
               '/api/travel-safety/sources', 'mx-travel-safety-911', 'us-dot-baggage-rights',
-              'uk-fcdo-mexico-advisory', 'nl-passport-lost-abroad'):
+              'uk-fcdo-mexico-advisory', 'nl-passport-lost-abroad','us-embassy-global-directory','nl-worldwide-contact-directory','uk-world-embassy-directory','mx-sre-representations-directory'):
     if token not in safety_text:
         errors.append(f"Official travel safety guides or source metadata are missing: {token}")
 
