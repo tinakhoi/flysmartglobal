@@ -398,6 +398,20 @@ else:
 if '"/fsg-i18n.js?v=1"' not in index_text:
     errors.append("Shared FSGI18N runtime is not loaded by the homepage")
 
+# Travel Readiness checklist must stay private, localized and connected.
+readiness_file = ROOT / "travel-readiness.js"
+if not readiness_file.exists():
+    errors.append("Travel Readiness checklist module is missing")
+else:
+    readiness_text = readiness_file.read_text(encoding="utf-8")
+    for token in ('en: {', 'es: {', 'vi: {', 'localStorage', 'fsg_travel_readiness_v1',
+                  'fsg:language-changed', 'passportValid:', 'visaCheck:', 'window.print()',
+                  'Do not enter passport numbers', 'official government websites'):
+        if token not in readiness_text:
+            errors.append(f"Travel Readiness checklist is missing required behavior or safeguard: {token}")
+if '"/travel-readiness.js?v=1"' not in index_text:
+    errors.append("Travel Readiness checklist is not loaded by the homepage")
+
 print(f"Checked {checked_js} JavaScript files and {checked_html} HTML pages.")
 if errors:
     print("\n".join(f"ERROR: {item}" for item in errors))
