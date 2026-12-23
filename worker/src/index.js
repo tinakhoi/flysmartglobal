@@ -165,12 +165,35 @@ async function handle(request,env){
     return json({ok:true,shares:rows.results.map(x=>({...x,ride_details:{company:x.ride_company,plate:x.vehicle_plate,color:x.vehicle_color,model:x.vehicle_model,driver:x.driver_name,pickup:x.pickup,destination:x.destination}}))},200,headers);
   }
   if(path==="/api/trips"&&method==="GET"){
-    const rows=await env.DB.prepare("SELECT id,origin,destination,start_date AS start,end_date AS end,notes,created_at,updated_at FROM trips WHERE user_id=? ORDER BY start_date,created_at DESC").bind(user.id).all();return json({ok:true,trips:rows.results},200,headers);
+    const rows=await env.DB.prepare("SELECT id,client_id,origin,destination,start_date AS start,end_date AS end,notes,created_at,updated_at FROM trips WHERE user_id=? ORDER BY start_date,created_at DESC").bind(user.id).all();return json({ok:true,trips:rows.results},200,headers);
   }
   if(path==="/api/trips"&&method==="POST"){
     const b=await body(request);if(!b||typeof b.destination!=="string"||!b.destination.trim()||b.destination.length>120||!validDate(b.start)||!validDate(b.end)||b.notes?.length>1500)return fail("Invalid trip details.");
     if(b.start&&b.end&&b.end<b.start)return fail("Return date cannot be before departure.");
-    const id=randomId();await env.DB.prepare("INSERT INTO trips(id,user_id,origin,destination,start_date,end_date,notes) VALUES(?,?,?,?,?,?,?)").bind(id,user.id,String(b.origin||"").slice(0,120),b.destination.trim(),b.start||"",b.end||"",String(b.notes||"").slice(0,1500)).run();return json({ok:true,id},201,headers);
+    const clientId=b.clientId==null?null:(typeof b.clientId==="string"&&/^[A-Za-z0-9_-]{1,80}$/.test(b.clientId)?b.clientId:null);
+    if(b.clientId!=null&&!clientId)return fail("Invalid trip sync identifier.");
+    const origin=String(b.origin||"").slice(0,120),destination=b.destination.trim(),start=b.start||"",end=b.end||"",notes=String(b.notes||"").slice(0,1500);
+    if(clientId){
+      const existing=await env.DB.prepare("SELECT id FROM trips WHERE user_id=? AND client_id=?").bind(user.id,clientId).first();
+      if(existing){
+        await env.DB.prepare("UPDATE trips SET origin=?,destination=?,start_date=?,end_date=?,notes=?,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=? AND user_id=?").bind(origin,destination,start,end,notes,existing.id,user.id).run();
+        return json({ok:true,id:existing.id,updated:true},200,headers);
+      }
+    }
+    const id=randomId();
+    try{
+      await env.DB.prepare("INSERT INTO trips(id,user_id,client_id,origin,destination,start_date,end_date,notes) VALUES(?,?,?,?,?,?,?,?)").bind(id,user.id,clientId,origin,destination,start,end,notes).run();
+    }catch(error){
+      if(clientId){
+        const existing=await env.DB.prepare("SELECT id FROM trips WHERE user_id=? AND client_id=?").bind(user.id,clientId).first();
+        if(existing){
+          await env.DB.prepare("UPDATE trips SET origin=?,destination=?,start_date=?,end_date=?,notes=?,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=? AND user_id=?").bind(origin,destination,start,end,notes,existing.id,user.id).run();
+          return json({ok:true,id:existing.id,updated:true},200,headers);
+        }
+      }
+      return fail("Could not save trip. Try again.",500);
+    }
+    return json({ok:true,id},201,headers);
   }
   const tripMatch=path.match(/^\/api\/trips\/([\w-]+)$/);
   if(tripMatch&&method==="PUT"){
