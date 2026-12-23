@@ -500,6 +500,7 @@ header{
 }
 
 </style>
+<link rel="stylesheet" href="/travel-visual-system.css?v=1">
 </head>
 <body>
 <header>
@@ -776,6 +777,7 @@ header{
 <section class="panel" id="flights">
 <h2 class="widget-title" id="flightTitle">Search flights worldwide</h2>
 <p class="sub" id="flightDescription">Compare flight options with our travel partner.</p>
+<div class="fsg-flight-visual" aria-label="Air travel worldwide"><img src="https://images.unsplash.com/photo-1436491865332-7a61a109cc05?auto=format&fit=crop&w=1600&q=85" alt="Airplane wing above clouds" fetchpriority="high"><div class="fsg-flight-visual-copy"><span>FLYSMARTGLOBAL</span><strong id="fsg-flight-visual-title">Your journey starts here</strong><p id="fsg-flight-visual-text">Explore flight options and discover more at every destination.</p></div></div>
 <div class="widget-area">
 <script async src="https://tpemb.com/content?currency=usd&trs=620597&shmarker=825546.flight_search&show_hotels=true&powered_by=true&locale=en&searchUrl=www.aviasales.com%2Fsearch&primary_override=%2332a8dd&color_button=%2332a8dd&color_icons=%2332a8dd&dark=%23262626&light=%23FFFFFF&secondary=%23FFFFFF&special=%23C4C4C4&color_focused=%2332a8dd&border_radius=0&plain=false&promo_id=7879&campaign_id=100" charset="utf-8"></script>
 </div>
@@ -783,19 +785,20 @@ header{
 
 <!-- DESTINATION DISCOVERY: select the arrival city after flight search -->
 <section class="panel" id="fsg-destination-discovery">
+  <div class="fsg-dd-hero"><img src="https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&w=1800&q=85" alt="Scenic travel destination with mountains and lake" loading="lazy"><div class="fsg-dd-hero-copy"><span id="fsg-dd-hero-kicker">TRAVEL INSPIRATION</span><strong id="fsg-dd-hero-title">Discover more beyond the flight</strong><p id="fsg-dd-hero-text">Find experiences, places to stay and essentials for your journey.</p></div></div>
   <div class="fsg-dd-eyebrow" id="fsg-dd-eyebrow">YOUR DESTINATION, UNLOCKED</div>
   <h2 id="fsg-dd-title">What would you like to explore?</h2>
   <p class="sub" id="fsg-dd-intro">After searching for your flight, enter your arrival destination to discover tours, attractions, local transport and travel essentials.</p>
   <form id="fsg-dd-form" class="fsg-dd-form"><label id="fsg-dd-label" for="fsg-dd-input">Where are you going?</label><div class="fsg-dd-search"><input id="fsg-dd-input" type="text" maxlength="100" placeholder="Enter a city or country — e.g. Vietnam" autocomplete="off"><button id="fsg-dd-search" type="submit">Explore this destination</button></div></form>
   <p id="fsg-dd-result" class="fsg-dd-result" aria-live="polite">Enter a destination to build your discovery guide.</p>
   <div class="fsg-dd-grid">
-    <article class="fsg-dd-card"><h3 id="fsg-dd-tours-title">Tours &amp; experiences</h3><p id="fsg-dd-tours-text">Browse local activities, guided tours and attraction tickets.</p><a id="fsg-dd-tours-button" href="https://klook.tpo.li/J6j8f2SN" target="_blank" rel="sponsored nofollow noopener">Klook</a> <a href="https://kkday.tpo.li/57Qm6Uso" target="_blank" rel="sponsored nofollow noopener">KKday</a> <a href="https://tiqets.tpo.li/gIrl6alA" target="_blank" rel="sponsored nofollow noopener">Tiqets</a></article>
-    <article class="fsg-dd-card"><h3 id="fsg-dd-transport-title">Airport transfers &amp; local transport</h3><p id="fsg-dd-transport-text">Compare ground transport options for your arrival.</p><a id="fsg-dd-transport-button" href="https://kiwitaxi.tpo.li/2Fze38Lu" target="_blank" rel="sponsored nofollow noopener">Kiwitaxi</a> <a href="https://localrent.tpo.li/5xKPxf9s" target="_blank" rel="sponsored nofollow noopener">Localrent</a></article>
-    <article class="fsg-dd-card"><h3 id="fsg-dd-stay-title">Places to stay</h3><p id="fsg-dd-stay-text">Explore accommodation options from travel partners. Airbnb affiliate tracking is not active for FLYSMARTGLOBAL.</p><a id="fsg-dd-stay-button" href="https://kkday.tpo.li/57Qm6Uso" target="_blank" rel="sponsored nofollow noopener">Explore partner · KKday</a></article>
-    <article class="fsg-dd-card"><h3 id="fsg-dd-esim-title">Travel eSIM</h3><p id="fsg-dd-esim-text">Check mobile data options before you arrive.</p><a id="fsg-dd-esim-button" href="https://airalo.tpo.li/FzRR9rih" target="_blank" rel="sponsored nofollow noopener">Explore partner · Airalo</a></article>
+    <article class="fsg-dd-card fsg-dd-card-tours"><div class="fsg-dd-card-media"><img src="https://images.unsplash.com/photo-1516483638261-f4dbaf036963?auto=format&fit=crop&w=1000&q=82" alt="Colorful historic travel destination" loading="lazy" id="fsg-dd-tours-image"></div><div class="fsg-dd-card-content"><h3 id="fsg-dd-tours-title">Tours &amp; experiences</h3><p id="fsg-dd-tours-text">Browse local activities, guided tours and attraction tickets.</p><a id="fsg-dd-tours-button" href="https://klook.tpo.li/J6j8f2SN" target="_blank" rel="sponsored nofollow noopener">Klook</a> <a href="https://kkday.tpo.li/57Qm6Uso" target="_blank" rel="sponsored nofollow noopener">KKday</a> <a href="https://tiqets.tpo.li/gIrl6alA" target="_blank" rel="sponsored nofollow noopener">Tiqets</a></div></article>
+    <article class="fsg-dd-card fsg-dd-card-transport"><div class="fsg-dd-card-media"><img src="https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=1000&q=82" alt="Premium airport transfer vehicle" loading="lazy" id="fsg-dd-transport-image"></div><div class="fsg-dd-card-content"><h3 id="fsg-dd-transport-title">Airport transfers &amp; local transport</h3><p id="fsg-dd-transport-text">Compare ground transport options for your arrival.</p><a id="fsg-dd-transport-button" href="https://kiwitaxi.tpo.li/2Fze38Lu" target="_blank" rel="sponsored nofollow noopener">Kiwitaxi</a> <a href="https://localrent.tpo.li/5xKPxf9s" target="_blank" rel="sponsored nofollow noopener">Localrent</a></div></article>
+    <article class="fsg-dd-card fsg-dd-card-stay"><div class="fsg-dd-card-media"><img src="https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1000&q=82" alt="Comfortable hotel accommodation" loading="lazy" id="fsg-dd-stay-image"></div><div class="fsg-dd-card-content"><h3 id="fsg-dd-stay-title">Places to stay</h3><p id="fsg-dd-stay-text">Explore accommodation options from travel partners. Airbnb affiliate tracking is not active for FLYSMARTGLOBAL.</p><a id="fsg-dd-stay-button" href="https://kkday.tpo.li/57Qm6Uso" target="_blank" rel="sponsored nofollow noopener">Explore partner · KKday</a></div></article>
+    <article class="fsg-dd-card fsg-dd-card-esim"><div class="fsg-dd-card-media"><img src="https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=1000&q=82" alt="Smartphone for travel connectivity" loading="lazy" id="fsg-dd-esim-image"></div><div class="fsg-dd-card-content"><h3 id="fsg-dd-esim-title">Travel eSIM</h3><p id="fsg-dd-esim-text">Check mobile data options before you arrive.</p><a id="fsg-dd-esim-button" href="https://airalo.tpo.li/FzRR9rih" target="_blank" rel="sponsored nofollow noopener">Explore partner · Airalo</a></div></article>
   </div>
   <section id="fsg-destination-currency" class="fsg-dd-currency" aria-labelledby="fsg-fx-title">
-    <h3 id="fsg-fx-title">Destination currency reference</h3>
+    <div class="fsg-fx-heading"><div><span id="fsg-fx-kicker">TRAVEL SMARTER</span><h3 id="fsg-fx-title">Destination currency reference</h3></div><img src="https://images.unsplash.com/photo-1526304640581-d334cdbbf45e?auto=format&fit=crop&w=520&q=80" alt="International currency and travel budgeting" loading="lazy" id="fsg-fx-image"></div>
     <p id="fsg-fx-intro">Estimate local-currency amounts using published reference exchange rates. This is not a payment or money-transfer quote.</p>
     <div class="fsg-fx-controls">
       <label for="fsg-fx-amount" id="fsg-fx-amount-label">Amount</label>
