@@ -38,7 +38,7 @@ async function handle(request,env){
   // Public, jurisdiction-scoped official travel-safety source registry.
   if(path==="/api/travel-safety/sources"&&method==="GET"){
     try{
-      const rows=await env.DB.prepare("SELECT id,country_code,jurisdiction,topic,agency,title,url,check_interval_hours,last_checked_at,last_http_status,CASE WHEN last_error IS NOT NULL THEN 'attention' WHEN last_checked_at IS NULL THEN 'pending' ELSE 'checked' END AS monitor_status FROM legal_sources WHERE active=1 AND topic LIKE 'travel_safety_%' ORDER BY country_code,jurisdiction,agency").all();
+      const rows=await env.DB.prepare("SELECT s.id,s.country_code,s.jurisdiction,s.topic,s.agency,s.title,s.url,s.check_interval_hours,s.last_checked_at,s.last_http_status,CASE WHEN s.last_error IS NOT NULL OR EXISTS(SELECT 1 FROM legal_source_changes c WHERE c.source_id=s.id AND c.review_status='needs_review') THEN 'attention' WHEN s.last_checked_at IS NULL THEN 'pending' ELSE 'checked' END AS monitor_status FROM legal_sources s WHERE s.active=1 AND s.topic LIKE 'travel_safety_%' ORDER BY s.country_code,s.jurisdiction,s.agency").all();
       return json({ok:true,sources:rows.results},200,{...headers,"Cache-Control":"public, max-age=300"});
     }catch{return fail("Travel safety source registry is not configured yet.",503);}
   }
