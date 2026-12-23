@@ -757,7 +757,7 @@ else:
             errors.append(f"Immigration guide search form is missing or not localized: {token}")
     if 'addEventListener("input",render)' not in law_text:
         errors.append("Immigration guide live search filtering is not connected")
-    if not re.search(r'@media\\(max-width:520px\\).*?fsg-law-search-form', law_text, re.S):
+    if '@media(max-width:520px)' not in law_text or '.fsg-law-search-form button' not in law_text:
         errors.append("Immigration guide search button has no narrow-screen layout")
 
 print(f"Checked {checked_js} JavaScript files and {checked_html} HTML pages.")
