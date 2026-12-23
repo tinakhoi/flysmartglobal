@@ -23,7 +23,7 @@
     <div><label for="fsg-flight-return" data-i18n="return"></label><input id="fsg-flight-return" name="return" type="date"></div>
     <div class="fsg-flight-wide"><label for="fsg-flight-adults" data-i18n="adults"></label><input id="fsg-flight-adults" name="adults" type="number" min="1" max="9" step="1" value="1" required></div>
     <button type="submit" data-i18n="search"></button>
-    <p class="fsg-flight-brand">Powered by <strong>Aviasales</strong> · <a href="https://www.aviasales.com/?marker=825546" target="_blank" rel="sponsored nofollow noopener" data-i18n="openAviasales">Visit Aviasales</a></p>
+    <p class="fsg-flight-brand">Powered by <strong>Aviasales</strong> · <a id="fsg-aviasales-direct-link" href="https://www.aviasales.com/?marker=825546&trs=620597&shmarker=825546.flight_search&locale=en" target="_blank" rel="sponsored nofollow noopener" data-i18n="openAviasales">Visit Aviasales</a></p>
     <p class="fsg-flight-note" data-i18n="note"></p>
   `;
   host.appendChild(form);
@@ -33,7 +33,7 @@
     vi:{origin:"Điểm khởi hành (mã sân bay/thành phố 3 chữ)",destination:"Điểm đến (mã sân bay/thành phố 3 chữ)",depart:"Ngày khởi hành",return:"Ngày về (không bắt buộc)",adults:"Số người lớn",search:"Tìm chuyến bay",openAviasales:"Mở Aviasales",note:"Kết quả tìm kiếm mở trên Aviasales cùng mã đối tác FLYSMARTGLOBAL. Nhà cung cấp chịu trách nhiệm về giá và đặt vé."}
   };
   const lang=()=>["en","es","vi"].includes(document.getElementById("language")?.value)?document.getElementById("language").value:"en";
-  function translate(){const t=words[lang()];form.querySelectorAll("[data-i18n]").forEach(el=>{el.textContent=t[el.dataset.i18n];});}
+  function translate(){const current=lang(),t=words[current],direct=form.querySelector("#fsg-aviasales-direct-link");form.querySelectorAll("[data-i18n]").forEach(el=>{el.textContent=t[el.dataset.i18n];});if(direct){const locale=current==="es"?"es":"en";direct.href="https://www.aviasales.com/?marker=825546&trs=620597&shmarker=825546.flight_search&locale="+locale;}}
   const depart=form.querySelector("#fsg-flight-depart"),ret=form.querySelector("#fsg-flight-return");
   const today=new Date();const iso=today.getFullYear()+"-"+String(today.getMonth()+1).padStart(2,"0")+"-"+String(today.getDate()).padStart(2,"0");
   depart.min=iso;ret.min=iso;
