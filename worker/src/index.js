@@ -128,6 +128,7 @@ async function handle(request,env){
   const user=await currentUser(request,env);
 
   // Private flight-price alerts. Each record is scoped to the authenticated account.
+  if(path.startsWith("/api/flights/price-alerts")&&!user)return fail("Authentication required.",401);
   if(path==="/api/flights/price-alerts"&&method==="GET"){
     const rows=await env.DB.prepare("SELECT id,origin,destination,travel_month AS travelMonth,currency,target_price_minor AS targetPriceMinor,active,last_checked_at AS lastCheckedAt,last_price_minor AS lastPriceMinor,last_notified_price_minor AS lastNotifiedPriceMinor,last_error AS lastError,created_at AS createdAt FROM flight_price_alerts WHERE user_id=? ORDER BY created_at DESC LIMIT 50").bind(user.id).all();
     return json({ok:true,alerts:rows.results,monitoringConfigured:!!env.TRAVELPAYOUTS_API_TOKEN,notificationsConfigured:!!(env.RESEND_API_KEY&&env.FSG_ALERT_FROM_EMAIL)},200,headers);
