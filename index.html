@@ -2703,7 +2703,8 @@ if(SpeechRecognitionAPI){
     const saved = JSON.parse(localStorage.getItem("fsg_wallet") || "null");
     if(saved && typeof saved === "object"){
       data.budget = Number(saved.budget) || 0;
-      data.currencyMode = saved.currencyMode === "manual" ? "manual" : "language";
+      data.currencyMode = saved.currencyPreferenceVersion === 2 && saved.currencyMode === "manual" ? "manual" : "language";
+      data.currencyPreferenceVersion = 2;
       data.currency = data.currencyMode === "manual" && ["USD","MXN","EUR","VND"].includes(saved.currency)
         ? saved.currency : languageCurrency();
       data.expenses = Array.isArray(saved.expenses)
@@ -2727,6 +2728,7 @@ if(SpeechRecognitionAPI){
   currencySelect.addEventListener("change",function(){
     data.currency = this.value;
     data.currencyMode = "manual";
+    data.currencyPreferenceVersion = 2;
     save();
     render();
   });
@@ -4731,7 +4733,8 @@ if(SpeechRecognitionAPI){
 <script src="/platform-features.js" defer></script>
 <script src="/account-wallet.js" defer></script>
 <script src="/affiliate-center.js" defer></script>
-<script src="/partner-language.js" defer></script>
+<script src="/affiliate-journey.js?v=20261223" defer></script>
+<script src="/partner-language.js?v=20261223" defer></script>
 
 <!-- FLYSMARTGLOBAL VISION TRANSLATIONS -->
 <script>

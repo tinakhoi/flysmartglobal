@@ -5,9 +5,9 @@
 "use strict";
 const languageEl=document.getElementById("language");
 const copy={
- en:{title:"Continue to our travel partner?",body:"FLYSMARTGLOBAL will keep using English. The partner website is operated independently and may use its own language settings. If needed, use your browser's Translate feature.",continue:"Continue to partner",back:"Stay on FLYSMARTGLOBAL",note:"Your partner link and affiliate tracking information will be preserved."},
- es:{title:"¿Continuar al socio de viajes?",body:"FLYSMARTGLOBAL seguirá en español. El sitio del socio es independiente y puede tener su propia configuración de idioma. Si lo necesitas, utiliza la función de traducción de tu navegador.",continue:"Continuar al socio",back:"Seguir en FLYSMARTGLOBAL",note:"Se conservarán el enlace del socio y la información de seguimiento de afiliación."},
- vi:{title:"Tiếp tục đến website đối tác?",body:"FLYSMARTGLOBAL sẽ tiếp tục sử dụng tiếng Việt. Website đối tác hoạt động độc lập và có thể có cài đặt ngôn ngữ riêng. Nếu cần, bạn có thể dùng chức năng dịch trang của trình duyệt.",continue:"Tiếp tục đến đối tác",back:"Ở lại FLYSMARTGLOBAL",note:"Liên kết đối tác và thông tin tracking affiliate sẽ được giữ nguyên."}
+ en:{title:"Continue to our travel partner?",body:"FLYSMARTGLOBAL will keep using English. The partner website is operated independently and may use its own language settings. If needed, open your browser menu and choose Translate to English.",continue:"Continue to partner",back:"Stay on FLYSMARTGLOBAL",note:"Your partner link and affiliate tracking information will be preserved."},
+ es:{title:"¿Continuar al socio de viajes?",body:"FLYSMARTGLOBAL seguirá en español. El sitio del socio es independiente y puede tener su propia configuración de idioma. Si lo necesitas, abre el menú del navegador y elige Traducir al español.",continue:"Continuar al socio",back:"Seguir en FLYSMARTGLOBAL",note:"Se conservarán el enlace del socio y la información de seguimiento de afiliación."},
+ vi:{title:"Tiếp tục đến website đối tác?",body:"FLYSMARTGLOBAL sẽ tiếp tục sử dụng tiếng Việt. Website đối tác hoạt động độc lập và có thể có cài đặt ngôn ngữ riêng. Nếu cần, mở menu trình duyệt và chọn Dịch sang tiếng Việt.",continue:"Tiếp tục đến đối tác",back:"Ở lại FLYSMARTGLOBAL",note:"Liên kết đối tác và thông tin tracking affiliate sẽ được giữ nguyên."}
 };
 let pending=null;
 const modal=document.createElement("div");
@@ -36,7 +36,7 @@ function isPartnerLink(a){
  let u;try{u=new URL(a.href,location.href);}catch(_){return false;}
  if(u.origin===location.origin)return false;
  const rel=(a.getAttribute("rel")||"").toLowerCase();
- return rel.includes("sponsored")||!!a.closest("#fsg-affiliate-center,#fsg-destination-discovery");
+ return rel.includes("sponsored")||!!a.closest("#fsg-affiliate-center,#fsg-destination-discovery,.fsg-affiliate-journey");
 }
 function close(){modal.hidden=true;pending=null;}
 modal.addEventListener("click",e=>{if(e.target===modal||e.target.closest(".fsg-pl-x")||e.target.closest(".fsg-pl-back"))close();});
