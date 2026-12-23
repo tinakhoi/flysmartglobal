@@ -137,6 +137,21 @@ free_api_doc = ROOT / "docs" / "FREE_API_INTEGRATIONS.md"
 if not free_api_doc.exists() or "Frankfurter" not in free_api_doc.read_text(encoding="utf-8"):
     errors.append("Free API integration policy documentation is missing")
 
+# Safe Trip location sharing must expire on the server, not only in the browser.
+worker_file = ROOT / "worker" / "src" / "index.js"
+expiry_migration = ROOT / "worker" / "migrations" / "0004_safe_trip_expiry.sql"
+if not worker_file.exists() or not expiry_migration.exists():
+    errors.append("Safe Trip server-side expiry code or migration is missing")
+else:
+    worker = worker_file.read_text(encoding="utf-8")
+    migration = expiry_migration.read_text(encoding="utf-8")
+    for token in ("4*60*60*1000", "expires_at>strftime", "expires_at<=strftime"):
+        if token not in worker:
+            errors.append(f"Safe Trip API is missing expiry enforcement: {token}")
+    for token in ("ALTER TABLE live_shares ADD COLUMN expires_at TEXT", "'+4 hours'", "DELETE FROM live_locations"):
+        if token not in migration:
+            errors.append(f"Safe Trip expiry migration is missing: {token}")
+
 sitemap = ROOT / "sitemap.xml"
 if sitemap.exists():
     try:
