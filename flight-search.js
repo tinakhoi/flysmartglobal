@@ -46,6 +46,7 @@
     const params=origin+ddmm(departure)+dest+(returnDate?ddmm(returnDate):"")+String(adults);
     const locale=lang()==="es"?"es":"en";
     const url="https://www.aviasales.com/?params="+encodeURIComponent(params)+"&marker=825546&trs=620597&shmarker=825546.flight_search&locale="+locale;
+    window.dispatchEvent(new CustomEvent("fsg:flight-search",{detail:{origin,destination:dest,departure,returnDate}}));
     const outbound=document.createElement("a");outbound.href=url;outbound.target="_blank";outbound.rel="sponsored nofollow noopener";outbound.style.display="none";document.body.appendChild(outbound);outbound.click();outbound.remove();
   });
   document.getElementById("language")?.addEventListener("change",translate);
