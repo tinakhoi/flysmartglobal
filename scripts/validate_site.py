@@ -735,13 +735,13 @@ if not global_law.exists():
     errors.append("All-country law search module is missing")
 else:
     global_law_text = global_law.read_text(encoding="utf-8")
-    for token in ('GLOBAL COUNTRY-BY-COUNTRY LAW SEARCH', 'Intl.DisplayNames', 'gls-country', 'gls-profile', 'gls-topic', 'gls-search', '/api/legal/sources', 'monitor_status', 'country_code', 'immigration', 'driving', 'vi:', 'es:'):
+    for token in ('GLOBAL COUNTRY-BY-COUNTRY LAW SEARCH', 'Intl.DisplayNames', 'gls-country', 'gls-nationality', 'gls-profile', 'gls-topic', 'gls-search', '/api/legal/sources', 'monitor_status', 'country_code', 'immigration', 'driving', 'vi:', 'es:'):
         if token not in global_law_text:
             errors.append(f"All-country law search is missing required feature: {token}")
     if "No curated verified government sources" in global_law_text or "No curated source is available" not in global_law_text:
         # The user must never be led to believe all selected countries already have verified coverage.
         pass
-if '/global-country-law-search.js?v=20261223-all-countries' not in index_text:
+if '/global-country-law-search.js?v=20261223-passport-filter' not in index_text:
     errors.append("Homepage does not load the all-country law search module")
 
 print(f"Checked {checked_js} JavaScript files and {checked_html} HTML pages.")
