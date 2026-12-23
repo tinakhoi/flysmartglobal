@@ -187,12 +187,14 @@ async function handle(request,env){
   if(tripMatch&&method==="DELETE"){const r=await env.DB.prepare("DELETE FROM trips WHERE id=? AND user_id=?").bind(tripMatch[1],user.id).run();return json({ok:true,changed:!!r.meta.changes},200,headers);}
   if(path==="/api/admin/overview"&&method==="GET"){
     if(!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
-    const [users,trips,events,commissions]=await Promise.all([
+    const [users,trips,events,commissions,clicks,clicksByProvider]=await Promise.all([
       env.DB.prepare("SELECT COUNT(*) n FROM users").first(),env.DB.prepare("SELECT COUNT(*) n FROM trips").first(),
       env.DB.prepare("SELECT COUNT(*) n FROM affiliate_events").first(),
-      env.DB.prepare("SELECT currency,SUM(amount_minor) amount_minor,COUNT(*) events FROM affiliate_events WHERE status IN ('approved','confirmed','paid') GROUP BY currency").all()
+      env.DB.prepare("SELECT currency,SUM(amount_minor) amount_minor,COUNT(*) events FROM affiliate_events WHERE status IN ('approved','confirmed','paid') GROUP BY currency").all(),
+      env.DB.prepare("SELECT COUNT(*) n FROM affiliate_clicks").first(),
+      env.DB.prepare("SELECT provider,category,COUNT(*) clicks FROM affiliate_clicks GROUP BY provider,category ORDER BY clicks DESC,provider LIMIT 30").all()
     ]);
-    return json({ok:true,users:users.n,trips:trips.n,affiliateEvents:events.n,confirmedCommissions:commissions.results},200,headers);
+    return json({ok:true,users:users.n,trips:trips.n,affiliateEvents:events.n,affiliateClicks:clicks.n,clicksByProvider:clicksByProvider.results,confirmedCommissions:commissions.results},200,headers);
   }
   if(path==="/api/admin/users"&&method==="GET"){
     if(!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
