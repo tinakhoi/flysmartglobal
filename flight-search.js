@@ -14,7 +14,7 @@
       #fsg-native-flight-form input{box-sizing:border-box;width:100%;min-width:0;padding:12px;border:1px solid #cbd5e1;border-radius:9px;color:#10233f;background:#fff}
       #fsg-native-flight-form button{grid-column:1/-1;padding:14px;border:0;border-radius:10px;background:#1264d8;color:white;font-size:16px;font-weight:750;cursor:pointer}
       #fsg-native-flight-form .fsg-flight-wide{grid-column:1/-1}
-      #fsg-native-flight-form .fsg-flight-note{grid-column:1/-1;margin:0;font-size:12px;line-height:1.5;color:#64748b}
+      #fsg-native-flight-form .fsg-flight-brand{grid-column:1/-1;margin:0;font-size:12px;color:#52647d}#fsg-native-flight-form .fsg-flight-brand a{color:#1264d8;font-weight:700}#fsg-native-flight-form .fsg-flight-note{grid-column:1/-1;margin:0;font-size:12px;line-height:1.5;color:#64748b}
       @media(max-width:560px){#fsg-native-flight-form{grid-template-columns:1fr}#fsg-native-flight-form .fsg-flight-wide{grid-column:auto}}
     </style>
     <div><label for="fsg-flight-origin" data-i18n="origin"></label><input id="fsg-flight-origin" name="origin" maxlength="3" minlength="3" pattern="[A-Za-z]{3}" placeholder="e.g. MEX" autocomplete="off" required></div>
@@ -23,13 +23,14 @@
     <div><label for="fsg-flight-return" data-i18n="return"></label><input id="fsg-flight-return" name="return" type="date"></div>
     <div class="fsg-flight-wide"><label for="fsg-flight-adults" data-i18n="adults"></label><input id="fsg-flight-adults" name="adults" type="number" min="1" max="9" step="1" value="1" required></div>
     <button type="submit" data-i18n="search"></button>
+    <p class="fsg-flight-brand">Powered by <strong>Aviasales</strong> · <a href="https://www.aviasales.com/?marker=825546" target="_blank" rel="sponsored nofollow noopener" data-i18n="openAviasales">Visit Aviasales</a></p>
     <p class="fsg-flight-note" data-i18n="note"></p>
   `;
   host.appendChild(form);
   const words={
-    en:{origin:"From (3-letter airport/city code)",destination:"To (3-letter airport/city code)",depart:"Departure",return:"Return (optional)",adults:"Adults",search:"Search flights",note:"Your search opens on Aviasales with the FLYSMARTGLOBAL partner marker. Prices and booking are handled by the provider."},
-    es:{origin:"Origen (código de aeropuerto/ciudad de 3 letras)",destination:"Destino (código de aeropuerto/ciudad de 3 letras)",depart:"Salida",return:"Regreso (opcional)",adults:"Adultos",search:"Buscar vuelos",note:"La búsqueda se abrirá en Aviasales con el identificador de socio de FLYSMARTGLOBAL. El proveedor gestiona los precios y la reserva."},
-    vi:{origin:"Điểm khởi hành (mã sân bay/thành phố 3 chữ)",destination:"Điểm đến (mã sân bay/thành phố 3 chữ)",depart:"Ngày khởi hành",return:"Ngày về (không bắt buộc)",adults:"Số người lớn",search:"Tìm chuyến bay",note:"Kết quả tìm kiếm mở trên Aviasales cùng mã đối tác FLYSMARTGLOBAL. Nhà cung cấp chịu trách nhiệm về giá và đặt vé."}
+    en:{origin:"From (3-letter airport/city code)",destination:"To (3-letter airport/city code)",depart:"Departure",return:"Return (optional)",adults:"Adults",search:"Search flights",openAviasales:"Visit Aviasales",note:"Your search opens on Aviasales with the FLYSMARTGLOBAL partner marker. Prices and booking are handled by the provider."},
+    es:{origin:"Origen (código de aeropuerto/ciudad de 3 letras)",destination:"Destino (código de aeropuerto/ciudad de 3 letras)",depart:"Salida",return:"Regreso (opcional)",adults:"Adultos",search:"Buscar vuelos",openAviasales:"Visitar Aviasales",note:"La búsqueda se abrirá en Aviasales con el identificador de socio de FLYSMARTGLOBAL. El proveedor gestiona los precios y la reserva."},
+    vi:{origin:"Điểm khởi hành (mã sân bay/thành phố 3 chữ)",destination:"Điểm đến (mã sân bay/thành phố 3 chữ)",depart:"Ngày khởi hành",return:"Ngày về (không bắt buộc)",adults:"Số người lớn",search:"Tìm chuyến bay",openAviasales:"Mở Aviasales",note:"Kết quả tìm kiếm mở trên Aviasales cùng mã đối tác FLYSMARTGLOBAL. Nhà cung cấp chịu trách nhiệm về giá và đặt vé."}
   };
   const lang=()=>["en","es","vi"].includes(document.getElementById("language")?.value)?document.getElementById("language").value:"en";
   function translate(){const t=words[lang()];form.querySelectorAll("[data-i18n]").forEach(el=>{el.textContent=t[el.dataset.i18n];});}
@@ -44,8 +45,8 @@
     const ddmm=d=>d.slice(8,10)+d.slice(5,7);
     const params=origin+ddmm(departure)+dest+(returnDate?ddmm(returnDate):"")+String(adults);
     const locale=lang()==="es"?"es":"en";
-    const url="https://www.aviasales.com/?params="+encodeURIComponent(params)+"&marker=825546&locale="+locale;
-    window.open(url,"_blank","noopener,noreferrer");
+    const url="https://www.aviasales.com/?params="+encodeURIComponent(params)+"&marker=825546&trs=620597&shmarker=825546.flight_search&locale="+locale;
+    const outbound=document.createElement("a");outbound.href=url;outbound.target="_blank";outbound.rel="sponsored nofollow noopener";outbound.style.display="none";document.body.appendChild(outbound);outbound.click();outbound.remove();
   });
   document.getElementById("language")?.addEventListener("change",translate);
   window.addEventListener("fsg:language-changed",translate);
