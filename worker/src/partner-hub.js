@@ -47,7 +47,8 @@ async function postback(request,env){
   }
   if(b.eventType!=="booked")return fail("A first event must be booked.",409);
   const rule=await env.DB.prepare("SELECT rate_bps,currency,attribution_window_days FROM partner_commission_rules WHERE partner_id=? AND (listing_id=? OR listing_id IS NULL) AND effective_from<=? AND (effective_to IS NULL OR effective_to>?) ORDER BY CASE WHEN listing_id IS NULL THEN 1 ELSE 0 END,effective_from DESC LIMIT 1").bind(partnerId,click.listing_id,new Date().toISOString(),new Date().toISOString()).first();
-  const windowDays=Number(rule?.attribution_window_days||30);if(Date.parse(click.clicked_at)<Date.now()-windowDays*86400000)return fail("Click is outside the partner attribution window.",422);if(rule&&rule.currency!==b.currency)return fail("Commission rule currency must match reported order currency; FX conversion is not enabled.",422);\n  const commission=Math.floor(b.orderValueMinor*Number(rule?.rate_bps||0)/10000),commissionCurrency=rule?.currency||b.currency;
+  const windowDays=Number(rule?.attribution_window_days||30);if(Date.parse(click.clicked_at)<Date.now()-windowDays*86400000)return fail("Click is outside the partner attribution window.",422);if(rule&&rule.currency!==b.currency)return fail("Commission rule currency must match reported order currency; FX conversion is not enabled.",422);
+  const commission=Math.floor(b.orderValueMinor*Number(rule?.rate_bps||0)/10000),commissionCurrency=rule?.currency||b.currency;
   const id=rid();
   await env.DB.batch([
     env.DB.prepare("INSERT INTO partner_conversions(id,partner_id,listing_id,click_id,transaction_id,order_value_minor,order_currency,commission_minor,commission_currency,status,occurred_at,source_type) VALUES(?,?,?,?,?,?,?,?,?,'pending',?,'postback')").bind(id,partnerId,click.listing_id,b.clickId,b.transactionId,b.orderValueMinor,b.currency,commission,commissionCurrency,String(b.occurredAt||new Date().toISOString()).slice(0,40)),
