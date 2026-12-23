@@ -26,6 +26,6 @@ button.onclick=async()=>{panel.classList.add("open");message("");if(!me)try{cons
 $("fsg-safe-close").onclick=()=>panel.classList.remove("open");$("fsg-safe-login").onclick=()=>auth("login");$("fsg-safe-register").onclick=()=>auth("register");$("fsg-safe-logout").onclick=async()=>{await stopShare();try{await call("/auth/logout","POST",{});}catch{}me=null;$("fsg-safe-account").style.display="none";$("fsg-safe-auth").style.display="block";message("");};
 $("fsg-safe-invite").onclick=async()=>{try{await call("/safe-trip/invite","POST",{email:$("fsg-safe-invite-email").value.trim()});$("fsg-safe-invite-email").value="";message(t().pending);await refresh();}catch(e){message(e.message)}};
 $("fsg-safe-refresh").onclick=()=>refresh().catch(e=>message(e.message));$("fsg-safe-toggle").onclick=()=>sharing?stopShare():startShare();
-$("language")?.addEventListener("change",()=>{render();if(me)refresh().catch(()=>{});});render();
+$("language")?.addEventListener("change",()=>{render();if(me)refresh().catch(()=>{});});window.addEventListener("fsg:language-changed",render);render();
 window.addEventListener("pagehide",()=>{if(watchId!==null)navigator.geolocation.clearWatch(watchId);});
 })();
