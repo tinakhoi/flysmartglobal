@@ -2263,6 +2263,12 @@ if(SpeechRecognitionAPI){
   color: #102a43;
   cursor: pointer;
 }
+.fg-search-result{display:flex;align-items:center;gap:12px;min-height:88px}
+.fg-search-result__image{width:104px;height:72px;flex:0 0 104px;object-fit:cover;border-radius:9px;background:#e8eef5}
+.fg-search-result__copy{display:block;min-width:0}
+.fg-search-result__copy strong{display:block;white-space:normal}
+.fg-search-result__copy small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.4}
+@media(max-width:480px){.fg-search-result__image{width:82px;height:64px;flex-basis:82px}}
 .fg-search-result:hover {
   background: #edf6ff;
   border-color: #90cdf4;
@@ -2407,6 +2413,33 @@ if(SpeechRecognitionAPI){
     if (event.key === "Escape") closeSearch();
   });
 
+  function searchFallbackImage(text) {
+    const value = String(text || "").toLowerCase();
+    const images = {
+      flight: "https://images.unsplash.com/photo-1436491865332-7a61a109cc05?auto=format&fit=crop&w=700&q=75",
+      hotel: "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=700&q=75",
+      stay: "https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&w=700&q=75",
+      car: "https://images.unsplash.com/photo-1557800524-af842580933c?ixlib=rb-4.0.3&q=75&w=700",
+      transfer: "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=700&q=75",
+      insurance: "https://a.storyblok.com/f/330989/1536x1024/fecc32517f/travel-insurance.png",
+      tour: "https://images.unsplash.com/photo-1600714480856-dc99b28892eb?auto=format&fit=crop&w=700&q=75",
+      esim: "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=700&q=75",
+      destination: "https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&w=700&q=75",
+      currency: "https://images.unsplash.com/photo-1526304640581-d334cdbbf45e?auto=format&fit=crop&w=700&q=75",
+      safety: "https://images.unsplash.com/photo-1516483638261-f4dbaf036963?auto=format&fit=crop&w=700&q=75"
+    };
+    if (/flight|airline|airport/.test(value)) return images.flight;
+    if (/hotel|accommodation|stay|lodging/.test(value)) return images.hotel;
+    if (/car|rental|driving/.test(value)) return images.car;
+    if (/transfer|taxi|ride|transport/.test(value)) return images.transfer;
+    if (/insurance|protection/.test(value)) return images.insurance;
+    if (/tour|activity|attraction|experience/.test(value)) return images.tour;
+    if (/esim|sim|connectivity|mobile/.test(value)) return images.esim;
+    if (/currency|money|budget|exchange/.test(value)) return images.currency;
+    if (/safe|rescue|emergency|security|law|visa|immigration|dmv/.test(value)) return images.safety;
+    return images.destination;
+  }
+
   function searchWebsite(query) {
     results.textContent = "";
     const normalizedQuery = query.trim().toLowerCase();
@@ -2439,7 +2472,8 @@ if(SpeechRecognitionAPI){
       matches.push({
         section: section,
         label: label,
-        description: text.slice(0, 180)
+        description: text.slice(0, 180),
+        image: (section.querySelector("img") && section.querySelector("img").src) || searchFallbackImage(label + " " + text)
       });
     });
 
@@ -2453,14 +2487,25 @@ if(SpeechRecognitionAPI){
       item.type = "button";
       item.className = "fg-search-result";
 
+      const image = document.createElement("img");
+      image.className = "fg-search-result__image";
+      image.src = match.image;
+      image.alt = match.label;
+      image.loading = "lazy";
+      image.decoding = "async";
+
+      const copy = document.createElement("span");
+      copy.className = "fg-search-result__copy";
       const heading = document.createElement("strong");
       heading.textContent = match.label;
 
       const description = document.createElement("small");
       description.textContent = match.description;
 
-      item.appendChild(heading);
-      item.appendChild(description);
+      copy.appendChild(heading);
+      copy.appendChild(description);
+      item.appendChild(image);
+      item.appendChild(copy);
 
       item.addEventListener("click", function () {
         closeSearch();
