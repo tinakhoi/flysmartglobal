@@ -802,6 +802,24 @@ else:
 if not re.search(r'<script[^>]+src=["\']/my-trips\.js(?:\?[^"\']*)?["\']', index_text):
     errors.append("Homepage must load the dedicated My Trips module")
 
+# Global Search must be reachable from both its visible control and the mobile navigation event.
+for token in ('id="fgGlobalSearchButton"', 'id="fgGlobalSearchPanel"', 'document.addEventListener("fsg:open-global-search", openSearch)', 'function openSearch()'):
+    if token not in index_text:
+        errors.append(f"Global Search open/close interface is missing: {token}")
+nav_file = ROOT / "traveler-navigation.js"
+if not nav_file.exists() or 'new CustomEvent("fsg:open-global-search")' not in nav_file.read_text(encoding="utf-8"):
+    errors.append("Traveler navigation Global Search action is not connected to the search panel")
+
+# My Trips must support local save/edit/delete and explicit account sync.
+my_trips_file = ROOT / "my-trips.js"
+if not my_trips_file.exists():
+    errors.append("Dedicated My Trips module is missing")
+else:
+    my_trips_text = my_trips_file.read_text(encoding="utf-8")
+    for token in ('localStorage.setItem(STORAGE_KEY, JSON.stringify(trips))', 'form.addEventListener("submit"', 'function beginEdit(trip)', 'async function deleteTrip(id)', 'async function syncTrips()', 'syncButton.addEventListener("click", syncTrips)'):
+        if token not in my_trips_text:
+            errors.append(f"My Trips save/edit/delete/sync behavior is missing: {token}")
+
 # Mobile navigation and floating controls must not overlap the persistent bottom dock.
 mobile_nav_css = ROOT / "traveler-navigation.css"
 if not mobile_nav_css.exists():
