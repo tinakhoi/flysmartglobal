@@ -658,6 +658,26 @@ else:
 if 'path==="/api/travel-safety/sources"' not in worker_api_text or "c.review_status='needs_review'" not in worker_api_text or "s.active=0 THEN 'inactive'" not in worker_api_text:
     errors.append("Public travel safety source registry or human-review status is missing")
 
+# Admin-only management for verified official travel-safety references.
+admin_source_file = ROOT / "admin-source-manager.js"
+admin_source_text = admin_source_file.read_text(encoding="utf-8") if admin_source_file.exists() else ""
+for token in ('/api/auth/me', '/api/admin/legal/sources', 'verificationStatus',
+              'needs_recheck', 'inactive', 'confirmVerified', 'confirmRetire'):
+    if token not in admin_source_text:
+        errors.append(f"Admin official-source manager is missing: {token}")
+if '/admin-source-manager.js?v=20261223-1' not in index_text:
+    errors.append("Homepage does not load the admin official-source manager")
+for token in ('travelSafetySourceMatch', 'method==="PUT"', 'Administrator access required.',
+              'verification_status', 'last_verified_at', 'travel_safety_%'):
+    if token not in worker_api_text:
+        errors.append(f"Admin travel-safety source verification API is missing: {token}")
+for token in ('ALTER TABLE legal_sources ADD COLUMN audience TEXT',
+              'ALTER TABLE legal_sources ADD COLUMN last_verified_at TEXT',
+              'verification_status TEXT NOT NULL DEFAULT',
+              "verification_status='verified'", "verification_status='needs_recheck'"):
+    if token not in safety_migration_text:
+        errors.append(f"Travel safety source registry metadata is missing: {token}")
+
 print(f"Checked {checked_js} JavaScript files and {checked_html} HTML pages.")
 if errors:
     print("\n".join(f"ERROR: {item}" for item in errors))
