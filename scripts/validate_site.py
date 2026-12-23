@@ -485,7 +485,7 @@ for token in ('#fsg-ai-panel', '.fg-search-box', '#fsg-buddy-content',
               '#fsg-rescue-content', '#fsg-country-content', '#fsg-partner-content',
               '#fsg-admin-content', '#fsg-trust-content', '.fsg-trips-box', '.fsg-account-box',
               '#fsg-foreigner-law-center', '#fsg-emergency-help', '#fsg-destination-v2',
-              '#fsg-my-world', '#fsg-readiness-panel',
+              '#fsg-my-world', '#fsg-readiness-panel', '#fsg-destination-dashboard',
               'img.alt=item.alt[language()]', 'img.loading="lazy"', 'img.decoding="async"'):
     if token not in visual_js:
         errors.append(f"Traveler module imagery is missing required target or accessibility behavior: {token}")
