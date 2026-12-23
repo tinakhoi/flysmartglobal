@@ -15,6 +15,8 @@
     {target:"#fsg-foreigner-law-center",after:"#fsg-law-title",cls:"law",src:"https://images.unsplash.com/photo-1450101499163-c8848c66ca85?auto=format&fit=crop&w=1200&q=82",alt:{en:"Official documents and legal information",es:"Documentos oficiales e información legal",vi:"Tài liệu chính thức và thông tin pháp lý"}},
     {target:"#fsg-emergency-help",after:".fsg-emergency-heading",cls:"emergency",src:"https://images.unsplash.com/photo-1519501025264-65ba15a82390?auto=format&fit=crop&w=1200&q=82",alt:{en:"Emergency support in a city destination",es:"Asistencia de emergencia en una ciudad",vi:"Hỗ trợ khẩn cấp tại điểm đến thành phố"}},
     {target:"#fsg-destination-v2",after:"#fsg-d-title",cls:"destination",src:"https://images.unsplash.com/photo-1476514525535-07fb3b4ae5f1?auto=format&fit=crop&w=1200&q=82",alt:{en:"Mountain lake destination travel",es:"Destino de viaje junto a un lago de montaña",vi:"Điểm đến du lịch bên hồ trên núi"}}
+    ,{target:"#fsg-my-world",after:".fsg-world-box",cls:"world",src:"https://images.unsplash.com/photo-1469474968028-56623f02e42e?auto=format&fit=crop&w=1200&q=82",alt:{en:"Travel collection and world destinations",es:"Colección de viajes y destinos del mundo",vi:"Bộ sưu tập du lịch và các điểm đến thế giới"}}
+    ,{target:"#fsg-readiness-panel",after:null,cls:"readiness",src:"https://images.unsplash.com/photo-1494783367193-149034c05e8f?auto=format&fit=crop&w=1200&q=82",alt:{en:"Preparing for a journey with travel essentials",es:"Preparativos y artículos esenciales para viajar",vi:"Chuẩn bị hành lý và vật dụng cần thiết cho chuyến đi"}}
   ];
   function language(){const el=document.getElementById("language");return el&&["en","es","vi"].includes(el.value)?el.value:"en";}
   function add(item){
