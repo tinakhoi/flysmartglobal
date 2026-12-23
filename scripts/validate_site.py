@@ -871,9 +871,29 @@ for token in ('url.pathname.startsWith("/api/")', 'url.pathname.startsWith("/adm
     if token not in sw_js:
         errors.append(f"PWA worker privacy/offline behavior is missing: {token}")
 
-# Backend migrations are an ordered setup requirement; never imply a sample ID is deployable.
-if not re.search(r'database_id\s*=\s*"REPLACE_WITH_CLOUDFLARE_D1_DATABASE_ID"', worker_config_text):
-    errors.append("Worker config must visibly retain the real D1 database ID setup placeholder")
+# Backend migrations are an ordered setup requirement. Accept either the documented
+# setup placeholder or a real canonical UUID configured for this repository.
+database_id_match = re.search(r'^database_id\s*=\s*"([^"]+)"\s*for migration_number in range(1, 10):
+    if not list((ROOT / "worker" / "migrations").glob(f"{migration_number:04d}_*.sql")):
+        errors.append(f"Required ordered D1 migration {migration_number:04d} is missing")
+if "SESSION_SECRET" not in worker_config_text and "SESSION_SECRET" not in (ROOT / "worker" / "README.md").read_text(encoding="utf-8"):
+    errors.append("Backend setup documentation must require SESSION_SECRET")
+
+print(f"Checked {checked_js} JavaScript files and {checked_html} HTML pages.")
+if errors:
+    print("\n".join(f"ERROR: {item}" for item in errors))
+    raise SystemExit(1)
+print("All static site checks passed.")
+
+, worker_config_text, re.MULTILINE)
+database_id_value = database_id_match.group(1) if database_id_match else ""
+is_setup_placeholder = database_id_value == "REPLACE_WITH_CLOUDFLARE_D1_DATABASE_ID"
+is_real_database_id = bool(re.fullmatch(
+    r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}",
+    database_id_value
+))
+if not (is_setup_placeholder or is_real_database_id):
+    errors.append("Worker config must contain either the documented D1 setup placeholder or a valid canonical database UUID")
 for migration_number in range(1, 10):
     if not list((ROOT / "worker" / "migrations").glob(f"{migration_number:04d}_*.sql")):
         errors.append(f"Required ordered D1 migration {migration_number:04d} is missing")
