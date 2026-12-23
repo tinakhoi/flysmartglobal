@@ -1430,10 +1430,24 @@ function setLanguage(lang, reloadWidgets = true){
 
 const languageControl = document.getElementById("language");
 const supportedLanguages = ["en", "es", "vi"];
+let initialLanguage = "en";
 try {
   const savedLanguage = localStorage.getItem("fsg_language");
-  if (savedLanguage && supportedLanguages.includes(savedLanguage)) languageControl.value = savedLanguage;
-} catch(e) {}
+  if (savedLanguage && supportedLanguages.includes(savedLanguage)) {
+    initialLanguage = savedLanguage;
+  } else {
+    const browserLanguages = Array.isArray(navigator.languages) && navigator.languages.length
+      ? navigator.languages : [navigator.language || "en"];
+    const detectedLanguage = browserLanguages.map(value => String(value).toLowerCase().split("-")[0])
+      .find(value => supportedLanguages.includes(value));
+    if (detectedLanguage) initialLanguage = detectedLanguage;
+    localStorage.setItem("fsg_language", initialLanguage);
+  }
+} catch(e) {
+  const browserLanguage = String(navigator.language || "en").toLowerCase().split("-")[0];
+  if (supportedLanguages.includes(browserLanguage)) initialLanguage = browserLanguage;
+}
+languageControl.value = initialLanguage;
 
 languageControl.addEventListener("change", function(){
   const selectedLanguage = supportedLanguages.includes(this.value) ? this.value : "en";
