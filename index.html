@@ -4704,5 +4704,18 @@ setLanguage(selectedLanguage, true);
 </script>
 <!-- END FLYSMARTGLOBAL VISION TRANSLATIONS -->
 
+
+<section id="fsg-trust-links" aria-label="Trust and privacy" style="max-width:1100px;margin:20px auto 32px;padding:16px 20px;background:#fff;border:1px solid #dce5f0;border-radius:14px;display:flex;gap:14px;flex-wrap:wrap;align-items:center;justify-content:center">
+  <a id="fsg-trust-link" href="/trust-safety/" style="font-weight:700">Trust, Safety &amp; Privacy Center</a>
+  <a href="/trust-safety/">English</a><a href="/es/trust-safety/">Español</a><a href="/vi/trust-safety/">Tiếng Việt</a>
+</section>
+<script>
+(function(){
+ const lang=document.getElementById("language"),label=document.getElementById("fsg-trust-link");
+ const names={en:"Trust, Safety & Privacy Center",es:"Centro de Confianza, Seguridad y Privacidad",vi:"Trung tâm Tin cậy, An toàn & Quyền riêng tư"};
+ function update(){if(label)label.textContent=names[lang&&names[lang.value]?lang.value:"en"];}
+ if(lang)lang.addEventListener("change",update);update();
+})();
+</script>
 </body>
 </html>
