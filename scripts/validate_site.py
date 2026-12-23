@@ -354,7 +354,7 @@ else:
 
 # Homepage destination, service, trust and guide translations must stay synchronized.
 for token in (
-    "vi:['Khám phá giá vé máy bay trên bản đồ','Khám phá giá vé và các điểm đến khởi hành từ Thành phố Mexico.']",
+    "vi:['Khám phá giá vé máy bay trên bản đồ','Sau khi tìm kiếm, khám phá giá vé từ điểm khởi hành bạn đã chọn.']",
     "window.addEventListener('fsg:language-changed',updateMap)",
     'id="travel-guides-intro"',
     'id="guide-tools-title"', 'id="guide-savings-title"', 'id="guide-transfer-title"',
