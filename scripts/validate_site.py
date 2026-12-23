@@ -110,7 +110,7 @@ vi_trust = ROOT / "vi" / "trust-safety" / "index.html"
 if vi_trust.exists() and "<h2>An toàn chuyến đi và dữ liệu vị trí</h2>" not in vi_trust.read_text(encoding="utf-8"):
     errors.append("Vietnamese Trust Center Safe Trip heading is not localized")
 
-sitemap = ROOT / "sitemap.xml"
+fx_file = ROOT / "destination-currency.js"\nif not fx_file.exists():\n    errors.append("Destination currency reference module is missing")\nelse:\n    fx = fx_file.read_text(encoding="utf-8")\n    for token in ("api.frankfurter.dev/v2/rate/", "EN/USD, ES/MXN, VI/VND", "not a bank", "unavailable"):\n        if token not in fx:\n            errors.append(f"Destination currency module is missing expected guardrail: {token}")\n\nsitemap = ROOT / "sitemap.xml"
 if sitemap.exists():
     try:
         tree = ET.parse(sitemap)
