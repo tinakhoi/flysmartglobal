@@ -252,6 +252,36 @@ if sitemap.exists():
 else:
     errors.append("sitemap.xml is missing")
 
+
+# Homepage destination, service, trust and guide translations must stay synchronized.
+for token in (
+    "vi:['Khám phá giá vé máy bay trên bản đồ','Khám phá giá vé và các điểm đến khởi hành từ Thành phố Mexico.']",
+    'window.addEventListener("fsg:language-changed",updateMap)',
+    'id="travel-guides-intro"',
+    'id="guide-tools-title"', 'id="guide-savings-title"', 'id="guide-transfer-title"',
+    'id="guide-esim-title"', 'id="guide-tours-title"',
+    'Công cụ du lịch miễn phí & Cẩm nang du lịch thông minh',
+    'Khám phá công cụ du lịch miễn phí',
+    'Đọc cẩm nang du lịch tiết kiệm',
+    'Khám phá phương tiện di chuyển sân bay',
+    'Chọn eSIM du lịch',
+    'Khám phá tour và vé tham quan',
+    'destination-discovery.js?v=20261223-vi-copy'
+):
+    if token not in index_text:
+        errors.append(f"Vietnamese homepage translation or language-refresh wiring is missing: {token}")
+
+destination_copy_file = ROOT / "destination-discovery.js"
+if destination_copy_file.exists():
+    destination_copy = destination_copy_file.read_text(encoding="utf-8")
+    for token in (
+        'vi:{eyebrow:"KHÁM PHÁ ĐIỂM ĐẾN"',
+        'toursText:"Tìm hoạt động địa phương, tour có hướng dẫn và vé tham quan."',
+        'window.addEventListener("fsg:language-changed",()=>{render();'
+    ):
+        if token not in destination_copy:
+            errors.append(f"Destination Discovery Vietnamese partner copy is missing: {token}")
+
 # Seven-category service discovery must stay localized and linked to real sections.
 for token in ('fsg-service-discovery', 'fsg-service-hotel-title', 'fsg-service-car-title',
               'fsg-service-ride-title', 'fsg-service-transfer-title',
