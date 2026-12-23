@@ -665,7 +665,7 @@ for token in ('/api/auth/me', '/api/admin/legal/sources', '/api/admin/legal/chan
               'needs_recheck', 'inactive', 'confirmVerified', 'confirmRetire'):
     if token not in admin_source_text:
         errors.append(f"Admin official-source manager is missing: {token}")
-if '/admin-source-manager.js?v=20261223-1' not in index_text:
+if '/admin-source-manager.js?v=20261223-review-queue' not in index_text:
     errors.append("Homepage does not load the admin official-source manager")
 for token in ('travelSafetySourceMatch', 'method==="PUT"', 'Administrator access required.',
               'verification_status', 'last_verified_at', 'travel_safety_%'):
