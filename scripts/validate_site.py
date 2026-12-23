@@ -144,7 +144,7 @@ if not free_api_doc.exists() or "Frankfurter" not in free_api_doc.read_text(enco
 # Ensure language selection controls all affiliate widget currencies/locales.
 index_text = (ROOT / "index.html").read_text(encoding="utf-8")
 for token in ('currencyByLanguage = { en: "USD", es: "MXN", vi: "VND" }',
-              'localeByLanguage = { en: "en", es: "es", vi: "vn" }',
+              'localeByLanguage = { en: "en", es: "es", vi: "vi" }',
               'setLanguage(languageControl.value, true)',
               'localStorage.setItem("fsg_language", selectedLanguage)',
               'fsg:language-changed',
@@ -253,3 +253,14 @@ if errors:
     print("\n".join(f"ERROR: {item}" for item in errors))
     raise SystemExit(1)
 print("All static site checks passed.")
+
+# Seven-category service discovery must stay localized and linked to real sections.
+for token in ('fsg-service-discovery', 'fsg-service-hotel-title', 'fsg-service-car-title',
+              'fsg-service-ride-title', 'fsg-service-transfer-title',
+              'fsg-service-insurance-title', 'fsg-service-tours-title',
+              'fsg-service-trust-title', 'es:{', 'vi:{'):
+    if token not in index_text:
+        errors.append(f"Seven-category service discovery is missing required trilingual content: {token}")
+for target in ('#hotels', '#cars', '#transfers', '#insurance', '#tours', '#fsg-trust-links'):
+    if f'href="{target}"' not in index_text:
+        errors.append(f"Seven-category service discovery is missing section link: {target}")
