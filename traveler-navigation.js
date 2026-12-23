@@ -33,6 +33,7 @@
     shell.addEventListener("click",event=>{
       const target=event.target.closest("[data-nav-action]");if(!target)return;
       const key=target.dataset.navAction,id=actionIds[key],legacy=id&&document.getElementById(id);
+      if(key==="search"){document.dispatchEvent(new CustomEvent("fsg:open-global-search"));closeMenus(shell);return;}
       if(legacy){legacy.click();closeMenus(shell);}
     });
     shell.querySelectorAll('a[href^="#"]').forEach(a=>a.addEventListener("click",()=>closeMenus(shell)));
