@@ -72,11 +72,11 @@
     const scope=root&&root.querySelectorAll?root:document;
     scope.querySelectorAll("main h2,main h3,header h2,header h3,#fsg-my-trips h2,#fsg-my-world h2,#fsg-my-world h3,#fsg-destination-v2 h2,#fsg-destination-v2 h3,#fsg-rescue-panel h2,#fsg-rescue-panel h3,#fsg-wallet-panel h2,#fsg-wallet-panel h3,#fsg-account-panel h2,#fsg-account-panel h3,#fsg-affiliate-center h2,#fsg-affiliate-center h3,#fsg-admin-panel h2,#fsg-admin-panel h3").forEach(el=>{
       const section=el.closest("section")?.id;
-      if(["flights","hotels","cars","transfers","insurance","tours","esim"].includes(section)) return;
+      if(el.matches("h2") && ["flights","hotels","cars","transfers","insurance","tours","esim"].includes(section)) return;
       if(el.matches("#fsg-dd-title,#fsg-fx-title")) return;
       decorate(el,"heading");
     });
-    scope.querySelectorAll("#fsg-destination-v2 .fsg-v2-card strong,#fsg-destination-v2 .fsg-v2-link,.fsg-world-card h3,.fsg-ac-card h4,.fsg-partner-card h3,.fsg-v2-card strong").forEach(el=>decorate(el,"item"));
+    scope.querySelectorAll("#fsg-destination-v2 .fsg-v2-card strong,#fsg-destination-v2 .fsg-v2-link,.fsg-world-card h3,.fsg-ac-card h4,.fsg-partner-card h3,.fsg-v2-card strong,.fsg-v2-field span,form label").forEach(el=>decorate(el,"item"));
     scope.querySelectorAll("main button,header button,#fsg-destination-v2 button,#fsg-rescue-panel button,#fsg-wallet-panel button,#fsg-account-panel button,#fsg-affiliate-center button,#fsg-my-trips button,#fsg-my-world button").forEach(el=>{
       if(el.id.includes("close") || el.textContent.trim()==="✕" || el.textContent.trim()==="×") return;
       decorate(el,"action");
