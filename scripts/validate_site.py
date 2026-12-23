@@ -107,7 +107,7 @@ if affiliate_file.exists():
     for provider in ("Wise", "Xe", "Remitly", "WorldRemit", "Western Union"):
         if f'name:"{provider}"' not in affiliate:
             errors.append(f"Affiliate money-transfer center is missing provider candidate: {provider}")
-    for token in ('compare:"So sánh các lựa chọn chuyển tiền quốc tế"', 'providerQuote:"Kiểm tra báo giá trên website nhà cung cấp"', 'originByLanguage={en:"US",es:"MX",vi:"VN"}'):
+    for token in ('compare:"So sánh các lựa chọn chuyển tiền quốc tế"', 'providerQuote:"Consultar cotización en el sitio del proveedor"', 'providerQuote:"Xem báo giá trên website nhà cung cấp"', 'originByLanguage={en:"US",es:"MX",vi:"VN"}'):
         if token not in affiliate:
             errors.append(f"Affiliate center Vietnamese localization or VND origin is missing: {token}")
 
