@@ -1,0 +1,109 @@
+# FLYSMARTGLOBAL — Platform Policies & Compliance Baseline
+Version 1.0 · 23 December 2026 · Internal implementation and counsel-review draft
+
+> **Release gate:** This is a product/legal baseline, not a legal opinion. Do not treat it as final or claim regulatory clearance until the legal operator, registered address, privacy contact, actual data inventory, retention schedule, target jurisdictions and contracts have been completed and reviewed by qualified counsel. The public page intentionally identifies these missing items rather than inventing them.
+
+## 1. Operating model and non-negotiable boundaries
+
+FLYSMARTGLOBAL (FSG) is intended to operate as a technology, search, comparison and referral platform. A third-party provider remains the seller/service provider and contracts directly with the customer.
+
+- Customer selects an offer on FSG, reviews the provider's terms, and is handed off to the provider's own HTTPS checkout or authorized PSP.
+- Provider receives customer funds directly. FSG must not receive, pool, hold, escrow, custody, transfer or refund customer booking funds.
+- FSG does not collect card PAN, CVV, bank credentials or payment passwords.
+- Provider is responsible for booking acceptance, service fulfilment, ticket/voucher issuance, taxes/invoices where applicable, cancellation, refund, chargeback, customer support, safety and permits.
+- FSG earns disclosed affiliate/referral commission where contractually agreed.
+- Do not call FSG a travel agent, seller, merchant of record, insurer, carrier, payment intermediary or booking operator unless counsel has assessed and the business has deliberately obtained all required permissions.
+- Disclaimers do not override actual conduct or mandatory consumer law.
+
+## 2. Search, offer and AI controls
+
+Every offer should carry, where available: provider identity, source type (direct/affiliate/network), currency, total price or clear exclusions, taxes/fees status, availability timestamp, terms URL, cancellation/refund summary, destination/jurisdiction, sponsored status and freshness status.
+
+- Distinguish live quote, cached indicative price, partner-supplied data and unverified content.
+- Never invent prices, inventory, ratings, booking confirmation or provider approval.
+- Label sponsored placements and commercial relationships clearly. Commission rate alone must not determine organic relevance.
+- AI may discover, compare, summarize, translate and prepare hand-off. It may not autonomously accept terms, submit orders, or authorize payment. Require a clear user confirmation before any binding hand-off action.
+- AI output is informational, not legal, immigration, medical, insurance or financial advice. Link official sources for regulated/high-stakes topics and show last-checked/effective dates.
+- Preserve all existing approved affiliate URLs and attribution IDs. Do not imply an affiliate program is approved when it is pending.
+
+## 3. Conversion and commission integrity
+
+A click, redirect, checkout open or user assertion is not a booking, paid transaction or earned commission.
+
+Partner tiers:
+- Tier A: authenticated server-to-server API/postback with HMAC, timestamp freshness, nonce/replay protection, idempotency, click/partner/listing/transaction matching and event lifecycle.
+- Tier B: periodic partner/network reports. Unmatched or weakly evidenced rows remain unverified pending reconciliation.
+- Tier C: click-only. FSG can report referrals/clicks, but must not claim booking conversions or guaranteed commission.
+
+Commission states must be evidence-based: Tracked → Pending → On Hold / Approved → Payable → Paid, with Cancelled, Refunded and Disputed as appropriate. Reversals are immutable adjustment entries; do not overwrite historical ledger rows. Paid requires human-reviewed evidence of actual payment to FSG. Partner payouts and reserves require signed schedules, documented terms, tax/accounting review and appropriate payment arrangements. No custody or automated payout is enabled by this policy.
+
+## 4. Partner onboarding gate
+
+Before public listing:
+1. Verify legal business name, registration evidence, beneficial/authorized representative as risk-based and lawful, business contact and country.
+2. Verify ownership/authority for service, website and booking URL; require HTTPS and reject deceptive redirects.
+3. Obtain category-specific licences/insurance/permits where required; exclude restricted or unlawful services.
+4. Obtain signed Partner Agreement, commission schedule, attribution specification, cancellation/refund policy, customer support details, privacy/data terms and acceptable-use commitments.
+5. Require accurate service description, price, currency, tax/fee treatment, availability, restrictions, location and last-updated timestamp.
+6. Test checkout hand-off and postback/report import in sandbox; never represent Tier C as conversion tracking.
+7. Assign partner tier and permitted categories; record reviewer, evidence, approval date and next review date.
+8. Recheck periodically and upon complaints, incidents, stale data, ownership changes or regulatory changes.
+
+Partner must keep all listing information accurate, fulfil its own service, collect payment itself, handle customer support/refunds and promptly report material incidents. FSG may suspend stale, unsafe, unlawful or misleading listings.
+
+## 5. Privacy and security requirements
+
+- Identify the actual data controller/operator, address, privacy contact and applicable jurisdictions.
+- Maintain a data map covering account, session, search, click attribution, analytics, support, partner reports, safety/location features and legal-monitoring features.
+- Apply purpose limitation, minimization, transparency, valid legal basis/consent, accuracy, retention limitation, access control and accountability.
+- Do not collect sensitive data unless necessary, lawful and separately explained. Avoid passport, card/CVV and bank credentials for referral/search.
+- Separate essential session cookies from analytics/advertising. Gate non-essential tracking behind consent where required; provide withdrawal controls.
+- Execute processor agreements and data-sharing/controller arrangements as appropriate. Assess international transfers, subprocessors and cloud services.
+- Define per-category retention periods and deletion/anonymization workflows. Avoid indefinite retention.
+- Security baseline: TLS, secure HttpOnly/SameSite cookies, CSRF protection, rate limits, password hashing, least privilege, secret rotation, HMAC verification, audit logs, backup/restore tests and incident response.
+- Document incident triage and notification deadlines under each applicable law. Notify authorities and affected people where legally required.
+- Provide access/correction/deletion/objection/consent withdrawal request channels and response workflow.
+- For Mexico, adapt the notice and processes to the Federal Law on Protection of Personal Data Held by Private Parties (LFPDPPP), applicable regulations and current official guidance, including ARCO rights, privacy notice, processor obligations, transfers, security and breach obligations.
+
+## 6. Consumer transparency and complaints
+
+Before hand-off, show provider identity, total price/currency and known exclusions, taxes/fees, key restrictions, cancellation/refund terms, availability freshness, and that checkout is on a third-party site. Make affiliate disclosure conspicuous. Provide a working FSG contact channel for platform issues and a direct provider support link for bookings. Do not promise that FSG can cancel or refund a provider transaction.
+
+Maintain complaint categories, response ownership, escalation, safety incident process, provider suspension triggers and evidence retention. Mandatory consumer rights cannot be waived by policy.
+
+## 7. Legal / launch gates
+
+Do not launch partner onboarding or claim full compliance until all are complete:
+- [ ] Legal operator name, legal form, registration/tax identity and registered address confirmed.
+- [ ] Mexico counsel reviews corporate, consumer, tourism/intermediary, e-commerce, advertising and financial-regulatory characterization.
+- [ ] Counsel checks the current consolidated laws and any newly enacted digital economy/payment legislation applicable on launch date; do not rely on an old summary.
+- [ ] Target-country and category matrix completed (travel, lodging, tours, car rental, transfers, insurance, eSIM, immigration/legal information).
+- [ ] Privacy notice populated with real data flows, legal bases, processors, transfer destinations, contact, retention and ARCO/other rights process.
+- [ ] Cookie/consent inventory and controls tested.
+- [ ] Partner agreement and per-partner commercial schedule signed.
+- [ ] Processor/data-sharing agreements executed where required.
+- [ ] Licences, insurance and provider identity checks completed.
+- [ ] Customer support, complaints, refunds-routing and security incident playbooks tested.
+- [ ] No customer money custody, wallet deposits, escrow, token redemption or automated payouts without separate legal/licensing review and approved providers.
+- [ ] Production tests verify affiliate attribution, postback signatures, replay/idempotency, ledger reversals, tenant isolation, admin controls and data deletion.
+- [ ] Public site footer links to the current Terms, Privacy and Affiliate disclosure and displays an effective date.
+
+## 8. Suggested contract allocation (must be counsel-reviewed)
+
+Partner is solely responsible for its service, price/inventory accuracy, legal permissions, checkout/payment processing, tax/invoice duties, customer contract, fulfilment, cancellation/refunds, customer support and claims arising from its service. Partner must indemnify FSG only to the extent agreed in a valid contract and permitted by law. FSG remains responsible for its own platform, security, privacy and legal duties. Do not use blanket clauses purporting to waive non-waivable consumer or statutory rights.
+
+## 9. Public policy page
+
+The customer-facing policy page is `/policies/`. It contains Terms of Use, Privacy Notice, Affiliate Disclosure and Partner Standards. English is the full legal text; the language selector currently translates the page introduction, while full Spanish and Vietnamese legal translations remain a publication task. Do not represent translations as legally reviewed until checked by qualified translators/counsel.
+
+## 10. Required owner decisions before publication
+
+Fill the placeholders in `/policies/index.html`:
+- [LEGAL OPERATOR NAME, REGISTERED ADDRESS, PRIVACY CONTACT EMAIL]
+- Support contact and complaint escalation route
+- Actual retention schedule and analytics/cookie vendors
+- Governing law / dispute forum after counsel review
+- Data protection contact and ARCO request procedure
+- Partner legal entity and contract signatory details
+
+This file is an operational baseline; it does not itself make FSG compliant or eliminate legal risk.
