@@ -1,12 +1,13 @@
 "use strict";
 
-const CACHE_NAME = "fsg-offline-shell-v1";
+const CACHE_NAME = "fsg-offline-shell-v2";
 const OFFLINE_URL = "/offline.html";
+const SHELL_ASSETS = [OFFLINE_URL, "/icons/fsg-app-icon.svg"];
 
 self.addEventListener("install", event => {
   event.waitUntil(
     caches.open(CACHE_NAME)
-      .then(cache => cache.addAll([OFFLINE_URL, "/icons/fsg-app-icon.svg"]))
+      .then(cache => cache.addAll(SHELL_ASSETS))
       .then(() => self.skipWaiting())
   );
 });
@@ -14,7 +15,10 @@ self.addEventListener("install", event => {
 self.addEventListener("activate", event => {
   event.waitUntil(
     caches.keys()
-      .then(keys => Promise.all(keys.filter(key => key.startsWith("fsg-offline-shell-") && key !== CACHE_NAME).map(key => caches.delete(key))))
+      .then(keys => Promise.all(
+        keys.filter(key => key.startsWith("fsg-offline-shell-") && key !== CACHE_NAME)
+          .map(key => caches.delete(key))
+      ))
       .then(() => self.clients.claim())
   );
 });
@@ -42,19 +46,39 @@ self.addEventListener("fetch", event => {
     return;
   }
 
-  // Cache only same-origin static assets; never cache HTML documents or live partner widgets.
-  if (/\.(?:css|js|svg|png|webp|ico|woff2?)$/i.test(url.pathname)) {
-    event.respondWith(
-      caches.match(request).then(cached => {
-        const network = fetch(request).then(response => {
-          if (response && response.ok && response.type === "basic") {
-            const copy = response.clone();
-            caches.open(CACHE_NAME).then(cache => cache.put(request, copy));
-          }
-          return response;
+  if (!/\\.(?:css|js|svg|png|webp|ico|woff2?)$/i.test(url.pathname)) return;
+
+  // Always check for fresh code/styles first. Keep the last good copy for offline use.
+  // Versioned cache names retire stale assets from previous service-worker releases.
+  if (/\\.(?:css|js)$/i.test(url.pathname)) {
+    event.respondWith((async () => {
+      const cache = await caches.open(CACHE_NAME);
+      try {
+        const response = await fetch(request);
+        if (response && response.ok && response.type === "basic") {
+          await cache.put(request, response.clone());
+        }
+        return response;
+      } catch (_) {
+        const cached = await cache.match(request);
+        return cached || new Response("This asset is unavailable offline.", {
+          status: 503,
+          headers: { "Content-Type": "text/plain; charset=utf-8" }
         });
-        return cached || network;
-      })
-    );
+      }
+    })());
+    return;
   }
+
+  // Images, icons and fonts use cache-first to reduce repeat data usage.
+  event.respondWith((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    const cached = await cache.match(request);
+    if (cached) return cached;
+    const response = await fetch(request);
+    if (response && response.ok && response.type === "basic") {
+      await cache.put(request, response.clone());
+    }
+    return response;
+  })());
 });
