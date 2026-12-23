@@ -173,6 +173,28 @@ for token in ('function languageCurrency()', 'en:"USD",es:"MXN",vi:"VND"', 'data
     if token not in wallet_code:
         errors.append(f"Travel Wallet language-based currency default is missing: {token}")
 
+
+# Premium travel imagery and trilingual visual system.
+visual_css = ROOT / "travel-visual-system.css"
+destination_js = ROOT / "destination-discovery.js"
+if not visual_css.exists():
+    errors.append("Premium travel visual stylesheet is missing")
+else:
+    visual_css_text = visual_css.read_text(encoding="utf-8")
+    for token in (".fsg-flight-visual", ".fsg-dd-card-media img", "@media(max-width:640px)", "prefers-reduced-motion"):
+        if token not in visual_css_text:
+            errors.append(f"Travel visual stylesheet is missing responsive/accessibility rule: {token}")
+for token in ('/travel-visual-system.css?v=1', 'fsg-flight-visual', 'fsg-dd-hero', 'fsg-dd-tours-image', 'fsg-dd-transport-image', 'fsg-dd-stay-image', 'fsg-dd-esim-image', 'fsg-fx-image'):
+    if token not in index_text:
+        errors.append(f"Travel visual markup or stylesheet link is missing: {token}")
+if not destination_js.exists():
+    errors.append("Destination discovery translations for travel visuals are missing")
+else:
+    destination_visuals = destination_js.read_text(encoding="utf-8")
+    for token in ('en:{flightTitle:', 'es:{flightTitle:', 'vi:{flightTitle:', 'v.altTours', 'v.altTransport', 'v.altStay', 'v.altEsim', 'v.altCurrency'):
+        if token not in destination_visuals:
+            errors.append(f"Trilingual visual caption or image accessibility text is missing: {token}")
+
 safe_trip_text = (ROOT / "safe-trip.js").read_text(encoding="utf-8")
 if 'window.addEventListener("fsg:language-changed",render)' not in safe_trip_text:
     errors.append("Safe Trip does not refresh translations when the global language changes")
