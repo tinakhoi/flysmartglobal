@@ -111,3 +111,34 @@ BEGIN SELECT RAISE(ABORT,'ledger entries cannot be deleted; use a reversal'); EN
 CREATE TRIGGER IF NOT EXISTS trg_block_disabled_asset_ledger_entry
 BEFORE INSERT ON ledger_entries WHEN (SELECT enabled FROM wallet_assets WHERE asset_code=NEW.asset_code)<>1
 BEGIN SELECT RAISE(ABORT,'asset is disabled'); END;
+
+-- Prevent bypassing the pending -> posted validation by inserting an already-posted row.
+CREATE TRIGGER IF NOT EXISTS trg_ledger_tx_insert_pending_only
+BEFORE INSERT ON ledger_transactions WHEN NEW.status<>'pending'
+BEGIN SELECT RAISE(ABORT,'ledger transactions must start pending'); END;
+
+-- TOKEN_TRANSFER remains unavailable until a separately reviewed release.
+CREATE TRIGGER IF NOT EXISTS trg_block_token_transfer_transaction
+BEFORE INSERT ON ledger_transactions WHEN NEW.transaction_type='TOKEN_TRANSFER'
+BEGIN SELECT RAISE(ABORT,'token transfers are disabled'); END;
+
+-- FSGT cannot be activated or made transferable/redeemable through ordinary data writes.
+CREATE TRIGGER IF NOT EXISTS trg_fsgt_remains_disabled
+BEFORE UPDATE ON wallet_assets WHEN OLD.asset_code='FSGT'
+ AND (NEW.enabled<>0 OR NEW.transferable<>0 OR NEW.redeemable<>0)
+BEGIN SELECT RAISE(ABORT,'FSGT requires a separately approved legal and release migration'); END;
+
+CREATE TRIGGER IF NOT EXISTS trg_ledger_account_identity_immutable
+BEFORE UPDATE ON ledger_accounts
+WHEN NEW.id<>OLD.id OR NEW.owner_user_id IS NOT OLD.owner_user_id
+ OR NEW.asset_code<>OLD.asset_code OR NEW.account_code<>OLD.account_code
+ OR NEW.account_type<>OLD.account_type OR NEW.created_at<>OLD.created_at
+BEGIN SELECT RAISE(ABORT,'ledger account identity is immutable'); END;
+
+CREATE TRIGGER IF NOT EXISTS trg_ledger_post_audit
+AFTER UPDATE OF status ON ledger_transactions WHEN NEW.status='posted'
+BEGIN
+ INSERT INTO audit_logs(id,actor_user_id,action,target_type,target_id,details_json)
+ VALUES(lower(hex(randomblob(16))),NEW.created_by_user_id,'ledger.transaction.posted','ledger_transaction',NEW.id,
+        json_object('transaction_type',NEW.transaction_type,'idempotency_key',NEW.idempotency_key,'posted_at',NEW.posted_at));
+END;
