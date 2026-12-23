@@ -113,6 +113,65 @@ export async function handlePartnerHub(request,env){
     }
     await audit(env,partner.id,user.id,"conversion.report.import","report",null,{accepted,unverified,duplicates});return json({ok:true,accepted,unverified,duplicates,status:"unverified_until_reconciled"});
   }
+  if(path==="/api/admin/partners/credential/rotate"&&method==="POST"){
+    if(!admin)return fail("Administrator access required.",403);
+    const b=await readBody();if(typeof b?.partnerId!=="string")return fail("Partner ID required.");
+    const target=await env.DB.prepare("SELECT id,status,tier FROM partners WHERE id=?").bind(b.partnerId).first();if(!target||target.status!=="approved"||target.tier!=="A")return fail("Only approved Tier A partners can receive postback credentials.",403);
+    const secret="fsgp_"+rid().replace(/-/g,"")+rid().replace(/-/g,"");
+    await env.DB.prepare("UPDATE partners SET postback_secret_hash=? WHERE id=?").bind(await digest(secret),target.id).run();
+    await audit(env,target.id,user.id,"admin.partner.credential.rotate","partner",target.id);
+    return json({ok:true,partnerId:target.id,secret,warning:"Copy this secret now. It is shown once and cannot be retrieved later."},201);
+  }
+  if(path==="/api/admin/partners/listings"&&method==="GET"){
+    if(!admin)return fail("Administrator access required.",403);
+    const rows=await env.DB.prepare("SELECT l.id,l.partner_id,p.display_name partner_name,l.title,l.category,l.status,l.target_url,l.currency,l.price_minor,l.price_type,l.created_at FROM partner_listings l JOIN partners p ON p.id=l.partner_id ORDER BY l.created_at DESC LIMIT 500").all();
+    return json({ok:true,listings:rows.results});
+  }
+  const listingAdmin=path.match(/^\\/api\\/admin\\/listings\\/([\\w-]+)\\/status$/);
+  if(listingAdmin&&method==="POST"){
+    if(!admin)return fail("Administrator access required.",403);const b=await readBody();
+    if(!["approved","rejected","paused"].includes(b?.status))return fail("Invalid listing status.");
+    const row=await env.DB.prepare("SELECT id,partner_id FROM partner_listings WHERE id=?").bind(listingAdmin[1]).first();if(!row)return fail("Listing not found.",404);
+    await env.DB.prepare("UPDATE partner_listings SET status=?,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=?").bind(b.status,row.id).run();
+    await audit(env,row.partner_id,user.id,"admin.listing.status","listing",row.id,{status:b.status});return json({ok:true});
+  }
+  if(path==="/api/admin/partners/commission-adjustment"&&method==="POST"){
+    if(!admin)return fail("Administrator access required.",403);const b=await readBody();
+    if(typeof b?.partnerId!=="string"||typeof b?.conversionId!=="string"||!Number.isSafeInteger(b.amountMinor)||!b.amountMinor||! /^[A-Z]{3}$/.test(b.currency||"")||typeof b.memo!=="string"||!b.memo.trim())return fail("Provide partner, conversion, non-zero minor-unit amount, currency and reason.");
+    const cv=await env.DB.prepare("SELECT id FROM partner_conversions WHERE id=? AND partner_id=?").bind(b.conversionId,b.partnerId).first();if(!cv)return fail("Conversion not found for this partner.",404);
+    await env.DB.prepare("INSERT INTO partner_commission_ledger(id,partner_id,conversion_id,entry_type,amount_minor,currency,memo,created_by) VALUES(?,?,?,'adjustment',?,?,?,?)").bind(rid(),b.partnerId,b.conversionId,b.amountMinor,b.currency,b.memo.trim().slice(0,500),user.id).run();
+    await audit(env,b.partnerId,user.id,"admin.commission.adjustment","conversion",b.conversionId,{amountMinor:b.amountMinor,currency:b.currency});return json({ok:true,appendOnly:true});
+  }
+  if(path==="/api/admin/partners/payment-record"&&method==="POST"){
+    if(!admin)return fail("Administrator access required.",403);const b=await readBody();
+    if(typeof b?.partnerId!=="string"||!Number.isSafeInteger(b.amountMinor)||b.amountMinor<=0||! /^[A-Z]{3}$/.test(b.currency||"")||typeof b.reference!=="string"||!b.reference.trim())return fail("Invalid payment record.");
+    const id=rid();await env.DB.prepare("INSERT INTO partner_payments(id,partner_id,amount_minor,currency,payment_reference,received_at,proof_url,status) VALUES(?,?,?,?,?,?,?,'recorded')").bind(id,b.partnerId,b.amountMinor,b.currency,b.reference.trim().slice(0,180),String(b.receivedAt||"").slice(0,40)||null,String(b.proofUrl||"").slice(0,500)).run();
+    await audit(env,b.partnerId,user.id,"admin.payment.record","payment",id,{amountMinor:b.amountMinor,currency:b.currency});return json({ok:true,id,status:"recorded_not_paid"});
+  }
+  const paymentConfirm=path.match(/^\\/api\\/admin\\/partners\\/payments\\/([\\w-]+)\\/confirm$/);
+  if(paymentConfirm&&method==="POST"){
+    if(!admin)return fail("Administrator access required.",403);const r=await env.DB.prepare("UPDATE partner_payments SET status='confirmed',confirmed_by=? WHERE id=? AND status='recorded'").bind(user.id,paymentConfirm[1]).run();
+    if(!r.meta.changes)return fail("Payment record not found or already processed.",409);
+    const p=await env.DB.prepare("SELECT partner_id FROM partner_payments WHERE id=?").bind(paymentConfirm[1]).first();await audit(env,p.partner_id,user.id,"admin.payment.confirm","payment",paymentConfirm[1]);return json({ok:true,status:"confirmed"});
+  }
+  if(path==="/api/partners/disputes"&&method==="POST"){
+    if(!partner)return fail("Partner account not found.",404);const b=await readBody();
+    if(typeof b?.reason!=="string"||!b.reason.trim()||b.reason.length>180)return fail("A dispute reason is required.");
+    if(b.conversionId){const cv=await env.DB.prepare("SELECT id FROM partner_conversions WHERE id=? AND partner_id=?").bind(b.conversionId,partner.id).first();if(!cv)return fail("Conversion not found.",404);}
+    const id=rid();await env.DB.prepare("INSERT INTO partner_disputes(id,partner_id,conversion_id,reason,details) VALUES(?,?,?,?,?)").bind(id,partner.id,b.conversionId||null,b.reason.trim(),String(b.details||"").slice(0,3000)).run();
+    if(b.conversionId)await env.DB.prepare("UPDATE partner_conversions SET status='disputed' WHERE id=? AND partner_id=?").bind(b.conversionId,partner.id).run();
+    await audit(env,partner.id,user.id,"partner.dispute.created","dispute",id);return json({ok:true,id,status:"open"},201);
+  }
+  if(path==="/api/admin/partners/disputes"&&method==="GET"){
+    if(!admin)return fail("Administrator access required.",403);const rows=await env.DB.prepare("SELECT d.*,p.display_name partner_name FROM partner_disputes d JOIN partners p ON p.id=d.partner_id ORDER BY d.created_at DESC LIMIT 500").all();return json({ok:true,disputes:rows.results});
+  }
+  const disputeReview=path.match(/^\\/api\\/admin\\/partners\\/disputes\\/([\\w-]+)\\/resolve$/);
+  if(disputeReview&&method==="POST"){
+    if(!admin)return fail("Administrator access required.",403);const b=await readBody();if(!["resolved","rejected"].includes(b?.status)||typeof b.resolution!=="string"||!b.resolution.trim())return fail("Resolution and final status are required.");
+    const d=await env.DB.prepare("SELECT id,partner_id FROM partner_disputes WHERE id=?").bind(disputeReview[1]).first();if(!d)return fail("Dispute not found.",404);
+    await env.DB.prepare("UPDATE partner_disputes SET status=?,resolution=?,resolved_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=?").bind(b.status,b.resolution.trim().slice(0,3000),d.id).run();
+    await audit(env,d.partner_id,user.id,"admin.dispute.resolve","dispute",d.id,{status:b.status});return json({ok:true});
+  }
   if(path==="/api/admin/partners"&&method==="GET"){
     if(!admin)return fail("Administrator access required.",403);const rows=await env.DB.prepare("SELECT id,legal_name,display_name,country_code,contact_email,category,tier,status,created_at FROM partners ORDER BY created_at DESC LIMIT 500").all();return json({ok:true,partners:rows.results});
   }
