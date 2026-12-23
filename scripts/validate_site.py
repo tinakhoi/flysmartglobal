@@ -195,6 +195,23 @@ else:
         if token not in destination_visuals:
             errors.append(f"Trilingual visual caption or image accessibility text is missing: {token}")
 
+
+# Language-ready partner catalogue and first-visit browser language selection.
+affiliate_center = ROOT / "affiliate-center.js"
+if affiliate_center.exists():
+    affiliate_copy = affiliate_center.read_text(encoding="utf-8")
+    for token in ('wise.com', 'xe.com', 'fsg-ac-logo', 'google.com/s2/favicons', 'countryNames={en:', 'window.addEventListener("fsg:language-changed",render)'):
+        if token not in affiliate_copy:
+            errors.append(f"Partner centre is missing brand imagery or language-aware controls: {token}")
+    for brand in ("Wise", "Xe"):
+        if f'name:"{brand}"' not in affiliate_copy:
+            errors.append(f"Partner centre is missing {brand}")
+else:
+    errors.append("Affiliate partner catalogue is missing")
+for token in ('navigator.languages', 'navigator.language', 'localStorage.setItem("fsg_language", initialLanguage)', 'supportedLanguages.includes(savedLanguage)'):
+    if token not in index_text:
+        errors.append(f"First-visit language preference setup is missing: {token}")
+
 safe_trip_text = (ROOT / "safe-trip.js").read_text(encoding="utf-8")
 if 'window.addEventListener("fsg:language-changed",render)' not in safe_trip_text:
     errors.append("Safe Trip does not refresh translations when the global language changes")
