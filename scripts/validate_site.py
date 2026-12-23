@@ -696,6 +696,20 @@ for token in ('ALTER TABLE legal_sources ADD COLUMN audience TEXT',
     if token not in safety_migration_text:
         errors.append(f"Travel safety source registry metadata is missing: {token}")
 
+# Regression checks for the generated Global Search action and late-created tool imagery.
+nav_module = ROOT / "traveler-navigation.js"
+nav_text = nav_module.read_text(encoding="utf-8") if nav_module.exists() else ""
+visual_module = ROOT / "module-visuals.js"
+visual_text = visual_module.read_text(encoding="utf-8") if visual_module.exists() else ""
+if 'key==="search"' not in nav_text or 'fsg:open-global-search' not in nav_text:
+    errors.append("Generated Global Search navigation does not dispatch its dedicated open event")
+if 'document.addEventListener("fsg:open-global-search", openSearch)' not in index_text:
+    errors.append("Global Search panel is not listening for the generated navigation open event")
+if 'new MutationObserver(()=>scan())' not in visual_text or 'observer.observe(document.body,{childList:true,subtree:true})' not in visual_text:
+    errors.append("Module imagery does not retry when traveler panels are created dynamically")
+if '/traveler-navigation.js?v=20261223-global-search-fix' not in index_text or '/module-visuals.js?v=20261223-dynamic-panels' not in index_text:
+    errors.append("Global Search or dynamic module imagery cache version was not refreshed")
+
 print(f"Checked {checked_js} JavaScript files and {checked_html} HTML pages.")
 if errors:
     print("\n".join(f"ERROR: {item}" for item in errors))
