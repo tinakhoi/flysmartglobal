@@ -1215,6 +1215,7 @@ document.querySelector('#fsg-popular .route-label').textContent=titles[lang][2];
 </div>
 <section class="cards">
 <article class="card">
+<img class="fsg-service-card-photo" src="https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1000&q=82" alt="Hotel accommodation and resort exterior" loading="lazy" decoding="async">
 <div class="kind" id="hotelKind">HOTELS</div>
 <h3 id="hotelCardTitle">Worldwide hotel search</h3>
 <p id="hotelCardText">Find hotels, apartments and other accommodation for your trip. Hotel partner integration is being prepared.</p>
@@ -1236,6 +1237,7 @@ document.querySelector('#fsg-popular .route-label').textContent=titles[lang][2];
 </div>
 <section class="cards">
 <article class="card">
+<img class="fsg-service-card-photo" src="https://images.unsplash.com/photo-1557800524-af842580933c?ixid=MnwxMjA3fDB8MHxzZWFyY2h8MTF8fHJlbnQlMjBhJTIwY2FyfGVufDB8fDB8fA%3D%3D&ixlib=rb-4.0.3&q=80&w=1000" alt="Rental car ready for a scenic road trip" loading="lazy" decoding="async">
 <div class="kind" id="carKind">CAR HIRE</div>
 <h3 id="carCardTitle">Worldwide car rental</h3>
 <p id="carCardText">Explore rental cars at airports and destinations around the world. A booking partner will be added after approval.</p>
@@ -1251,12 +1253,14 @@ document.querySelector('#fsg-popular .route-label').textContent=titles[lang][2];
 </div>
 <section class="cards">
 <article class="card">
+<img class="fsg-service-card-photo" src="https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=1000&q=82" alt="Vehicle for local rides and ground transport" loading="lazy" decoding="async">
 <div class="kind" id="rideKind">RIDES</div>
 <h3 id="rideTitle">Uber and ride services</h3>
 <p id="rideText">We plan to provide access to ride services where available. Availability and prices depend on the destination and provider.</p>
 <span class="status" id="rideStatus">PARTNER INTEGRATION IN PROGRESS</span>
 </article>
 <article class="card">
+<img class="fsg-service-card-photo" src="https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=1000&q=82" alt="Airport transfer vehicle" loading="lazy" decoding="async">
 <div class="kind" id="airportKind">AIRPORT TRANSFERS</div>
 <h3 id="airportTitle">Airport pickup and transfers</h3>
 <p id="airportText">Find transportation between airports, hotels and city destinations. Transfer booking integration is coming soon.</p>
@@ -1270,6 +1274,7 @@ document.querySelector('#fsg-popular .route-label').textContent=titles[lang][2];
 </div>
 <section class="cards">
 <article class="card">
+<img class="fsg-service-card-photo" src="https://a.storyblok.com/f/330989/1536x1024/fecc32517f/travel-insurance.png" alt="Travel insurance and trip protection illustration" loading="lazy" decoding="async">
 <div class="kind" id="insuranceKind">TRAVEL PROTECTION</div>
 <h3 id="insuranceCardTitle">Travel insurance comparison</h3>
 <p id="insuranceCardText">We plan to offer access to travel insurance partners. Review coverage, exclusions and policy conditions before purchasing.</p>
@@ -1293,6 +1298,7 @@ document.querySelector('#fsg-popular .route-label').textContent=titles[lang][2];
 </div>
 <section class="cards">
 <article class="card">
+<img class="fsg-service-card-photo" src="https://images.unsplash.com/photo-1600714480856-dc99b28892eb?fm=jpg&ixid=M3wxMjA3fDB8MHxzZWFyY2h8Mnx8dG91cmd1aWRlfGVufDB8fDB8fHww&ixlib=rb-4.1.0&q=60&w=1200" alt="Travelers joining a guided city tour" loading="lazy" decoding="async">
 <div class="kind" id="experienceKind">EXPERIENCES</div>
 <h3 id="experienceTitle">Things to do and see</h3>
 <p id="experienceText">Explore sightseeing, activities, attractions and local experiences. Booking partner integration is coming soon.</p>
@@ -2163,7 +2169,16 @@ if(SpeechRecognitionAPI){
  };
 })();
 </script>
- <!-- PREMIUM GLOBAL SEARCH START -->
+ <style id="fsg-service-card-media">
+/* Consistent editorial photography for the core travel-service cards. */
+.fsg-service-card-photo{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:13px;margin:0 0 15px;background:#e8eef5}
+.cards .card{overflow:hidden}
+#fgGlobalSearchPanel{box-sizing:border-box;overflow-y:auto}
+#fgGlobalSearchPanel .fg-search-box{max-height:82vh;overflow-y:auto}
+@media(max-width:600px){#fgGlobalSearchPanel{padding:7vh 10px 16px}}
+</style>
+
+<!-- PREMIUM GLOBAL SEARCH START -->
 <style>
 #fgGlobalSearchButton {
   position: fixed;
@@ -2279,7 +2294,7 @@ if(SpeechRecognitionAPI){
   🔎 Search FLYSMARTGLOBAL
 </button>
 
-<div id="fgGlobalSearchPanel" aria-hidden="true">
+<div id="fgGlobalSearchPanel" role="dialog" aria-modal="true" aria-labelledby="fgSearchTitle" aria-hidden="true">
   <div class="fg-search-box">
     <div class="fg-search-header">
       <h2 id="fgSearchTitle">Search FLYSMARTGLOBAL</h2>
@@ -2374,6 +2389,14 @@ if(SpeechRecognitionAPI){
   }
 
   button.addEventListener("click", openSearch);
+  // The legacy primary navigation uses data-fsg-open rather than the
+  // generated navigation's data-nav-action. Wire both to the same opener.
+  document.querySelectorAll('[data-fsg-open="fgGlobalSearchButton"]').forEach(function (navButton) {
+    navButton.addEventListener("click", function (event) {
+      event.preventDefault();
+      openSearch();
+    });
+  });
   close.addEventListener("click", closeSearch);
 
   panel.addEventListener("click", function (event) {
