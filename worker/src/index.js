@@ -178,7 +178,6 @@ async function handle(request,env){
     const r=await env.DB.prepare("UPDATE trips SET origin=?,destination=?,start_date=?,end_date=?,notes=?,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=? AND user_id=?").bind(String(b.origin||"").slice(0,120),b.destination.trim(),b.start||"",b.end||"",String(b.notes||"").slice(0,1500),tripMatch[1],user.id).run();return json({ok:true,changed:!!r.meta.changes},200,headers);
   }
   if(tripMatch&&method==="DELETE"){const r=await env.DB.prepare("DELETE FROM trips WHERE id=? AND user_id=?").bind(tripMatch[1],user.id).run();return json({ok:true,changed:!!r.meta.changes},200,headers);}
-  }
   if(path==="/api/admin/legal/sources"&&method==="GET"){
     if(!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
     return json(await adminLegalSources(env),200,headers);
