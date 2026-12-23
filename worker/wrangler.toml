@@ -11,3 +11,4 @@ migrations_dir = "migrations"
 
 [vars]
 SITE_ORIGIN = "https://flysmartglobal.pages.dev"
+SITE_ORIGINS = "https://flysmartglobal.pages.dev,https://smartglobal.pages.dev"
