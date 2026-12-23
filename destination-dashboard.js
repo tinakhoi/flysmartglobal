@@ -227,12 +227,16 @@
     $("fsg-ddash-results").replaceChildren();
     try {
       const url = new URL("https://geocoding-api.open-meteo.com/v1/search");
-      const parts = query.split(",").map(part=>part.trim()).filter(Boolean);\n      const cityQuery = parts[0] || query;\n      const qualifier = parts.slice(1).join(" ").toLocaleLowerCase();\n      url.search = new URLSearchParams({name:cityQuery,count:"10",language:language&&language.value==="vi"?"vi":language&&language.value==="es"?"es":"en",format:"json"}).toString();
+      const parts = query.split(",").map(part=>part.trim()).filter(Boolean);
+      const cityQuery = parts[0] || query;
+      const qualifier = parts.slice(1).join(" ").toLocaleLowerCase();
+      url.search = new URLSearchParams({name:cityQuery,count:"10",language:language&&language.value==="vi"?"vi":language&&language.value==="es"?"es":"en",format:"json"}).toString();
       const response = await fetch(url.toString(),{headers:{Accept:"application/json"}});
       if (!response.ok) throw new Error("Geocoding request failed");
       const data = await response.json();
       if (seq !== requestSequence) return;
-      const place = data.results && data.results[0];
+      const matches = Array.isArray(data.results) ? data.results : [];
+      const place = qualifier ? (matches.find(item=>[item.country,item.admin1].filter(Boolean).join(" ").toLocaleLowerCase().includes(qualifier)) || matches[0]) : matches[0];
       if (!place) {setStatus(t().noResults,true);return;}
       const name = [place.name,place.admin1,place.country].filter(Boolean).join(", ");
       await loadWeather(place.latitude,place.longitude,name);
