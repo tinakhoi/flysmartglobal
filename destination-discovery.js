@@ -45,11 +45,11 @@ function build(){
  const shareText=(currentLang()==="vi"?"Khám phá ":currentLang()==="es"?"Descubre ":"Explore ")+destination+" with FLYSMARTGLOBAL";
  const page=location.origin+location.pathname+"?destination="+encodeURIComponent(destination);
  const u=encodeURIComponent(page),q=encodeURIComponent(shareText);
- const fb=el("fsg-dd-facebook"),wa=el("fsg-dd-whatsapp"),tg=el("fsg-dd-telegram"),x=el("fsg-dd-x"),pin=el("fsg-dd-pinterest"),li=el("fsg-dd-linkedin"),rd=el("fsg-dd-reddit"),native=el("fsg-dd-native");
+ const fb=el("fsg-dd-facebook"),wa=el("fsg-dd-whatsapp"),tg=el("fsg-dd-telegram"),pin=el("fsg-dd-pinterest"),li=el("fsg-dd-linkedin"),native=el("fsg-dd-native");
  if(fb)fb.href="https://www.facebook.com/sharer/sharer.php?u="+u;
  if(wa)wa.href="https://wa.me/?text="+q+"%20"+u;
  if(tg)tg.href="https://t.me/share/url?url="+u+"&text="+q;
- if(x)x.href="https://twitter.com/intent/tweet?url="+u+"&text="+q;\n if(pin)pin.href="https://www.pinterest.com/pin/create/button/?url="+u+"&description="+q;\n if(li)li.href="https://www.linkedin.com/sharing/share-offsite/?url="+u;\n if(rd)rd.href="https://www.reddit.com/submit?url="+u+"&title="+q;\n if(native)native.onclick=async()=>{if(navigator.share){try{await navigator.share({title:"FLYSMARTGLOBAL",text:shareText,url:page});}catch(_){}}else if(copyBtn){copyBtn.click();}};
+ if(pin)pin.href="https://www.pinterest.com/pin/create/button/?url="+u+"&description="+q;\n if(li)li.href="https://www.linkedin.com/sharing/share-offsite/?url="+u;\n if(native)native.onclick=async()=>{if(navigator.share){try{await navigator.share({title:"FLYSMARTGLOBAL",text:shareText,url:page});}catch(_){}}else if(copyBtn){copyBtn.click();}};
 }
 const form=el("fsg-dd-form");
 if(form)form.addEventListener("submit",e=>{e.preventDefault();build();});
