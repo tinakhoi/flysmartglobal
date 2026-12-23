@@ -221,6 +221,20 @@ for token in ('navigator.languages', 'navigator.language', 'localStorage.setItem
 safe_trip_text = (ROOT / "safe-trip.js").read_text(encoding="utf-8")
 if 'window.addEventListener("fsg:language-changed",render)' not in safe_trip_text:
     errors.append("Safe Trip does not refresh translations when the global language changes")
+for token in ('fsg-safe-ride-title', 'fsg-safe-duration', 'rideDetails:details', 'durationMinutes'):
+    if token not in safe_trip_text:
+        errors.append(f"Safe Trip ride detail and duration UI is missing: {token}")
+for token in ('safeTrip:"Safe Trip"', 'safeTrip:"Viaje seguro"', 'safeTrip:"An toàn chuyến đi"', 'button("safeTrip")'):
+    if token not in nav_js:
+        errors.append(f"Safe Trip is missing from traveler navigation: {token}")
+ride_migration = ROOT / "worker" / "migrations" / "0005_safe_trip_ride_details.sql"
+if not ride_migration.exists():
+    errors.append("Safe Trip ride-details database migration is missing")
+else:
+    migration_text = ride_migration.read_text(encoding="utf-8")
+    for token in ("ride_company", "vehicle_plate", "vehicle_color", "vehicle_model", "driver_name", "pickup", "destination", "share_minutes"):
+        if token not in migration_text:
+            errors.append(f"Safe Trip ride-details migration is missing field: {token}")
 
 # Safe Trip location sharing must expire on the server, not only in the browser.
 worker_file = ROOT / "worker" / "src" / "index.js"
