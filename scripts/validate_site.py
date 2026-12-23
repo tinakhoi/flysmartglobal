@@ -203,6 +203,15 @@ if "localeByLanguage[lang]" not in index_text or 'searchParams.set("currency"' n
     errors.append("Flight widgets must receive the matching locale and currency query parameters")
 if 'new CustomEvent("fsg:language-changed", { detail: { language: lang, currency: selectedCurrency } })' not in index_text or '/partner-language.js' not in index_text:
     errors.append("Language-aware partner handoff or language/currency event details are missing")
+# Aviasales search and direct partner handoff must keep the same attribution IDs in all FSG languages.
+flight_search_file = ROOT / "flight-search.js"
+flight_search_text = flight_search_file.read_text(encoding="utf-8") if flight_search_file.exists() else ""
+for token in ('id="fsg-aviasales-direct-link"', 'marker=825546&trs=620597&shmarker=825546.flight_search&locale=', 'current==="es"?"es":"en"', 'search:"Buscar vuelos"', 'search:"Tìm chuyến bay"'):
+    if token not in flight_search_text:
+        errors.append(f"Aviasales search is missing localized affiliate handoff behavior: {token}")
+if index_text.count("affiliate-click-tracking.js") != 1 or "/affiliate-tracking.js" in index_text:
+    errors.append("Homepage must load exactly one affiliate click tracker to avoid duplicate click records")
+
 partner_language = ROOT / "partner-language.js"
 if not partner_language.exists():
     errors.append("Localized partner handoff module is missing")
