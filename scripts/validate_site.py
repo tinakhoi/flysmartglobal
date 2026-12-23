@@ -382,7 +382,7 @@ else:
                   '@media(max-width:760px)', 'env(safe-area-inset-bottom)'):
         if token not in nav_css:
             errors.append(f"Traveler navigation responsive styling is missing: {token}")
-for token in ('/traveler-navigation.css?v=20261223-1',
+for token in ('/traveler-navigation.css?v=20261223-single-nav',
               '/traveler-navigation.js?v=20261223-1'):
     if token not in index_text:
         errors.append(f"Homepage is not loading the professional traveler navigation asset: {token}")
