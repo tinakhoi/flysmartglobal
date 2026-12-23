@@ -166,7 +166,6 @@ async function handle(request,env){
     const minutes=Number(b.durationMinutes),durationMs=minutes===0?4*60*60*1000:minutes*60*1000;
     await env.DB.prepare("UPDATE live_shares SET active=0,stopped_at=strftime('%Y-%m-%dT%H:%M:%fZ','now'),ride_company='',vehicle_plate='',vehicle_color='',vehicle_model='',driver_name='',pickup='',destination='' WHERE owner_id=? AND active=1").bind(user.id).run();
     await env.DB.prepare("DELETE FROM live_locations WHERE share_id IN (SELECT id FROM live_shares WHERE owner_id=? AND active=0)").bind(user.id).run();
-    await env.DB.prepare("DELETE FROM live_locations WHERE share_id IN (SELECT id FROM live_shares WHERE owner_id=? AND active=0)").bind(user.id).run();
     const id=randomId(),expiresAt=new Date(Date.now()+durationMs).toISOString();
     await env.DB.prepare("INSERT INTO live_shares(id,owner_id,active,expires_at,share_minutes,ride_company,vehicle_plate,vehicle_color,vehicle_model,driver_name,pickup,destination) VALUES(?,?,1,?,?,?,?,?,?,?,?,?)").bind(id,user.id,expiresAt,minutes,ride.company,ride.plate,ride.color,ride.model,ride.driver,ride.pickup,ride.destination).run();
     await audit(env,user.id,"safe_trip.share.start","live_share",id,{expiresAt,shareMinutes:minutes});
