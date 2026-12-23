@@ -4760,5 +4760,25 @@ if(SpeechRecognitionAPI){
 <script src="/admin-source-manager.js?v=20261223-review-queue-v2" defer></script>
 <script src="/flight-search.js?v=20261223-2" defer></script>
 <script src="/emergency-resources.js?v=20261223-1" defer></script>
+
+<script>
+/* Deep links from the Traveler Guide open the matching app panel after all modules initialize. */
+(function(){
+  function openRequestedFeature(){
+    const params=new URLSearchParams(location.search),key=params.get("open");
+    if(!key)return;
+    const actions={trips:"myTripsButton",world:"myWorldButton",wallet:"fsg-account-button",safe:"fsg-safe-trip-button",ai:"fsg-ai-button",partners:"fsg-partner-button",readiness:"fsg-readiness-launch"};
+    if(key==="search")document.dispatchEvent(new CustomEvent("fsg:open-global-search"));
+    else if(actions[key])document.getElementById(actions[key])?.click();
+    const target=location.hash&&document.querySelector(location.hash);
+    if(target)target.scrollIntoView({behavior:"smooth",block:"start"});
+    params.delete("open");
+    const clean=location.pathname+(params.toString()?"?"+params.toString():"")+location.hash;
+    history.replaceState(null,"",clean);
+  }
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",openRequestedFeature,{once:true});
+  else openRequestedFeature();
+})();
+</script>
 </body>
 </html>
