@@ -991,6 +991,117 @@ document.querySelector('#fsg-popular .route-label').textContent=titles[lang][2];
 <a class="tab" href="#esim">📱 <span id="tabEsim">eSIM</span><span id="tabEsimDesc">Stay connected worldwide</span></a>
 </div>
 
+<section class="fsg-service-discovery" aria-labelledby="fsg-service-discovery-title">
+  <div class="fsg-service-discovery-heading">
+    <span class="fsg-service-kicker" id="fsg-service-kicker">TRAVEL SERVICES, MADE SIMPLE</span>
+    <h2 id="fsg-service-discovery-title">Explore services for every part of your journey</h2>
+    <p id="fsg-service-discovery-intro">Choose what you need and explore trusted travel options around the world.</p>
+  </div>
+  <div class="fsg-service-discovery-grid">
+    <a class="fsg-service-tile" href="#hotels">
+      <span class="fsg-service-icon" aria-hidden="true">🏨</span>
+      <span class="fsg-service-copy"><strong id="fsg-service-hotel-title">Hotel &amp; Accommodation</strong><span id="fsg-service-hotel-text">Worldwide hotel search · Compare your stay</span></span>
+      <span class="fsg-service-arrow" aria-hidden="true">↗</span>
+    </a>
+    <a class="fsg-service-tile" href="#cars">
+      <span class="fsg-service-icon" aria-hidden="true">🚗</span>
+      <span class="fsg-service-copy"><strong id="fsg-service-car-title">Worldwide Car Rental</strong><span id="fsg-service-car-text">Compare rental cars at your destination</span></span>
+      <span class="fsg-service-arrow" aria-hidden="true">↗</span>
+    </a>
+    <a class="fsg-service-tile" href="#transfers">
+      <span class="fsg-service-icon" aria-hidden="true">🚕</span>
+      <span class="fsg-service-copy"><strong id="fsg-service-ride-title">Uber &amp; Ride Services</strong><span id="fsg-service-ride-text">Explore ride-hailing and local transport</span></span>
+      <span class="fsg-service-arrow" aria-hidden="true">↗</span>
+    </a>
+    <a class="fsg-service-tile" href="#transfers">
+      <span class="fsg-service-icon" aria-hidden="true">🧳</span>
+      <span class="fsg-service-copy"><strong id="fsg-service-transfer-title">Airport Pickup &amp; Transfers</strong><span id="fsg-service-transfer-text">Private transfers · Shared shuttles · Pickup</span></span>
+      <span class="fsg-service-arrow" aria-hidden="true">↗</span>
+    </a>
+    <a class="fsg-service-tile" href="#insurance">
+      <span class="fsg-service-icon" aria-hidden="true">🛡️</span>
+      <span class="fsg-service-copy"><strong id="fsg-service-insurance-title">Travel Insurance</strong><span id="fsg-service-insurance-text">Explore travel protection options</span></span>
+      <span class="fsg-service-arrow" aria-hidden="true">↗</span>
+    </a>
+    <a class="fsg-service-tile" href="#tours">
+      <span class="fsg-service-icon" aria-hidden="true">🗺️</span>
+      <span class="fsg-service-copy"><strong id="fsg-service-tours-title">Tours &amp; Activities</strong><span id="fsg-service-tours-text">Discover local experiences and attractions</span></span>
+      <span class="fsg-service-arrow" aria-hidden="true">↗</span>
+    </a>
+    <a class="fsg-service-tile" href="#fsg-trust-links">
+      <span class="fsg-service-icon" aria-hidden="true">🤝</span>
+      <span class="fsg-service-copy"><strong id="fsg-service-trust-title">Trust &amp; Travel Safety</strong><span id="fsg-service-trust-text">Partner transparency · Privacy · Safety</span></span>
+      <span class="fsg-service-arrow" aria-hidden="true">↗</span>
+    </a>
+  </div>
+</section>
+
+<script>
+(function(){
+  const language=document.getElementById("language");
+  const copy={
+    en:{
+      kicker:"TRAVEL SERVICES, MADE SIMPLE",
+      title:"Explore services for every part of your journey",
+      intro:"Choose what you need and explore trusted travel options around the world.",
+      items:[
+        ["Hotel & Accommodation","Worldwide hotel search · Compare your stay"],
+        ["Worldwide Car Rental","Compare rental cars at your destination"],
+        ["Uber & Ride Services","Explore ride-hailing and local transport"],
+        ["Airport Pickup & Transfers","Private transfers · Shared shuttles · Pickup"],
+        ["Travel Insurance","Explore travel protection options"],
+        ["Tours & Activities","Discover local experiences and attractions"],
+        ["Trust & Travel Safety","Partner transparency · Privacy · Safety"]
+      ]
+    },
+    es:{
+      kicker:"SERVICIOS DE VIAJE, MÁS FÁCILES",
+      title:"Explora servicios para cada parte de tu viaje",
+      intro:"Elige lo que necesitas y descubre opciones de viaje confiables en todo el mundo.",
+      items:[
+        ["Hoteles y alojamiento","Búsqueda mundial de hoteles · Compara tu estancia"],
+        ["Alquiler de autos en todo el mundo","Compara autos de alquiler en tu destino"],
+        ["Uber y servicios de transporte","Explora viajes por app y transporte local"],
+        ["Recogida y traslados al aeropuerto","Traslados privados · Transporte compartido · Recogida"],
+        ["Seguro de viaje","Explora opciones de protección para tu viaje"],
+        ["Tours y actividades","Descubre experiencias locales y atracciones"],
+        ["Confianza y seguridad al viajar","Transparencia de socios · Privacidad · Seguridad"]
+      ]
+    },
+    vi:{
+      kicker:"DỊCH VỤ DU LỊCH, ĐƠN GIẢN HƠN",
+      title:"Khám phá dịch vụ cho mọi chặng hành trình",
+      intro:"Chọn dịch vụ bạn cần và khám phá các lựa chọn du lịch đáng tin cậy trên toàn thế giới.",
+      items:[
+        ["Khách sạn & Chỗ lưu trú","Tìm khách sạn toàn cầu · So sánh nơi lưu trú"],
+        ["Thuê xe toàn cầu","So sánh xe thuê tại điểm đến"],
+        ["Uber & Dịch vụ xe công nghệ","Khám phá dịch vụ gọi xe và phương tiện địa phương"],
+        ["Đón sân bay & Đưa đón","Đưa đón riêng · Xe chung · Đón tại sân bay"],
+        ["Bảo hiểm du lịch","Khám phá các lựa chọn bảo vệ chuyến đi"],
+        ["Tour & Hoạt động trải nghiệm","Khám phá trải nghiệm và điểm tham quan địa phương"],
+        ["Tin cậy & An toàn du lịch","Minh bạch đối tác · Quyền riêng tư · An toàn"]
+      ]
+    }
+  };
+  function render(){
+    const lang=language && copy[language.value] ? language.value : "en";
+    const t=copy[lang];
+    const set=(id,value)=>{const el=document.getElementById(id);if(el)el.textContent=value;};
+    set("fsg-service-kicker",t.kicker);
+    set("fsg-service-discovery-title",t.title);
+    set("fsg-service-discovery-intro",t.intro);
+    const ids=["hotel","car","ride","transfer","insurance","tours","trust"];
+    t.items.forEach((item,i)=>{
+      set("fsg-service-"+ids[i]+"-title",item[0]);
+      set("fsg-service-"+ids[i]+"-text",item[1]);
+    });
+  }
+  if(language) language.addEventListener("change",render);
+  render();
+})();
+</script>
+
+
 <div class="section" id="hotels">
 <h2 id="hotelTitle">Hotels & Accommodation</h2>
 <div class="sub" id="hotelDescription">Discover places to stay around the world.</div>
