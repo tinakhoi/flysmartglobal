@@ -122,7 +122,7 @@
     if (code >= 95) return x.thunder;
     return x.overcast;
   };
-  const iconFor = code => code === 0 ? "☀️" : code <= 2 ? "🌤️" : code === 3 ? "☁️" : code <= 48 ? "🌫️" : code <= 67 ? "🌧️" : code <= 77 ? "❄️" : code <= 82 ? "🌦️" : code <= 86 ? "🌨️" : "⛈️";
+  const iconFor = code => !Number.isFinite(code) ? "🌤️" : code === 0 ? "☀️" : code <= 2 ? "🌤️" : code === 3 ? "☁️" : code <= 48 ? "🌫️" : code <= 67 ? "🌧️" : code <= 77 ? "❄️" : code <= 82 ? "🌦️" : code <= 86 ? "🌨️" : "⛈️";
   function setStatus(message, error) {
     $("fsg-ddash-status").textContent = message || "";
     $("fsg-ddash-status").style.color = error ? "#b42318" : "#52657d";
@@ -227,7 +227,7 @@
     $("fsg-ddash-results").replaceChildren();
     try {
       const url = new URL("https://geocoding-api.open-meteo.com/v1/search");
-      url.search = new URLSearchParams({name:query,count:"1",language:language&&language.value==="vi"?"vi":language&&language.value==="es"?"es":"en",format:"json"}).toString();
+      const parts = query.split(",").map(part=>part.trim()).filter(Boolean);\n      const cityQuery = parts[0] || query;\n      const qualifier = parts.slice(1).join(" ").toLocaleLowerCase();\n      url.search = new URLSearchParams({name:cityQuery,count:"10",language:language&&language.value==="vi"?"vi":language&&language.value==="es"?"es":"en",format:"json"}).toString();
       const response = await fetch(url.toString(),{headers:{Accept:"application/json"}});
       if (!response.ok) throw new Error("Geocoding request failed");
       const data = await response.json();
