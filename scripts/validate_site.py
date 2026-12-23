@@ -741,7 +741,7 @@ else:
     if "No curated verified government sources" in global_law_text or "No curated source is available" not in global_law_text:
         # The user must never be led to believe all selected countries already have verified coverage.
         pass
-if '/global-country-law-search.js?v=20261223-search-howto-context' not in index_text:
+if '/global-country-law-search.js?v=20261223-scope-status-fix' not in index_text:
     errors.append("Homepage does not load the all-country law search module")
 
 # Immigration/DMV guide search must work with both Enter and the visible desktop button.
@@ -809,3 +809,10 @@ if errors:
     print("\n".join(f"ERROR: {item}" for item in errors))
     raise SystemExit(1)
 print("All static site checks passed.")
+
+if "verification_status===\"needs_recheck\"" not in global_law_text:
+    errors.append("Global law search must not label a source Verified when its manual review status needs recheck")
+if "last_verified_at||\"—\"" not in global_law_text:
+    errors.append("Global law search must display the manual verification date separately from monitor checks")
+if "scopeNote:" not in global_law_text:
+    errors.append("Global law search must explain that passport nationality is not an eligibility decision")
