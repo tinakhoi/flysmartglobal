@@ -741,7 +741,7 @@ else:
     if "No curated verified government sources" in global_law_text or "No curated source is available" not in global_law_text:
         # The user must never be led to believe all selected countries already have verified coverage.
         pass
-if '/global-country-law-search.js?v=20261223-all-countries' not in index_text:
+if '/global-country-law-search.js?v=20261223-single-search-sync' not in index_text:
     errors.append("Homepage does not load the all-country law search module")
 
 # Immigration/DMV guide search must work with both Enter and the visible desktop button.
@@ -771,10 +771,32 @@ else:
                   'searchButton:"Search"', 'searchButton:"Buscar"', 'searchButton:"Tìm kiếm"'):
         if token not in global_law_text:
             errors.append(f"Global country law search is missing Enter/button/localization behavior: {token}")
-    if 'addEventListener("input",render)' not in global_law_text:
-        errors.append("Global country law search live filtering is not connected")
+    if 'addEventListener("input",()=>{render();syncLegacyGuide();})' not in global_law_text:
+        errors.append("Global country law search live filtering and curated guide synchronization are not connected")
     if '@media(max-width:520px)' not in global_law_text or '#gls-search-submit{width:100%}' not in global_law_text:
         errors.append("Global country law search button has no narrow-screen layout")
+
+# Mobile navigation and floating controls must not overlap the persistent bottom dock.
+mobile_nav_css = ROOT / "traveler-navigation.css"
+if not mobile_nav_css.exists():
+    errors.append("Responsive traveler navigation stylesheet is missing")
+else:
+    mobile_css_text = mobile_nav_css.read_text(encoding="utf-8")
+    for token in ('@media(max-width:760px)', '#fgGlobalSearchButton{display:none!important}',
+                  'bottom:calc(96px + env(safe-area-inset-bottom))!important',
+                  'height:min(650px,calc(100dvh - 122px))!important',
+                  'body{padding-bottom:calc(90px + env(safe-area-inset-bottom))!important}'):
+        if token not in mobile_css_text:
+            errors.append(f"Mobile floating-control overlap fix is missing: {token}")
+if 'legacyPanel.querySelector(".fsg-law-controls")' not in global_law_text or 'function syncLegacyGuide()' not in global_law_text:
+    errors.append("Country law search must use one visible search form and synchronize its filters to curated country guides")
+expansion_file = ROOT / "global-jurisdiction-expansion.js"
+if not expansion_file.exists() or 'legacyPanel.hidden=baseCountry' not in expansion_file.read_text(encoding="utf-8"):
+    errors.append("Curated country guide panel is not coordinated with the global country search")
+if '/traveler-navigation.css?v=20261223-mobile-dock-overlap-fix' not in index_text:
+    errors.append("Homepage does not load the mobile navigation overlap fix")
+if '/global-jurisdiction-expansion.js?v=20261223-single-search-sync' not in index_text:
+    errors.append("Homepage does not load the synchronized country guide module")
 
 print(f"Checked {checked_js} JavaScript files and {checked_html} HTML pages.")
 if errors:
