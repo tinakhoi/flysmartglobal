@@ -164,7 +164,7 @@ else:
     if 'localStorage' in weather_text or 'watchPosition' in weather_text:
         errors.append("Destination weather dashboard must not persist or continuously track location")
 weather_homepage = ROOT / "index.html"
-if not weather_homepage.exists() or 'destination-dashboard.js?v=20261223-weather' not in weather_homepage.read_text(encoding="utf-8"):
+if not weather_homepage.exists() or 'destination-dashboard.js?v=20261223-weather-v2' not in weather_homepage.read_text(encoding="utf-8"):
     errors.append("Destination weather dashboard is not loaded by the homepage")
 
 free_api_doc = ROOT / "docs" / "FREE_API_INTEGRATIONS.md"
@@ -409,7 +409,7 @@ else:
         if token not in nav_css:
             errors.append(f"Traveler navigation responsive styling is missing: {token}")
 for token in ('/traveler-navigation.css?v=20261223-single-nav',
-              '/traveler-navigation.js?v=20261223-1'):
+              '/traveler-navigation.js?v=20261223-single-nav'):
     if token not in index_text:
         errors.append(f"Homepage is not loading the professional traveler navigation asset: {token}")
 
@@ -499,7 +499,7 @@ for token in ('#fsg-ai-panel', '.fg-search-box', '#fsg-buddy-content',
         errors.append(f"Traveler module imagery is missing required target or accessibility behavior: {token}")
 if '.fsg-module-visual img' not in visual_css:
     errors.append("Traveler module visual styling is missing")
-if 'href="/module-visuals.css?v=1"' not in index_text or 'src="/module-visuals.js?v=1"' not in index_text:
+if 'href="/module-visuals.css?v=1"' not in index_text or 'src="/module-visuals.js?v=20261223-destination-weather"' not in index_text:
     errors.append("Traveler module visual assets are not connected to the homepage")
 
 
