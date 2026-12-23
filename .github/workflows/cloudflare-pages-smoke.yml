@@ -1,0 +1,67 @@
+name: Cloudflare Pages production smoke test
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "index.html"
+      - "traveler-navigation.css"
+      - "global-country-law-search.js"
+      - "global-jurisdiction-expansion.js"
+      - ".github/workflows/cloudflare-pages-smoke.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  production-smoke:
+    name: Verify live homepage and mobile/legal assets
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Wait for Cloudflare Pages to publish this commit
+        shell: bash
+        run: |
+          set -euo pipefail
+          BASE="https://flysmartglobal.pages.dev"
+          EXPECTED='global-country-law-search.js?v=20261223-passport-nationality'
+          READY=0
+          for attempt in $(seq 1 30); do
+            STATUS=$(curl -sS -L --max-time 20 -o /tmp/fsg-home.html -w '%{http_code}' "\${BASE}/?fsg-smoke=\${GITHUB_SHA}" || true)
+            if [[ "\${STATUS}" == "200" ]] && grep -Fq "\${EXPECTED}" /tmp/fsg-home.html; then
+              READY=1
+              echo "Cloudflare Pages is serving the expected commit assets."
+              break
+            fi
+            echo "Attempt \${attempt}/30: homepage HTTP \${STATUS}; waiting for deployment."
+            sleep 15
+          done
+          if [[ "\${READY}" != "1" ]]; then
+            echo "::error::Cloudflare Pages did not publish the expected homepage within the deployment window."
+            exit 1
+          fi
+
+      - name: Verify published mobile navigation stylesheet
+        shell: bash
+        run: |
+          set -euo pipefail
+          URL="https://flysmartglobal.pages.dev/traveler-navigation.css?v=20261223-mobile-dock-overlap-fix"
+          curl -fsSL --max-time 30 "$URL" -o /tmp/fsg-mobile.css
+          grep -Fq '#fgGlobalSearchButton{display:none!important}' /tmp/fsg-mobile.css
+          grep -Fq 'bottom:calc(96px + env(safe-area-inset-bottom))!important' /tmp/fsg-mobile.css
+          grep -Fq '100dvh - 122px' /tmp/fsg-mobile.css
+          echo "Published mobile dock and floating-control rules verified."
+
+      - name: Verify published country-law search and passport selector
+        shell: bash
+        run: |
+          set -euo pipefail
+          BASE="https://flysmartglobal.pages.dev"
+          curl -fsSL --max-time 30 "$BASE/global-country-law-search.js?v=20261223-passport-nationality" -o /tmp/fsg-law.js
+          curl -fsSL --max-time 30 "$BASE/global-jurisdiction-expansion.js?v=20261223-passport-nationality" -o /tmp/fsg-law-guides.js
+          grep -Fq 'id="gls-passport"' /tmp/fsg-law.js
+          grep -Fq 'function syncLegacyGuide()' /tmp/fsg-law.js
+          grep -Fq 'dataset.passportNationality' /tmp/fsg-law.js
+          grep -Fq 'passport nationality' /tmp/fsg-law-guides.js
+          echo "Published all-country search, separate passport nationality and synchronized guide verified."
