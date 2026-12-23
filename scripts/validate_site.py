@@ -412,6 +412,30 @@ else:
 if '"/travel-readiness.js?v=1"' not in index_text:
     errors.append("Travel Readiness checklist is not loaded by the homepage")
 
+# PWA shell must be installable without caching private or live API data.
+for path in ("manifest.webmanifest", "offline.html", "pwa-register.js", "sw.js",
+             "icons/fsg-app-icon.svg", "icons/fsg-maskable-icon.svg"):
+    if not (ROOT / path).exists():
+        errors.append(f"PWA asset is missing: {path}")
+pwa_js = (ROOT / "pwa-register.js").read_text(encoding="utf-8") if (ROOT / "pwa-register.js").exists() else ""
+sw_js = (ROOT / "sw.js").read_text(encoding="utf-8") if (ROOT / "sw.js").exists() else ""
+for token in ('navigator.serviceWorker.register("/sw.js"', 'beforeinstallprompt', 'fsg-pwa-dismissed'):
+    if token not in pwa_js:
+        errors.append(f"PWA install experience is missing: {token}")
+for token in ('/api/', '/admin/', '/account/', 'request.mode === "navigate"', 'OFFLINE_URL'):
+    if token not in sw_js:
+        errors.append(f"PWA service worker privacy/offline guard is missing: {token}")
+if 'href="/manifest.webmanifest"' not in index_text or '"/pwa-register.js?v=1"' not in index_text:
+    errors.append("Homepage PWA manifest or registration script is not connected")
+
+# Keep the previously identified EN/ES/VI destination empty-state fixes.
+dd_file = ROOT / "destination-discovery.js"
+fx_file = ROOT / "destination-currency.js"
+if dd_file.exists() and 'if(result && !safeText(input&&input.value))result.textContent=t.empty;' not in dd_file.read_text(encoding="utf-8"):
+    errors.append("Destination Discovery empty state is not refreshed in the selected language")
+if fx_file.exists() and 'target.options[0].textContent=t.choose' not in fx_file.read_text(encoding="utf-8"):
+    errors.append("Destination currency placeholder option is not translated")
+
 print(f"Checked {checked_js} JavaScript files and {checked_html} HTML pages.")
 if errors:
     print("\n".join(f"ERROR: {item}" for item in errors))
