@@ -125,6 +125,39 @@ async function handle(request,env){
     await audit(env,id,"admin.bootstrap","user",id);return createSession(id,email,"super_admin",env,headers);
   }
   const user=await currentUser(request,env);
+
+  // Non-custodial wallet account directory: informational fiat ledgers only.
+  // No deposits, withdrawals, payments, FX execution, crypto or token transfers.
+  if(path==="/api/wallet"&&method==="GET"){
+    const [assets,wallets]=await Promise.all([
+      env.DB.prepare("SELECT asset_code,asset_name,asset_kind,decimals,enabled,transferable,redeemable,legal_review_required FROM wallet_assets WHERE enabled=1 AND asset_kind='fiat' ORDER BY CASE asset_code WHEN 'USD' THEN 1 WHEN 'MXN' THEN 2 WHEN 'EUR' THEN 3 WHEN 'VND' THEN 4 ELSE 5 END").all(),
+      env.DB.prepare("SELECT w.id,w.asset_code,a.asset_name,a.decimals,COALESCE((SELECT SUM(CASE e.direction WHEN 'credit' THEN e.amount_minor ELSE -e.amount_minor END) FROM ledger_entries e JOIN ledger_transactions t ON t.id=e.transaction_id WHERE e.account_id=w.available_account_id AND t.status='posted'),0) AS available_minor,COALESCE((SELECT SUM(CASE e.direction WHEN 'credit' THEN e.amount_minor ELSE -e.amount_minor END) FROM ledger_entries e JOIN ledger_transactions t ON t.id=e.transaction_id WHERE e.account_id=w.pending_account_id AND t.status='posted'),0) AS pending_minor,w.created_at FROM user_wallets w JOIN wallet_assets a ON a.asset_code=w.asset_code WHERE w.user_id=? ORDER BY w.created_at").bind(user.id).all()
+    ]);
+    return json({ok:true,assets:assets.results,wallets:wallets.results,mode:"informational_only",moneyMovementEnabled:false,cryptoEnabled:false},200,headers);
+  }
+  if(path==="/api/wallet"&&method==="POST"){
+    const b=await body(request);
+    const assetCode=typeof b?.assetCode==="string"?b.assetCode.toUpperCase():"";
+    if(!/^(USD|MXN|EUR|VND)$/.test(assetCode))return fail("Choose an available display currency: USD, MXN, EUR or VND.");
+    const asset=await env.DB.prepare("SELECT asset_code FROM wallet_assets WHERE asset_code=? AND enabled=1 AND asset_kind='fiat'").bind(assetCode).first();
+    if(!asset)return fail("This wallet asset is not enabled.",403);
+    const existing=await env.DB.prepare("SELECT id,asset_code FROM user_wallets WHERE user_id=? AND asset_code=?").bind(user.id,assetCode).first();
+    if(existing)return json({ok:true,wallet:existing,created:false,moneyMovementEnabled:false},200,headers);
+    const walletId=randomId(),availableId=randomId(),pendingId=randomId();
+    try{
+      await env.DB.batch([
+        env.DB.prepare("INSERT INTO ledger_accounts(id,owner_user_id,asset_code,account_code,account_type) VALUES(?,?,?,?, 'user_available')").bind(availableId,user.id,assetCode,"default"),
+        env.DB.prepare("INSERT INTO ledger_accounts(id,owner_user_id,asset_code,account_code,account_type) VALUES(?,?,?,?, 'user_pending')").bind(pendingId,user.id,assetCode,"default"),
+        env.DB.prepare("INSERT INTO user_wallets(id,user_id,asset_code,available_account_id,pending_account_id) VALUES(?,?,?,?,?)").bind(walletId,user.id,assetCode,availableId,pendingId)
+      ]);
+    }catch{
+      const raced=await env.DB.prepare("SELECT id,asset_code FROM user_wallets WHERE user_id=? AND asset_code=?").bind(user.id,assetCode).first();
+      if(raced)return json({ok:true,wallet:raced,created:false,moneyMovementEnabled:false},200,headers);
+      return fail("Could not create this wallet account.",409);
+    }
+    await audit(env,user.id,"wallet.account.created","wallet",walletId,{assetCode});
+    return json({ok:true,wallet:{id:walletId,asset_code:assetCode},created:true,moneyMovementEnabled:false},201,headers);
+  }
   if(path.startsWith("/api/")&&!user&&!(path==="/api/partner/postback"&&method==="POST"))return fail("Authentication required.",401);
 
   // Trusted contacts and consent-based live Safe Trip sharing.
