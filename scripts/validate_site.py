@@ -2,7 +2,6 @@
 """Dependency-free static checks for the FLYSMARTGLOBAL Pages site."""
 from html.parser import HTMLParser
 from pathlib import Path
-import re
 import subprocess
 import tempfile
 import xml.etree.ElementTree as ET
