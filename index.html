@@ -3633,7 +3633,6 @@ if(SpeechRecognitionAPI){
     const t = words();
 
     button.textContent = t.button;
-    document.getElementById("fsg-partner-dashboard-link").textContent = t.dashboard;\n    document.getElementById("fsg-partner-dashboard-link").textContent = t.dashboard;
     document.getElementById("fsg-rescue-title").textContent = t.title;
     document.getElementById("fsg-rescue-intro").textContent = t.intro;
     document.getElementById("fsg-rescue-flight").textContent = t.flight;
@@ -4066,6 +4065,7 @@ if(SpeechRecognitionAPI){
   function render(){
     const t = words();
     button.textContent = t.button;
+    document.getElementById("fsg-partner-dashboard-link").textContent = t.dashboard;
     document.getElementById("fsg-partner-title").textContent = t.title;
     document.getElementById("fsg-partner-intro").textContent = t.intro;
     document.getElementById("fsg-partner-company-label").textContent = t.company;
