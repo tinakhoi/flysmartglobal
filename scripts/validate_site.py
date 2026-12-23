@@ -219,7 +219,7 @@ for token in ('navigator.languages', 'navigator.language', 'localStorage.setItem
         errors.append(f"First-visit language preference setup is missing: {token}")
 
 platform_features_text = (ROOT / "platform-features.js").read_text(encoding="utf-8")
-for token in ("safe:\"Open Safe Trip\"", "safe:\"Abrir Viaje seguro\"", "safe:\"Mở An toàn chuyến đi\"", 'id="fsg-safe-open-trip"', "fullPanelButton.click()"):
+for token in ("safe:\"Open Safe Trip\"", "safe:\"Abrir Viaje seguro\"", "safe:\"Mở An toàn chuyến đi\"", 'id="fsg-rescue-safe-open-trip"', "fullPanelButton.click()"):
     if token not in platform_features_text:
         errors.append(f"Travel Rescue Safe Trip handoff is missing: {token}")
 if "fsg_safe_road_v2" in platform_features_text or "getCurrentPosition" in platform_features_text[platform_features_text.find("// Keep one authoritative safety workflow"):]:
