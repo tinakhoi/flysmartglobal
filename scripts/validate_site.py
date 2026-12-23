@@ -155,7 +155,8 @@ else:
             errors.append(f"Destination weather dashboard is missing a required localization or privacy/source guardrail: {token}")
     if 'localStorage' in weather_text or 'watchPosition' in weather_text:
         errors.append("Destination weather dashboard must not persist or continuously track location")
-if 'destination-dashboard.js?v=20261223-weather' not in index_text:
+weather_homepage = ROOT / "index.html"
+if not weather_homepage.exists() or 'destination-dashboard.js?v=20261223-weather' not in weather_homepage.read_text(encoding="utf-8"):
     errors.append("Destination weather dashboard is not loaded by the homepage")
 
 free_api_doc = ROOT / "docs" / "FREE_API_INTEGRATIONS.md"
