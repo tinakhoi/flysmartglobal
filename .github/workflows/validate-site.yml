@@ -1,4 +1,5 @@
 name: Validate FLYSMARTGLOBAL site
+# Feature branch push validation covers the latest complete site snapshot.
 
 on:
   pull_request:
