@@ -1033,6 +1033,11 @@ document.querySelector('#fsg-popular .route-label').textContent=titles[lang][2];
       <span class="fsg-service-copy"><strong id="fsg-service-trust-title">Trust &amp; Travel Safety</strong><span id="fsg-service-trust-text">Partner transparency · Privacy · Safety</span></span>
       <span class="fsg-service-arrow" aria-hidden="true">↗</span>
     </a>
+    <a class="fsg-service-tile fsg-emergency-service-tile" href="#fsg-emergency-help">
+      <span class="fsg-service-icon fsg-emergency-icon" aria-hidden="true">🚨</span>
+      <span class="fsg-service-copy"><strong id="fsg-service-emergency-title">Emergency Help &amp; Embassy Support</strong><span id="fsg-service-emergency-text">Find nearby police, hospitals, ambulance, rescue and your embassy</span></span>
+      <span class="fsg-service-arrow" aria-hidden="true">↗</span>
+    </a>
   </div>
 </section>
 
@@ -1051,7 +1056,8 @@ document.querySelector('#fsg-popular .route-label').textContent=titles[lang][2];
         ["Airport Pickup & Transfers","Private transfers · Shared shuttles · Pickup"],
         ["Travel Insurance","Explore travel protection options"],
         ["Tours & Activities","Discover local experiences and attractions"],
-        ["Trust & Travel Safety","Partner transparency · Privacy · Safety"]
+        ["Trust & Travel Safety","Partner transparency · Privacy · Safety"],
+        ["Emergency Help & Embassy Support","Nearby police · Hospitals · Ambulance · Embassy"]
       ]
     },
     es:{
@@ -1065,7 +1071,8 @@ document.querySelector('#fsg-popular .route-label').textContent=titles[lang][2];
         ["Recogida y traslados al aeropuerto","Traslados privados · Transporte compartido · Recogida"],
         ["Seguro de viaje","Explora opciones de protección para tu viaje"],
         ["Tours y actividades","Descubre experiencias locales y atracciones"],
-        ["Confianza y seguridad al viajar","Transparencia de socios · Privacidad · Seguridad"]
+        ["Confianza y seguridad al viajar","Transparencia de socios · Privacidad · Seguridad"],
+        ["Ayuda de emergencia y embajadas","Policía · Hospitales · Ambulancias · Embajadas"]
       ]
     },
     vi:{
@@ -1079,7 +1086,8 @@ document.querySelector('#fsg-popular .route-label').textContent=titles[lang][2];
         ["Đón sân bay & Đưa đón","Đưa đón riêng · Xe chung · Đón tại sân bay"],
         ["Bảo hiểm du lịch","Khám phá các lựa chọn bảo vệ chuyến đi"],
         ["Tour & Hoạt động trải nghiệm","Khám phá trải nghiệm và điểm tham quan địa phương"],
-        ["Tin cậy & An toàn du lịch","Minh bạch đối tác · Quyền riêng tư · An toàn"]
+        ["Tin cậy & An toàn du lịch","Minh bạch đối tác · Quyền riêng tư · An toàn"],
+        ["Hỗ trợ khẩn cấp & Đại sứ quán","Cảnh sát · Bệnh viện · Cứu thương · Lãnh sự"]
       ]
     }
   };
@@ -1090,7 +1098,7 @@ document.querySelector('#fsg-popular .route-label').textContent=titles[lang][2];
     set("fsg-service-kicker",t.kicker);
     set("fsg-service-discovery-title",t.title);
     set("fsg-service-discovery-intro",t.intro);
-    const ids=["hotel","car","ride","transfer","insurance","tours","trust"];
+    const ids=["hotel","car","ride","transfer","insurance","tours","trust","emergency"];
     t.items.forEach((item,i)=>{
       set("fsg-service-"+ids[i]+"-title",item[0]);
       set("fsg-service-"+ids[i]+"-text",item[1]);
@@ -4860,6 +4868,7 @@ if(SpeechRecognitionAPI){
 </script>
 <!-- END LIVE TRACKER GUIDE TRANSLATIONS -->
 <script src="/safe-trip.js?v=20261222-language-fix" defer></script>
+<script src="/emergency-help.js?v=20261222-1" defer></script>
 <script src="/platform-features.js" defer></script>
 <script src="/account-wallet.js" defer></script>
 <script src="/affiliate-center.js" defer></script>
