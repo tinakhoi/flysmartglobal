@@ -791,6 +791,17 @@ else:
     if '@media(max-width:520px)' not in global_law_text or '#gls-search-submit{width:100%}' not in global_law_text:
         errors.append("Global country law search button has no narrow-screen layout")
 
+# My Trips must use the dedicated local-first module; no capture-phase handler may swallow its open button.
+platform_features_file = ROOT / "platform-features.js"
+if not platform_features_file.exists():
+    errors.append("Platform features module is missing")
+else:
+    platform_features_text = platform_features_file.read_text(encoding="utf-8")
+    if 'stopImmediatePropagation()' in platform_features_text and 'myTripsButton' in platform_features_text:
+        errors.append("Platform features must not intercept the dedicated My Trips button before my-trips.js")
+if not re.search(r'<script[^>]+src=["\']/my-trips\\.js(?:\\?[^"\']*)?["\']', index_text):
+    errors.append("Homepage must load the dedicated My Trips module")
+
 # Mobile navigation and floating controls must not overlap the persistent bottom dock.
 mobile_nav_css = ROOT / "traveler-navigation.css"
 if not mobile_nav_css.exists():
