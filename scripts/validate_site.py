@@ -248,8 +248,9 @@ else:
     worker_config_text = worker_config.read_text(encoding="utf-8")
     if "SITE_ORIGINS" not in worker_config_text or "https://smartglobal.pages.dev" not in worker_config_text:
         errors.append("Approved FLYSMARTGLOBAL production origins are missing from Worker configuration")
-if worker_file.exists():
-    worker_source = worker_file.read_text(encoding="utf-8")
+worker_source_file = ROOT / "worker" / "src" / "index.js"
+if worker_source_file.exists():
+    worker_source = worker_source_file.read_text(encoding="utf-8")
     for token in ("function allowedOrigins(env)", "allowedOrigins(env).has(origin)", "Access-Control-Allow-Credentials"):
         if token not in worker_source:
             errors.append(f"Safe Trip API CORS allowlist is missing: {token}")
