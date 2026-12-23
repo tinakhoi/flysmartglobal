@@ -493,7 +493,9 @@ if not wallet_budget_file.exists():
 for token in ('fsg_wallet_budget_v1', 'localStorage', 'en:{', 'es:{', 'vi:{',
               'Trip Budget Planner', 'Planificador del presupuesto del viaje',
               'Lập ngân sách chuyến đi', 'no bank, card, payment or exchange connection',
-              'noConvert'):
+              'noConvert', 'cryptoTitle', 'cryptoStatus', 'id="fsg-crypto-address"',
+              'disabled id="fsg-crypto-deposit"', 'disabled id="fsg-crypto-withdraw"',
+              'disabled id="fsg-crypto-transfer"'):
     if token not in wallet_budget_text:
         errors.append(f"Travel Wallet budget planner is missing a localization or safety requirement: {token}")
 if 'src="/wallet-budget.js?v=1"' not in index_text:
