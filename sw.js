@@ -46,11 +46,11 @@ self.addEventListener("fetch", event => {
     return;
   }
 
-  if (!/\\.(?:css|js|svg|png|webp|ico|woff2?)$/i.test(url.pathname)) return;
+  if (!/\.(?:css|js|svg|png|webp|ico|woff2?)$/i.test(url.pathname)) return;
 
   // Always check for fresh code/styles first. Keep the last good copy for offline use.
   // Versioned cache names retire stale assets from previous service-worker releases.
-  if (/\\.(?:css|js)$/i.test(url.pathname)) {
+  if (/\.(?:css|js)$/i.test(url.pathname)) {
     event.respondWith((async () => {
       const cache = await caches.open(CACHE_NAME);
       try {
