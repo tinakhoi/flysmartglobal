@@ -29,7 +29,7 @@ npx wrangler d1 migrations apply flysmartglobal --remote
 npx wrangler d1 migrations list flysmartglobal --remote
 ```
 
-Confirm that every migration in `worker/migrations/` is applied, including `0008_trip_client_sync.sql`, before deploying the API.
+Confirm that every migration in `worker/migrations/` is applied, including `0008_trip_client_sync.sql` and `0009_travel_safety_official_sources.sql`, before deploying the API.
 
 ## 3. Configure the Cloudflare Pages Functions binding
 
@@ -67,14 +67,14 @@ Then deploy the standalone Worker:
 npx wrangler deploy
 ```
 
-The Worker cron in `worker/wrangler.toml` is scheduled every six hours. It checks official legal-source pages and creates a human-review queue; it does not publish legal changes automatically.
+The Worker cron in `worker/wrangler.toml` is scheduled every six hours. It checks curated Immigration / DMV and Global Travel Safety official-source pages, records HTTP status and last-checked times, and creates a human-review queue when content changes. A page change is not automatically treated as a change in law or safety advice and is never auto-published.
 
 ## 5. Verify before enabling user-facing services
 
 - Confirm Pages Functions can read the `DB` binding and required secrets.
 - Test account registration, sign-in, sign-out and session expiry.
 - Test trip sync, retry idempotency and remote deletion with test accounts.
-- Confirm legal-source checks write last-checked time, HTTP status, errors and review items.
+- Confirm legal-source and travel-safety source checks write last-checked time, HTTP status, errors and human-review items; verify the `/api/travel-safety/sources` endpoint.
 - Confirm fare-data requests work only when the API token is configured; do not display invented or stale prices.
 - Confirm production CORS/origin allowlists contain only approved FLYSMARTGLOBAL domains.
 - Keep crypto custody, transfers, deposits, withdrawals, redemption and wallet payments disabled.
