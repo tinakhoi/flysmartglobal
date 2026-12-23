@@ -13,6 +13,7 @@ CREATE TABLE IF NOT EXISTS partners (
   tier TEXT NOT NULL DEFAULT 'C' CHECK(tier IN ('A','B','C')),
   status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','additional_verification','approved','rejected','suspended')),
   payout_currency TEXT NOT NULL DEFAULT 'USD',
+  postback_secret_hash TEXT,
   created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
   updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
   UNIQUE(owner_user_id)
