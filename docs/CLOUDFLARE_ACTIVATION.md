@@ -74,7 +74,7 @@ The Worker cron in `worker/wrangler.toml` is scheduled every six hours. It check
 - Confirm Pages Functions can read the `DB` binding and required secrets.
 - Test account registration, sign-in, sign-out and session expiry.
 - Test trip sync, retry idempotency and remote deletion with test accounts.
-- Confirm legal-source and travel-safety source checks write last-checked time, HTTP status, errors and human-review items; verify the `/api/travel-safety/sources` endpoint.
+- Confirm legal-source and travel-safety source checks write last-checked time, HTTP status, errors and human-review items; verify the `/api/travel-safety/sources` endpoint. Sign in with an authorized administrator and test the Admin Dashboard source manager: list travel-safety sources, edit audience scope, mark verified only after manual URL/content/audience review, flag for recheck, retire a source, and review detected page changes. Verify audit-log entries are created.
 - Confirm fare-data requests work only when the API token is configured; do not display invented or stale prices.
 - Confirm production CORS/origin allowlists contain only approved FLYSMARTGLOBAL domains.
 - Keep crypto custody, transfers, deposits, withdrawals, redemption and wallet payments disabled.
