@@ -1,4 +1,4 @@
-/* FLYSMARTGLOBAL professional traveler navigation */
+/* FLYSMARTGLOBAL refined traveler navigation */
 :root{--fsg-nav-ink:#10233f;--fsg-nav-blue:#1769e0;--fsg-nav-line:#dce7f4}
 .fsg-traveler-nav{position:relative;z-index:50;max-width:1160px;margin:0 auto;padding:0 22px 18px;color:#fff}
 .fsg-traveler-nav__bar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:8px;border:1px solid rgba(255,255,255,.22);border-radius:16px;background:rgba(7,25,49,.48);backdrop-filter:blur(14px)}
@@ -7,27 +7,28 @@
 .fsg-traveler-nav__item--active{background:#fff;color:var(--fsg-nav-ink);box-shadow:0 5px 16px rgba(0,0,0,.12)}
 .fsg-traveler-nav__icon{font-size:17px;line-height:1}
 .fsg-traveler-nav__more{position:relative;margin-left:auto}
+.fsg-traveler-nav__more-trigger{width:100%}
 .fsg-traveler-nav__menu{position:absolute;top:calc(100% + 9px);right:0;display:none;min-width:245px;padding:8px;border:1px solid var(--fsg-nav-line);border-radius:14px;background:#fff;box-shadow:0 18px 45px rgba(5,22,45,.22)}
 .fsg-traveler-nav__more.is-open .fsg-traveler-nav__menu{display:grid;gap:3px}
 .fsg-traveler-nav__menu button,.fsg-traveler-nav__menu a{display:flex;align-items:center;gap:10px;width:100%;padding:11px 12px;border:0;border-radius:9px;background:#fff;color:var(--fsg-nav-ink);font:600 13px Arial,Helvetica,sans-serif;text-align:left;text-decoration:none;cursor:pointer}
 .fsg-traveler-nav__menu button:hover,.fsg-traveler-nav__menu a:hover{background:#f0f6ff}
 .fsg-traveler-nav__menu .fsg-nav-menu-divider{height:1px;margin:5px 3px;background:#e8eef6}
 .fsg-traveler-nav__mobile-dock{display:none}
-.fsg-traveler-nav__mobile-dock .fsg-traveler-nav__item{flex:1;min-width:0;min-height:58px;flex-direction:column;gap:4px;padding:7px 3px;color:#51627a;font-size:10px}
+.fsg-traveler-nav__mobile-dock .fsg-traveler-nav__item,.fsg-traveler-nav__mobile-dock .fsg-traveler-nav__more-trigger{flex:1;min-width:0;min-height:58px;flex-direction:column;gap:4px;padding:7px 3px;color:#51627a;font-size:10px}
 .fsg-traveler-nav__mobile-dock .fsg-traveler-nav__icon{font-size:19px}
 .fsg-traveler-nav__mobile-dock .fsg-traveler-nav__item--active{color:var(--fsg-nav-blue);background:#edf5ff;box-shadow:none}
-.fsg-traveler-nav__mobile-more{display:none}
+.fsg-traveler-nav__mobile-dock .fsg-traveler-nav__more{flex:1;min-width:0;margin:0}
+.fsg-traveler-nav__mobile-dock .fsg-traveler-nav__more-trigger{border:0;border-radius:10px;background:transparent}
+.fsg-traveler-nav__mobile-dock .fsg-traveler-nav__more-trigger:hover,.fsg-traveler-nav__mobile-dock .fsg-traveler-nav__more.is-open .fsg-traveler-nav__more-trigger{background:#edf5ff;color:var(--fsg-nav-blue)}
 .fsg-legacy-nav-action{display:none!important}
 body{scroll-padding-top:18px}
 #flights,#fsg-emergency-help,#fsg-trust-links{scroll-margin-top:22px}
 @media(max-width:760px){
  .fsg-traveler-nav{padding:0 12px 14px}
  .fsg-traveler-nav__bar{display:none}
- .fsg-traveler-nav__mobile-dock{position:fixed;z-index:9990;left:10px;right:10px;bottom:max(10px,env(safe-area-inset-bottom));display:flex;align-items:stretch;gap:3px;padding:5px;border:1px solid #dce6f2;border-radius:17px;background:rgba(255,255,255,.96);box-shadow:0 8px 30px rgba(11,29,53,.18);backdrop-filter:blur(16px)}
+ .fsg-traveler-nav__mobile-dock{position:fixed;z-index:9990;left:10px;right:10px;bottom:max(10px,env(safe-area-inset-bottom));display:flex;align-items:stretch;gap:3px;padding:5px;border:1px solid #dce6f2;border-radius:17px;background:rgba(255,255,255,.97);box-shadow:0 8px 30px rgba(11,29,53,.18);backdrop-filter:blur(16px)}
  body{padding-bottom:88px}
  footer{padding-bottom:105px}
- .fsg-traveler-nav__mobile-more{display:block;position:fixed;z-index:9991;right:15px;bottom:calc(max(10px,env(safe-area-inset-bottom)) + 73px)}
- .fsg-traveler-nav__mobile-more>.fsg-traveler-nav__more-trigger{min-height:42px;padding:9px 13px;border:1px solid #d5e2f2;border-radius:22px;background:#102b4e;color:#fff;box-shadow:0 5px 18px rgba(11,29,53,.2)}
- .fsg-traveler-nav__mobile-more .fsg-traveler-nav__menu{position:fixed;right:14px;bottom:calc(max(10px,env(safe-area-inset-bottom)) + 126px);top:auto;max-height:min(65vh,480px);overflow:auto}
+ .fsg-traveler-nav__mobile-more .fsg-traveler-nav__menu{position:fixed;right:14px;bottom:calc(max(10px,env(safe-area-inset-bottom)) + 76px);top:auto;max-height:min(65vh,480px);overflow:auto}
 }
 @media(prefers-reduced-motion:reduce){.fsg-traveler-nav__item,.fsg-traveler-nav__more-trigger{transition:none}}
