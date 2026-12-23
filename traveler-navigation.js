@@ -4,13 +4,13 @@
   if(window.__FSG_TRAVELER_NAV__) return;
   window.__FSG_TRAVELER_NAV__=true;
   const copy={
-    en:{explore:"Explore",trips:"My Trips",world:"My World",buddy:"Travel Buddy",rescue:"Travel Rescue",more:"More",wallet:"Travel Wallet",global:"Global Travel",emergency:"Emergency Help Center",partners:"Partner Center",trust:"Trust & Privacy",safeTrip:"Safe Trip",menu:"More travel tools"},
-    es:{explore:"Explorar",trips:"Mis viajes",world:"Mi mundo",buddy:"Compañero de viaje",rescue:"Rescate de viaje",more:"Más",wallet:"Cartera de viaje",global:"Viajes globales",emergency:"Centro de ayuda de emergencia",partners:"Centro de socios",trust:"Confianza y privacidad",safeTrip:"Viaje seguro",menu:"Más herramientas de viaje"},
-    vi:{explore:"Khám phá",trips:"Chuyến đi của tôi",world:"Thế giới của tôi",buddy:"Bạn đồng hành",rescue:"Cứu hộ du lịch",more:"Thêm",wallet:"Ví du lịch",global:"Du lịch toàn cầu",emergency:"Trung tâm trợ giúp khẩn cấp",partners:"Trung tâm đối tác",trust:"Tin cậy & quyền riêng tư",safeTrip:"An toàn chuyến đi",menu:"Thêm công cụ du lịch"}
+    en:{explore:"Explore",trips:"My Trips",world:"My World",buddy:"Travel Buddy",rescue:"Travel Rescue",more:"More",wallet:"Travel Wallet",global:"Global Travel",emergency:"Emergency Help Center",partners:"Partner Center",trust:"Trust & Privacy",search:"Global Search",safeTrip:"Safe Trip",menu:"More travel tools"},
+    es:{explore:"Explorar",trips:"Mis viajes",world:"Mi mundo",buddy:"Compañero de viaje",rescue:"Rescate de viaje",more:"Más",wallet:"Cartera de viaje",global:"Viajes globales",emergency:"Centro de ayuda de emergencia",partners:"Centro de socios",trust:"Confianza y privacidad",search:"Búsqueda global",safeTrip:"Viaje seguro",menu:"Más herramientas de viaje"},
+    vi:{explore:"Khám phá",trips:"Chuyến đi của tôi",world:"Thế giới của tôi",buddy:"Bạn đồng hành",rescue:"Cứu hộ du lịch",more:"Thêm",wallet:"Ví du lịch",global:"Du lịch toàn cầu",emergency:"Trung tâm trợ giúp khẩn cấp",partners:"Trung tâm đối tác",trust:"Tin cậy & quyền riêng tư",search:"Tìm kiếm toàn cầu",safeTrip:"An toàn chuyến đi",menu:"Thêm công cụ du lịch"}
   };
-  const icon={explore:"⌕",trips:"✈",world:"◎",buddy:"♧",rescue:"✚",more:"☰",wallet:"▣",global:"🌐",emergency:"🚨",partners:"🤝",trust:"🔐",safeTrip:"🛡"};
-  const actionIds={trips:"myTripsButton",world:"myWorldButton",buddy:"fsg-buddy-button",rescue:"fsg-rescue-button",wallet:"fsg-wallet-button",global:"fsg-country-button",partners:"fsg-partner-button",safeTrip:"fsg-safe-trip-button"};
-  const menuOrder=["buddy","wallet","global","emergency","partners","trust"];
+  const icon={explore:"⌕",trips:"✈",world:"◎",buddy:"♧",rescue:"✚",more:"☰",wallet:"▣",global:"🌐",emergency:"🚨",partners:"🤝",trust:"🔐",search:"⌕",safeTrip:"🛡"};
+  const actionIds={trips:"myTripsButton",world:"myWorldButton",buddy:"fsg-buddy-button",rescue:"fsg-rescue-button",wallet:"fsg-wallet-button",global:"fsg-country-button",partners:"fsg-partner-button",search:"fgGlobalSearchButton",safeTrip:"fsg-safe-trip-button"};
+  const menuOrder=["buddy","wallet","global","search","emergency","partners","trust"];
   function lang(){const el=document.getElementById("language");return el&&copy[el.value]?el.value:"en";}
   function button(key){const b=document.createElement("button");b.type="button";b.className="fsg-traveler-nav__item";b.dataset.navAction=key;b.innerHTML='<span class="fsg-traveler-nav__icon" aria-hidden="true">'+icon[key]+'</span><span data-nav-label="'+key+'"></span>';return b;}
   function link(key,href,extra){const a=document.createElement("a");a.className="fsg-traveler-nav__item"+(extra||"");a.href=href;a.innerHTML='<span class="fsg-traveler-nav__icon" aria-hidden="true">'+icon[key]+'</span><span data-nav-label="'+key+'"></span>';return a;}
