@@ -1383,15 +1383,34 @@ function reloadWidget(containerSelector, source, lang, currency){
 
   const url = new URL(source);
 
-  let widgetLang = lang;
+  const localeByLanguage = { en: "en", es: "es", vi: "vi" };
 
-  const localeByLanguage = { en: "en", es: "es", vi: "vn" };
-  // Travelpayouts documents only a limited language set for its map widget.
-  // Keep the map UI in English where Vietnamese/Spanish are unsupported, but still switch its currency.
-  widgetLang = containerSelector === "#fsg-map-widget" ? "en" : (localeByLanguage[lang] || "en");
+  // Travelpayouts documents Spanish and Vietnamese for search/popular-route tools.
+  // Its Map widget does not list either language, so show a translated fallback instead
+  // of silently displaying an English-only search experience.
+  if(containerSelector === "#fsg-map-widget" && !["en","de","fr","it","ru","th"].includes(lang)){
+    const fallback = {
+      es: { text: "El mapa interactivo solo está disponible en algunos idiomas. Puedes buscar vuelos en español desde el formulario de arriba.", link: "Ir a buscar vuelos" },
+      vi: { text: "Bản đồ tương tác hiện chưa hỗ trợ tiếng Việt. Bạn có thể tìm chuyến bay bằng tiếng Việt tại biểu mẫu phía trên.", link: "Đến tìm chuyến bay" }
+    };
+    const copy = fallback[lang];
+    if(copy){
+      const box = document.createElement("div");
+      box.className = "fsg-map-language-fallback";
+      const message = document.createElement("p");
+      message.textContent = copy.text;
+      const link = document.createElement("a");
+      link.href = "#flights";
+      link.textContent = copy.link;
+      box.append(message, link);
+      container.appendChild(box);
+      return;
+    }
+  }
 
-  // All three Travelpayouts widgets must follow the selected site language currency.
-  // Keep affiliate/tracking parameters from the original partner URL unchanged.
+  const widgetLang = localeByLanguage[lang] || "en";
+
+  // Keep the selected currency and original affiliate/tracking parameters.
   url.searchParams.set("locale", widgetLang);
   url.searchParams.set("currency", (currency || "USD").toLowerCase());
 
