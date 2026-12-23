@@ -114,7 +114,7 @@
     embassy.onclick=()=>window.open(mapsUrl("Embassy or consulate of "+passport.options[passport.selectedIndex].text+" in "+destination.options[destination.selectedIndex].text),"_blank","noopener");
   }
   async function geocodeCity(city){
-    const url="https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q="+encodeURIComponent(city);
+    const url="https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=1&q="+encodeURIComponent(city);
     const response=await fetch(url,{headers:{Accept:"application/json"}});
     if(!response.ok)throw new Error("geocode");
     const rows=await response.json(); if(!rows.length)throw new Error("notfound");
