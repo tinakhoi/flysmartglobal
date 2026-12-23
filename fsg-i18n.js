@@ -17,7 +17,7 @@
   }
 
   function interpolate(value, variables) {
-    return String(value).replace(/\\{\\{\\s*([\\w.-]+)\\s*\\}\\}/g, function (_, key) {
+    return String(value).replace(/\{\{\s*([\w.-]+)\s*\}\}/g, function (_, key) {
       return Object.prototype.hasOwnProperty.call(variables || {}, key)
         ? String(variables[key])
         : "";
