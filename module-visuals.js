@@ -35,6 +35,16 @@
     item.node=img;
   }
   function translate(){items.forEach(item=>{if(item.node)item.node.alt=item.alt[language()];});}
-  function start(){items.forEach(add);const lang=document.getElementById("language");if(lang)lang.addEventListener("change",translate);document.addEventListener("fsg:language-changed",translate);}
+  function start(){
+    // Some traveler panels are created only after a user opens a tool.
+    // Re-scan when the interface adds those panels so their imagery is not missed.
+    const scan=()=>items.forEach(add);
+    scan();
+    const observer=new MutationObserver(()=>scan());
+    observer.observe(document.body,{childList:true,subtree:true});
+    const lang=document.getElementById("language");
+    if(lang)lang.addEventListener("change",translate);
+    document.addEventListener("fsg:language-changed",translate);
+  }
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start,{once:true});else start();
 })();
