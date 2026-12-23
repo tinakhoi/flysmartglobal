@@ -137,6 +137,26 @@ free_api_doc = ROOT / "docs" / "FREE_API_INTEGRATIONS.md"
 if not free_api_doc.exists() or "Frankfurter" not in free_api_doc.read_text(encoding="utf-8"):
     errors.append("Free API integration policy documentation is missing")
 
+# Ensure language selection controls all affiliate widget currencies/locales.
+index_text = (ROOT / "index.html").read_text(encoding="utf-8")
+for token in ('currencyByLanguage = { en: "USD", es: "MXN", vi: "VND" }',
+              'localeByLanguage = { en: "en", es: "es", vi: "vi" }',
+              'setLanguage(languageControl.value, true)',
+              'localStorage.setItem("fsg_language", selectedLanguage)',
+              'fsg:language-changed',
+              'safe-trip.js?v=20261222-language-fix'):
+    if token not in index_text:
+        errors.append(f"Trilingual language/currency integration is missing: {token}")
+for widget_id in ("#flights .widget-area", "#fsg-popular-widget", "#fsg-map-widget"):
+    if f'reloadWidget("{widget_id}",' not in index_text:
+        errors.append(f"Language currency update is not wired to widget {widget_id}")
+if "localeByLanguage[lang]" not in index_text or 'searchParams.set("currency"' not in index_text:
+    errors.append("Flight widgets must receive the matching locale and currency query parameters")
+
+safe_trip_text = (ROOT / "safe-trip.js").read_text(encoding="utf-8")
+if 'window.addEventListener("fsg:language-changed",render)' not in safe_trip_text:
+    errors.append("Safe Trip does not refresh translations when the global language changes")
+
 # Safe Trip location sharing must expire on the server, not only in the browser.
 worker_file = ROOT / "worker" / "src" / "index.js"
 expiry_migration = ROOT / "worker" / "migrations" / "0004_safe_trip_expiry.sql"
