@@ -9,7 +9,7 @@
     vi:{explore:"Khám phá",trips:"Chuyến đi của tôi",world:"Thế giới của tôi",buddy:"Bạn đồng hành",rescue:"Cứu hộ du lịch",more:"Thêm",wallet:"Ví du lịch",global:"Du lịch toàn cầu",emergency:"Trung tâm trợ giúp khẩn cấp",partners:"Trung tâm đối tác",trust:"Tin cậy & quyền riêng tư",search:"Tìm kiếm toàn cầu",safeTrip:"An toàn chuyến đi",menu:"Thêm công cụ du lịch"}
   };
   const icon={explore:"⌕",trips:"✈",world:"◎",buddy:"♧",rescue:"✚",more:"☰",wallet:"▣",global:"🌐",emergency:"🚨",partners:"🤝",trust:"🔐",search:"⌕",safeTrip:"🛡"};
-  const actionIds={trips:"myTripsButton",world:"myWorldButton",buddy:"fsg-buddy-button",rescue:"fsg-rescue-button",wallet:"fsg-wallet-button",global:"fsg-country-button",partners:"fsg-partner-button",search:"fgGlobalSearchButton",safeTrip:"fsg-safe-trip-button"};
+  const actionIds={trips:"myTripsButton",world:"myWorldButton",buddy:"fsg-buddy-button",rescue:"fsg-rescue-button",wallet:"fsg-account-button",global:"fsg-country-button",partners:"fsg-partner-button",search:"fgGlobalSearchButton",safeTrip:"fsg-safe-trip-button"};
   const menuOrder=["buddy","wallet","global","search","emergency","partners","trust"];
   function lang(){const el=document.getElementById("language");return el&&copy[el.value]?el.value:"en";}
   function button(key){const b=document.createElement("button");b.type="button";b.className="fsg-traveler-nav__item";b.dataset.navAction=key;b.innerHTML='<span class="fsg-traveler-nav__icon" aria-hidden="true">'+icon[key]+'</span><span data-nav-label="'+key+'"></span>';return b;}
