@@ -658,6 +658,11 @@ else:
 if 'path==="/api/travel-safety/sources"' not in worker_api_text or "c.review_status='needs_review'" not in worker_api_text or "s.active=0 OR s.verification_status='inactive'" not in worker_api_text:
     errors.append("Public travel safety source registry or human-review status is missing")
 
+legal_ui_file = ROOT / "legal-monitor-ui.js"
+legal_ui_text = legal_ui_file.read_text(encoding="utf-8") if legal_ui_file.exists() else ""
+if '.filter(x=>!String(x.topic||"").startsWith("travel_safety_"))' not in legal_ui_text:
+    errors.append("Immigration / DMV legal monitor is mixing in travel safety source records")
+
 # Admin-only management for verified official travel-safety references.
 admin_source_file = ROOT / "admin-source-manager.js"
 admin_source_text = admin_source_file.read_text(encoding="utf-8") if admin_source_file.exists() else ""
