@@ -127,7 +127,7 @@ export async function handlePartnerHub(request,env){
     const rows=await env.DB.prepare("SELECT l.id,l.partner_id,p.display_name partner_name,l.title,l.category,l.status,l.target_url,l.currency,l.price_minor,l.price_type,l.created_at FROM partner_listings l JOIN partners p ON p.id=l.partner_id ORDER BY l.created_at DESC LIMIT 500").all();
     return json({ok:true,listings:rows.results});
   }
-  const listingAdmin=path.match(/^\\/api\\/admin\\/listings\\/([\\w-]+)\\/status$/);
+  const listingAdmin=path.match(/^\/api\/admin\/listings\/([\\w-]+)\/status$/);
   if(listingAdmin&&method==="POST"){
     if(!admin)return fail("Administrator access required.",403);const b=await readBody();
     if(!["approved","rejected","paused"].includes(b?.status))return fail("Invalid listing status.");
@@ -148,7 +148,7 @@ export async function handlePartnerHub(request,env){
     const id=rid();await env.DB.prepare("INSERT INTO partner_payments(id,partner_id,amount_minor,currency,payment_reference,received_at,proof_url,status) VALUES(?,?,?,?,?,?,?,'recorded')").bind(id,b.partnerId,b.amountMinor,b.currency,b.reference.trim().slice(0,180),String(b.receivedAt||"").slice(0,40)||null,String(b.proofUrl||"").slice(0,500)).run();
     await audit(env,b.partnerId,user.id,"admin.payment.record","payment",id,{amountMinor:b.amountMinor,currency:b.currency});return json({ok:true,id,status:"recorded_not_paid"});
   }
-  const paymentConfirm=path.match(/^\\/api\\/admin\\/partners\\/payments\\/([\\w-]+)\\/confirm$/);
+  const paymentConfirm=path.match(/^\/api\/admin\/partners\/payments\/([\\w-]+)\/confirm$/);
   if(paymentConfirm&&method==="POST"){
     if(!admin)return fail("Administrator access required.",403);const r=await env.DB.prepare("UPDATE partner_payments SET status='confirmed',confirmed_by=? WHERE id=? AND status='recorded'").bind(user.id,paymentConfirm[1]).run();
     if(!r.meta.changes)return fail("Payment record not found or already processed.",409);
@@ -165,7 +165,7 @@ export async function handlePartnerHub(request,env){
   if(path==="/api/admin/partners/disputes"&&method==="GET"){
     if(!admin)return fail("Administrator access required.",403);const rows=await env.DB.prepare("SELECT d.*,p.display_name partner_name FROM partner_disputes d JOIN partners p ON p.id=d.partner_id ORDER BY d.created_at DESC LIMIT 500").all();return json({ok:true,disputes:rows.results});
   }
-  const disputeReview=path.match(/^\\/api\\/admin\\/partners\\/disputes\\/([\\w-]+)\\/resolve$/);
+  const disputeReview=path.match(/^\/api\/admin\/partners\/disputes\/([\\w-]+)\/resolve$/);
   if(disputeReview&&method==="POST"){
     if(!admin)return fail("Administrator access required.",403);const b=await readBody();if(!["resolved","rejected"].includes(b?.status)||typeof b.resolution!=="string"||!b.resolution.trim())return fail("Resolution and final status are required.");
     const d=await env.DB.prepare("SELECT id,partner_id FROM partner_disputes WHERE id=?").bind(disputeReview[1]).first();if(!d)return fail("Dispute not found.",404);
