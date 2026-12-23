@@ -258,7 +258,7 @@
       const head=document.createElement("thead"),row=document.createElement("tr");
       [t.fareDate,t.farePrice,t.fareStops,t.fareFound].forEach(label=>{const th=document.createElement("th");th.textContent=label;row.appendChild(th);});head.appendChild(row);table.appendChild(head);
       const body=document.createElement("tbody");
-      data.prices.forEach(item=>{const tr=document.createElement("tr");const vals=[item.departureDate,money(Number(item.price)),item.stops===null?"—":String(item.stops),item.foundAt?new Date(item.foundAt).toLocaleString(language()):"—"];vals.forEach(value=>{const td=document.createElement("td");td.textContent=value;tr.appendChild(td);});body.appendChild(tr);});
+      [...data.prices].sort((a,b)=>Number(a.price)-Number(b.price)).forEach((item,index)=>{const tr=document.createElement("tr");tr.dataset.price=String(item.price);if(index===0)tr.classList.add("fsg-lowest-fare");const vals=[item.departureDate,money(Number(item.price)),item.stops===null?"—":String(item.stops),item.foundAt?new Date(item.foundAt).toLocaleString(language()):"—"];vals.forEach(value=>{const td=document.createElement("td");td.textContent=value;tr.appendChild(td);});body.appendChild(tr);});
       table.appendChild(body);results.appendChild(table);
       const note=document.createElement("p");note.className="fsg-tp-note";note.textContent=t.fareSource;results.appendChild(note);
     }catch(error){results.textContent=error.message==="Flight price data is not configured yet."?t.fareError:t.fareError;}
