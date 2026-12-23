@@ -9,7 +9,13 @@
 - Public endpoints expose source freshness and reviewed updates. Unreviewed changes are never presented as confirmed law.
 
 ## First coverage
-Mexico federal sources, Mexico City (CDMX) mobility sources, U.S. federal immigration/border sources, and U.S. state-driver starting points. This is not complete coverage of every Mexican state or every U.S. state. Add state/territory agencies as separate sources before claiming coverage there.
+Initial country coverage now includes Mexico (federal and CDMX sources), United States (federal immigration/border and state-driver starting points), Canada (IRCC and provincial/territorial driving guidance), United Kingdom (Home Office and Great Britain DVLA sources), Spain (immigration ministry, BOE and DGT), and Vietnam (Immigration Department, Ministry of Public Security and official legal database). This is not complete coverage of every state, province, territory or region. Add jurisdiction-specific authorities before claiming local coverage.
+
+## Country expansion model
+- Each country is added with its own official immigration, legal-publication and driver/vehicle authority sources.
+- Do not apply a national source to a state/province/territory when the law is locally administered.
+- Canada licensing is provincial/territorial; UK DVLA covers Great Britain and Northern Ireland has a separate DVA; U.S. DMV rules are state-based; Mexico licensing is state/city-based.
+- Expand additional countries only after official sources and jurisdiction boundaries have been checked.
 
 ## Required release steps
 1. Back up the production D1 database.
