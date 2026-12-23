@@ -502,7 +502,7 @@ header{
 </style>
 <link rel="stylesheet" href="/travel-visual-system.css?v=2">
 <link rel="stylesheet" href="/site-icon-system.css?v=20261223-1">
-<link rel="stylesheet" href="/traveler-navigation.css?v=20261223-1">
+<link rel="stylesheet" href="/traveler-navigation.css?v=20261223-single-nav">
 <link rel="stylesheet" href="/module-visuals.css?v=1">
 <style>
 .fsg-top-notice{width:100%;padding:9px 16px;text-align:center;background:#071a35;color:#fff;font-size:13px;font-weight:600;letter-spacing:.01em}
@@ -540,69 +540,7 @@ header{
 
 </nav>
 
-<!-- FLYSMARTGLOBAL PRIMARY TRAVELER NAVIGATION -->
-<nav class="fsg-traveler-nav" aria-label="Primary traveler navigation">
-  <div class="fsg-traveler-nav__bar">
-    <a class="fsg-traveler-nav__item fsg-traveler-nav__item--active" href="#flights"><span class="fsg-traveler-nav__icon">✈️</span><span data-fsg-nav="explore">Explore</span></a>
-    <button class="fsg-traveler-nav__item" type="button" data-fsg-open="myTripsButton"><span class="fsg-traveler-nav__icon">🧳</span><span data-fsg-nav="trips">My Trips</span></button>
-    <button class="fsg-traveler-nav__item" type="button" data-fsg-open="myWorldButton"><span class="fsg-traveler-nav__icon">🌍</span><span data-fsg-nav="world">My World</span></button>
-    <button class="fsg-traveler-nav__item" type="button" data-fsg-open="fsg-safe-trip-button"><span class="fsg-traveler-nav__icon">🛡️</span><span data-fsg-nav="safe">Safe Trip</span></button>
-    <button class="fsg-traveler-nav__item" type="button" data-fsg-open="fsg-buddy-button"><span class="fsg-traveler-nav__icon">🤝</span><span data-fsg-nav="buddy">Travel Buddy</span></button>
-    <a class="fsg-traveler-nav__item" href="#fsg-destination-discovery"><span class="fsg-traveler-nav__icon">🧭</span><span data-fsg-nav="destinations">Destinations</span></a>
-    <div class="fsg-traveler-nav__more">
-      <button class="fsg-traveler-nav__more-trigger" type="button" aria-expanded="false"><span class="fsg-traveler-nav__icon">☰</span><span data-fsg-nav="more">More</span></button>
-      <div class="fsg-traveler-nav__menu">
-        <button type="button" data-fsg-open="fsg-rescue-button">🚨 <span data-fsg-nav="rescue">Travel Rescue & Alerts</span></button>
-        <button type="button" data-fsg-open="fgGlobalSearchButton">🔎 <span data-fsg-nav="search">Global Search</span></button>
-        <a href="#fsg-trust">🔒 <span data-fsg-nav="trust">Trust & Security</span></a>
-        <button type="button" data-fsg-open="fsg-partner-button">🤝 <span data-fsg-nav="partners">Travel Partners</span></button>
-        <button type="button" data-fsg-open="fsg-wallet-button">👛 <span data-fsg-nav="wallet">Travel Wallet</span></button>
-        <button type="button" data-fsg-open="fsg-admin-button">⚙️ <span data-fsg-nav="admin">Admin Dashboard</span></button>
-      </div>
-    </div>
-  </div>
-  <div class="fsg-traveler-nav__mobile-dock" aria-label="Quick access">
-    <a class="fsg-traveler-nav__item fsg-traveler-nav__item--active" href="#flights"><span class="fsg-traveler-nav__icon">✈️</span><span data-fsg-nav="explore">Explore</span></a>
-    <button class="fsg-traveler-nav__item" type="button" data-fsg-open="myTripsButton"><span class="fsg-traveler-nav__icon">🧳</span><span data-fsg-nav="trips">My Trips</span></button>
-    <button class="fsg-traveler-nav__item" type="button" data-fsg-open="fsg-safe-trip-button"><span class="fsg-traveler-nav__icon">🛡️</span><span data-fsg-nav="safe">Safe Trip</span></button>
-    <button class="fsg-traveler-nav__item" type="button" data-fsg-open="myWorldButton"><span class="fsg-traveler-nav__icon">🌍</span><span data-fsg-nav="world">My World</span></button>
-    <div class="fsg-traveler-nav__more fsg-traveler-nav__mobile-more">
-      <button class="fsg-traveler-nav__more-trigger" type="button" aria-expanded="false"><span class="fsg-traveler-nav__icon">☰</span><span data-fsg-nav="more">More</span></button>
-      <div class="fsg-traveler-nav__menu">
-        <button type="button" data-fsg-open="fsg-buddy-button">🤝 <span data-fsg-nav="buddy">Travel Buddy</span></button>
-        <button type="button" data-fsg-open="fsg-rescue-button">🚨 <span data-fsg-nav="rescue">Travel Rescue & Alerts</span></button>
-        <a href="#fsg-global-search">🔎 <span data-fsg-nav="search">Global Search</span></a>
-        <a href="#fsg-destination-discovery">🧭 <span data-fsg-nav="destinations">Destinations</span></a>
-        <a href="#fsg-trust">🔒 <span data-fsg-nav="trust">Trust & Security</span></a>
-        <button type="button" data-fsg-open="fsg-partner-button">🤝 <span data-fsg-nav="partners">Travel Partners</span></button>
-        <button type="button" data-fsg-open="fsg-wallet-button">👛 <span data-fsg-nav="wallet">Travel Wallet</span></button>
-        <button type="button" data-fsg-open="fsg-admin-button">⚙️ <span data-fsg-nav="admin">Admin Dashboard</span></button>
-      </div>
-    </div>
-  </div>
-</nav>
-<style>
-/* Keep generated legacy triggers available to scripts but out of the visual header. */
-.fsg-traveler-nav{display:block!important}
-header nav > #fsg-safe-trip-button,
-header nav > #fsg-buddy-button,
-header nav > #fsg-wallet-button,
-header nav > #fsg-rescue-button,
-header nav > #fsg-partner-button,
-header nav > #fsg-admin-button{display:none!important}
-header nav #currency{display:none!important}
-@media(max-width:760px){header nav #myTripsButton,header nav #myWorldButton{display:none!important}}
-.fsg-traveler-nav__menu button{font-family:Arial,Helvetica,sans-serif}
-.fsg-traveler-nav__menu button span{display:inline}
-.fsg-traveler-nav__menu a span{display:inline}
-@media(max-width:760px){
-  .fsg-traveler-nav{padding:0!important}
-  .fsg-traveler-nav__mobile-dock{gap:2px}
-  .fsg-traveler-nav__mobile-dock .fsg-traveler-nav__item{min-height:60px}
-  .fsg-traveler-nav__menu{z-index:10001}
-}
-</style>
-<!-- END PRIMARY TRAVELER NAVIGATION -->
+
 
 <!-- PREMIUM MY TRIPS -->
 <style>
