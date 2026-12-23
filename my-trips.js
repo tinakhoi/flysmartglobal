@@ -18,7 +18,7 @@
       notesHint: "Do not add passport details, payment information or booking passwords.",
       save: "Save trip", update: "Update trip", cancel: "Cancel", empty: "No trips saved yet.",
       emptyText: "Add a destination and dates to start organizing your journey.",
-      local: "Trips are saved only in this browser on this device. They are not synced to an account or backed up.",
+      local: "Trips stay on this device until you choose Sync to account. Sync uploads trip details and notes to your signed-in account.", sync:"Sync to account", syncing:"Syncing trips…", syncDone:"Trips merged with your account.", syncConsent:"Sync trip origin, destination, dates and notes to your FLYSMARTGLOBAL account? Do not sync notes containing sensitive information. This merges copies; deleting on this device does not delete the account copy.", signIn:"Sign in to sync trips. Your local trips remain on this device.", syncUnavailable:"Account sync is not available yet. Your local trips are safe on this device.", syncFailed:"Could not sync trips. Please try again.",
       saved: "Trip saved on this device.", updated: "Trip updated.", deleted: "Trip deleted.",
       invalid: "Enter a destination and check that the return date is not before departure.",
       storage: "This browser could not save your trip. Check browser storage settings and try again.",
@@ -31,7 +31,7 @@
       notesHint: "No añadas datos del pasaporte, información de pago ni contraseñas de reservas.",
       save: "Guardar viaje", update: "Actualizar viaje", cancel: "Cancelar", empty: "Aún no hay viajes guardados.",
       emptyText: "Añade un destino y fechas para empezar a organizar tu viaje.",
-      local: "Los viajes se guardan solo en este navegador y dispositivo. No se sincronizan con una cuenta ni tienen copia de seguridad.",
+      local: "Los viajes permanecen en este dispositivo hasta que elijas Sincronizar con la cuenta. La sincronización envía los datos y notas al iniciar sesión.", sync:"Sincronizar con la cuenta", syncing:"Sincronizando viajes…", syncDone:"Viajes combinados con tu cuenta.", syncConsent:"¿Sincronizar origen, destino, fechas y notas con tu cuenta FLYSMARTGLOBAL? No sincronices notas con información sensible. Se combinan copias; eliminar en este dispositivo no elimina la copia de la cuenta.", signIn:"Inicia sesión para sincronizar. Tus viajes locales permanecen en este dispositivo.", syncUnavailable:"La sincronización aún no está disponible. Tus viajes locales siguen seguros en este dispositivo.", syncFailed:"No se pudieron sincronizar los viajes. Inténtalo de nuevo.",
       saved: "Viaje guardado en este dispositivo.", updated: "Viaje actualizado.", deleted: "Viaje eliminado.",
       invalid: "Introduce un destino y comprueba que el regreso no sea anterior a la salida.",
       storage: "Este navegador no pudo guardar el viaje. Revisa el almacenamiento e inténtalo de nuevo.",
@@ -44,7 +44,7 @@
       notesHint: "Không nhập thông tin hộ chiếu, thanh toán hoặc mật khẩu đặt chỗ.",
       save: "Lưu chuyến đi", update: "Cập nhật chuyến đi", cancel: "Hủy", empty: "Bạn chưa lưu chuyến đi nào.",
       emptyText: "Thêm điểm đến và ngày đi để bắt đầu sắp xếp hành trình.",
-      local: "Chuyến đi chỉ được lưu trong trình duyệt trên thiết bị này. Chưa đồng bộ tài khoản hoặc sao lưu.",
+      local: "Chuyến đi lưu trên thiết bị này cho đến khi bạn chọn Đồng bộ tài khoản. Khi đồng bộ, thông tin hành trình và ghi chú sẽ được tải lên tài khoản.", sync:"Đồng bộ tài khoản", syncing:"Đang đồng bộ chuyến đi…", syncDone:"Đã hợp nhất chuyến đi với tài khoản.", syncConsent:"Đồng bộ điểm đi, điểm đến, ngày tháng và ghi chú lên tài khoản FLYSMARTGLOBAL? Không đồng bộ ghi chú có thông tin nhạy cảm. Hệ thống hợp nhất các bản sao; xóa trên thiết bị này không xóa bản trong tài khoản.", signIn:"Hãy đăng nhập để đồng bộ. Chuyến đi trên thiết bị vẫn được giữ nguyên.", syncUnavailable:"Chức năng đồng bộ tài khoản chưa khả dụng. Chuyến đi trên thiết bị vẫn an toàn.", syncFailed:"Không thể đồng bộ chuyến đi. Vui lòng thử lại.",
       saved: "Đã lưu chuyến đi trên thiết bị này.", updated: "Đã cập nhật chuyến đi.", deleted: "Đã xóa chuyến đi.",
       invalid: "Hãy nhập điểm đến và kiểm tra ngày trở về không trước ngày khởi hành.",
       storage: "Trình duyệt không lưu được chuyến đi. Hãy kiểm tra cài đặt bộ nhớ rồi thử lại.",
@@ -55,6 +55,14 @@
 
   let trips = [];
   let editingId = null;
+  const syncButton = document.createElement("button");
+  syncButton.type = "button";
+  syncButton.id = "fsg-trip-sync";
+  syncButton.className = "fsg-trip-sync";
+  syncButton.style.cssText = "margin:0 0 14px;padding:10px 14px;border:0;border-radius:9px;background:#102f56;color:#fff;font-weight:700;cursor:pointer";
+  const description = modal.querySelector("#fsg-trips-description");
+  if (description) description.insertAdjacentElement("afterend", syncButton);
+
 
   const lang = () => copy[languageSelect?.value] ? languageSelect.value : "en";
   const t = () => copy[lang()];
@@ -118,6 +126,7 @@
   function render() {
     const words = t();
     el("fsg-trips-description").textContent = words.local;
+    syncButton.textContent = words.sync;
     el("fsg-trip-form-title").textContent = editingId ? words.edit : words.add;
     el("fsg-trip-origin-label").textContent = words.origin;
     el("fsg-trip-destination-label").textContent = words.destination;
@@ -227,7 +236,78 @@
     setStatus(wasEditing ? t().updated : t().saved);
   });
 
+  async function syncTrips() {
+    if (!window.confirm(t().syncConsent)) return;
+    syncButton.disabled = true;
+    setStatus(t().syncing);
+    try {
+      const authResponse = await fetch("/api/auth/me", { credentials: "same-origin", headers: { Accept: "application/json" } });
+      if (!authResponse.ok) throw new Error("unavailable");
+      const authData = await authResponse.json();
+      if (!authData.user) {
+        setStatus(t().signIn, true);
+        document.getElementById("fsg-account-button")?.click();
+        return;
+      }
+      const listResponse = await fetch("/api/trips", { credentials: "same-origin", headers: { Accept: "application/json" } });
+      if (!listResponse.ok) throw new Error("unavailable");
+      const listData = await listResponse.json();
+      const remote = Array.isArray(listData.trips) ? listData.trips : [];
+      const remoteById = new Map(remote.map(item => [String(item.id), item]));
+      let uploaded = 0;
+      for (const trip of trips) {
+        const payload = {
+          origin: String(trip.origin || "").slice(0, 120),
+          destination: String(trip.destination || "").slice(0, 120),
+          start: trip.start || "",
+          end: trip.end || "",
+          notes: String(trip.notes || "").slice(0, 1000)
+        };
+        let remoteId = String(trip.remoteId || "");
+        if (remoteId && remoteById.has(remoteId)) {
+          const update = await fetch("/api/trips/" + encodeURIComponent(remoteId), {
+            method: "PUT", credentials: "same-origin",
+            headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload)
+          });
+          if (!update.ok) throw new Error("sync");
+        } else {
+          const create = await fetch("/api/trips", {
+            method: "POST", credentials: "same-origin",
+            headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload)
+          });
+          const created = await create.json();
+          if (!create.ok || !created.ok || !created.id) throw new Error(created.error || "sync");
+          remoteId = String(created.id);
+          trip.remoteId = remoteId;
+          remoteById.set(remoteId, { id: remoteId, ...payload });
+        }
+        uploaded++;
+      }
+      for (const item of remoteById.values()) {
+        if (trips.some(trip => String(trip.remoteId || "") === String(item.id))) continue;
+        trips.push({
+          id: "cloud-" + String(item.id),
+          remoteId: String(item.id),
+          origin: String(item.origin || ""),
+          destination: String(item.destination || ""),
+          start: String(item.start || ""),
+          end: String(item.end || ""),
+          notes: String(item.notes || ""),
+          createdAt: item.created_at || new Date().toISOString()
+        });
+      }
+      if (!persist()) throw new Error("storage");
+      render();
+      setStatus(t().syncDone + " (" + trips.length + ")");
+    } catch (error) {
+      setStatus(error && error.message === "unavailable" ? t().syncUnavailable : t().syncFailed, true);
+    } finally {
+      syncButton.disabled = false;
+    }
+  }
+
   el("fsg-trip-cancel").addEventListener("click", () => { resetForm(); render(); });
+  syncButton.addEventListener("click", syncTrips);
   openButton?.addEventListener("click", openModal);
   closeButton?.addEventListener("click", closeModal);
   modal.addEventListener("click", event => { if (event.target === modal) closeModal(); });
