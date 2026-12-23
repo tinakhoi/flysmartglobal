@@ -157,14 +157,14 @@ Known repository / infrastructure context:
 
 1. GPS is OFF by default. Explain what is shared, with whom and for how long before asking for browser/device permission.
 2. Allow the traveler to choose trusted contacts and revoke them.
-3. Create time-limited trip-sharing links with unguessable tokens, scoped access and expiry.
+3. Create time-limited trip-sharing links with unguessable tokens, scoped access and expiry. The current signed-in Safe Trip GPS session is capped at four hours server-side; expiry deactivates the session and deletes its last stored coordinates. A traveler must explicitly start a new session to share again.
 4. Add a visible sharing status and one-tap Stop Sharing control.
 5. Display stale-location status and stop presenting old coordinates as live. Hide stale live location after the configured short freshness window.
 6. Let the traveler record transport details when relevant: service/company, vehicle type, plate number, vehicle color, driver name or identifier if voluntarily provided, pickup point and destination.
 7. Keep trip details private to the traveler and selected contacts; do not post them to social networks.
 8. Do not promise emergency dispatch or guaranteed rescue unless a real contracted service exists.
 9. Minimize retention; define deletion schedule and audit access to sensitive trip data.
-10. Test permission denial, GPS unavailable, offline mode, expired link, revoked link, stale location and unauthorized access.
+10. Test permission denial, GPS unavailable, offline mode, expired link, revoked link, stale location and unauthorized access. Apply migration `0004_safe_trip_expiry.sql` only after verifying the live D1 migration history; never infer that a migration is applied because its file exists in Git.
 11. Localize all consent, warnings and stop-sharing controls in EN/ES/VI.
 
 **Done when:** consent, selected recipients, expiry, revocation, stale-data handling and privacy/security tests all pass on real devices.
