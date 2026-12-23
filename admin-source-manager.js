@@ -1,0 +1,68 @@
+/* Admin-only management for official Global Travel Safety reference sources. */
+(function(){
+"use strict";
+const panel=document.getElementById("fsg-admin-content");
+if(!panel||document.getElementById("fsg-admin-source-manager"))return;
+const language=document.getElementById("language");
+const words={
+en:{title:"Official Travel Safety Sources",intro:"Manage source audience, verification status and retirement. Only administrators can change records. Mark a source Verified only after checking its official URL, page content and audience.",load:"Load official sources",loading:"Loading source registry…",login:"Administrator sign-in is required to view or manage this registry.",error:"Could not load the source registry. Confirm that the account is an administrator and Cloudflare D1 is configured.",none:"No travel safety sources are registered yet.",verified:"Verified",recheck:"Needs recheck",inactive:"Inactive / retired",lastVerified:"Last verified",lastChecked:"Last monitored",http:"HTTP",audience:"Applicable audience",saveVerified:"Mark verified",saveRecheck:"Needs recheck",retire:"Retire source",confirmVerified:"Confirm you checked the official URL, current page content and the exact audience/jurisdiction before marking this source Verified.",confirmRetire:"Retire this source? Its link will be disabled in the public directory.",saved:"Source status updated.",failed:"Could not update this source. Check administrator permissions and try again.",monitor:"Monitor interval",source:"Official source"},
+es:{title:"Fuentes oficiales de seguridad de viaje",intro:"Gestiona el público destinatario, el estado de verificación y la retirada de fuentes. Solo los administradores pueden cambiar registros. Marca una fuente como Verificada únicamente después de revisar su URL oficial, contenido y público destinatario.",load:"Cargar fuentes oficiales",loading:"Cargando el registro…",login:"Se requiere iniciar sesión como administrador para ver o gestionar este registro.",error:"No se pudo cargar el registro. Comprueba los permisos de administrador y la configuración de Cloudflare D1.",none:"Todavía no hay fuentes de seguridad registradas.",verified:"Verificada",recheck:"Requiere revisión",inactive:"Inactiva / retirada",lastVerified:"Última verificación",lastChecked:"Último monitoreo",http:"HTTP",audience:"Público destinatario",saveVerified:"Marcar como verificada",saveRecheck:"Requiere revisión",retire:"Retirar fuente",confirmVerified:"Confirma que revisaste la URL oficial, el contenido actual y el público/jurisdicción antes de marcarla como Verificada.",confirmRetire:"¿Retirar esta fuente? El enlace se desactivará en el directorio público.",saved:"Estado de la fuente actualizado.",failed:"No se pudo actualizar. Comprueba los permisos de administrador e inténtalo de nuevo.",monitor:"Intervalo de monitoreo",source:"Fuente oficial"},
+vi:{title:"Nguồn an toàn du lịch chính thức",intro:"Quản lý đối tượng áp dụng, trạng thái xác minh và ngừng sử dụng nguồn. Chỉ quản trị viên mới được thay đổi. Chỉ đánh dấu Đã xác minh sau khi kiểm tra URL chính thức, nội dung và phạm vi áp dụng.",load:"Tải danh sách nguồn chính thức",loading:"Đang tải danh bạ nguồn…",login:"Cần đăng nhập bằng tài khoản quản trị viên để xem hoặc quản lý danh bạ.",error:"Không tải được danh bạ. Hãy kiểm tra quyền quản trị viên và cấu hình Cloudflare D1.",none:"Chưa có nguồn an toàn du lịch nào được đăng ký.",verified:"Đã xác minh",recheck:"Cần kiểm tra lại",inactive:"Ngừng sử dụng",lastVerified:"Xác minh gần nhất",lastChecked:"Theo dõi gần nhất",http:"HTTP",audience:"Đối tượng áp dụng",saveVerified:"Đánh dấu đã xác minh",saveRecheck:"Cần kiểm tra lại",retire:"Ngừng sử dụng nguồn",confirmVerified:"Xác nhận bạn đã kiểm tra URL chính thức, nội dung hiện tại và đúng đối tượng/phạm vi trước khi đánh dấu Đã xác minh.",confirmRetire:"Ngừng sử dụng nguồn này? Liên kết sẽ bị tắt trong danh bạ công khai.",saved:"Đã cập nhật trạng thái nguồn.",failed:"Không cập nhật được. Hãy kiểm tra quyền quản trị viên và thử lại.",monitor:"Chu kỳ theo dõi",source:"Nguồn chính thức"}
+};
+const t=()=>words[language?.value]||words.en;
+const section=document.createElement("section");section.id="fsg-admin-source-manager";section.className="fsg-admin-card";
+section.innerHTML='<h3 id="fsg-admin-source-title"></h3><p id="fsg-admin-source-intro" class="fsg-admin-note"></p><button type="button" id="fsg-admin-source-load"></button><p id="fsg-admin-source-status" role="status" aria-live="polite"></p><div id="fsg-admin-source-list"></div>';
+const disclaimer=document.getElementById("fsg-admin-disclaimer");
+if(disclaimer)disclaimer.insertAdjacentElement("beforebegin",section);else panel.append(section);
+const style=document.createElement("style");
+style.textContent="#fsg-admin-source-manager{margin:16px 0}#fsg-admin-source-manager .fsg-admin-source-row{border:1px solid #dce5f0;border-radius:10px;padding:13px;margin:10px 0;background:#fff}#fsg-admin-source-manager .fsg-admin-source-row p{font-size:12px;line-height:1.5;color:#667085}#fsg-admin-source-manager .fsg-admin-source-row a{overflow-wrap:anywhere}#fsg-admin-source-manager input{width:100%;padding:9px;border:1px solid #cbd5e1;border-radius:8px;margin:6px 0}#fsg-admin-source-manager .fsg-admin-source-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:8px}#fsg-admin-source-manager button{margin:3px;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;background:#f8fafc;color:#17324f;font-weight:700;cursor:pointer}#fsg-admin-source-manager .fsg-admin-source-actions button[data-status=inactive]{color:#a12b2b}";document.head.append(style);
+function paint(){const x=t();document.getElementById("fsg-admin-source-title").textContent=x.title;document.getElementById("fsg-admin-source-intro").textContent=x.intro;document.getElementById("fsg-admin-source-load").textContent=x.load;}
+function node(tag,cls,txt){const el=document.createElement(tag);if(cls)el.className=cls;if(txt!==undefined)el.textContent=txt;return el;}
+function statusLabel(x){return x==="verified"?t().verified:x==="inactive"?t().inactive:t().recheck;}
+async function updateSource(id,status,audience){
+ if(status==="verified"&&!window.confirm(t().confirmVerified))return;
+ if(status==="inactive"&&!window.confirm(t().confirmRetire))return;
+ try{
+  const r=await fetch("/api/admin/legal/sources/"+encodeURIComponent(id),{method:"PUT",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({verificationStatus:status,audience,confirmed:status==="verified"})});
+  const data=await r.json();if(!r.ok||!data.ok)throw new Error(data.error||"update failed");
+  document.getElementById("fsg-admin-source-status").textContent=t().saved;await loadSources(false);
+ }catch(e){document.getElementById("fsg-admin-source-status").textContent=t().failed;}
+}
+function renderSources(rows){
+ const list=document.getElementById("fsg-admin-source-list");list.textContent="";
+ const sources=(rows||[]).filter(x=>String(x.topic||"").startsWith("travel_safety_"));
+ if(!sources.length){list.append(node("p","",t().none));return;}
+ sources.forEach(x=>{
+  const card=node("article","fsg-admin-source-row");
+  card.append(node("strong","",x.title+" · "+x.country_code+" · "+x.jurisdiction));
+  const link=node("a","",x.url);link.href=x.url;link.target="_blank";link.rel="noopener noreferrer";card.append(link);
+  card.append(node("p","",x.agency+" · "+x.topic+" · "+statusLabel(x.verification_status)+(x.active===0?" · "+t().inactive:"")));
+  card.append(node("p","",t().lastVerified+": "+(x.last_verified_at||"—")+" · "+t().lastChecked+": "+(x.last_checked_at||"—")+" · "+t().http+": "+(x.last_http_status||"—")+" · "+t().monitor+": "+x.check_interval_hours+" h"));
+  if(x.last_error)card.append(node("p","",x.last_error));
+  const label=node("label","",t().audience);card.append(label);
+  const audience=node("input","");audience.type="text";audience.maxLength=500;audience.value=x.audience||"";audience.setAttribute("aria-label",t().audience);card.append(audience);
+  const actions=node("div","fsg-admin-source-actions");
+  [["verified",t().saveVerified],["needs_recheck",t().saveRecheck],["inactive",t().retire]].forEach(([status,labelText])=>{
+   const b=node("button","",labelText);b.type="button";b.dataset.status=status;b.addEventListener("click",()=>updateSource(x.id,status,audience.value));actions.append(b);
+  });
+  card.append(actions);list.append(card);
+ });
+}
+async function loadSources(showLoading=true){
+ const status=document.getElementById("fsg-admin-source-status"),list=document.getElementById("fsg-admin-source-list");
+ if(showLoading)status.textContent=t().loading;
+ try{
+  const me=await fetch("/api/auth/me",{headers:{Accept:"application/json"}});
+  if(!me.ok)throw new Error("auth unavailable");
+  const auth=await me.json();
+  if(!["admin","super_admin"].includes(auth.user?.role)){status.textContent=t().login;list.textContent="";return;}
+  const response=await fetch("/api/admin/legal/sources",{headers:{Accept:"application/json"}});
+  if(!response.ok)throw new Error("registry unavailable");
+  const data=await response.json();renderSources(data.sources||[]);status.textContent="";
+ }catch(e){status.textContent=t().error;list.textContent="";}
+}
+document.getElementById("fsg-admin-source-load").addEventListener("click",()=>loadSources(true));
+language?.addEventListener("change",()=>{paint();});
+window.addEventListener("fsg:language-changed",paint);
+paint();
+})();
