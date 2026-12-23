@@ -105,6 +105,10 @@ if affiliate_file.exists():
     for provider in ("Wise", "Xe", "Remitly", "WorldRemit", "Western Union"):
         if f'name:"{provider}"' not in affiliate:
             errors.append(f"Affiliate money-transfer center is missing provider candidate: {provider}")
+    for token in ('compare:"So sánh các lựa chọn chuyển tiền quốc tế"', 'providerQuote:"Xem báo giá trên website nhà cung cấp"', 'originByLanguage={en:"US",es:"MX",vi:"VN"}'):
+        if token not in affiliate:
+            errors.append(f"Affiliate center Vietnamese localization or VND origin is missing: {token}")
+
 
 vi_trust = ROOT / "vi" / "trust-safety" / "index.html"
 if vi_trust.exists() and "<h2>An toàn chuyến đi và dữ liệu vị trí</h2>" not in vi_trust.read_text(encoding="utf-8"):
@@ -152,6 +156,17 @@ for widget_id in ("#flights .widget-area", "#fsg-popular-widget", "#fsg-map-widg
         errors.append(f"Language currency update is not wired to widget {widget_id}")
 if "localeByLanguage[lang]" not in index_text or 'searchParams.set("currency"' not in index_text:
     errors.append("Flight widgets must receive the matching locale and currency query parameters")
+if 'new CustomEvent("fsg:language-changed", { detail: { language: lang, currency: selectedCurrency } })' not in index_text or '/partner-language.js' not in index_text:
+    errors.append("Language-aware partner handoff or language/currency event details are missing")
+partner_language = ROOT / "partner-language.js"
+if not partner_language.exists():
+    errors.append("Localized partner handoff module is missing")
+else:
+    partner_copy = partner_language.read_text(encoding="utf-8")
+    for token in ('en:{title:', 'es:{title:', 'vi:{title:', 'window.addEventListener("fsg:language-changed",render)'):
+        if token not in partner_copy:
+            errors.append(f"Partner handoff is missing language support: {token}")
+
 
 safe_trip_text = (ROOT / "safe-trip.js").read_text(encoding="utf-8")
 if 'window.addEventListener("fsg:language-changed",render)' not in safe_trip_text:

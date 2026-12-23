@@ -1416,7 +1416,7 @@ function setLanguage(lang, reloadWidgets = true){
   if(currencySelect) currencySelect.value = selectedCurrency;
   try { localStorage.setItem("fsg_currency", selectedCurrency); } catch(e) {}
 
-  window.dispatchEvent(new Event("fsg:language-changed"));
+  window.dispatchEvent(new CustomEvent("fsg:language-changed", { detail: { language: lang, currency: selectedCurrency } }));
 
   if(reloadWidgets){
     reloadWidget("#flights .widget-area", widgetSources.flights, lang, selectedCurrency);
@@ -4692,6 +4692,7 @@ if(SpeechRecognitionAPI){
 <script src="/platform-features.js" defer></script>
 <script src="/account-wallet.js" defer></script>
 <script src="/affiliate-center.js" defer></script>
+<script src="/partner-language.js" defer></script>
 
 <!-- FLYSMARTGLOBAL VISION TRANSLATIONS -->
 <script>
