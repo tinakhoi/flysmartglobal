@@ -600,7 +600,7 @@ for token in ('frequency:"Check interval"', 'frequency:"Frecuencia de revisión"
 # Global Travel Safety & Official Resources: emergency-first, jurisdiction-aware and privacy-safe.
 emergency_file = ROOT / "emergency-help.js"
 emergency_text = emergency_file.read_text(encoding="utf-8") if emergency_file.exists() else ""
-for token in ('active="alerts"', 'alerts:"Emergency numbers"', 'alerts:"Números de emergencia"',
+for token in ('active="alerts"', 'gps:"Use my current location"', 'gps:"Usar mi ubicación actual"', 'gps:"Sử dụng vị trí hiện tại của tôi"', 'alerts:"Emergency numbers"', 'alerts:"Números de emergencia"',
               'alerts:"Số điện thoại khẩn cấp"', 'fsg-em-destination-country',
               'fsg-em-nationality-caption', 'fsg-em-destination-caption',
               'navigator.geolocation.getCurrentPosition', 'getCurrentPosition(p=>setPoint',
@@ -618,7 +618,7 @@ priority = ['alerts:"Emergency numbers"', 'hospital:"Hospitals & ER"', 'police:"
 positions = [emergency_text.find(x) for x in priority]
 if any(p < 0 for p in positions) or positions != sorted(positions):
     errors.append("Emergency service categories are not in the required emergency-first order")
-for asset in ('/emergency-help.js?v=20261223-official-embassy-directories-v3',
+for asset in ('/emergency-help.js?v=20261223-emergency-search-copy',
               '/safety-guidance.js?v=20261223-official-sources-v4'):
     if asset not in index_text:
         errors.append(f"Homepage is not loading the updated travel safety module: {asset}")
