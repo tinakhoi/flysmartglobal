@@ -476,7 +476,7 @@ my_trips_file = ROOT / "my-trips.js"
 my_trips_text = my_trips_file.read_text(encoding="utf-8") if my_trips_file.exists() else ""
 for token in ('async function syncTrips()', 'window.confirm(t().syncConsent)',
               'fetch("/api/auth/me"', 'fetch("/api/trips"',
-              'credentials: "same-origin"', 'remoteId', 'syncUnavailable',
+              'credentials: "same-origin"', 'remoteId', 'remoteByClientId', 'clientId: String(trip.id)', 'syncUnavailable',
               'deleting on this device does not delete the account copy'):
     if token not in my_trips_text:
         errors.append(f"My Trips account sync is missing required consent or behavior: {token}")
@@ -502,6 +502,23 @@ account_wallet_file = ROOT / "account-wallet.js"
 account_wallet_text = account_wallet_file.read_text(encoding="utf-8") if account_wallet_file.exists() else ""
 if '[data-fsg-open="fsg-wallet-button"]' not in account_wallet_text:
     errors.append("Legacy Travel Wallet shortcut is not connected to the account panel")
+
+
+trip_sync_migration = ROOT / "worker/migrations/0008_trip_client_sync.sql"
+if not trip_sync_migration.exists():
+    errors.append("Idempotent trip sync migration is missing")
+else:
+    migration_text = trip_sync_migration.read_text(encoding="utf-8")
+    for token in ("ALTER TABLE trips ADD COLUMN client_id TEXT",
+                  "idx_trips_user_client", "WHERE client_id IS NOT NULL"):
+        if token not in migration_text:
+            errors.append(f"Trip sync migration is missing: {token}")
+worker_api_file = ROOT / "worker/src/index.js"
+worker_api_text = worker_api_file.read_text(encoding="utf-8") if worker_api_file.exists() else ""
+for token in ("SELECT id,client_id,origin,destination", "b.clientId",
+              "WHERE user_id=? AND client_id=?", "client_id,origin,destination"):
+    if token not in worker_api_text:
+        errors.append(f"Worker trip sync API is missing idempotent client identity behavior: {token}")
 
 print(f"Checked {checked_js} JavaScript files and {checked_html} HTML pages.")
 if errors:
