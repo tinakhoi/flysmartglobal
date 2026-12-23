@@ -8,20 +8,20 @@
   window.__fsgAffiliateTrackingReady = true;
 
   const providers = [
-    { match: /aviasales\\.com|jetradar\\.com/i, provider: "Aviasales", category: "flights" },
-    { match: /airalo\\.com/i, provider: "Airalo", category: "esim" },
-    { match: /kkday\\.com|kkday\\.tpo\\.li/i, provider: "KKday", category: "tours" },
-    { match: /klook\\.com|klook\\.tpo\\.li/i, provider: "Klook", category: "tours" },
-    { match: /tiqets\\.com|tiqets\\.tpo\\.li/i, provider: "Tiqets", category: "tours" },
-    { match: /localrent\\.com|localrent\\.tpo\\.li/i, provider: "Localrent", category: "cars" },
-    { match: /kiwitaxi\\.com|kiwitaxi\\.tpo\\.li/i, provider: "Kiwitaxi", category: "transfers" },
-    { match: /agoda\\.com/i, provider: "Agoda", category: "hotels" },
-    { match: /booking\\.com/i, provider: "Booking.com", category: "hotels" },
-    { match: /hotels\\.com/i, provider: "Hotels.com", category: "hotels" },
-    { match: /trip\\.com/i, provider: "Trip.com", category: "hotels" },
-    { match: /visitorscoverage\\.com/i, provider: "VisitorsCoverage", category: "insurance" },
-    { match: /safetywing\\.com/i, provider: "SafetyWing", category: "insurance" },
-    { match: /insuremytrip\\.com/i, provider: "InsureMyTrip", category: "insurance" }
+    { match: /aviasales\.com|jetradar\.com/i, provider: "Aviasales", category: "flights" },
+    { match: /airalo\.com/i, provider: "Airalo", category: "esim" },
+    { match: /kkday\.com|kkday\.tpo\.li/i, provider: "KKday", category: "tours" },
+    { match: /klook\.com|klook\.tpo\.li/i, provider: "Klook", category: "tours" },
+    { match: /tiqets\.com|tiqets\.tpo\.li/i, provider: "Tiqets", category: "tours" },
+    { match: /localrent\.com|localrent\.tpo\.li/i, provider: "Localrent", category: "cars" },
+    { match: /kiwitaxi\.com|kiwitaxi\.tpo\.li/i, provider: "Kiwitaxi", category: "transfers" },
+    { match: /agoda\.com/i, provider: "Agoda", category: "hotels" },
+    { match: /booking\.com/i, provider: "Booking.com", category: "hotels" },
+    { match: /hotels\.com/i, provider: "Hotels.com", category: "hotels" },
+    { match: /trip\.com/i, provider: "Trip.com", category: "hotels" },
+    { match: /visitorscoverage\.com/i, provider: "VisitorsCoverage", category: "insurance" },
+    { match: /safetywing\.com/i, provider: "SafetyWing", category: "insurance" },
+    { match: /insuremytrip\.com/i, provider: "InsureMyTrip", category: "insurance" }
   ];
 
   function providerFor(href) {
