@@ -145,7 +145,7 @@ if not free_api_doc.exists() or "Frankfurter" not in free_api_doc.read_text(enco
 # Ensure language selection controls all affiliate widget currencies/locales.
 index_text = (ROOT / "index.html").read_text(encoding="utf-8")
 for token in ('currencyByLanguage = { en: "USD", es: "MXN", vi: "VND" }',
-              'localeByLanguage = { en: "en", es: "es", vi: "vi" }',
+              'localeByLanguage = { en: "en", es: "es", vi: "vn" }',
               'setLanguage(languageControl.value, true)',
               'localStorage.setItem("fsg_language", selectedLanguage)',
               'fsg:language-changed',
