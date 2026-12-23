@@ -741,7 +741,7 @@ else:
     if "No curated verified government sources" in global_law_text or "No curated source is available" not in global_law_text:
         # The user must never be led to believe all selected countries already have verified coverage.
         pass
-if '/global-country-law-search.js?v=20261223-scope-status-fix' not in index_text:
+if '/global-country-law-search.js?v=20261223-law-topic-coverage' not in index_text:
     errors.append("Homepage does not load the all-country law search module")
 
 # Immigration/DMV guide search must work with both Enter and the visible desktop button.
@@ -816,3 +816,6 @@ if "last_verified_at||\"—\"" not in global_law_text:
     errors.append("Global law search must display the manual verification date separately from monitor checks")
 if "scopeNote:" not in global_law_text:
     errors.append("Global law search must explain that passport nationality is not an eligibility decision")
+
+if "study_permit\",\"immigration_rules\",\"temporary_protected_status" not in global_law_text:
+    errors.append("Global immigration topic filter must include study permits, immigration rules and temporary protected status")
