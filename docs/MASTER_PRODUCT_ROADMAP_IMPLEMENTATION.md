@@ -1,88 +1,344 @@
-# FLYSMARTGLOBAL — Master Product Roadmap & Implementation Guardrails
+# FLYSMARTGLOBAL — Master Platform Plan & Ordered Delivery Roadmap
 
-**Positioning:** Global Travel Platform — Flights, Hotels, Tours & Global Travel Services  
+**Product:** Independent global travel discovery, comparison, planning and affiliate referral platform.  
 **Brand line:** One Platform. Every Journey. Worldwide.  
-**Initial market:** Mexico. Expand only after validating demand, conversion, partner coverage and operating readiness.
+**First operating market:** Mexico, then expand country by country when demand, partner coverage, support and compliance are verified.  
+**Languages:** English (EN), Spanish (ES), Vietnamese (VI).  
+**Website:** https://flysmartglobal.pages.dev/  
+**Source repository:** https://github.com/tinakhoi/flysmartglobal
 
-This is the implementation source of truth. It distinguishes existing code, schema foundations, planned integrations and legally gated products. A feature is not live merely because its UI or database tables exist.
+This document is the single implementation checklist for the product. Work must follow the dependency order below. Do not skip a release gate because a later feature has a visible UI. A feature is complete only when its backend, data source, permissions, security, tests, disclosures and release evidence are verified.
 
-## 1. Product principles
-- Preserve the existing Cloudflare Pages website, Aviasales/Travelpayouts widgets, affiliate parameters, partner links and AI Assistant.
-- Keep EN/ES/VI. Localize real page titles, descriptions, headings and content; do not claim localized SEO URLs until they serve meaningful localized HTML.
-- Use modular APIs and provider adapters; partner credentials stay server-side.
-- Initial currencies: USD, MXN, EUR and VND. Destination currency belongs in the Destination Dashboard, not a new global selector.
-- Show source, timestamp, fees and limitations for exchange rates and estimates. Never fabricate live prices, weather, availability, bookings, rewards or commissions.
-- Keep the current affiliate/comparison role. Providers remain responsible for booking, ticket issuance, checkout, changes, cancellations and refunds.
-- Payment, custody, money transmission, transferable tokens and exchange remain disabled until legal review, partner approval and operating controls are complete.
+## 0. Non-negotiable product and safety rules
 
-## 2. Existing foundation
-- Cloudflare Pages hosts the existing website; Pages Functions bridges same-origin /api/* to the Worker API handler.
-- D1 migrations 0001 and 0002 were reported successfully applied: accounts/sessions, trips, affiliate events, audit logs and Safe Trip tables.
-- Existing backend includes registration/login, My Trips, Safe Trip, admin and partner-postback endpoints. Production readiness still depends on secrets, initial admin bootstrap, account lifecycle security and runtime tests.
-- Existing frontend includes EN/ES/VI, Aviasales widgets, affiliate links, Destination Dashboard, My Trips, Safe Trip and AI Assistant UI. UI does not prove a provider/API is connected.
-- robots.txt references sitemap.xml. The current sitemap lists only the homepage.
+1. FLYSMARTGLOBAL is an independent travel discovery, comparison and referral platform. It is not the airline, hotel, tour operator, ticket issuer, booking merchant or payment processor.
+2. The travel provider owns the final quote, availability, checkout, payment, booking confirmation, ticket issuance, changes, cancellations, refunds, chargebacks, KYC/AML and regulated customer complaints.
+3. FSG may receive only contractual affiliate/referral commissions from approved partners. Do not receive, pool, hold, route, exchange, transmit, custody, lend, stake or settle customer money or crypto.
+4. No escrow, customer-to-customer payment matching, private offsetting, netting or settlement.
+5. Crypto wallet custody, private-key storage/recovery, signing, deposits, withdrawals, transfers, exchange, token transactions and crypto payments remain OFF. Any future external wallet connection must be optional, read-only and separately reviewed.
+6. FSGT remains a disabled placeholder. Do not sell it, promise cash value, enable transfers/trading/staking/yield, or present it as an active token.
+7. If a rewards pilot is later approved, begin with closed-loop promotional benefits only: non-transferable, non-purchasable, no cash redemption, no external exchange, no P2P and subject to written legal/tax review.
+8. Safe Trip / Safe on Road is opt-in, time-limited, revocable and shared only with contacts the traveler chooses. Never publish live GPS on public social networks.
+9. Never request or store passwords, OTPs, card/bank details, seed phrases or unnecessary identity documents in chat, social sharing or support forms.
+10. Never fabricate live prices, availability, ratings, reviews, popularity rankings, booking counts, partner approvals, commission amounts, exchange quotes or safety claims.
+11. A partner logo, application page, sandbox key, affiliate link or UI card is not proof of production approval or API integration.
+12. No merge into `main` and no production deployment without the owner's explicit approval after the release checklist is presented.
 
-## 3. Phase 1 — Foundation and website structure (P0)
-Modules: Home; Flights; Hotels; Tours & Activities; Car Rental; Airport Transfers; Travel Insurance; eSIM; Destinations; Currency & Exchange; Travel Wallet; My Trips; My Account; Partner Hub; Admin Dashboard; Trust & Privacy; AI Travel Assistant.
+## 1. Language, currency and localization rules
 
-Delivery order:
-1. Preserve and verify current flight and affiliate journeys.
-2. Build responsive, accessible navigation and service entry points.
-3. Keep destination currency and local context inside Destination Dashboard.
-4. Build Mexico-first destination/service content; add markets only with original useful content and relevant provider coverage.
-5. Add email verification, password reset, abuse controls, administrator MFA and role checks before broad account rollout.
-6. Centralize partner/API access behind server-side adapters and documented contracts.
+### Flight search currency defaults
+The primary flight-search currency follows the selected website language:
 
-### SEO requirements
-- Homepage title: FLYSMARTGLOBAL – Flights, Hotels, Tours & Global Travel Services.
-- Homepage description: Discover and compare flights, hotels, tours, travel experiences, car rentals, airport transfers, eSIMs and currency services worldwide. Explore destinations and plan your next journey with FLYSMARTGLOBAL.
-- Localized route plan: /en/, /es/, /vi/; localized metadata/content; canonical and hreflang only when each route resolves to a real, indexable localized page.
-- Destination route plan: /destinations/mexico/, /destinations/mexico/mexico-city/, /destinations/japan/, /destinations/japan/tokyo/, /destinations/japan/tokyo/tours/, /destinations/france/paris/, /destinations/vietnam/hanoi/.
-- Every published destination page needs unique title, meta description, H1, original helpful copy, internal links and valid canonical.
-- Technical checklist: XML sitemap of canonical indexable URLs; robots.txt; Search Console; GA4; HTTPS; mobile performance; canonical; hreflang; breadcrumbs; Open Graph; appropriate structured data; 404/redirect rules.
-- Content rules: no mass-generated thin pages, keyword stuffing, fake reviews or unsupported prices.
-- Admin SEO fields: title, description, validated canonical override, indexability, social image and localized content. Changes require audit and role protection.
-- Reporting: Search Console impressions/clicks/queries/position/index coverage; GA4 organic traffic by country/language; affiliate clicks and conversions where partner data supports it.
+| Website language | Default flight-search currency |
+|---|---|
+| English | USD — US dollar |
+| Español | MXN — Mexican peso |
+| Tiếng Việt | VND — Vietnamese đồng |
 
-**Current limitation:** the language selector changes frontend copy; it does not create independently crawlable /en/, /es/ and /vi/ pages. Do not add hreflang to routes that do not return localized indexable HTML. Do not list destination URLs in sitemap until those pages exist.
+- The currency control is display-only; the visitor changes currency by changing the site language.
+- On language change, reload the flight search, popular routes and map widgets with the corresponding currency.
+- Preserve Aviasales/Travelpayouts tracking IDs and all existing partner parameters.
+- Do not let an old localStorage currency preference override the language mapping.
+- If the visitor selects a destination whose local currency differs, show that destination's local currency separately in the Destination Dashboard as a clearly labeled local/reference value. Do not silently override the flight-search language default.
+- Display FX source and timestamp. A reference exchange rate is not an executable payment or remittance quote.
 
-## 4. Phase 2 — Travel Wallet + Ledger Engine (P0, before any token)
-Wallet experience: per-user wallet; available and pending balances; transaction/reward history; booking payment/refund/reversal history; notifications; admin monitoring. Initial ledger/display currencies: USD, MXN, EUR, VND. Store amounts as integer minor units plus asset code and configured precision. Derive balances from posted ledger entries, never from an editable balance field.
+### Localization quality gate
+- Every user-facing feature, error, email, consent screen, safety warning and policy summary must support EN/ES/VI before release.
+- Do not translate only the buttons while leaving critical legal, safety or error text in another language.
+- Do not add canonical/hreflang or sitemap entries for a language URL until it serves complete, indexable localized HTML.
+- Keep translation keys centralized and test language switching without changing unrelated content.
 
-Ledger invariants:
-- Double-entry accounting: debits and credits balance per asset for every posted transaction.
-- Every operation has transaction ID, unique idempotency key, timestamp, actor/reference and audit trail.
-- Posted transactions and entries are immutable. Corrections use a new reversal transaction.
-- Pending operations do not become spendable until a validated provider-confirmed event.
-- Duplicate provider events are idempotent.
-- Admin adjustments require elevated role, reason, audit event and balanced postings.
-- Reconcile ledger activity against partner statements and provider references.
+## 2. Current baseline — verify before changing
 
-Migration 0003 creates asset, wallet, ledger, notification and reward-rule tables plus database guards for immutable entries and balanced posting. This is a schema foundation, not a completed wallet product: wallet UI, posting service, balance API, notification delivery and reconciliation are not claimed live.
+Known repository / infrastructure context:
+- GitHub repository: `tinakhoi/flysmartglobal`; production Pages project: `flysmartglobal`.
+- Existing live website includes Aviasales flight search, Travelpayouts tracking, affiliate service links, EN/ES/VI UI, My Trips / My World areas, AI Assistant UI and other feature foundations.
+- Current PR work is staged in a dependency chain: PR #7 (base main), PR #9 (based on PR #7), PR #10 (based on PR #9). These PRs must be reviewed and reconciled in order.
+- Cloudflare Pages D1 binding was configured as `DB` for database `flysmartglobal`. Before any migration or data write, verify the actual applied migration history and database tables; never rerun migrations blindly.
+- Worker / Pages API bridge and frontend feature shells exist in the repository. Existence of source code is not proof of a working production endpoint.
+- The homepage currency-by-language change is staged in the feature PR chain. It has not been confirmed by a full browser/device test in this roadmap revision.
+- A Mexico City Ángel de la Independencia hero photograph has been added to the PR #10 homepage branch. Source and attribution: Eneas De Troya, Wikimedia Commons, CC BY 2.0. This is a staged preview change, not a production release.
 
-## 5. Phase 3 — FLYSMARTGLOBAL Token / rewards (P1, legally gated)
-Internal code proposal: FSGT. Start only as a legally reviewed promotional travel reward or booking-credit model, not automatically as cryptocurrency and never promise a fixed cash value. Earning/redemption disabled by default; no cash withdrawal, unrestricted transfers, exchange or trading. Enable only after written market-specific legal review, partner approval, tax/accounting treatment, consumer disclosures and risk assessment. Configure earn/redeem rates, minimum/maximum, eligible services, country restrictions, lawful expiry and refund/cancellation reversals. FSGT is registered disabled and non-transferable by default.
+### Baseline audit checklist
+- [ ] Record current `main` commit and production Pages deployment commit.
+- [ ] Compare main against PR #7, PR #9 and PR #10; confirm dependency order and conflicts.
+- [ ] Inspect all Cloudflare Pages Functions routes and Worker routes.
+- [ ] Confirm D1 binding `DB` and inspect migration history before applying anything.
+- [ ] Confirm required Cloudflare secrets exist by name and are not exposed in source, logs or chat.
+- [ ] Confirm production API health with non-destructive requests.
+- [ ] Record current flight widget parameters and affiliate links before any widget edits.
+- [ ] Test homepage, mobile navigation, language selector and current outbound links.
+- [ ] Record what is actually live versus preview-only, planned, unavailable or legally gated.
 
-## 6. Phase 4 — Flight booking and reward redemption (P1)
-Search through authorized provider; refresh price/availability; authenticate user; calculate eligible discount; show terms; provider handles checkout/payment and confirms booking; only then post approved redemption. Support pending, confirmed, failed, cancelled, refunded and partial-refund states. Reverse rewards through new ledger transactions. Never assume affiliate redirects/widgets support split payment or FSGT; use only approved voucher, discount or partner-funded mechanism.
+**Gate 0:** Do not start a destructive migration, replace the database, change the flight widget provider, or deploy until the baseline evidence is recorded.
 
-## 7. Phase 5 — User-to-user exchange (P2, disabled)
-Research architecture only. Matching, transfer, custody, trading and settlement stay inactive until country-specific legal approval and licensed-partner contract. FLYSMARTGLOBAL must not collect, pool, hold, net, route or pay out customer money in the initial platform/referral model. Licensed partner owns KYC/AML, sanctions, quote execution, custody, payment rails, settlement and regulated complaints. Calling the product a technology platform does not itself decide licensing status; actual activity and control matter.
+## 3. Ordered delivery roadmap
 
-## 8. Travel Live and Travel Currency
-Prioritize travel utility before payment matching: permission-based GPS off by default; weather, currency and local time with source and timestamp; reference FX clearly distinguished from executable quotes; nearby services based on selected destination or explicitly enabled GPS; travel budget is an estimate, not stored value. Use commercial API terms; do not assume free API tiers allow commercial production use.
+### Phase 1 — Protect and stabilize the existing travel website (P0)
 
-## 9. Partner adapter requirements
-Document supported countries/currencies/services, quote validity, fees, credentials, webhook signature verification, idempotency, refunds/reversals, data retention, SLA, support ownership, commission and termination terms. Verify legal entity and permissions in official registers. Marketing pages or sandbox credentials do not count as production integration.
+**Goal:** Keep the current site reliable before adding more services.
 
-## 10. Delivery sequence
-| Window | Focus | Release gate |
-|---|---|---|
-| 0–30 days | Verify affiliate/widget journeys; homepage SEO; account/runtime checks; Mexico content plan; wallet schema | Existing journeys smoke-tested; migration applies cleanly |
-| 30–60 days | Wallet read APIs/UI; account lifecycle; first quality destination pages; localized routing | Ledger/auth tests; canonical/hreflang validation |
-| 60–90 days | Cheapest Dates/Price Alerts only with partner data rights and scheduled infrastructure; analytics | Real provider data, privacy and consent checks |
-| 3–6 months | Partner Hub, supplier outreach, negotiated offers, hotel/tour coverage | Signed contracts, production API approval, reconciliation |
-| 6–12 months | Deeper flight search and selected licensed payment integrations | Traffic thresholds, legal/security review and partner approval |
+1. Freeze a known-good copy of the current homepage and record its commit.
+2. Test the Aviasales search widget on desktop and Android/mobile.
+3. Test the affiliate tracking path for each existing provider link: Klook, KKday, Tiqets, Kiwitaxi, Localrent and Airalo.
+4. Verify that the provider opens correctly and that FSG tracking parameters remain intact.
+5. Verify the EN=USD / ES=MXN / VI=VND mapping in the actual widget, not only in the HTML source.
+6. Check Popular Routes and Flight Map behavior after switching languages.
+7. Remove stale demo destinations or sample prices only after confirming the exact widget source; do not break the Aviasales widget to remove a placeholder.
+8. Check responsive layout, keyboard focus, labels, contrast, loading states and broken links.
+9. Add monitoring for page errors and API health without logging sensitive data.
 
-## 11. Definition of done
-A feature is complete only when code, migrations, permissions, credentials, error handling, tests, monitoring, disclosures and production deployment are verified. A PR merge is not a production release. A schema migration is not a working wallet. A partner link is not a booking API. A reference FX rate is not a money-transfer quote.
+**Done when:** all existing journeys pass a written desktop/mobile smoke-test record, affiliate redirects work, language/currency behavior is verified and no existing working widget is broken.
+
+### Phase 2 — Destination Discovery and Destination Dashboard (P0)
+
+**Goal:** After a visitor searches flights, help them discover useful services at the arrival destination.
+
+1. Keep the existing flight search widget unchanged except for the approved locale/currency parameters.
+2. Because Aviasales is cross-origin, do not attempt to read its private search results or claim automatic destination extraction.
+3. Provide a clear destination input where the traveler enters or selects arrival city/country.
+4. Store the selected destination in the current trip context only with appropriate consent.
+5. Show a destination dashboard with:
+   - local date, time and time zone;
+   - local currency and clearly labeled reference FX rate/source/time;
+   - weather and forecast only from a connected provider, with update time;
+   - useful local transport and airport information;
+   - reputable tours, activities, attractions and tickets;
+   - accommodation, car rental, airport transfer, eSIM and travel insurance options;
+   - local safety guidance and official emergency information where verified.
+6. Present destination services in useful groups such as Things to Do, Tours & Tickets, Getting Around, Places to Stay, Connectivity and Travel Essentials.
+7. Use existing affiliate tracking links only where the partner supports the service. Label category-level links honestly; do not imply the link is a destination-specific offer if it is not.
+8. Prioritize providers with verifiable business identity, clear customer support, published cancellation terms, secure checkout and credible reviews from independent sources.
+9. Never rank a provider as “best”, “safest” or “most popular” without a defined, auditable source and methodology.
+10. Provide EN/ES/VI destination copy and localized service labels.
+
+**Done when:** destination entry works, all displayed local data has a source/time, every provider card has a verified destination or category link, and the system never invents live inventory or reads Aviasales cross-origin data.
+
+### Phase 3 — Accounts, registration and login (P0)
+
+**Goal:** Secure identity before cross-device personal data is enabled.
+
+1. Verify D1 schema and API routing before making schema changes.
+2. Confirm password hashing, secure session cookies, CSRF protections where applicable, input validation and rate limiting.
+3. Implement email verification and safe resend flow.
+4. Implement password reset with short-lived, single-use tokens.
+5. Add MFA for administrators before admin features are exposed.
+6. Add account recovery, logout-all-sessions and session/device management.
+7. Implement account export and deletion workflow, including retention exceptions explained to users.
+8. Add privacy consent records and a clear privacy settings page.
+9. Enforce role-based authorization on every admin and partner endpoint; UI hiding is not authorization.
+10. Add abuse monitoring, alerting and a security incident runbook.
+11. Keep public registration disabled or show service unavailable until all required secrets, database checks and lifecycle flows pass.
+
+**Done when:** registration, verification, login, reset, logout, MFA for admins, access control, export/deletion and abuse tests pass in staging and are reviewed before public launch.
+
+### Phase 4 — My Trips and travel organizer (P0)
+
+**Goal:** Make trip planning persistent and useful across devices.
+
+1. Define trip ownership and access rules.
+2. Store destination, dates, travelers, notes and user-added itinerary items with validation.
+3. Let users save a flight search reference without pretending FSG issued a ticket.
+4. Let users save provider booking references only when the traveler explicitly enters them and explain that the provider remains the booking authority.
+5. Add trip timeline, checklist, saved destinations and travel documents metadata; do not store sensitive passport/payment contents by default.
+6. Sync trips across devices through authenticated APIs and D1.
+7. Add conflict handling, deletion, export and audit events.
+8. Add reminders only after reliable notification delivery is configured.
+
+**Done when:** the same account sees the same trips on two devices, authorization prevents cross-account access and data export/deletion works.
+
+### Phase 5 — Safe Trip / Safe on Road (P0, privacy-sensitive)
+
+**Goal:** Voluntary safety sharing with trusted contacts.
+
+1. GPS is OFF by default. Explain what is shared, with whom and for how long before asking for browser/device permission.
+2. Allow the traveler to choose trusted contacts and revoke them.
+3. Create time-limited trip-sharing links with unguessable tokens, scoped access and expiry.
+4. Add a visible sharing status and one-tap Stop Sharing control.
+5. Display stale-location status and stop presenting old coordinates as live. Hide stale live location after the configured short freshness window.
+6. Let the traveler record transport details when relevant: service/company, vehicle type, plate number, vehicle color, driver name or identifier if voluntarily provided, pickup point and destination.
+7. Keep trip details private to the traveler and selected contacts; do not post them to social networks.
+8. Do not promise emergency dispatch or guaranteed rescue unless a real contracted service exists.
+9. Minimize retention; define deletion schedule and audit access to sensitive trip data.
+10. Test permission denial, GPS unavailable, offline mode, expired link, revoked link, stale location and unauthorized access.
+11. Localize all consent, warnings and stop-sharing controls in EN/ES/VI.
+
+**Done when:** consent, selected recipients, expiry, revocation, stale-data handling and privacy/security tests all pass on real devices.
+
+### Phase 6 — Trusted social sharing and community (P1)
+
+**Goal:** Help travelers share useful public destination content without exposing private trip data.
+
+1. Offer user-initiated share links for public destination guides.
+2. Prioritize established networks requested for the product: WhatsApp, Facebook, LinkedIn, Pinterest and Telegram; use the device-native share sheet and copy link.
+3. Do not request social passwords or tokens for ordinary share links.
+4. Do not auto-post or publish a user's itinerary, booking references, contact list or live location.
+5. Add a moderation/reporting policy before any user-generated content or community feed is enabled.
+6. Verify business/creator identity before giving a “verified” label.
+7. Provide clear rules for reviews, conflicts of interest, affiliate disclosure, impersonation, scams and takedown requests.
+8. Do not imply a social platform endorses FSG or guarantees a travel provider.
+
+**Done when:** share actions are manual, private trip data is excluded, abuse reporting and moderation owners are defined, and all three languages are covered.
+
+### Phase 7 — Partner marketplace and supplier quality (P1)
+
+**Goal:** Grow destination coverage without misleading customers.
+
+1. Maintain a partner register with legal entity, official website, service category, countries served, customer support, cancellation/refund terms and verification date.
+2. Track application, pending, approved, rejected and active API states separately.
+3. Do not label a provider “partner” or “approved” until the relevant programme or contract is confirmed.
+4. Separate affiliate deep links from API integrations and direct supplier contracts.
+5. Start with current tracked providers: Klook, KKday, Tiqets, Kiwitaxi, Localrent and Airalo.
+6. Add hotels, apartments, car/bike rentals, insurance and other services only after verifying the programme, market eligibility and tracking.
+7. For every API, document credentials, supported countries, currencies, quote expiry, fees, webhooks, idempotency, refunds, SLA, data retention and support ownership.
+8. Show the provider's final terms and checkout responsibility clearly.
+9. Add provider quality scoring only after defining evidence, weights, freshness and conflict-of-interest controls.
+10. Never invent Airbnb affiliate approval or commission, provider prices, ratings or availability.
+
+**Done when:** each displayed provider has a verified status and the user can distinguish an affiliate redirect from a live API-powered offer.
+
+### Phase 8 — Affiliate revenue and analytics (P1)
+
+**Goal:** Measure actual referrals and partner-reported revenue.
+
+1. Audit affiliate IDs, campaigns, sub-IDs and deep links.
+2. Verify approval and payout setup in each partner dashboard.
+3. Record outbound click events with consent-aware analytics and no sensitive personal data.
+4. Ingest partner postbacks only after signature/authentication verification and idempotency checks.
+5. Separate clicks, pending conversions, approved bookings, reversed bookings and paid commissions.
+6. Never count an outbound click as a booking or an unapproved conversion as earned revenue.
+7. Build a Partner & Revenue Center with real events only; empty data remains empty.
+8. Track conversion by destination, language, service category and partner where lawful and supported.
+9. Configure GA4 and Search Console; verify events and ownership with real test traffic.
+10. Review affiliate disclosures and partner terms regularly.
+
+**Done when:** click and conversion reports reconcile with partner records, payout status is accurate and no fabricated metrics appear.
+
+### Phase 9 — AI Travel Assistant (P1)
+
+**Goal:** Help users plan and understand travel choices using trusted sources.
+
+1. Keep all model and provider API keys server-side.
+2. Define supported intents: destination ideas, itinerary organization, explain travel terms, compare known options and find relevant FSG pages.
+3. Use live provider data only when a connected API returns it; label cached or reference data.
+4. If a source is unavailable, say so rather than inventing a fare, opening hour, weather condition or booking status.
+5. Do not ask for or accept passwords, OTPs, card/bank data, seed phrases or unnecessary identity documents.
+6. Do not let AI execute payments, bookings, money transfers or crypto transactions.
+7. Add abuse controls, rate limits, cost monitoring, feedback and safety testing.
+8. Support EN/ES/VI consistently.
+
+**Done when:** source-grounded answers, privacy boundaries, failure states and language tests pass.
+
+### Phase 10 — Currency tools and future wallet boundary (P1/P2)
+
+**Current scope:**
+- Language-based flight search default: EN/USD, ES/MXN, VI/VND.
+- Destination dashboard may separately display local destination currency and reference conversion.
+- Currency conversion must show provider/source and timestamp.
+- No money transfer matching, customer balances, stored value, custody or settlement.
+
+**Future research only — not enabled:**
+- The user has expressed interest in a future wallet area and crypto options. For current phases, keep this as a non-financial Travel Organizer / Future Wallet Plan screen only.
+- No wallet address, private key, seed phrase, signing, custody, deposits, withdrawals, transfers, crypto payment or active token balance.
+- If ever considered, first obtain country-specific legal opinions, licensed partner contracts, AML/KYC allocation, sanctions screening, consumer disclosures, tax/accounting design, security audit, incident response and explicit go/no-go approval.
+- A read-only external self-custody wallet connection may be evaluated only after security/legal review; the user controls keys and FSG never stores or signs them.
+
+**Done when:** the public product clearly separates reference currency tools from regulated financial services and all prohibited money/crypto functions remain disabled.
+
+### Phase 11 — Trust, legal, privacy and support (P0 before public account/safety launch)
+
+1. Identify the operating legal entity, jurisdiction, address and responsible contact.
+2. Obtain qualified review of Terms, Privacy Notice, Cookie Notice, Affiliate Disclosure, community rules and Safe Trip consent.
+3. Document data controller/processor roles, purposes, lawful basis, retention, deletion, international transfers and user rights.
+4. Publish a real monitored support and abuse-reporting channel before asking users to submit reports.
+5. Define security incident, privacy breach, account takeover, scam, provider complaint and law-enforcement request procedures.
+6. Publish clear provider responsibility and affiliate compensation disclosures.
+7. Verify consumer protection and advertising rules for every launch market.
+8. Do not promise “no legal issues”, guaranteed safety or guaranteed refunds.
+
+**Done when:** counsel-reviewed policies match actual product behavior and support/reporting channels are staffed and tested.
+
+### Phase 12 — SEO, destination content and growth (P1)
+
+1. Build useful Mexico-first destination pages before scaling globally.
+2. Create original city and country guides with transport, attractions, seasonal advice and relevant services.
+3. Publish EN/ES/VI routes only when each has complete localized content.
+4. Validate title, description, H1, canonical, hreflang, sitemap, robots, Open Graph, breadcrumbs and structured data.
+5. Do not mass-produce thin AI pages, fake reviews or unsupported claims.
+6. Add destination tour pages only where provider coverage and useful editorial content exist.
+7. Track organic performance and affiliate conversion, not vanity page counts alone.
+
+**Done when:** every indexed page is useful, localized, technically valid and has an owner/review date.
+
+### Phase 13 — Operations, resilience and app readiness (P2)
+
+1. Define staging and production environments with separate secrets and databases.
+2. Add automated static validation, unit/API tests and browser/device smoke tests.
+3. Add backups, restore drills, database migration records and rollback plans.
+4. Add uptime/error monitoring, alert ownership, incident runbooks and audit retention.
+5. Test accessibility, mobile performance, slow networks and supported browsers.
+6. Keep versioned APIs so a future iOS/Android app can reuse accounts, trips, destination data and safety services.
+7. Consider React Native/Expo only after web workflows, API contracts and support operations are stable.
+8. Do not replace Cloudflare D1 or introduce a second database without a documented migration, backup, validation, rollback and explicit approval.
+
+**Done when:** a release can be monitored, restored and rolled back, and the shared API contract is stable.
+
+## 4. Dependency order — do not jump ahead
+
+| Order | Phase | Priority | Must be true before moving on |
+|---:|---|---|---|
+| 0 | Baseline, backup, PR/deployment inventory | P0 | Known-good commit and real environment state recorded |
+| 1 | Existing website, flight widget, currency, affiliate smoke tests | P0 | Search and tracked links work on mobile/desktop |
+| 2 | Destination Discovery and Dashboard | P0 | Manual destination flow and source-labeled data work |
+| 3 | Account security and lifecycle | P0 | Verification, reset, MFA/admin, authorization and recovery tested |
+| 4 | My Trips cross-device sync | P0 | Persistent authenticated API and privacy controls tested |
+| 5 | Safe Trip / Safe on Road | P0 | Consent, expiry, revocation, stale GPS and real-device tests pass |
+| 6 | Trust/legal/support launch gates | P0 | Real policies and monitored reporting/support exist |
+| 7 | Partner quality + social sharing/community | P1 | Verified partner status, privacy and moderation controls |
+| 8 | Affiliate analytics/revenue | P1 | Partner events reconcile and reports are truthful |
+| 9 | AI Travel Assistant | P1 | Server-side keys, source limits and safety controls |
+| 10 | SEO and destination growth | P1 | Localized pages are real, useful and technically valid |
+| 11 | Wallet/crypto legal research only | P2 | Written legal/partner go-no-go; financial functions stay off meanwhile |
+| 12 | Operations and mobile app | P2 | Stable APIs, monitoring, backups, rollback and support |
+
+## 5. Release checklist — every PR, every release
+
+- [ ] Scope states exactly what changed and what did not change.
+- [ ] No unrelated widget, affiliate parameter, translation or page was altered.
+- [ ] EN/ES/VI content and error states checked.
+- [ ] Mobile and desktop tests recorded.
+- [ ] API authentication, authorization, validation and rate limits tested.
+- [ ] D1 migrations verified against applied history; rollback/backup plan exists.
+- [ ] No secrets or personal data exposed in source, browser bundles or logs.
+- [ ] No invented price, availability, rating, review, commission or provider approval.
+- [ ] Legal, privacy, consent and provider responsibility text matches behavior.
+- [ ] Accessibility, loading, empty, error and offline states checked.
+- [ ] Cloudflare Preview build is successful and runtime behavior is manually tested.
+- [ ] PR dependencies, conflicts, branch freshness and review status checked.
+- [ ] Owner receives a concise report and explicitly approves merge/deploy.
+
+## 6. Immediate next actions
+
+1. Finish review of PR #7, #9 and #10 in dependency order; reconcile stale branches and inspect the final diff.
+2. Preview the homepage hero image and confirm its crop/contrast on Android and desktop. The staged image credit links to the author/source and CC BY 2.0 license.
+3. Verify EN/USD, ES/MXN and VI/VND in the actual Aviasales flight widget and the two supporting widgets.
+4. Audit Cloudflare Pages API bridge, D1 binding and migration history before applying any schema change.
+5. Test account endpoints and document every missing lifecycle/security control before public signup.
+6. Test My Trips and Safe Trip across two devices, including revocation and stale-location handling.
+7. Complete the destination manual-entry → local services flow with clear provider status and no invented live data.
+8. Verify support/reporting channel, privacy policies and partner approvals before public release.
+9. Run the full release checklist and present evidence before requesting merge/deploy approval.
+
+## 7. Definition of done
+
+A task is not done because a button, page, database table or PR exists. It is done only when:
+- implementation is complete;
+- required provider/data source is connected and authorized;
+- security, privacy, localization and legal requirements are met;
+- automated and manual tests pass;
+- monitoring and support ownership exist;
+- the preview is inspected on real devices;
+- the change is documented and reviewed;
+- and production release is explicitly approved.
+
+**Default release policy:** keep work in feature branches and Cloudflare Preview until the owner reviews the evidence and approves the merge and production deployment.
