@@ -29,7 +29,7 @@
       multi:"Multi-city planning", multiText:"Use the route field above to plan multiple stops in one journey.",
       flexible:"Cheapest Dates Finder", flexibleText:"Flexible-date fare comparison requires current partner fare data. Use the flight search above for actual quotes; this guide does not claim to know the cheapest date.",
       alerts:"Price Alerts", alertsText:"Price monitoring and notifications are not active until a fare-data source and delivery service are connected.",
-      provider:"Flight search, quotes and availability are supplied by the travel partner. Confirm final price and conditions with the provider.",
+      provider:"Flight search, quotes and availability are supplied by the travel partner. Confirm final price and conditions with the provider.", flightNote:"Enter your route, travel dates and traveler details in the partner search form. Search results and prices come from Aviasales and participating providers; confirm baggage, fees and the final price before booking.",
       currencyUSD:"US dollar (USD)", currencyMXN:"Mexican peso (MXN)", currencyEUR:"Euro (EUR)", currencyVND:"Vietnamese đồng (VND)"
     },
     es: {
@@ -51,7 +51,7 @@
       multi:"Planificación multidestino", multiText:"Usa el campo de ruta para organizar varias ciudades en un mismo viaje.",
       flexible:"Buscador de fechas económicas", flexibleText:"La comparación de tarifas flexibles requiere datos actuales de los socios. Usa la búsqueda de vuelos para consultar precios reales; esta guía no identifica la fecha más barata.",
       alerts:"Alertas de precio", alertsText:"El seguimiento de tarifas y las notificaciones no están activos hasta conectar datos de vuelos y un servicio de avisos.",
-      provider:"La búsqueda, las tarifas y la disponibilidad de vuelos proceden del socio de viajes. Confirma el precio final y las condiciones con el proveedor.",
+      provider:"La búsqueda, las tarifas y la disponibilidad de vuelos proceden del socio de viajes. Confirma el precio final y las condiciones con el proveedor.", flightNote:"Introduce la ruta, las fechas y los viajeros en el formulario del socio. Los resultados y precios proceden de Aviasales y proveedores participantes; confirma equipaje, cargos y precio final antes de reservar.",
       currencyUSD:"Dólar estadounidense (USD)", currencyMXN:"Peso mexicano (MXN)", currencyEUR:"Euro (EUR)", currencyVND:"Dong vietnamita (VND)"
     },
     vi: {
@@ -72,7 +72,7 @@
       multi:"Lập kế hoạch nhiều thành phố", multiText:"Dùng ô tuyến đường phía trên để sắp xếp nhiều thành phố trong một chuyến đi.",
       flexible:"Tìm ngày bay tiết kiệm", flexibleText:"So sánh giá theo ngày linh hoạt cần dữ liệu giá vé cập nhật từ đối tác. Hãy dùng tìm kiếm chuyến bay phía trên để xem báo giá thực tế; công cụ này không tự khẳng định ngày rẻ nhất.",
       alerts:"Cảnh báo giá vé", alertsText:"Theo dõi giá và gửi thông báo chưa hoạt động cho đến khi kết nối nguồn giá vé và dịch vụ gửi thông báo.",
-      provider:"Tìm kiếm chuyến bay, báo giá và tình trạng chỗ do đối tác du lịch cung cấp. Xác nhận giá cuối cùng và điều kiện với nhà cung cấp.",
+      provider:"Tìm kiếm chuyến bay, báo giá và tình trạng chỗ do đối tác du lịch cung cấp. Xác nhận giá cuối cùng và điều kiện với nhà cung cấp.", flightNote:"Nhập tuyến bay, ngày đi và số hành khách trong biểu mẫu tìm kiếm của đối tác. Kết quả và giá do Aviasales cùng nhà cung cấp tham gia cung cấp; hãy kiểm tra hành lý, phụ phí và giá cuối cùng trước khi đặt.",
       kicker:"LẬP KẾ HOẠCH TOÀN HÀNH TRÌNH", currencyUSD:"Đô la Mỹ (USD)", currencyMXN:"Peso Mexico (MXN)", currencyEUR:"Euro (EUR)", currencyVND:"Đồng Việt Nam (VND)"
     }
   };
@@ -118,6 +118,15 @@
     <p class="fsg-tp-provider" id="fsg-tp-provider"></p>
   `;
   const flights = $("flights");
+  const flightPanel = $("flights");
+  if (flightPanel) {
+    flightPanel.classList.add("fsg-flight-primary");
+    const note = document.createElement("p");
+    note.id = "fsg-flight-provider-note";
+    note.className = "fsg-flight-provider-note";
+    const widget = flightPanel.querySelector(".widget-area");
+    if (widget) widget.insertAdjacentElement("afterend", note);
+  }
   const discovery = $("fsg-destination-discovery");
   if (discovery) discovery.insertAdjacentElement("afterend", root);
   else if (flights) flights.insertAdjacentElement("afterend", root);
@@ -160,6 +169,12 @@
     #fsg-trip-planning .fsg-tp-provider{font-size:12px;line-height:1.55;color:#64748b;margin:14px 0 0}
     @media(max-width:720px){#fsg-trip-planning .fsg-tp-grid{grid-template-columns:1fr}#fsg-trip-planning .fsg-tp-status-grid{grid-template-columns:1fr}}
     @media(max-width:430px){#fsg-trip-planning .fsg-tp-fields,#fsg-trip-planning .fsg-tp-budget-grid{grid-template-columns:1fr}}
+    #flights.fsg-flight-primary{border:2px solid #b8d2ee;box-shadow:0 14px 34px #123a6418;scroll-margin-top:16px}
+    #flights.fsg-flight-primary .widget-title{font-size:clamp(25px,3.5vw,34px);margin-bottom:6px}
+    #flights.fsg-flight-primary .fsg-flight-visual{height:clamp(125px,17vw,190px);overflow:hidden;border-radius:13px;margin:14px 0}
+    #flights.fsg-flight-primary .fsg-flight-visual img{width:100%;height:100%;object-fit:cover}
+    #flights.fsg-flight-primary .widget-area{min-height:210px}
+    .fsg-flight-provider-note{margin:12px 0 0;padding:11px 13px;border-left:3px solid #1264d8;background:#f1f6fc;border-radius:7px;color:#42566d;font-size:12px;line-height:1.55}
   `;
   document.head.appendChild(style);
 
@@ -202,6 +217,7 @@
     };
     Object.keys(ids).forEach(id=>{const node=$(id);if(node)node.textContent=t[ids[id]];});
     $("fsg-tp-destination-hint").textContent=t.destinationHint;
+    const flightNote=$("fsg-flight-provider-note");if(flightNote)flightNote.textContent=t.flightNote;
     $("fsg-tp-interests").placeholder=t.interestsHint;
     $("fsg-tp-currency").options[0].text=t.currencyUSD;
     $("fsg-tp-currency").options[1].text=t.currencyMXN;
