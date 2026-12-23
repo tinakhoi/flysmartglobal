@@ -254,6 +254,7 @@
       const listData = await listResponse.json();
       const remote = Array.isArray(listData.trips) ? listData.trips : [];
       const remoteById = new Map(remote.map(item => [String(item.id), item]));
+      const remoteByClientId = new Map(remote.filter(item => item.client_id).map(item => [String(item.client_id), item]));
       let uploaded = 0;
       for (const trip of trips) {
         const payload = {
@@ -264,6 +265,7 @@
           notes: String(trip.notes || "").slice(0, 1000)
         };
         let remoteId = String(trip.remoteId || "");
+        if (!remoteId && remoteByClientId.has(String(trip.id))) remoteId = String(remoteByClientId.get(String(trip.id)).id);
         if (remoteId && remoteById.has(remoteId)) {
           const update = await fetch("/api/trips/" + encodeURIComponent(remoteId), {
             method: "PUT", credentials: "same-origin",
@@ -273,7 +275,7 @@
         } else {
           const create = await fetch("/api/trips", {
             method: "POST", credentials: "same-origin",
-            headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload)
+            headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...payload, clientId: String(trip.id).slice(0, 80) })
           });
           const created = await create.json();
           if (!create.ok || !created.ok || !created.id) throw new Error(created.error || "sync");
@@ -286,7 +288,7 @@
       for (const item of remoteById.values()) {
         if (trips.some(trip => String(trip.remoteId || "") === String(item.id))) continue;
         trips.push({
-          id: "cloud-" + String(item.id),
+          id: String(item.client_id || ("cloud-" + String(item.id))),
           remoteId: String(item.id),
           origin: String(item.origin || ""),
           destination: String(item.destination || ""),
