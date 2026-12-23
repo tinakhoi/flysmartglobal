@@ -1,0 +1,107 @@
+#!/usr/bin/env python3
+"""Dependency-free static checks for the FLYSMARTGLOBAL Pages site."""
+from html.parser import HTMLParser
+from pathlib import Path
+import re
+import subprocess
+import tempfile
+import xml.etree.ElementTree as ET
+
+ROOT = Path(__file__).resolve().parents[1]
+errors = []
+checked_js = 0
+checked_html = 0
+
+class ScriptParser(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.scripts = []
+        self.current = None
+        self.assets = []
+
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        if tag == "script":
+            self.current = {"attrs": attrs, "body": []}
+        if tag == "script" and attrs.get("src"):
+            self.assets.append(attrs["src"])
+        if tag == "link" and "stylesheet" in attrs.get("rel", "").lower().split():
+            if attrs.get("href"):
+                self.assets.append(attrs["href"])
+
+    def handle_data(self, data):
+        if self.current is not None:
+            self.current["body"].append(data)
+
+    def handle_endtag(self, tag):
+        if tag == "script" and self.current is not None:
+            self.scripts.append(self.current)
+            self.current = None
+
+def local_path(url):
+    url = url.split("?", 1)[0].split("#", 1)[0]
+    if not url or url.startswith(("http://", "https://", "data:", "mailto:", "tel:", "//")):
+        return None
+    if url.startswith("/"):
+        return ROOT / url.lstrip("/")
+    return None
+
+for js in sorted(ROOT.rglob("*.js")):
+    if any(part in {"node_modules", ".git"} for part in js.parts):
+        continue
+    result = subprocess.run(["node", "--check", str(js)], capture_output=True, text=True)
+    checked_js += 1
+    if result.returncode:
+        errors.append(f"JavaScript syntax error in {js.relative_to(ROOT)}: {result.stderr.strip()}")
+
+for html in sorted(ROOT.rglob("*.html")):
+    if any(part in {"node_modules", ".git"} for part in html.parts):
+        continue
+    parser = ScriptParser()
+    try:
+        parser.feed(html.read_text(encoding="utf-8"))
+        parser.close()
+    except Exception as exc:
+        errors.append(f"HTML parse error in {html.relative_to(ROOT)}: {exc}")
+        continue
+    checked_html += 1
+    for asset in parser.assets:
+        path = local_path(asset)
+        if path is not None and not path.exists():
+            errors.append(f"Missing local asset in {html.relative_to(ROOT)}: {asset}")
+    for number, block in enumerate(parser.scripts, 1):
+        attrs = block["attrs"]
+        if attrs.get("src") or attrs.get("type", "").lower() in {"application/ld+json", "application/json"}:
+            continue
+        source = "".join(block["body"]).strip()
+        if not source:
+            continue
+        with tempfile.NamedTemporaryFile("w", suffix=".js", encoding="utf-8") as tmp:
+            tmp.write(source)
+            tmp.flush()
+            result = subprocess.run(["node", "--check", tmp.name], capture_output=True, text=True)
+        if result.returncode:
+            errors.append(f"Inline JavaScript syntax error in {html.relative_to(ROOT)} script #{number}: {result.stderr.strip()}")
+
+sitemap = ROOT / "sitemap.xml"
+if sitemap.exists():
+    try:
+        tree = ET.parse(sitemap)
+        ns = {"sm": "http://www.sitemaps.org/schemas/sitemap/0.9"}
+        for node in tree.findall(".//sm:loc", ns):
+            url = (node.text or "").strip()
+            path = local_path(url.replace("https://flysmartglobal.pages.dev", ""))
+            if path is not None:
+                target = path / "index.html" if path.is_dir() else path
+                if not target.exists():
+                    errors.append(f"Sitemap URL has no matching file: {url}")
+    except ET.ParseError as exc:
+        errors.append(f"Invalid sitemap.xml: {exc}")
+else:
+    errors.append("sitemap.xml is missing")
+
+print(f"Checked {checked_js} JavaScript files and {checked_html} HTML pages.")
+if errors:
+    print("\\n".join(f"ERROR: {item}" for item in errors))
+    raise SystemExit(1)
+print("All static site checks passed.")
