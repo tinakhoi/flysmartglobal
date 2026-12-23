@@ -82,6 +82,32 @@ for html in sorted(ROOT.rglob("*.html")):
         if result.returncode:
             errors.append(f"Inline JavaScript syntax error in {html.relative_to(ROOT)} script #{number}: {result.stderr.strip()}")
 
+# Keep critical EN/ES/VI feature labels localized and prevent this regression.
+safe_trip_file = ROOT / "safe-trip.js"
+if safe_trip_file.exists():
+    safe_trip = safe_trip_file.read_text(encoding="utf-8")
+    for lang, expected in (("en", 'button:"Safe Trip"'), ("es", 'button:"Viaje seguro"'), ("vi", 'button:"An toàn chuyến đi"')):
+        start = safe_trip.find(f"{lang}:{{")
+        end = safe_trip.find("},", start) if start >= 0 else -1
+        if start < 0 or end < 0 or expected not in safe_trip[start:end]:
+            errors.append(f"Safe Trip {lang.upper()} label is missing or not localized: {expected}")
+        elif lang != "en" and "Safe Trip" in safe_trip[start:end]:
+            errors.append(f"Safe Trip {lang.upper()} translation still contains the English feature name")
+
+affiliate_file = ROOT / "affiliate-center.js"
+if affiliate_file.exists():
+    affiliate = affiliate_file.read_text(encoding="utf-8")
+    for label in ("Transferencias internacionales", "Chuyển tiền quốc tế", "International transfers"):
+        if label not in affiliate:
+            errors.append(f"Affiliate money-transfer center is missing localized text: {label}")
+    for provider in ("Wise", "Xe", "Remitly", "WorldRemit", "Western Union"):
+        if f'name:"{provider}"' not in affiliate:
+            errors.append(f"Affiliate money-transfer center is missing provider candidate: {provider}")
+
+vi_trust = ROOT / "vi" / "trust-safety" / "index.html"
+if vi_trust.exists() and "<h2>An toàn chuyến đi và dữ liệu vị trí</h2>" not in vi_trust.read_text(encoding="utf-8"):
+    errors.append("Vietnamese Trust Center Safe Trip heading is not localized")
+
 sitemap = ROOT / "sitemap.xml"
 if sitemap.exists():
     try:
