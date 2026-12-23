@@ -804,18 +804,40 @@ if '/traveler-navigation.css?v=20261223-mobile-dock-overlap-fix' not in index_te
 if '/global-jurisdiction-expansion.js?v=20261223-passport-nationality' not in index_text:
     errors.append("Homepage does not load the synchronized country guide module")
 
-print(f"Checked {checked_js} JavaScript files and {checked_html} HTML pages.")
-if errors:
-    print("\n".join(f"ERROR: {item}" for item in errors))
-    raise SystemExit(1)
-print("All static site checks passed.")
-
+# Run every final law-search regression assertion before reporting success.
 if "verification_status===\"needs_recheck\"" not in global_law_text:
     errors.append("Global law search must not label a source Verified when its manual review status needs recheck")
 if "last_verified_at||\"—\"" not in global_law_text:
     errors.append("Global law search must display the manual verification date separately from monitor checks")
 if "scopeNote:" not in global_law_text:
     errors.append("Global law search must explain that passport nationality is not an eligibility decision")
-
 if "study_permit\",\"immigration_rules\",\"temporary_protected_status" not in global_law_text:
     errors.append("Global immigration topic filter must include study permits, immigration rules and temporary protected status")
+
+# PWA worker must recognize ordinary file extensions and never intercept private API routes.
+if 'const CACHE_NAME = "fsg-offline-shell-v2"' not in sw_js:
+    errors.append("PWA worker cache version is not updated")
+if r'/\.(?:css|js|svg|png|webp|ico|woff2?)$/i' not in sw_js:
+    errors.append("PWA worker static-asset extension matcher is malformed")
+if r'/\.(?:css|js)$/i' not in sw_js:
+    errors.append("PWA worker fresh-first CSS/JS matcher is malformed")
+for token in ('url.pathname.startsWith("/api/")', 'url.pathname.startsWith("/admin/")',
+              'url.pathname.startsWith("/account/")', 'fetch(request).catch'):
+    if token not in sw_js:
+        errors.append(f"PWA worker privacy/offline behavior is missing: {token}")
+
+# Backend migrations are an ordered setup requirement; never imply a sample ID is deployable.
+if not re.search(r'database_id\s*=\s*"REPLACE_WITH_CLOUDFLARE_D1_DATABASE_ID"', worker_config_text):
+    errors.append("Worker config must visibly retain the real D1 database ID setup placeholder")
+for migration_number in range(1, 10):
+    if not list((ROOT / "worker" / "migrations").glob(f"{migration_number:04d}_*.sql")):
+        errors.append(f"Required ordered D1 migration {migration_number:04d} is missing")
+if "SESSION_SECRET" not in worker_config_text and "SESSION_SECRET" not in (ROOT / "worker" / "README.md").read_text(encoding="utf-8"):
+    errors.append("Backend setup documentation must require SESSION_SECRET")
+
+print(f"Checked {checked_js} JavaScript files and {checked_html} HTML pages.")
+if errors:
+    print("\n".join(f"ERROR: {item}" for item in errors))
+    raise SystemExit(1)
+print("All static site checks passed.")
+
