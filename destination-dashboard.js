@@ -17,7 +17,7 @@
       geoUnavailable:"Your device could not provide a location. Search for a city instead.", geoUnsupported:"Location is not available in this browser.",
       error:"Weather is temporarily unavailable. Please try again later.", current:"Current weather", feels:"Feels like",
       humidity:"Humidity", wind:"Wind", today:"Today", forecast:"5-day forecast", high:"High", low:"Low",
-      updated:"Weather data retrieved", attribution:"Weather data by Open-Meteo. Forecasts are estimates and can change; check local official alerts for severe weather.",
+      updated:"Weather data retrieved", nearby:"Your current area", attribution:"Weather data by Open-Meteo. Forecasts are estimates and can change; check local official alerts for severe weather.",
       clear:"Clear sky", mainly:"Mainly clear", partly:"Partly cloudy", overcast:"Overcast", fog:"Fog", drizzle:"Drizzle",
       rain:"Rain", snow:"Snow", showers:"Showers", snowShowers:"Snow showers", thunder:"Thunderstorm",
       choose:"Choose a city to see its weather.", locationPrivacy:"Your location is requested only when you tap “Use my location”. It is used for this weather lookup and is not saved by FLYSMARTGLOBAL."
@@ -30,7 +30,7 @@
       geoUnavailable:"Tu dispositivo no pudo proporcionar la ubicación. Busca una ciudad.", geoUnsupported:"La ubicación no está disponible en este navegador.",
       error:"El tiempo no está disponible temporalmente. Inténtalo más tarde.", current:"Tiempo actual", feels:"Sensación térmica",
       humidity:"Humedad", wind:"Viento", today:"Hoy", forecast:"Pronóstico de 5 días", high:"Máxima", low:"Mínima",
-      updated:"Datos meteorológicos consultados", attribution:"Datos meteorológicos de Open-Meteo. Los pronósticos son estimaciones y pueden cambiar; consulta las alertas oficiales locales ante tiempo severo.",
+      updated:"Datos meteorológicos consultados", nearby:"Tu zona actual", attribution:"Datos meteorológicos de Open-Meteo. Los pronósticos son estimaciones y pueden cambiar; consulta las alertas oficiales locales ante tiempo severo.",
       clear:"Despejado", mainly:"Mayormente despejado", partly:"Parcialmente nuboso", overcast:"Nublado", fog:"Niebla", drizzle:"Llovizna",
       rain:"Lluvia", snow:"Nieve", showers:"Chubascos", snowShowers:"Chubascos de nieve", thunder:"Tormenta",
       choose:"Elige una ciudad para consultar el tiempo.", locationPrivacy:"Tu ubicación solo se solicita al pulsar «Usar mi ubicación». Se utiliza para esta consulta meteorológica y FLYSMARTGLOBAL no la guarda."
@@ -43,7 +43,7 @@
       geoUnavailable:"Thiết bị không cung cấp được vị trí. Hãy tìm thành phố.", geoUnsupported:"Trình duyệt này không hỗ trợ vị trí.",
       error:"Thời tiết tạm thời chưa khả dụng. Vui lòng thử lại sau.", current:"Thời tiết hiện tại", feels:"Cảm giác như",
       humidity:"Độ ẩm", wind:"Gió", today:"Hôm nay", forecast:"Dự báo 5 ngày", high:"Cao nhất", low:"Thấp nhất",
-      updated:"Dữ liệu thời tiết được truy xuất", attribution:"Dữ liệu thời tiết từ Open-Meteo. Dự báo chỉ mang tính ước tính và có thể thay đổi; hãy kiểm tra cảnh báo chính thức tại địa phương khi có thời tiết nguy hiểm.",
+      updated:"Dữ liệu thời tiết được truy xuất", nearby:"Khu vực hiện tại của bạn", attribution:"Dữ liệu thời tiết từ Open-Meteo. Dự báo chỉ mang tính ước tính và có thể thay đổi; hãy kiểm tra cảnh báo chính thức tại địa phương khi có thời tiết nguy hiểm.",
       clear:"Trời quang", mainly:"Ít mây", partly:"Có mây rải rác", overcast:"Nhiều mây", fog:"Sương mù", drizzle:"Mưa phùn",
       rain:"Mưa", snow:"Tuyết", showers:"Mưa rào", snowShowers:"Mưa tuyết", thunder:"Dông",
       choose:"Chọn thành phố để xem thời tiết.", locationPrivacy:"Vị trí chỉ được yêu cầu khi bạn nhấn “Dùng vị trí của tôi”. Vị trí chỉ dùng cho lần tra cứu thời tiết này và FLYSMARTGLOBAL không lưu lại."
@@ -250,7 +250,7 @@
     setStatus(t().loading);
     navigator.geolocation.getCurrentPosition(position=>{
       const c=position.coords;
-      loadWeather(c.latitude,c.longitude,t().current);
+      loadWeather(c.latitude,c.longitude,t().nearby);
     },error=>{
       const x=t();
       setStatus(error && error.code===1?x.geoDenied:x.geoUnavailable,true);
