@@ -35,13 +35,30 @@ async function handle(request,env){
   const headers=cors(request,env);
   if(path==="/api/health"&&method==="GET")return json({ok:true,service:"flysmartglobal-api",time:new Date().toISOString()},200,headers);
 
-
   // Public legal source freshness and reviewed official updates.
   if(path==="/api/legal/sources"&&method==="GET"){
     try{return json(await publicLegalSources(env),200,{...headers,"Cache-Control":"public, max-age=300"});}catch{return fail("Legal source monitoring is not configured yet.",503);}
   }
   if(path==="/api/legal/updates"&&method==="GET"){
     try{return json(await publicLegalUpdates(env),200,{...headers,"Cache-Control":"public, max-age=300"});}catch{return fail("Legal updates are not configured yet.",503);}
+  }
+
+
+  // Privacy-minimal outbound affiliate click measurement. No IP, email or booking data is stored.
+  if(path==="/api/affiliate/click"&&method==="POST"){
+    const b=await body(request);
+    if(!b||typeof b.clickId!=="string"||!/^[0-9a-f-]{36}$/i.test(b.clickId)||typeof b.provider!=="string"||typeof b.category!=="string"||typeof b.language!=="string"||typeof b.sourcePath!=="string")return fail("Invalid affiliate click event.");
+    const providers=["Aviasales","Airalo","Airalo eSIM","KKday","Klook","Tiqets","Localrent","Kiwitaxi","Agoda","Booking.com","Hotels.com","Trip.com","VisitorsCoverage","SafetyWing","InsureMyTrip"];
+    const categories=["flights","hotels","cars","transfers","tours","esim","insurance","other"];
+    if(!providers.includes(b.provider)||!categories.includes(b.category)||!["en","es","vi"].includes(b.language)||!b.sourcePath.startsWith("/")||b.sourcePath.startsWith("//")||b.sourcePath.length>180)return fail("Unsupported affiliate click event.");
+    const rateKey=await sha("affiliate-click|"+(request.headers.get("CF-Connecting-IP")||"unknown"));
+    const attempts=await env.DB.prepare("SELECT COUNT(*) AS n FROM auth_attempts WHERE attempt_key=? AND attempted_at>datetime('now','-1 minute')").bind(rateKey).first();
+    if(Number(attempts?.n||0)>=60)return fail("Click event rate limit reached.",429);
+    await env.DB.prepare("DELETE FROM auth_attempts WHERE attempted_at<datetime('now','-1 day')").run();
+    await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) VALUES(?,?)").bind(randomId(),rateKey).run();
+    try{await env.DB.prepare("INSERT INTO affiliate_clicks(click_id,provider,category,language,source_path) VALUES(?,?,?,?,?)").bind(b.clickId,b.provider,b.category,b.language,b.sourcePath).run();}
+    catch{return json({ok:true,accepted:false,duplicate:true},200,headers);}
+    return json({ok:true,accepted:true},202,headers);
   }
 
   // Public cached fare calendar. Prices are historical/cache-derived, not guaranteed live quotes.
@@ -178,7 +195,6 @@ async function handle(request,env){
     const r=await env.DB.prepare("UPDATE trips SET origin=?,destination=?,start_date=?,end_date=?,notes=?,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=? AND user_id=?").bind(String(b.origin||"").slice(0,120),b.destination.trim(),b.start||"",b.end||"",String(b.notes||"").slice(0,1500),tripMatch[1],user.id).run();return json({ok:true,changed:!!r.meta.changes},200,headers);
   }
   if(tripMatch&&method==="DELETE"){const r=await env.DB.prepare("DELETE FROM trips WHERE id=? AND user_id=?").bind(tripMatch[1],user.id).run();return json({ok:true,changed:!!r.meta.changes},200,headers);}
-
   if(path==="/api/admin/legal/sources"&&method==="GET"){
     if(!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
     return json(await adminLegalSources(env),200,headers);
@@ -201,14 +217,17 @@ async function handle(request,env){
     return json({ok:true,...result},200,headers);
   }
 
+
   if(path==="/api/admin/overview"&&method==="GET"){
     if(!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
-    const [users,trips,events,commissions]=await Promise.all([
+    const [users,trips,events,commissions,clicks,clicksByProvider]=await Promise.all([
       env.DB.prepare("SELECT COUNT(*) n FROM users").first(),env.DB.prepare("SELECT COUNT(*) n FROM trips").first(),
       env.DB.prepare("SELECT COUNT(*) n FROM affiliate_events").first(),
-      env.DB.prepare("SELECT currency,SUM(amount_minor) amount_minor,COUNT(*) events FROM affiliate_events WHERE status IN ('approved','confirmed','paid') GROUP BY currency").all()
+      env.DB.prepare("SELECT currency,SUM(amount_minor) amount_minor,COUNT(*) events FROM affiliate_events WHERE status IN ('approved','confirmed','paid') GROUP BY currency").all(),
+      env.DB.prepare("SELECT COUNT(*) n FROM affiliate_clicks").first(),
+      env.DB.prepare("SELECT provider,category,COUNT(*) clicks FROM affiliate_clicks GROUP BY provider,category ORDER BY clicks DESC,provider LIMIT 30").all()
     ]);
-    return json({ok:true,users:users.n,trips:trips.n,affiliateEvents:events.n,confirmedCommissions:commissions.results},200,headers);
+    return json({ok:true,users:users.n,trips:trips.n,affiliateEvents:events.n,affiliateClicks:clicks.n,clicksByProvider:clicksByProvider.results,confirmedCommissions:commissions.results},200,headers);
   }
   if(path==="/api/admin/users"&&method==="GET"){
     if(!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
