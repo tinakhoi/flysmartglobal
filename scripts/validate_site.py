@@ -206,7 +206,7 @@ if 'new CustomEvent("fsg:language-changed", { detail: { language: lang, currency
 # Aviasales search and direct partner handoff must keep the same attribution IDs in all FSG languages.
 flight_search_file = ROOT / "flight-search.js"
 flight_search_text = flight_search_file.read_text(encoding="utf-8") if flight_search_file.exists() else ""
-for token in ('id="fsg-aviasales-direct-link"', 'marker=825546&trs=620597&shmarker=825546.flight_search&locale=', 'current==="es"?"es":"en"', 'search:"Buscar vuelos"', 'search:"Tìm chuyến bay"'):
+for token in ('id="fsg-aviasales-direct-link"', 'marker=825546&trs=620597&shmarker=825546.flight_search&locale=', 'current==="es"?"es":"en"', 'search:"Buscar vuelos"', 'search:"Tìm chuyến bay"', 'sameAirport:"Choose two different airports or cities."', 'sameAirport:"Elige dos aeropuertos o ciudades diferentes."', 'sameAirport:"Hãy chọn hai sân bay hoặc thành phố khác nhau."'):
     if token not in flight_search_text:
         errors.append(f"Aviasales search is missing localized affiliate handoff behavior: {token}")
 if index_text.count("affiliate-click-tracking.js") != 1 or "/affiliate-tracking.js" in index_text:
