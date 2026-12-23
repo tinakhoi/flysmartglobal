@@ -39,7 +39,7 @@
  if(results){
   const observer=new MutationObserver(()=>{
    const table=results.querySelector("table"),body=table?.querySelector("tbody");if(!body)return;
-   const rows=[...body.rows];rows.sort((a,b)=>Number((a.cells[1]?.textContent||"").replace(/[^0-9.]/g,""))-Number((b.cells[1]?.textContent||"").replace(/[^0-9.]/g,"")));
+   const rows=[...body.rows];rows.sort((a,b)=>Number(a.dataset.price||0)-Number(b.dataset.price||0));
    rows.forEach((row,i)=>{body.append(row);row.classList.toggle("fsg-lowest-fare",i===0);});
    const note=results.querySelector(".fsg-tp-note");if(note)note.textContent=t().found;
   });observer.observe(results,{childList:true,subtree:true});
