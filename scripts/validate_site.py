@@ -355,7 +355,7 @@ else:
         'world:"My World"', 'world:"Mi mundo"', 'world:"Thế giới của tôi"',
         'buddy:"Travel Buddy"', 'buddy:"Compañero de viaje"', 'buddy:"Bạn đồng hành"',
         'rescue:"Travel Rescue"', 'rescue:"Rescate de viaje"', 'rescue:"Cứu hộ du lịch"',
-        'wallet:"Travel Wallet"', 'global:"Global Travel"', 'emergency:"Emergency Help Center"',
+        'wallet:"Travel Wallet"', 'global:"Global Travel"', 'search:"Global Search"', 'search:"Búsqueda global"', 'search:"Tìm kiếm toàn cầu"', 'search:"fgGlobalSearchButton"', 'emergency:"Emergency Help Center"',
         'partners:"Partner Center"', 'trust:"Trust & Privacy"',
         'fsg-admin-button', 'fsg-legacy-nav-action'
     ):
