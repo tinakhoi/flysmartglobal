@@ -77,6 +77,8 @@ function render(){
  }
  const curated=!!data[code];
  const baseCountry=code==="us"||code==="mx";
+ const legacyPanel=root.querySelector(".fsg-law-panel");
+ if(legacyPanel)legacyPanel.hidden=baseCountry;
  panel.hidden=baseCountry;
  if(oldCards)oldCards.hidden=curated||!baseCountry;
  if(oldSources)oldSources.hidden=curated||!baseCountry;
