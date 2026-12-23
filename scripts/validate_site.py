@@ -189,7 +189,7 @@ else:
 # Ensure language selection controls all affiliate widget currencies/locales.
 index_text = (ROOT / "index.html").read_text(encoding="utf-8")
 for token in ('currencyByLanguage = { en: "USD", es: "MXN", vi: "VND" }',
-              'localeByLanguage = { en: "en", es: "es", vi: "vi" }',
+              'localeByLanguage = { en: "en", es: "es", vi: "vn" }',
               'setLanguage(languageControl.value, true)',
               'localStorage.setItem("fsg_language", selectedLanguage)',
               'fsg:language-changed',
