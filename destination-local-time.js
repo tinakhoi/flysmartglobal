@@ -8,7 +8,7 @@ const root=document.getElementById("fsg-destination-discovery");
 if(!root)return;
 const lang=document.getElementById("language");
 const zones=[
- {zone:"America/Mexico_City",names:["mexico city","ciudad de mexico","ciudad de méxico","cdmx","mexico","méxico"]},
+ {zone:"America/Mexico_City",names:["mexico city","ciudad de mexico","ciudad de méxico","cdmx"]},
  {zone:"America/Cancun",names:["cancun","cancún","playa del carmen","tulum","quintana roo"]},
  {zone:"America/Tijuana",names:["tijuana","baja california"]},
  {zone:"America/Monterrey",names:["monterrey"]},
@@ -42,7 +42,7 @@ const zones=[
  {zone:"Asia/Singapore",names:["singapore"]},
  {zone:"Asia/Ho_Chi_Minh",names:["ho chi minh city","ho chi minh","saigon","sai gon","sài gòn","hanoi","ha noi","hà nội","da nang","đà nẵng","hoi an","hội an","vietnam","viet nam","việt nam"]},
  {zone:"Asia/Manila",names:["manila","philippines"]},
- {zone:"Asia/Jakarta",names:["jakarta","bali","ubud","indonesia"]},
+ {zone:"Asia/Jakarta",names:["jakarta"]},
  {zone:"Asia/Kuala_Lumpur",names:["kuala lumpur","malaysia"]},
  {zone:"Asia/Hong_Kong",names:["hong kong"]},
  {zone:"Asia/Shanghai",names:["shanghai","beijing","china","pekin"]},
