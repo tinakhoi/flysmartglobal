@@ -897,6 +897,23 @@ for migration_number in range(1, 10):
 if "SESSION_SECRET" not in worker_config_text and "SESSION_SECRET" not in (ROOT / "worker" / "README.md").read_text(encoding="utf-8"):
     errors.append("Backend setup documentation must require SESSION_SECRET")
 
+# Traveler Guide must cover the active platform modules in EN / ES / VI and open the real app controls.
+guide_file = ROOT / "travel-guide" / "index.html"
+if not guide_file.exists():
+    errors.append("Multilingual Traveler Guide page is missing")
+else:
+    guide_text = guide_file.read_text(encoding="utf-8")
+    for token in ('const LANGS=["en","es","vi"]', 'id="guide-search"', 'id="guide-filter"', 'id="guide-grid"', 'setup:"How to set up and use it"', 'setup:"Configuración y uso"', 'setup:"Cách thiết lập và sử dụng"', 'id:"flights"', 'id:"discovery"', 'id:"dashboard"', 'id:"currency"', 'id:"trips"', 'id:"world"', 'id:"planner"', 'id:"budget"', 'id:"readiness"', 'id:"safe"', 'id:"emergency"', 'id:"safety"', 'id:"law"', 'id:"wallet"', 'id:"ai"', 'id:"partners"', 'id:"search"'):
+        if token not in guide_text:
+            errors.append(f"Traveler Guide is missing a required language, search/filter or app guide: {token}")
+for token in ('Deep links from the Traveler Guide', 'const actions={trips:"myTripsButton",world:"myWorldButton",wallet:"fsg-account-button",safe:"fsg-safe-trip-button",ai:"fsg-ai-button",partners:"fsg-partner-button",readiness:"fsg-readiness-launch"}', 'fsg:open-global-search'):
+    if token not in index_text:
+        errors.append(f"Traveler Guide deep-link launcher is missing: {token}")
+if '/traveler-navigation.js?v=20261223-guide' not in index_text:
+    errors.append("Homepage does not load the Traveler Guide navigation update")
+if 'https://flysmartglobal.pages.dev/travel-guide/' not in (ROOT / "sitemap.xml").read_text(encoding="utf-8"):
+    errors.append("Traveler Guide is missing from the sitemap")
+
 print(f"Checked {checked_js} JavaScript files and {checked_html} HTML pages.")
 if errors:
     print("\n".join(f"ERROR: {item}" for item in errors))
