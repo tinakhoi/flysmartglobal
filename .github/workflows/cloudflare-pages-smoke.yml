@@ -8,6 +8,7 @@ on:
       - "traveler-navigation.css"
       - "global-country-law-search.js"
       - "global-jurisdiction-expansion.js"
+      - "sw.js"
       - ".github/workflows/cloudflare-pages-smoke.yml"
   workflow_dispatch:
 
@@ -65,3 +66,14 @@ jobs:
           grep -Fq 'dataset.passportNationality' /tmp/fsg-law.js
           grep -Fq 'passport nationality' /tmp/fsg-law-guides.js
           echo "Published all-country search, separate passport nationality and synchronized guide verified."
+
+      - name: Verify published PWA service worker
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsSL --max-time 30 "https://flysmartglobal.pages.dev/sw.js?fsg-smoke=\${GITHUB_SHA}" -o /tmp/fsg-sw.js
+          grep -Fq 'fsg-offline-shell-v2' /tmp/fsg-sw.js
+          grep -Fq '/\.(?:css|js|svg|png|webp|ico|woff2?)$/i' /tmp/fsg-sw.js
+          grep -Fq 'url.pathname.startsWith("/api/")' /tmp/fsg-sw.js
+          grep -Fq 'request.mode === "navigate"' /tmp/fsg-sw.js
+          echo "Published PWA service worker cache, asset matcher and private API bypass verified."
