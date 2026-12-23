@@ -40,7 +40,7 @@ function render(){
  const input=el("fsg-dd-input");if(input)input.placeholder=t.placeholder;
  ["tours","transport","stay","esim"].forEach(k=>{
   const a=el("fsg-dd-"+k+"-title"),b=el("fsg-dd-"+k+"-text"),btn=el("fsg-dd-"+k+"-button");
-  if(a)a.textContent=t[k];if(b)b.textContent=t[k+"Text"];if(btn)btn.textContent=t.go;
+  if(a)a.textContent=t[k];if(b)b.textContent=t[k+"Text"];if(btn){btn.textContent=t.go;const partner=linkFor(k);if(partner){btn.href=partner.url;btn.target="_blank";btn.rel="sponsored nofollow noopener";}}
  });
 }
 function linkFor(id){return partners.find(p=>p.id===id);}
@@ -53,9 +53,16 @@ function build(){
   const p=linkFor(id),a=el("fsg-dd-"+id+"-button");
   if(a&&p){a.href=p.url;a.target="_blank";a.rel="sponsored nofollow noopener";a.textContent=t.go+" · "+p.name;}
  });
- const shareText=(currentLang()==="vi"?"Khám phá ":currentLang()==="es"?"Descubre ":"Explore ")+destination+" with FLYSMARTGLOBAL";
- const page=location.origin+location.pathname+"?destination="+encodeURIComponent(destination);
- const u=encodeURIComponent(page),q=encodeURIComponent(shareText);
+}
+function shareDetails(){
+ const destination=safeText(el("fsg-dd-input").value)||new URLSearchParams(location.search).get("destination")||"";
+ const page=location.origin+location.pathname+(destination?"?destination="+encodeURIComponent(destination):"");
+ const prefix=currentLang()==="vi"?"Khám phá ":currentLang()==="es"?"Descubre ":"Explore ";
+ const shareText=destination?prefix+destination+" with FLYSMARTGLOBAL":"Explore destinations with FLYSMARTGLOBAL";
+ return {page,shareText};
+}
+function refreshShareLinks(){
+ const {page,shareText}=shareDetails(),u=encodeURIComponent(page),q=encodeURIComponent(shareText);
  const fb=el("fsg-dd-facebook"),wa=el("fsg-dd-whatsapp"),tg=el("fsg-dd-telegram"),pin=el("fsg-dd-pinterest"),li=el("fsg-dd-linkedin"),native=el("fsg-dd-native");
  if(fb)fb.href="https://www.facebook.com/sharer/sharer.php?u="+u;
  if(wa)wa.href="https://wa.me/?text="+q+"%20"+u;
@@ -67,9 +74,9 @@ function build(){
 const form=el("fsg-dd-form");
 if(form)form.addEventListener("submit",e=>{e.preventDefault();build();});
 const copyBtn=el("fsg-dd-copy");
-if(copyBtn)copyBtn.addEventListener("click",async()=>{const t=copy[currentLang()];const d=safeText(el("fsg-dd-input").value);if(!d)return;const url=location.origin+location.pathname+"?destination="+encodeURIComponent(d);try{await navigator.clipboard.writeText(url);copyBtn.textContent=t.copied;}catch(_){copyBtn.textContent=url;}});
+if(copyBtn)copyBtn.addEventListener("click",async()=>{const t=copy[currentLang()],details=shareDetails();try{if(navigator.clipboard&&navigator.clipboard.writeText){await navigator.clipboard.writeText(details.page);}else{const field=document.createElement("textarea");field.value=details.page;field.setAttribute("readonly","");field.style.position="fixed";field.style.opacity="0";document.body.appendChild(field);field.select();const ok=document.execCommand("copy");field.remove();if(!ok)throw new Error("copy unavailable");}copyBtn.textContent=t.copied;setTimeout(()=>{copyBtn.textContent=copy[currentLang()].copy;},2200);}catch(_){window.prompt("Copy this destination link:",details.page);}});
 if(langEl)langEl.addEventListener("change",()=>{render();if(safeText(el("fsg-dd-input").value))build();});
 window.addEventListener("fsg:language-changed",()=>{render();if(safeText(el("fsg-dd-input").value))build();});
 const params=new URLSearchParams(location.search);const dest=params.get("destination");if(dest)el("fsg-dd-input").value=dest;
-render();if(dest)build();
+render();refreshShareLinks();if(dest)build();
 })();
