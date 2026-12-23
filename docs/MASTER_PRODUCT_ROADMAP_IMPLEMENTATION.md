@@ -201,6 +201,12 @@ Known repository / infrastructure context:
 
 **Done when:** each displayed provider has a verified status and the user can distinguish an affiliate redirect from a live API-powered offer.
 
+### Current staged implementation note — Transfer comparison UI
+
+The Partner Center now includes an EN/ES/VI corridor-selection interface with sending country, receiving country, amount and payout-method preference. It provides direct official-site links for Wise and Xe and separate links to their partnership application pages. The UI explicitly says that live quotes, fees, exchange rates, corridor eligibility and delivery estimates are not yet connected inside FSG; users must obtain current terms from the provider. It does not calculate or invent quotes, collect recipient/bank details, create a transfer, or claim FSG tracking/commission approval.
+
+Wise's official website-partnership page describes an application and Partnerize tracking link issued after approval. Xe's official partnerships page describes affiliate/referral programmes and tracking/reporting subject to joining. These are programme candidates, not approved FSG partners. Keep the partner cards in pending status until written approval and a personal tracking URL are verified.
+
 ### Phase 7A — International money-transfer and currency-conversion referrals (P1)
 
 **Goal:** Help travelers compare reputable providers for converting currency or sending money internationally, while FLYSMARTGLOBAL earns referral commissions from approved programmes.
