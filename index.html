@@ -921,7 +921,7 @@ header{
 <section id="fsg-popular">
   <div class="route-label">✈ DISCOVER YOUR NEXT JOURNEY</div>
   <h2 id="fsg-popular-title">Popular Flight Routes</h2>
-  <p id="fsg-popular-desc">Explore popular destinations and discover flight prices from Mexico City.</p>
+  <p id="fsg-popular-desc">After you search, explore popular routes and fares from your selected departure point.</p>
 
   <div id="fsg-popular-widget">
     <script type="text/plain" data-fsg-widget-src="https://tpemb.com/content?currency=usd&trs=620597&shmarker=825546&from_name=MEX&locale=en&powered_by=true&limit=4&primary_color=00AE98&results_background_color=FFFFFF&form_background_color=FFFFFF&campaign_id=111&promo_id=3411" charset="utf-8"></script>
@@ -936,17 +936,17 @@ header{
   const titles={
   en:[
     'Popular Flight Routes',
-    'Explore popular destinations and discover flight prices from Mexico City.',
+    'After you search, explore popular routes and fares from your selected departure point.',
     '✈ DISCOVER YOUR NEXT JOURNEY'
   ],
   es:[
     'Rutas aéreas populares',
-    'Explora destinos populares y descubre precios de vuelos desde Ciudad de México.',
+    'Después de buscar, explora rutas populares y tarifas desde tu punto de salida seleccionado.',
     '✈ DESCUBRE TU PRÓXIMO VIAJE'
   ],
   vi:[
     'Các tuyến bay phổ biến',
-    'Khám phá những điểm đến nổi bật và giá vé máy bay khởi hành từ Mexico City.',
+    'Sau khi tìm kiếm, khám phá tuyến bay và giá vé từ điểm khởi hành bạn đã chọn.',
     '✈ KHÁM PHÁ HÀNH TRÌNH TIẾP THEO'
   ]
 };
@@ -991,7 +991,7 @@ document.querySelector('#fsg-popular .route-label').textContent=titles[lang][2];
 
 <section id="fsg-map">
   <h2 id="fsg-map-title">Explore Flight Prices on the Map</h2>
-  <p id="fsg-map-desc">Discover flight prices and destinations from Mexico City.</p>
+  <p id="fsg-map-desc">After you search, explore flight prices from your selected departure point.</p>
   <div id="fsg-map-widget">
     <script type="text/plain" data-fsg-widget-src="https://tpemb.com/content?currency=usd&trs=620597&shmarker=825546&lat=19.4361&lng=-99.0719&powered_by=true&search_host=www.aviasales.com%2Fsearch&locale=en&origin=MEX&value_min=0&value_max=1000000&round_trip=true&only_direct=false&radius=1&draggable=true&disable_zoom=false&show_logo=true&scrollwheel=true&primary=%233FABDB&secondary=%233FABDB&light=%23ffffff&width=1500&height=500&zoom=2&promo_id=4054&campaign_id=100" charset="utf-8"></script>
   </div>
@@ -1003,9 +1003,9 @@ document.querySelector('#fsg-popular .route-label').textContent=titles[lang][2];
  function updateMap(){
   const lang=language.value;
   const titles={
-   en:['Explore Flight Prices on the Map','Discover flight prices and destinations from Mexico City.'],
-   es:['Explora precios de vuelos en el mapa','Descubre precios de vuelos y destinos desde Ciudad de México.'],
-   vi:['Khám phá giá vé máy bay trên bản đồ','Khám phá giá vé và các điểm đến khởi hành từ Thành phố Mexico.']
+   en:['Explore Flight Prices on the Map','After you search, explore flight prices from your selected departure point.'],
+   es:['Explora precios de vuelos en el mapa','Después de buscar, explora precios de vuelos desde tu punto de salida seleccionado.'],
+   vi:['Khám phá giá vé máy bay trên bản đồ','Sau khi tìm kiếm, khám phá giá vé từ điểm khởi hành bạn đã chọn.']
   };
   document.getElementById('fsg-map-title').textContent=titles[lang][0];
   document.getElementById('fsg-map-desc').textContent=titles[lang][1];
@@ -1611,6 +1611,53 @@ function reloadWidget(containerSelector, source, lang, currency){
 }
 
 
+
+let selectedFlightOrigin = "";
+function renderRouteWidgetPrompts(lang){
+  const copy={
+    en:{popular:"Search a flight above to load popular routes from your selected departure airport.",map:"Search a flight above to load the price map for your selected departure airport."},
+    es:{popular:"Busca un vuelo arriba para cargar rutas populares desde tu aeropuerto de salida.",map:"Busca un vuelo arriba para cargar el mapa de precios desde tu aeropuerto de salida."},
+    vi:{popular:"Hãy tìm chuyến bay ở phía trên để tải tuyến bay phổ biến từ sân bay khởi hành bạn chọn.",map:"Hãy tìm chuyến bay ở phía trên để tải bản đồ giá từ sân bay khởi hành bạn chọn."}
+  };
+  const t=copy[lang]||copy.en;
+  const popular=document.querySelector("#fsg-popular-widget"),map=document.querySelector("#fsg-map-widget");
+  if(popular)popular.textContent=t.popular;
+  if(map)map.textContent=t.map;
+}
+async function loadRouteWidgets(origin){
+  selectedFlightOrigin=String(origin||"").trim().toUpperCase();
+  if(!/^[A-Z]{3}$/.test(selectedFlightOrigin)){renderRouteWidgetPrompts(languageControl?.value||"en");return;}
+  const lang=languageControl?.value||"en",currency=({en:"USD",es:"MXN",vi:"VND"})[lang]||"USD";
+  try{
+    const popularUrl=new URL(widgetSources.popular);
+    popularUrl.searchParams.set("from_name",selectedFlightOrigin);
+    reloadWidget("#fsg-popular-widget",popularUrl.toString(),lang,currency);
+  }catch(_){renderRouteWidgetPrompts(lang);}
+  if(lang!=="en"){
+    reloadWidget("#fsg-map-widget",widgetSources.map,lang,currency);
+    return;
+  }
+  const map=document.querySelector("#fsg-map-widget");
+  if(map)map.textContent="Loading flight price map for "+selectedFlightOrigin+"…";
+  try{
+    const response=await fetch("https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q="+encodeURIComponent(selectedFlightOrigin+" airport"),{headers:{Accept:"application/json"}});
+    if(!response.ok)throw new Error("Airport lookup unavailable");
+    const places=await response.json();
+    if(!Array.isArray(places)||!places.length)throw new Error("Airport not found");
+    const mapUrl=new URL(widgetSources.map);
+    mapUrl.searchParams.set("origin",selectedFlightOrigin);
+    mapUrl.searchParams.set("lat",places[0].lat);
+    mapUrl.searchParams.set("lng",places[0].lon);
+    reloadWidget("#fsg-map-widget",mapUrl.toString(),lang,currency);
+  }catch(_){
+    if(map)map.textContent="The price map could not locate this departure airport. Use the flight search above to continue.";
+  }
+}
+window.addEventListener("fsg:flight-search",event=>{
+  const origin=event.detail&&event.detail.origin;
+  if(origin)loadRouteWidgets(origin);
+});
+
 function setLanguage(lang, reloadWidgets = true){
   const t = translations[lang] || translations.en;
   document.documentElement.lang = lang;
@@ -1635,8 +1682,8 @@ function setLanguage(lang, reloadWidgets = true){
 
   if(reloadWidgets){
     reloadWidget("#flights .widget-area", widgetSources.flights, lang, selectedCurrency);
-    reloadWidget("#fsg-popular-widget", widgetSources.popular, lang, selectedCurrency);
-    reloadWidget("#fsg-map-widget", widgetSources.map, lang, selectedCurrency);
+    if(selectedFlightOrigin) loadRouteWidgets(selectedFlightOrigin);
+    else renderRouteWidgetPrompts(lang);
   }
 }
 
