@@ -1382,14 +1382,11 @@ function reloadWidget(containerSelector, source, lang, currency){
 
   let widgetLang = lang;
 
-  if(containerSelector === "#fsg-map-widget"){
-    widgetLang = "en";
-  }
+  const localeByLanguage = { en: "en", es: "es", vi: "vi" };
+  widgetLang = localeByLanguage[lang] || "en";
 
-  if(containerSelector === "#fsg-popular-widget" && lang === "vi"){
-    widgetLang = "vn";
-  }
-
+  // All three Travelpayouts widgets must follow the selected site language currency.
+  // Keep affiliate/tracking parameters from the original partner URL unchanged.
   url.searchParams.set("locale", widgetLang);
   url.searchParams.set("currency", (currency || "USD").toLowerCase());
 
@@ -1424,13 +1421,23 @@ function setLanguage(lang, reloadWidgets = true){
   }
 }
 
-document.getElementById("language").addEventListener("change",function(){
-  setLanguage(this.value, true);
+const languageControl = document.getElementById("language");
+const supportedLanguages = ["en", "es", "vi"];
+try {
+  const savedLanguage = localStorage.getItem("fsg_language");
+  if (savedLanguage && supportedLanguages.includes(savedLanguage)) languageControl.value = savedLanguage;
+} catch(e) {}
+
+languageControl.addEventListener("change", function(){
+  const selectedLanguage = supportedLanguages.includes(this.value) ? this.value : "en";
+  try { localStorage.setItem("fsg_language", selectedLanguage); } catch(e) {}
+  setLanguage(selectedLanguage, true);
 });
 
 document.getElementById("year").textContent = new Date().getFullYear();
 
-setLanguage("en", false);
+// Apply the selected language/currency on first load too, not only after a manual change.
+setLanguage(languageControl.value, true);
 </script>
 <!-- FLYSMARTGLOBAL AI TRAVEL ASSISTANT -->
 <style>
@@ -4677,7 +4684,7 @@ if(SpeechRecognitionAPI){
 })();
 </script>
 <!-- END LIVE TRACKER GUIDE TRANSLATIONS -->
-<script src="/safe-trip.js" defer></script>
+<script src="/safe-trip.js?v=20261222-language-fix" defer></script>
 <script src="/platform-features.js" defer></script>
 <script src="/account-wallet.js" defer></script>
 <script src="/affiliate-center.js" defer></script>
