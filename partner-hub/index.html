@@ -30,7 +30,7 @@
 <label><span data-i18n="priceMinor">Price in minor units (optional)</span><input name="priceMinor" type="number" min="0" step="1"></label>
 <label><span data-i18n="language">Listing language</span><select name="language"><option value="en">English</option><option value="es">Español</option><option value="vi">Tiếng Việt</option></select></label>
 <button type="submit" data-i18n="submitListing">Submit listing for review</button></form><div id="listingResults" class="tableWrap"></div></section>
-<section class="panel"><h2 data-i18n="conversion">Conversions & commission ledger</h2><div id="conversionResults" class="tableWrap"></div></section>
+<section class="panel"><h2 data-i18n="conversion">Conversions & commission ledger</h2><form id="reportForm" class="actions"><label>Import partner CSV report<input type="file" name="reportFile" accept=".csv,text/csv" required></label><button type="submit">Import report</button></form><div id="conversionResults" class="tableWrap"></div><h3>Monthly statements</h3><div id="statementResults" class="tableWrap"></div></section>
 </section>
 <section id="adminPanel" class="panel hidden"><h2 data-i18n="admin">Partner administration</h2><div class="actions"><button id="loadAdmin" type="button" data-i18n="refreshAdmin">Refresh partner queue</button><button id="loadListings" type="button" class="secondary" data-i18n="reviewListings">Review listings</button></div><div id="adminResults" class="tableWrap"></div><div id="adminListings" class="tableWrap"></div></section>
 <div id="message" role="status" aria-live="polite"></div>
