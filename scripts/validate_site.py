@@ -1171,6 +1171,34 @@ else:
         if token not in destination_currency_text:
             errors.append(f"Destination currency auto-detection is missing: {token}")
 
+# Business claims must be authenticated, partner-eligible, evidence-backed and admin-approved.
+claim_client_file = ROOT / "business-claim.js"
+claim_migration_file = ROOT / "worker" / "migrations" / "0019_business_claim_requests.sql"
+partner_portal_file = ROOT / "partner-portal.js"
+admin_marketplace_file = ROOT / "admin-marketplace-manager.js"
+if not all(path.exists() for path in (claim_client_file, claim_migration_file, partner_portal_file, admin_marketplace_file)):
+    errors.append("Business claim client, migration, partner portal or admin queue is missing")
+else:
+    claim_client_text = claim_client_file.read_text(encoding="utf-8")
+    claim_migration_text = claim_migration_file.read_text(encoding="utf-8")
+    partner_portal_text = partner_portal_file.read_text(encoding="utf-8")
+    admin_marketplace_text = admin_marketplace_file.read_text(encoding="utf-8")
+    for token in ('/api/auth/me', '/api/marketplace/business/', '/claim', 'credentials:"same-origin"'):
+        if token not in claim_client_text:
+            errors.append(f"Business claim client is missing: {token}")
+    for token in ("businessClaimMatch", "partner_applications WHERE applicant_user_id=? AND status='approved'", 'evidence.protocol!=="https:"', "created_by_user_id IS NULL", "businessClaimReviewMatch", "claim_approved", "listing_status='pending'", "business_claim_requests"):
+        if token not in worker_text:
+            errors.append(f"Business claim Worker authorization or review guard is missing: {token}")
+    for token in ("data.claims", "w.claims", "safeExternalUrl"):
+        if token not in partner_portal_text:
+            errors.append(f"Partner portal claim status display is missing: {token}")
+    for token in ("/api/admin/marketplace/claims", "data-review-claim", "safeExternalUrl"):
+        if token not in admin_marketplace_text:
+            errors.append(f"Admin claim review queue is missing: {token}")
+    for token in ("CREATE TABLE IF NOT EXISTS business_claim_requests", "idx_business_claim_active_unique", "status IN ('pending','reviewing')", "REFERENCES partner_applications(id) ON DELETE RESTRICT"):
+        if token not in claim_migration_text:
+            errors.append(f"Business claim migration is missing: {token}")
+
 # Public business listing correction reports must be rate-limited and moderated by administrators.
 report_edge = ROOT / "functions" / "business" / "[slug].js"
 report_client = ROOT / "business-report.js"
