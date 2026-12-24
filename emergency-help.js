@@ -90,20 +90,8 @@ async function search(){const q=$("fsg-em-query").value.trim(),select=$("fsg-em-
 async function embassy(){
  const n=$("fsg-em-nationality").value.trim(),place=$("fsg-em-destination-country").value.trim(),out=$("fsg-em-embassy-results");
  if(!n||!place){out.textContent=t().nationality+" · "+t().destinationCaption;return;}
- const q=n+" embassy consulate in "+place,officialQuery=n+" foreign ministry official consular directory in "+place+" emergency passport lost";
- out.textContent=t().embassySearching;
- try{
-  const response=await fetch("/api/emergency/geocode",{method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify({q})});if(!response.ok)throw new Error("Map search unavailable");
-  const data=await response.json(),results=Array.isArray(data.results)?data.results:[];
-  const cards=results.map(item=>{
-   const lat=Number(item.lat),lon=Number(item.lon);
-   const map=Number.isFinite(lat)&&Number.isFinite(lon)?'<a class="fsg-em-action" target="_blank" rel="noopener noreferrer" href="https://www.openstreetmap.org/?mlat='+lat+"&mlon="+lon+"#map=18/"+lat+"/"+lon+'">🧭 '+esc(t().directions)+"</a>":"";
-   return '<article class="fsg-em-place"><strong>'+esc(item.name||item.display_name||"Diplomatic office")+"</strong><p>"+esc(item.display_name||"")+"</p>"+map+"</article>";
-  }).join("");
-  out.innerHTML=cards||"<p>"+esc(t().embassyNoResults)+"</p>";
-  out.innerHTML+='<p class="fsg-em-muted">'+esc(t().embassySource)+new Date().toLocaleString(language())+"</p>";
- }catch(error){out.textContent=t().embassyError;}
- const normalized=n.toLocaleLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[.,]/g,"").trim();
+ const normalize=value=>String(value||"").toLocaleLowerCase().normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").replace(/[.,]/g,"").trim();
+ const nationality=normalize(n),destination=normalize(place);
  const directories=[
   {names:["united states","united states of america","usa","us","american","estados unidos"],url:"https://www.usembassy.gov/"},
   {names:["netherlands","holland","dutch","nederland","paises bajos"],url:"https://www.netherlandsworldwide.nl/contact"},
@@ -111,9 +99,18 @@ async function embassy(){
   {names:["mexico","mexican","mexicana","mexicano","méxico"],url:"https://www.gob.mx/sre/documentos/representaciones-de-mexico-en-resto-del-mundo"},
   {names:["vietnam","viet nam","vietnamese"],url:"https://lanhsuvietnam.gov.vn/"}
  ];
- const direct=directories.find(item=>item.names.includes(normalized));
+ const direct=directories.find(item=>item.names.includes(nationality));
+ const officialQuery=n+" foreign ministry official consular directory "+place;
  const directoryUrl=direct?direct.url:"https://www.google.com/search?q="+encodeURIComponent(officialQuery);
- out.innerHTML+='<p><a class="fsg-em-action" target="_blank" rel="noopener noreferrer" href="'+directoryUrl+'">🔎 '+esc(t().officialDirectory)+"</a></p>"+'<p class="fsg-em-muted">'+esc(t().embassyVerify)+" "+esc(direct?t().officialDirectoryDirectNote:t().officialDirectoryNote)+"</p>";
+ const mapQuery=n+" embassy or consulate in "+place;
+ const mapSearchUrl="https://www.openstreetmap.org/search?query="+encodeURIComponent(mapQuery);
+ const cards=[];
+ cards.push('<article class="fsg-em-place"><strong>'+esc(t().officialDirectory)+'</strong><p>'+esc(direct?t().officialDirectoryDirectNote:t().officialDirectoryNote)+'</p><a class="fsg-em-action" target="_blank" rel="noopener noreferrer" href="'+safeWebUrl(directoryUrl)+'">🔎 '+esc(t().officialDirectory)+'</a></article>');
+ if(nationality==="vietnam"&&["mexico","mexico city","ciudad de mexico","cdmx"].includes(destination)){
+  cards.push('<article class="fsg-em-place"><strong>Đại sứ quán Việt Nam tại Mexico · nguồn Bộ Ngoại giao Việt Nam</strong><p>Sierra Ventana No. 255, Lomas de Chapultepec, Miguel Hidalgo, Ciudad de México.</p><a class="fsg-em-action" target="_blank" rel="noopener noreferrer" href="https://vnembassy-mexico.mofa.gov.vn/vi/trang-chu">🌐 Website chính thức</a></article>');
+ }
+ cards.push('<article class="fsg-em-place"><strong>'+esc(t().map)+'</strong><p>'+esc(mapQuery)+'</p><a class="fsg-em-action" target="_blank" rel="noopener noreferrer" href="'+mapSearchUrl+'">🧭 '+esc(t().map)+'</a><p class="fsg-em-muted">'+esc(t().embassyVerify)+'</p></article>');
+ out.innerHTML=cards.join("");
 }
 $("fsg-em-gps").onclick=locate;$("fsg-em-search").onclick=search;$("fsg-em-query").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();search();}};$("fsg-em-share").onclick=shareLocation;$("fsg-em-embassy-search").onclick=embassy;
 if($("language"))$("language").addEventListener("change",()=>{render();hotline();if(point)load(active);});
