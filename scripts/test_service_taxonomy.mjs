@@ -99,7 +99,7 @@ test("flight route and map widgets disclose third-party indicative pricing in al
 
 
 test("airport transfer imagery uses a premium licensed editorial photo across EN, ES and VI", () => {
-  const image = "photo-1771775751121-3091d79073d4";
+  const image = "photo-1780296269675-169390638617";
   for (const page of [airportPage, airportEsPage, airportViPage]) {
     assert.ok(page.includes(image), "Missing premium airport transfer hero image");
     assert.match(page, /airport-hero-visual/);
@@ -108,7 +108,7 @@ test("airport transfer imagery uses a premium licensed editorial photo across EN
   }
   assert.match(airportPage, /Erik Mclean \/ Unsplash/);
   assert.ok(html.includes(image), "Homepage airport transfer card must use the same premium image");
-  assert.match(html, /Black luxury limousine waiting outside an elegant pickup entrance/);
+  assert.match(html, /Premium black Mercedes-Benz sedan for executive airport transfers/);
 });
 
 test("airport transfer section keeps the correct icon treatment and tracked external partner link", () => {
@@ -131,4 +131,12 @@ test("homepage accommodation and airport transfer cards show accurate visual and
   assert.match(html, /airportStatus:"SERVICIO DE SOCIO EXTERNO"/);
   assert.match(html, /airportStatus:"DỊCH VỤ ĐỐI TÁC BÊN NGOÀI"/);
   for (const selector of ["#stayKind::before{content:\"🏡\";}", "#airportKind::before{content:\"🚘\";}"]) assert.ok(visualCSS.includes(selector));
+});
+
+test("homepage service discovery uses twelve consistent inline SVG icons", () => {
+  const icons = [...section.matchAll(/<span class="fsg-service-icon(?: fsg-emergency-icon)?" aria-hidden="true">([\\s\\S]*?)<\\/span>/g)].map(m => m[1]);
+  assert.equal(icons.length, 12);
+  for (const icon of icons) assert.match(icon, /^<svg viewBox="0 0 24 24" role="img" aria-hidden="true">/);
+  assert.match(visualCSS, /\\.fsg-service-icon svg\\s*\\{/);
+  assert.match(visualCSS, /\\.fsg-emergency-icon svg/);
 });
