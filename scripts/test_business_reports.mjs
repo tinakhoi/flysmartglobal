@@ -9,7 +9,7 @@ const migration=readFileSync(new URL("../worker/migrations/0018_business_listing
 
 test("business profile exposes an EN/ES/VI correction and safety report form",()=>{
  for(const token of ["reportTitle:","reportDescription:","reportSuccess:","catIncorrect:","catSafety:","id=\"fsg-business-report\"","name=\"category\"","name=\"description\""])assert.ok(edge.includes(token),token);
- for(const token of ["en:{success:","es:{success:","vi:{success:","/api/marketplace/business/","+\"/report\"","credentials:\"omit\""])assert.ok(submit.includes(token),token);
+ for(const token of ["en:{success:","es:{success:","vi:{success:","/api/marketplace/business/",'encodeURIComponent(slug)+"/report',"credentials:\"omit\""])assert.ok(submit.includes(token),token);
 });
 test("public report API validates and rate-limits reports against public verified listings",()=>{
  for(const token of ["business-listing-report|","datetime('now','-15 minutes')","attempts?.n||0)>=5","listing_status='published' AND verification_status IN ('verified','data_provider_listed')","business_listing_reports","Evidence URL is too long.","validEmail(email)"])assert.ok(worker.includes(token),token);
