@@ -9,6 +9,9 @@ const homepage=readFileSync(new URL("../index.html",import.meta.url),"utf8");
 test("selected destination is resolved to geocoded country and timezone metadata",()=>{
  for(const token of ["geocoding-api.open-meteo.com/v1/search","place.country_code","place.timezone","latitude:Number(place.latitude)","longitude:Number(place.longitude)","countryCode:","timezone:","fsg:destination-selected","AbortSignal.timeout(6000)"])assert.ok(discovery.includes(token),token);
 });
+test("marketplace exposes manual city and neighborhood fallback when curated seeds are absent",()=>{
+ for(const token of ['noCuratedCities:', 'noCuratedAreas:', 'areaSearchHint:', 'if(!items.length&&select.options[0])', 'areaText.placeholder=t.areaSearchHint', 'navigator.geolocation.getCurrentPosition'])assert.ok(discovery.includes(token)||marketplace.includes(token),token);
+});
 test("destination dashboard uses selected coordinates for local weather and local time",()=>{
  for(const token of ["detail.latitude","detail.longitude","loadWeather(latitude,longitude,destination)","data.timezone","timeZone:timezone","fsg-ddash-local-time"])assert.ok(dashboard.includes(token),token);
 });
