@@ -81,9 +81,9 @@ async function handle(request,env){
     const market=String(url.searchParams.get("market")||"MX").toUpperCase();
     if(!/^[A-Z]{3}$/.test(origin)||!/^[A-Z]{3}$/.test(destination)||origin===destination||!/^[0-9]{4}-(0[1-9]|1[0-2])$/.test(month)||!["USD","MXN","EUR","VND"].includes(currency)||!["US","MX","ES","VN"].includes(market))return json({ok:false,error:"Enter valid airport/city codes, month, currency and market."},400,headers);
     const endpoint=new URL("https://api.travelpayouts.com/v2/prices/month-matrix");
-    endpoint.search=new URLSearchParams({origin,destination,month:month+"-01",currency,market,show_to_affiliates:"true",token:env.TRAVELPAYOUTS_API_TOKEN}).toString();
+    endpoint.search=new URLSearchParams({origin,destination,month:month+"-01",currency,show_to_affiliates:"true"}).toString();
     let upstream;
-    try{upstream=await fetch(endpoint.toString(),{headers:{Accept:"application/json"},signal:AbortSignal.timeout(12000)});}catch{return json({ok:false,error:"Flight price source is temporarily unavailable."},502,headers);}
+    try{upstream=await fetch(endpoint.toString(),{headers:{Accept:"application/json","x-access-token":env.TRAVELPAYOUTS_API_TOKEN},signal:AbortSignal.timeout(12000)});}catch{return json({ok:false,error:"Flight price source is temporarily unavailable."},502,headers);}
     if(!upstream.ok)return json({ok:false,error:"Flight price source did not return a usable response."},502,headers);
     let data;try{data=await upstream.json();}catch{return json({ok:false,error:"Flight price source returned invalid data."},502,headers);}
     const providerPrices=Array.isArray(data.data)?data.data:(Array.isArray(data.prices)?data.prices:[]);
