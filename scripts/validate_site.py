@@ -131,8 +131,10 @@ if affiliate_file.exists():
         "GetYourGuide", "Viator",
     )
     for provider in requested_programmes:
-        pattern = r'\\{name:"' + re.escape(provider) + r'"[^\\n]*kind:"apply"\\}'
-        if not re.search(pattern, affiliate):
+        start = affiliate.find('name:"' + provider + '"')
+        end = affiliate.find("},", start) if start >= 0 else -1
+        record = affiliate[start:end] if start >= 0 and end >= 0 else ""
+        if 'kind:"apply"' not in record:
             errors.append(f"Affiliate registry must keep {provider} application-only until FSG tracking approval")
     for token in (
         'id="fsg-ac-category-sections"',
