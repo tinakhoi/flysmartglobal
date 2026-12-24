@@ -53,7 +53,7 @@ test("each category has a truthful availability or information status", () => {
   assert.match(section, /is-progress/);
   assert.match(section, /is-coming/);
   assert.match(section, /is-info/);
-  assert.equal((section.match(/class="fsg-service-icon(?:\\s[^"]*)?"/g) || []).length, 12, "Every homepage service category needs a recognizable icon");
+  assert.equal((section.match(/class="fsg-service-icon(?: fsg-emergency-icon)?"/g) || []).length, 12, "Every homepage service category needs a recognizable icon");
   assert.match(section, /no FSG payment processing/);
   assert.match(section, /no dispatch service/);
 });
