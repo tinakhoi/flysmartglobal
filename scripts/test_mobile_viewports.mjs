@@ -96,6 +96,8 @@ try {
     await page.screenshot({path:resolve(artifactDir,"desktop-"+width+".png")});
   }
 
+  await page.setViewportSize({ width: 375, height: 844 });
+  await page.waitForTimeout(100);
   await page.selectOption("#language", "es");
   assert.equal((await page.locator("#fsg-service-flights-title").textContent()).trim(), "Vuelos");
   assert.equal(await page.locator("#fsg-global-search-home-lang").inputValue(), "es");
