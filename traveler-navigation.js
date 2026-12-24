@@ -56,7 +56,7 @@
     shell.append(bar,dock);headerNav.insertAdjacentElement("afterend",shell);
     shell.addEventListener("click",event=>{
       const anchor=event.target.closest("a");if(anchor){closeMenus(shell);return;}
-      
+      const eventTarget=event.target.closest("[data-nav-event]");if(eventTarget){document.dispatchEvent(new CustomEvent("fsg:open-global-search"));closeMenus(shell);return;}
       const target=event.target.closest("[data-nav-action]");if(!target)return;
       const legacy=document.getElementById(actionIds[target.dataset.navAction]);if(legacy){legacy.click();closeMenus(shell);}
     });
