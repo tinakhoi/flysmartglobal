@@ -49,6 +49,7 @@ async function renderMap(items=[]){
   leafletMap.setView([point.lat,point.lon],13);leafletMarkers.clearLayers();
   L.marker([point.lat,point.lon]).addTo(leafletMarkers).bindPopup("<strong>"+esc($("fsg-em-query").value||"Search location")+"</strong>");
   items.forEach(p=>L.marker([p.lat,p.lon]).addTo(leafletMarkers).bindPopup("<strong>"+esc(p.name)+"</strong>"+(p.addr?"<br>"+esc(p.addr):"")));
+  if(items.length){const bounds=L.latLngBounds([[point.lat,point.lon],...items.map(p=>[p.lat,p.lon])]);leafletMap.fitBounds(bounds,{padding:[24,24],maxZoom:15});}
   canvas.hidden=false;frame.hidden=true;setTimeout(()=>leafletMap.invalidateSize(),80);
  }catch(error){canvas.hidden=true;frame.hidden=false;}
 }
