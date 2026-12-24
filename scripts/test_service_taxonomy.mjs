@@ -99,7 +99,7 @@ test("flight route and map widgets disclose third-party indicative pricing in al
 
 
 test("airport transfer imagery uses a premium licensed editorial photo across EN, ES and VI", () => {
-  const image = "photo-1780296269675-169390638617";
+  const image = "photo-1771775751121-3091d79073d4";
   for (const page of [airportPage, airportEsPage, airportViPage]) {
     assert.ok(page.includes(image), "Missing premium airport transfer hero image");
     assert.match(page, /airport-hero-visual/);
@@ -108,7 +108,7 @@ test("airport transfer imagery uses a premium licensed editorial photo across EN
   }
   assert.match(airportPage, /Erik Mclean \/ Unsplash/);
   assert.ok(html.includes(image), "Homepage airport transfer card must use the same premium image");
-  assert.match(html, /Premium black Mercedes-Benz sedan for executive airport transfers/);
+  assert.match(html, /Premium black limousine parked outside an elegant building entrance, representing private airport transfers/);
 });
 
 test("airport transfer section keeps the correct icon treatment and tracked external partner link", () => {
