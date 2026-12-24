@@ -43,6 +43,7 @@ function renderCards(items){
   const map=x.latitude!=null&&x.longitude!=null?'<a target="_blank" rel="noopener" href="https://www.openstreetmap.org/?mlat='+encodeURIComponent(x.latitude)+'&mlon='+encodeURIComponent(x.longitude)+'#map=16/'+encodeURIComponent(x.latitude)+'/'+encodeURIComponent(x.longitude)+'">'+esc(t.map)+'</a>':"";
   return '<article class="fsg-business-card">'+image+'<div class="fsg-business-top"><h3>'+name+'</h3><span class="fsg-verification">'+esc(verification)+'</span></div><p>'+esc(x.short_description||"")+'</p>'+(categoryLabels?'<p class="fsg-business-categories">'+categoryLabels+'</p>':"")+'<p class="fsg-business-address">'+address+'</p>'+distance+'<div class="fsg-business-actions">'+website+phone+email+map+'<a target="_blank" rel="noopener" href="'+directions+'">'+esc(t.directions)+'</a></div><small>'+esc(t.source)+': '+esc(x.source_name||x.source_type||"—")+(x.source_checked_at?" · "+esc(t.checked)+": "+esc(x.source_checked_at):"")+'</small></article>';
  }).join("");
+ if(window.FSGMarketplaceMap)window.FSGMarketplaceMap(items);
 }
 async function search(){
  const selected=area.value||city.value||country.value;
