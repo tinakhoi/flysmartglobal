@@ -818,7 +818,7 @@ safety_file = ROOT / "safety-guidance.js"
 safety_text = safety_file.read_text(encoding="utf-8") if safety_file.exists() else ""
 for token in ('helpPrompt:', 'quickPassport:', 'quickEmbassy:', 'quickEmergency:', 'quickBaggage:', 'quickScams:', 'quickAdvisories:', 'datetime="2026-12-23"', 'insuranceSteps:', 'advisorySteps:', 'sourceApplies:', 'sourceAudience:',
               'sourceCategory:', 'sourceVerified:', 'sourceNeedsRecheck:', 'sourceInactive:', 'row.monitor_status==="inactive"', 'a.removeAttribute("href")',
-              '/api/travel-safety/sources', 'mx-travel-safety-911', 'us-dot-baggage-rights',
+              '/api/travel-safety/sources', 'mx-travel-safety-911', 'https://mexicocity.cdmx.gob.mx/e/emergency/?lang=en', 'us-dot-baggage-rights',
               'uk-fcdo-mexico-advisory', 'nl-passport-lost-abroad','us-embassy-global-directory','nl-worldwide-contact-directory','uk-world-embassy-directory','mx-sre-representations-directory','vn-consular-overseas-missions'):
     if token not in safety_text:
         errors.append(f"Official travel safety guides or source metadata are missing: {token}")
