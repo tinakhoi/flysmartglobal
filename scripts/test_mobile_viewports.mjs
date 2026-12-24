@@ -153,8 +153,9 @@ try {
   await page.waitForFunction(() => document.getElementById("fsg-rescue-panel")?.getAttribute("aria-hidden") === "false");
   assert.equal(await page.locator("#fsg-rescue-panel").getAttribute("role"), "dialog");
   assert.equal(await page.locator("#fsg-rescue-panel").getAttribute("aria-modal"), "true");
+  const lastSafetyControl = await page.locator('#fsg-rescue-panel button:visible, #fsg-rescue-panel input:visible, #fsg-rescue-panel select:visible, #fsg-rescue-panel textarea:visible, #fsg-rescue-panel a[href]:visible').last().getAttribute("id");
   await page.keyboard.press("Shift+Tab");
-  assert.equal(await page.evaluate(() => document.activeElement?.id), "fsg-rescue-save", "Safety Planner must wrap Shift+Tab to its last control");
+  assert.equal(await page.evaluate(() => document.activeElement?.id), lastSafetyControl, "Safety Planner must wrap Shift+Tab to its last visible control");
   await page.keyboard.press("Escape");
   await page.waitForFunction(() => document.getElementById("fsg-rescue-panel")?.getAttribute("aria-hidden") === "true");
   assert.equal(await page.evaluate(() => document.activeElement?.id), "fsg-rescue-button", "closing Safety Planner must restore focus to its trigger");
