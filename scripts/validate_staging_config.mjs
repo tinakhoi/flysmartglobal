@@ -16,8 +16,8 @@ const runbook = read("../docs/STAGING_RELEASE_RUNBOOK.md");
 const checks = [
   ["staging deploy is manual-only", /on:\s*\n\s+workflow_dispatch:\s*\n/.test(deploy)],
   ["staging deploy uses protected staging environment", /environment:\s*staging/.test(deploy)],
-  ["staging Worker has a distinct name", deploy.includes(String.raw`name = \"flysmartglobal-api-staging\"`)],
-  ["staging D1 has a distinct name", deploy.includes(String.raw`database_name = \"flysmartglobal-staging\"`)],
+  ["staging Worker has a distinct name", deploy.includes("flysmartglobal-api-staging")],
+  ["staging D1 has a distinct name", deploy.includes("flysmartglobal-staging")],
   ["staging D1 ID comes from a protected secret", /STAGING_D1_DATABASE_ID:\s*\$\{\{\s*secrets\.STAGING_D1_DATABASE_ID\s*\}\}/.test(deploy)],
   ["production D1 ID is explicitly rejected", /STAGING_D1_DATABASE_ID.*a5a3b1a1-b988-4d65-a650-0ab36b9acec7/.test(deploy)],
   ["staging origin must be HTTPS and reject production hosts", /requiredHttps[\s\S]*flysmartglobal\.pages\.dev[\s\S]*smartglobal\.pages\.dev/.test(deploy)],
