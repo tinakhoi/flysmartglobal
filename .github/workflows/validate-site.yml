@@ -30,6 +30,8 @@ jobs:
         run: |
           python scripts/validate_site.py
           python scripts/validate_emergency.py
+      - name: Validate staging isolation and release guards
+        run: node scripts/validate_staging_config.mjs
       - name: Run Worker security regression tests
         run: npm --prefix worker run check
       - name: Apply all D1 migrations to isolated SQLite and check schema integrity
