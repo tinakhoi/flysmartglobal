@@ -23,8 +23,9 @@ function setCookie(token,maxAge){return COOKIE+"="+encodeURIComponent(token)+"; 
 function clearCookie(){return COOKIE+"=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0";}
 function allowedOrigins(env){return new Set([env.SITE_ORIGIN,...String(env.SITE_ORIGINS||"").split(",")].map(x=>x.trim()).filter(Boolean));}
 function originAllowed(request,env){const origin=request.headers.get("Origin");return !origin || allowedOrigins(env).has(origin);}
+function hasSessionCookie(request){return /(?:^|;\\s*)__Host-fsg_session=/.test(request.headers.get("Cookie")||"");}
 function cors(request,env){const origin=request.headers.get("Origin");const h={...JSON_HEADERS,"Vary":"Origin"};if(origin&&allowedOrigins(env).has(origin)){h["Access-Control-Allow-Origin"]=origin;h["Access-Control-Allow-Credentials"]="true";h["Access-Control-Allow-Headers"]="Content-Type, X-FSG-CSRF, X-Partner-Secret";h["Access-Control-Allow-Methods"]="GET, POST, PUT, DELETE, OPTIONS";}return h;}
-async function body(request){try{return await request.json();}catch{return null;}}
+async function body(request){const declared=Number(request.headers.get("Content-Length")||0);if(declared>1_048_576)return null;try{const raw=await request.text();if(new TextEncoder().encode(raw).byteLength>1_048_576)return null;return JSON.parse(raw);}catch{return null;}}
 async function currentUser(request,env){const token=cookieValue(request);if(!token)return null;const [sid,signature]=token.split(".");if(!sid||!signature)return null;const expected=await sign(sid,env.SESSION_SECRET);if(signature!==expected)return null;const row=await env.DB.prepare("SELECT u.id,u.email,u.role,u.status,s.id AS session_id FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.id=? AND s.token_hash=? AND s.expires_at>?").bind(sid,await sha(token),new Date().toISOString()).first();return row&&row.status==="active"?row:null;}
 async function audit(env,actor,action,targetType=null,targetId=null,details={}){await env.DB.prepare("INSERT INTO audit_logs(id,actor_user_id,action,target_type,target_id,details_json) VALUES(?,?,?,?,?,?)").bind(randomId(),actor||null,action,targetType,targetId,JSON.stringify(details)).run();}
 function validEmail(s){return typeof s==="string"&&s.length<=254&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);}
@@ -34,6 +35,7 @@ async function handle(request,env){
   const url=new URL(request.url),path=url.pathname.replace(/\/+$/,"")||"/",method=request.method;
   if(method==="OPTIONS")return new Response(null,{status:204,headers:cors(request,env)});
   if(!originAllowed(request,env))return fail("Origin not allowed",403);
+  if(["POST","PUT","PATCH","DELETE"].includes(method)&&hasSessionCookie(request)&&!request.headers.get("Origin"))return fail("Origin header required for authenticated changes.",403);
   const headers=cors(request,env);
   if(path==="/api/health"&&method==="GET")return json({ok:true,service:"flysmartglobal-api",time:new Date().toISOString()},200,headers);
   
