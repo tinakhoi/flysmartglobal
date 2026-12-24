@@ -52,6 +52,72 @@ try {
     await page.close();
   }
 
+  // Core destination dashboard acceptance: manual city search works on a
+  // narrow phone viewport, while GPS remains strictly opt-in.
+  const destinationPage = await browser.newPage({ viewport: { width: 360, height: 800 } });
+  let geolocationCalls = 0;
+  await destinationPage.addInitScript(() => {
+    Object.defineProperty(navigator, "geolocation", {
+      configurable: true,
+      value: {
+        getCurrentPosition(success) {
+          window.__fsgGeoCalls = (window.__fsgGeoCalls || 0) + 1;
+          success({ coords: { latitude: 35.6762, longitude: 139.6503 } });
+        }
+      }
+    });
+  });
+  await destinationPage.route("https://geocoding-api.open-meteo.com/v1/search**", route => route.fulfill({
+    status: 200,
+    contentType: "application/json",
+    body: JSON.stringify({ results: [{ name: "Tokyo", admin1: "Tokyo", country: "Japan", latitude: 35.6762, longitude: 139.6503 }] })
+  }));
+  await destinationPage.route("https://api.open-meteo.com/v1/forecast**", route => route.fulfill({
+    status: 200,
+    contentType: "application/json",
+    body: JSON.stringify({
+      latitude: 35.68, longitude: 139.65, timezone: "Asia/Tokyo",
+      current: { time: "2026-12-24T12:00", temperature_2m: 12, relative_humidity_2m: 55, apparent_temperature: 10, weather_code: 2, wind_speed_10m: 8 },
+      daily: {
+        time: ["2026-12-24","2026-12-25","2026-12-26","2026-12-27","2026-12-28"],
+        weather_code: [2,1,3,61,2],
+        temperature_2m_max: [14,15,13,12,14],
+        temperature_2m_min: [7,8,6,5,7]
+      }
+    })
+  }));
+  const destinationResponse = await destinationPage.goto(base.origin, { waitUntil: "domcontentloaded", timeout: 45000 });
+  if (!destinationResponse?.ok()) failures.push("destination dashboard: homepage did not load");
+  await destinationPage.locator("#fsg-destination-dashboard").waitFor({ state: "visible", timeout: 15000 }).catch(() => {
+    failures.push("destination dashboard: panel did not initialize");
+  });
+  const geoCallsBefore = await destinationPage.evaluate(() => window.__fsgGeoCalls || 0);
+  if (geoCallsBefore !== 0) failures.push("destination dashboard: GPS was requested without user action");
+  const mobileLayout = await destinationPage.evaluate(() => {
+    const ids = ["fsg-ddash-query", "fsg-ddash-search", "fsg-ddash-location"];
+    const rects = ids.map(id => {
+      const node = document.getElementById(id);
+      const r = node?.getBoundingClientRect();
+      return { id, exists: !!node, width: Math.round(r?.width || 0), height: Math.round(r?.height || 0), left: Math.round(r?.left || 0), right: Math.round(r?.right || 0) };
+    });
+    return { viewport: document.documentElement.clientWidth, document: document.documentElement.scrollWidth, rects };
+  });
+  if (mobileLayout.document > mobileLayout.viewport + 2) failures.push("destination dashboard: horizontal overflow on 360px phone");
+  for (const item of mobileLayout.rects) {
+    if (!item.exists || item.width < 1 || item.height < 1 || item.left < 0 || item.right > mobileLayout.viewport + 1) {
+      failures.push("destination dashboard: mobile control is missing or clipped (" + item.id + ")");
+    }
+  }
+  await destinationPage.locator("#fsg-ddash-query").fill("Tokyo, Japan");
+  await destinationPage.locator('#fsg-ddash-form button[type="submit"]').click();
+  await destinationPage.locator("#fsg-ddash-results").getByText("Tokyo", { exact: false }).waitFor({ state: "visible", timeout: 10000 }).catch(() => {
+    failures.push("destination dashboard: city search did not render weather results");
+  });
+  const geoCallsAfterSearch = await destinationPage.evaluate(() => window.__fsgGeoCalls || 0);
+  if (geoCallsAfterSearch !== 0) failures.push("destination dashboard: manual search unexpectedly invoked GPS");
+  console.log("CHECK destination dashboard manual search + mobile layout + GPS opt-in");
+  await destinationPage.close();
+
   for (const path of ["/robots.txt", "/sitemap.xml"]) {
     const response = await browser.newPage().then(async page => {
       const result = await page.goto(new URL(path, base.origin).href, { waitUntil: "domcontentloaded", timeout: 30000 });
