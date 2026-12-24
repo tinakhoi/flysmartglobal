@@ -1,0 +1,194 @@
+#!/usr/bin/env python3
+"""Build a review-only GeoNames destination import; never publishes records automatically."""
+from __future__ import annotations
+import argparse
+import csv
+import hashlib
+import json
+import re
+from datetime import datetime, timezone
+from pathlib import Path
+
+GEONAMES_HOME = "https://www.geonames.org"
+DATA_URL = "https://download.geonames.org/export/dump/"
+LICENSE = "Creative Commons Attribution 4.0 International (CC BY 4.0)"
+SOURCE_NAME = "GeoNames (CC BY 4.0)"
+SUPPORTED_LANGUAGES = ("en", "es", "vi")
+
+
+def sql(value: object) -> str:
+    return "'" + str(value if value is not None else "").replace("'", "''") + "'"
+
+
+def slugify(value: str) -> str:
+    value = value.encode("ascii", "ignore").decode("ascii").lower()
+    value = re.sub(r"[^a-z0-9]+", "-", value).strip("-")
+    return value or "place"
+
+
+def sha256(path: Path | None) -> str | None:
+    if path is None:
+        return None
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def read_country_info(path: Path, country_codes: set[str]) -> dict[str, dict[str, str]]:
+    countries: dict[str, dict[str, str]] = {}
+    with path.open(encoding="utf-8", newline="") as stream:
+        for row in csv.reader((line for line in stream if not line.startswith("#")), delimiter="\t"):
+            if len(row) < 17:
+                continue
+            code = row[0].strip().upper()
+            if code in country_codes:
+                countries[code] = {"name": row[4].strip(), "geonameid": row[16].strip()}
+    missing = sorted(country_codes - countries.keys())
+    if missing:
+        raise ValueError("Country codes missing from countryInfo.txt: " + ", ".join(missing))
+    return countries
+
+
+def read_alternate_names(path: Path | None, wanted_ids: set[str]) -> dict[str, dict[str, str]]:
+    selected: dict[str, dict[str, tuple[int, int, str]]] = {}
+    if path is None:
+        return {}
+    with path.open(encoding="utf-8", newline="") as stream:
+        for row in csv.reader((line for line in stream if not line.startswith("#")), delimiter="\t"):
+            if len(row) < 8 or row[1] not in wanted_ids or row[2] not in ("es", "vi"):
+                continue
+            if row[7] == "1" or not row[3].strip():
+                continue
+            preferred = 0 if row[4] == "1" else 1
+            short = 0 if row[5] == "1" else 1
+            candidate = (preferred, short, row[3].strip())
+            current = selected.setdefault(row[1], {}).get(row[2])
+            if current is None or candidate < current:
+                selected[row[1]][row[2]] = candidate
+    return {geo_id: {lang: item[2] for lang, item in values.items()} for geo_id, values in selected.items()}
+
+
+def read_cities(path: Path, country_codes: set[str], min_population: int) -> list[dict[str, object]]:
+    cities: dict[str, dict[str, object]] = {}
+    with path.open(encoding="utf-8", newline="") as stream:
+        for row in csv.reader(stream, delimiter="\t"):
+            if len(row) < 19:
+                continue
+            geo_id, name, ascii_name = row[0].strip(), row[1].strip(), row[2].strip()
+            country = row[8].strip().upper()
+            try:
+                latitude, longitude, population = float(row[4]), float(row[5]), int(row[14] or 0)
+            except ValueError:
+                continue
+            if (not geo_id or not name or country not in country_codes or row[6] != "P"
+                    or population < min_population or not (-90 <= latitude <= 90)
+                    or not (-180 <= longitude <= 180)):
+                continue
+            cities[geo_id] = {
+                "geonameid": geo_id, "name": name, "ascii_name": ascii_name or name,
+                "country_code": country, "latitude": latitude, "longitude": longitude,
+                "population": population, "feature_code": row[7].strip(),
+                "timezone": row[17].strip(), "modified": row[18].strip(),
+            }
+    return sorted(cities.values(), key=lambda item: (str(item["country_code"]), -int(item["population"]), str(item["name"]).casefold()))
+
+
+def build_import(cities_path: Path, country_info_path: Path, alternate_names_path: Path | None,
+                 country_codes: set[str], min_population: int, checked_at: str) -> tuple[str, dict[str, object]]:
+    if not country_codes or any(not re.fullmatch(r"[A-Z]{2}", code) for code in country_codes):
+        raise ValueError("Use comma-separated ISO 3166-1 alpha-2 country codes.")
+    countries = read_country_info(country_info_path, country_codes)
+    cities = read_cities(cities_path, country_codes, min_population)
+    if not cities:
+        raise ValueError("No populated places matched the selected countries and population threshold.")
+    wanted_ids = {str(item["geonameid"]) for item in cities} | {v["geonameid"] for v in countries.values()}
+    alternate = read_alternate_names(alternate_names_path, wanted_ids)
+    lines = [
+        "-- GeoNames destination import. CC BY 4.0 attribution is required.",
+        "-- All imported records remain DRAFT until human review; no records are auto-published.",
+        "BEGIN TRANSACTION;",
+    ]
+    for code, country in sorted(countries.items()):
+        country_id = "geonames-country-" + code.lower()
+        country_slug = code.lower()
+        lines.append(
+            "INSERT INTO destinations(id,parent_id,kind,country_code,slug,source_name,source_url,source_checked_at,status) "
+            f"SELECT {sql(country_id)},NULL,'country',{sql(code)},{sql(country_slug)},{sql(SOURCE_NAME)},{sql(GEONAMES_HOME)},{sql(checked_at)},'draft' "
+            f"WHERE NOT EXISTS(SELECT 1 FROM destinations WHERE kind='country' AND country_code={sql(code)});"
+        )
+        names = {"en": country["name"], **alternate.get(country["geonameid"], {})}
+        for lang in SUPPORTED_LANGUAGES:
+            name = names.get(lang, country["name"])
+            lines.append(
+                "INSERT OR IGNORE INTO destination_translations(destination_id,language,name,intro,seo_title,meta_description,content_json,reviewed_at) "
+                f"SELECT id,{sql(lang)},{sql(name)},'','','','{{}}',NULL FROM destinations WHERE kind='country' AND country_code={sql(code)} LIMIT 1;"
+            )
+    for city in cities:
+        geo_id = str(city["geonameid"])
+        code = str(city["country_code"])
+        city_id = "geonames-city-" + geo_id
+        name = str(city["name"])
+        city_slug = slugify(str(city["ascii_name"])) + "-" + geo_id
+        source_url = GEONAMES_HOME + "/" + geo_id + "/"
+        lines.append(
+            "INSERT OR IGNORE INTO destinations(id,parent_id,kind,country_code,slug,latitude,longitude,source_name,source_url,source_checked_at,status) "
+            f"VALUES({sql(city_id)},(SELECT id FROM destinations WHERE kind='country' AND country_code={sql(code)} LIMIT 1),'city',{sql(code)},{sql(city_slug)},{float(city['latitude']):.6f},{float(city['longitude']):.6f},{sql(SOURCE_NAME)},{sql(source_url)},{sql(checked_at)},'draft');"
+        )
+        names = {"en": name, **alternate.get(geo_id, {})}
+        for lang in SUPPORTED_LANGUAGES:
+            translated_name = names.get(lang, name)
+            lines.append(
+                "INSERT OR IGNORE INTO destination_translations(destination_id,language,name,intro,seo_title,meta_description,content_json,reviewed_at) "
+                f"VALUES({sql(city_id)},{sql(lang)},{sql(translated_name)},'','','','{{}}',NULL);"
+            )
+    lines.append("COMMIT;")
+    manifest = {
+        "provider": "GeoNames",
+        "source_url": DATA_URL,
+        "license": LICENSE,
+        "commercial_use_allowed": True,
+        "attribution_required": True,
+        "attribution_text": "Geographical names and populated-place coordinates © GeoNames, licensed under CC BY 4.0.",
+        "accuracy_notice": "GeoNames data is provided as-is without warranty of accuracy, timeliness or completeness; imported records remain draft pending human review.",
+        "checked_at": checked_at,
+        "country_codes": sorted(country_codes),
+        "minimum_population": min_population,
+        "city_count": len(cities),
+        "country_count": len(countries),
+        "input_sha256": {
+            "cities": sha256(cities_path),
+            "country_info": sha256(country_info_path),
+            "alternate_names": sha256(alternate_names_path),
+        },
+        "alternate_names_available": alternate_names_path is not None,
+        "published_automatically": False,
+    }
+    return "\n".join(lines) + "\n", manifest
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--cities", required=True, type=Path, help="Extracted GeoNames cities15000.txt")
+    parser.add_argument("--country-info", required=True, type=Path, help="GeoNames countryInfo.txt")
+    parser.add_argument("--alternate-names", type=Path, help="Optional extracted alternateNamesV2.txt")
+    parser.add_argument("--country-codes", default="MX,US,JP,FR,ES,TH")
+    parser.add_argument("--min-population", type=int, default=15000)
+    parser.add_argument("--checked-at", default=datetime.now(timezone.utc).date().isoformat())
+    parser.add_argument("--output-sql", required=True, type=Path)
+    parser.add_argument("--output-manifest", required=True, type=Path)
+    args = parser.parse_args()
+    codes = {item.strip().upper() for item in args.country_codes.split(",") if item.strip()}
+    sql_text, manifest = build_import(args.cities, args.country_info, args.alternate_names, codes, args.min_population, args.checked_at)
+    args.output_sql.parent.mkdir(parents=True, exist_ok=True)
+    args.output_manifest.parent.mkdir(parents=True, exist_ok=True)
+    args.output_sql.write_text(sql_text, encoding="utf-8")
+    args.output_manifest.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    print(f"Prepared {manifest['city_count']} draft cities for {manifest['country_count']} countries.")
+    print("No database was modified. Review the generated SQL and manifest before applying to staging.")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
