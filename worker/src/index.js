@@ -509,6 +509,28 @@ async function handle(request,env){
     return json({ok:true,language:lang,business,locations:locations.results,contacts:contacts.results,services:services.results,media:media.results,hours:hours.results},200,headers);
   }
 
+  const businessReportMatch=path.match(/^\\/api\\/marketplace\\/business\\/([a-z0-9-]+)\\/report$/);
+  if(businessReportMatch&&method==="POST"){
+    const b=await body(request);
+    const category=String(b?.category||"");
+    const description=typeof b?.description==="string"?b.description.trim():"";
+    const email=String(b?.email||"").trim().toLowerCase();
+    const evidenceUrl=String(b?.evidenceUrl||"").trim();
+    if(!["incorrect_info","closed","duplicate","fraud","safety","other"].includes(category))return fail("Choose a valid report category.");
+    if(description.length<10||description.length>3000)return fail("Describe the issue in 10–3000 characters.");
+    if(email&&!validEmail(email))return fail("Enter a valid contact email or leave it blank.");
+    if(evidenceUrl){try{const u=new URL(evidenceUrl);if(!["http:","https:"].includes(u.protocol))return fail("Evidence URL must use HTTP or HTTPS.");}catch{return fail("Enter a valid evidence URL.");}}
+    const rateKey=await sha("business-listing-report|"+(request.headers.get("CF-Connecting-IP")||"unknown"));
+    const attempts=await env.DB.prepare("SELECT COUNT(*) AS n FROM auth_attempts WHERE attempt_key=? AND attempted_at>datetime('now','-15 minutes')").bind(rateKey).first();
+    if(Number(attempts?.n||0)>=5)return fail("Too many listing reports from this connection. Try again later.",429);
+    const business=await env.DB.prepare("SELECT id FROM businesses WHERE public_slug=? AND listing_status='published' AND verification_status IN ('verified','data_provider_listed')").bind(businessReportMatch[1]).first();
+    if(!business)return fail("Business not found.",404);
+    await env.DB.prepare("DELETE FROM auth_attempts WHERE attempted_at<datetime('now','-1 day')").run();
+    await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) VALUES(?,?)").bind(randomId(),rateKey).run();
+    const id=randomId();
+    await env.DB.prepare("INSERT INTO business_listing_reports(id,business_id,category,description,evidence_url,reporter_email) VALUES(?,?,?,?,?,?)").bind(id,business.id,category,description,evidenceUrl||null,email||null).run();
+    return json({ok:true,reportId:id,status:"open"},201,headers);
+  }
   const user=await currentUser(request,env);
 
   // User-owned session management. Only session identifiers and timestamps are exposed; token hashes remain private.
@@ -628,6 +650,30 @@ async function handle(request,env){
     await env.DB.prepare("DELETE FROM business_services WHERE id=?").bind(service.id).run();
     await audit(env,user.id,"marketplace.partner.service.delete","business_service",service.id,{business_id:partnerServiceDelete[1]});
     return json({ok:true,id:service.id},200,headers);
+  }
+
+  if(path==="/api/admin/marketplace/reports"&&method==="GET"){
+    if(!user||!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
+    const status=String(url.searchParams.get("status")||"").trim();
+    let sql="SELECT r.id,r.business_id,b.public_slug,COALESCE(bt.display_name,b.legal_name) AS business_name,r.category,r.description,r.evidence_url,r.reporter_email,r.status,r.admin_note,r.created_at,r.reviewed_at FROM business_listing_reports r JOIN businesses b ON b.id=r.business_id LEFT JOIN business_translations bt ON bt.business_id=b.id AND bt.language='en'";
+    const params=[];
+    if(["open","reviewing","resolved","dismissed"].includes(status)){sql+=" WHERE r.status=?";params.push(status);}
+    sql+=" ORDER BY CASE r.status WHEN 'open' THEN 0 WHEN 'reviewing' THEN 1 ELSE 2 END,r.created_at DESC LIMIT 200";
+    const rows=await env.DB.prepare(sql).bind(...params).all();
+    return json({ok:true,reports:rows.results},200,headers);
+  }
+  const businessReportReviewMatch=path.match(/^\\/api\\/admin\\/marketplace\\/reports\\/([A-Za-z0-9-]+)$/);
+  if(businessReportReviewMatch&&method==="PUT"){
+    if(!user||!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
+    const b=await body(request);
+    if(!b||!["reviewing","resolved","dismissed"].includes(b.status))return fail("Choose a valid report review status.");
+    const report=await env.DB.prepare("SELECT id,status FROM business_listing_reports WHERE id=?").bind(businessReportReviewMatch[1]).first();
+    if(!report)return fail("Listing report not found.",404);
+    const note=String(b.note||"").trim().slice(0,1000);
+    await env.DB.prepare("UPDATE business_listing_reports SET status=?,admin_note=?,reviewed_by_user_id=?,reviewed_at=strftime('%Y-%m-%dT%H:%M:%fZ','now'),updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=?").bind(b.status,note||null,user.id,report.id).run();
+    await env.DB.prepare("INSERT INTO marketplace_moderation_events(id,actor_user_id,entity_type,entity_id,action,note) VALUES(?,?,?,?,?,?)").bind(randomId(),user.id,"business_listing_report",report.id,"report_"+b.status,note.slice(0,500)).run();
+    await audit(env,user.id,"marketplace.business_report.review","business_listing_report",report.id,{status:b.status});
+    return json({ok:true,id:report.id,status:b.status},200,headers);
   }
 
   if(path==="/api/admin/marketplace/partner-applications"&&method==="GET"){
