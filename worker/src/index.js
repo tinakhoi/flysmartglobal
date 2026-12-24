@@ -124,6 +124,73 @@ async function handle(request,env){
     try{await env.DB.prepare("INSERT INTO users(id,email,password_hash,password_salt,role) VALUES(?,?,?,?, 'super_admin')").bind(id,email,hash,salt).run();}catch{return fail("Could not create the administrator.",409);}
     await audit(env,id,"admin.bootstrap","user",id);return createSession(id,email,"super_admin",env,headers);
   }
+  // Public, read-only Destination Marketplace discovery endpoints.
+  if(path==="/api/marketplace/categories"&&method==="GET"){
+    const lang=["en","es","vi"].includes(url.searchParams.get("lang"))?url.searchParams.get("lang"):"en";
+    const rows=await env.DB.prepare("SELECT c.id,c.parent_id,c.slug,c.sort_order,t.name,t.description FROM service_categories c LEFT JOIN service_category_translations t ON t.category_id=c.id AND t.language=? WHERE c.status='active' ORDER BY c.sort_order,c.slug").bind(lang).all();
+    return json({ok:true,language:lang,categories:rows.results},200,headers);
+  }
+  if(path==="/api/marketplace/destinations"&&method==="GET"){
+    const lang=["en","es","vi"].includes(url.searchParams.get("lang"))?url.searchParams.get("lang"):"en";
+    const q=String(url.searchParams.get("q")||"").trim().slice(0,100);
+    const parentId=String(url.searchParams.get("parentId")||"").trim().slice(0,100);
+    const countryCode=String(url.searchParams.get("countryCode")||"").trim().toUpperCase();
+    const kind=String(url.searchParams.get("kind")||"").trim();
+    if(countryCode&&!/^[A-Z]{2}$/.test(countryCode))return fail("Invalid country code.");
+    if(kind&&!["country","region","city","neighborhood","airport","poi_area"].includes(kind))return fail("Invalid destination type.");
+    let sql="SELECT d.id,d.parent_id,d.kind,d.country_code,d.slug,COALESCE(t.name,te.name,d.slug) AS name FROM destinations d LEFT JOIN destination_translations t ON t.destination_id=d.id AND t.language=? LEFT JOIN destination_translations te ON te.destination_id=d.id AND te.language='en' WHERE d.status!='archived'";
+    const params=[lang];
+    if(parentId){sql+=" AND d.parent_id=?";params.push(parentId);}
+    if(countryCode){sql+=" AND d.country_code=?";params.push(countryCode);}
+    if(kind){sql+=" AND d.kind=?";params.push(kind);}
+    if(q){sql+=" AND (COALESCE(t.name,te.name,d.slug) LIKE ? OR d.slug LIKE ?)";params.push("%"+q+"%","%"+q.toLowerCase().replace(/\s+/g,"-")+"%");}
+    sql+=" ORDER BY CASE d.kind WHEN 'country' THEN 0 WHEN 'region' THEN 1 WHEN 'city' THEN 2 ELSE 3 END, name LIMIT 100";
+    const rows=await env.DB.prepare(sql).bind(...params).all();
+    return json({ok:true,language:lang,destinations:rows.results},200,headers);
+  }
+  if(path==="/api/marketplace/search"&&method==="GET"){
+    const lang=["en","es","vi"].includes(url.searchParams.get("lang"))?url.searchParams.get("lang"):"en";
+    const countryCode=String(url.searchParams.get("countryCode")||"").trim().toUpperCase();
+    const destinationId=String(url.searchParams.get("destinationId")||"").trim().slice(0,100);
+    const categorySlug=String(url.searchParams.get("category")||"").trim().slice(0,100);
+    const q=String(url.searchParams.get("q")||"").trim().slice(0,100);
+    if(countryCode&&!/^[A-Z]{2}$/.test(countryCode))return fail("Invalid country code.");
+    let sql="SELECT DISTINCT b.id,b.public_slug,b.country_code,b.source_type,b.source_name,b.source_url,b.source_checked_at,b.verification_status,bt.display_name,bt.short_description,bl.address_line,bl.locality,bl.region,bl.latitude,bl.longitude,(SELECT contact_value FROM business_contacts WHERE business_id=b.id AND is_public=1 AND contact_type='phone' LIMIT 1) AS phone,(SELECT contact_value FROM business_contacts WHERE business_id=b.id AND is_public=1 AND contact_type='email' LIMIT 1) AS email,(SELECT contact_value FROM business_contacts WHERE business_id=b.id AND is_public=1 AND contact_type='website' LIMIT 1) AS website FROM businesses b LEFT JOIN business_translations bt ON bt.business_id=b.id AND bt.language=? LEFT JOIN business_translations bte ON bte.business_id=b.id AND bte.language='en' LEFT JOIN business_locations bl ON bl.business_id=b.id AND bl.is_primary=1 WHERE b.listing_status='published'";
+    const params=[lang];
+    if(countryCode){sql+=" AND b.country_code=?";params.push(countryCode);}
+    if(destinationId){sql+=" AND bl.destination_id IN (WITH RECURSIVE scope(id) AS (SELECT ? UNION ALL SELECT d.id FROM destinations d JOIN scope s ON d.parent_id=s.id) SELECT id FROM scope)";params.push(destinationId);}
+    if(categorySlug){sql+=" AND EXISTS (SELECT 1 FROM business_services bs JOIN service_categories sc ON sc.id=bs.category_id WHERE bs.business_id=b.id AND bs.status='published' AND sc.slug=?)";params.push(categorySlug);}
+    if(q){sql+=" AND (COALESCE(bt.display_name,bte.display_name,b.legal_name) LIKE ? OR COALESCE(bt.description,bte.description,'') LIKE ?)";params.push("%"+q+"%","%"+q+"%");}
+    sql+=" ORDER BY CASE b.verification_status WHEN 'verified' THEN 0 WHEN 'data_provider_listed' THEN 1 ELSE 2 END, COALESCE(bt.display_name,bte.display_name,b.legal_name) LIMIT 50";
+    const rows=await env.DB.prepare(sql).bind(...params).all();
+    return json({ok:true,language:lang,results:rows.results,count:rows.results.length,hasMore:false},200,headers);
+  }
+  if(path==="/api/marketplace/offers"&&method==="GET"){
+    const lang=["en","es","vi"].includes(url.searchParams.get("lang"))?url.searchParams.get("lang"):"en";
+    const countryCode=String(url.searchParams.get("countryCode")||"").trim().toUpperCase();
+    const categorySlug=String(url.searchParams.get("category")||"").trim().slice(0,100);
+    let sql="SELECT o.id,o.provider_name,COALESCE(o.title_"+lang+",o.title_en) AS title,COALESCE(o.description_"+lang+",o.description_en) AS description,o.offer_url,o.terms_text,o.discount_percent,o.price_amount_minor,o.price_currency,o.evidence_url,o.evidence_checked_at,o.valid_from,o.valid_until,o.sponsored,b.public_slug AS business_slug FROM marketplace_offers o LEFT JOIN businesses b ON b.id=o.business_id LEFT JOIN destinations d ON d.id=o.destination_id LEFT JOIN service_categories c ON c.id=o.category_id WHERE o.status='published' AND (o.valid_from IS NULL OR o.valid_from<=date('now')) AND (o.valid_until IS NULL OR o.valid_until>=date('now'))";
+    const params=[];
+    if(countryCode){sql+=" AND (d.country_code=? OR b.country_code=?)";params.push(countryCode,countryCode);}
+    if(categorySlug){sql+=" AND c.slug=?";params.push(categorySlug);}
+    sql+=" ORDER BY o.sponsored ASC,o.valid_until ASC LIMIT 50";
+    const rows=await env.DB.prepare(sql).bind(...params).all();
+    return json({ok:true,language:lang,offers:rows.results,count:rows.results.length},200,headers);
+  }
+  const marketplaceBusinessMatch=path.match(/^\/api\/marketplace\/business\/([a-z0-9-]+)$/);
+  if(marketplaceBusinessMatch&&method==="GET"){
+    const lang=["en","es","vi"].includes(url.searchParams.get("lang"))?url.searchParams.get("lang"):"en";
+    const business=await env.DB.prepare("SELECT b.id,b.public_slug,b.country_code,b.source_type,b.source_name,b.source_url,b.source_checked_at,b.verification_status,COALESCE(bt.display_name,bte.display_name,b.legal_name) AS display_name,COALESCE(bt.description,bte.description,'') AS description FROM businesses b LEFT JOIN business_translations bt ON bt.business_id=b.id AND bt.language=? LEFT JOIN business_translations bte ON bte.business_id=b.id AND bte.language='en' WHERE b.public_slug=? AND b.listing_status='published'").bind(lang,marketplaceBusinessMatch[1]).first();
+    if(!business)return fail("Business not found.",404);
+    const [locations,contacts,services,media]=await Promise.all([
+      env.DB.prepare("SELECT address_line,locality,region,country_code,latitude,longitude FROM business_locations WHERE business_id=?").bind(business.id).all(),
+      env.DB.prepare("SELECT contact_type,contact_value FROM business_contacts WHERE business_id=? AND is_public=1").bind(business.id).all(),
+      env.DB.prepare("SELECT bs.id,sc.slug AS category,COALESCE(st.name,ste.name) AS name,COALESCE(st.description,ste.description,'') AS description,bs.booking_url FROM business_services bs JOIN service_categories sc ON sc.id=bs.category_id LEFT JOIN business_service_translations st ON st.service_id=bs.id AND st.language=? LEFT JOIN business_service_translations ste ON ste.service_id=bs.id AND ste.language='en' WHERE bs.business_id=? AND bs.status='published'").bind(lang,business.id).all(),
+      env.DB.prepare("SELECT media_type,asset_url,alt_en,alt_es,alt_vi FROM business_media WHERE business_id=? AND status='approved' ORDER BY sort_order").bind(business.id).all()
+    ]);
+    return json({ok:true,language:lang,business,locations:locations.results,contacts:contacts.results,services:services.results,media:media.results},200,headers);
+  }
+
   const user=await currentUser(request,env);
 
   // Non-custodial wallet account directory: informational fiat ledgers only.
