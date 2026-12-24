@@ -689,7 +689,7 @@ else:
     except Exception as exc:
         errors.append(f"Official travel safety migrations failed SQLite validation: {exc}")
 
-for endpoint in ('path==="/api/marketplace/categories"', 'path==="/api/marketplace/destinations"', 'path==="/api/marketplace/search"', 'path==="/api/marketplace/nearby"', 'path==="/api/marketplace/offers"', '/api/marketplace/business/'):
+for endpoint in ('path==="/api/marketplace/categories"', 'path==="/api/marketplace/destinations"', 'path==="/api/marketplace/search"', 'path==="/api/marketplace/nearby"', 'path==="/api/marketplace/offers"', 'marketplaceBusinessMatch=path.match'):
     if endpoint not in worker_api_text:
         errors.append(f"Destination marketplace public API route is missing: {endpoint}")
 
