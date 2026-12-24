@@ -894,7 +894,17 @@ if not (is_setup_placeholder or is_real_database_id):
 for migration_number in range(1, 12):
     if not list((ROOT / "worker" / "migrations").glob(f"{migration_number:04d}_*.sql")):
         errors.append(f"Required ordered D1 migration {migration_number:04d} is missing")
-# Flight fare APIs must parse the documented Travelpayouts month-matrix `data` array.\nif "Array.isArray(data.data)" not in worker_api_text or "providerPrices.filter" not in worker_api_text:\n    errors.append("Flight price calendar must parse Travelpayouts month-matrix data array")\nif "Array.isArray(data.data)" not in (ROOT / "worker" / "src" / "price-alerts.js").read_text(encoding="utf-8"):\n    errors.append("Scheduled flight price alerts must parse Travelpayouts month-matrix data array")\nif "range(1, 12)" not in Path(__file__).read_text(encoding="utf-8"):\n    errors.append("D1 migration validator must include migration 0011")\n\n# Backend setup details are maintained in the worker operations documentation.
+# Flight fare APIs must parse the documented Travelpayouts month-matrix `data` array.\nif "Array.isArray(data.data)" not in worker_api_text or "providerPrices.filter" not in worker_api_text:\n    errors.append("Flight price calendar must parse Travelpayouts month-matrix data array")\nif "Array.isArray(data.data)" not in (ROOT / "worker" / "src" / "price-alerts.js").read_text(encoding="utf-8"):\n    errors.append("Scheduled flight price alerts must parse Travelpayouts month-matrix data array")\nif "range(1, 12)" not in Path(__file__).read_text(encoding="utf-8"):\n    errors.append("D1 migration validator must include migration 0011")\n\n# Travelpayouts Data API credentials must stay out of query strings and browser code.
+price_alerts_text = (ROOT / "worker" / "src" / "price-alerts.js").read_text(encoding="utf-8")
+for source_name, source_text in (("fare calendar", worker_api_text), ("scheduled price alerts", price_alerts_text)):
+    if '"x-access-token":env.TRAVELPAYOUTS_API_TOKEN' not in source_text:
+        errors.append(f"{source_name} must authenticate with the x-access-token header")
+    if 'token:env.TRAVELPAYOUTS_API_TOKEN' in source_text:
+        errors.append(f"{source_name} must not expose the API token in URL parameters")
+if "formatMinor(best,a.currency)" not in price_alerts_text:
+    errors.append("Price-alert email must format VND without decimal minor-unit scaling")
+
+# Backend setup details are maintained in the worker operations documentation.
 
 # Flight discovery widgets must not load a fixed MEX origin. They should wait for a traveler search and use that route.
 for token in ('selectedFlightOrigin', 'fsg:flight-search', 'function loadRouteWidgets(origin)', 'from_name', 'Search a flight above to load popular routes'):
