@@ -5,6 +5,7 @@
  */
 import { runLegalMonitor, publicLegalSources, publicLegalUpdates, adminLegalChanges, adminLegalSources, reviewLegalChange } from "./legal-monitor.js";
 import { handleSupportRequest } from "./support-center.js";
+import { sendFreeEmail } from "./email.js";
 const SESSION_SECONDS = 60 *  60 * 24 * 14;
 
 const COOKIE = "__Host-fsg_session";
@@ -52,6 +53,20 @@ async function body(request){
 async function currentUser(request,env){const token=cookieValue(request);if(!token)return null;const [sid,signature]=token.split(".");if(!sid||!signature)return null;const expected=await sign(sid,env.SESSION_SECRET);if(signature!==expected)return null;const row=await env.DB.prepare("SELECT u.id,u.email,u.role,u.status,s.id AS session_id FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.id=? AND s.token_hash=? AND s.expires_at>?").bind(sid,await sha(token),new Date().toISOString()).first();return row&&row.status==="active"?row:null;}
 async function audit(env,actor,action,targetType=null,targetId=null,details={}){await env.DB.prepare("INSERT INTO audit_logs(id,actor_user_id,action,target_type,target_id,details_json) VALUES(?,?,?,?,?,?)").bind(randomId(),actor||null,action,targetType,targetId,JSON.stringify(details)).run();}
 function validEmail(s){return typeof s==="string"&&s.length<=254&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);}
+async function createAccountActionToken(env,userId,purpose,ttlSeconds){
+  const token=hex(crypto.getRandomValues(new Uint8Array(32))),tokenHash=await sha(token);
+  await env.DB.prepare("UPDATE account_action_tokens SET used_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE user_id=? AND purpose=? AND used_at IS NULL").bind(userId,purpose).run();
+  await env.DB.prepare("INSERT INTO account_action_tokens(id,user_id,purpose,token_hash,expires_at) VALUES(?,?,?,?,?)").bind(randomId(),userId,purpose,tokenHash,new Date(Date.now()+ttlSeconds*1000).toISOString()).run();
+  return token;
+}
+async function sendAccountActionEmail(env,user,purpose,token){
+  const base=String(env.SITE_ORIGIN||"").replace(/\\/$/,""),isVerify=purpose==="verify_email";
+  const link=base+(isVerify?"/?verify_email=":"/?reset_password=")+encodeURIComponent(token);
+  const subject=isVerify?"Verify your FLYSMARTGLOBAL email":"Reset your FLYSMARTGLOBAL password";
+  const explanation=isVerify?"Confirm your email address to activate your account.":"Use this secure link to choose a new password. Your existing sessions will be signed out.";
+  const action=isVerify?"Verify email address":"Reset password";
+  return sendFreeEmail(env,{from:env.FSG_AUTH_FROM_EMAIL,to:user.email,subject,text:explanation+"\\n\\n"+action+": "+link+"\\n\\nThis link can be used once. If you did not request this, ignore this message."});
+}
 function validDate(s){if(!s)return true;if(typeof s!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(s))return false;const [y,m,d]=s.split("-").map(Number);const date=new Date(Date.UTC(y,m-1,d));return date.getUTCFullYear()===y&&date.getUTCMonth()===m-1&&date.getUTCDate()===d;}
 async function handle(request,env){
   if(!env.DB||!env.SESSION_SECRET||!env.SITE_ORIGIN)return fail("API is not configured",503);
@@ -125,7 +140,55 @@ async function handle(request,env){
     const b=await body(request);if(!b||!validEmail(b.email)||typeof b.password!=="string"||b.password.length<12||b.password.length>128)return fail("Enter a valid email and a password of 12–128 characters.");
     const email=b.email.trim().toLowerCase();const salt=b64(crypto.getRandomValues(new Uint8Array(16)));const hash=await derive(b.password,salt);const id=randomId();
     try{await env.DB.prepare("INSERT INTO users(id,email,password_hash,password_salt) VALUES(?,?,?,?)").bind(id,email,hash,salt).run();}catch{return fail("An account with this email may already exist.",409);}
-    return createSession(id,email,"user",env,headers);
+    const token=await createAccountActionToken(env,id,"verify_email",24*60*60);
+    const emailStatus=await sendAccountActionEmail(env,{id,email},"verify_email",token);
+    return json({ok:true,verificationRequired:true,emailDelivery:emailStatus,message:emailStatus==="accepted"?"Check your inbox for the verification link.":"Account created, but verification email is not configured or could not be sent. Configure email delivery and request a new link."},202,headers);
+  }
+  if(path==="/api/auth/verify-email"&&method==="POST"){
+    const b=await body(request),token=typeof b?.token==="string"?b.token:"";
+    if(!/^[a-f0-9]{64}$/.test(token))return fail("This verification link is invalid or expired.",400);
+    const row=await env.DB.prepare("SELECT t.id,t.user_id FROM account_action_tokens t JOIN users u ON u.id=t.user_id WHERE t.purpose='verify_email' AND t.token_hash=? AND t.used_at IS NULL AND t.expires_at>?").bind(await sha(token),new Date().toISOString()).first();
+    if(!row)return fail("This verification link is invalid or expired.",400);
+    await env.DB.batch([
+      env.DB.prepare("UPDATE account_action_tokens SET used_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=?").bind(row.id),
+      env.DB.prepare("UPDATE users SET email_verified_at=COALESCE(email_verified_at,strftime('%Y-%m-%dT%H:%M:%fZ','now')),updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=?").bind(row.user_id)
+    ]);
+    await audit(env,row.user_id,"account.email.verify","user",row.user_id);
+    return json({ok:true,verified:true,message:"Email verified. You can now sign in."},200,headers);
+  }
+  if(path==="/api/auth/resend-verification"&&method==="POST"){
+    const b=await body(request);if(!b||!validEmail(b.email))return fail("Enter a valid email address.");
+    const rateKey=await sha("resend-verification|"+(request.headers.get("CF-Connecting-IP")||"unknown"));
+    const attempts=await env.DB.prepare("SELECT COUNT(*) AS n FROM auth_attempts WHERE attempt_key=? AND attempted_at>datetime('now','-15 minutes')").bind(rateKey).first();
+    if(Number(attempts?.n||0)>=5)return fail("Too many requests. Try again later.",429);
+    await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) VALUES(?,?)").bind(randomId(),rateKey).run();
+    const u=await env.DB.prepare("SELECT id,email,email_verified_at FROM users WHERE email=? AND status='active'").bind(b.email.trim().toLowerCase()).first();
+    if(u&&!u.email_verified_at){const token=await createAccountActionToken(env,u.id,"verify_email",24*60*60);await sendAccountActionEmail(env,u,"verify_email",token);}
+    return json({ok:true,message:"If the account needs verification, a new link will be sent."},200,headers);
+  }
+  if(path==="/api/auth/request-password-reset"&&method==="POST"){
+    const b=await body(request);if(!b||!validEmail(b.email))return fail("Enter a valid email address.");
+    const rateKey=await sha("password-reset|"+(request.headers.get("CF-Connecting-IP")||"unknown"));
+    const attempts=await env.DB.prepare("SELECT COUNT(*) AS n FROM auth_attempts WHERE attempt_key=? AND attempted_at>datetime('now','-15 minutes')").bind(rateKey).first();
+    if(Number(attempts?.n||0)>=5)return fail("Too many requests. Try again later.",429);
+    await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) VALUES(?,?)").bind(randomId(),rateKey).run();
+    const u=await env.DB.prepare("SELECT id,email,email_verified_at FROM users WHERE email=? AND status='active'").bind(b.email.trim().toLowerCase()).first();
+    if(u&&u.email_verified_at){const token=await createAccountActionToken(env,u.id,"reset_password",30*60);await sendAccountActionEmail(env,u,"reset_password",token);}
+    return json({ok:true,message:"If a verified account exists for that address, a password-reset link will be sent."},200,headers);
+  }
+  if(path==="/api/auth/reset-password"&&method==="POST"){
+    const b=await body(request),token=typeof b?.token==="string"?b.token:"",password=b?.password;
+    if(!/^[a-f0-9]{64}$/.test(token)||typeof password!=="string"||password.length<12||password.length>128)return fail("Use a valid reset link and a password of 12–128 characters.");
+    const row=await env.DB.prepare("SELECT id,user_id FROM account_action_tokens WHERE purpose='reset_password' AND token_hash=? AND used_at IS NULL AND expires_at>?").bind(await sha(token),new Date().toISOString()).first();
+    if(!row)return fail("This password-reset link is invalid or expired.",400);
+    const salt=b64(crypto.getRandomValues(new Uint8Array(16))),hash=await derive(password,salt);
+    await env.DB.batch([
+      env.DB.prepare("UPDATE users SET password_hash=?,password_salt=?,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=?").bind(hash,salt,row.user_id),
+      env.DB.prepare("UPDATE sessions SET expires_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE user_id=?").bind(row.user_id),
+      env.DB.prepare("UPDATE account_action_tokens SET used_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE user_id=? AND purpose='reset_password' AND used_at IS NULL").bind(row.user_id)
+    ]);
+    await audit(env,row.user_id,"account.password.reset","user",row.user_id);
+    return json({ok:true,message:"Password updated. Sign in with your new password."},200,{...headers,"Set-Cookie":clearCookie()});
   }
   if(path==="/api/auth/login"&&method==="POST"){
     const b=await body(request);if(!b||!validEmail(b.email)||typeof b.password!=="string")return fail("Invalid email or password.",400);
@@ -133,11 +196,12 @@ async function handle(request,env){
     const attemptKey=await sha((request.headers.get("CF-Connecting-IP")||"unknown")+"|"+b.email.trim().toLowerCase());
     const attempts=await env.DB.prepare("SELECT COUNT(*) AS n FROM auth_attempts WHERE attempt_key=? AND attempted_at>datetime('now','-15 minutes')").bind(attemptKey).first();
     if(attempts.n>=8)return fail("Too many login attempts. Try again in 15 minutes.",429);
-    const u=await env.DB.prepare("SELECT id,email,password_hash,password_salt,role,status FROM users WHERE email=?").bind(b.email.trim().toLowerCase()).first();
+    const u=await env.DB.prepare("SELECT id,email,password_hash,password_salt,role,status,email_verified_at FROM users WHERE email=?").bind(b.email.trim().toLowerCase()).first();
     if(!u||u.status!=="active"||await derive(b.password,u.password_salt)!==u.password_hash){
       await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) VALUES(?,?)").bind(randomId(),attemptKey).run();
       return fail("Invalid email or password.",401);
     }
+    if(!u.email_verified_at)return fail("Verify your email before signing in. You can request a new verification link.",403);
     return createSession(u.id,u.email,u.role,env,headers);
   }
   if(path==="/api/auth/logout"&&method==="POST"){const user=await currentUser(request,env);if(user)await env.DB.prepare("DELETE FROM sessions WHERE id=?").bind(user.session_id).run();return json({ok:true},200,{...headers,"Set-Cookie":clearCookie()});}
@@ -148,7 +212,7 @@ async function handle(request,env){
     if(count.n>0)return fail("An administrator has already been initialized.",409);
     const b=await body(request);if(!b||!validEmail(b.email)||typeof b.password!=="string"||b.password.length<16)return fail("Provide an email and a password of at least 16 characters.");
     const email=b.email.trim().toLowerCase(),salt=b64(crypto.getRandomValues(new Uint8Array(16))),hash=await derive(b.password,salt),id=randomId();
-    try{await env.DB.prepare("INSERT INTO users(id,email,password_hash,password_salt,role) VALUES(?,?,?,?, 'super_admin')").bind(id,email,hash,salt).run();}catch{return fail("Could not create the administrator.",409);}
+    try{await env.DB.prepare("INSERT INTO users(id,email,password_hash,password_salt,role,email_verified_at) VALUES(?,?,?,?, 'super_admin',strftime('%Y-%m-%dT%H:%M:%fZ','now'))").bind(id,email,hash,salt).run();}catch{return fail("Could not create the administrator.",409);}
     await audit(env,id,"admin.bootstrap","user",id);return createSession(id,email,"super_admin",env,headers);
   }
   const supportUser=await currentUser(request,env);
