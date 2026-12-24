@@ -16,7 +16,7 @@ async function sessionCookie(role="partner",userId="claimant-1"){
 function claimDb({role="partner",application=true,owned=false,daily=0,claimStatus="pending",batchChanges=[1,1,1]}={}){
  const writes=[],batches=[];
  const session={id:"claimant-1",email:"claimant@example.test",role,status:"active",session_id:"session-claim-test"};
- const claim={id:"claim-1",business_id:"biz-1",claimant_user_id:"claimant-1",status:claimStatus};
+ const claim={id:"claim-1",business_id:"biz-1",claimant_user_id:"claimant-1",partner_application_id:"approved-app",status:claimStatus};
  const db={
   writes,batches,
   prepare(sql){let params=[];return {bind(...values){params=values;return this;},async first(){
@@ -76,6 +76,8 @@ test("admin approval atomically assigns an unowned business and returns it to re
  assert.match(first,/listing_status='pending'/);
  assert.match(first,/verification_status='pending_review'/);
  assert.match(first,/created_by_user_id IS NULL/);
+ assert.match(first,/partner_application_id IS NULL/);
+ assert.match(first,/partner_application_id=\?/);
  assert.match(first,/business_claim_requests/);
 });
 test("stale claim approval cannot assign ownership if another reviewer already claimed it",async()=>{
