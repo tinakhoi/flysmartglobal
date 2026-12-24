@@ -497,7 +497,7 @@ async function handle(request,env){
   const marketplaceBusinessMatch=path.match(/^\/api\/marketplace\/business\/([a-z0-9-]+)$/);
   if(marketplaceBusinessMatch&&method==="GET"){
     const lang=["en","es","vi"].includes(url.searchParams.get("lang"))?url.searchParams.get("lang"):"en";
-    const business=await env.DB.prepare("SELECT b.id,b.public_slug,b.country_code,b.source_type,b.source_name,b.source_url,b.source_checked_at,b.verification_status,CASE WHEN b.created_by_user_id IS NULL THEN 1 ELSE 0 END AS claimable,COALESCE(bt.display_name,bte.display_name,b.legal_name) AS display_name,COALESCE(bt.description,bte.description,'') AS description FROM businesses b LEFT JOIN business_translations bt ON bt.business_id=b.id AND bt.language=? LEFT JOIN business_translations bte ON bte.business_id=b.id AND bte.language='en' WHERE b.public_slug=? AND b.listing_status='published' AND b.verification_status IN ('verified','data_provider_listed')").bind(lang,marketplaceBusinessMatch[1]).first();
+    const business=await env.DB.prepare("SELECT b.id,b.public_slug,b.country_code,b.source_type,b.source_name,b.source_url,b.source_checked_at,b.verification_status,CASE WHEN b.created_by_user_id IS NULL AND b.partner_application_id IS NULL THEN 1 ELSE 0 END AS claimable,COALESCE(bt.display_name,bte.display_name,b.legal_name) AS display_name,COALESCE(bt.description,bte.description,'') AS description FROM businesses b LEFT JOIN business_translations bt ON bt.business_id=b.id AND bt.language=? LEFT JOIN business_translations bte ON bte.business_id=b.id AND bte.language='en' WHERE b.public_slug=? AND b.listing_status='published' AND b.verification_status IN ('verified','data_provider_listed')").bind(lang,marketplaceBusinessMatch[1]).first();
     if(!business)return fail("Business not found.",404);
     const [locations,contacts,services,media,hours,offers]=await Promise.all([
       env.DB.prepare("SELECT address_line,locality,region,country_code,latitude,longitude FROM business_locations WHERE business_id=?").bind(business.id).all(),
@@ -545,7 +545,7 @@ async function handle(request,env){
     if(!application)return fail("An approved partner application is required before claiming a business.",403);
     const daily=await env.DB.prepare("SELECT COUNT(*) AS n FROM business_claim_requests WHERE claimant_user_id=? AND created_at>datetime('now','-1 day')").bind(user.id).first();
     if(Number(daily?.n||0)>=3)return fail("You have reached the daily business-claim limit. Try again tomorrow.",429);
-    const business=await env.DB.prepare("SELECT id,created_by_user_id FROM businesses WHERE public_slug=? AND listing_status='published' AND verification_status IN ('verified','data_provider_listed')").bind(businessClaimMatch[1]).first();
+    const business=await env.DB.prepare("SELECT id,created_by_user_id,partner_application_id FROM businesses WHERE public_slug=? AND listing_status='published' AND verification_status IN ('verified','data_provider_listed') AND created_by_user_id IS NULL AND partner_application_id IS NULL").bind(businessClaimMatch[1]).first();
     if(!business)return fail("Business not found.",404);
     if(business.created_by_user_id)return fail(business.created_by_user_id===user.id?"Your account already manages this business.":"This business already has an assigned owner and cannot be claimed through this form.",409);
     const id=randomId();
@@ -690,12 +690,12 @@ async function handle(request,env){
     if(!user||!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
     const b=await body(request);
     if(!b||!["reviewing","approved","rejected"].includes(b.status))return fail("Choose a valid claim review status.");
-    const claim=await env.DB.prepare("SELECT id,business_id,claimant_user_id,status FROM business_claim_requests WHERE id=?").bind(businessClaimReviewMatch[1]).first();
+    const claim=await env.DB.prepare("SELECT id,business_id,claimant_user_id,partner_application_id,status FROM business_claim_requests WHERE id=?").bind(businessClaimReviewMatch[1]).first();
     if(!claim)return fail("Business claim not found.",404);
     const note=String(b.note||"").trim().slice(0,1000);
     if(b.status==="approved"){
       const statements=[
-        env.DB.prepare("UPDATE businesses SET created_by_user_id=?,source_type='partner',source_name='Partner-claimed listing',verification_status='pending_review',listing_status='pending',updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=? AND created_by_user_id IS NULL AND EXISTS(SELECT 1 FROM business_claim_requests WHERE id=? AND status IN ('pending','reviewing'))").bind(claim.claimant_user_id,claim.business_id,claim.id),
+        env.DB.prepare("UPDATE businesses SET created_by_user_id=?,partner_application_id=?,source_type='partner',source_name='Partner-claimed listing',verification_status='pending_review',listing_status='pending',updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=? AND created_by_user_id IS NULL AND partner_application_id IS NULL AND EXISTS(SELECT 1 FROM business_claim_requests WHERE id=? AND status IN ('pending','reviewing'))").bind(claim.claimant_user_id,claim.partner_application_id,claim.business_id,claim.id),
         env.DB.prepare("UPDATE business_claim_requests SET status='approved',admin_note=?,reviewed_by_user_id=?,reviewed_at=strftime('%Y-%m-%dT%H:%M:%fZ','now'),updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=? AND status IN ('pending','reviewing') AND EXISTS(SELECT 1 FROM businesses WHERE id=? AND created_by_user_id=?)").bind(note||null,user.id,claim.id,claim.business_id,claim.claimant_user_id),
         env.DB.prepare("INSERT INTO marketplace_moderation_events(id,actor_user_id,entity_type,entity_id,action,note) SELECT ?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM business_claim_requests WHERE id=? AND status='approved')").bind(randomId(),user.id,"business_claim_request",claim.id,"claim_approved",note.slice(0,500),claim.id)
       ];
