@@ -40,6 +40,29 @@ try {
         if (selected !== code) failures.push(viewport.name + ": language selector did not retain " + code);
       }
     }
+    // Ride services and airport transfers must use different, descriptive
+    // photographs and both images must load on phone/tablet/desktop previews.
+    const transportImages = page.locator(".section#transfers + .cards article.card img.fsg-service-card-photo");
+    if (await transportImages.count() !== 2) {
+      failures.push(viewport.name + ": expected exactly two ride/airport transfer service images");
+    } else {
+      const imageInfo = await transportImages.evaluateAll(images => images.map(image => ({
+        src: image.currentSrc || image.src,
+        alt: image.alt
+      })));
+      if (imageInfo[0].src === imageInfo[1].src) failures.push(viewport.name + ": ride and airport transfer images are duplicated");
+      if (!imageInfo[0].alt.toLowerCase().includes("taxi") || !imageInfo[1].alt.toLowerCase().includes("airport")) {
+        failures.push(viewport.name + ": service image alternative text does not match its category");
+      }
+      for (let index = 0; index < 2; index++) {
+        await transportImages.nth(index).scrollIntoViewIfNeeded();
+        const loaded = await transportImages.nth(index).evaluate(async image => {
+          try { await image.decode(); return image.naturalWidth > 0 && image.naturalHeight > 0; }
+          catch { return false; }
+        });
+        if (!loaded) failures.push(viewport.name + ": service image " + (index + 1) + " did not load/decode");
+      }
+    }
     const dimensions = await page.evaluate(() => ({
       viewport: document.documentElement.clientWidth,
       document: Math.max(document.documentElement.scrollWidth, document.body?.scrollWidth || 0)
