@@ -91,6 +91,10 @@ for token in (
     "https://vnembassy-mexico.mofa.gov.vn/en/",
     "https://vnembassy-mexico.mofa.gov.vn/vi/lien-he",
     "encodeURIComponent(missionAddress)",
+    "https://vnembassy-mexico.mofa.gov.vn/vi/trang-chu",
+    "+52 55 5282 4587",
+    "vietnammexico@gmail.com",
+    "tel:+525552824587",
 ):
     if token not in embassy_fn:
         errors.append(f"Consular finder missing localized official Vietnam mission details: {token}")
