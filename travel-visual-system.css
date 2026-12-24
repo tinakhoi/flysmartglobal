@@ -508,6 +508,18 @@
   font-size:23px;
   line-height:1;
 }
+.fsg-service-icon svg{
+  display:block;
+  width:23px;
+  height:23px;
+  color:#1769e0;
+  fill:none;
+  stroke:currentColor;
+  stroke-width:1.7;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+}
+.fsg-emergency-icon svg{color:#a51e2b}
 .fsg-service-copy{
   display:flex;
   min-width:0;
@@ -543,6 +555,7 @@
   .fsg-service-discovery-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
   .fsg-service-tile{min-height:124px;gap:8px;padding:12px 9px;border-radius:14px}
   .fsg-service-icon{flex-basis:35px;width:35px;height:35px;border-radius:11px;font-size:19px}
+  .fsg-service-icon svg{width:20px;height:20px}
   .fsg-service-copy strong{font-size:11px}
   .fsg-service-copy>span{font-size:10px}
   .fsg-service-arrow{font-size:13px}
