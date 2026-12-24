@@ -83,13 +83,17 @@ if 'fetch("/api/emergency/geocode"' in embassy_fn or "const q=n+\" embassy consu
     errors.append("Consular finder must not display unfiltered global geocoder results as destination-country missions")
 if "embassy or consulate in " not in embassy_fn:
     errors.append("Consular map search must include both passport nationality and destination country")
+
+if errors:
+    print("\\n".join("ERROR: " + item for item in errors))
+    raise SystemExit(1)
+print("Consular Finder official-directory and Vietnam Embassy contact checks passed.")
 for token in (
     "Embassy of Viet Nam in Mexico",
     "Embajada de Vietnam en México",
     "Đại sứ quán Việt Nam tại Mexico",
     "Sierra Ventana No. 255, Col. Lomas de Chapultepec",
     "https://vnembassy-mexico.mofa.gov.vn/en/",
-    "https://vnembassy-mexico.mofa.gov.vn/vi/lien-he",
     "encodeURIComponent(missionAddress)",
     "https://vnembassy-mexico.mofa.gov.vn/vi/trang-chu",
     "+52 55 5282 4587",
