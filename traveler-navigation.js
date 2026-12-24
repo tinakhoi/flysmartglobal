@@ -30,6 +30,10 @@
     bar.append(link("explore","#flights"," fsg-traveler-nav__item--active"),button("trips"),button("world"),link("destinations","#fsg-destination-discovery"),button("buddy"),link("rescue","#fsg-emergency-help"),button("safeTrip"),button("wallet"),makeMore(false));
     const dock=document.createElement("div");dock.className="fsg-traveler-nav__mobile-dock";dock.setAttribute("role","navigation");dock.setAttribute("aria-label","Primary mobile navigation");
     dock.append(link("explore","#fsg-destination-discovery"," fsg-traveler-nav__item--active"),link("flights","#flights"),button("trips"),link("safety",safetyHref()),button("account"));
+    const safetyLink=dock.querySelector('a[href^="/travel-safety/"]');
+    const syncSafetyHref=()=>{if(safetyLink)safetyLink.href=safetyHref();};
+    window.addEventListener("fsg:language-changed",syncSafetyHref);
+    document.getElementById("language")?.addEventListener("change",syncSafetyHref);
     shell.append(bar,dock);headerNav.insertAdjacentElement("afterend",shell);
     shell.addEventListener("click",event=>{
       const target=event.target.closest("[data-nav-action]");if(!target)return;
