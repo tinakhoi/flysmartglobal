@@ -196,15 +196,31 @@ async function handle(request,env){
   if(path==="/api/affiliate/click"&&method==="POST"){
     const b=await body(request);
     if(!b||typeof b.clickId!=="string"||!/^[0-9a-f-]{36}$/i.test(b.clickId)||typeof b.provider!=="string"||typeof b.category!=="string"||typeof b.language!=="string"||typeof b.sourcePath!=="string")return fail("Invalid affiliate click event.");
-    const providers=["Aviasales","Airalo","Airalo eSIM","KKday","Klook","Tiqets","Localrent","Kiwitaxi","Agoda","Booking.com","Hotels.com","Trip.com","VisitorsCoverage","SafetyWing","InsureMyTrip"];
+    const providers=["Aviasales","Airalo","Airalo eSIM","KKday","Klook","Tiqets","Localrent","Kiwitaxi","Agoda","Booking.com","Hotels.com","Trip.com","VisitorsCoverage","SafetyWing","InsureMyTrip","BusinessDirectory"];
     const categories=["flights","hotels","cars","transfers","tours","esim","insurance","other"];
     if(!providers.includes(b.provider)||!categories.includes(b.category)||!["en","es","vi"].includes(b.language)||!b.sourcePath.startsWith("/")||b.sourcePath.startsWith("//")||b.sourcePath.length>180)return fail("Unsupported affiliate click event.");
+    const optionalId=(value)=>value==null||value===""?null:(typeof value==="string"&&/^[0-9a-f-]{36}$/i.test(value)?value:false);
+    const businessId=optionalId(b.businessId),serviceId=optionalId(b.serviceId),offerId=optionalId(b.offerId);
+    if(businessId===false||serviceId===false||offerId===false)return fail("Invalid business attribution identifier.");
+    if((serviceId||offerId)&&!businessId)return fail("Business attribution is required for service or offer clicks.");
+    if(businessId){
+      const business=await env.DB.prepare("SELECT id FROM businesses WHERE id=? AND listing_status='published' AND verification_status IN ('verified','data_provider_listed')").bind(businessId).first();
+      if(!business)return fail("Business attribution is not eligible.",404);
+    }
+    if(serviceId){
+      const service=await env.DB.prepare("SELECT id FROM business_services WHERE id=? AND business_id=? AND status='published'").bind(serviceId,businessId).first();
+      if(!service)return fail("Service attribution is not eligible.",404);
+    }
+    if(offerId){
+      const offer=await env.DB.prepare("SELECT id FROM marketplace_offers WHERE id=? AND status='published' AND (business_id IS NULL OR business_id=?) AND (service_id IS NULL OR service_id=?) AND (valid_from IS NULL OR valid_from<=date('now')) AND (valid_until IS NULL OR valid_until>=date('now'))").bind(offerId,businessId,serviceId).first();
+      if(!offer)return fail("Offer attribution is not eligible.",404);
+    }
     const rateKey=await sha("affiliate-click|"+(request.headers.get("CF-Connecting-IP")||"unknown"));
     const attempts=await env.DB.prepare("SELECT COUNT(*) AS n FROM auth_attempts WHERE attempt_key=? AND attempted_at>datetime('now','-1 minute')").bind(rateKey).first();
     if(Number(attempts?.n||0)>=60)return fail("Click event rate limit reached.",429);
     await env.DB.prepare("DELETE FROM auth_attempts WHERE attempted_at<datetime('now','-1 day')").run();
     await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) VALUES(?,?)").bind(randomId(),rateKey).run();
-    try{await env.DB.prepare("INSERT INTO affiliate_clicks(click_id,provider,category,language,source_path) VALUES(?,?,?,?,?)").bind(b.clickId,b.provider,b.category,b.language,b.sourcePath).run();}
+    try{await env.DB.prepare("INSERT INTO affiliate_clicks(click_id,provider,category,language,source_path,business_id,service_id,offer_id) VALUES(?,?,?,?,?,?,?,?)").bind(b.clickId,b.provider,b.category,b.language,b.sourcePath,businessId,serviceId,offerId).run();}
     catch{return json({ok:true,accepted:false,duplicate:true},200,headers);}
     return json({ok:true,accepted:true},202,headers);
   }
@@ -968,7 +984,9 @@ async function handle(request,env){
     if(!env.AFFILIATE_INGEST_SECRET||request.headers.get("X-Partner-Secret")!==env.AFFILIATE_INGEST_SECRET)return fail("Partner authorization failed.",403);
     const b=await body(request);if(!b||typeof b.provider!=="string"||typeof b.eventId!=="string"||typeof b.eventType!=="string")return fail("Missing provider event fields.");
     const amount=Number.isSafeInteger(b.amountMinor)?b.amountMinor:null;const id=randomId();
-    try{await env.DB.prepare("INSERT INTO affiliate_events(id,provider,event_type,provider_event_id,click_id,sub_id,currency,amount_minor,status,occurred_at,raw_json) VALUES(?,?,?,?,?,?,?,?,?,?,?)").bind(id,b.provider.slice(0,80),b.eventType.slice(0,60),b.eventId.slice(0,180),String(b.clickId||"").slice(0,180)||null,String(b.subId||"").slice(0,180)||null,String(b.currency||"").slice(0,3)||null,amount,String(b.status||"pending").slice(0,40),String(b.occurredAt||"").slice(0,40)||null,JSON.stringify(b).slice(0,10000)).run();}catch{return fail("Duplicate or invalid partner event.",409);}
+    const suppliedClickId=String(b.clickId||"").slice(0,180);
+    const clickId=/^[0-9a-f-]{36}$/i.test(suppliedClickId)?suppliedClickId:null;
+    try{await env.DB.prepare("INSERT INTO affiliate_events(id,provider,event_type,provider_event_id,click_id,sub_id,currency,amount_minor,status,occurred_at,raw_json,business_id,service_id,offer_id) VALUES(?,?,?,?,?,?,?,?,?,?,?,(SELECT business_id FROM affiliate_clicks WHERE click_id=?),(SELECT service_id FROM affiliate_clicks WHERE click_id=?),(SELECT offer_id FROM affiliate_clicks WHERE click_id=?))").bind(id,b.provider.slice(0,80),b.eventType.slice(0,60),b.eventId.slice(0,180),clickId,String(b.subId||"").slice(0,180)||null,String(b.currency||"").slice(0,3)||null,amount,String(b.status||"pending").slice(0,40),String(b.occurredAt||"").slice(0,40)||null,JSON.stringify(b).slice(0,10000),clickId,clickId,clickId).run();}catch{return fail("Duplicate or invalid partner event.",409);}
     return json({ok:true,accepted:true},201,headers);
   }
   return fail("Not found.",404);
