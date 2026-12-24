@@ -94,24 +94,64 @@ footer a{color:#145eb5}
     <option value="es">Español</option>
     <option value="vi">Tiếng Việt</option>
    </select>
-   <a href="/">Back to FLYSMARTGLOBAL</a>
+   <a id="fsg-ts-back" href="/">Back to FLYSMARTGLOBAL</a>
   </div>
  </div>
 </header>
 <main>
  <section class="fsg-ts-hero">
-  <div class="eyebrow">FLYSMARTGLOBAL · GLOBAL TRAVEL ECOSYSTEM</div>
-  <h1>Global Travel Safety & Official Resources</h1>
-  <p>Find the right local emergency help, consular assistance and official travel information. Guidance depends on your passport nationality, destination, route and local jurisdiction.</p>
-  <p class="notice">FLYSMARTGLOBAL is an independent information platform, not an emergency-response service or government authority. In immediate danger, contact local emergency services directly.</p>
+  <div class="eyebrow" id="fsg-ts-eyebrow">FLYSMARTGLOBAL · GLOBAL TRAVEL ECOSYSTEM</div>
+  <h1 id="fsg-ts-title">Global Travel Safety & Official Resources</h1>
+  <p id="fsg-ts-intro">Find the right local emergency help, consular assistance and official travel information. Guidance depends on your passport nationality, destination, route and local jurisdiction.</p>
+  <p class="notice" id="fsg-ts-notice">FLYSMARTGLOBAL is an independent information platform, not an emergency-response service or government authority. In immediate danger, contact local emergency services directly.</p>
  </section>
  <div class="fsg-service-discovery" aria-hidden="true"></div>
 </main>
 <footer>
- <p>Official information can change. Check the original government or public-authority source before acting. Map listings may be incomplete and are not official confirmation. Basic emergency guidance is free; no affiliate offers are placed beside emergency contacts.</p>
- <p><a href="/">FLYSMARTGLOBAL home</a> · <a href="/trust-safety/">Trust & Privacy</a></p>
+ <p id="fsg-ts-footer-note">Official information can change. Check the original government or public-authority source before acting. Map listings may be incomplete and are not official confirmation. Basic emergency guidance is free; no affiliate offers are placed beside emergency contacts.</p>
+ <p><a id="fsg-ts-home" href="/">FLYSMARTGLOBAL home</a> · <a id="fsg-ts-trust" href="/trust-safety/">Trust & Privacy</a></p>
 </footer>
-<script src="/emergency-help.js?v=20261223-nearby-emergency-heading-v2" defer></script>
+<script>
+(function(){
+ "use strict";
+ const copy={
+  en:{back:"Back to FLYSMARTGLOBAL",eyebrow:"FLYSMARTGLOBAL · GLOBAL TRAVEL ECOSYSTEM",title:"Global Travel Safety & Official Resources",intro:"Find the right local emergency help, consular assistance and official travel information. Guidance depends on your passport nationality, destination, route and local jurisdiction.",notice:"FLYSMARTGLOBAL is an independent information platform, not an emergency-response service or government authority. In immediate danger, contact local emergency services directly.",footer:"Official information can change. Check the original government or public-authority source before acting. Map listings may be incomplete and are not official confirmation. Basic emergency guidance is free; no affiliate offers are placed beside emergency contacts.",home:"FLYSMARTGLOBAL home",trust:"Trust & Privacy",description:"Find emergency numbers, nearby hospitals and public services, embassy and consular contacts, and official travel information."},
+  es:{back:"Volver a FLYSMARTGLOBAL",eyebrow:"FLYSMARTGLOBAL · ECOSISTEMA GLOBAL DE VIAJES",title:"Seguridad global en viajes y recursos oficiales",intro:"Encuentra ayuda de emergencia local, asistencia consular e información oficial para viajeros. La orientación depende de la nacionalidad de tu pasaporte, el destino, la ruta y la jurisdicción local.",notice:"FLYSMARTGLOBAL es una plataforma informativa independiente, no un servicio de respuesta a emergencias ni una autoridad gubernamental. Si existe peligro inmediato, contacta directamente con los servicios locales de emergencia.",footer:"La información oficial puede cambiar. Consulta la fuente original del gobierno o de la autoridad pública antes de actuar. Los mapas pueden estar incompletos y no constituyen confirmación oficial. La orientación básica de emergencia es gratuita; no mostramos ofertas de afiliados junto a los contactos de emergencia.",home:"Inicio de FLYSMARTGLOBAL",trust:"Confianza y privacidad",description:"Encuentra números de emergencia, hospitales y servicios públicos cercanos, contactos consulares e información oficial de viaje."},
+  vi:{back:"Quay lại FLYSMARTGLOBAL",eyebrow:"FLYSMARTGLOBAL · HỆ SINH THÁI DU LỊCH TOÀN CẦU",title:"An toàn Du lịch Toàn cầu & Nguồn thông tin Chính thức",intro:"Tìm trợ giúp khẩn cấp tại địa phương, hỗ trợ lãnh sự và thông tin du lịch chính thức. Hướng dẫn phụ thuộc vào quốc gia cấp hộ chiếu, điểm đến, lộ trình và thẩm quyền địa phương.",notice:"FLYSMARTGLOBAL là nền tảng thông tin độc lập, không phải dịch vụ ứng cứu khẩn cấp hay cơ quan chính phủ. Nếu đang gặp nguy hiểm tức thời, hãy liên hệ trực tiếp dịch vụ khẩn cấp tại địa phương.",footer:"Thông tin chính thức có thể thay đổi. Hãy kiểm tra nguồn gốc từ chính phủ hoặc cơ quan công quyền trước khi hành động. Dữ liệu bản đồ có thể thiếu và không phải xác nhận chính thức. Hướng dẫn khẩn cấp cơ bản được cung cấp miễn phí; không đặt quảng cáo tiếp thị liên kết cạnh thông tin liên hệ khẩn cấp.",home:"Trang chủ FLYSMARTGLOBAL",trust:"Tin cậy & Quyền riêng tư",description:"Tìm số điện thoại khẩn cấp, bệnh viện và dịch vụ công gần nhất, thông tin đại sứ quán và lãnh sự quán cùng nguồn thông tin du lịch chính thức."}
+ };
+ const supported=["en","es","vi"];
+ let lang="en";
+ try{
+  const requested=new URLSearchParams(location.search).get("lang");
+  const saved=localStorage.getItem("fsg_language");
+  const browser=(navigator.languages||[navigator.language||"en"]).map(x=>String(x).toLowerCase().slice(0,2)).find(x=>supported.includes(x));
+  lang=supported.includes(requested)?requested:(supported.includes(saved)?saved:(browser||"en"));
+ }catch(e){}
+ const select=document.getElementById("language");
+ function apply(){
+  const t=copy[lang]||copy.en;
+  document.documentElement.lang=lang;
+  if(select)select.value=lang;
+  document.title=t.title+" | FLYSMARTGLOBAL";
+  const description=document.querySelector('meta[name="description"]');if(description)description.content=t.description;
+  const ogDescription=document.querySelector('meta[property="og:description"]');if(ogDescription)ogDescription.content=t.description;
+  const ogLocale=document.querySelector('meta[property="og:locale"]');if(ogLocale)ogLocale.content=lang==="vi"?"vi_VN":lang==="es"?"es_ES":"en_US";
+  for(const [id,key] of [["fsg-ts-back","back"],["fsg-ts-eyebrow","eyebrow"],["fsg-ts-title","title"],["fsg-ts-intro","intro"],["fsg-ts-notice","notice"],["fsg-ts-footer-note","footer"],["fsg-ts-home","home"],["fsg-ts-trust","trust"]]){
+   const el=document.getElementById(id);if(el)el.textContent=t[key];
+  }
+ }
+ if(select)select.addEventListener("change",()=>{
+  lang=supported.includes(select.value)?select.value:"en";
+  try{localStorage.setItem("fsg_language",lang);}catch(e){}
+  apply();
+  window.dispatchEvent(new CustomEvent("fsg:language-changed",{detail:{language:lang}}));
+ });
+ apply();
+ window.addEventListener("storage",event=>{if(event.key==="fsg_language"&&supported.includes(event.newValue)){lang=event.newValue;apply();}});
+ window.FSG_TRAVEL_SAFETY_LANGUAGE=()=>lang;
+})();
+</script>
+<script src="/emergency-help.js?v=20261224-language-location-fix-v1" defer></script>
 <script src="/safety-guidance.js?v=20261223-dedicated-page" defer></script>
 </body>
 </html>
