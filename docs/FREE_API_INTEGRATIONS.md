@@ -56,3 +56,20 @@
 - Do not upgrade Cloudflare or a third-party service automatically.
 - Cloudflare documents 100,000 Workers Free requests/day; Pages Functions share the Workers Free request quota. Confirm the actual account plan and usage in the Cloudflare dashboard before release.
 - If a quota is reached, degrade gracefully and never start a paid subscription automatically.
+
+
+## Implemented: free global weather and occasional city search
+- Weather: MET Norway Locationforecast 2.0 covers locations worldwide and permits commercial use under CC BY 4.0. The dashboard displays source attribution and does not store shared coordinates.
+- MET Norway requires an identifiable application/contact in request identification where possible, sensible request intervals and fair use. Browser requests send the site's Origin/Referer; no fabricated user-agent is set. The public API has no SLA.
+- City geocoding: Photon public demo is used only after a user submits a city search, not for autocomplete or background polling. Results are cached in memory and requests are spaced by at least 1.1 seconds. Photon warns that the demo has no availability guarantee and is intended for occasional use.
+- FSG falls back to a clear unavailable message if a provider fails; the interface does not invent forecast data.
+- Sources: https://api.met.no/doc/FAQ ; https://api.met.no/doc/TermsOfService ; https://docs.api.met.no/doc/License.html ; https://github.com/komoot/photon
+
+## Zero-cost operating choices
+- Use browser-native Intl APIs for local formatting/timezone conversion; do not add a paid timezone API.
+- Leaflet is free open-source software, but map tiles are a separate service. Standard OSM tiles are best-effort, donation-funded and governed by a strict usage policy; never bulk download or promise SLA. Source: https://operations.osmfoundation.org/policies/tiles/
+- Cloudflare Workers Free includes 100,000 requests/day; D1 Free includes 5 million rows read/day, 100,000 rows written/day and 500 MB per database. At quota, requests can fail; never auto-upgrade. Sources: https://developers.cloudflare.com/workers/platform/pricing/ ; https://developers.cloudflare.com/d1/platform/pricing/
+- Cloudflare Turnstile has a Free plan for most production applications, with up to 20 widgets and unlimited challenges. Source: https://developers.cloudflare.com/turnstile/plans/
+- Workers AI free allocation is 10,000 Neurons/day; usage beyond this on Workers Paid is billable. Do not enable paid billing or overages. Source: https://developers.cloudflare.com/workers-ai/platform/pricing/
+- Cloudflare Email Sending on Workers Free is restricted to verified destination addresses. Do not promise arbitrary customer email delivery on that free plan. Source: https://developers.cloudflare.com/email-service/
+- Travelpayouts Aviasales Data API is available after signup and joining the Aviasales program, but it provides cached data. The live Search API requires 50,000 verified MAU. Sources: https://support.travelpayouts.com/hc/en-us/articles/203956083-Requirements-for-Aviasales-data-API-access ; https://support.travelpayouts.com/hc/en-us/articles/210995808-How-to-get-access-to-the-Aviasales-Search-API
