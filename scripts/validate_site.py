@@ -713,7 +713,7 @@ else:
         expected_numbers = [f"{number:04d}" for number in range(1, 11)]
         actual_numbers = [item.name[:4] for item in migration_files]
         if actual_numbers != expected_numbers:
-            errors.append("D1 migrations must be present in a continuous 0001–0010 sequence")
+            errors.append("D1 migrations must be present in a continuous 0001–0015 sequence")
         for migration_path in migration_files:
             connection.executescript(migration_path.read_text(encoding="utf-8"))
         count = connection.execute("SELECT COUNT(*) FROM legal_sources WHERE topic LIKE 'travel_safety_%'").fetchone()[0]
@@ -991,7 +991,7 @@ is_real_database_id = bool(re.fullmatch(
 ))
 if not (is_setup_placeholder or is_real_database_id):
     errors.append("Worker config must contain either the documented D1 setup placeholder or a valid canonical database UUID")
-for migration_number in range(1, 15):
+for migration_number in range(1, 16):
     if not list((ROOT / "worker" / "migrations").glob(f"{migration_number:04d}_*.sql")):
         errors.append(f"Required ordered D1 migration {migration_number:04d} is missing")
 
