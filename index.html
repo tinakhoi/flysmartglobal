@@ -1829,12 +1829,14 @@ setLanguage(languageControl.value, true);
  function closeAssistant(){
    panel.style.display='none';
    panel.setAttribute('aria-hidden','true');
+   document.body.classList.remove('fsg-ai-open');
    aiButton.focus();
  }
  aiButton.onclick=()=>{
    document.getElementById('fgGlobalSearchPanel')?.classList.remove('fg-open');
    panel.style.display='flex';
    panel.setAttribute('aria-hidden','false');
+   document.body.classList.add('fsg-ai-open');
    input.focus();
  };
  aiClose.onclick=closeAssistant;
@@ -2597,6 +2599,7 @@ if(SpeechRecognitionAPI){
   function closeWorld(){
     worldPanel.classList.remove("fsg-world-open");
     worldPanel.setAttribute("aria-hidden","true");
+    document.body.classList.remove("fsg-modal-open");
     const target=lastWorldTrigger&&!lastWorldTrigger.hidden?lastWorldTrigger:publicOpenButton;
     target?.focus();
   }
@@ -2605,6 +2608,7 @@ if(SpeechRecognitionAPI){
     document.getElementById("fsg-ai-close")?.click();
     worldPanel.classList.add("fsg-world-open");
     worldPanel.setAttribute("aria-hidden","false");
+    document.body.classList.add("fsg-modal-open");
     closeButton.focus();
   });
   publicOpenButton?.addEventListener("click",()=>openButton.click());
