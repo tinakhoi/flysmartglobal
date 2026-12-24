@@ -441,7 +441,7 @@ else:
         if token not in nav_css:
             errors.append(f"Traveler navigation responsive styling is missing: {token}")
 for token in ('/traveler-navigation.css?v=20261223-mobile-dock-overlap-fix',
-              '/traveler-navigation.js?v=20261223-guide'):
+              '/traveler-navigation.js?v=20261224-money-crypto-nav'):
     if token not in index_text:
         errors.append(f"Homepage is not loading the professional traveler navigation asset: {token}")
 
@@ -754,7 +754,7 @@ if 'document.addEventListener("fsg:open-global-search", openSearch)' not in inde
     errors.append("Global Search panel is not listening for the generated navigation open event")
 if 'new MutationObserver(()=>scan())' not in visual_text or 'observer.observe(document.body,{childList:true,subtree:true})' not in visual_text:
     errors.append("Module imagery does not retry when traveler panels are created dynamically")
-if '/traveler-navigation.js?v=20261223-guide' not in index_text or '/module-visuals.js?v=20261223-dynamic-panels' not in index_text:
+if '/traveler-navigation.js?v=20261224-money-crypto-nav' not in index_text or '/module-visuals.js?v=20261223-dynamic-panels' not in index_text:
     errors.append("Global Search or dynamic module imagery cache version was not refreshed")
 
 # Privacy-minimal affiliate click measurement.
@@ -943,7 +943,7 @@ else:
 for token in ('Deep links from the Traveler Guide', 'const actions={trips:"myTripsButton",world:"myWorldButton",wallet:"fsg-account-button",safe:"fsg-safe-trip-button",law:"fsg-country-button",buddy:"fsg-buddy-button",rescue:"fsg-rescue-button",ai:"fsg-ai-button",partners:"fsg-partner-button",affiliate:"fsg-affiliate-center-button",readiness:"fsg-readiness-launch"}', 'fsg:open-global-search'):
     if token not in index_text:
         errors.append(f"Traveler Guide deep-link launcher is missing: {token}")
-if '/traveler-navigation.js?v=20261223-guide' not in index_text:
+if '/traveler-navigation.js?v=20261224-money-crypto-nav' not in index_text:
     errors.append("Homepage does not load the Traveler Guide navigation update")
 if 'https://flysmartglobal.pages.dev/travel-guide/' not in (ROOT / "sitemap.xml").read_text(encoding="utf-8"):
     errors.append("Traveler Guide is missing from the sitemap")
