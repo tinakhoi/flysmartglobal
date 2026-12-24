@@ -5,6 +5,21 @@ Candidate branch: `release/marketplace-staging-on-main`
 Production baseline: `main` — keep unchanged until release approval.
 
 
+## MONEY-001 — Money & Payments
+See [Money & Payments Architecture](MONEY_AND_PAYMENTS_ARCHITECTURE.md) for detailed system design, provider/API evidence, licensing boundaries, data verification model, phase estimates and testing gates.
+
+**Status: Planning — architecture documented; no provider integration or public financial location dataset is live.**
+
+- [ ] Phase 0: Add localized EN/ES/VI landing pages and taxonomy using the existing navigation, account, global search, provider registry, affiliate redirect, admin and map foundations.
+- [ ] Phase 0: Add indicative currency converter with source/effective date/fetched time; clearly distinguish reference rates from retail cash/card exchange quotes.
+- [ ] Phase 1: Implement shared map/list search, country/city/address/manual search, explicit GPS consent, provider/source provenance, freshness, distance and directions.
+- [ ] Phase 1: Integrate an ATM source only after production API approval/licence; Visa sandbox access alone is not production authorization.
+- [ ] Phase 2: Integrate MoneyGram Agent Locator only after production credentials/contract and confirm Send/Receive capabilities per returned location.
+- [ ] Phase 2: Western Union official locator handoff until written API/data access is approved; Walmart locations must not be labelled money-service agents without per-location evidence.
+- [ ] Phase 3: Add licensed crypto ATM/provider feeds; strictly separate Buy, Sell for Cash, Crypto-to-Crypto and Merchant Payments.
+- [ ] Phase 4: Add approved financial referrals, sponsored placements, AI intent routing and analytics; disclose sponsorship and use verified conversion evidence only.
+- [ ] Each phase: pass EN/ES/VI, provider failure, geocoding ambiguity, capability separation, privacy, mobile/tablet/desktop and staging acceptance before proceeding.
+
 ## Integrated commercial ecosystem
 See [Integrated Commercial Ecosystem Blueprint](INTEGRATED_COMMERCIAL_ECOSYSTEM_BLUEPRINT.md) for the detailed implementation architecture and phase-by-phase acceptance plan covering traveler, business partner, sponsored listings, coupons/promotions, Premium membership, secure payments, affiliate reconciliation, costs and external dependencies.
 
