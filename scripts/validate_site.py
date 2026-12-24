@@ -925,6 +925,14 @@ if 'dataset.fsgClickSent' in affiliate_tracker_text:
 if 'crypto.randomUUID()' not in affiliate_tracker_text or 'sendBeacon("/api/affiliate/click",body)' not in affiliate_tracker_text:
     errors.append("Affiliate click tracker must generate a fresh event ID and use a non-blocking first-party event")
 
+# Server-side click IDs must be canonical UUIDv4 values, and rate-limit identifiers must be secret-keyed.
+if '!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(b.clickId)' not in weather_worker_text:
+    errors.append("Affiliate API must reject malformed or non-v4 click IDs")
+if 'await sign("affiliate-click|' not in weather_worker_text or "env.SESSION_SECRET" not in weather_worker_text:
+    errors.append("Affiliate rate limiting must use a secret-keyed identifier rather than a plain IP hash")
+if "pseudonymous IP-derived data" not in (ROOT / "worker" / "README.md").read_text(encoding="utf-8"):
+    errors.append("Backend documentation must disclose pseudonymous IP-derived rate-limit data")
+
 # Run every final law-search regression assertion before reporting success.
 if "verification_status===\"needs_recheck\"" not in global_law_text:
     errors.append("Global law search must not label a source Verified when its manual review status needs recheck")
