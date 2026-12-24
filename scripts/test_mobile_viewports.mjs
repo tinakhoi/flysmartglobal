@@ -83,7 +83,7 @@ try {
       bodyWidth:document.body.scrollWidth,
       mobileDockDisplay:getComputedStyle(document.querySelector(".fsg-traveler-nav__mobile-dock")).display,
       desktopNavDisplay:getComputedStyle(document.querySelector(".fsg-traveler-nav__bar")).display,
-      globalSearchButtonDisplay:getComputedStyle(document.getElementById("fgGlobalSearchButton")).display,
+      globalSearchPanelDisplay:getComputedStyle(document.querySelector(".fsg-global-search-home")).display,
       serviceTiles:document.querySelectorAll(".fsg-service-tile").length
     }));
     assert.equal(metrics.viewport,width);
@@ -91,7 +91,7 @@ try {
     assert.ok(metrics.bodyWidth<=width+1,width+"px desktop/tablet body overflow: "+metrics.bodyWidth);
     assert.equal(metrics.mobileDockDisplay,"none",width+"px should use desktop/tablet navigation, not the mobile dock");
     assert.notEqual(metrics.desktopNavDisplay,"none",width+"px desktop navigation should remain visible");
-    assert.notEqual(metrics.globalSearchButtonDisplay,"none",width+"px global search launcher should remain available");
+    assert.notEqual(metrics.globalSearchPanelDisplay,"none",width+"px global search panel should remain available");
     assert.equal(metrics.serviceTiles,12);
     await page.screenshot({path:resolve(artifactDir,"desktop-"+width+".png")});
   }
