@@ -1199,6 +1199,26 @@ else:
         if token not in claim_migration_text:
             errors.append(f"Business claim migration is missing: {token}")
 
+# Global search exposes only public marketplace records and the signed-in user's own trip summaries.
+global_search_page = ROOT / "search" / "index.html"
+global_search_client = ROOT / "global-search.js"
+global_search_home = ROOT / "global-search-home.js"
+if not all(path.exists() for path in (global_search_page, global_search_client, global_search_home)):
+    errors.append("Global search page, renderer or homepage entry point is missing")
+else:
+    global_page_text = global_search_page.read_text(encoding="utf-8")
+    global_client_text = global_search_client.read_text(encoding="utf-8")
+    global_worker_text = worker_text
+    for token in ('name="robots" content="noindex,nofollow"', 'id="fsg-global-search-form"', 'id="fsg-global-search-results"'):
+        if token not in global_page_text:
+            errors.append(f"Global search page is missing responsive/privacy markup: {token}")
+    for token in ('/api/global-search?q=', 'credentials:"same-origin"', 'r.myTrips', 'safeInternal'):
+        if token not in global_client_text:
+            errors.append(f"Global search renderer is missing access-safe behavior: {token}")
+    for token in ('path==="/api/global-search"', "FROM trips WHERE user_id=?", "listing_status='published'", "verification_status IN ('verified','data_provider_listed')"):
+        if token not in global_worker_text:
+            errors.append(f"Global search API is missing a required access/data filter: {token}")
+
 # Public business listing correction reports must be rate-limited and moderated by administrators.
 report_edge = ROOT / "functions" / "business" / "[slug].js"
 report_client = ROOT / "business-report.js"
