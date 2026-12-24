@@ -92,9 +92,26 @@ try {
         host: host.tagName.toLowerCase(),
         id: host.id || "",
         text: (host.shadowRoot.innerText || "").trim().slice(0, 300),
-        html: (host.shadowRoot.innerHTML || "").slice(0, 1200),
+        html: (host.shadowRoot.innerHTML || "").slice(-1800),
+        rootChildren: [...host.shadowRoot.children].map(child => ({
+          tag: child.tagName.toLowerCase(),
+          className: String(child.className || "").slice(0, 120),
+          width: Math.round(child.getBoundingClientRect().width),
+          height: Math.round(child.getBoundingClientRect().height),
+          text: (child.innerText || "").trim().slice(0, 180)
+        })),
         iframes: host.shadowRoot.querySelectorAll("iframe").length,
-        canvases: host.shadowRoot.querySelectorAll("canvas").length,
+        canvases: [...host.shadowRoot.querySelectorAll("canvas")].map(canvas => ({
+          width: canvas.width,
+          height: canvas.height,
+          clientWidth: canvas.clientWidth,
+          clientHeight: canvas.clientHeight,
+          rect: {
+            width: Math.round(canvas.getBoundingClientRect().width),
+            height: Math.round(canvas.getBoundingClientRect().height)
+          },
+          context: !!(canvas.getContext("2d") || canvas.getContext("webgl") || canvas.getContext("webgl2"))
+        })),
         svgs: host.shadowRoot.querySelectorAll("svg").length
       }));
       return {
