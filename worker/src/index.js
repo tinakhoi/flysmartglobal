@@ -194,9 +194,11 @@ async function handle(request,env){
     const lang=["en","es","vi"].includes(url.searchParams.get("lang"))?url.searchParams.get("lang"):"en";
     const countryCode=String(url.searchParams.get("countryCode")||"").trim().toUpperCase();
     const categorySlug=String(url.searchParams.get("category")||"").trim().slice(0,100);
+    const destinationId=String(url.searchParams.get("destinationId")||"").trim().slice(0,100);
     let sql="SELECT o.id,o.provider_name,COALESCE(o.title_"+lang+",o.title_en) AS title,COALESCE(o.description_"+lang+",o.description_en) AS description,o.offer_url,o.terms_text,o.discount_percent,o.price_amount_minor,o.price_currency,o.evidence_url,o.evidence_checked_at,o.valid_from,o.valid_until,o.sponsored,b.public_slug AS business_slug FROM marketplace_offers o LEFT JOIN businesses b ON b.id=o.business_id LEFT JOIN destinations d ON d.id=o.destination_id LEFT JOIN service_categories c ON c.id=o.category_id WHERE o.status='published' AND (o.valid_from IS NULL OR o.valid_from<=date('now')) AND (o.valid_until IS NULL OR o.valid_until>=date('now'))";
     const params=[];
     if(countryCode){sql+=" AND (d.country_code=? OR b.country_code=?)";params.push(countryCode,countryCode);}
+    if(destinationId){sql+=" AND o.destination_id IN (WITH RECURSIVE scope(id) AS (SELECT ? UNION ALL SELECT x.id FROM destinations x JOIN scope s ON x.parent_id=s.id) SELECT id FROM scope)";params.push(destinationId);}
     if(categorySlug){sql+=" AND c.slug=?";params.push(categorySlug);}
     sql+=" ORDER BY o.sponsored ASC,o.valid_until ASC LIMIT 50";
     const rows=await env.DB.prepare(sql).bind(...params).all();
