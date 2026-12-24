@@ -170,10 +170,11 @@ test("all eight emergency service categories are accepted and mapped to the corr
     tourist:'"tourism"="information"',
     alerts:'"emergency"="phone"'
   };
-  let lastBody="";
+  let lastBody="",lastUrl="",lastOptions;
   t.mock.method(globalThis,"fetch",async(url,options)=>{
-    const requestUrl=url instanceof Request?url.url:String(url);
-    if(requestUrl.includes("/api/interpreter")){
+    lastUrl=url instanceof Request?url.url:String(url);
+    lastOptions=options||null;
+    if(lastUrl.includes("/api/interpreter")){
       const rawBody=options?.body??(url instanceof Request?await url.clone().text():"");
       lastBody=decodeURIComponent(String(rawBody||""));
     }
@@ -182,7 +183,7 @@ test("all eight emergency service categories are accepted and mapped to the corr
   for(const [category,tag] of Object.entries(expected)){
     const res=await worker.fetch(request("/api/emergency/nearby",{lat:19.43,lon:-99.13,category}),e);
     assert.equal(res.status,200,category);
-    assert.ok(lastBody.includes(tag),category+" OSM selector; captured request body: "+lastBody);
+    assert.ok(lastBody.includes(tag),category+" OSM selector; url="+lastUrl+" options="+JSON.stringify(lastOptions)+" body="+lastBody);
   }
 });
 
