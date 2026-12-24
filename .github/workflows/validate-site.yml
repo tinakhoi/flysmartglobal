@@ -44,6 +44,8 @@ jobs:
         run: node --test scripts/test_mobile_home_layout.mjs
       - name: Run My Trips local data and deletion regression tests
         run: node --test scripts/test_my_trips.mjs
+      - name: Run My Trip booking reference and checklist tests
+        run: node --test scripts/test_my_trip_booking_reference.mjs
       - name: Run My World destination collection integration tests
         run: node --test scripts/test_my_world_destination_integration.mjs
       - name: Run contact email outcome messaging tests
