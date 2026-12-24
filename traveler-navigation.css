@@ -72,3 +72,20 @@ body{scroll-padding-top:18px}
   body.fsg-more-menu-open #fsg-ai-panel{display:none!important;}
   body.fsg-more-menu-open .fsg-traveler-nav__mobile-more .fsg-traveler-nav__menu{z-index:10020!important;}
 }
+
+/* Grouped category menu: responsive, readable, and keyboard reachable. */
+.fsg-traveler-nav__menu{width:min(820px,calc(100vw - 44px));max-height:min(72vh,620px);overflow:auto;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px!important;padding:14px!important;overscroll-behavior:contain}
+.fsg-nav-menu-group{min-width:0;padding:7px;border:1px solid #edf1f6;border-radius:11px;background:#fbfdff}
+.fsg-nav-menu-group h3{margin:0 0 7px;padding:3px 5px;color:#1769e0;font:800 11px/1.3 Arial,Helvetica,sans-serif;letter-spacing:.06em;text-transform:uppercase}
+.fsg-traveler-nav__menu .fsg-nav-menu-item{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-height:36px;padding:8px 9px;border:0;border-radius:8px;background:transparent;color:#10233f;font:600 12px/1.35 Arial,Helvetica,sans-serif;text-align:left;text-decoration:none;cursor:pointer}
+.fsg-traveler-nav__menu .fsg-nav-menu-item:hover,.fsg-traveler-nav__menu .fsg-nav-menu-item:focus-visible{background:#edf5ff;outline:2px solid #8bb9f1;outline-offset:1px}
+.fsg-traveler-nav__menu .fsg-nav-menu-item.is-disabled{color:#718096;cursor:not-allowed}
+.fsg-nav-menu-item small{color:#8a6a2c;font-size:10px;font-weight:600}
+.fsg-traveler-nav__mobile-dock .fsg-traveler-nav__mobile-more{flex:1;min-width:0;margin:0}
+.fsg-traveler-nav__mobile-dock .fsg-traveler-nav__mobile-more .fsg-traveler-nav__menu{position:fixed;left:10px;right:10px;bottom:calc(max(10px,env(safe-area-inset-bottom)) + 76px);top:auto;width:auto;max-height:min(68dvh,580px);grid-template-columns:repeat(2,minmax(0,1fr));z-index:10020}
+.fsg-traveler-nav__mobile-dock .fsg-traveler-nav__mobile-more .fsg-traveler-nav__more-trigger{display:flex}
+.fsg-traveler-nav__mobile-dock .fsg-traveler-nav__mobile-more .fsg-traveler-nav__menu .fsg-nav-menu-group h3{font-size:10px}
+.fsg-traveler-nav__mobile-dock .fsg-traveler-nav__mobile-more .fsg-nav-menu-item{font-size:11px}
+@media(max-width:760px){.fsg-traveler-nav__menu{width:auto;max-height:68dvh}}
+@media(max-width:420px){.fsg-traveler-nav__mobile-dock .fsg-traveler-nav__mobile-more .fsg-traveler-nav__menu{grid-template-columns:1fr 1fr;gap:7px!important;padding:9px!important}.fsg-nav-menu-group{padding:5px}.fsg-traveler-nav__mobile-dock .fsg-traveler-nav__mobile-more .fsg-nav-menu-item{padding:7px 6px;font-size:10px}}
+@media(prefers-reduced-motion:reduce){.fsg-nav-menu-item{transition:none!important}}
