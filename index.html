@@ -812,6 +812,18 @@ header{
 </div>
 </header>
 <main>
+<section class="panel fsg-global-search-home" aria-labelledby="fsg-global-search-home-title">
+  <h2 id="fsg-global-search-home-title">Search across your travel world</h2>
+  <p>Find destinations, businesses, services, current offers and your own saved trips.</p>
+  <form id="fsg-global-search-home-form" action="/search/" method="get">
+    <input id="fsg-global-search-home-query" type="search" name="q" minlength="2" maxlength="100" placeholder="Search a destination, business or service…" required>
+    <input id="fsg-global-search-home-lang" type="hidden" name="lang" value="en">
+    <button type="submit">Search all</button>
+  </form>
+</section>
+<style>
+.fsg-global-search-home{display:grid;gap:10px;margin-bottom:18px}.fsg-global-search-home h2,.fsg-global-search-home p{margin:0}.fsg-global-search-home form{display:flex;gap:10px;flex-wrap:wrap}.fsg-global-search-home input[type=search]{flex:1;min-width:0;padding:13px 14px;border:1px solid #bdcadd;border-radius:10px;font:inherit}.fsg-global-search-home button{border:0;border-radius:10px;padding:12px 18px;background:#1264d8;color:#fff;font-weight:800;font:inherit}@media(max-width:600px){.fsg-global-search-home form{display:grid;grid-template-columns:1fr}.fsg-global-search-home button{width:100%}}
+</style>
 <section class="panel" id="flights">
 <h2 class="widget-title" id="flightTitle">Search flights worldwide</h2>
 <p class="sub" id="flightDescription">Compare flight options with our travel partner.</p>
@@ -4702,5 +4714,6 @@ if(SpeechRecognitionAPI){
   else openRequestedFeature();
 })();
 </script>
+<script src="/global-search-home.js" defer></script>
 </body>
 </html>
