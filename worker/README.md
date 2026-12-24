@@ -25,7 +25,7 @@ The repository includes `functions/api/[[path]].js`, which forwards same-origin 
    - `AFFILIATE_ALLOWED_PROVIDERS` = comma-separated exact provider identifiers approved for ingestion; the endpoint fails closed when this allowlist is absent
    - `TRAVELPAYOUTS_API_TOKEN` = optional secret for the cached fare calendar
    - `METNO_USER_AGENT` = identifying application string with contact details required by MET Norway (secret/config value; do not leave blank if the weather proxy is enabled)
-4. Apply D1 migrations `0001` through `0010` to the same database before using account, Safe Trip, legal-source, affiliate attribution or campaign/country reporting endpoints.
+4. Apply D1 migrations `0001` through `0015` to the same database before using account, Safe Trip, legal-source, affiliate attribution or campaign/country reporting endpoints.
 5. Redeploy the Pages project after adding bindings and variables. Check `/api/health`; an `ok:true` response confirms the API handler is configured, but does not by itself prove every migration or feature works.
 
 The Pages bridge handles browser API requests. The separate Worker deployment described below is still required for the six-hour scheduled legal-source monitor. Configure its D1 binding and secrets to the same database and values, then deploy it. Do not expose any secret in browser JavaScript or send secrets in chat.
@@ -68,3 +68,10 @@ The Pages bridge handles browser API requests. The separate Worker deployment de
 Migration `0010_affiliate_click_attribution.sql` adds sanitized campaign/source/medium labels and a coarse Cloudflare country code to affiliate click events. It does not persist raw IP addresses in affiliate click rows. Abuse throttling separately stores a secret-keyed HMAC derived from the Cloudflare connecting-IP header in `auth_attempts`; this is pseudonymous IP-derived data and should be disclosed as such. The FSG-generated click ID remains internal and is not a partner SubID. Apply the migration before deploying the matching Worker/Pages code; otherwise the click endpoint returns a storage-not-ready error instead of silently treating the failure as a duplicate.
 
 The MET Norway weather endpoint is proxied through `/api/weather/forecast` so the server can send the required identifying `User-Agent`. Configure `METNO_USER_AGENT` with the FLYSMARTGLOBAL app name and a monitored contact detail in Cloudflare. The endpoint rate-limits cache misses and caches the forecast for three hours. If provider identification is missing or the upstream fails, the API returns an unavailable error; it never invents forecast data.
+
+
+## Partner Hub, Customer Support and price alerts
+- Partner Hub schema is applied in ordered migrations `0011_partner_hub.sql` through `0015_email_send_quota.sql`; the attribution migration `0010_affiliate_click_attribution.sql` remains first.
+- `0012_flight_price_alerts.sql` stores account-scoped alerts; `0013_partner_onboarding.sql` adds verification and review fields; `0014_support_center.sql` adds support tickets; `0015_email_send_quota.sql` enforces the shared daily email cap.
+- Partner onboarding and listings are not proof of a live commercial partnership. Conversions and commissions require verified provider postbacks/imports and reconciliation; no payout or payment execution is enabled by these tables.
+- The public contact form stores tickets in D1. Email requires a verified Resend sender and private configuration; never place support recipient addresses or secrets in public code.
