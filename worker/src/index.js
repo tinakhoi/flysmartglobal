@@ -146,6 +146,32 @@ async function handle(request,env){
     return json({ok:true,applicationId:id,status:"pending",publicListing:false},201,headers);
   }
   // Public, read-only Destination Marketplace discovery endpoints.
+  if(path==="/api/marketplace/geocode"&&method==="POST"){
+    const b=await body(request);
+    const query=String(b?.query||"").trim().slice(0,180);
+    const lang=["en","es","vi"].includes(b?.lang)?b.lang:"en";
+    const countryCode=String(b?.countryCode||"").trim().toUpperCase();
+    if(query.length<2||countryCode&&!/^[A-Z]{2}$/.test(countryCode))return fail("Enter a valid place name or address.");
+    const rateKey=await sha("marketplace-geocode|"+(request.headers.get("CF-Connecting-IP")||"unknown"));
+    const attempts=await env.DB.prepare("SELECT COUNT(*) AS n FROM auth_attempts WHERE attempt_key=? AND attempted_at>datetime('now','-1 minute')").bind(rateKey).first();
+    if(Number(attempts?.n||0)>=20)return fail("Geocoding rate limit reached.",429);
+    await env.DB.prepare("DELETE FROM auth_attempts WHERE attempted_at<datetime('now','-1 day')").run();
+    await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) VALUES(?,?)").bind(randomId(),rateKey).run();
+    const searchUrl=new URL("https://photon.komoot.io/api/");
+    searchUrl.searchParams.set("q",countryCode?query+", "+countryCode:query);
+    searchUrl.searchParams.set("lang",lang);
+    searchUrl.searchParams.set("limit","5");
+    let response;
+    try{response=await fetch(searchUrl.toString(),{headers:{Accept:"application/json"},signal:AbortSignal.timeout(7000)});}catch{return fail("Geocoding provider is temporarily unavailable.",502);}
+    if(!response.ok)return fail("Geocoding provider is temporarily unavailable.",502);
+    const data=await response.json();
+    const places=(Array.isArray(data.features)?data.features:[]).map(feature=>{
+      const coords=feature?.geometry?.coordinates||[];
+      const p=feature?.properties||{};
+      return {name:String(p.name||p.street||p.city||p.state||query),city:String(p.city||p.locality||""),region:String(p.state||""),country:String(p.country||""),countryCode:String(p.countrycode||"").toUpperCase(),latitude:Number(coords[1]),longitude:Number(coords[0]),type:String(p.type||"place")};
+    }).filter(p=>Number.isFinite(p.latitude)&&Number.isFinite(p.longitude)&&(!countryCode||!p.countryCode||p.countryCode===countryCode));
+    return json({ok:true,language:lang,provider:"Photon / OpenStreetMap",places},200,headers);
+  }
   if(path==="/api/marketplace/categories"&&method==="GET"){
     const lang=["en","es","vi"].includes(url.searchParams.get("lang"))?url.searchParams.get("lang"):"en";
     const rows=await env.DB.prepare("SELECT c.id,c.parent_id,c.slug,c.sort_order,t.name,t.description FROM service_categories c LEFT JOIN service_category_translations t ON t.category_id=c.id AND t.language=? WHERE c.status='active' ORDER BY c.sort_order,c.slug").bind(lang).all();
