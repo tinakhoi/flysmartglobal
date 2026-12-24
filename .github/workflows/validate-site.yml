@@ -38,6 +38,8 @@ jobs:
         run: node --test scripts/test_business_profile.mjs
       - name: Run public business listing report tests
         run: node --test scripts/test_business_reports.mjs
+      - name: Run destination dashboard local-time tests
+        run: node --test scripts/test_destination_dashboard.mjs
       - name: Run Worker security regression tests
         run: npm --prefix worker run check
       - name: Apply all D1 migrations to isolated SQLite and check schema integrity
