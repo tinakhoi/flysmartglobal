@@ -10,6 +10,8 @@ Cloudflare Worker API + D1 schema for authenticated accounts, cross-device trips
 - Admin overview based on records actually received by the API.
 - Partner applications stored in D1 with consent, rate limiting, duplicate-email protection, honeypot handling and admin-only review states.
 - Idempotency protection for partner event IDs (provider + event ID).
+- Affiliate click records contain only click ID, provider, category, language and source path; raw IP, email, search terms and booking details are not stored.
+- Partner postbacks validate identifiers/status/currency and store only an allowlisted event payload; unrelated customer fields are discarded.
 - Audit records for bootstrap and role changes.
 
 ## Cloudflare Pages production binding (same-origin API)
