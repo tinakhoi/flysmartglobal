@@ -121,6 +121,46 @@ class GeoNamesImportTests(unittest.TestCase):
         self.assertEqual(db.execute("SELECT COUNT(*) FROM destinations").fetchone()[0], 4)
         db.close()
 
+    def _rollback_database(self, external_reference=False):
+        sql_text, manifest = MODULE.build_import(self.cities, self.countries, self.alternates, {"MX", "US"}, 15000, "2026-12-24")
+        db = sqlite3.connect(":memory:")
+        db.execute("PRAGMA foreign_keys = ON")
+        db.executescript("""
+            CREATE TABLE destination_import_batches (id TEXT PRIMARY KEY, provider TEXT NOT NULL, source_url TEXT NOT NULL, license TEXT NOT NULL, attribution_text TEXT NOT NULL, checked_at TEXT NOT NULL, country_codes_json TEXT NOT NULL, manifest_json TEXT NOT NULL, status TEXT NOT NULL, rolled_back_at TEXT);
+            CREATE TABLE destinations (id TEXT PRIMARY KEY, parent_id TEXT REFERENCES destinations(id) ON DELETE RESTRICT, kind TEXT NOT NULL, country_code TEXT NOT NULL, slug TEXT NOT NULL, latitude REAL, longitude REAL, source_name TEXT NOT NULL, source_url TEXT NOT NULL, source_checked_at TEXT NOT NULL, status TEXT NOT NULL, import_batch_id TEXT REFERENCES destination_import_batches(id) ON DELETE SET NULL);
+            CREATE TABLE destination_translations (destination_id TEXT NOT NULL REFERENCES destinations(id) ON DELETE CASCADE, language TEXT NOT NULL, name TEXT NOT NULL, intro TEXT NOT NULL, seo_title TEXT NOT NULL, meta_description TEXT NOT NULL, content_json TEXT NOT NULL, reviewed_at TEXT, import_batch_id TEXT REFERENCES destination_import_batches(id) ON DELETE SET NULL, UNIQUE(destination_id,language));
+            CREATE TABLE businesses (id TEXT PRIMARY KEY, primary_destination_id TEXT REFERENCES destinations(id) ON DELETE SET NULL);
+            CREATE TABLE business_locations (id TEXT PRIMARY KEY, destination_id TEXT REFERENCES destinations(id) ON DELETE SET NULL);
+            CREATE TABLE business_services (id TEXT PRIMARY KEY, destination_id TEXT REFERENCES destinations(id) ON DELETE SET NULL);
+            CREATE TABLE marketplace_offers (id TEXT PRIMARY KEY, destination_id TEXT REFERENCES destinations(id) ON DELETE SET NULL);
+        """)
+        db.executescript(sql_text)
+        if external_reference:
+            db.execute("INSERT INTO businesses(id,primary_destination_id) VALUES('external-business','geonames-city-123')")
+            db.commit()
+        return db, manifest
+
+    def test_guarded_rollback_removes_only_batch_rows_and_keeps_audit_record(self):
+        db, manifest = self._rollback_database()
+        rollback_sql = MODULE.build_rollback(manifest["batch_id"])
+        db.executescript(rollback_sql)
+        self.assertEqual(db.execute("SELECT COUNT(*) FROM destinations WHERE import_batch_id=?", (manifest["batch_id"],)).fetchone()[0], 0)
+        self.assertEqual(db.execute("SELECT COUNT(*) FROM destination_translations WHERE import_batch_id=?", (manifest["batch_id"],)).fetchone()[0], 0)
+        self.assertEqual(db.execute("SELECT status FROM destination_import_batches WHERE id=?", (manifest["batch_id"],)).fetchone()[0], "rolled_back")
+        db.close()
+
+    def test_guarded_rollback_refuses_external_business_references(self):
+        db, manifest = self._rollback_database(external_reference=True)
+        with self.assertRaises(sqlite3.IntegrityError):
+            db.executescript(MODULE.build_rollback(manifest["batch_id"]))
+        db.rollback()
+        self.assertEqual(db.execute("SELECT COUNT(*) FROM destinations WHERE import_batch_id=?", (manifest["batch_id"],)).fetchone()[0], 4)
+        self.assertEqual(db.execute("SELECT status FROM destination_import_batches WHERE id=?", (manifest["batch_id"],)).fetchone()[0], "applied")
+        db.close()
+
+    def test_rollback_rejects_untrusted_batch_ids(self):
+        with self.assertRaises(ValueError):
+            MODULE.build_rollback("anything'; DROP TABLE destinations;--")
     def test_missing_country_data_fails_closed(self):
         with self.assertRaises(ValueError):
             MODULE.build_import(self.cities, self.countries, None, {"MX", "JP"}, 15000, "2026-12-24")
