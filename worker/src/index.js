@@ -534,7 +534,7 @@ async function handle(request,env){
     return json({ok:true,reportId:id,status:"open"},201,headers);
   }
   const user=await currentUser(request,env);
-  const businessClaimMatch=path.match(/^\\/api\\/marketplace\\/business\\/([a-z0-9-]+)\\/claim$/);
+  const businessClaimMatch=path.match(/^\/api\/marketplace\/business\/([a-z0-9-]+)\/claim$/);
   if(businessClaimMatch&&method==="POST"){
     if(!user)return fail("Authentication required. Sign in through the Partner Portal first.",401);
     const b=await body(request),evidenceUrl=String(b?.evidenceUrl||"").trim(),message=typeof b?.message==="string"?b.message.trim():"";
@@ -685,7 +685,7 @@ async function handle(request,env){
     const rows=await env.DB.prepare(sql).bind(...params).all();
     return json({ok:true,claims:rows.results},200,headers);
   }
-  const businessClaimReviewMatch=path.match(/^\\/api\\/admin\\/marketplace\\/claims\\/([A-Za-z0-9-]+)$/);
+  const businessClaimReviewMatch=path.match(/^\/api\/admin\/marketplace\/claims\/([A-Za-z0-9-]+)$/);
   if(businessClaimReviewMatch&&method==="PUT"){
     if(!user||!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
     const b=await body(request);
