@@ -287,7 +287,7 @@ async function handle(request,env){
       const allCountries=registry.results.map(row=>({id:"country-"+row.country_code.toLowerCase(),parent_id:null,kind:"country",country_code:row.country_code,slug:row.country_code.toLowerCase(),name:displayNames.of(row.country_code)||row.country_code}));
       return json({ok:true,language:lang,destinations:allCountries},200,headers);
     }
-    let sql="SELECT d.id,d.parent_id,d.kind,d.country_code,d.slug,COALESCE(t.name,te.name,d.slug) AS name FROM destinations d LEFT JOIN destination_translations t ON t.destination_id=d.id AND t.language=? LEFT JOIN destination_translations te ON te.destination_id=d.id AND te.language='en' WHERE d.status!='archived'";
+    let sql="SELECT d.id,d.parent_id,d.kind,d.country_code,d.slug,COALESCE(t.name,te.name,d.slug) AS name FROM destinations d LEFT JOIN destination_translations t ON t.destination_id=d.id AND t.language=? LEFT JOIN destination_translations te ON te.destination_id=d.id AND te.language='en' WHERE d.status='published'";
     const params=[lang];
     if(parentId){sql+=" AND d.parent_id=?";params.push(parentId);}
     if(countryCode){sql+=" AND d.country_code=?";params.push(countryCode);}
