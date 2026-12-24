@@ -12,6 +12,7 @@
   const actionIds={trips:"myTripsButton",account:"fsg-account-button",world:"myWorldButton",buddy:"fsg-buddy-button",wallet:"fsg-account-button",partners:"fsg-partner-button",affiliate:"fsg-affiliate-center-button",search:"fgGlobalSearchButton",safeTrip:"fsg-safe-trip-button",admin:"fsg-admin-button"};
   const menuOrder=["buddy","wallet","global","destinations","search","guide","emergency","partners","affiliate","trust"];
   function lang(){const el=document.getElementById("language");return el&&copy[el.value]?el.value:"en";}
+  function safetyHref(){let selected=lang();try{const saved=localStorage.getItem("fsg_language");if(!document.getElementById("language")&&copy[saved])selected=saved;}catch{}return "/travel-safety/?lang="+encodeURIComponent(selected);}
   function button(key){const b=document.createElement("button");b.type="button";b.className="fsg-traveler-nav__item";b.dataset.navAction=key;b.innerHTML='<span class="fsg-traveler-nav__icon" aria-hidden="true">'+icon[key]+'</span><span data-nav-label="'+key+'"></span>';return b;}
   function link(key,href,extra){const a=document.createElement("a");a.className="fsg-traveler-nav__item"+(extra||"");a.href=href;a.innerHTML='<span class="fsg-traveler-nav__icon" aria-hidden="true">'+icon[key]+'</span><span data-nav-label="'+key+'"></span>';return a;}
   function makeMore(mobile){
@@ -28,7 +29,7 @@
     const bar=document.createElement("div");bar.className="fsg-traveler-nav__bar";bar.setAttribute("aria-label","Traveler navigation");
     bar.append(link("explore","#flights"," fsg-traveler-nav__item--active"),button("trips"),button("world"),link("destinations","#fsg-destination-discovery"),button("buddy"),link("rescue","#fsg-emergency-help"),button("safeTrip"),button("wallet"),makeMore(false));
     const dock=document.createElement("div");dock.className="fsg-traveler-nav__mobile-dock";dock.setAttribute("role","navigation");dock.setAttribute("aria-label","Primary mobile navigation");
-    dock.append(link("explore","#fsg-destination-discovery"," fsg-traveler-nav__item--active"),link("flights","#flights"),button("trips"),link("safety","/travel-safety/"),button("account"));
+    dock.append(link("explore","#fsg-destination-discovery"," fsg-traveler-nav__item--active"),link("flights","#flights"),button("trips"),link("safety",safetyHref()),button("account"));
     shell.append(bar,dock);headerNav.insertAdjacentElement("afterend",shell);
     shell.addEventListener("click",event=>{
       const target=event.target.closest("[data-nav-action]");if(!target)return;
