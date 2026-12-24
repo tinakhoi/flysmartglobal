@@ -341,7 +341,7 @@ async function handle(request,env){
     const id=randomId();
     const verification=b.sourceType==="partner"?"pending_review":"unverified";
     try{
-      await env.DB.prepare("INSERT INTO businesses(id,public_slug,legal_name,country_code,source_type,source_name,source_url,verification_status,listing_status,created_by_user_id) VALUES(?,?,?,?,?,?,?,?,?,?)").bind(id,b.publicSlug,b.legalName?String(b.legalName).slice(0,180):null,b.countryCode,b.sourceType,String(b.sourceName||"").slice(0,120)||null,sourceUrl||null,verification,"pending",user.id).run();
+      await env.DB.prepare("INSERT INTO businesses(id,public_slug,legal_name,country_code,source_type,source_name,source_url,source_checked_at,verification_status,listing_status,created_by_user_id) VALUES(?,?,?,?,?,?,?,?,?,?,?)").bind(id,b.publicSlug,b.legalName?String(b.legalName).slice(0,180):null,b.countryCode,b.sourceType,String(b.sourceName||"").slice(0,120)||null,sourceUrl||null,String(b.sourceCheckedAt||"").slice(0,40)||null,verification,"pending",user.id).run();
       for(const language of ["en","es","vi"]){
         const item=translations[language];
         if(item&&typeof item.name==="string"&&item.name.trim()){
