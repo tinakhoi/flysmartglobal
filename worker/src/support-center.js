@@ -27,6 +27,8 @@ function admin(user){return !!user&&["admin","super_admin"].includes(user.role);
 async function rateLimited(env,request){
   const ip=request.headers.get("CF-Connecting-IP")||"unknown";
   const key=await hash("fsg-support-v1|"+ip);
+  // Reuse the shared attempts table, but periodically remove expired hashes to bound storage.
+  await env.DB.prepare("DELETE FROM auth_attempts WHERE attempted_at<datetime('now','-1 day')").run();
   const row=await env.DB.prepare("SELECT COUNT(*) n FROM auth_attempts WHERE attempt_key=? AND attempted_at>datetime('now','-1 hour')").bind(key).first();
   if(Number(row?.n||0)>=8)return true;
   await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) VALUES(?,?)").bind(id(),key).run();
@@ -113,8 +115,11 @@ export async function handleSupportRequest(request,env,user,headers={}){
     return j({ok:true,ticket,messages:messages.results,attachments:attachments.results},200,headers);
   }
   if(method==="PATCH"&&!match[2]){
+    const length=Number(request.headers.get("content-length")||0);
+    if(length>12000)return bad("Request is too large.",413);
     let b;try{b=await request.json();}catch{return bad("Invalid request.");}
-    if(!["open","in_progress","waiting_customer","resolved","closed","spam"].includes(b?.status)||!["low","normal","high","urgent"].includes(b?.priority||ticket.priority))return bad("Invalid ticket status or priority.");
+    if(!b||typeof b!=="object"||Array.isArray(b))return bad("Invalid request.");
+    if(!["open","in_progress","waiting_customer","resolved","closed","spam"].includes(b.status)||!["low","normal","high","urgent"].includes(b.priority||ticket.priority))return bad("Invalid ticket status or priority.");
     await env.DB.prepare("UPDATE support_tickets SET status=?,priority=?,assigned_to=?,resolved_at=CASE WHEN ?='resolved' THEN strftime('%Y-%m-%dT%H:%M:%fZ','now') ELSE NULL END,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=?").bind(b.status,b.priority||ticket.priority,user.id,b.status,ticket.id).run();
     return j({ok:true},200,headers);
   }
