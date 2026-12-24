@@ -1167,6 +1167,6 @@ if "INSERT INTO emergency" in emergency_route or "UPDATE emergency" in emergency
 
 print(f"Checked {checked_js} JavaScript files and {checked_html} HTML pages.")
 if errors:
-    print("\\n".join(f"ERROR: {item}" for item in errors))
+    print("\n".join(f"ERROR: {item}" for item in errors))
     raise SystemExit(1)
 print("All static site, localization, emergency-map and migration checks passed.")
