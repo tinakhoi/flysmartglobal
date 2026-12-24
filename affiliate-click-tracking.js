@@ -1,5 +1,5 @@
 /* Privacy-minimal first-party affiliate click measurement for FLYSMARTGLOBAL.
-   Records provider/category/language/page only; never records IP, personal details or booking data.
+   Sends provider/category/language/page and allowlisted campaign labels only; it does not read or transmit IP, personal details or booking data.
    Redirects are never delayed or rewritten. */
 (function(){
 "use strict";
