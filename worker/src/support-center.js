@@ -9,15 +9,15 @@ const hash=async value=>Array.from(new Uint8Array(await crypto.subtle.digest("SH
 const emailOk=s=>typeof s==="string"&&s.length<=254&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
 const clean=(s,n)=>String(s??"").trim().slice(0,n);
 function validDate(value){
-  if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(value))return false;
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(value))return false;
   const [year,month,day]=value.split("-").map(Number);
   const date=new Date(Date.UTC(year,month-1,day));
   return date.getUTCFullYear()===year&&date.getUTCMonth()===month-1&&date.getUTCDate()===day;
 }
 function containsSensitivePaymentData(value){
   const text=String(value||"");
-  return /(password|passcode|\\bCVV\\b|security code|card number|credit card|debit card|bank account number|bank password)/i.test(text)
-    || /(?:^|\\D)(?:\\d[ -]?){13,19}(?:$|\\D)/.test(text);
+  return /(password|passcode|\bCVV\b|security code|card number|credit card|debit card|bank account number|bank password)/i.test(text)
+    || /(?:^|\D)(?:\d[ -]?){13,19}(?:$|\D)/.test(text);
 }
 async function send(env,to,subject,text){
   if(!env.RESEND_API_KEY||!env.FSG_SUPPORT_FROM_EMAIL)return"not_configured";
@@ -42,7 +42,7 @@ function safeDetails(input){
   }
   if(out.businessWebsite){try{const u=new URL(out.businessWebsite);if(!["http:","https:"].includes(u.protocol))delete out.businessWebsite;}catch{delete out.businessWebsite;}}
   if(out.businessEmail&&!emailOk(out.businessEmail))delete out.businessEmail;
-  for(const k of ["bookingDate","travelDate"])if(out[k]&&!/^\d{4}-\d{2}-\d{2}$/.test(out[k]))delete out[k];
+  for(const k of ["bookingDate","travelDate"])if(out[k]&&!validDate(out[k]))delete out[k];
   return out;
 }
 function decodeAttachment(input){
@@ -72,8 +72,7 @@ async function createTicket(request,env){
   const name=clean(b.fullName,120),email=clean(b.email,254),category=clean(b.category,30),subject=clean(b.subject,180),message=clean(b.message,8000),language=clean(b.language,2)||"en";
   if(!name||!emailOk(email)||!CATEGORIES.has(category)||!subject||!message||!["en","es","vi"].includes(language))return bad("Please complete all required fields with a valid email address.");
   if(b.consent!==true)return bad("Privacy consent is required.");
-  const sensitive=/(password|passcode|\bCVV\b|security code|card number|credit card|debit card|bank account number|bank password)/i;
-  if(sensitive.test(message)||sensitive.test(JSON.stringify(b.details||{})))return bad("Do not send passwords, card details or banking credentials. Remove sensitive information and try again.");
+  if(containsSensitivePaymentData(message)||containsSensitivePaymentData(JSON.stringify(b.details||{})))return bad("Do not send passwords, card details or banking credentials. Remove sensitive information and try again.");
   const details=safeDetails(b.details);
   let file;try{file=decodeAttachment(b.attachment);}catch(e){return bad(e.message,413);}
   let seq;try{seq=await env.DB.prepare("UPDATE support_ticket_sequence SET next_value=next_value+1 WHERE id=1 RETURNING next_value").first();}catch{return bad("Ticket service is unavailable.",503);}
