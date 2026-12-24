@@ -230,8 +230,8 @@ for token in ('walletCurrencyByLanguage={en:"USD",es:"MXN",vi:"VND"}', 'id="fsg-
 
 
 # Ride and airport-transfer cards must remain visible and use distinct editorial images.
-ride_card = re.search(r'<article class="card">\\s*<img class="fsg-service-card-photo" src="([^"]+)" alt="([^"]+)"[^>]*>\\s*<div class="kind" id="rideKind">RIDES</div>\\s*<h3 id="rideTitle">Uber and ride services</h3>', homepage)
-airport_card = re.search(r'<article class="card">\\s*<img class="fsg-service-card-photo" src="([^"]+)" alt="([^"]+)"[^>]*>\\s*<div class="kind" id="airportKind">AIRPORT TRANSFERS</div>\\s*<h3 id="airportTitle">Airport pickup and transfers</h3>', homepage)
+ride_card = re.search(r'<article class="card">\s*<img class="fsg-service-card-photo" src="([^"]+)" alt="([^"]+)"[^>]*>\s*<div class="kind" id="rideKind">RIDES</div>\s*<h3 id="rideTitle">Uber and ride services</h3>', homepage)
+airport_card = re.search(r'<article class="card">\s*<img class="fsg-service-card-photo" src="([^"]+)" alt="([^"]+)"[^>]*>\s*<div class="kind" id="airportKind">AIRPORT TRANSFERS</div>\s*<h3 id="airportTitle">Airport pickup and transfers</h3>', homepage)
 for label, match in (("ride services", ride_card), ("airport transfers", airport_card)):
     if not match:
         errors.append(f"Homepage {label} card, image or heading is missing")
