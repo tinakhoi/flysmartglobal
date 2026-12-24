@@ -316,7 +316,7 @@ async function handle(request,env){
     return json({ok:true,message:"Password updated. Sign in with your new password."},200,{...headers,"Set-Cookie":clearCookie()});
   }
   if(path==="/api/auth/login"&&method==="POST"){
-    const b=await body(request);if(!b||!validEmail(b.email)||typeof b.password!=="string")return fail("Invalid email or password.",400);
+    const b=await body(request);if(!b||!validEmail(b.email)||typeof b.password!=="string"||b.password.length>128)return fail("Invalid email or password.",400);
     await env.DB.prepare("DELETE FROM auth_attempts WHERE attempted_at<datetime('now','-1 day')").run();
     const attemptKey=await sha((request.headers.get("CF-Connecting-IP")||"unknown")+"|"+b.email.trim().toLowerCase());
     const attempts=await env.DB.prepare("SELECT COUNT(*) AS n FROM auth_attempts WHERE attempt_key=? AND attempted_at>datetime('now','-15 minutes')").bind(attemptKey).first();
