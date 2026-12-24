@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 const discovery=readFileSync(new URL("../destination-discovery.js",import.meta.url),"utf8");
+const marketplace=readFileSync(new URL("../destination-marketplace.js",import.meta.url),"utf8");
 const dashboard=readFileSync(new URL("../destination-dashboard.js",import.meta.url),"utf8");
 const currency=readFileSync(new URL("../destination-currency.js",import.meta.url),"utf8");
 const homepage=readFileSync(new URL("../index.html",import.meta.url),"utf8");
