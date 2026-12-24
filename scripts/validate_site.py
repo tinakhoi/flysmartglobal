@@ -891,7 +891,7 @@ is_real_database_id = bool(re.fullmatch(
 ))
 if not (is_setup_placeholder or is_real_database_id):
     errors.append("Worker config must contain either the documented D1 setup placeholder or a valid canonical database UUID")
-for migration_number in range(1, 14):
+for migration_number in range(1, 15):
     if not list((ROOT / "worker" / "migrations").glob(f"{migration_number:04d}_*.sql")):
         errors.append(f"Required ordered D1 migration {migration_number:04d} is missing")
 
@@ -927,6 +927,19 @@ if 'u.protocol==="https:"' not in partner_api_text or 'u.protocol==="http:"' in 
 
 if "ORDER BY CASE WHEN ?<>'' AND lower(l.destination_name)=lower(?) THEN 0" not in partner_api_text or "l.sponsored DESC,l.title" not in partner_api_text:
     errors.append("Partner catalog must rank destination relevance before labelled sponsored tie-breaks")
+# All outbound Resend calls must pass through the shared fail-closed daily quota helper.
+email_helper_text = (ROOT / "worker" / "src" / "email.js").read_text(encoding="utf-8")
+for email_module, email_text in (("partner hub", partner_api_text), ("support center", support_backend_text), ("price alerts", price_alerts_text)):
+    if 'sendFreeEmail(env,' not in email_text:
+        errors.append(f"{email_module} must use the shared free-tier email quota helper")
+    if 'api.resend.com/emails' in email_text:
+        errors.append(f"{email_module} must not call Resend directly")
+for token in ('DAILY_SEND_LIMIT = 70', 'email_send_usage', 'quota_reached', 'quota_unavailable', 'Never bypass the quota guard'):
+    if token not in email_helper_text:
+        errors.append(f"Shared email sender is missing its fail-closed quota behavior: {token}")
+if "email_send_usage" not in (ROOT / "worker" / "migrations" / "0014_email_send_quota.sql").read_text(encoding="utf-8"):
+    errors.append("Email quota D1 migration is missing its daily usage table")
+
 # Backend setup details are maintained in the worker operations documentation.
 
 # Flight discovery widgets must not load a fixed MEX origin. They should wait for a traveler search and use that route.
