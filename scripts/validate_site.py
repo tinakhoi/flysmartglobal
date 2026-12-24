@@ -173,24 +173,22 @@ if not free_api_doc.exists() or "Frankfurter" not in free_api_doc.read_text(enco
     errors.append("Free API integration policy documentation is missing")
 
 
-// The commercial service catalogue must not overstate inactive integrations.
+# The commercial service catalogue must not overstate inactive integrations.
 homepage_service_text = (ROOT / "index.html").read_text(encoding="utf-8")
 service_status_checks = [
-  ['NOT YET INTEGRATED', 'Hotel search must remain unavailable until an approved tracked partner is connected'],
-  ['ACTIVE PARTNER REFERRAL · BOOK ON LOCALRENT', 'Localrent must be labelled as an external partner referral'],
-  ['ACTIVE PARTNER REFERRAL · BOOK ON KIWITAXI', 'Kiwitaxi must be labelled as an external partner referral'],
-  ['APPLICATION ONLY · NO TRACKED BOOKING LINK', 'Insurance must not be presented as an active tracked booking integration'],
-  ['DISCOVERY ONLY · NO FSG BOOKING LINK', 'Rideshare discovery must not imply an active FSG booking link']
-];
+    ("NOT YET INTEGRATED", "Hotel search must remain unavailable until an approved tracked partner is connected"),
+    ("ACTIVE PARTNER REFERRAL · BOOK ON LOCALRENT", "Localrent must be labelled as an external partner referral"),
+    ("ACTIVE PARTNER REFERRAL · BOOK ON KIWITAXI", "Kiwitaxi must be labelled as an external partner referral"),
+    ("APPLICATION ONLY · NO TRACKED BOOKING LINK", "Insurance must not be presented as an active tracked booking integration"),
+    ("DISCOVERY ONLY · NO FSG BOOKING LINK", "Rideshare discovery must not imply an active FSG booking link"),
+]
 for token, message in service_status_checks:
-    if token not in homepage_service_text: errors.append(message)
-}
+    if token not in homepage_service_text:
+        errors.append(message)
 if 'https://kkday.tpo.li/57Qm6Uso' not in homepage_service_text or 'id="kkdayLink"' not in homepage_service_text:
     errors.append("KKday partner referral link is missing from the Tours section")
-}
 if 'Embedded flight map by PlaneTrack.ai' not in homepage_service_text or 'does not provide or verify flight-status data' not in homepage_service_text:
     errors.append("Third-party flight map must be clearly attributed and not represented as an FSG flight API")
-}
 
 # Keep the flexible-date fare calendar connected and honestly labeled in EN/ES/VI.
 trip_planner = ROOT / "trip-planning.js"
