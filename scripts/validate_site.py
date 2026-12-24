@@ -798,6 +798,10 @@ else:
         for column in ("business_id", "service_id", "offer_id"):
             if column not in affiliate_click_columns or column not in affiliate_event_columns:
                 errors.append(f"Affiliate attribution migration is missing {column} on click/event records")
+        partner_document_columns = {row[1] for row in connection.execute("PRAGMA table_info(partner_verification_documents)")}
+        for column in ("business_id", "uploaded_by_user_id", "object_key", "sha256", "scan_status", "review_status"):
+            if column not in partner_document_columns:
+                errors.append(f"Partner verification document schema is missing {column}")
         business_columns = {row[1] for row in connection.execute("PRAGMA table_info(businesses)")}
         if "partner_application_id" not in business_columns:
             errors.append("Partner dashboard migration did not link managed businesses to approved applications")
@@ -902,6 +906,12 @@ for token in ("CREATE TABLE IF NOT EXISTS affiliate_clicks", "click_id TEXT PRIM
         errors.append(f"Affiliate click D1 migration is missing: {token}")
 if "clicksByProvider" not in (ROOT / "affiliate-center.js").read_text(encoding="utf-8"):
     errors.append("Affiliate admin report does not display click breakdowns")
+partner_document_tokens = ("PARTNER_DOCUMENTS", "DOCUMENT_SCANNER", "scan?.clean!==true", "verification-documents", "X-Content-Type-Options", "partner_verification_documents")
+for token in partner_document_tokens:
+    if token not in worker_api_text:
+        errors.append(f"Partner verification document security control is missing: {token}")
+if "data-document-form" not in (ROOT / "partner-portal.js").read_text(encoding="utf-8"):
+    errors.append("Partner Portal verification document upload form is missing")
 if "clicksByProvider" not in worker_api_text or "affiliateClicks" not in worker_api_text:
     errors.append("Admin API does not return affiliate click totals and provider breakdown")
 
