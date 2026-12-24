@@ -843,7 +843,7 @@ nav_file = ROOT / "traveler-navigation.js"
 if not nav_file.exists() or 'new CustomEvent("fsg:open-global-search")' not in nav_file.read_text(encoding="utf-8"):
     errors.append("Traveler navigation Global Search action is not connected to the search panel")
 nav_text = nav_file.read_text(encoding="utf-8") if nav_file.exists() else ""
-for token in ('money:"Money & Payments"', 'money:"Dinero y pagos"', 'money:"Tiền tệ & Thanh toán"', 'crypto:"Crypto Travel"', 'crypto:"Viajes cripto"', 'crypto:"Du lịch Crypto"', 'link(key,"/money-payments/")', 'link(key,"/crypto-travel/")'):
+for token in ('money:"Money & Payments"', 'money:"Dinero y pagos"', 'money:"Tiền tệ & Thanh toán"', 'crypto:"Crypto Travel"', 'crypto:"Viajes cripto"', 'crypto:"Du lịch Crypto"', 'money:"/money-payments/"', 'crypto:"/crypto-travel/"'):
     if token not in nav_text:
         errors.append(f"Traveler navigation is missing localized Money/Crypto discovery: {token}")
 for token in ('flightSearch:"#flights"', 'flightTracker:"#live-flight-tracker"', 'hotels:"#hotels"', 'cars:"#cars"', 'transfers:"#transfers"', 'tours:"#tours"', 'tickets:"/tours-tickets/"', 'currency:"#fsg-destination-currency"', 'safety:"/travel-safety/"', 'immigration:"#fsg-foreigner-law-center"', 'emergency:"#fsg-emergency-help"', 'insurance:"#insurance"', 'tripPlanner:"#fsg-tp-planner"', 'group:flightsGroup', 'group:moneyGroup', 'group:safetyGroup', 'group:tripGroup', 'group:partnersGroup'):
