@@ -178,7 +178,7 @@ jobs:
           done
           echo "Published EN/ES/VI menu labels and destination links verified."
           for route in money-payments crypto-travel es/money-payments vi/money-payments es/crypto-travel vi/crypto-travel; do
-            file="/tmp/fsg-${route//\\//-}.html"
+            file="/tmp/fsg-${route//\//-}.html"
             curl -fsSL --max-time 30 "$BASE/$route/" -o "$file" || { echo "::error::Could not fetch live route: $route"; exit 1; }
             grep -Fq '<link rel="canonical"' "$file" || { echo "::error::Missing canonical URL for $route"; exit 1; }
             grep -Fq 'hreflang="en"' "$file" || { echo "::error::Missing English hreflang for $route"; exit 1; }
