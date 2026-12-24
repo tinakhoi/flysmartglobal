@@ -20,7 +20,7 @@ try {
   const page = await context.newPage();
   const pageErrors = [];
   let nearbyCalls = 0;
-  page.on("pageerror", error => pageErrors.push(error.message));
+  page.on("pageerror", error => pageErrors.push(error.stack || error.message));
   await page.route("**/*", route => {
     const url = new URL(route.request().url());
     if (url.hostname === "127.0.0.1" || url.hostname === "localhost") return route.continue();
