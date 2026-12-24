@@ -914,7 +914,7 @@ if "formatMinor(best,a.currency)" not in price_alerts_text:
 
 if 'searchParams.get("market")' in worker_api_text or 'month,market,currency' in (ROOT / "trip-planning.js").read_text(encoding="utf-8"):
     errors.append("Month-matrix requests must not send the unsupported market parameter")
-if 'COALESCE(a.last_checked_at' not in price_alerts_text or 'LIMIT 40' not in price_alerts_text:
+if 'COALESCE(a.last_checked_at' not in price_alerts_text or 'LIMIT 12' not in price_alerts_text:
     errors.append("Scheduled price alerts must rotate a bounded batch by last-checked time")
 if "idx_flight_price_alerts_active_route" not in (ROOT / "worker" / "migrations" / "0011_flight_price_alerts.sql").read_text(encoding="utf-8") or "up to 20 active flight price alerts" not in worker_api_text:
     errors.append("Flight price alerts must enforce duplicate-route and per-account limits")
