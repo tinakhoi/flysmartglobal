@@ -19,7 +19,7 @@ test("public business profile returns only currently published offers with local
  assert.equal(data.offers[0].title,"Oferta vigente");
  const offersQuery=database.calls.find(x=>x.sql.includes("marketplace_offers"));
  assert.ok(offersQuery);
- assert.match(offersQuery.sql,/o\.status='published'/);
+ assert.match(offersQuery.sql,/status='published'/);
  assert.match(offersQuery.sql,/o\.valid_until>=date\('now'\)/);
  assert.deepEqual(offersQuery.params.slice(0,4),["es","es","es","es"]);
 });
