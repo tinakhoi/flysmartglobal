@@ -147,7 +147,7 @@ test("ordinary users cannot list partner applications",async()=>{
 test("authenticated admin can review a partner application and audit the decision",async()=>{
   const {env,statements}=adminEnv("admin");
   const cookie=await sessionCookie();
-  const res=await worker.fetch(new Request("https://flysmartglobal.pages.dev/api/admin/partner-applications/app-1/review",{
+  const res=await worker.fetch(new Request("https://flysmartglobal.pages.dev/api/admin/partner-applications/00000000-0000-4000-8000-000000000001/review",{
     method:"POST",headers:{Cookie:cookie,"Content-Type":"application/json"},body:JSON.stringify({status:"approved",adminNotes:"Verified business details."})
   }),env);
   const data=await res.json();
@@ -161,11 +161,11 @@ test("authenticated admin can review a partner application and audit the decisio
 test("partner application admin review rejects invalid status and excessive notes",async()=>{
   const {env}=adminEnv("admin");
   const cookie=await sessionCookie();
-  const invalid=await worker.fetch(new Request("https://flysmartglobal.pages.dev/api/admin/partner-applications/app-1/review",{
+  const invalid=await worker.fetch(new Request("https://flysmartglobal.pages.dev/api/admin/partner-applications/00000000-0000-4000-8000-000000000001/review",{
     method:"POST",headers:{Cookie:cookie,"Content-Type":"application/json"},body:JSON.stringify({status:"published"})
   }),env);
   assert.equal(invalid.status,400);
-  const longNotes=await worker.fetch(new Request("https://flysmartglobal.pages.dev/api/admin/partner-applications/app-1/review",{
+  const longNotes=await worker.fetch(new Request("https://flysmartglobal.pages.dev/api/admin/partner-applications/00000000-0000-4000-8000-000000000001/review",{
     method:"POST",headers:{Cookie:cookie,"Content-Type":"application/json"},body:JSON.stringify({status:"reviewing",adminNotes:"x".repeat(2001)})
   }),env);
   assert.equal(longNotes.status,400);
