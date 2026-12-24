@@ -1,6 +1,6 @@
 # FLYSMARTGLOBAL — Master Module Register
 **Last reviewed:** 2026-12-24  
-**Candidate:** PR #67, Draft, SHA `d11f4c7f4982d921ad3a6741b34360ffd91b9df8`  
+**Candidate:** PR #67, Draft, SHA `9a8b08b5f2abcc2581e94db961f59eca1fd6f20d`  
 **Owner:** Product owner / FLYSMARTGLOBAL. Developer role is implementation support; no unconfirmed employee assignment is implied.
 
 ## Status vocabulary
