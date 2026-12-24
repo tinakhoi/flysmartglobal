@@ -87,7 +87,7 @@ try {
   assert.equal(await page.locator("#fsg-my-world").getAttribute("aria-hidden"), "true");
   assert.ok(!(await page.locator("body").evaluate(el => el.classList.contains("fsg-modal-open"))));
 
-  await page.locator('[data-nav-action="trips"]').click();
+  await page.locator('.fsg-traveler-nav__mobile-dock [data-nav-action="trips"]').click();
   assert.equal(await page.locator("#fsg-my-trips").getAttribute("aria-hidden"), "false");
   await page.locator("#fsg-trip-origin").fill("Mexico City");
   await page.locator("#fsg-trip-destination").fill("Paris");
