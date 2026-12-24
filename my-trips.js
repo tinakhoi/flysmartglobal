@@ -15,7 +15,7 @@
     en: {
       add: "Add a trip", edit: "Edit trip", origin: "From (optional)", destination: "Destination *",
       start: "Departure date", end: "Return date", bookingLabel:"Booking reference (optional; saved on this device only)", bookingReference:"Booking reference", notes: "Trip notes (optional)",
-      notesHint: "Booking references stay on this device and are not included in account sync. Never add passport numbers, payment information or booking passwords.", checklist:"Open travel checklist",
+      notesHint: "Booking references stay on this device and are not included in account sync. Never add passport numbers, payment information or booking passwords.", checklist:"Open travel checklist",safetyPlanner:"Open Personal Safety Planner",
       save: "Save trip", update: "Update trip", cancel: "Cancel", empty: "No trips saved yet.",
       emptyText: "Add a destination and dates to start organizing your journey.",
       local: "Trips stay on this device until you choose Sync to account. Sync uploads trip details and notes to your signed-in account. Booking references stay only on this device.", sync:"Sync to account", syncing:"Syncing trips…", syncDone:"Trips merged with your account.", syncConsent:"Sync trip origin, destination, dates and notes to your FLYSMARTGLOBAL account? Booking references remain on this device and are not uploaded. Do not sync notes containing sensitive information. This merges copies; deleting here removes only this device copy. The account copy remains and may return on the next sync.", signIn:"Sign in to sync trips. Your local trips remain on this device.", syncUnavailable:"Account sync is not available yet. Your local trips are safe on this device.", syncFailed:"Could not sync trips. Please try again.", deleteSignIn:"Sign in to remove the account copy of this trip.", deleteFailed:"Could not delete the account copy. The trip was kept on this device.",
@@ -28,7 +28,7 @@
     es: {
       add: "Añadir un viaje", edit: "Editar viaje", origin: "Origen (opcional)", destination: "Destino *",
       start: "Fecha de salida", end: "Fecha de regreso", bookingLabel:"Referencia de reserva (opcional; solo en este dispositivo)", bookingReference:"Referencia de reserva", notes: "Notas del viaje (opcional)",
-      notesHint: "Las referencias de reserva permanecen en este dispositivo y no se sincronizan con la cuenta. No añadas números de pasaporte, datos de pago ni contraseñas.", checklist:"Abrir lista de preparación",
+      notesHint: "Las referencias de reserva permanecen en este dispositivo y no se sincronizan con la cuenta. No añadas números de pasaporte, datos de pago ni contraseñas.", checklist:"Abrir lista de preparación",safetyPlanner:"Abrir planificador de seguridad",
       save: "Guardar viaje", update: "Actualizar viaje", cancel: "Cancelar", empty: "Aún no hay viajes guardados.",
       emptyText: "Añade un destino y fechas para empezar a organizar tu viaje.",
       local: "Los viajes permanecen en este dispositivo hasta que elijas Sincronizar con la cuenta. La sincronización envía los datos y notas al iniciar sesión. Las referencias de reserva permanecen solo en este dispositivo.", sync:"Sincronizar con la cuenta", syncing:"Sincronizando viajes…", syncDone:"Viajes combinados con tu cuenta.", syncConsent:"¿Sincronizar origen, destino, fechas y notas con tu cuenta FLYSMARTGLOBAL? Las referencias de reserva permanecen en este dispositivo y no se suben. No sincronices notas con información sensible. Se combinan copias; eliminar aquí solo borra la copia de este dispositivo. La copia de la cuenta permanece y puede volver a aparecer al sincronizar.", signIn:"Inicia sesión para sincronizar. Tus viajes locales permanecen en este dispositivo.", syncUnavailable:"La sincronización aún no está disponible. Tus viajes locales siguen seguros en este dispositivo.", syncFailed:"No se pudieron sincronizar los viajes. Inténtalo de nuevo.", deleteSignIn:"Inicia sesión para eliminar la copia de este viaje en tu cuenta.", deleteFailed:"No se pudo eliminar la copia de la cuenta. El viaje se conservó en este dispositivo.",
@@ -41,7 +41,7 @@
     vi: {
       add: "Thêm chuyến đi", edit: "Chỉnh sửa chuyến đi", origin: "Điểm khởi hành (không bắt buộc)", destination: "Điểm đến *",
       start: "Ngày khởi hành", end: "Ngày trở về", bookingLabel:"Mã đặt chỗ (không bắt buộc; chỉ lưu trên thiết bị này)", bookingReference:"Mã đặt chỗ", notes: "Ghi chú chuyến đi (không bắt buộc)",
-      notesHint: "Mã đặt chỗ chỉ lưu trên thiết bị này và không được đồng bộ lên tài khoản. Không nhập số hộ chiếu, thông tin thanh toán hoặc mật khẩu.", checklist:"Mở danh sách chuẩn bị du lịch",
+      notesHint: "Mã đặt chỗ chỉ lưu trên thiết bị này và không được đồng bộ lên tài khoản. Không nhập số hộ chiếu, thông tin thanh toán hoặc mật khẩu.", checklist:"Mở danh sách chuẩn bị du lịch",safetyPlanner:"Mở công cụ lập kế hoạch an toàn",
       save: "Lưu chuyến đi", update: "Cập nhật chuyến đi", cancel: "Hủy", empty: "Bạn chưa lưu chuyến đi nào.",
       emptyText: "Thêm điểm đến và ngày đi để bắt đầu sắp xếp hành trình.",
       local: "Chuyến đi lưu trên thiết bị này cho đến khi bạn chọn Đồng bộ tài khoản. Khi đồng bộ, thông tin hành trình và ghi chú sẽ được tải lên tài khoản. Mã đặt chỗ chỉ lưu trên thiết bị này.", sync:"Đồng bộ tài khoản", syncing:"Đang đồng bộ chuyến đi…", syncDone:"Đã hợp nhất chuyến đi với tài khoản.", syncConsent:"Đồng bộ điểm đi, điểm đến, ngày tháng và ghi chú lên tài khoản FLYSMARTGLOBAL? Mã đặt chỗ vẫn ở trên thiết bị này và không được tải lên. Không đồng bộ ghi chú có thông tin nhạy cảm. Hệ thống hợp nhất các bản sao; xóa tại đây chỉ xóa bản trên thiết bị này. Bản trong tài khoản vẫn còn và có thể xuất hiện lại khi đồng bộ.", signIn:"Hãy đăng nhập để đồng bộ. Chuyến đi trên thiết bị vẫn được giữ nguyên.", syncUnavailable:"Chức năng đồng bộ tài khoản chưa khả dụng. Chuyến đi trên thiết bị vẫn an toàn.", syncFailed:"Không thể đồng bộ chuyến đi. Vui lòng thử lại.", deleteSignIn:"Hãy đăng nhập để xóa bản chuyến đi trong tài khoản.", deleteFailed:"Không thể xóa bản trong tài khoản. Chuyến đi vẫn được giữ trên thiết bị này.",
@@ -64,11 +64,17 @@
   readinessButton.type = "button";
   readinessButton.id = "fsg-trip-open-readiness";
   readinessButton.className = "fsg-trip-sync";
-  readinessButton.style.cssText = "margin:0 0 14px;padding:10px 14px;border:0;border-radius:9px;background:#1769e0;color:#fff;font-weight:700;cursor:pointer";
+  readinessButton.style.cssText = "margin:0 8px 14px 0;padding:10px 14px;border:0;border-radius:9px;background:#1769e0;color:#fff;font-weight:700;cursor:pointer";
+  const safetyPlannerButton = document.createElement("button");
+  safetyPlannerButton.type = "button";
+  safetyPlannerButton.id = "fsg-trip-open-safety";
+  safetyPlannerButton.className = "fsg-trip-sync";
+  safetyPlannerButton.style.cssText = "margin:0 0 14px;padding:10px 14px;border:1px solid #c7d8ee;border-radius:9px;background:#f1f6fd;color:#164b8d;font-weight:700;cursor:pointer";
   const description = modal.querySelector("#fsg-trips-description");
   if (description) {
     description.insertAdjacentElement("afterend", syncButton);
     syncButton.insertAdjacentElement("afterend", readinessButton);
+    readinessButton.insertAdjacentElement("afterend", safetyPlannerButton);
   }
   let lastTripTrigger = null;
 
@@ -143,6 +149,7 @@
     el("fsg-trips-description").textContent = words.local;
     syncButton.textContent = words.sync;
     readinessButton.textContent = words.checklist;
+    safetyPlannerButton.textContent = words.safetyPlanner;
     el("fsg-trip-booking-label").textContent = words.bookingLabel;
     el("fsg-trip-form-title").textContent = editingId ? words.edit : words.add;
     el("fsg-trip-origin-label").textContent = words.origin;
@@ -340,6 +347,10 @@
   readinessButton.addEventListener("click",()=>{
     closeModal();
     document.getElementById("fsg-readiness-launch")?.click();
+  });
+  safetyPlannerButton.addEventListener("click",()=>{
+    closeModal();
+    document.getElementById("fsg-rescue-button")?.click();
   });
   openButton?.addEventListener("click", openModal);
   closeButton?.addEventListener("click", closeModal);
