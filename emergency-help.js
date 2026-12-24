@@ -107,7 +107,13 @@ async function embassy(){
  const cards=[];
  cards.push('<article class="fsg-em-place"><strong>'+esc(t().officialDirectory)+'</strong><p>'+esc(direct?t().officialDirectoryDirectNote:t().officialDirectoryNote)+'</p><a class="fsg-em-action" target="_blank" rel="noopener noreferrer" href="'+safeWebUrl(directoryUrl)+'">🔎 '+esc(t().officialDirectory)+'</a></article>');
  if(nationality==="vietnam"&&["mexico","mexico city","ciudad de mexico","cdmx"].includes(destination)){
-  cards.push('<article class="fsg-em-place"><strong>Đại sứ quán Việt Nam tại Mexico · nguồn Bộ Ngoại giao Việt Nam</strong><p>Sierra Ventana No. 255, Lomas de Chapultepec, Miguel Hidalgo, Ciudad de México.</p><a class="fsg-em-action" target="_blank" rel="noopener noreferrer" href="https://vnembassy-mexico.mofa.gov.vn/vi/trang-chu">🌐 Website chính thức</a></article>');
+  const lang=language();
+  const missionTitle=lang==="vi"?"Đại sứ quán Việt Nam tại Mexico · nguồn Bộ Ngoại giao Việt Nam":lang==="es"?"Embajada de Vietnam en México · fuente del Ministerio de Asuntos Exteriores de Vietnam":"Embassy of Viet Nam in Mexico · Ministry of Foreign Affairs source";
+  const missionAddress="Sierra Ventana No. 255, Col. Lomas de Chapultepec, Miguel Hidalgo, CP. 11000, Mexico City, Mexico";
+  const missionLink=lang==="vi"?"https://vnembassy-mexico.mofa.gov.vn/vi/lien-he":"https://vnembassy-mexico.mofa.gov.vn/en/";
+  const missionLinkLabel=lang==="vi"?"Website chính thức của Đại sứ quán":lang==="es"?"Sitio web oficial de la embajada":"Official embassy website";
+  const missionMap="https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(missionAddress);
+  cards.push('<article class="fsg-em-place"><strong>'+esc(missionTitle)+'</strong><p>'+esc(missionAddress)+'</p><a class="fsg-em-action" target="_blank" rel="noopener noreferrer" href="'+missionLink+'">🌐 '+esc(missionLinkLabel)+'</a><a class="fsg-em-action" target="_blank" rel="noopener noreferrer" href="'+missionMap+'">🧭 '+esc(t().directions)+'</a><p class="fsg-em-muted">'+esc(t().embassyVerify)+'</p></article>');
  }
  cards.push('<article class="fsg-em-place"><strong>'+esc(t().map)+'</strong><p>'+esc(mapQuery)+'</p><a class="fsg-em-action" target="_blank" rel="noopener noreferrer" href="'+mapSearchUrl+'">🧭 '+esc(t().map)+'</a><p class="fsg-em-muted">'+esc(t().embassyVerify)+'</p></article>');
  out.innerHTML=cards.join("");
