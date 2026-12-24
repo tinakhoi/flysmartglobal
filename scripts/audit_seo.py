@@ -27,6 +27,10 @@ class SEOParser(HTMLParser):
         self.og_description = ""
         self.og_url = ""
         self.twitter_card = ""
+        self.twitter_description = ""
+        self.og_image = ""
+        self.images_without_alt = []
+        self.internal_links = 0
         self.robots = ""
         self.meta_counts = defaultdict(int)
         self.canonical_count = 0
@@ -48,6 +52,8 @@ class SEOParser(HTMLParser):
                 self.robots = a.get("content", "").lower()
             if a.get("name", "").lower() == "twitter:card":
                 self.twitter_card = a.get("content", "").strip()
+            if a.get("name", "").lower() == "twitter:description":
+                self.twitter_description = a.get("content", "").strip()
             if a.get("name", "").lower() == "description":
                 self.description = a.get("content", "").strip()
             if a.get("property") == "og:title":
@@ -56,6 +62,8 @@ class SEOParser(HTMLParser):
                 self.og_description = a.get("content", "").strip()
             if a.get("property") == "og:url":
                 self.og_url = a.get("content", "").strip()
+            if a.get("property") == "og:image":
+                self.og_image = a.get("content", "").strip()
         elif tag == "link":
             if a.get("rel", "").lower() == "canonical":
                 self.canonical = a.get("href", "").strip()
@@ -64,6 +72,12 @@ class SEOParser(HTMLParser):
                 self.hreflang.append((a["hreflang"].lower(), a.get("href", "").strip()))
         elif tag == "script" and a.get("type") == "application/ld+json":
             self.schema_types.append("jsonld")
+        elif tag == "img" and "alt" not in a:
+            self.images_without_alt.append(a.get("src", "(image source missing)"))
+        elif tag == "a" and a.get("href"):
+            href = a["href"].strip()
+            if href and not href.startswith(("#", "//", "http://", "https://", "mailto:", "tel:", "javascript:")):
+                self.internal_links += 1
 
     def handle_data(self, data):
         if self.in_title:
@@ -91,7 +105,9 @@ for file in sorted(ROOT.rglob("index.html")):
            "hreflang": parser.hreflang, "h1": parser.h1,
            "schema": bool(parser.schema_types), "og_title": parser.og_title,
            "og_description": parser.og_description, "og_url": parser.og_url,
-           "twitter_card": parser.twitter_card, "robots": parser.robots,
+           "twitter_card": parser.twitter_card, "twitter_description": parser.twitter_description,
+           "og_image": parser.og_image, "images_without_alt": parser.images_without_alt,
+           "internal_links": parser.internal_links, "robots": parser.robots,
            "meta_counts": dict(parser.meta_counts), "canonical_count": parser.canonical_count}
     pages.append(row)
     if not row["title"]:
@@ -115,6 +131,19 @@ for file in sorted(ROOT.rglob("index.html")):
 
     if len(row["h1"]) != 1:
         warnings.append(f"{route}: expected one H1, found {len(row['h1'])}")
+    if "noindex" not in row["robots"] and route != "/legal/":
+        if len(row["title"]) < 30 or len(row["title"]) > 65:
+            warnings.append(f"{route}: title length is {len(row['title'])}; aim for 30–65 characters")
+        if len(row["description"]) < 70 or len(row["description"]) > 170:
+            warnings.append(f"{route}: meta description length is {len(row['description'])}; aim for 70–170 characters")
+        if row["images_without_alt"]:
+            warnings.append(f"{route}: {len(row['images_without_alt'])} image(s) are missing an alt attribute")
+        if row["internal_links"] == 0:
+            warnings.append(f"{route}: no crawlable internal links detected")
+        if not row["og_image"]:
+            warnings.append(f"{route}: missing Open Graph image")
+        if not row["twitter_description"]:
+            warnings.append(f"{route}: missing Twitter description")
     if not row["schema"] and route != "/legal/" and "noindex" not in row["robots"]:
         warnings.append(f"{route}: no JSON-LD detected")
     seen_lang = set()
