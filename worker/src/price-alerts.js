@@ -1,4 +1,5 @@
 // Periodic, opt-in flight price alerts. Requires Travelpayouts and Resend secrets.
+import { sendFreeEmail } from "./email.js";
 const API="https://api.travelpayouts.com/v2/prices/month-matrix";
 const moneyMinor=(value,currency)=>Math.round(Number(value)*(currency==="VND"?1:100));
 const formatMinor=(minor,currency)=>new Intl.NumberFormat("en-US",{style:"currency",currency,maximumFractionDigits:currency==="VND"?0:2}).format(minor/(currency==="VND"?1:100));
@@ -29,8 +30,8 @@ export async function checkFlightPriceAlerts(env){
         if(!env.RESEND_API_KEY||!env.FSG_ALERT_FROM_EMAIL)continue;
         const amount=formatMinor(best,a.currency);
         const target=formatMinor(a.target_price_minor,a.currency);
-        const mail=await fetch("https://api.resend.com/emails",{method:"POST",headers:{"Authorization":"Bearer "+env.RESEND_API_KEY,"Content-Type":"application/json"},body:JSON.stringify({from:env.FSG_ALERT_FROM_EMAIL,to:[a.email],subject:"FLYSMARTGLOBAL flight price alert: "+a.origin+" → "+a.destination,html:"<p>A cached partner fare matching your alert was found.</p><p><strong>"+a.origin+" → "+a.destination+"</strong><br>Travel month: "+a.travel_month+"<br>Lowest cached fare: "+amount+"<br>Your target: "+target+"</p><p>This is indicative cached fare data, not a live quote or a reservation. Confirm the current price and conditions on the provider's website.</p><p>Manage alerts in your FLYSMARTGLOBAL account.</p>"})});
-        if(!mail.ok)throw new Error("notification_delivery_failed");
+        const mailStatus=await sendFreeEmail(env,{from:env.FSG_ALERT_FROM_EMAIL,to:a.email,subject:"FLYSMARTGLOBAL flight price alert: "+a.origin+" → "+a.destination,html:"<p>A cached partner fare matching your alert was found.</p><p><strong>"+a.origin+" → "+a.destination+"</strong><br>Travel month: "+a.travel_month+"<br>Lowest cached fare: "+amount+"<br>Your target: "+target+"</p><p>This is indicative cached fare data, not a live quote or a reservation. Confirm the current price and conditions on the provider's website.</p><p>Manage alerts in your FLYSMARTGLOBAL account.</p>"});
+        if(mailStatus!=="accepted")throw new Error(mailStatus==="quota_reached"?"email_daily_quota_reached":mailStatus==="quota_unavailable"?"email_quota_unavailable":"notification_delivery_failed");
         await env.DB.prepare("UPDATE flight_price_alerts SET last_notified_price_minor=?,updated_at=? WHERE id=?").bind(best,now,a.id).run();
         notified++;
       }
