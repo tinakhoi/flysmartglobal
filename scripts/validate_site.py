@@ -665,19 +665,33 @@ else:
             errors.append("Official travel safety migration did not seed the expected country-scoped source records")
         for table in ("users", "sessions", "trips", "trusted_contacts", "live_shares",
                       "live_locations", "wallet_assets", "ledger_transactions", "affiliate_clicks",
-                      "legal_sources", "legal_source_changes", "legal_updates"):
+                      "legal_sources", "legal_source_changes", "legal_updates", "destinations", "destination_translations",
+                      "service_categories", "service_category_translations", "businesses", "business_locations",
+                      "business_contacts", "business_services", "marketplace_offers", "partner_applications",
+                      "marketplace_moderation_events"):
             exists = connection.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (table,)).fetchone()
             if not exists:
                 errors.append(f"Full D1 migration chain did not create required table: {table}")
         trip_columns = {row[1] for row in connection.execute("PRAGMA table_info(trips)")}
         if "client_id" not in trip_columns:
             errors.append("Full D1 migration chain did not add trips.client_id")
+        category_count = connection.execute("SELECT COUNT(*) FROM service_categories").fetchone()[0]
+        category_translation_count = connection.execute("SELECT COUNT(*) FROM service_category_translations").fetchone()[0]
+        destination_count = connection.execute("SELECT COUNT(*) FROM destinations").fetchone()[0]
+        if category_count < 49 or category_translation_count < 147:
+            errors.append("Marketplace service category seed must include all 49 categories in EN/ES/VI")
+        if destination_count < 16:
+            errors.append("Marketplace starter destination registry is incomplete")
         safety_columns = {row[1] for row in connection.execute("PRAGMA table_info(legal_sources)")}
         for column in ("audience", "last_verified_at", "verification_status"):
             if column not in safety_columns:
                 errors.append(f"Full D1 migration chain did not add legal_sources.{column}")
     except Exception as exc:
         errors.append(f"Official travel safety migrations failed SQLite validation: {exc}")
+
+for endpoint in ('path==="/api/marketplace/categories"', 'path==="/api/marketplace/destinations"', 'path==="/api/marketplace/search"', 'path==="/api/marketplace/nearby"', 'path==="/api/marketplace/offers"', '/api/marketplace/business/'):
+    if endpoint not in worker_api_text:
+        errors.append(f"Destination marketplace public API route is missing: {endpoint}")
 
 if 'path==="/api/travel-safety/sources"' not in worker_api_text or "c.review_status='needs_review'" not in worker_api_text or "s.active=0 OR s.verification_status='inactive'" not in worker_api_text:
     errors.append("Public travel safety source registry or human-review status is missing")
