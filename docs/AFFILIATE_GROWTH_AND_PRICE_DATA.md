@@ -36,6 +36,19 @@ The Partner Center now lists the following as **Partner Integration** (applicati
 
 After each approval, add the unique FSG tracking URL supplied by that partner/network, test the redirect and attribution, then change the status. Do not copy public example URLs, generic programme pages or another publisher's tracking links into production.
 
+## Money & Payments affiliate expansion
+
+The shared affiliate-link registry now accepts these categories: money, atm, remittance, crypto and financial, in addition to existing travel categories. The affiliate admin form exposes the same category choices. Migration `0024_expand_affiliate_categories_and_seed_links.sql` seeds the six known FSG-issued Travelpayouts short links (Klook, KKday, Tiqets, Localrent, Kiwitaxi and Airalo) as **pending**, not publicly redirectable, until an administrator re-tests each destination and attribution.
+
+Money & Payments provider discovery must not be confused with an FSG affiliate link:
+- Wise, Xe, Remitly, WorldRemit and Western Union may be investigated through their official partner/affiliate application routes where offered; acceptance and eligible country corridors must be confirmed.
+- MoneyGram and Walmart Money Services are not assumed to provide an affiliate programme or an FSG tracking URL. Use official service/locator links for information only until a written referral agreement or approved publisher programme exists.
+- ATM network/operator directory data is a data/API licence, not automatically an affiliate programme. Visa/ATM locator access and commercial display rights require separate approval.
+- Crypto ATM and cash-out providers require separate data redistribution rights and explicit evidence of Buy versus Sell-for-Cash capability. Do not create a referral URL or claim a cash-out partner without provider approval.
+- Currency conversion reference APIs are data sources, not affiliate programmes. Keep indicative rates separate from executable transfer/exchange quotes.
+
+No partner link may be marked verified until its FSG-owned tracking URL is checked, its destination is safe, eligible market/product terms are recorded and a click test succeeds. A click test does not prove booking conversion or commission payment. Provider dashboards/postbacks remain the source of truth for conversions and payouts.
+
 ## Flexible-date fare calendar
 
 A same-origin endpoint `GET /api/flights/price-calendar` proxies the Aviasales/Travelpayouts Data API month-matrix method. It accepts IATA origin/destination, month, currency (USD/MXN/EUR/VND) and market (US/MX/ES/VN). The browser never receives the affiliate API token.
