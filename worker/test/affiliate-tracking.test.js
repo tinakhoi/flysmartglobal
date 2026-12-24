@@ -95,7 +95,7 @@ test("partner postback rejects unsafe provider, currency and status fields",asyn
  const headers={"X-Partner-Secret":"trusted-partner-secret"};
  const unsafeProvider=await worker.fetch(post("/api/partner/postback",postbackPayload({provider:"<svg onload=alert(1)>"}),headers),env);
  assert.equal(unsafeProvider.status,400);
- const unsafeCurrency=await worker.fetch(post("/api/partner/postback",postbackPayload({currency:"US$"}),makeEnv({ingestSecret:"trusted-partner-secret"}).env).then?post("/api/partner/postback",postbackPayload({currency:"US$"}),headers):null,env);
+ const unsafeCurrency=await worker.fetch(post("/api/partner/postback",postbackPayload({currency:"US$"}),headers),makeEnv({ingestSecret:"trusted-partner-secret"}).env);
  assert.equal(unsafeCurrency.status,400);
  const unsafeStatus=await worker.fetch(post("/api/partner/postback",postbackPayload({status:"<script>"}),headers),makeEnv({ingestSecret:"trusted-partner-secret"}).env);
  assert.equal(unsafeStatus.status,400);
