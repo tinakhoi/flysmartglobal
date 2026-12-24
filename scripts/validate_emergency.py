@@ -65,3 +65,21 @@ if errors:
     print("\n".join("ERROR: " + item for item in errors))
     raise SystemExit(1)
 print("Emergency Assistance production integration checks passed (EN/ES/VI, manual search, opt-in GPS, OSM map, Worker API and D1 rate-limit schema).")
+
+# Consular finder must not turn global geocoder matches into local embassy results.
+embassy_start = ui.find("async function embassy(){")
+embassy_end = ui.find('\n$("fsg-em-gps").onclick=', embassy_start)
+embassy_fn = ui[embassy_start:embassy_end] if embassy_start >= 0 and embassy_end > embassy_start else ""
+for token in (
+    "https://www.openstreetmap.org/search?query=",
+    "https://vnembassy-mexico.mofa.gov.vn/vi/trang-chu",
+    "https://lanhsuvietnam.gov.vn/",
+    "https://www.usembassy.gov/",
+    "safeWebUrl(directoryUrl)",
+):
+    if token not in embassy_fn:
+        errors.append(f"Consular finder missing expected official/map link behavior: {token}")
+if 'fetch("/api/emergency/geocode"' in embassy_fn or "const q=n+\" embassy consulate in \"+place" in embassy_fn:
+    errors.append("Consular finder must not display unfiltered global geocoder results as destination-country missions")
+if "embassy or consulate in " not in embassy_fn:
+    errors.append("Consular map search must include both passport nationality and destination country")
