@@ -26,7 +26,7 @@ The repository includes `functions/api/[[path]].js`, which forwards same-origin 
    - `RESEND_API_KEY` = optional Resend API key for price-alert email delivery (secret)
    - `FSG_ALERT_FROM_EMAIL` = verified sender address configured in Resend (variable)
    - `PARTNER_POSTBACK_ROOT` = strong random secret for signed direct-partner postbacks (secret)
-4. Apply D1 migrations `0001` through `0013` to the same database before using account, Safe Trip, legal-source, affiliate analytics, Partner Hub or flight price-alert endpoints.
+4. Apply D1 migrations `0001` through `0014` to the same database before using account, Safe Trip, legal-source, affiliate analytics, Partner Hub or flight price-alert endpoints.
 5. Redeploy the Pages project after adding bindings and variables. Check `/api/health`; an `ok:true` response confirms the API handler is configured, but does not by itself prove every migration or feature works.
 
 The Pages bridge handles browser API requests. The separate Worker deployment described below is still required for the six-hour scheduled legal-source monitor. Configure its D1 binding and secrets to the same database and values, then deploy it. Do not expose any secret in browser JavaScript or send secrets in chat.
@@ -86,3 +86,8 @@ Apply migration 0013_support_center.sql to the D1 database bound to Pages Functi
 - Apply migration 0013_support_center.sql to the correct D1 database only after a backup and staging validation. Pages Functions and Worker must bind the same D1 database.
 - Verify Resend sender domain, test both customer confirmation and internal notification, and check provider delivery/bounce events. API acceptance alone is not final delivery.
 - Contact page translations are interface translations; obtain native-language review. Legal/privacy text requires qualified counsel.
+
+
+## Free-tier transactional email guard
+
+All platform email paths use `src/email.js`, which reserves each send against the D1 daily quota before calling Resend. Migration `0014_email_send_quota.sql` is required; if the table is missing, email sending fails closed. The FLYSMARTGLOBAL application cap is 70 attempts per UTC day across Partner Hub, Customer Support and flight alerts. See `docs/FREE_EMAIL_GUARDRAILS.md` for the provider Free-plan limit, safety margin and no-paid-overage policy. Do not configure billing or enable overages.
