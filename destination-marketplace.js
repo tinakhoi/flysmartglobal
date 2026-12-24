@@ -17,6 +17,7 @@ const t=copy[lang]||copy.en;
 const $=id=>document.getElementById(id);
 const country=$("fsg-country"),city=$("fsg-city"),area=$("fsg-area"),areaText=$("fsg-area-query"),category=$("fsg-category"),radius=$("fsg-radius"),query=$("fsg-query"),results=$("fsg-marketplace-results"),status=$("fsg-marketplace-status");
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const safeHttpUrl=s=>{try{const u=new URL(String(s||""),location.origin);return ["http:","https:"].includes(u.protocol)?u.href:"";}catch{return "";}};
 const option=(value,label)=>{const o=document.createElement("option");o.value=value;o.textContent=label;return o;};
 async function api(url,options){const r=await fetch(url,options);const d=await r.json().catch(()=>({ok:false}));if(!r.ok||!d.ok)throw new Error(d.error||"API unavailable");return d;}
 function message(el,txt,kind){el.textContent=txt;el.className="fsg-marketplace-status"+(kind?" "+kind:"");}
@@ -33,11 +34,11 @@ function renderCards(items){
   const name=esc(x.display_name||"");
   const address=esc([x.address_line,x.locality,x.region,x.country_code].filter(Boolean).join(", "));
   const categoryLabels=(x.categories||"").split(",").map(slug=>Array.from(category.options).find(o=>o.value===slug)?.textContent).filter(Boolean).map(esc).join(" · ");
-  const image=x.image_url?'<img class="fsg-business-image" loading="lazy" alt="'+name+'" src="'+esc(x.image_url)+'">':"";
+  const imageUrl=safeHttpUrl(x.image_url);const image=imageUrl?'<img class="fsg-business-image" loading="lazy" alt="'+name+'" src="'+esc(imageUrl)+'">':"";
   const distance=Number.isFinite(x.distanceKm)?'<small>'+x.distanceKm.toFixed(1)+' '+esc(t.distance)+'</small>':"";
   const verification=x.verification_status==="verified"?t.verified:x.verification_status==="data_provider_listed"?t.provider:x.source_type==="partner"?t.partner:t.unverified;
   const directions=x.latitude!=null&&x.longitude!=null?"https://www.google.com/maps/dir/?api=1&destination="+encodeURIComponent(x.latitude+","+x.longitude):"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent([x.address_line,x.locality,x.region,x.country_code].filter(Boolean).join(", "));
-  const website=x.website?'<a rel="nofollow noopener" target="_blank" href="'+esc(x.website)+'">'+esc(t.visit)+'</a>':"";
+  const websiteUrl=safeHttpUrl(x.website);const website=websiteUrl?'<a rel="nofollow noopener" target="_blank" href="'+esc(websiteUrl)+'">'+esc(t.visit)+'</a>':"";
   const phone=x.phone?'<a href="tel:'+esc(x.phone)+'">'+esc(t.phone)+': '+esc(x.phone)+'</a>':"";
   const email=x.email?'<a href="mailto:'+esc(x.email)+'">'+esc(t.email)+'</a>':"";
   const map=x.latitude!=null&&x.longitude!=null?'<a target="_blank" rel="noopener" href="https://www.openstreetmap.org/?mlat='+encodeURIComponent(x.latitude)+'&mlon='+encodeURIComponent(x.longitude)+'#map=16/'+encodeURIComponent(x.latitude)+'/'+encodeURIComponent(x.longitude)+'">'+esc(t.map)+'</a>':"";
