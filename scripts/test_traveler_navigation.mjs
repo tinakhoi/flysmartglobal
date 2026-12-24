@@ -69,6 +69,13 @@ test("Trust & Privacy opens the localized public safety center instead of an unb
 });
 
 
+test("Emergency navigation does not imply FLYSMARTGLOBAL dispatches rescue services", () => {
+  assert.match(js, /rescue:"Emergency Resources"/);
+  assert.match(js, /rescue:"Recursos de emergencia"/);
+  assert.match(js, /rescue:"Nguồn lực khẩn cấp"/);
+  assert.doesNotMatch(js, /rescue:"Travel Rescue"|rescue:"Rescate de viaje"|rescue:"Cứu hộ du lịch"/);
+});
+
 test("Admin Dashboard is never rendered in public traveler navigation", () => {
   assert.doesNotMatch(js, /const menuOrder=\[[^;]*\"admin\"/);
   assert.match(js, /function hideLegacy\(\)[\s\S]*fsg-admin-button/);
