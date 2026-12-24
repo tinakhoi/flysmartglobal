@@ -34,6 +34,21 @@ function allowedOrigins(env){return new Set([env.SITE_ORIGIN,...String(env.SITE_
 function originAllowed(request,env){const origin=request.headers.get("Origin");return !origin || allowedOrigins(env).has(origin);}
 function hasSessionCookie(request){return (request.headers.get("Cookie")||"").split(";").some(part=>part.trim().startsWith(COOKIE+"="));}
 function cors(request,env){const origin=request.headers.get("Origin");const h={...JSON_HEADERS,"Vary":"Origin"};if(origin&&allowedOrigins(env).has(origin)){h["Access-Control-Allow-Origin"]=origin;h["Access-Control-Allow-Credentials"]="true";h["Access-Control-Allow-Headers"]="Content-Type, X-FSG-CSRF, X-Partner-Secret";h["Access-Control-Allow-Methods"]="GET, POST, PUT, DELETE, OPTIONS";}return h;}
+function normalizePlaceText(value){return String(value||"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();}
+function rankGeocodeResults(query,results){
+  const q=normalizePlaceText(query);
+  if(!q)return results;
+  const score=place=>{
+    const name=normalizePlaceText(place.name),country=normalizePlaceText(place.country),display=normalizePlaceText(place.display_name);
+    if(country===q)return 120;
+    if(name===q)return 110;
+    if(name.startsWith(q+" "))return 90;
+    if(display.startsWith(q+" "))return 80;
+    if(display.includes(" "+q+" "))return 60;
+    return 0;
+  };
+  return results.map((place,index)=>({place,index,score:score(place)})).sort((a,b)=>b.score-a.score||a.index-b.index).map(item=>item.place);
+}
 const MAX_JSON_BODY_BYTES = 1_048_576;
 async function body(request){
   const declared=Number(request.headers.get("Content-Length")||0);
@@ -118,7 +133,7 @@ async function handle(request,env){
             const p=feature.properties||{},coords=feature.geometry?.coordinates||[];
             return {lat:Number(coords[1]),lon:Number(coords[0]),name:p.name||p.city||p.county||p.state||p.country||"",display_name:[p.name,p.street,p.housenumber,p.city||p.town||p.village,p.state,p.country].filter(Boolean).join(", "),country:p.country||"",country_code:String(p.countrycode||"").toLowerCase()};
           }).filter(x=>Number.isFinite(x.lat)&&Number.isFinite(x.lon));
-          if(photonResults.length)return json({ok:true,results:photonResults,source:"Photon / Komoot"},200,{...headers,"Cache-Control":"no-store"});
+          if(photonResults.length)return json({ok:true,results:rankGeocodeResults(query,photonResults),source:"Photon / Komoot"},200,{...headers,"Cache-Control":"no-store"});
         }
       }catch{}
       // Photon may be unavailable. Fall back to the public Nominatim service only
@@ -135,7 +150,7 @@ async function handle(request,env){
           return {lat:Number(item.lat),lon:Number(item.lon),name:item.name||String(item.display_name||"").split(",")[0],display_name:item.display_name||item.name||"",country:address.country||"",country_code:String(address.country_code||"").toLowerCase()};
         }).filter(x=>Number.isFinite(x.lat)&&Number.isFinite(x.lon));
         if(!results.length)return fail("No matching location was found. Try a nearby city or a more specific address.",404);
-        return json({ok:true,results,source:"OpenStreetMap Nominatim"},200,{...headers,"Cache-Control":"no-store"});
+        return json({ok:true,results:rankGeocodeResults(query,results),source:"OpenStreetMap Nominatim"},200,{...headers,"Cache-Control":"no-store"});
       }catch{return fail("Location search is temporarily unavailable.",502);}
     }
     const lat=Number(requestBody.lat),lon=Number(requestBody.lon),category=String(requestBody.category||"hospital");
