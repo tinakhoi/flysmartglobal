@@ -38,41 +38,39 @@ async function handle(request,env){
   const headers=cors(request,env);
   if(path==="/api/health"&&method==="GET")return json({ok:true,service:"flysmartglobal-api",time:new Date().toISOString()},200,headers);
     // Public emergency location lookup. Coordinates are processed transiently and are never written to D1.
-  if((path==="/api/emergency/geocode"||path==="/api/emergency/nearby")&&method==="GET"){
+  // Public emergency location lookup. Request coordinates are transient and are never written to D1.
+  if((path==="/api/emergency/geocode"||path==="/api/emergency/nearby")&&method==="POST"){
+    const requestBody=await body(request);
+    if(!requestBody||typeof requestBody!=="object")return fail("Invalid location search request.",400);
+    const rateKey=await sign("emergency-location|"+(request.headers.get("CF-Connecting-IP")||"unknown"),env.SESSION_SECRET);
+    const attempts=await env.DB.prepare("SELECT COUNT(*) AS n FROM auth_attempts WHERE attempt_key=? AND attempted_at>datetime('now','-1 minute')").bind(rateKey).first();
+    if(Number(attempts?.n||0)>=40)return fail("Emergency location search rate limit reached. Please wait a moment.",429);
+    await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) VALUES(?,?)").bind(randomId(),rateKey).run();
     const userAgent=String(env.METNO_USER_AGENT||"FLYSMARTGLOBAL/1.0 (https://flysmartglobal.pages.dev)").slice(0,200);
     if(path==="/api/emergency/geocode"){
-      const query=String(url.searchParams.get("q")||"").trim().slice(0,160);
-      const rawLat=url.searchParams.get("lat"),rawLon=url.searchParams.get("lon");
-      if(query.length<2&&(!rawLat||!rawLon))return fail("Enter a city/address or share your location.",400);
+      const query=String(requestBody.q||"").trim().slice(0,160),rawLat=requestBody.lat,rawLon=requestBody.lon;
+      if(query.length<2&&(!Number.isFinite(Number(rawLat))||!Number.isFinite(Number(rawLon))))return fail("Enter a city/address or share your location.",400);
       let endpoint;
       if(query.length>=2)endpoint="https://photon.komoot.io/api/?"+new URLSearchParams({q:query,limit:"5"}).toString();
       else{
         const lat=Number(rawLat),lon=Number(rawLon);
-        if(!Number.isFinite(lat)||lat < -90||lat > 90||!Number.isFinite(lon)||lon < -180||lon > 180)return fail("Invalid location coordinates.",400);
+        if(lat < -90||lat > 90||lon < -180||lon > 180)return fail("Invalid location coordinates.",400);
         endpoint="https://photon.komoot.io/reverse?"+new URLSearchParams({lat:String(lat),lon:String(lon)}).toString();
       }
       try{
         const response=await fetch(endpoint,{headers:{Accept:"application/json","User-Agent":userAgent},signal:AbortSignal.timeout(10000)});
         if(!response.ok)return fail("Location search is temporarily unavailable.",502);
-        const data=await response.json();
-        const features=Array.isArray(data.features)?data.features:[];
+        const data=await response.json(),features=Array.isArray(data.features)?data.features:[];
         const results=features.map(feature=>{
           const p=feature.properties||{},coords=feature.geometry?.coordinates||[];
           return {lat:Number(coords[1]),lon:Number(coords[0]),name:p.name||p.city||p.county||p.state||p.country||"",display_name:[p.name,p.street,p.housenumber,p.city||p.town||p.village,p.state,p.country].filter(Boolean).join(", "),country:p.country||"",country_code:String(p.countrycode||"").toLowerCase()};
         }).filter(x=>Number.isFinite(x.lat)&&Number.isFinite(x.lon));
-        return json({ok:true,results},200,{...headers,"Cache-Control":"public, max-age=300"});
+        return json({ok:true,results},200,{...headers,"Cache-Control":"no-store"});
       }catch{return fail("Location search is temporarily unavailable.",502);}
     }
-    const lat=Number(url.searchParams.get("lat")),lon=Number(url.searchParams.get("lon")),category=String(url.searchParams.get("category")||"hospital");
+    const lat=Number(requestBody.lat),lon=Number(requestBody.lon),category=String(requestBody.category||"hospital");
     const selectors={hospital:'["amenity"~"hospital|clinic"]',police:'["amenity"="police"]',ambulance:'["emergency"~"ambulance_station|ambulance_service"]',fire:'["amenity"="fire_station"]',pharmacy:'["amenity"="pharmacy"]',embassy:'["office"~"diplomatic|embassy|consulate"]',tourist:'["tourism"="information"]',alerts:'["emergency"="phone"]'};
     if(!Number.isFinite(lat)||lat < -90||lat > 90||!Number.isFinite(lon)||lon < -180||lon > 180||!selectors[category])return fail("Invalid emergency search parameters.",400);
-    const cacheUrl=new URL("/api/emergency/nearby?lat="+lat.toFixed(3)+"&lon="+lon.toFixed(3)+"&category="+category,env.SITE_ORIGIN);
-    const cacheKey=new Request(cacheUrl.toString(),{method:"GET"}),edgeCache=globalThis.caches?.default;
-    if(edgeCache){try{const cached=await edgeCache.match(cacheKey);if(cached)return new Response(cached.body,cached);}catch{}}
-    const rateKey=await sign("emergency-nearby|"+(request.headers.get("CF-Connecting-IP")||"unknown"),env.SESSION_SECRET);
-    const attempts=await env.DB.prepare("SELECT COUNT(*) AS n FROM auth_attempts WHERE attempt_key=? AND attempted_at>datetime('now','-1 minute')").bind(rateKey).first();
-    if(Number(attempts?.n||0)>=30)return fail("Emergency map search rate limit reached. Please wait a moment.",429);
-    await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) VALUES(?,?)").bind(randomId(),rateKey).run();
     const selector=selectors[category],query='[out:json][timeout:20];(node(around:10000,'+lat+','+lon+')'+selector+';way(around:10000,'+lat+','+lon+')'+selector+';relation(around:10000,'+lat+','+lon+')'+selector+';);out center tags 50;';
     let data=null;
     for(const endpoint of ["https://overpass-api.de/api/interpreter","https://overpass.kumi.systems/api/interpreter","https://overpass.private.coffee/api/interpreter"]){
@@ -86,9 +84,7 @@ async function handle(request,env){
       const tag=element.tags||{},pLat=Number(element.lat??element.center?.lat),pLon=Number(element.lon??element.center?.lon);
       return {name:tag.name||tag["name:en"]||tag.operator||"Nearby service",lat:pLat,lon:pLon,addr:[tag["addr:housenumber"],tag["addr:street"],tag["addr:city"]||tag["addr:town"]].filter(Boolean).join(", "),phone:tag.phone||tag["contact:phone"]||"",website:tag.website||tag["contact:website"]||"",hours:tag.opening_hours||""};
     }).filter(place=>Number.isFinite(place.lat)&&Number.isFinite(place.lon)).slice(0,50);
-    const result=json({ok:true,source:"OpenStreetMap / Overpass community data",retrievedAt:new Date().toISOString(),places},200,{...headers,"Cache-Control":"public, max-age=300"});
-    if(edgeCache){try{await edgeCache.put(cacheKey,result.clone());}catch{}}
-    return result;
+    return json({ok:true,source:"OpenStreetMap / Overpass community data",retrievedAt:new Date().toISOString(),places},200,{...headers,"Cache-Control":"no-store"});
   }
 
   if(path==="/api/weather/forecast"&&method==="GET"){
