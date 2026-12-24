@@ -189,14 +189,14 @@ def build_reconciliation(batch_id: str) -> str:
         raise ValueError("Invalid GeoNames batch ID.")
     batch = sql(batch_id)
     return (
-        "-- Read-only reconciliation for one exact GeoNames batch.\\n"
+        "-- Read-only reconciliation for one exact GeoNames batch.\n"
         "SELECT b.id AS batch_id,b.status,b.checked_at, "
         "CAST(json_extract(b.manifest_json,'$.country_count') AS INTEGER) + CAST(json_extract(b.manifest_json,'$.city_count') AS INTEGER) AS source_candidate_destinations, "
         "(SELECT COUNT(*) FROM destinations d WHERE d.import_batch_id=b.id) AS inserted_destinations, "
         "(SELECT COUNT(*) FROM destinations d WHERE d.import_batch_id=b.id AND d.status<>'draft') AS non_draft_destinations, "
         "(SELECT COUNT(*) FROM destination_translations t WHERE t.import_batch_id=b.id) AS inserted_translations, "
         "(SELECT COUNT(*) FROM destinations d WHERE d.import_batch_id=b.id AND (NOT EXISTS(SELECT 1 FROM destination_translations t WHERE t.destination_id=d.id AND t.language='en') OR NOT EXISTS(SELECT 1 FROM destination_translations t WHERE t.destination_id=d.id AND t.language='es') OR NOT EXISTS(SELECT 1 FROM destination_translations t WHERE t.destination_id=d.id AND t.language='vi'))) AS destinations_missing_languages "
-        f"FROM destination_import_batches b WHERE b.id={batch};\\n"
+        f"FROM destination_import_batches b WHERE b.id={batch};\n"
     )
 
 def build_rollback(batch_id: str) -> str:
