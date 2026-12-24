@@ -131,7 +131,7 @@ async function handle(request,env){
           const data=await response.json(),features=Array.isArray(data.features)?data.features:[];
           photonResults=features.map(feature=>{
             const p=feature.properties||{},coords=feature.geometry?.coordinates||[];
-            return {lat:Number(coords[1]),lon:Number(coords[0]),name:p.name||p.city||p.county||p.state||p.country||"",display_name:[p.name,p.street,p.housenumber,p.city||p.town||p.village,p.state,p.country].filter(Boolean).join(", "),country:p.country||"",country_code:String(p.countrycode||"").toLowerCase()};
+            return {lat:Number(coords[1]),lon:Number(coords[0]),name:p.name||p.city||p.county||p.state||p.country||"",display_name:[p.name,p.street,p.housenumber,p.city||p.town||p.village,p.state,p.country].filter(Boolean).join(", "),country:p.country||"",country_code:String(p.countrycode||"").toLowerCase(),location_type:String(p.type||p.osm_value||"").toLowerCase(),city:p.city||p.town||p.village||"",state:p.state||""};
           }).filter(x=>Number.isFinite(x.lat)&&Number.isFinite(x.lon));
           if(photonResults.length)return json({ok:true,results:rankGeocodeResults(query,photonResults),source:"Photon / Komoot"},200,{...headers,"Cache-Control":"no-store"});
         }
@@ -147,7 +147,7 @@ async function handle(request,env){
         const payload=await response.json(),items=Array.isArray(payload)?payload:(payload?[payload]:[]);
         const results=items.map(item=>{
           const address=item.address||{};
-          return {lat:Number(item.lat),lon:Number(item.lon),name:item.name||String(item.display_name||"").split(",")[0],display_name:item.display_name||item.name||"",country:address.country||"",country_code:String(address.country_code||"").toLowerCase()};
+          return {lat:Number(item.lat),lon:Number(item.lon),name:item.name||String(item.display_name||"").split(",")[0],display_name:item.display_name||item.name||"",country:address.country||"",country_code:String(address.country_code||"").toLowerCase(),location_type:String(item.addresstype||item.type||"").toLowerCase(),city:address.city||address.town||address.village||"",state:address.state||""};
         }).filter(x=>Number.isFinite(x.lat)&&Number.isFinite(x.lon));
         if(!results.length)return fail("No matching location was found. Try a nearby city or a more specific address.",404);
         return json({ok:true,results:rankGeocodeResults(query,results),source:"OpenStreetMap Nominatim"},200,{...headers,"Cache-Control":"no-store"});
