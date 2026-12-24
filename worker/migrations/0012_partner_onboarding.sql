@@ -196,3 +196,13 @@ ALTER TABLE partners ADD COLUMN review_notes TEXT NOT NULL DEFAULT '';
 ALTER TABLE partners ADD COLUMN reviewed_by TEXT REFERENCES users(id);
 ALTER TABLE partners ADD COLUMN reviewed_at TEXT;
 CREATE INDEX IF NOT EXISTS idx_partners_email_verification ON partners(email_verified_at,status);
+
+CREATE TABLE IF NOT EXISTS partner_email_verification_tokens (
+  id TEXT PRIMARY KEY,
+  partner_id TEXT NOT NULL REFERENCES partners(id) ON DELETE CASCADE,
+  token_hash TEXT NOT NULL UNIQUE,
+  expires_at TEXT NOT NULL,
+  used_at TEXT,
+  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+);
+CREATE INDEX IF NOT EXISTS idx_partner_email_tokens_partner ON partner_email_verification_tokens(partner_id,expires_at);
