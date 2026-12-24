@@ -127,10 +127,12 @@ try {
 
   await page.locator('.fsg-traveler-nav__mobile-dock [data-nav-action="trips"]').click();
   assert.equal(await page.locator("#fsg-my-trips").getAttribute("aria-hidden"), "false");
-  await page.locator("#fsg-my-trips-close").focus();
-  const lastTripControl = await page.locator('#fsg-my-trips button:visible, #fsg-my-trips input:visible, #fsg-my-trips select:visible, #fsg-my-trips textarea:visible, #fsg-my-trips a[href]:visible').last().getAttribute("id");
+  const tripFocusable = page.locator('#fsg-my-trips button:visible, #fsg-my-trips input:visible, #fsg-my-trips select:visible, #fsg-my-trips textarea:visible, #fsg-my-trips a[href]:visible');
+  const firstTripControl = tripFocusable.first();
+  const lastTripControl = await tripFocusable.last().getAttribute("id");
+  await firstTripControl.focus();
   await page.keyboard.press("Shift+Tab");
-  assert.equal(await page.evaluate(() => document.activeElement?.id), lastTripControl, "My Trip must contain Shift+Tab within the dialog");
+  assert.equal(await page.evaluate(() => document.activeElement?.id), lastTripControl, "My Trip must wrap Shift+Tab from its first control to its last control");
   await page.locator("#fsg-trip-origin").fill("Mexico City");
   await page.locator("#fsg-trip-destination").fill("Paris");
   await page.locator("#fsg-trip-booking-reference").fill("FSG-TEST-123");
