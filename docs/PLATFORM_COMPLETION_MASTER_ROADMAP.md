@@ -32,7 +32,8 @@ This roadmap is the acceptance checklist for the Global All-in-One Smart Travel 
 - [x] Existing Travelpayouts/affiliate links and click-attribution foundations are present in the repository.
 - [x] Destination Marketplace schema, search APIs, service taxonomy, country registry and moderation foundations exist.
 - [ ] Finish destination discovery journeys for country → city → region/neighborhood → category → listing.
-- [ ] Complete a dedicated destination dashboard with local time and destination currency derived from the selected destination (not a primary manual USD/MXN/EUR/VND selector).
+- [x] Complete selected-destination local time and automatic currency selection for supported country codes; unknown currency is not guessed.
+- [ ] Expand automatic destination-currency coverage to the remaining countries and currencies.
 - [ ] Complete global search across flights, destinations, businesses, services, tours, travel guides and user-owned trips with correct access boundaries.
 - [ ] Keep manual location search usable without GPS. GPS must be opt-in at the moment of use and coordinates must not be retained unnecessarily.
 - [ ] Add useful empty/error/loading states and verified source/freshness labels.
@@ -43,10 +44,11 @@ This roadmap is the acceptance checklist for the Global All-in-One Smart Travel 
 - [x] Marketplace category taxonomy and destination/business/offer schemas and APIs exist.
 - [x] Public search is restricted to published and eligible source-backed records; partner changes return to moderation.
 - [x] Partner applications, business ownership linkage and service submission foundations exist.
-- [ ] Build a dedicated public profile page for every business, using a stable slug and server-fetched record; include name, verified status, source/provenance, location/map/directions, categories, services, contact links, hours, languages, images and offers only when supported by trusted data.
-- [ ] Add profile-level SEO: unique EN/ES/VI title/description, canonical URL, hreflang, breadcrumbs, internal links, Open Graph and appropriate LocalBusiness/Service structured data only for verified facts.
+- [x] Build a dedicated public profile page for every business, using a stable slug and server-fetched record; include name, verified status, source/provenance, location/map/directions, categories, services, contact links, hours, languages, images and currently published offers only when supported by trusted data.
+- [x] Add profile-level SEO: unique EN/ES/VI title/description, canonical URL, hreflang, breadcrumbs, internal links, Open Graph and LocalBusiness structured data only for verified facts.
 - [ ] Add profile change history, source checked date, listing freshness and visible distinction between FLYSMARTGLOBAL-verified partner and third-party data-provider listing.
 - [ ] Add business claim flow with evidence and moderation; prevent duplicate businesses and unauthorized ownership claims.
+- [x] Add public listing correction/safety reports with per-IP rate limits, published-listing checks, EN/ES/VI form, and admin-only moderation queue (migration 0018).
 - [x] Add report listing / correction request and admin review queue (migration 0018; public rate-limited submission; admin-only review queue).
 - [ ] Build partner-safe document verification upload using private object storage, strict file type/size scanning, encryption, signed access, retention/deletion policy and admin-only permissions. Do not collect identity documents until this secure path is implemented.
 - [ ] Add partner organization users/roles and invitation workflow after core account security is complete.
