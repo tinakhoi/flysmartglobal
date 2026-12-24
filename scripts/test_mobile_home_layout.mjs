@@ -39,6 +39,13 @@ test("secondary crypto and contact links remain available outside the five-item 
   assert.ok(nav.includes('["partners", [["partnerHub","action","partnerHub"],["affiliate","action","affiliate"],["business","disabled","soon"],["sponsored","disabled","soon"],["contact","link","/contact/"]]]'));
 });
 
+test("single service discovery taxonomy replaces the duplicate seven-tab strip", () => {
+  assert.doesNotMatch(html, /<div class="tabs">/);
+  assert.doesNotMatch(html, /id="servicesTitle"/);
+  assert.match(html, /class="fsg-service-discovery-grid"/);
+  assert.match(html, /aria-labelledby="fsg-service-discovery-title"/);
+});
+
 test("service discovery stays in a compact two-column layout on phones", () => {
   assert.match(css, /\.fsg-service-discovery-grid\s*\{\s*grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)/);
   assert.match(css, /overflow-x:\s*clip/);
