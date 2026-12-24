@@ -60,7 +60,7 @@ try {
   await homePage.waitForSelector('#fsg-traveler-nav a[href^="/travel-safety/"]');
   assert.equal(await homePage.locator('#fsg-traveler-nav a[href^="/travel-safety/"]').getAttribute("href"), "/travel-safety/?lang=vi", "homepage Safety navigation must carry the selected Vietnamese locale");
   await Promise.all([
-    homePage.waitForURL("**/travel-safety/?lang=vi"),
+    homePage.waitForURL(url => { const parsed = new URL(url); return parsed.pathname === "/travel-safety/" && parsed.searchParams.get("lang") === "vi"; }, { waitUntil: "domcontentloaded" }),
     homePage.locator('#fsg-traveler-nav a[href^="/travel-safety/"]').click()
   ]);
   assert.equal(await homePage.locator("html").getAttribute("lang"), "vi", "opening Safety from the Vietnamese homepage must keep Vietnamese");
