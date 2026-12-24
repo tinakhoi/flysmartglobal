@@ -158,12 +158,12 @@ Working branch: `feat/destination-marketplace-seo-foundation`.
 ## 10. Current validation and remaining release gates
 
 - GitHub Actions static site validation and the multilingual SEO audit have passed on the feature branch; latest confirmed SEO audit reported 25 HTML pages, 0 errors and 0 warnings.
-- The full SQLite migration chain including marketplace migrations 0010–0012 passed the existing migration test before the latest validator extension; the new validator now additionally asserts marketplace table and seed counts and is running again.
+- The full SQLite migration chain 0001–0017 has passed isolated in-memory validation, including required tables, foreign-key checks and SQLite integrity. Worker security and public-marketplace visibility regression tests also pass.
 - No Cloudflare D1 migration has been applied. No production deployment or merge has occurred.
 - No live Cloudflare Worker/D1 end-to-end test has been performed for the new API routes. The preview must have the new migrations applied in a separate staging D1 database before API testing.
 - Country selection now supports all 249 ISO 3166-1 alpha-2 country/territory codes, with localized display names generated for EN/ES/VI. The D1 destination hierarchy currently contains a small starter set (Japan, Mexico, United States, France, Spain, Thailand and selected cities/neighbourhoods); a complete global city/region gazetteer is still not loaded.
-- No business/offer records exist yet; the marketplace must show an honest empty state until real records are sourced and reviewed.
-- Partner registration, document review, admin moderation UI, Partner Dashboard, offer-management UI and paid commercial placement are not yet implemented.
+- No business/offer records exist yet; the marketplace must show an honest empty state until real records are sourced and reviewed. Public destination lookup now excludes draft starter records, so only explicitly published destination data can appear.
+- Partner application intake, partner account-scoped dashboard, business/service submission, administrator moderation UI and offer-management UI are implemented on the feature branch. Secure document upload/review, paid commercial placement and real partner billing remain unimplemented.
 - The map is interactive when approved location records exist, but no actual business pins can appear until real published records with coordinates are added.
 - Responsive behaviour has been authored with mobile breakpoints but has not yet been visually verified on real mobile/desktop browsers.
 - Before production: review map tile terms/provider, test API with staging D1 and secrets, test GPS consent and rate limits, validate source provenance and content moderation, complete EN/ES/VI content review, then request separate production release approval.
@@ -203,7 +203,7 @@ Working branch: `feat/destination-marketplace-seo-foundation`.
 - The applicant must explicitly consent to contact about the application. The API rate-limits repeated submissions and stores applications with `status='pending'`.
 - Applications are not public business listings. Admins can view the review queue and mark an application in review, approved or rejected, with a moderation note.
 - No partner user account, dashboard, document upload or public listing is automatically created. Secure private document upload and partner accounts remain future Phase C work.
-- The form explicitly warns applicants not to submit passports, bank details or sensitive identity documents because secure document upload is not enabled.
+- The form explicitly warns applicants not to submit passports, bank details or sensitive identity documents because secure document upload is not enabled. Applications are linked to the signed-in account and remain pending until administrator review.
 
 
 ## 15. Global manual geocoding
@@ -212,3 +212,19 @@ Working branch: `feat/destination-marketplace-seo-foundation`.
 - The destination page uses the geocoded point for a nearby business search, while country selection constrains results when available.
 - GPS remains a separate explicit user action. Both typed-address geocoding and GPS nearby search send location data in POST bodies; the application does not write those coordinates to D1.
 - Geocoding and nearby requests use hashed-IP rate-limit keys. Photon and public OpenStreetMap infrastructure are best-effort public services, not a production SLA; commercial-scale rollout needs a contracted provider or a self-hosted service.
+
+
+## 16. Account security improvements
+
+- Added D1 migration 0017 for single-use email verification and password-reset tokens. Existing accounts created before this migration are marked verified to preserve their access.
+- New registrations do not receive a session until email verification is completed. Verification tokens expire after 24 hours; password-reset tokens expire after 30 minutes. Only token hashes are stored.
+- Password-reset requests use a generic public response to reduce account enumeration; successful resets invalidate all existing sessions.
+- Added multilingual EN/ES/VI account controls for resend verification and password recovery. Single-use tokens are removed from the browser URL immediately after being read.
+- Requires staging configuration of `FSG_AUTH_FROM_EMAIL`, Resend sender-domain verification and actual mailbox acceptance testing. MFA/passkeys and self-service device/session management remain outstanding.
+
+## 17. Latest branch validation
+
+- Static site/JavaScript validation and multilingual SEO audit passed.
+- Worker security tests and marketplace public-visibility regression tests passed.
+- All 17 D1 migrations passed isolated SQLite application, foreign-key and integrity checks.
+- These checks are code/schema validation only. They do not prove live Cloudflare Pages/Worker/D1 configuration, email delivery, external provider availability or production readiness.
