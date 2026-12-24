@@ -225,6 +225,12 @@ else:
         if token not in (ROOT / "worker/src/index.js").read_text(encoding="utf-8"):
             errors.append(f"Partner API is missing owner isolation or moderation gate: {token}")
 
+# Authenticated browser mutations must enforce origin checks, and shared JSON parsing must cap request size.
+worker_security_text = (ROOT / "worker" / "src" / "index.js").read_text(encoding="utf-8")
+for token in ("function hasSessionCookie(request)", "Origin header required for authenticated changes.", "declared>1_048_576", "byteLength>1_048_576"):
+    if token not in worker_security_text:
+        errors.append(f"Worker request security guard is missing: {token}")
+
 # Administrator must be able to attach source evidence to partner-submitted business records before approval.
 admin_marketplace_file = ROOT / "admin-marketplace-manager.js"
 if not admin_marketplace_file.exists():
