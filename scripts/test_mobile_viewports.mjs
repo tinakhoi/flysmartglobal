@@ -128,7 +128,18 @@ try {
   await page.locator("#fsg-ai-close").click();
   assert.equal(await page.locator("#fsg-ai-panel").getAttribute("aria-hidden"), "true");
 
-  assert.deepEqual(pageErrors.filter(message => /fsg-world|fsg-trip|fsg-ai/.test(message)), [], "mobile interactions produced module errors");
+  const accountNav = page.locator('.fsg-traveler-nav__mobile-dock [data-nav-action="account"]');
+  await accountNav.click();
+  await page.waitForFunction(() => document.getElementById("fsg-account-panel")?.getAttribute("aria-hidden") === "false");
+  assert.equal(await page.locator("#fsg-account-panel").getAttribute("role"), "dialog");
+  assert.equal(await page.locator("#fsg-account-panel").getAttribute("aria-modal"), "true");
+  assert.ok(await page.locator("body").evaluate(el => el.classList.contains("fsg-modal-open")));
+  await page.keyboard.press("Escape");
+  await page.waitForFunction(() => document.getElementById("fsg-account-panel")?.getAttribute("aria-hidden") === "true");
+  assert.ok(!(await page.locator("body").evaluate(el => el.classList.contains("fsg-modal-open"))));
+  assert.equal(await page.evaluate(() => document.activeElement?.dataset?.navAction), "account", "closing Account must restore focus to the dock trigger");
+
+  assert.deepEqual(pageErrors.filter(message => /fsg-world|fsg-trip|fsg-ai|fsg-account/.test(message)), [], "mobile interactions produced module errors");
   console.log("PASS: responsive browser checks at 320, 360, 375, 390, 414, 430, 768, 820, 1024, 1280 and 1440px; My World, My Trip, booking reference, language switching and AI dialog interactions.");
 } finally {
   if (browser) await browser.close();
