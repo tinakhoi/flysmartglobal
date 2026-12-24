@@ -45,7 +45,7 @@ async function renderMap(items=[]){
  const frame=$("fsg-em-map"),canvas=$("fsg-em-leaflet-map");
  try{
   const L=await loadLeaflet();
-  if(!leafletMap){leafletMap=L.map(canvas,{scrollWheelZoom:false}).setView([point.lat,point.lon],13);L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(leafletMap);leafletMarkers=L.layerGroup().addTo(leafletMap);}
+  if(!leafletMap){leafletMap=L.map(canvas,{scrollWheelZoom:false}).setView([point.lat,point.lon],13);L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>'}).addTo(leafletMap);leafletMarkers=L.layerGroup().addTo(leafletMap);}
   leafletMap.setView([point.lat,point.lon],13);leafletMarkers.clearLayers();
   L.marker([point.lat,point.lon]).addTo(leafletMarkers).bindPopup("<strong>"+esc($("fsg-em-query").value||"Search location")+"</strong>");
   items.forEach(p=>L.marker([p.lat,p.lon]).addTo(leafletMarkers).bindPopup("<strong>"+esc(p.name)+"</strong>"+(p.addr?"<br>"+esc(p.addr):"")));
