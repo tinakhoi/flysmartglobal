@@ -246,9 +246,9 @@
     const origin=$("fsg-tp-fare-origin").value.trim().toUpperCase(),destination=$("fsg-tp-fare-destination").value.trim().toUpperCase(),month=$("fsg-tp-fare-month").value;
     if(!/^[A-Z]{3}$/.test(origin)||!/^[A-Z]{3}$/.test(destination)||!month)return;
     button.disabled=true;button.textContent=t.fareLoading;results.textContent=t.fareLoading;
-    const market=({en:"US",es:"MX",vi:"VN"}[language()]||"US"),currency=$("fsg-tp-currency").value;
+    const currency=$("fsg-tp-currency").value;
     try{
-      const query=new URLSearchParams({origin,destination,month,market,currency});
+      const query=new URLSearchParams({origin,destination,month,currency});
       const response=await fetch("/api/flights/price-calendar?"+query.toString(),{credentials:"same-origin",cache:"no-store"});
       const data=await response.json();
       if(!response.ok||!data.ok)throw new Error(data.error||"Unavailable");
