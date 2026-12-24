@@ -84,10 +84,6 @@ if 'fetch("/api/emergency/geocode"' in embassy_fn or "const q=n+\" embassy consu
 if "embassy or consulate in " not in embassy_fn:
     errors.append("Consular map search must include both passport nationality and destination country")
 
-if errors:
-    print("\\n".join("ERROR: " + item for item in errors))
-    raise SystemExit(1)
-print("Consular Finder official-directory and Vietnam Embassy contact checks passed.")
 for token in (
     "Embassy of Viet Nam in Mexico",
     "Embajada de Vietnam en México",
@@ -102,3 +98,8 @@ for token in (
 ):
     if token not in embassy_fn:
         errors.append(f"Consular finder missing localized official Vietnam mission details: {token}")
+
+if errors:
+    print("\n".join("ERROR: " + item for item in errors))
+    raise SystemExit(1)
+print("Emergency Assistance and Consular Finder regression checks passed.")
