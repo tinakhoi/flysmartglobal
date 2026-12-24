@@ -144,3 +144,11 @@ Production remains unchanged while this branch is reviewed. Before enabling aler
 - Email provider status 'accepted' means Resend accepted the API request; it is not proof of final inbox delivery. Monitor provider delivery/bounce events separately.
 - Migration 0013 must be applied to the same D1 database bound to Pages Functions and the API Worker before enabling the new API in production. Configure the same bindings/secrets in both runtimes if both serve /api.
 - Retention, deletion and access procedures for support records and attachments must be confirmed against the final privacy notice and applicable law before production launch.
+
+### Contact Center hardening and release checks
+- Public Contact Us supports EN/ES/VI UI text and category-specific booking, complaint and partnership details. Verify the translated wording with native reviewers before publication; machine-assisted translations are not legal translations.
+- The ticket endpoint allowlists detail fields, validates business website schemes and date formats, checks submitted attachment signatures against PDF/JPEG/PNG/WEBP/TXT types, enforces a 2 MB decoded file limit, and stores the ticket/message/attachment in a D1 batch.
+- Customer confirmation and internal notification statuses are stored independently. The browser reports provider acceptance separately from internal notification failure; provider acceptance is not proof of inbox delivery.
+- Rate limiting uses a one-way hash of the connecting IP in the existing auth_attempts table. The public API never returns the configured support-recipient address.
+- Before release, test with a real but controlled customer mailbox and an internal test mailbox, verify Resend sender-domain authentication, inspect delivery/bounce events, test unauthorized dashboard access, test malformed/oversized/mime-mismatched attachments, and confirm the D1 migration on a staging database.
+- Do not send real customer tickets during testing. Do not use real customer data in staging. Establish a retention/deletion schedule and access audit process before public launch.
