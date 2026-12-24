@@ -20,6 +20,57 @@ main{max-width:1120px;margin:-20px auto 50px;padding:0 18px}.intro,.toolbar,.gui
 footer{text-align:center;padding:24px;color:var(--muted);font-size:12px}
 @media(max-width:720px){.grid{grid-template-columns:1fr}.toolbar{grid-template-columns:1fr}header{padding:20px 18px 38px}main{padding:0 12px}.guide{padding:17px}}
 </style>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebPage",
+      "@id": "https://flysmartglobal.pages.dev/travel-guide/#webpage",
+      "url": "https://flysmartglobal.pages.dev/travel-guide/",
+      "name": "Traveler Guide & Help Center | FLYSMARTGLOBAL",
+      "description": "FLYSMARTGLOBAL Traveler Guide: step-by-step instructions for flight search, destination tools, trip planning, safety, wallet and travel services.",
+      "inLanguage": "en",
+      "isPartOf": {
+        "@type": "WebSite",
+        "@id": "https://flysmartglobal.pages.dev/#website",
+        "name": "FLYSMARTGLOBAL",
+        "url": "https://flysmartglobal.pages.dev/"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://flysmartglobal.pages.dev/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Traveler Guide & Help Center | FLYSMARTGLOBAL",
+          "item": "https://flysmartglobal.pages.dev/travel-guide/"
+        }
+      ]
+    }
+  ]
+}
+</script>
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="FLYSMARTGLOBAL">
+<meta property="og:title" content="Traveler Guide & Help Center | FLYSMARTGLOBAL">
+<meta property="og:description" content="FLYSMARTGLOBAL Traveler Guide: step-by-step instructions for flight search, destination tools, trip planning, safety, wallet and travel services.">
+<meta property="og:url" content="https://flysmartglobal.pages.dev/travel-guide/">
+<meta property="og:image" content="https://images.unsplash.com/photo-1436491865332-7a61a109cc05?auto=format&fit=crop&w=1200&h=630&q=85">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Airplane wing above clouds, representing global travel">
+<meta property="og:locale" content="en_US">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Traveler Guide & Help Center | FLYSMARTGLOBAL">
+<meta name="twitter:description" content="FLYSMARTGLOBAL Traveler Guide: step-by-step instructions for flight search, destination tools, trip planning, safety, wallet and travel services.">
 </head>
 <body>
 <header><div class="top"><div class="brand">FLYSMART<span>GLOBAL</span></div><select id="guide-language" aria-label="Language"><option value="en">English</option><option value="es">Español</option><option value="vi">Tiếng Việt</option></select></div>
@@ -100,7 +151,7 @@ const guides=[
 ["Check the source name, verification status and last-checked information where displayed.","Comprueba la fuente, estado de verificación y última revisión.","Kiểm tra tên nguồn, trạng thái xác minh và lần kiểm tra gần nhất."],
 ["Open the official source for current instructions and contact details.","Abre la fuente oficial para consultar instrucciones vigentes.","Mở nguồn chính thức để xem hướng dẫn và liên hệ hiện hành."]
 ],a:["Use the official resource links as the final authority; report outdated references to the platform owner for review.","Usa los enlaces oficiales como autoridad final; informa de referencias obsoletas para revisión.","Dùng liên kết chính thức làm căn cứ cuối cùng; báo nguồn cũ để quản trị viên rà soát."],n:["Not an emergency service or legal advice. Third-party and official sources can change; verify before travel.","No es un servicio de emergencias ni asesoramiento legal.","Không phải dịch vụ khẩn cấp hay tư vấn pháp lý. Nguồn có thể thay đổi; xác minh trước khi đi."],id:"safety"},
-{cat:"safety",url:"/?open=law#fsg-country-panel",q:["Immigration, visa and driving information","Información migratoria, visados y conducción","Thông tin nhập cư, visa và lái xe"],d:["Search jurisdiction-specific immigration and driving guidance with official source references.","Busca orientación migratoria y de conducción por jurisdicción con fuentes oficiales.","Tìm hướng dẫn nhập cư và lái xe theo từng khu vực pháp lý kèm nguồn chính thức."],s:[
+{cat:"safety",url:"/?open=immigration#fsg-foreigner-law-center",q:["Immigration, visa and driving information","Información migratoria, visados y conducción","Thông tin nhập cư, visa và lái xe"],d:["Search jurisdiction-specific immigration and driving guidance with official source references.","Busca orientación migratoria y de conducción por jurisdicción con fuentes oficiales.","Tìm hướng dẫn nhập cư và lái xe theo từng khu vực pháp lý kèm nguồn chính thức."],s:[
 ["Open Global Travel or the country-law search tool from More tools.","Abre Viajes globales o la búsqueda legal desde Más herramientas.","Mở Du lịch toàn cầu hoặc tìm kiếm luật quốc gia trong menu Thêm."],
 ["Select passport nationality, destination/jurisdiction and the relevant topic (entry, visa, driving or documents).","Selecciona nacionalidad del pasaporte, destino/jurisdicción y tema.","Chọn quốc tịch hộ chiếu, điểm đến/khu vực và chủ đề (nhập cảnh, visa, lái xe hoặc giấy tờ)."],
 ["Read the jurisdiction, last-checked date and official source link; open the government page to confirm.","Lee jurisdicción, fecha de revisión y fuente oficial; confirma en el sitio gubernamental.","Đọc khu vực áp dụng, ngày kiểm tra và liên kết nguồn chính thức; mở website chính phủ để xác nhận."]
@@ -161,7 +212,7 @@ function render(){
   const actions=document.createElement("div");actions.className="actions";const a=document.createElement("a");a.href=g.url;a.textContent=u.open;actions.append(a);card.append(actions);grid.append(card);
  });
 }
-langEl.addEventListener("change",render);search.addEventListener("input",render);filter.addEventListener("change",render);document.getElementById("year").textContent=new Date().getFullYear();render();
+langEl.addEventListener("change",render);search.addEventListener("input",render);filter.addEventListener("change",render);const guideParams=new URLSearchParams(location.search);if(guideParams.get("q"))search.value=guideParams.get("q").slice(0,100);document.getElementById("year").textContent=new Date().getFullYear();render();
 })();
 </script>
 </body></html>

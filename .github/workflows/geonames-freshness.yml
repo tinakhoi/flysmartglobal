@@ -1,0 +1,45 @@
+name: GeoNames source freshness monitor
+
+on:
+  schedule:
+    - cron: "17 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check-source-freshness:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v5
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.x"
+      - name: Test freshness monitor
+        run: python scripts/test_geonames_freshness.py
+      - name: Inspect official GeoNames HTTP metadata
+        id: freshness
+        run: |
+          python scripts/check_geonames_freshness.py \
+            --output geonames-freshness.json \
+            --summary geonames-freshness.md \
+            --github-output "$GITHUB_OUTPUT"
+          cat geonames-freshness.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Mark stale or unverifiable source metadata
+        if: steps.freshness.outputs.status != 'current'
+        run: |
+          echo "GeoNames source metadata is stale or unverifiable; inspect the uploaded report."
+          exit 1
+      - name: Preserve freshness report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: geonames-source-freshness
+          path: |
+            geonames-freshness.json
+            geonames-freshness.md
+          if-no-files-found: ignore
+          retention-days: 14

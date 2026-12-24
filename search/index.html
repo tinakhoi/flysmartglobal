@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="description" content="Search published FLYSMARTGLOBAL destinations, businesses, services, offers and your own saved trips.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="FLYSMARTGLOBAL">
+<meta property="og:title" content="Global Travel Search | FLYSMARTGLOBAL">
+<meta property="og:description" content="Search published destinations, verified businesses, services, current offers and your own saved trips.">
+<meta property="og:url" content="https://flysmartglobal.pages.dev/search/">
+<meta name="twitter:card" content="summary">
+<link rel="canonical" href="https://flysmartglobal.pages.dev/search/">
+<meta name="theme-color" content="#071a35">
+<title>Global Travel Search | FLYSMARTGLOBAL</title>
+<style>
+:root{font-family:Inter,Arial,sans-serif;color:#17243a;background:#f4f7fb}*{box-sizing:border-box}body{margin:0;min-width:0}header{background:#071a35;color:#fff;padding:15px max(16px,calc((100% - 1100px)/2));display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}header>a{color:#fff;text-decoration:none;font-weight:850;letter-spacing:.4px}header select{padding:9px;border-radius:8px}main{max-width:1100px;margin:24px auto;padding:0 16px 48px}.search-panel,.result-section{background:#fff;border:1px solid #dce5f0;border-radius:16px;padding:clamp(16px,3vw,24px);margin-bottom:16px;box-shadow:0 8px 26px #0b1d3509}h1{font-size:clamp(25px,4vw,34px);margin:0 0 8px}.muted{color:#64748b;line-height:1.6}.search-form{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}.search-form input{flex:1;min-width:0;padding:14px 15px;border:1px solid #bdcadd;border-radius:10px;font:inherit}.search-form button{padding:13px 20px;border:0;border-radius:10px;background:#1264d8;color:white;font-weight:800;font:inherit;cursor:pointer}.result-section h2{font-size:19px;margin:0 0 12px}.result-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.result-card{min-width:0;border:1px solid #e2e9f2;border-radius:12px;padding:13px}.result-card h3{font-size:16px;margin:0 0 6px;overflow-wrap:anywhere}.result-card p{font-size:14px;line-height:1.5;margin:6px 0;overflow-wrap:anywhere}.result-card a{color:#145fbe;font-weight:700}.tag{display:inline-block;background:#f0f5fb;color:#42536b;padding:4px 7px;border-radius:7px;font-size:11px;font-weight:700}.status{padding:14px;border-radius:10px;background:#eef4fb;color:#42536b}.error{background:#fff1ee;color:#8a2e1c}.quick-links{display:flex;gap:10px;flex-wrap:wrap}.quick-links a{padding:10px 13px;border:1px solid #d8e3f0;border-radius:10px;color:#145fbe;text-decoration:none;font-weight:700}footer{text-align:center;padding:20px;background:#071a35;color:#dbe7f5;font-size:13px}footer a{color:#fff}@media(max-width:640px){main{margin:14px auto;padding:0 12px 32px}.result-grid{grid-template-columns:1fr}.search-form{display:grid;grid-template-columns:1fr}.search-form button{width:100%}}
+</style>
+</head>
+<body>
+<header><a href="/">FLYSMARTGLOBAL</a><label for="fsg-global-search-language">Language <select id="fsg-global-search-language"><option value="en">English</option><option value="es">Español</option><option value="vi">Tiếng Việt</option></select></label></header>
+<main>
+<section class="search-panel">
+<p class="muted" id="fsg-global-search-breadcrumb"><a href="/">Home</a> / Global search</p>
+<h1 id="fsg-global-search-title">Search across your travel world</h1>
+<p class="muted" id="fsg-global-search-intro">Find published destinations, verified businesses, services, current offers and your own saved trips.</p>
+<form id="fsg-global-search-form" class="search-form"><input id="fsg-global-search-query" name="q" type="search" minlength="2" maxlength="100" placeholder="Search a destination, business or service…" required><button id="fsg-global-search-submit" type="submit">Search</button></form>
+<p class="muted" id="fsg-global-search-privacy">Your saved trips appear only when you are signed in. Private trip notes are never included in search results.</p>
+</section>
+<div id="fsg-global-search-status" class="status" role="status" aria-live="polite">Enter at least 2 characters to search.</div>
+<div id="fsg-global-search-results"></div>
+<section class="result-section"><h2 id="fsg-global-search-more">Explore more</h2><div class="quick-links"><a href="/#flights">Search flights</a><a href="/travel-guide/">Travel guides</a><a href="/destinations/">Destination marketplace</a></div></section>
+</main>
+<footer><a href="/">FLYSMARTGLOBAL</a> · <a href="/contact/">Contact support</a></footer>
+<script src="/global-search.js" defer></script>
+</body></html>

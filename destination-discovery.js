@@ -8,9 +8,9 @@ const root=document.getElementById("fsg-destination-discovery");
 if(!root)return;
 const langEl=document.getElementById("language");
 const copy={
-en:{eyebrow:"YOUR DESTINATION, UNLOCKED",title:"What would you like to explore?",intro:"After searching for your flight, enter your arrival destination to discover tours, attractions, local transport and travel essentials.",label:"Where are you going?",placeholder:"Enter a city or country — e.g. Vietnam",search:"Explore this destination",note:"Partner links open provider websites; you may need to search for your destination there. Prices, availability and booking are confirmed by each provider.",tours:"Tours & experiences",toursText:"Browse local activities, guided tours and attraction tickets.",transport:"Airport transfers & local transport",transportText:"Compare ground transport options for your arrival.",stay:"Places to stay",stayText:"Explore accommodation options from travel partners. Airbnb affiliate tracking is not active for FLYSMARTGLOBAL.",esim:"Travel eSIM",esimText:"Check mobile data options before you arrive.",go:"Explore partner",share:"Share this destination",copy:"Copy link",copied:"Link copied",empty:"Enter a destination to build your discovery guide.",disclosure:"Affiliate disclosure: FLYSMARTGLOBAL may earn a commission from eligible partner links at no extra cost to you. Provider terms apply.",safety:"Share public destination information only. Never share booking references, passport details, live location, payment information or private contact details. Sharing is manual; FLYSMARTGLOBAL never posts automatically or asks for social-media passwords."},
-es:{eyebrow:"DESCUBRE TU DESTINO",title:"¿Qué te gustaría explorar?",intro:"Después de buscar tu vuelo, escribe el destino de llegada para descubrir tours, atracciones, transporte local y servicios de viaje.",label:"¿Adónde viajas?",placeholder:"Escribe una ciudad o país — por ejemplo, Vietnam",search:"Explorar este destino",note:"Los enlaces abren sitios de socios; puede que debas buscar allí tu destino. Cada proveedor confirma precios, disponibilidad y reservas.",tours:"Tours y experiencias",toursText:"Descubre actividades locales, visitas guiadas y entradas a atracciones.",transport:"Traslados y transporte local",transportText:"Compara opciones de transporte para tu llegada.",stay:"Alojamientos",stayText:"Explora alojamientos de socios de viaje. El seguimiento de afiliados de Airbnb no está activo en FLYSMARTGLOBAL.",esim:"eSIM de viaje",esimText:"Consulta opciones de datos móviles antes de llegar.",go:"Ver socio",share:"Compartir este destino",copy:"Copiar enlace",copied:"Enlace copiado",empty:"Escribe un destino para crear tu guía.",disclosure:"Aviso de afiliación: FLYSMARTGLOBAL puede recibir una comisión por enlaces elegibles sin coste adicional. Se aplican las condiciones del proveedor.",safety:"Comparte solo información pública del destino. No compartas referencias de reserva, datos del pasaporte, ubicación en tiempo real, datos de pago ni contactos privados. El uso compartido es manual; FLYSMARTGLOBAL no publica automáticamente ni solicita contraseñas de redes sociales."},
-vi:{eyebrow:"KHÁM PHÁ ĐIỂM ĐẾN",title:"Bạn muốn khám phá điều gì?",intro:"Sau khi tìm chuyến bay, hãy nhập điểm đến để khám phá tour, điểm tham quan, phương tiện địa phương và dịch vụ du lịch.",label:"Bạn sẽ đến đâu?",placeholder:"Nhập thành phố hoặc quốc gia — ví dụ: Việt Nam",search:"Khám phá điểm đến",note:"Liên kết sẽ mở website đối tác; bạn có thể cần tìm lại điểm đến trên website đó. Nhà cung cấp xác nhận giá, tình trạng và việc đặt dịch vụ.",tours:"Tour & trải nghiệm",toursText:"Tìm hoạt động địa phương, tour có hướng dẫn và vé tham quan.",transport:"Đưa đón sân bay & di chuyển",transportText:"So sánh phương tiện di chuyển khi bạn đến nơi.",stay:"Nơi lưu trú",stayText:"Khám phá chỗ ở từ các đối tác du lịch. FLYSMARTGLOBAL hiện chưa có link affiliate Airbnb được kích hoạt.",esim:"eSIM du lịch",esimText:"Kiểm tra các gói dữ liệu di động trước khi đến.",go:"Khám phá đối tác",share:"Chia sẻ điểm đến",copy:"Sao chép liên kết",copied:"Đã sao chép liên kết",empty:"Nhập điểm đến để tạo hướng dẫn khám phá.",disclosure:"Thông báo affiliate: FLYSMARTGLOBAL có thể nhận hoa hồng từ liên kết đối tác đủ điều kiện mà không tăng chi phí của bạn. Điều khoản của nhà cung cấp được áp dụng.",safety:"Chỉ chia sẻ thông tin điểm đến công khai. Không chia sẻ mã đặt chỗ, hộ chiếu, vị trí trực tiếp, thông tin thanh toán hoặc liên hệ riêng tư. Việc chia sẻ do bạn chủ động thực hiện; FLYSMARTGLOBAL không tự đăng bài và không yêu cầu mật khẩu mạng xã hội."}
+en:{eyebrow:"YOUR DESTINATION, UNLOCKED",title:"What would you like to explore?",intro:"After searching for your flight, enter your arrival destination to discover tours, attractions, local transport and travel essentials.",label:"Where are you going?",placeholder:"Enter a city or country — e.g. Vietnam",search:"Explore this destination",note:"Partner links open provider websites; you may need to search for your destination there. Prices, availability and booking are confirmed by each provider.",tours:"Tours & experiences",toursText:"Browse local activities, guided tours and attraction tickets.",transport:"Airport transfers & local transport",transportText:"Compare ground transport options for your arrival.",stay:"Places to stay",stayText:"Explore accommodation options from travel partners. Airbnb affiliate tracking is not active for FLYSMARTGLOBAL.",esim:"Travel eSIM",esimText:"Check mobile data options before you arrive.",go:"Explore partner",share:"Share this destination",copy:"Copy link",copied:"Link copied",empty:"Enter a destination to build your discovery guide.",disclosure:"Affiliate disclosure: FLYSMARTGLOBAL may earn a commission from eligible partner links at no extra cost to you. Provider terms apply.",safety:"Share public destination information only. Never share booking references, passport details, live location, payment information or private contact details. Sharing is manual; FLYSMARTGLOBAL never posts automatically or asks for social-media passwords.",saveToWorld:"Save to My World",savedToWorld:"Saved to My World.",duplicateInWorld:"This destination is already in My World.",saveFailed:"Could not save this destination. Please try again.",openMyWorld:"Open My World collection"},
+es:{eyebrow:"DESCUBRE TU DESTINO",title:"¿Qué te gustaría explorar?",intro:"Después de buscar tu vuelo, escribe el destino de llegada para descubrir tours, atracciones, transporte local y servicios de viaje.",label:"¿Adónde viajas?",placeholder:"Escribe una ciudad o país — por ejemplo, Vietnam",search:"Explorar este destino",note:"Los enlaces abren sitios de socios; puede que debas buscar allí tu destino. Cada proveedor confirma precios, disponibilidad y reservas.",tours:"Tours y experiencias",toursText:"Descubre actividades locales, visitas guiadas y entradas a atracciones.",transport:"Traslados y transporte local",transportText:"Compara opciones de transporte para tu llegada.",stay:"Alojamientos",stayText:"Explora alojamientos de socios de viaje. El seguimiento de afiliados de Airbnb no está activo en FLYSMARTGLOBAL.",esim:"eSIM de viaje",esimText:"Consulta opciones de datos móviles antes de llegar.",go:"Ver socio",share:"Compartir este destino",copy:"Copiar enlace",copied:"Enlace copiado",empty:"Escribe un destino para crear tu guía.",disclosure:"Aviso de afiliación: FLYSMARTGLOBAL puede recibir una comisión por enlaces elegibles sin coste adicional. Se aplican las condiciones del proveedor.",safety:"Comparte solo información pública del destino. No compartas referencias de reserva, datos del pasaporte, ubicación en tiempo real, datos de pago ni contactos privados. El uso compartido es manual; FLYSMARTGLOBAL no publica automáticamente ni solicita contraseñas de redes sociales.",saveToWorld:"Guardar en Mi mundo",savedToWorld:"Guardado en Mi mundo.",duplicateInWorld:"Este destino ya está en Mi mundo.",saveFailed:"No se pudo guardar este destino. Inténtalo de nuevo.",openMyWorld:"Abrir la colección Mi mundo"},
+vi:{eyebrow:"KHÁM PHÁ ĐIỂM ĐẾN",title:"Bạn muốn khám phá điều gì?",intro:"Sau khi tìm chuyến bay, hãy nhập điểm đến để khám phá tour, điểm tham quan, phương tiện địa phương và dịch vụ du lịch.",label:"Bạn sẽ đến đâu?",placeholder:"Nhập thành phố hoặc quốc gia — ví dụ: Việt Nam",search:"Khám phá điểm đến",note:"Liên kết sẽ mở website đối tác; bạn có thể cần tìm lại điểm đến trên website đó. Nhà cung cấp xác nhận giá, tình trạng và việc đặt dịch vụ.",tours:"Tour & trải nghiệm",toursText:"Tìm hoạt động địa phương, tour có hướng dẫn và vé tham quan.",transport:"Đưa đón sân bay & di chuyển",transportText:"So sánh phương tiện di chuyển khi bạn đến nơi.",stay:"Nơi lưu trú",stayText:"Khám phá chỗ ở từ các đối tác du lịch. FLYSMARTGLOBAL hiện chưa có link affiliate Airbnb được kích hoạt.",esim:"eSIM du lịch",esimText:"Kiểm tra các gói dữ liệu di động trước khi đến.",go:"Khám phá đối tác",share:"Chia sẻ điểm đến",copy:"Sao chép liên kết",copied:"Đã sao chép liên kết",empty:"Nhập điểm đến để tạo hướng dẫn khám phá.",disclosure:"Thông báo affiliate: FLYSMARTGLOBAL có thể nhận hoa hồng từ liên kết đối tác đủ điều kiện mà không tăng chi phí của bạn. Điều khoản của nhà cung cấp được áp dụng.",safety:"Chỉ chia sẻ thông tin điểm đến công khai. Không chia sẻ mã đặt chỗ, hộ chiếu, vị trí trực tiếp, thông tin thanh toán hoặc liên hệ riêng tư. Việc chia sẻ do bạn chủ động thực hiện; FLYSMARTGLOBAL không tự đăng bài và không yêu cầu mật khẩu mạng xã hội.",saveToWorld:"Lưu vào Thế giới của tôi",savedToWorld:"Đã lưu vào Thế giới của tôi.",duplicateInWorld:"Điểm đến này đã có trong Thế giới của tôi.",saveFailed:"Không thể lưu điểm đến. Vui lòng thử lại.",openMyWorld:"Mở bộ sưu tập Thế giới của tôi"}
 };
 
 const visualCopy={
@@ -37,6 +37,8 @@ function render(){
  Object.keys(visualText).forEach(id=>{const n=document.getElementById(id);if(n)n.textContent=visualText[id];});
  [["fsg-dd-tours-image",v.altTours],["fsg-dd-transport-image",v.altTransport],["fsg-dd-stay-image",v.altStay],["fsg-dd-esim-image",v.altEsim],["fsg-fx-image",v.altCurrency]].forEach(([id,alt])=>{const n=document.getElementById(id);if(n)n.alt=alt;});
  ["eyebrow","title","intro","label","search","note","share","copy","disclosure","safety"].forEach(k=>{const n=el("fsg-dd-"+k);if(n)n.textContent=t[k];});
+ const saveWorldButton=el("fsg-dd-save-world");if(saveWorldButton)saveWorldButton.textContent=t.saveToWorld;
+ const openWorldButton=document.getElementById("fsg-open-my-world-discovery");if(openWorldButton)openWorldButton.textContent=t.openMyWorld;
  const input=el("fsg-dd-input");if(input)input.placeholder=t.placeholder;
  // Translate the empty state when the language changes, but preserve active results.
  const result=el("fsg-dd-result");
@@ -47,12 +49,39 @@ function render(){
  });
 }
 function linkFor(id){return partners.find(p=>p.id===id);}
+let destinationResolveSequence=0;
+const destinationGeoCache=new Map();
+async function resolveDestination(destination){
+ const key=destination.toLocaleLowerCase();
+ const saved=destinationGeoCache.get(key);
+ if(saved&&Date.now()-saved.savedAt<21600000)return saved.place;
+ try{
+  const parts=destination.split(",").map(x=>x.trim()).filter(Boolean);
+  const query=parts[0]||destination,qualifier=parts.slice(1).join(" ").toLocaleLowerCase();
+  const url=new URL("https://geocoding-api.open-meteo.com/v1/search");
+  url.search=new URLSearchParams({name:query,count:"10",language:currentLang(),format:"json"}).toString();
+  const response=await fetch(url.toString(),{headers:{Accept:"application/json"},signal:AbortSignal.timeout(6000)});
+  if(!response.ok)throw new Error("Destination geocoding unavailable");
+  const data=await response.json(),matches=Array.isArray(data.results)?data.results:[];
+  const place=qualifier?(matches.find(x=>[x.country,x.admin1].filter(Boolean).join(" ").toLocaleLowerCase().includes(qualifier))||matches[0]):matches[0];
+  const result=place?{destination,latitude:Number(place.latitude),longitude:Number(place.longitude),countryCode:String(place.country_code||"").toUpperCase(),timezone:String(place.timezone||"")}:{destination};
+  destinationGeoCache.set(key,{place:result,savedAt:Date.now()});
+  return result;
+ }catch{return {destination};}
+}
 function build(){
  const t=copy[currentLang()], destination=safeText(el("fsg-dd-input").value);
  if(!destination){el("fsg-dd-result").textContent=t.empty;return;}
  el("fsg-dd-result").textContent=destination;
+ const saveButton=el("fsg-dd-save-world"),saveStatus=el("fsg-dd-save-world-status");
+ if(saveButton)saveButton.hidden=false;
+ if(saveStatus)saveStatus.textContent="";
  refreshShareLinks();
- window.dispatchEvent(new CustomEvent("fsg:destination-selected",{detail:{destination}}));
+ const sequence=++destinationResolveSequence;
+ resolveDestination(destination).then(place=>{
+  if(sequence!==destinationResolveSequence)return;
+  window.dispatchEvent(new CustomEvent("fsg:destination-selected",{detail:place}));
+ });
  ["tours","transport","stay","esim"].forEach(id=>{
   const p=linkFor(id),a=el("fsg-dd-"+id+"-button");
   if(a&&p){a.href=p.url;a.target="_self";a.rel="sponsored nofollow";a.textContent=t.go+" · "+p.name;}
@@ -94,7 +123,26 @@ if(copyBtn)copyBtn.addEventListener("click",async()=>{
  }catch(_){showCopyFallback(details.page);}
 });
 const destinationInput=el("fsg-dd-input");
-if(destinationInput)destinationInput.addEventListener("input",refreshShareLinks);
+const saveWorldButton=el("fsg-dd-save-world"),saveWorldStatus=el("fsg-dd-save-world-status");
+let pendingSaveDestination="";
+if(saveWorldButton)saveWorldButton.addEventListener("click",()=>{
+ const destination=safeText(destinationInput&&destinationInput.value);
+ if(!destination)return;
+ pendingSaveDestination=destination;
+ if(saveWorldStatus)saveWorldStatus.textContent="";
+ document.dispatchEvent(new CustomEvent("fsg:save-destination-to-world",{detail:{destination}}));
+});
+document.addEventListener("fsg:destination-saved-to-world",event=>{
+ const result=event.detail||{};
+ if(!pendingSaveDestination||result.destination!==pendingSaveDestination)return;
+ const t=copy[currentLang()];
+ if(saveWorldStatus)saveWorldStatus.textContent=result.ok?t.savedToWorld:result.duplicate?t.duplicateInWorld:t.saveFailed;
+});
+if(destinationInput)destinationInput.addEventListener("input",()=>{
+ refreshShareLinks();
+ if(saveWorldButton)saveWorldButton.hidden=!safeText(destinationInput.value);
+ if(saveWorldStatus)saveWorldStatus.textContent="";
+});
 if(langEl)langEl.addEventListener("change",()=>{render();refreshShareLinks();if(safeText(el("fsg-dd-input").value))build();});
 window.addEventListener("fsg:language-changed",()=>{render();if(safeText(el("fsg-dd-input").value))build();});
 const params=new URLSearchParams(location.search);const dest=params.get("destination");if(dest)el("fsg-dd-input").value=dest;

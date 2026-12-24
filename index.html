@@ -6,16 +6,21 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="impact-site-verification" value="77bbc9a5-5e28-456b-9448-8e55a9b5dfd0">
   <meta name="google-site-verification" content="1-I5RAoYv3AjSfXOmBLVrU77So-4A-R5UN61mj075-A" />
-<meta name="description" content="Discover and compare flights, hotels, tours, travel experiences, car rentals, airport transfers, eSIMs and currency services worldwide. Explore destinations and plan your next journey with FLYSMARTGLOBAL.">
+<meta name="description" content="Compare flights, hotels, tours and travel services worldwide. Explore destinations and plan your next journey with FLYSMARTGLOBAL.">
 <title>FLYSMARTGLOBAL – Flights, Hotels, Tours &amp; Global Travel Services</title>
 <link rel="canonical" href="https://flysmartglobal.pages.dev/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="FLYSMARTGLOBAL">
 <meta property="og:title" content="FLYSMARTGLOBAL – Flights, Hotels, Tours &amp; Global Travel Services">
-<meta property="og:description" content="Discover and compare flights, hotels, tours, travel experiences, car rentals, airport transfers, eSIMs and currency services worldwide. Explore destinations and plan your next journey with FLYSMARTGLOBAL.">
+<meta property="og:description" content="Compare flights, hotels, tours and travel services worldwide. Explore destinations and plan your next journey with FLYSMARTGLOBAL.">
 <meta property="og:url" content="https://flysmartglobal.pages.dev/">
+<meta property="og:image" content="https://images.unsplash.com/photo-1436491865332-7a61a109cc05?auto=format&fit=crop&w=1200&h=630&q=85">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Airplane wing above clouds, representing global travel">
 <meta property="og:locale" content="en_US">
-<meta name="twitter:card" content="summary">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:description" content="Discover and compare flights, hotels, tours, travel experiences, car rentals, airport transfers, eSIMs and currency services worldwide. Explore destinations and plan your next journey with FLYSMARTGLOBAL.">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -502,7 +507,8 @@ header{
 </style>
 <link rel="stylesheet" href="/travel-visual-system.css?v=2">
 <link rel="stylesheet" href="/site-icon-system.css?v=20261223-1">
-<link rel="stylesheet" href="/traveler-navigation.css?v=20261223-mobile-dock-overlap-fix">
+<link rel="stylesheet" href="/traveler-navigation.css?v=20261224-grouped-nav-7">
+<link rel="stylesheet" href="/mobile-first-home.css?v=1">
 <link rel="stylesheet" href="/module-visuals.css?v=1">
 <style>
 .fsg-top-notice{width:100%;padding:9px 16px;text-align:center;background:#071a35;color:#fff;font-size:13px;font-weight:600;letter-spacing:.01em}
@@ -537,8 +543,30 @@ header{
   <button type="button" id="myWorldButton" class="my-trips-button">
   My World
 </button>
+  <a id="fsg-crypto-nav" class="my-trips-button" href="/crypto-travel/" style="display:inline-block;text-decoration:none">Crypto Travel</a>
+  <a id="fsg-contact-nav" class="my-trips-button" href="/contact/" style="display:inline-block;text-decoration:none">Contact Us</a>
 
 </nav>
+<script>
+(function(){
+ const labels={
+  en:{crypto:"Crypto Travel",contact:"Contact Us"},
+  es:{crypto:"Viajes cripto",contact:"Contáctanos"},
+  vi:{crypto:"Du lịch Crypto",contact:"Liên hệ"}
+ };
+ function update(){
+  const lang=document.getElementById("language")?.value||"en";
+  const copy=labels[lang]||labels.en;
+  const crypto=document.getElementById("fsg-crypto-nav");
+  const contact=document.getElementById("fsg-contact-nav");
+  if(crypto)crypto.textContent=copy.crypto;
+  if(contact)contact.textContent=copy.contact;
+ }
+ document.getElementById("language")?.addEventListener("change",update);
+ window.addEventListener("fsg:language-changed",update);
+ update();
+})();
+</script>
 
 
 
@@ -607,11 +635,11 @@ header{
 @media(max-width:560px){.fsg-trip-fields{grid-template-columns:1fr}.fsg-trip-notes-field{grid-column:auto}.fsg-trips-box{padding:18px}}
 </style>
 
-<div id="fsg-my-trips">
+<div id="fsg-my-trips" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="fsg-trips-title">
   <div class="fsg-trips-box">
     <div class="fsg-trips-header">
       <h2 id="fsg-trips-title">My Trips</h2>
-      <button id="fsg-my-trips-close" type="button">✕</button>
+      <button id="fsg-my-trips-close" type="button" aria-label="Close My Trips">✕</button>
     </div>
 
     <p id="fsg-trips-description">
@@ -626,9 +654,10 @@ header{
           <label><span id="fsg-trip-destination-label">Destination *</span><input id="fsg-trip-destination" type="text" maxlength="120" required autocomplete="off"></label>
           <label><span id="fsg-trip-start-label">Departure date</span><input id="fsg-trip-start" type="date"></label>
           <label><span id="fsg-trip-end-label">Return date</span><input id="fsg-trip-end" type="date"></label>
+          <label class="fsg-trip-booking-field"><span id="fsg-trip-booking-label">Booking reference (optional; local only)</span><input id="fsg-trip-booking-reference" type="text" maxlength="80" autocomplete="off"></label>
           <label class="fsg-trip-notes-field"><span id="fsg-trip-notes-label">Trip notes (optional)</span><textarea id="fsg-trip-notes" rows="3" maxlength="1000"></textarea></label>
         </div>
-        <p class="fsg-trip-privacy" id="fsg-trip-notes-hint">Do not add passport details, payment information or booking passwords.</p>
+        <p class="fsg-trip-privacy" id="fsg-trip-notes-hint">Booking references stay on this device and are not included in account sync. Never add passport numbers, payment information or booking passwords.</p>
         <div class="fsg-trip-form-actions"><button id="fsg-trip-save" type="submit">Save trip</button><button id="fsg-trip-cancel" type="button" hidden>Cancel</button></div>
       </form>
     </section>
@@ -764,37 +793,19 @@ header{
 }
 </style>
 
-<div id="fsg-my-world">
+<div id="fsg-my-world" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="fsg-world-title">
   <div class="fsg-world-box">
     <div class="fsg-world-header">
       <h2 id="fsg-world-title">My World</h2>
-      <button id="fsg-my-world-close" type="button">✕</button>
+      <button id="fsg-my-world-close" type="button" aria-label="Close My World">✕</button>
     </div>
 
     <p class="fsg-world-intro" id="fsg-world-intro">
-      Explore destinations, remember your journeys and plan your next adventure.
+      Save destinations you want to visit, favorite places and locations you have explored. Use My Trip for active itineraries and travel details.
     </p>
-
-    <div class="fsg-world-grid">
-      <div class="fsg-world-card">
-        <h3 id="fsg-world-discover-title">Discover the World</h3>
-        <p id="fsg-world-discover-text">Explore countries and destinations around the globe.</p>
-      </div>
-
-      <div class="fsg-world-card">
-        <h3 id="fsg-world-favorites-title">Favorite Destinations</h3>
-        <p id="fsg-world-favorites-text">Keep your favorite places together.</p>
-      </div>
-
-      <div class="fsg-world-card">
-        <h3 id="fsg-world-visited-title">Countries Visited</h3>
-        <p id="fsg-world-visited-text">Keep track of the countries you have visited.</p>
-      </div>
-
-      <div class="fsg-world-card">
-        <h3 id="fsg-world-wishlist-title">Travel Wishlist</h3>
-        <p id="fsg-world-wishlist-text">Collect places you want to visit next.</p>
-      </div>
+    <div class="fsg-world-shortcuts">
+      <a id="fsg-world-explore-destinations" href="#fsg-destination-discovery">Explore destinations</a>
+      <button id="fsg-world-open-trips" type="button">Open My Trip</button>
     </div>
   </div>
 </div>
@@ -807,6 +818,45 @@ header{
 </div>
 </header>
 <main>
+<section class="panel fsg-global-search-home" aria-labelledby="fsg-global-search-home-title">
+  <h2 id="fsg-global-search-home-title">Search across your travel world</h2>
+  <p>Find destinations, businesses, services, current offers and your own saved trips.</p>
+  <form id="fsg-global-search-home-form" action="/search/" method="get">
+    <input id="fsg-global-search-home-query" type="search" name="q" minlength="2" maxlength="100" placeholder="Search a destination, business or service…" required>
+    <input id="fsg-global-search-home-lang" type="hidden" name="lang" value="en">
+    <button type="submit">Search all</button>
+  </form>
+</section>
+<style>
+.fsg-global-search-home{display:grid;gap:10px;margin-bottom:18px}.fsg-global-search-home h2,.fsg-global-search-home p{margin:0}.fsg-global-search-home form{display:flex;gap:10px;flex-wrap:wrap}.fsg-global-search-home input[type=search]{flex:1;min-width:0;padding:13px 14px;border:1px solid #bdcadd;border-radius:10px;font:inherit}.fsg-global-search-home button{border:0;border-radius:10px;padding:12px 18px;background:#1264d8;color:#fff;font-weight:800;font:inherit}@media(max-width:600px){.fsg-global-search-home form{display:grid;grid-template-columns:1fr}.fsg-global-search-home button{width:100%}}
+</style>
+<script>
+(function(){
+  const language=document.getElementById("language");
+  const title=document.getElementById("fsg-global-search-home-title");
+  const intro=document.querySelector(".fsg-global-search-home p");
+  const query=document.getElementById("fsg-global-search-home-query");
+  const button=document.querySelector("#fsg-global-search-home-form button");
+  const hiddenLanguage=document.getElementById("fsg-global-search-home-lang");
+  const copy={
+    en:{title:"Search across your travel world",intro:"Find destinations, businesses, services, current offers and your own saved trips.",placeholder:"Search a destination, business or service…",button:"Search all"},
+    es:{title:"Busca en todo tu mundo de viajes",intro:"Encuentra destinos, empresas, servicios, ofertas vigentes y tus propios viajes guardados.",placeholder:"Busca un destino, empresa o servicio…",button:"Buscar todo"},
+    vi:{title:"Tìm kiếm toàn bộ hành trình du lịch",intro:"Tìm điểm đến, doanh nghiệp, dịch vụ, ưu đãi hiện hành và chuyến đi đã lưu của bạn.",placeholder:"Tìm điểm đến, doanh nghiệp hoặc dịch vụ…",button:"Tìm tất cả"}
+  };
+  function apply(){
+    const code=language&&copy[language.value]?language.value:"en";
+    const text=copy[code];
+    if(title)title.textContent=text.title;
+    if(intro)intro.textContent=text.intro;
+    if(query)query.placeholder=text.placeholder;
+    if(button)button.textContent=text.button;
+    if(hiddenLanguage)hiddenLanguage.value=code;
+  }
+  if(language)language.addEventListener("change",apply);
+  window.addEventListener("fsg:language-changed",apply);
+  apply();
+})();
+</script>
 <section class="panel" id="flights">
 <h2 class="widget-title" id="flightTitle">Search flights worldwide</h2>
 <p class="sub" id="flightDescription">Compare flight options with our travel partner.</p>
@@ -822,11 +872,13 @@ header{
   <div class="fsg-dd-eyebrow" id="fsg-dd-eyebrow">YOUR DESTINATION, UNLOCKED</div>
   <h2 id="fsg-dd-title">What would you like to explore?</h2>
   <p class="sub" id="fsg-dd-intro">After searching for your flight, enter your arrival destination to discover tours, attractions, local transport and travel essentials.</p>
+  <div class="fsg-dd-my-world-shortcut"><button id="fsg-open-my-world-discovery" type="button">Open My World collection</button></div>
   <form id="fsg-dd-form" class="fsg-dd-form"><label id="fsg-dd-label" for="fsg-dd-input">Where are you going?</label><div class="fsg-dd-search"><input id="fsg-dd-input" type="text" maxlength="100" placeholder="Enter a city or country — e.g. Vietnam" autocomplete="off"><button id="fsg-dd-search" type="submit">Explore this destination</button></div></form>
   <p id="fsg-dd-result" class="fsg-dd-result" aria-live="polite">Enter a destination to build your discovery guide.</p>
+  <div class="fsg-dd-world-save"><button id="fsg-dd-save-world" type="button" hidden>Save to My World</button><span id="fsg-dd-save-world-status" role="status" aria-live="polite"></span></div>
   <div class="fsg-dd-grid">
     <article class="fsg-dd-card fsg-dd-card-tours"><div class="fsg-dd-card-media"><img src="https://images.unsplash.com/photo-1516483638261-f4dbaf036963?auto=format&fit=crop&w=1000&q=82" alt="Colorful historic travel destination" loading="lazy" id="fsg-dd-tours-image"></div><div class="fsg-dd-card-content"><h3 id="fsg-dd-tours-title">Tours &amp; experiences</h3><p id="fsg-dd-tours-text">Browse local activities, guided tours and attraction tickets.</p><a id="fsg-dd-tours-button" href="https://klook.tpo.li/J6j8f2SN" target="_blank" rel="sponsored nofollow noopener">Klook</a> <a href="https://kkday.tpo.li/57Qm6Uso" target="_blank" rel="sponsored nofollow noopener">KKday</a> <a href="https://tiqets.tpo.li/gIrl6alA" target="_blank" rel="sponsored nofollow noopener">Tiqets</a></div></article>
-    <article class="fsg-dd-card fsg-dd-card-transport"><div class="fsg-dd-card-media"><img src="https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=1000&q=82" alt="Premium airport transfer vehicle" loading="lazy" id="fsg-dd-transport-image"></div><div class="fsg-dd-card-content"><h3 id="fsg-dd-transport-title">Airport transfers &amp; local transport</h3><p id="fsg-dd-transport-text">Compare ground transport options for your arrival.</p><a id="fsg-dd-transport-button" href="https://kiwitaxi.tpo.li/2Fze38Lu" target="_blank" rel="sponsored nofollow noopener">Kiwitaxi</a> <a href="https://localrent.tpo.li/5xKPxf9s" target="_blank" rel="sponsored nofollow noopener">Localrent</a></div></article>
+    <article class="fsg-dd-card fsg-dd-card-transport"><div class="fsg-dd-card-media"><img src="https://images.unsplash.com/photo-1773063449875-332dff62b6e3?auto=format&fit=crop&w=1000&q=82" alt="Airport taxi driver and passenger inside a car" loading="lazy" id="fsg-dd-transport-image"></div><div class="fsg-dd-card-content"><h3 id="fsg-dd-transport-title">Airport transfers &amp; local transport</h3><p id="fsg-dd-transport-text">Compare ground transport options for your arrival.</p><a id="fsg-dd-transport-button" href="https://kiwitaxi.tpo.li/2Fze38Lu" target="_blank" rel="sponsored nofollow noopener">Kiwitaxi</a> <a href="https://localrent.tpo.li/5xKPxf9s" target="_blank" rel="sponsored nofollow noopener">Localrent</a></div></article>
     <article class="fsg-dd-card fsg-dd-card-stay"><div class="fsg-dd-card-media"><img src="https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1000&q=82" alt="Comfortable hotel accommodation" loading="lazy" id="fsg-dd-stay-image"></div><div class="fsg-dd-card-content"><h3 id="fsg-dd-stay-title">Places to stay</h3><p id="fsg-dd-stay-text">Explore accommodation options from travel partners. Airbnb affiliate tracking is not active for FLYSMARTGLOBAL.</p><a id="fsg-dd-stay-button" href="https://kkday.tpo.li/57Qm6Uso" target="_blank" rel="sponsored nofollow noopener">Explore partner · KKday</a></div></article>
     <article class="fsg-dd-card fsg-dd-card-esim"><div class="fsg-dd-card-media"><img src="https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=1000&q=82" alt="Smartphone for travel connectivity" loading="lazy" id="fsg-dd-esim-image"></div><div class="fsg-dd-card-content"><h3 id="fsg-dd-esim-title">Travel eSIM</h3><p id="fsg-dd-esim-text">Check mobile data options before you arrive.</p><a id="fsg-dd-esim-button" href="https://airalo.tpo.li/FzRR9rih" target="_blank" rel="sponsored nofollow noopener">Explore partner · Airalo</a></div></article>
   </div>
@@ -837,11 +889,11 @@ header{
       <label for="fsg-fx-amount" id="fsg-fx-amount-label">Amount</label>
       <input id="fsg-fx-amount" type="number" min="0" max="1000000000000" step="any" value="100" inputmode="decimal">
       <label for="fsg-fx-source-currency" id="fsg-fx-source-label">Your currency</label>
-      <select id="fsg-fx-source-currency"><option value="USD">USD — US dollar</option><option value="MXN">MXN — Mexican peso</option><option value="VND">VND — Vietnamese dong</option><option value="EUR">EUR — Euro</option><option value="GBP">GBP — British pound</option><option value="CAD">CAD — Canadian dollar</option><option value="JPY">JPY — Japanese yen</option><option value="KRW">KRW — South Korean won</option><option value="THB">THB — Thai baht</option><option value="SGD">SGD — Singapore dollar</option><option value="AUD">AUD — Australian dollar</option><option value="NZD">NZD — New Zealand dollar</option><option value="CHF">CHF — Swiss franc</option><option value="INR">INR — Indian rupee</option><option value="BRL">BRL — Brazilian real</option><option value="COP">COP — Colombian peso</option><option value="ARS">ARS — Argentine peso</option><option value="IDR">IDR — Indonesian rupiah</option><option value="AED">AED — UAE dirham</option><option value="TRY">TRY — Turkish lira</option><option value="ZAR">ZAR — South African rand</option></select>
+      <select id="fsg-fx-source-currency"><option value="USD">USD — US dollar</option><option value="MXN">MXN — Mexican peso</option><option value="VND">VND — Vietnamese dong</option><option value="EUR">EUR — Euro</option><option value="GBP">GBP — British pound</option><option value="CAD">CAD — Canadian dollar</option><option value="JPY">JPY — Japanese yen</option><option value="KRW">KRW — South Korean won</option><option value="THB">THB — Thai baht</option><option value="SGD">SGD — Singapore dollar</option><option value="AUD">AUD — Australian dollar</option><option value="NZD">NZD — New Zealand dollar</option><option value="CHF">CHF — Swiss franc</option><option value="INR">INR — Indian rupee</option><option value="BRL">BRL — Brazilian real</option><option value="COP">COP — Colombian peso</option><option value="ARS">ARS — Argentine peso</option><option value="IDR">IDR — Indonesian rupiah</option><option value="AED">AED — UAE dirham</option><option value="TRY">TRY — Turkish lira</option><option value="ZAR">ZAR — South African rand</option><option value="DKK">DKK — Danish krone</option><option value="NOK">NOK — Norwegian krone</option><option value="SEK">SEK — Swedish krona</option><option value="PLN">PLN — Polish złoty</option><option value="CZK">CZK — Czech koruna</option><option value="HUF">HUF — Hungarian forint</option><option value="ISK">ISK — Icelandic króna</option><option value="RON">RON — Romanian leu</option><option value="ILS">ILS — Israeli new shekel</option><option value="CNY">CNY — Chinese yuan</option><option value="HKD">HKD — Hong Kong dollar</option><option value="MYR">MYR — Malaysian ringgit</option><option value="PHP">PHP — Philippine peso</option></select>
       <label for="fsg-fx-target" id="fsg-fx-target-label">Destination currency (auto-detected when recognized)</label>
       <select id="fsg-fx-target">
         <option value="">Choose currency</option>
-        <option value="MXN">MXN — Mexican peso</option><option value="USD">USD — US dollar</option><option value="VND">VND — Vietnamese dong</option><option value="EUR">EUR — Euro</option><option value="GBP">GBP — British pound</option><option value="CAD">CAD — Canadian dollar</option><option value="JPY">JPY — Japanese yen</option><option value="KRW">KRW — South Korean won</option><option value="THB">THB — Thai baht</option><option value="SGD">SGD — Singapore dollar</option><option value="AUD">AUD — Australian dollar</option><option value="NZD">NZD — New Zealand dollar</option><option value="CHF">CHF — Swiss franc</option><option value="INR">INR — Indian rupee</option><option value="BRL">BRL — Brazilian real</option><option value="COP">COP — Colombian peso</option><option value="ARS">ARS — Argentine peso</option><option value="IDR">IDR — Indonesian rupiah</option><option value="AED">AED — UAE dirham</option><option value="TRY">TRY — Turkish lira</option><option value="ZAR">ZAR — South African rand</option>
+        <option value="MXN">MXN — Mexican peso</option><option value="USD">USD — US dollar</option><option value="VND">VND — Vietnamese dong</option><option value="EUR">EUR — Euro</option><option value="GBP">GBP — British pound</option><option value="CAD">CAD — Canadian dollar</option><option value="JPY">JPY — Japanese yen</option><option value="KRW">KRW — South Korean won</option><option value="THB">THB — Thai baht</option><option value="SGD">SGD — Singapore dollar</option><option value="AUD">AUD — Australian dollar</option><option value="NZD">NZD — New Zealand dollar</option><option value="CHF">CHF — Swiss franc</option><option value="INR">INR — Indian rupee</option><option value="BRL">BRL — Brazilian real</option><option value="COP">COP — Colombian peso</option><option value="ARS">ARS — Argentine peso</option><option value="IDR">IDR — Indonesian rupiah</option><option value="AED">AED — UAE dirham</option><option value="TRY">TRY — Turkish lira</option><option value="ZAR">ZAR — South African rand</option><option value="DKK">DKK — Danish krone</option><option value="NOK">NOK — Norwegian krone</option><option value="SEK">SEK — Swedish krona</option><option value="PLN">PLN — Polish złoty</option><option value="CZK">CZK — Czech koruna</option><option value="HUF">HUF — Hungarian forint</option><option value="ISK">ISK — Icelandic króna</option><option value="RON">RON — Romanian leu</option><option value="ILS">ILS — Israeli new shekel</option><option value="CNY">CNY — Chinese yuan</option><option value="HKD">HKD — Hong Kong dollar</option><option value="MYR">MYR — Malaysian ringgit</option><option value="PHP">PHP — Philippine peso</option>
       </select>
       <button type="button" id="fsg-fx-convert">Convert reference amount</button>
     </div>
@@ -862,11 +914,12 @@ header{
   <!-- PREMIUM LIVE FLIGHT TRACKER START -->
 <section class="panel" id="live-flight-tracker">
   <h2 class="widget-title" id="liveTrackerTitle">
-    Live Flight Tracker
+    Third-Party Live Aircraft Map
   </h2>
   <p class="sub" id="liveTrackerDescription">
-    Track aircraft around the world in real time.
+    Explore an embedded third-party aircraft map. Coverage and update frequency are controlled by the provider and may differ from airline flight status.
   </p>
+  <p id="liveTrackerStatus" class="fsg-service-state is-info">Third-party data · not an airline-confirmed status feed.</p>
 
   <div style="width:100%;overflow:hidden;border-radius:12px;">
     <iframe
@@ -875,14 +928,15 @@ header{
       height="600"
       style="border:0;border-radius:12px;max-width:100%"
       loading="lazy"
-      title="Live flights by PlaneTrack.ai">
+      title="Third-party aircraft map by PlaneTrack.ai">
     </iframe>
   </div>
+  <p id="liveTrackerFallback" class="sub">For confirmed departure, arrival, gate, delay or cancellation information, check your airline or airport's official flight status.</p>
 </section>
 <!-- PREMIUM LIVE FLIGHT TRACKER END -->
   <!-- LIVE TRACKER GUIDE -->
 <div id="liveTrackerGuide" style="margin:12px 0 24px;padding:16px;background:#eef7fb;border-radius:12px;color:#24445a;">
-  <strong id="liveGuideTitle">How to use Live Flight Tracker</strong>
+  <strong id="liveGuideTitle">How to use the third-party aircraft map</strong>
   <p id="liveGuideText" style="margin:8px 0 0;line-height:1.6;">
     Explore the map, zoom in or out, move around the world and select an aircraft to view available flight information.
   </p>
@@ -922,6 +976,7 @@ header{
   <div class="route-label">✈ DISCOVER YOUR NEXT JOURNEY</div>
   <h2 id="fsg-popular-title">Popular Flight Routes</h2>
   <p id="fsg-popular-desc">After you search, explore popular routes and fares from your selected departure point.</p>
+  <p id="fsg-popular-source-status" class="fsg-service-state is-info" role="status">Third-party partner widget · route listings and fares are indicative; verify dates, availability, baggage and final price in the provider results.</p>
 
   <div id="fsg-popular-widget">
     <script type="text/plain" data-fsg-widget-src="https://tpemb.com/content?currency=usd&trs=620597&shmarker=825546&locale=en&powered_by=true&limit=4&primary_color=00AE98&results_background_color=FFFFFF&form_background_color=FFFFFF&campaign_id=111&promo_id=3411" charset="utf-8"></script>
@@ -937,22 +992,26 @@ header{
   en:[
     'Popular Flight Routes',
     'After you search, explore popular routes and fares from your selected departure point.',
-    '✈ DISCOVER YOUR NEXT JOURNEY'
+    '✈ DISCOVER YOUR NEXT JOURNEY',
+    'Third-party partner widget · route listings and fares are indicative; verify dates, availability, baggage and final price in the provider results.'
   ],
   es:[
     'Rutas aéreas populares',
     'Después de buscar, explora rutas populares y tarifas desde tu punto de salida seleccionado.',
-    '✈ DESCUBRE TU PRÓXIMO VIAJE'
+    '✈ DESCUBRE TU PRÓXIMO VIAJE',
+    'Widget de un socio externo · las rutas y tarifas son orientativas; confirma fechas, disponibilidad, equipaje y precio final en los resultados del proveedor.'
   ],
   vi:[
     'Các tuyến bay phổ biến',
     'Sau khi tìm kiếm, khám phá tuyến bay và giá vé từ điểm khởi hành bạn đã chọn.',
-    '✈ KHÁM PHÁ HÀNH TRÌNH TIẾP THEO'
+    '✈ KHÁM PHÁ HÀNH TRÌNH TIẾP THEO',
+    'Widget từ đối tác bên thứ ba · tuyến bay và giá chỉ mang tính tham khảo; hãy xác nhận ngày bay, chỗ, hành lý và giá cuối cùng trên kết quả của nhà cung cấp.'
   ]
 };
   document.getElementById('fsg-popular-title').textContent=titles[lang][0];
 document.getElementById('fsg-popular-desc').textContent=titles[lang][1];
 document.querySelector('#fsg-popular .route-label').textContent=titles[lang][2];
+  document.getElementById('fsg-popular-source-status').textContent=titles[lang][3];
  }
  language.addEventListener('change',updatePopular);
  window.addEventListener('fsg:language-changed',updatePopular);
@@ -992,6 +1051,7 @@ document.querySelector('#fsg-popular .route-label').textContent=titles[lang][2];
 <section id="fsg-map">
   <h2 id="fsg-map-title">Explore Flight Prices on the Map</h2>
   <p id="fsg-map-desc">After you search, explore flight prices from your selected departure point.</p>
+  <p id="fsg-map-source-status" class="fsg-service-state is-info" role="status">Third-party partner map · displayed prices are indicative and may not reflect live availability, taxes or final checkout totals.</p>
   <div id="fsg-map-widget">
     <script type="text/plain" data-fsg-widget-src="https://tpemb.com/content?currency=usd&trs=620597&shmarker=825546&powered_by=true&search_host=www.aviasales.com%2Fsearch&locale=en&value_min=0&value_max=1000000&round_trip=true&only_direct=false&radius=1&draggable=true&disable_zoom=false&show_logo=true&scrollwheel=true&primary=%233FABDB&secondary=%233FABDB&light=%23ffffff&width=1500&height=500&zoom=2&promo_id=4054&campaign_id=100" charset="utf-8"></script>
   </div>
@@ -1003,12 +1063,13 @@ document.querySelector('#fsg-popular .route-label').textContent=titles[lang][2];
  function updateMap(){
   const lang=language.value;
   const titles={
-   en:['Explore Flight Prices on the Map','After you search, explore flight prices from your selected departure point.'],
-   es:['Explora precios de vuelos en el mapa','Después de buscar, explora precios de vuelos desde tu punto de salida seleccionado.'],
-   vi:['Khám phá giá vé máy bay trên bản đồ','Sau khi tìm kiếm, khám phá giá vé từ điểm khởi hành bạn đã chọn.']
+   en:['Explore Flight Prices on the Map','After you search, explore flight prices from your selected departure point.','Third-party partner map · displayed prices are indicative and may not reflect live availability, taxes or final checkout totals.'],
+   es:['Explora precios de vuelos en el mapa','Después de buscar, explora precios de vuelos desde tu punto de salida seleccionado.','Mapa de un socio externo · los precios mostrados son orientativos y pueden no reflejar disponibilidad, impuestos ni el total final.'],
+   vi:['Khám phá giá vé máy bay trên bản đồ','Sau khi tìm kiếm, khám phá giá vé từ điểm khởi hành bạn đã chọn.','Bản đồ từ đối tác bên thứ ba · giá hiển thị chỉ mang tính tham khảo, có thể chưa phản ánh chỗ còn, thuế và tổng tiền cuối cùng.']
   };
   document.getElementById('fsg-map-title').textContent=titles[lang][0];
   document.getElementById('fsg-map-desc').textContent=titles[lang][1];
+  document.getElementById('fsg-map-source-status').textContent=titles[lang][2];
  }
  if(language) language.addEventListener('change',updateMap);
  window.addEventListener('fsg:language-changed',updateMap);
@@ -1016,67 +1077,25 @@ document.querySelector('#fsg-popular .route-label').textContent=titles[lang][2];
 })();
 </script>
 <!-- END PRICES ON MAP -->
-  <div class="section">
-<h2 id="servicesTitle">Explore all travel services</h2>
-<div class="sub" id="servicesDescription">Everything you need for your next journey in one place.</div>
-</div>
-<div class="tabs">
-<a class="tab" href="#flights">✈️ <span id="tabFlights">Flights</span><span id="tabFlightsDesc">Compare flight options</span></a>
-<a class="tab" href="#hotels">🏨 <span id="tabHotels">Hotels</span><span id="tabHotelsDesc">Find accommodation</span></a>
-<a class="tab" href="#cars">🚗 <span id="tabCars">Car Rental</span><span id="tabCarsDesc">Compare rental cars</span></a>
-<a class="tab" href="#transfers">🚕 <span id="tabTransfers">Uber & Transfers</span><span id="tabTransfersDesc">Airport transportation</span></a>
-<a class="tab" href="#insurance">🛡️ <span id="tabInsurance">Insurance</span><span id="tabInsuranceDesc">Travel protection</span></a>
-<a class="tab" href="#tours">🎟️ <span id="tabTours">Tours & Activities</span><span id="tabToursDesc">Explore destinations</span></a>
-<a class="tab" href="#esim">📱 <span id="tabEsim">eSIM</span><span id="tabEsimDesc">Stay connected worldwide</span></a>
-</div>
-
 <section class="fsg-service-discovery" aria-labelledby="fsg-service-discovery-title">
   <div class="fsg-service-discovery-heading">
     <span class="fsg-service-kicker" id="fsg-service-kicker">TRAVEL SERVICES, MADE SIMPLE</span>
     <h2 id="fsg-service-discovery-title">Explore services for every part of your journey</h2>
-    <p id="fsg-service-discovery-intro">Choose what you need and explore trusted travel options around the world.</p>
+    <p id="fsg-service-discovery-intro">Choose what you need and explore travel information and provider options around the world.</p>
   </div>
   <div class="fsg-service-discovery-grid">
-    <a class="fsg-service-tile" href="#hotels">
-      <span class="fsg-service-icon" aria-hidden="true">🏨</span>
-      <span class="fsg-service-copy"><strong id="fsg-service-hotel-title">Hotel &amp; Accommodation</strong><span id="fsg-service-hotel-text">Worldwide hotel search · Compare your stay</span></span>
-      <span class="fsg-service-arrow" aria-hidden="true">↗</span>
-    </a>
-    <a class="fsg-service-tile" href="#cars">
-      <span class="fsg-service-icon" aria-hidden="true">🚗</span>
-      <span class="fsg-service-copy"><strong id="fsg-service-car-title">Worldwide Car Rental</strong><span id="fsg-service-car-text">Compare rental cars at your destination</span></span>
-      <span class="fsg-service-arrow" aria-hidden="true">↗</span>
-    </a>
-    <a class="fsg-service-tile" href="#transfers">
-      <span class="fsg-service-icon" aria-hidden="true">🚕</span>
-      <span class="fsg-service-copy"><strong id="fsg-service-ride-title">Uber &amp; Ride Services</strong><span id="fsg-service-ride-text">Explore ride-hailing and local transport</span></span>
-      <span class="fsg-service-arrow" aria-hidden="true">↗</span>
-    </a>
-    <a class="fsg-service-tile" href="#transfers">
-      <span class="fsg-service-icon" aria-hidden="true">🧳</span>
-      <span class="fsg-service-copy"><strong id="fsg-service-transfer-title">Airport Pickup &amp; Transfers</strong><span id="fsg-service-transfer-text">Private transfers · Shared shuttles · Pickup</span></span>
-      <span class="fsg-service-arrow" aria-hidden="true">↗</span>
-    </a>
-    <a class="fsg-service-tile" href="#insurance">
-      <span class="fsg-service-icon" aria-hidden="true">🛡️</span>
-      <span class="fsg-service-copy"><strong id="fsg-service-insurance-title">Travel Insurance</strong><span id="fsg-service-insurance-text">Explore travel protection options</span></span>
-      <span class="fsg-service-arrow" aria-hidden="true">↗</span>
-    </a>
-    <a class="fsg-service-tile" href="#tours">
-      <span class="fsg-service-icon" aria-hidden="true">🗺️</span>
-      <span class="fsg-service-copy"><strong id="fsg-service-tours-title">Tours &amp; Activities</strong><span id="fsg-service-tours-text">Discover local experiences and attractions</span></span>
-      <span class="fsg-service-arrow" aria-hidden="true">↗</span>
-    </a>
-    <a class="fsg-service-tile" href="#fsg-trust-links">
-      <span class="fsg-service-icon" aria-hidden="true">🤝</span>
-      <span class="fsg-service-copy"><strong id="fsg-service-trust-title">Trust &amp; Travel Safety</strong><span id="fsg-service-trust-text">Partner transparency · Privacy · Safety</span></span>
-      <span class="fsg-service-arrow" aria-hidden="true">↗</span>
-    </a>
-    <a class="fsg-service-tile fsg-emergency-service-tile" href="#fsg-emergency-help">
-      <span class="fsg-service-icon fsg-emergency-icon" aria-hidden="true">🚨</span>
-      <span class="fsg-service-copy"><strong id="fsg-service-emergency-title">Emergency Help &amp; Embassy Support</strong><span id="fsg-service-emergency-text">Find nearby police, hospitals, ambulance, rescue and your embassy</span></span>
-      <span class="fsg-service-arrow" aria-hidden="true">↗</span>
-    </a>
+    <a class="fsg-service-tile" href="#flights"><span class="fsg-service-icon" aria-hidden="true"><svg viewBox="0 0 24 24" role="img" aria-hidden="true"><path d="M3 10.5 21 3l-7.5 18-2.1-7.4L3 10.5Z M11.4 13.6 21 3"/></svg></span><span class="fsg-service-copy"><strong id="fsg-service-flights-title">Flights</strong><span id="fsg-service-flights-text">Search flight options worldwide</span><small id="fsg-service-flights-state" class="fsg-service-state is-available">Available</small></span><span class="fsg-service-arrow" aria-hidden="true">↗</span></a>
+    <a class="fsg-service-tile" href="#hotels"><span class="fsg-service-icon" aria-hidden="true"><svg viewBox="0 0 24 24" role="img" aria-hidden="true"><path d="M3 21V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v16 M3 10h18 M7 7h.01 M12 7h.01 M17 7h.01 M7 14h2v3H7z M15 14h2v3h-2z M10 21v-4h4v4"/></svg></span><span class="fsg-service-copy"><strong id="fsg-service-hotel-title">Hotels &amp; Accommodation</strong><span id="fsg-service-hotel-text">Compare places to stay</span><small id="fsg-service-hotel-state" class="fsg-service-state is-coming">Coming soon</small></span><span class="fsg-service-arrow" aria-hidden="true">↗</span></a>
+    <a class="fsg-service-tile" href="#cars"><span class="fsg-service-icon" aria-hidden="true"><svg viewBox="0 0 24 24" role="img" aria-hidden="true"><path d="M5 17h14l1-6-2-5H6l-2 5 1 6Z M4 11h16 M7 17v2 M17 17v2 M7 14h.01 M17 14h.01"/></svg></span><span class="fsg-service-copy"><strong id="fsg-service-car-title">Car Rental &amp; Transportation</strong><span id="fsg-service-car-text">Car rental and local transport options</span><small id="fsg-service-car-state" class="fsg-service-state is-progress">Partner integration in progress</small></span><span class="fsg-service-arrow" aria-hidden="true">↗</span></a>
+    <a class="fsg-service-tile" href="#transfers"><span class="fsg-service-icon" aria-hidden="true"><svg viewBox="0 0 24 24" role="img" aria-hidden="true"><path d="M4 17h16l-1-6-2-5H7l-2 5-1 6Z M4 11h16 M7 17v2 M17 17v2 M12 6V3 M9 3h6 M7 14h.01 M17 14h.01"/></svg></span><span class="fsg-service-copy"><strong id="fsg-service-transfer-title">Airport Transfers</strong><span id="fsg-service-transfer-text">Airport pickup and ground transfers</span><small id="fsg-service-transfer-state" class="fsg-service-state is-progress">Partner integration in progress</small></span><span class="fsg-service-arrow" aria-hidden="true">↗</span></a>
+    <a class="fsg-service-tile" href="#tours"><span class="fsg-service-icon" aria-hidden="true"><svg viewBox="0 0 24 24" role="img" aria-hidden="true"><path d="M3 6 9 3l6 3 6-3v15l-6 3-6-3-6 3V6Z M9 3v15 M15 6v15"/></svg></span><span class="fsg-service-copy"><strong id="fsg-service-tours-title">Tours &amp; Activities</strong><span id="fsg-service-tours-text">Local tours, tickets and experiences</span><small id="fsg-service-tours-state" class="fsg-service-state is-progress">Partner integration in progress</small></span><span class="fsg-service-arrow" aria-hidden="true">↗</span></a>
+    <a class="fsg-service-tile" href="#insurance"><span class="fsg-service-icon" aria-hidden="true"><svg viewBox="0 0 24 24" role="img" aria-hidden="true"><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z M9 12l2 2 4-4"/></svg></span><span class="fsg-service-copy"><strong id="fsg-service-insurance-title">Travel Insurance</strong><span id="fsg-service-insurance-text">Travel protection options</span><small id="fsg-service-insurance-state" class="fsg-service-state is-coming">Coming soon</small></span><span class="fsg-service-arrow" aria-hidden="true">↗</span></a>
+    <a class="fsg-service-tile" href="#esim"><span class="fsg-service-icon" aria-hidden="true"><svg viewBox="0 0 24 24" role="img" aria-hidden="true"><path d="M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Z M10 18h4"/></svg></span><span class="fsg-service-copy"><strong id="fsg-service-esim-title">eSIM &amp; Connectivity</strong><span id="fsg-service-esim-text">Mobile data and connectivity options</span><small id="fsg-service-esim-state" class="fsg-service-state is-progress">Partner integration in progress</small></span><span class="fsg-service-arrow" aria-hidden="true">↗</span></a>
+    <a class="fsg-service-tile" href="/money-payments/"><span class="fsg-service-icon" aria-hidden="true"><svg viewBox="0 0 24 24" role="img" aria-hidden="true"><path d="M3 7h15l-3-3 M21 17H6l3 3 M8 4l-4 3 4 3 M16 14l4 3-4 3"/></svg></span><span class="fsg-service-copy"><strong id="fsg-service-money-title">Money &amp; Payments</strong><span id="fsg-service-money-text">Currency, ATM, money transfer and crypto travel information</span><small id="fsg-service-money-state" class="fsg-service-state is-info">Information hub · no FSG payment processing</small></span><span class="fsg-service-arrow" aria-hidden="true">↗</span></a>
+    <a class="fsg-service-tile" href="#fsg-destination-discovery"><span class="fsg-service-icon" aria-hidden="true"><svg viewBox="0 0 24 24" role="img" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z M12 10a2.5 2.5 0 1 0 0 .01"/></svg></span><span class="fsg-service-copy"><strong id="fsg-service-guides-title">Destination Guides</strong><span id="fsg-service-guides-text">Explore destinations, local tips and travel tools</span><small id="fsg-service-guides-state" class="fsg-service-state is-available">Available</small></span><span class="fsg-service-arrow" aria-hidden="true">↗</span></a>
+    <a class="fsg-service-tile fsg-emergency-service-tile" href="#fsg-emergency-help"><span class="fsg-service-icon fsg-emergency-icon" aria-hidden="true"><svg viewBox="0 0 24 24" role="img" aria-hidden="true"><path d="M5 19h14 M7 19v-6a5 5 0 0 1 10 0v6 M12 2v2 M4 5l2 2 M20 5l-2 2 M2 11h3 M19 11h3"/></svg></span><span class="fsg-service-copy"><strong id="fsg-service-emergency-title">Emergency &amp; Travel Assistance</strong><span id="fsg-service-emergency-text">Find local emergency and embassy resources</span><small id="fsg-service-emergency-state" class="fsg-service-state is-info">Resource directory · no dispatch service</small></span><span class="fsg-service-arrow" aria-hidden="true">↗</span></a>
+    <a class="fsg-service-tile" href="#fsg-foreigner-law-center"><span class="fsg-service-icon" aria-hidden="true"><svg viewBox="0 0 24 24" role="img" aria-hidden="true"><path d="M4 3h16v18H4z M8 7h8 M8 11h8 M8 15h4 M16 21v-3"/></svg></span><span class="fsg-service-copy"><strong id="fsg-service-law-title">Immigration &amp; Driving Information</strong><span id="fsg-service-law-text">Official-source entry and driving guidance</span><small id="fsg-service-law-state" class="fsg-service-state is-info">Official information hub</small></span><span class="fsg-service-arrow" aria-hidden="true">↗</span></a>
+    <a class="fsg-service-tile" href="/destinations/"><span class="fsg-service-icon" aria-hidden="true"><svg viewBox="0 0 24 24" role="img" aria-hidden="true"><path d="M3 10h18l-2-7H5l-2 7Z M5 10v11h14V10 M9 21v-6h6v6 M3 10a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/></svg></span><span class="fsg-service-copy"><strong id="fsg-service-marketplace-title">Local Services &amp; Marketplace</strong><span id="fsg-service-marketplace-text">Explore published local businesses and services</span><small id="fsg-service-marketplace-state" class="fsg-service-state is-info">Listings vary by destination</small></span><span class="fsg-service-arrow" aria-hidden="true">↗</span></a>
   </div>
 </section>
 
@@ -1085,70 +1104,69 @@ document.querySelector('#fsg-popular .route-label').textContent=titles[lang][2];
   const language=document.getElementById("language");
   const copy={
     en:{
-      kicker:"TRAVEL SERVICES, MADE SIMPLE",
-      title:"Explore services for every part of your journey",
-      intro:"Choose what you need and explore trusted travel options around the world.",
+      kicker:"TRAVEL SERVICES, MADE SIMPLE",title:"Explore services for every part of your journey",intro:"Choose what you need and explore travel information and provider options around the world.",
       items:[
-        ["Hotel & Accommodation","Worldwide hotel search · Compare your stay"],
-        ["Worldwide Car Rental","Compare rental cars at your destination"],
-        ["Uber & Ride Services","Explore ride-hailing and local transport"],
-        ["Airport Pickup & Transfers","Private transfers · Shared shuttles · Pickup"],
-        ["Travel Insurance","Explore travel protection options"],
-        ["Tours & Activities","Discover local experiences and attractions"],
-        ["Trust & Travel Safety","Partner transparency · Privacy · Safety"],
-        ["Emergency Help & Embassy Support","Nearby police · Hospitals · Ambulance · Embassy"]
+        ["Flights","Search flight options worldwide","Available"],
+        ["Hotels & Accommodation","Compare places to stay","Coming soon"],
+        ["Car Rental & Transportation","Car rental and local transport options","Partner integration in progress"],
+        ["Airport Transfers","Airport pickup and ground transfers","Partner integration in progress"],
+        ["Tours & Activities","Local tours, tickets and experiences","Partner integration in progress"],
+        ["Travel Insurance","Travel protection options","Coming soon"],
+        ["eSIM & Connectivity","Mobile data and connectivity options","Partner integration in progress"],
+        ["Money & Payments","Currency, ATM, money transfer and crypto travel information","Information hub · no FSG payment processing"],
+        ["Destination Guides","Explore destinations, local tips and travel tools","Available"],
+        ["Emergency & Travel Assistance","Find local emergency and embassy resources","Resource directory · no dispatch service"],
+        ["Immigration & Driving Information","Official-source entry and driving guidance","Official information hub"],
+        ["Local Services & Marketplace","Explore published local businesses and services","Listings vary by destination"]
       ]
     },
     es:{
-      kicker:"SERVICIOS DE VIAJE, MÁS FÁCILES",
-      title:"Explora servicios para cada parte de tu viaje",
-      intro:"Elige lo que necesitas y descubre opciones de viaje confiables en todo el mundo.",
+      kicker:"SERVICIOS DE VIAJE, MÁS FÁCILES",title:"Explora servicios para cada parte de tu viaje",intro:"Elige lo que necesitas y consulta información de viaje y opciones de proveedores en todo el mundo.",
       items:[
-        ["Hoteles y alojamiento","Búsqueda mundial de hoteles · Compara tu estancia"],
-        ["Alquiler de autos en todo el mundo","Compara autos de alquiler en tu destino"],
-        ["Uber y servicios de transporte","Explora viajes por app y transporte local"],
-        ["Recogida y traslados al aeropuerto","Traslados privados · Transporte compartido · Recogida"],
-        ["Seguro de viaje","Explora opciones de protección para tu viaje"],
-        ["Tours y actividades","Descubre experiencias locales y atracciones"],
-        ["Confianza y seguridad al viajar","Transparencia de socios · Privacidad · Seguridad"],
-        ["Ayuda de emergencia y embajadas","Policía · Hospitales · Ambulancias · Embajadas"]
+        ["Vuelos","Busca opciones de vuelos en todo el mundo","Disponible"],
+        ["Hoteles y alojamiento","Compara lugares donde hospedarte","Próximamente"],
+        ["Alquiler de autos y transporte","Opciones de alquiler de autos y transporte local","Integración de socios en curso"],
+        ["Traslados al aeropuerto","Recogida en aeropuerto y traslados terrestres","Integración de socios en curso"],
+        ["Tours y actividades","Tours locales, entradas y experiencias","Integración de socios en curso"],
+        ["Seguro de viaje","Opciones de protección para tu viaje","Próximamente"],
+        ["eSIM y conectividad","Opciones de datos móviles y conectividad","Integración de socios en curso"],
+        ["Dinero y pagos","Divisas, cajeros, transferencias y viajes cripto","Centro informativo · FSG no procesa pagos"],
+        ["Guías de destino","Explora destinos, consejos locales y herramientas","Disponible"],
+        ["Emergencias y asistencia al viajero","Encuentra recursos locales de emergencia y embajadas","Directorio de recursos · sin despacho de emergencias"],
+        ["Inmigración e información para conducir","Orientación migratoria y de conducción con fuentes oficiales","Centro de información oficial"],
+        ["Servicios locales y marketplace","Explora negocios y servicios locales publicados","Los anuncios varían según el destino"]
       ]
     },
     vi:{
-      kicker:"DỊCH VỤ DU LỊCH, ĐƠN GIẢN HƠN",
-      title:"Khám phá dịch vụ cho mọi chặng hành trình",
-      intro:"Chọn dịch vụ bạn cần và khám phá các lựa chọn du lịch đáng tin cậy trên toàn thế giới.",
+      kicker:"DỊCH VỤ DU LỊCH, ĐƠN GIẢN HƠN",title:"Khám phá dịch vụ cho mọi chặng hành trình",intro:"Chọn nhu cầu và xem thông tin du lịch cùng các lựa chọn nhà cung cấp trên toàn thế giới.",
       items:[
-        ["Khách sạn & Chỗ lưu trú","Tìm khách sạn toàn cầu · So sánh nơi lưu trú"],
-        ["Thuê xe toàn cầu","So sánh xe thuê tại điểm đến"],
-        ["Uber & Dịch vụ xe công nghệ","Khám phá dịch vụ gọi xe và phương tiện địa phương"],
-        ["Đón sân bay & Đưa đón","Đưa đón riêng · Xe chung · Đón tại sân bay"],
-        ["Bảo hiểm du lịch","Khám phá các lựa chọn bảo vệ chuyến đi"],
-        ["Tour & Hoạt động trải nghiệm","Khám phá trải nghiệm và điểm tham quan địa phương"],
-        ["Tin cậy & An toàn du lịch","Minh bạch đối tác · Quyền riêng tư · An toàn"],
-        ["Hỗ trợ khẩn cấp & Đại sứ quán","Cảnh sát · Bệnh viện · Cứu thương · Lãnh sự"]
+        ["Chuyến bay","Tìm lựa chọn chuyến bay trên toàn cầu","Đang hoạt động"],
+        ["Khách sạn & Chỗ lưu trú","So sánh nơi lưu trú","Sắp ra mắt"],
+        ["Thuê xe & Di chuyển","Lựa chọn thuê xe và phương tiện địa phương","Đang tích hợp đối tác"],
+        ["Đưa đón sân bay","Đón tại sân bay và phương tiện mặt đất","Đang tích hợp đối tác"],
+        ["Tour & Hoạt động","Tour địa phương, vé tham quan và trải nghiệm","Đang tích hợp đối tác"],
+        ["Bảo hiểm du lịch","Các lựa chọn bảo vệ chuyến đi","Sắp ra mắt"],
+        ["eSIM & Kết nối","Lựa chọn dữ liệu di động và kết nối","Đang tích hợp đối tác"],
+        ["Tiền tệ & Thanh toán","Tỷ giá, ATM, chuyển tiền và du lịch crypto","Trung tâm thông tin · FSG không xử lý thanh toán"],
+        ["Cẩm nang điểm đến","Khám phá điểm đến, mẹo địa phương và công cụ du lịch","Đang hoạt động"],
+        ["Khẩn cấp & Hỗ trợ du lịch","Tìm nguồn hỗ trợ khẩn cấp và đại sứ quán tại địa phương","Danh mục thông tin · không điều phối cứu hộ"],
+        ["Nhập cảnh & Thông tin lái xe","Hướng dẫn nhập cảnh và lái xe từ nguồn chính thức","Trung tâm thông tin chính thức"],
+        ["Dịch vụ địa phương & Marketplace","Khám phá doanh nghiệp và dịch vụ địa phương đã công bố","Danh sách tùy điểm đến"]
       ]
     }
   };
   function render(){
-    const lang=language && copy[language.value] ? language.value : "en";
-    const t=copy[lang];
+    const lang=language&&copy[language.value]?language.value:"en",t=copy[lang];
     const set=(id,value)=>{const el=document.getElementById(id);if(el)el.textContent=value;};
-    set("fsg-service-kicker",t.kicker);
-    set("fsg-service-discovery-title",t.title);
-    set("fsg-service-discovery-intro",t.intro);
-    const ids=["hotel","car","ride","transfer","insurance","tours","trust","emergency"];
-    t.items.forEach((item,i)=>{
-      set("fsg-service-"+ids[i]+"-title",item[0]);
-      set("fsg-service-"+ids[i]+"-text",item[1]);
-    });
+    set("fsg-service-kicker",t.kicker);set("fsg-service-discovery-title",t.title);set("fsg-service-discovery-intro",t.intro);
+    const ids=["flights","hotel","car","transfer","tours","insurance","esim","money","guides","emergency","law","marketplace"];
+    t.items.forEach((item,i)=>{set("fsg-service-"+ids[i]+"-title",item[0]);set("fsg-service-"+ids[i]+"-text",item[1]);set("fsg-service-"+ids[i]+"-state",item[2]);});
   }
-  if(language) language.addEventListener("change",render);
+  if(language)language.addEventListener("change",render);
   window.addEventListener("fsg:language-changed",render);
   render();
 })();
 </script>
-
 
 <div class="section" id="hotels">
 <h2 id="hotelTitle">Hotels & Accommodation</h2>
@@ -1165,6 +1183,7 @@ document.querySelector('#fsg-popular .route-label').textContent=titles[lang][2];
 <span class="status" id="hotelStatus">PARTNER INTEGRATION IN PROGRESS</span>
 </article>
 <article class="card">
+<img class="fsg-service-card-photo" src="https://images.unsplash.com/photo-1611892440504-42a792e24d32?auto=format&fit=crop&w=1000&q=82" alt="Elegant modern hotel suite with a comfortable bed and warm lighting" loading="lazy" decoding="async">
 <div class="kind" id="stayKind">TRAVEL STAYS</div>
 <h3 id="stayTitle">Compare your stay</h3>
 <p id="stayText">Compare location, facilities, cancellation conditions and total price before booking.</p>
@@ -1203,11 +1222,11 @@ document.querySelector('#fsg-popular .route-label').textContent=titles[lang][2];
 <span class="status" id="rideStatus">PARTNER INTEGRATION IN PROGRESS</span>
 </article>
 <article class="card">
-<img class="fsg-service-card-photo" src="https://images.unsplash.com/photo-1772468237159-674f05233185?auto=format&fit=crop&crop=entropy&w=1200&q=85&v=fsg-20261224-airport-v2" alt="Airport chauffeur loading a traveler’s suitcase into a private transfer car" loading="lazy" decoding="async">
+<img class="fsg-service-card-photo" src="https://images.unsplash.com/photo-1771775751121-3091d79073d4?auto=format&amp;fit=crop&amp;fm=jpg&amp;ixid=NHwxMjA3fDA%3D&amp;ixlib=rb-4.1.0&amp;q=85&amp;w=1800&amp;v=fsg-20261224-airport-premium-v3" alt="Premium black limousine parked outside an elegant building entrance, representing private airport transfers" width="1800" height="1200" loading="lazy" decoding="async">
 <div class="kind" id="airportKind">AIRPORT TRANSFERS</div>
 <h3 id="airportTitle">Airport pickup and transfers</h3>
 <p id="airportText">Find transportation between airports, hotels and city destinations. Transfer booking integration is coming soon.</p>
-<span class="status" id="airportStatus">COMING SOON</span>
+<span class="status" id="airportStatus">EXTERNAL PARTNER SERVICE</span>
 </article>
 </section>
 
@@ -1484,7 +1503,7 @@ document.querySelector('#fsg-popular .route-label').textContent=titles[lang][2];
   render();
 })();
 </script>
-<footer>© <span id="year"></span> FLYSMARTGLOBAL. <span id="footerText">Prices and availability may change. Confirm all details with the provider before booking.</span></footer>
+<footer>© <span id="year"></span> FLYSMARTGLOBAL. <span id="footerText">Prices and availability may change. Confirm all details with the provider before booking.</span> <a id="fsg-contact-footer" href="/contact/" style="display:inline-block;margin-left:12px;color:inherit;text-decoration:underline">Contact Us</a></footer>
 <script>
 (function(){
  const link=document.createElement("a");link.id="fsg-legal-footer";link.href="/legal/";link.style.cssText="display:inline-block;margin-left:12px;color:inherit;text-decoration:underline";
@@ -1492,6 +1511,7 @@ document.querySelector('#fsg-popular .route-label').textContent=titles[lang][2];
  function update(){const l=document.getElementById("language")?.value||"en";link.textContent=labels[l]||labels.en;}
  document.querySelector("footer")?.append(link);document.getElementById("language")?.addEventListener("change",update);window.addEventListener("fsg:language-changed",update);update();
 })();
+(function(){const a=document.getElementById("fsg-contact-footer");if(!a)return;const labels={en:"Contact Us",es:"Contáctanos",vi:"Liên hệ"};function updateContact(){a.textContent=labels[document.getElementById("language")?.value||"en"]||labels.en;}document.getElementById("language")?.addEventListener("change",updateContact);window.addEventListener("fsg:language-changed",updateContact);updateContact();})();
 </script>
 
 <script>
@@ -1506,7 +1526,7 @@ servicesTitle:"Explore all travel services",servicesDescription:"Everything you 
 tabFlights:"Flights",tabFlightsDesc:"Compare flight options",tabHotels:"Hotels",tabHotelsDesc:"Find accommodation",tabCars:"Car Rental",tabCarsDesc:"Compare rental cars",tabTransfers:"Uber & Transfers",tabTransfersDesc:"Airport transportation",tabInsurance:"Insurance",tabInsuranceDesc:"Travel protection",tabTours:"Tours & Activities",tabToursDesc:"Explore destinations",tabEsim:"eSIM",tabEsimDesc:"Stay connected worldwide",
 hotelTitle:"Hotels & Accommodation",hotelDescription:"Discover places to stay around the world.",hotelIntro:"Explore accommodation options around the world with KKday.",hotelLink:"Explore accommodation with KKday",hotelKind:"HOTELS",hotelCardTitle:"Worldwide hotel search",hotelCardText:"Find hotels, apartments and other accommodation for your trip. Hotel partner integration is being prepared.",hotelStatus:"PARTNER INTEGRATION IN PROGRESS",stayKind:"TRAVEL STAYS",stayTitle:"Compare your stay",stayText:"Compare location, facilities, cancellation conditions and total price before booking.",stayStatus:"COMING SOON",
 carTitle:"Car Rental",carDescription:"Compare rental cars and travel at your own pace.",carIntro:"Explore rental cars in destinations around the world with Localrent.",carLink:"Explore rental cars with Localrent",carKind:"CAR HIRE",carCardTitle:"Worldwide car rental",carCardText:"Explore rental cars at airports and destinations around the world. A booking partner will be added after approval.",carStatus:"PARTNER INTEGRATION IN PROGRESS",
-transferTitle:"Uber & Airport Transfers",transferDescription:"Explore transportation options at your destination.",transferIntro:"Book convenient airport transfers and private transportation worldwide.",transferLink:"Book airport transfers with Kiwitaxi",rideKind:"RIDES",rideTitle:"Uber and ride services",rideText:"We plan to provide access to ride services where available. Availability and prices depend on the destination and provider.",rideStatus:"PARTNER INTEGRATION IN PROGRESS",airportKind:"AIRPORT TRANSFERS",airportTitle:"Airport pickup and transfers",airportText:"Find transportation between airports, hotels and city destinations. Transfer booking integration is coming soon.",airportStatus:"COMING SOON",
+transferTitle:"Uber & Airport Transfers",transferDescription:"Explore transportation options at your destination.",transferIntro:"Compare airport pickup and private ground transport options worldwide. Booking, availability and payment are handled by the external provider.",transferLink:"Book airport transfers with Kiwitaxi",rideKind:"RIDES",rideTitle:"Uber and ride services",rideText:"We plan to provide access to ride services where available. Availability and prices depend on the destination and provider.",rideStatus:"PARTNER INTEGRATION IN PROGRESS",airportKind:"AIRPORT TRANSFERS",airportTitle:"Airport pickup and transfers",airportText:"Compare airport pickup and private transfer options through our external partner. The provider confirms availability, prices and booking terms.",airportStatus:"EXTERNAL PARTNER SERVICE",
 insuranceTitle:"Travel Insurance",insuranceDescription:"Explore protection options before your trip.",insuranceKind:"TRAVEL PROTECTION",insuranceCardTitle:"Travel insurance comparison",insuranceCardText:"We plan to offer access to travel insurance partners. Review coverage, exclusions and policy conditions before purchasing.",insuranceStatus:"PARTNER INTEGRATION IN PROGRESS",
 toursTitle:"Tours & Activities",toursDescription:"Discover experiences and attractions around the world.",toursIntro:"Explore tours, attractions and activities worldwide with our partners.",klookLink:"Explore tours and activities with Klook",tiqetsLink:"Discover tickets and attractions with Tiqets",
 esimTitle:"eSIM & International Data",esimDescription:"Stay connected while travelling around the world.",esimIntro:"Find international eSIM plans for your destination with Airalo.",esimLink:"Explore eSIM plans with Airalo",experienceKind:"EXPERIENCES",experienceTitle:"Things to do and see",experienceText:"Explore sightseeing, activities, attractions and local experiences. Booking partner integration is coming soon.",experienceStatus:"COMING SOON",
@@ -1522,7 +1542,7 @@ servicesTitle:"Explora todos los servicios de viaje",servicesDescription:"Todo l
 tabFlights:"Vuelos",tabFlightsDesc:"Comparar vuelos",tabHotels:"Hoteles",tabHotelsDesc:"Buscar alojamiento",tabCars:"Alquiler de coches",tabCarsDesc:"Comparar coches de alquiler",tabTransfers:"Uber y traslados",tabTransfersDesc:"Transporte al aeropuerto",tabInsurance:"Seguro",tabInsuranceDesc:"Protección para tu viaje",tabTours:"Tours y actividades",tabToursDesc:"Explorar destinos",tabEsim:"eSIM",tabEsimDesc:"Conéctate en todo el mundo",
 hotelTitle:"Hoteles y alojamiento",hotelDescription:"Descubre alojamientos en todo el mundo.",hotelIntro:"Explora opciones de alojamiento en todo el mundo con KKday.",hotelLink:"Explorar alojamientos con KKday",hotelKind:"HOTELES",hotelCardTitle:"Búsqueda de hoteles en todo el mundo",hotelCardText:"Encuentra hoteles, apartamentos y otros alojamientos para tu viaje. La integración de socios hoteleros está en preparación.",hotelStatus:"INTEGRACIÓN DE SOCIOS EN PROCESO",stayKind:"ALOJAMIENTOS",stayTitle:"Compara tu alojamiento",stayText:"Compara la ubicación, las instalaciones, las condiciones de cancelación y el precio total antes de reservar.",stayStatus:"PRÓXIMAMENTE",
 carTitle:"Alquiler de coches",carDescription:"Compara coches de alquiler y viaja a tu propio ritmo.",carIntro:"Explora coches de alquiler en destinos de todo el mundo con Localrent.",carLink:"Explorar coches de alquiler con Localrent",carKind:"ALQUILER DE COCHES",carCardTitle:"Alquiler de coches en todo el mundo",carCardText:"Explora coches de alquiler en aeropuertos y destinos de todo el mundo. Se añadirá un socio de reservas después de su aprobación.",carStatus:"INTEGRACIÓN DE SOCIOS EN PROCESO",
-transferTitle:"Uber y traslados al aeropuerto",transferDescription:"Explora opciones de transporte en tu destino.",transferIntro:"Reserva cómodos traslados al aeropuerto y transporte privado en todo el mundo.",transferLink:"Reservar traslados al aeropuerto con Kiwitaxi",rideKind:"TRANSPORTE",rideTitle:"Uber y servicios de transporte",rideText:"Planeamos ofrecer acceso a servicios de transporte donde estén disponibles. La disponibilidad y los precios dependen del destino y del proveedor.",rideStatus:"INTEGRACIÓN DE SOCIOS EN PROCESO",airportKind:"TRASLADOS AL AEROPUERTO",airportTitle:"Recogida y traslados al aeropuerto",airportText:"Encuentra transporte entre aeropuertos, hoteles y destinos urbanos. La integración de reservas de traslados llegará próximamente.",airportStatus:"PRÓXIMAMENTE",
+transferTitle:"Uber y traslados al aeropuerto",transferDescription:"Explora opciones de transporte en tu destino.",transferIntro:"Compara opciones de recogida en el aeropuerto y transporte privado en todo el mundo. El proveedor externo gestiona disponibilidad, reservas y pagos.",transferLink:"Reservar traslados al aeropuerto con Kiwitaxi",rideKind:"TRANSPORTE",rideTitle:"Uber y servicios de transporte",rideText:"Planeamos ofrecer acceso a servicios de transporte donde estén disponibles. La disponibilidad y los precios dependen del destino y del proveedor.",rideStatus:"INTEGRACIÓN DE SOCIOS EN PROCESO",airportKind:"TRASLADOS AL AEROPUERTO",airportTitle:"Recogida y traslados al aeropuerto",airportText:"Compara opciones de recogida en el aeropuerto y traslados privados mediante nuestro socio externo. El proveedor confirma disponibilidad, precios y condiciones de reserva.",airportStatus:"SERVICIO DE SOCIO EXTERNO",
 insuranceTitle:"Seguro de viaje",insuranceDescription:"Explora opciones de protección antes de tu viaje.",insuranceKind:"PROTECCIÓN DE VIAJE",insuranceCardTitle:"Comparación de seguros de viaje",insuranceCardText:"Planeamos ofrecer acceso a socios de seguros de viaje. Revisa la cobertura, las exclusiones y las condiciones de la póliza antes de comprar.",insuranceStatus:"INTEGRACIÓN DE SOCIOS EN PROCESO",
 toursTitle:"Tours y actividades",toursDescription:"Descubre experiencias y atracciones en todo el mundo.",toursIntro:"Explora tours, atracciones y actividades en todo el mundo con nuestros socios.",klookLink:"Explorar tours y actividades con Klook",tiqetsLink:"Descubrir entradas y atracciones con Tiqets",
 esimTitle:"eSIM y datos internacionales",esimDescription:"Mantente conectado mientras viajas por todo el mundo.",esimIntro:"Encuentra planes eSIM internacionales para tu destino con Airalo.",esimLink:"Explorar planes eSIM con Airalo",experienceKind:"EXPERIENCIAS",experienceTitle:"Qué hacer y qué visitar",experienceText:"Explora visitas turísticas, actividades, atracciones y experiencias locales. La integración de socios de reservas llegará próximamente.",experienceStatus:"PRÓXIMAMENTE",
@@ -1538,7 +1558,7 @@ servicesTitle:"Khám phá tất cả dịch vụ du lịch",servicesDescription:
 tabFlights:"Vé máy bay",tabFlightsDesc:"So sánh chuyến bay",tabHotels:"Khách sạn",tabHotelsDesc:"Tìm chỗ ở",tabCars:"Thuê xe",tabCarsDesc:"So sánh xe cho thuê",tabTransfers:"Uber và xe đưa đón",tabTransfersDesc:"Di chuyển sân bay",tabInsurance:"Bảo hiểm",tabInsuranceDesc:"Bảo vệ chuyến đi",tabTours:"Tour và hoạt động",tabToursDesc:"Khám phá điểm đến",tabEsim:"eSIM",tabEsimDesc:"Kết nối toàn cầu",
 hotelTitle:"Khách sạn và chỗ ở",hotelDescription:"Tìm nơi lưu trú trên toàn thế giới.",hotelIntro:"Khám phá các lựa chọn lưu trú trên toàn thế giới cùng KKday.",hotelLink:"Khám phá chỗ ở cùng KKday",hotelKind:"KHÁCH SẠN",hotelCardTitle:"Tìm khách sạn toàn cầu",hotelCardText:"Tìm khách sạn, căn hộ và các loại hình lưu trú khác cho chuyến đi của bạn. Việc tích hợp đối tác khách sạn đang được chuẩn bị.",hotelStatus:"ĐANG HOÀN THIỆN TÍCH HỢP ĐỐI TÁC",stayKind:"LƯU TRÚ",stayTitle:"So sánh nơi lưu trú",stayText:"So sánh vị trí, tiện nghi, điều kiện hủy và tổng giá trước khi đặt phòng.",stayStatus:"SẮP RA MẮT",
 carTitle:"Thuê xe",carDescription:"So sánh xe cho thuê và tự do khám phá theo lịch trình của bạn.",carIntro:"Khám phá dịch vụ thuê xe tại các điểm đến trên toàn thế giới với Localrent.",carLink:"Khám phá xe cho thuê với Localrent",carKind:"THUÊ XE",carCardTitle:"Thuê xe toàn cầu",carCardText:"Khám phá xe cho thuê tại sân bay và các điểm đến trên toàn thế giới. Đối tác đặt xe sẽ được bổ sung sau khi được phê duyệt.",carStatus:"ĐANG HOÀN THIỆN TÍCH HỢP ĐỐI TÁC",
-transferTitle:"Uber và xe đưa đón sân bay",transferDescription:"Khám phá các lựa chọn di chuyển tại điểm đến của bạn.",transferIntro:"Đặt xe đưa đón sân bay thuận tiện và dịch vụ xe riêng trên toàn thế giới.",transferLink:"Đặt xe đưa đón sân bay với Kiwitaxi",rideKind:"DỊCH VỤ DI CHUYỂN",rideTitle:"Uber và dịch vụ gọi xe",rideText:"Chúng tôi dự kiến cung cấp quyền truy cập các dịch vụ gọi xe tại những nơi có hỗ trợ. Tình trạng hoạt động và giá phụ thuộc vào điểm đến và nhà cung cấp.",rideStatus:"ĐANG HOÀN THIỆN TÍCH HỢP ĐỐI TÁC",airportKind:"XE ĐƯA ĐÓN SÂN BAY",airportTitle:"Đón khách và đưa đón sân bay",airportText:"Tìm phương tiện di chuyển giữa sân bay, khách sạn và các địa điểm trong thành phố. Tính năng đặt xe đưa đón sẽ được tích hợp trong thời gian tới.",airportStatus:"SẮP RA MẮT",
+transferTitle:"Uber và xe đưa đón sân bay",transferDescription:"Khám phá các lựa chọn di chuyển tại điểm đến của bạn.",transferIntro:"So sánh dịch vụ đón sân bay và xe riêng trên toàn thế giới. Nhà cung cấp bên ngoài chịu trách nhiệm về tình trạng xe, đặt chỗ và thanh toán.",transferLink:"Đặt xe đưa đón sân bay với Kiwitaxi",rideKind:"DỊCH VỤ DI CHUYỂN",rideTitle:"Uber và dịch vụ gọi xe",rideText:"Chúng tôi dự kiến cung cấp quyền truy cập các dịch vụ gọi xe tại những nơi có hỗ trợ. Tình trạng hoạt động và giá phụ thuộc vào điểm đến và nhà cung cấp.",rideStatus:"ĐANG HOÀN THIỆN TÍCH HỢP ĐỐI TÁC",airportKind:"XE ĐƯA ĐÓN SÂN BAY",airportTitle:"Đón khách và đưa đón sân bay",airportText:"So sánh các lựa chọn đón tại sân bay và xe đưa đón riêng qua đối tác bên ngoài. Nhà cung cấp xác nhận tình trạng xe, giá và điều kiện đặt dịch vụ.",airportStatus:"DỊCH VỤ ĐỐI TÁC BÊN NGOÀI",
 insuranceTitle:"Bảo hiểm du lịch",insuranceDescription:"Tìm hiểu các lựa chọn bảo vệ trước chuyến đi.",insuranceKind:"BẢO VỆ DU LỊCH",insuranceCardTitle:"So sánh bảo hiểm du lịch",insuranceCardText:"Chúng tôi dự kiến cung cấp quyền truy cập các đối tác bảo hiểm du lịch. Hãy xem kỹ phạm vi bảo hiểm, trường hợp loại trừ và điều kiện hợp đồng trước khi mua.",insuranceStatus:"ĐANG HOÀN THIỆN TÍCH HỢP ĐỐI TÁC",
 toursTitle:"Tour và hoạt động",toursDescription:"Khám phá trải nghiệm và điểm tham quan trên toàn thế giới.",toursIntro:"Khám phá tour, điểm tham quan và hoạt động trên toàn thế giới cùng các đối tác của chúng tôi.",klookLink:"Khám phá tour và hoạt động với Klook",tiqetsLink:"Khám phá vé và điểm tham quan với Tiqets",
 esimTitle:"eSIM và dữ liệu quốc tế",esimDescription:"Giữ kết nối khi đi du lịch khắp thế giới.",esimIntro:"Tìm gói eSIM quốc tế cho điểm đến của bạn với Airalo.",esimLink:"Khám phá các gói eSIM với Airalo",experienceKind:"TRẢI NGHIỆM",experienceTitle:"Những hoạt động và địa điểm nên khám phá",experienceText:"Khám phá tham quan, hoạt động, điểm du lịch và trải nghiệm địa phương. Tính năng tích hợp đối tác đặt chỗ sẽ sớm được triển khai.",experienceStatus:"SẮP RA MẮT",
@@ -1756,12 +1776,12 @@ setLanguage(languageControl.value, true);
 #fsg-ai-send{background:#0879d1;color:white;border:0;border-radius:8px;padding:10px 14px}
 </style>
 
-<button id="fsg-ai-button" type="button">✈ AI Travel Assistant</button>
+<button id="fsg-ai-button" type="button" aria-label="Open AI Travel Assistant">✈ AI Travel Assistant</button>
 
-<div id="fsg-ai-panel">
+<div id="fsg-ai-panel" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="fsg-ai-head">
   <div id="fsg-ai-head">
     <span>✈ FLYSMARTGLOBAL AI</span>
-    <button id="fsg-ai-close" type="button" style="background:none;border:0;color:white;font-size:20px">×</button>
+    <button id="fsg-ai-close" type="button" aria-label="Close AI Travel Assistant" style="background:none;border:0;color:white;font-size:20px">×</button>
   </div>
   <select id="fsg-ai-language">
     <option value="en">English</option>
@@ -1800,11 +1820,33 @@ setLanguage(languageControl.value, true);
  const messages=document.getElementById('fsg-ai-messages');
  const input=document.getElementById('fsg-ai-input');
  const lang=document.getElementById('fsg-ai-language');
-
-document.getElementById('fsg-ai-button').onclick=()=>{
-  panel.style.display='flex';
-};
- document.getElementById('fsg-ai-close').onclick=()=>panel.style.display='none';
+ const aiButton=document.getElementById('fsg-ai-button');
+ const aiClose=document.getElementById('fsg-ai-close');
+ function closeAssistant(){
+   panel.style.display='none';
+   panel.setAttribute('aria-hidden','true');
+   document.body.classList.remove('fsg-ai-open');
+   aiButton.focus();
+ }
+ aiButton.onclick=()=>{
+   document.getElementById('fgGlobalSearchPanel')?.classList.remove('fg-open');
+   panel.style.display='flex';
+   panel.setAttribute('aria-hidden','false');
+   document.body.classList.add('fsg-ai-open');
+   input.focus();
+ };
+ aiClose.onclick=closeAssistant;
+ panel.addEventListener('keydown',event=>{
+   if(event.key!=='Tab')return;
+   const focusable=Array.from(panel.querySelectorAll('button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),a[href],[tabindex]:not([tabindex="-1"])')).filter(el=>el.offsetParent!==null);
+   if(!focusable.length)return;
+   const first=focusable[0],last=focusable[focusable.length-1];
+   if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus();}
+   else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus();}
+ });
+ document.addEventListener('keydown',event=>{
+   if(event.key==='Escape'&&panel.style.display==='flex')closeAssistant();
+ });
 
  const text={
   en:{placeholder:'Ask about your trip...',send:'Send',wait:'Please wait...',error:'The AI service is not connected yet. Please try again later.'},
@@ -2525,49 +2567,24 @@ if(SpeechRecognitionAPI){
   const openButton = document.getElementById("myWorldButton");
   const worldPanel = document.getElementById("fsg-my-world");
   const closeButton = document.getElementById("fsg-my-world-close");
+  const publicOpenButton = document.getElementById("fsg-open-my-world-discovery");
   const languageSelect = document.getElementById("language");
+  let lastWorldTrigger = publicOpenButton;
 
   if (!openButton || !worldPanel || !closeButton) return;
 
   const translations = {
     en: {
-      button: "My World",
-      title: "My World",
-      intro: "Explore destinations, remember your journeys and plan your next adventure.",
-      discoverTitle: "Discover the World",
-      discoverText: "Explore countries and destinations around the globe.",
-      favoritesTitle: "Favorite Destinations",
-      favoritesText: "Keep your favorite places together.",
-      visitedTitle: "Countries Visited",
-      visitedText: "Keep track of the countries you have visited.",
-      wishlistTitle: "Travel Wishlist",
-      wishlistText: "Collect places you want to visit next."
+      button:"My World",title:"My World",intro:"Save destinations you want to visit, favorite places and locations you have explored. Use My Trip for active itineraries and travel details.",
+      exploreLink:"Explore destinations",tripsLink:"Open My Trip",close:"Close My World"
     },
     es: {
-      button: "Mi mundo",
-      title: "Mi mundo",
-      intro: "Explora destinos, recuerda tus viajes y planifica tu próxima aventura.",
-      discoverTitle: "Descubre el mundo",
-      discoverText: "Explora países y destinos de todo el mundo.",
-      favoritesTitle: "Destinos favoritos",
-      favoritesText: "Guarda juntos tus lugares favoritos.",
-      visitedTitle: "Países visitados",
-      visitedText: "Lleva un registro de los países que has visitado.",
-      wishlistTitle: "Lista de deseos de viaje",
-      wishlistText: "Guarda los lugares que quieres visitar próximamente."
+      button:"Mi mundo",title:"Mi mundo",intro:"Guarda destinos que quieres visitar, lugares favoritos y sitios que ya has explorado. Usa Mi viaje para organizar itinerarios y detalles de viajes activos.",
+      exploreLink:"Explorar destinos",tripsLink:"Abrir Mi viaje",close:"Cerrar Mi mundo"
     },
     vi: {
-      button: "Thế giới của tôi",
-      title: "Thế giới của tôi",
-      intro: "Khám phá điểm đến, lưu lại hành trình và lên kế hoạch cho chuyến phiêu lưu tiếp theo.",
-      discoverTitle: "Khám phá thế giới",
-      discoverText: "Khám phá các quốc gia và điểm đến trên toàn cầu.",
-      favoritesTitle: "Điểm đến yêu thích",
-      favoritesText: "Lưu tập trung những địa điểm bạn yêu thích.",
-      visitedTitle: "Các quốc gia đã ghé thăm",
-      visitedText: "Theo dõi những quốc gia bạn đã từng ghé thăm.",
-      wishlistTitle: "Danh sách mong muốn",
-      wishlistText: "Lưu những địa điểm bạn muốn ghé thăm tiếp theo."
+      button:"Thế giới của tôi",title:"Thế giới của tôi",intro:"Lưu điểm đến muốn ghé thăm, địa điểm yêu thích và nơi bạn đã khám phá. Dùng Chuyến đi để quản lý lịch trình và thông tin hành trình đang diễn ra.",
+      exploreLink:"Khám phá điểm đến",tripsLink:"Mở Chuyến đi",close:"Đóng Thế giới của tôi"
     }
   };
 
@@ -2578,34 +2595,46 @@ if(SpeechRecognitionAPI){
     document.getElementById("myWorldButton").textContent = t.button;
     document.getElementById("fsg-world-title").textContent = t.title;
     document.getElementById("fsg-world-intro").textContent = t.intro;
-    document.getElementById("fsg-world-discover-title").textContent = t.discoverTitle;
-    document.getElementById("fsg-world-discover-text").textContent = t.discoverText;
-    document.getElementById("fsg-world-favorites-title").textContent = t.favoritesTitle;
-    document.getElementById("fsg-world-favorites-text").textContent = t.favoritesText;
-    document.getElementById("fsg-world-visited-title").textContent = t.visitedTitle;
-    document.getElementById("fsg-world-visited-text").textContent = t.visitedText;
-    document.getElementById("fsg-world-wishlist-title").textContent = t.wishlistTitle;
-    document.getElementById("fsg-world-wishlist-text").textContent = t.wishlistText;
+    document.getElementById("fsg-world-explore-destinations").textContent = t.exploreLink;
+    document.getElementById("fsg-world-open-trips").textContent = t.tripsLink;
+    closeButton.setAttribute("aria-label",t.close);
   }
 
-  openButton.addEventListener("click", function(){
-    worldPanel.classList.add("fsg-world-open");
-  });
-
-  closeButton.addEventListener("click", function(){
+  function closeWorld(){
     worldPanel.classList.remove("fsg-world-open");
+    worldPanel.setAttribute("aria-hidden","true");
+    document.body.classList.remove("fsg-modal-open");
+    const target=lastWorldTrigger&&!lastWorldTrigger.hidden?lastWorldTrigger:publicOpenButton;
+    target?.focus();
+  }
+  openButton.addEventListener("click", function(){
+    lastWorldTrigger=document.activeElement&&document.activeElement!==openButton?document.activeElement:publicOpenButton;
+    document.getElementById("fsg-ai-close")?.click();
+    worldPanel.classList.add("fsg-world-open");
+    worldPanel.setAttribute("aria-hidden","false");
+    document.body.classList.add("fsg-modal-open");
+    closeButton.focus();
   });
-
+  publicOpenButton?.addEventListener("click",()=>openButton.click());
+  closeButton.addEventListener("click",closeWorld);
   worldPanel.addEventListener("click", function(event){
-    if (event.target === worldPanel) {
-      worldPanel.classList.remove("fsg-world-open");
-    }
+    if (event.target === worldPanel) closeWorld();
   });
-
+  worldPanel.addEventListener("keydown",function(event){
+    if(event.key!=="Tab")return;
+    const focusable=Array.from(worldPanel.querySelectorAll('button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),a[href],[tabindex]:not([tabindex="-1"])')).filter(el=>el.offsetParent!==null);
+    if(!focusable.length)return;
+    const first=focusable[0],last=focusable[focusable.length-1];
+    if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus();}
+    else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus();}
+  });
+  document.getElementById("fsg-world-explore-destinations")?.addEventListener("click",closeWorld);
+  document.getElementById("fsg-world-open-trips")?.addEventListener("click",function(){
+    closeWorld();
+    document.getElementById("myTripsButton")?.click();
+  });
   document.addEventListener("keydown", function(event){
-    if (event.key === "Escape") {
-      worldPanel.classList.remove("fsg-world-open");
-    }
+    if (event.key === "Escape" && worldPanel.classList.contains("fsg-world-open")) closeWorld();
   });
 
   if (languageSelect) {
@@ -3515,16 +3544,17 @@ if(SpeechRecognitionAPI){
 }
 </style>
 
-<div id="fsg-rescue-panel">
+<div id="fsg-rescue-panel" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="fsg-rescue-title">
   <div id="fsg-rescue-content">
-    <button type="button" id="fsg-rescue-close">✕</button>
-    <h2 id="fsg-rescue-title">Travel Rescue & Alerts</h2>
-    <p id="fsg-rescue-intro">Your travel safety center.</p>
+    <button type="button" id="fsg-rescue-close" aria-label="Close Personal Safety Planner">✕</button>
+    <h2 id="fsg-rescue-title">Personal Safety Planner</h2>
+    <p id="fsg-rescue-intro">Save emergency contacts and a preparation checklist on this device.</p>
+    <p id="fsg-rescue-disclaimer" class="fsg-rescue-disclaimer">Personal planning tool only. It does not contact emergency services, send live alerts or dispatch rescue. For immediate danger, contact local emergency services directly.</p>
 
     <div class="fsg-rescue-card">
       <h3 id="fsg-rescue-flight">✈️ Flight Alerts</h3>
       <p id="fsg-rescue-flight-info">
-        Live flight tracking is not connected yet.
+        Live flight alerts are not connected. Check your airline or airport for confirmed flight status.
       </p>
     </div>
 
@@ -3578,49 +3608,34 @@ if(SpeechRecognitionAPI){
 
   const translations = {
     en: {
-      button:"Travel Rescue",
-      title:"Travel Rescue & Alerts",
-      intro:"Your travel safety center.",
-      flight:"✈️ Flight Alerts",
-      flightInfo:"Live flight tracking is not connected yet.",
-      safety:"🛡️ Travel Safety",
-      safetyInfo:"Check official local travel advisories and weather updates before departure.",
-      contact:"📞 Emergency Contacts",
-      name:"Contact name",
-      phone:"Phone number",
-      checklist:"✅ Travel Checklist",
-      save:"Save information",
-      saved:"Information saved on this device."
+      button:"Safety Planner",title:"Personal Safety Planner",close:"Close Personal Safety Planner",
+      intro:"Save emergency contacts and a preparation checklist on this device.",
+      disclaimer:"Personal planning tool only. It does not contact emergency services, send live alerts or dispatch rescue. For immediate danger, contact local emergency services directly.",
+      flight:"✈️ Flight alerts (not connected)",flightInfo:"Live flight alerts are not connected. Check your airline or airport for confirmed flight status.",
+      safety:"🛡️ Travel Safety",safetyInfo:"Check official local travel advisories and weather updates before departure.",
+      contact:"📞 Emergency Contacts",name:"Contact name",phone:"Phone number",
+      checklist:"✅ Preparation Checklist",save:"Save information",saved:"Safety details saved on this device only.",
+      saveFailed:"Could not save on this device. Check browser storage settings."
     },
     es: {
-      button:"Asistencia de viaje",
-      title:"Asistencia y alertas de viaje",
-      intro:"Tu centro de seguridad durante el viaje.",
-      flight:"✈️ Alertas de vuelos",
-      flightInfo:"El seguimiento de vuelos en vivo aún no está conectado.",
-      safety:"🛡️ Seguridad en el viaje",
-      safetyInfo:"Consulta las alertas oficiales y el clima local antes de viajar.",
-      contact:"📞 Contactos de emergencia",
-      name:"Nombre del contacto",
-      phone:"Número de teléfono",
-      checklist:"✅ Lista de viaje",
-      save:"Guardar información",
-      saved:"Información guardada en este dispositivo."
+      button:"Planificador de seguridad",title:"Planificador personal de seguridad",close:"Cerrar planificador de seguridad",
+      intro:"Guarda contactos de emergencia y una lista de preparación en este dispositivo.",
+      disclaimer:"Herramienta de planificación personal. No contacta con servicios de emergencia, no envía alertas en vivo ni coordina rescates. Ante un peligro inmediato, contacta directamente con los servicios locales de emergencia.",
+      flight:"✈️ Alertas de vuelos (no conectadas)",flightInfo:"Las alertas de vuelos en vivo no están conectadas. Consulta el estado confirmado con tu aerolínea o aeropuerto.",
+      safety:"🛡️ Seguridad en el viaje",safetyInfo:"Consulta las alertas oficiales y el clima local antes de viajar.",
+      contact:"📞 Contactos de emergencia",name:"Nombre del contacto",phone:"Número de teléfono",
+      checklist:"✅ Lista de preparación",save:"Guardar información",saved:"Información de seguridad guardada solo en este dispositivo.",
+      saveFailed:"No se pudo guardar en este dispositivo. Revisa la configuración de almacenamiento."
     },
     vi: {
-      button:"Cứu hộ du lịch",
-      title:"Hỗ trợ & Cảnh báo du lịch",
-      intro:"Trung tâm an toàn cho chuyến đi của bạn.",
-      flight:"✈️ Cảnh báo chuyến bay",
-      flightInfo:"Chức năng theo dõi chuyến bay trực tiếp chưa được kết nối.",
-      safety:"🛡️ An toàn du lịch",
-      safetyInfo:"Kiểm tra cảnh báo du lịch chính thức và thời tiết địa phương trước khi khởi hành.",
-      contact:"📞 Liên hệ khẩn cấp",
-      name:"Tên người liên hệ",
-      phone:"Số điện thoại",
-      checklist:"✅ Danh sách chuẩn bị",
-      save:"Lưu thông tin",
-      saved:"Thông tin đã được lưu trên thiết bị này."
+      button:"Kế hoạch an toàn",title:"Công cụ lập kế hoạch an toàn cá nhân",close:"Đóng công cụ lập kế hoạch an toàn",
+      intro:"Lưu liên hệ khẩn cấp và danh sách chuẩn bị trên thiết bị này.",
+      disclaimer:"Đây chỉ là công cụ lập kế hoạch cá nhân. Công cụ không liên hệ dịch vụ khẩn cấp, không gửi cảnh báo trực tiếp và không điều phối cứu hộ. Khi gặp nguy hiểm tức thì, hãy liên hệ trực tiếp cơ quan khẩn cấp tại địa phương.",
+      flight:"✈️ Cảnh báo chuyến bay (chưa kết nối)",flightInfo:"Cảnh báo chuyến bay trực tiếp chưa được kết nối. Hãy kiểm tra trạng thái xác nhận từ hãng bay hoặc sân bay.",
+      safety:"🛡️ An toàn du lịch",safetyInfo:"Kiểm tra cảnh báo du lịch chính thức và thời tiết địa phương trước khi khởi hành.",
+      contact:"📞 Liên hệ khẩn cấp",name:"Tên người liên hệ",phone:"Số điện thoại",
+      checklist:"✅ Danh sách chuẩn bị",save:"Lưu thông tin",saved:"Thông tin an toàn chỉ được lưu trên thiết bị này.",
+      saveFailed:"Không thể lưu trên thiết bị này. Hãy kiểm tra cài đặt bộ nhớ trình duyệt."
     }
   };
 
@@ -3633,8 +3648,11 @@ if(SpeechRecognitionAPI){
     const t = words();
 
     button.textContent = t.button;
+    button.setAttribute("aria-label",t.button);
+    close.setAttribute("aria-label",t.close);
     document.getElementById("fsg-rescue-title").textContent = t.title;
     document.getElementById("fsg-rescue-intro").textContent = t.intro;
+    document.getElementById("fsg-rescue-disclaimer").textContent = t.disclaimer;
     document.getElementById("fsg-rescue-flight").textContent = t.flight;
     document.getElementById("fsg-rescue-flight-info").textContent = t.flightInfo;
     document.getElementById("fsg-rescue-safety").textContent = t.safety;
@@ -3661,31 +3679,51 @@ if(SpeechRecognitionAPI){
     }
   } catch(error) {}
 
-  button.addEventListener("click", function(){
-    panel.classList.add("fsg-rescue-open");
-  });
-
-  close.addEventListener("click", function(){
+  let lastRescueTrigger=null;
+  function closeSafetyPlanner(){
     panel.classList.remove("fsg-rescue-open");
+    panel.setAttribute("aria-hidden","true");
+    document.body.classList.remove("fsg-modal-open");
+    const target=lastRescueTrigger||button;
+    target?.focus();
+  }
+  button.addEventListener("click", function(){
+    lastRescueTrigger=document.activeElement;
+    document.getElementById("fsg-ai-close")?.click();
+    panel.classList.add("fsg-rescue-open");
+    panel.setAttribute("aria-hidden","false");
+    document.body.classList.add("fsg-modal-open");
+    close.focus();
   });
-
+  close.addEventListener("click",closeSafetyPlanner);
   panel.addEventListener("click", function(event){
-    if (event.target === panel) {
-      panel.classList.remove("fsg-rescue-open");
-    }
+    if (event.target === panel) closeSafetyPlanner();
   });
-
+  document.addEventListener("keydown",function(event){
+    if(event.key==="Escape"&&panel.classList.contains("fsg-rescue-open"))closeSafetyPlanner();
+  });
+  panel.addEventListener("keydown",function(event){
+    if(event.key!=="Tab")return;
+    const focusable=Array.from(panel.querySelectorAll('button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),a[href],[tabindex]:not([tabindex="-1"])')).filter(el=>el.offsetParent!==null);
+    if(!focusable.length)return;
+    const first=focusable[0],last=focusable[focusable.length-1];
+    if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus();}
+    else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus();}
+  });
   save.addEventListener("click", function(){
     const data = {
-      name: name.value.trim(),
-      phone: phone.value.trim(),
+      name: name.value.trim().slice(0,100),
+      phone: phone.value.trim().slice(0,40),
       checks: checks.map(function(check){
         return check.checked;
       })
     };
-
-    localStorage.setItem("fsg_rescue", JSON.stringify(data));
-    status.textContent = words().saved;
+    try {
+      localStorage.setItem("fsg_rescue", JSON.stringify(data));
+      status.textContent = words().saved;
+    } catch(error) {
+      status.textContent = words().saveFailed;
+    }
   });
 
   if (language) {
@@ -3954,172 +3992,39 @@ if(SpeechRecognitionAPI){
     <p id="fsg-partner-intro">
       Become a FLYSMARTGLOBAL travel partner.
     </p>
+    <p><a id="fsg-partner-portal-link" href="/partner/">Already have an account? Open Partner Portal</a></p>
 
     <form id="fsg-partner-form">
-      <label id="fsg-partner-company-label">Company name</label>
-      <input id="fsg-partner-company" required>
-
-      <label id="fsg-partner-contact-label">Contact person</label>
-      <input id="fsg-partner-contact" required>
-
-      <label id="fsg-partner-email-label">Business email</label>
-      <input id="fsg-partner-email" type="email" required>
-
-      <label id="fsg-partner-country-label">Country</label>
-      <input id="fsg-partner-country" required>
-
-      <label id="fsg-partner-type-label">Business type</label>
+      <label id="fsg-partner-company-label">Business name</label><input id="fsg-partner-company" maxlength="180" required>
+      <label id="fsg-partner-contact-label">Contact person</label><input id="fsg-partner-contact" maxlength="160" required>
+      <label id="fsg-partner-email-label">Business email</label><input id="fsg-partner-email" type="email" required>
+      <label id="fsg-partner-country-label">Country code</label><input id="fsg-partner-country" maxlength="2" pattern="[A-Za-z]{2}" placeholder="JP, MX, US…" required>
+      <label id="fsg-partner-city-label">City</label><input id="fsg-partner-city" maxlength="120" required>
+      <label id="fsg-partner-address-label">Full business address</label><input id="fsg-partner-address" maxlength="300" required>
+      <label id="fsg-partner-type-label">Business category</label>
       <select id="fsg-partner-type" required>
-        <option value="Hotel">Hotel</option>
-        <option value="Airline">Airline</option>
-        <option value="Tours">Tours & Activities</option>
-        <option value="Car Rental">Car Rental</option>
-        <option value="Airport Transfer">Airport Transfer</option>
-        <option value="Travel Agency">Travel Agency</option>
-        <option value="Other">Other</option>
+        <option value="accommodation">Accommodation</option>
+        <option value="tours-activities">Tours & Activities</option>
+        <option value="transportation">Transportation</option>
+        <option value="travel-services">Travel Services</option>
+        <option value="food-local-experiences">Food & Local Experiences</option>
+        <option value="shopping-other-services">Shopping & Other Services</option>
       </select>
-
-      <label id="fsg-partner-website-label">Website</label>
-      <input id="fsg-partner-website" type="url">
-
-      <label id="fsg-partner-message-label">Partnership proposal</label>
-      <textarea id="fsg-partner-message" rows="4"></textarea>
-
-      <button id="fsg-partner-submit" type="submit">
-        Submit partnership request
-      </button>
+      <label id="fsg-partner-phone-label">Business phone</label><input id="fsg-partner-phone" type="tel" maxlength="40">
+      <label id="fsg-partner-website-label">Official website</label><input id="fsg-partner-website" type="url">
+      <label id="fsg-partner-message-label">Business description</label><textarea id="fsg-partner-message" rows="4" maxlength="4000"></textarea>
+      <label id="fsg-partner-services-label">Services offered (one per line)</label><textarea id="fsg-partner-services" rows="3"></textarea>
+      <label id="fsg-partner-license-label">License / certification notes</label><textarea id="fsg-partner-license" rows="2" maxlength="1000"></textarea>
+      <p class="fsg-admin-note">Do not upload or paste passports, bank details or sensitive identity documents. Secure document upload is not enabled yet.</p>
+      <label><input id="fsg-partner-consent" type="checkbox" required> <span id="fsg-partner-consent-label">I confirm that I am authorized to submit these business details.</span></label>
+      <button id="fsg-partner-submit" type="submit">Submit for review</button>
     </form>
 
     <p id="fsg-partner-status"></p>
   </div>
 </div>
 
-<script>
-(function(){
-  const nav = document.querySelector("header nav");
-  const panel = document.getElementById("fsg-partner-panel");
-  const form = document.getElementById("fsg-partner-form");
-  const language = document.getElementById("language");
-
-  if (!nav || !panel || !form) return;
-
-  const button = document.createElement("button");
-  button.type = "button";
-  button.id = "fsg-partner-button";
-  nav.appendChild(button);
-
-  const translations = {
-    en:{
-      button:"Partner Hub",
-      title:"Partner Hub & Revenue Center",
-      intro:"Apply to become a FLYSMARTGLOBAL travel partner.",
-      company:"Company name",
-      contact:"Contact person",
-      email:"Business email",
-      country:"Country",
-      type:"Business type",
-      website:"Website",
-      message:"Partnership proposal",
-      submit:"Save partnership request",
-      saved:"Request saved on this device. It has not been sent to FLYSMARTGLOBAL."
-    },
-    es:{
-      button:"Centro de socios",
-      title:"Centro de socios e ingresos",
-      intro:"Solicita convertirte en socio de FLYSMARTGLOBAL.",
-      company:"Nombre de la empresa",
-      contact:"Persona de contacto",
-      email:"Correo empresarial",
-      country:"País",
-      type:"Tipo de negocio",
-      website:"Sitio web",
-      message:"Propuesta de colaboración",
-      submit:"Guardar solicitud",
-      saved:"Solicitud guardada en este dispositivo. Todavía no se ha enviado a FLYSMARTGLOBAL."
-    },
-    vi:{
-      button:"Đối tác",
-      title:"Trung tâm đối tác & Doanh thu",
-      intro:"Đăng ký trở thành đối tác du lịch của FLYSMARTGLOBAL.",
-      company:"Tên công ty",
-      contact:"Người liên hệ",
-      email:"Email doanh nghiệp",
-      country:"Quốc gia",
-      type:"Loại hình kinh doanh",
-      website:"Website",
-      message:"Đề xuất hợp tác",
-      submit:"Lưu yêu cầu hợp tác",
-      saved:"Yêu cầu đã lưu trên thiết bị này. Chưa được gửi đến FLYSMARTGLOBAL."
-    }
-  };
-
-  function words(){
-    return translations[language ? language.value : "en"]
-      || translations.en;
-  }
-
-  function render(){
-    const t = words();
-    button.textContent = t.button;
-    document.getElementById("fsg-partner-title").textContent = t.title;
-    document.getElementById("fsg-partner-intro").textContent = t.intro;
-    document.getElementById("fsg-partner-company-label").textContent = t.company;
-    document.getElementById("fsg-partner-contact-label").textContent = t.contact;
-    document.getElementById("fsg-partner-email-label").textContent = t.email;
-    document.getElementById("fsg-partner-country-label").textContent = t.country;
-    document.getElementById("fsg-partner-type-label").textContent = t.type;
-    document.getElementById("fsg-partner-website-label").textContent = t.website;
-    document.getElementById("fsg-partner-message-label").textContent = t.message;
-    document.getElementById("fsg-partner-submit").textContent = t.submit;
-  }
-
-  button.addEventListener("click",function(){
-    panel.classList.add("open");
-  });
-
-  document.getElementById("fsg-partner-close").addEventListener("click",function(){
-    panel.classList.remove("open");
-  });
-
-  panel.addEventListener("click",function(event){
-    if(event.target === panel) panel.classList.remove("open");
-  });
-
-  form.addEventListener("submit",function(event){
-    event.preventDefault();
-
-    const request = {
-      company:document.getElementById("fsg-partner-company").value.trim(),
-      contact:document.getElementById("fsg-partner-contact").value.trim(),
-      email:document.getElementById("fsg-partner-email").value.trim(),
-      country:document.getElementById("fsg-partner-country").value.trim(),
-      type:document.getElementById("fsg-partner-type").value,
-      website:document.getElementById("fsg-partner-website").value.trim(),
-      message:document.getElementById("fsg-partner-message").value.trim(),
-      date:new Date().toISOString()
-    };
-
-    let requests = [];
-
-    try {
-      requests = JSON.parse(localStorage.getItem("fsg_partner_requests") || "[]");
-      if (!Array.isArray(requests)) requests = [];
-    } catch(error) {
-      requests = [];
-    }
-
-    requests.push(request);
-    localStorage.setItem("fsg_partner_requests",JSON.stringify(requests));
-
-    document.getElementById("fsg-partner-status").textContent = words().saved;
-    form.reset();
-  });
-
-  if(language) language.addEventListener("change",render);
-
-  render();
-})();
-</script>
+<script src="/partner-application.js?v=20261224-server-apply" defer></script>
 <!-- PREMIUM PARTNER HUB END -->
 
 <!-- PREMIUM ADMIN DASHBOARD START -->
@@ -4217,7 +4122,7 @@ if(SpeechRecognitionAPI){
       <p>✓ My World – <span id="fsg-admin-status-world">Interface available</span></p>
       <p>✓ Travel Buddy – <span id="fsg-admin-status-community">Local storage</span></p>
       <p>✓ Partner Hub – <span id="fsg-admin-status-partner">Local storage</span></p>
-      <p>✓ Travel Rescue – <span id="fsg-admin-status-rescue">Local storage</span></p>
+      <p>✓ Safety Planner – <span id="fsg-admin-status-rescue">Local storage</span></p>
     </div>
 
     <p class="fsg-admin-note" id="fsg-admin-disclaimer">
@@ -4593,30 +4498,39 @@ if(SpeechRecognitionAPI){
   const language = document.getElementById("language");
   const title = document.getElementById("liveTrackerTitle");
   const description = document.getElementById("liveTrackerDescription");
+  const trackerStatus = document.getElementById("liveTrackerStatus");
+  const fallback = document.getElementById("liveTrackerFallback");
 
-  if (!title || !description) return;
+  if (!title || !description || !trackerStatus || !fallback) return;
 
   const translations = {
     en: {
-      title: "Live Flight Tracker",
-      description: "Track aircraft around the world in real time."
+      title:"Third-Party Live Aircraft Map",
+      description:"Explore an embedded third-party aircraft map. Coverage and update frequency are controlled by the provider and may differ from airline flight status.",
+      status:"Third-party data · not an airline-confirmed status feed.",
+      fallback:"For confirmed departure, arrival, gate, delay or cancellation information, check your airline or airport's official flight status."
     },
     es: {
-      title: "Seguimiento de Vuelos en Vivo",
-      description: "Sigue aviones de todo el mundo en tiempo real."
+      title:"Mapa de aeronaves en vivo (proveedor externo)",
+      description:"Explora un mapa de aeronaves integrado de un proveedor externo. La cobertura y frecuencia de actualización dependen del proveedor y pueden diferir del estado oficial de la aerolínea.",
+      status:"Datos de terceros · no es un estado confirmado por la aerolínea.",
+      fallback:"Para confirmar salidas, llegadas, puertas, retrasos o cancelaciones, consulta el estado oficial de tu aerolínea o aeropuerto."
     },
     vi: {
-      title: "Theo Dõi Chuyến Bay Trực Tiếp",
-      description: "Theo dõi máy bay trên toàn thế giới theo thời gian thực."
+      title:"Bản đồ máy bay trực tiếp từ nhà cung cấp bên thứ ba",
+      description:"Khám phá bản đồ máy bay được nhúng từ nhà cung cấp bên thứ ba. Phạm vi dữ liệu và tần suất cập nhật do nhà cung cấp quyết định và có thể khác trạng thái chính thức của hãng bay.",
+      status:"Dữ liệu bên thứ ba · không phải trạng thái được hãng bay xác nhận.",
+      fallback:"Để xác nhận giờ khởi hành, đến, cửa lên máy bay, chậm hoặc hủy chuyến, hãy kiểm tra trạng thái chính thức từ hãng bay hoặc sân bay."
     }
   };
 
   function updateLanguage(){
     const lang = language ? language.value : "en";
     const t = translations[lang] || translations.en;
-
-    title.textContent = t.title;
-    description.textContent = t.description;
+    title.textContent=t.title;
+    description.textContent=t.description;
+    trackerStatus.textContent=t.status;
+    fallback.textContent=t.fallback;
   }
 
   if (language) {
@@ -4638,34 +4552,28 @@ if(SpeechRecognitionAPI){
 
   const translations = {
     en: {
-      title: "How to use Live Flight Tracker",
+      title: "How to use the third-party aircraft map",
       text: "Explore the map, zoom in or out, move around the world and select an aircraft to view available flight information."
     },
     es: {
-      title: "Cómo usar el rastreador de vuelos en vivo",
+      title: "Cómo usar el mapa de aeronaves de terceros",
       text: "Explora el mapa, acerca o aleja la vista, desplázate por el mundo y selecciona un avión para ver la información de vuelo disponible."
     },
     vi: {
-      title: "Cách sử dụng bản đồ theo dõi chuyến bay",
+      title: "Cách sử dụng bản đồ máy bay của bên thứ ba",
       text: "Khám phá bản đồ, phóng to hoặc thu nhỏ, di chuyển đến các khu vực trên thế giới và chọn máy bay để xem thông tin chuyến bay hiện có."
     }
   };
 
   function updateGuide(){
-    const currentTitle = trackerTitle.textContent.trim();
-
-    let lang = "en";
-
-    if (currentTitle === "Seguimiento de Vuelos en Vivo") {
-      lang = "es";
-    } else if (currentTitle === "Theo Dõi Chuyến Bay Trực Tiếp") {
-      lang = "vi";
-    }
-
+    const language = document.getElementById("language");
+    const lang = language && translations[language.value] ? language.value : "en";
     title.textContent = translations[lang].title;
     description.textContent = translations[lang].text;
   }
 
+  const language = document.getElementById("language");
+  if (language) language.addEventListener("change", updateGuide);
   updateGuide();
 
   const observer = new MutationObserver(updateGuide);
@@ -4679,11 +4587,13 @@ if(SpeechRecognitionAPI){
 <!-- END LIVE TRACKER GUIDE TRANSLATIONS -->
 <script src="/trip-planning.js?v=20261222-2" defer></script>
 <script src="/safe-trip.js?v=20261223-6" defer></script>
-<script src="/emergency-help.js?v=20261223-nearby-emergency-heading-v2" defer></script>
-<script src="/safety-guidance.js?v=20261223-dedicated-page" defer></script>
+<script src="/emergency-help.js?v=20261224-vi-geocoder-locale-v2" defer></script>
+<script src="/safety-guidance.js?v=20261224-safety-page-dom-fix-v1" defer></script>
 <script src="/platform-features.js?v=20261223-my-trips-owner-fix-2" defer></script>
 <script src="/account-wallet.js" defer></script>
+<script src="/account-security.js?v=20261224-1" defer></script>
 <script src="/wallet-budget.js?v=1" defer></script>
+<script src="/crypto-fee-calculator.js?v=1" defer></script>
 <script src="/affiliate-center.js" defer></script>
 <script src="/affiliate-journey.js?v=20261223" defer></script>
 <script src="/affiliate-click-tracking.js?v=20261223-privacy-minimal-3" defer></script>
@@ -4755,11 +4665,11 @@ if(SpeechRecognitionAPI){
 })();
 </script>
 <script src="/fsg-i18n.js?v=1" defer></script>
-<script src="/traveler-navigation.js?v=20261223-guide" defer></script>
+<script src="/traveler-navigation.js?v=20261224-grouped-nav-7" defer></script>
 <script src="/travel-readiness.js?v=1" defer></script>
 <script src="/pwa-register.js?v=1" defer></script>
-<script src="/immigration-dmv-center.js?v=20261223-1" defer></script>
-<script src="/global-country-law-search.js?v=20261223-law-topic-coverage" defer></script>
+<script src="/immigration-dmv-center.js?v=20261224-law-preview-fallback-1" defer></script>
+<script src="/global-country-law-search.js?v=20261224-law-preview-fallback-1" defer></script>
 <script src="/legal-monitor-ui.js?v=20261223-safety-filter" defer></script>
 <script src="/global-jurisdiction-expansion.js?v=20261223-passport-nationality" defer></script>
 
@@ -4767,9 +4677,9 @@ if(SpeechRecognitionAPI){
 (function(){
   const lang=document.getElementById("language");
   const words={
-    en:{explore:"Explore",trips:"My Trips",world:"My World",safe:"Safe Trip",buddy:"Travel Buddy",destinations:"Destinations",more:"More",rescue:"Travel Rescue & Alerts",search:"Global Search",trust:"Trust & Security",partners:"Travel Partners",wallet:"Travel Wallet",admin:"Admin Dashboard"},
-    es:{explore:"Explorar",trips:"Mis viajes",world:"Mi mundo",safe:"Viaje seguro",buddy:"Compañero de viaje",destinations:"Destinos",more:"Más",rescue:"Rescate y alertas",search:"Búsqueda global",trust:"Confianza y seguridad",partners:"Socios de viaje",wallet:"Cartera de viaje",admin:"Panel de administración"},
-    vi:{explore:"Khám phá",trips:"Chuyến đi của tôi",world:"Thế giới của tôi",safe:"An toàn chuyến đi",buddy:"Bạn đồng hành",destinations:"Điểm đến",more:"Thêm",rescue:"Cứu hộ & Cảnh báo",search:"Tìm kiếm toàn cầu",trust:"Tin cậy & Bảo mật",partners:"Đối tác du lịch",wallet:"Ví du lịch",admin:"Bảng quản trị"}
+    en:{explore:"Explore",trips:"My Trips",world:"My World",safe:"Safe Trip",buddy:"Travel Buddy",destinations:"Destinations",more:"More",rescue:"Safety Planner",search:"Global Search",trust:"Trust & Security",partners:"Travel Partners",wallet:"Travel Wallet",admin:"Admin Dashboard"},
+    es:{explore:"Explorar",trips:"Mis viajes",world:"Mi mundo",safe:"Viaje seguro",buddy:"Compañero de viaje",destinations:"Destinos",more:"Más",rescue:"Planificador de seguridad",search:"Búsqueda global",trust:"Confianza y seguridad",partners:"Socios de viaje",wallet:"Cartera de viaje",admin:"Panel de administración"},
+    vi:{explore:"Khám phá",trips:"Chuyến đi của tôi",world:"Thế giới của tôi",safe:"An toàn chuyến đi",buddy:"Bạn đồng hành",destinations:"Điểm đến",more:"Thêm",rescue:"Kế hoạch an toàn",search:"Tìm kiếm toàn cầu",trust:"Tin cậy & Bảo mật",partners:"Đối tác du lịch",wallet:"Ví du lịch",admin:"Bảng quản trị"}
   };
   function translate(){
     const t=words[lang?.value]||words.en;
@@ -4805,6 +4715,7 @@ if(SpeechRecognitionAPI){
 <script src="/my-world.js?v=1" defer></script>
 <script src="/module-visuals.js?v=20261223-dynamic-panels" defer></script>
 <script src="/admin-source-manager.js?v=20261223-review-queue-v2" defer></script>
+<script src="/admin-marketplace-manager.js?v=20261224-admin-marketplace-v1" defer></script>
 <script src="/flight-search.js?v=20261223-4" defer></script>
 <script src="/emergency-resources.js?v=20261223-1" defer></script>
 
@@ -4814,7 +4725,7 @@ if(SpeechRecognitionAPI){
   function openRequestedFeature(){
     const params=new URLSearchParams(location.search),key=params.get("open");
     if(!key)return;
-    const actions={trips:"myTripsButton",world:"myWorldButton",wallet:"fsg-account-button",safe:"fsg-safe-trip-button",law:"fsg-country-button",buddy:"fsg-buddy-button",rescue:"fsg-rescue-button",ai:"fsg-ai-button",partners:"fsg-partner-button",affiliate:"fsg-affiliate-center-button",readiness:"fsg-readiness-launch"};
+    const actions={trips:"myTripsButton",world:"myWorldButton",wallet:"fsg-account-button",safe:"fsg-safe-trip-button",law:"fsg-country-button",immigration:"fsg-law-nav",buddy:"fsg-buddy-button",rescue:"fsg-rescue-button",ai:"fsg-ai-button",partners:"fsg-partner-button",affiliate:"fsg-affiliate-center-button",readiness:"fsg-readiness-launch"};
     if(key==="search")document.dispatchEvent(new CustomEvent("fsg:open-global-search"));
     else if(actions[key])document.getElementById(actions[key])?.click();
     const target=location.hash&&document.querySelector(location.hash);
@@ -4827,5 +4738,7 @@ if(SpeechRecognitionAPI){
   else openRequestedFeature();
 })();
 </script>
+<script src="/global-search-home.js" defer></script>
+<script type="module" src="/consent-manager.js?v=20261224-v1"></script>
 </body>
 </html>

@@ -26,19 +26,66 @@ const response=(data,status=200)=>new Response(JSON.stringify(data),{status,head
 const feature=(name,lon,lat,props={})=>({type:"Feature",geometry:{type:"Point",coordinates:[lon,lat]},properties:{name,country:"Mexico",countrycode:"mx",city:"Mexico City",...props}});
 const request=(path,body)=>new Request("https://flysmartglobal.pages.dev"+path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
 
+test("Vietnamese locale is passed to Photon geocoding",async t=>{
+  const {env:e}=env(),calls=[];
+  t.mock.method(globalThis,"fetch",async url=>{calls.push(String(url));return response({features:[feature("Quận 1",-99.1332,19.4326,{osm_value:"city"})]});});
+  const res=await worker.fetch(request("/api/emergency/geocode",{q:"Quận 1, Thành phố Hồ Chí Minh",lang:"vi"}),e);
+  const data=await res.json();
+  assert.equal(res.status,200);
+  assert.match(calls[0],/[?&]lang=vi(?:&|$)/);
+  assert.equal(data.results[0].name,"Quận 1");
+});
+test("unsupported emergency lookup locale safely falls back to English",async t=>{
+  const {env:e}=env(),calls=[];
+  t.mock.method(globalThis,"fetch",async url=>{calls.push(String(url));return response({features:[feature("Mexico City",-99.1332,19.4326,{osm_value:"city"})]});});
+  const res=await worker.fetch(request("/api/emergency/geocode",{q:"Mexico City",lang:"xx"}),e);
+  assert.equal(res.status,200);
+  assert.match(calls[0],/[?&]lang=en(?:&|$)/);
+});
 test("manual city/address search geocodes and returns selectable place data",async t=>{
   const {env:e}=env();
   t.mock.method(globalThis,"fetch",async url=>{
     assert.match(String(url),/photon\.komoot\.io\/api\//);
-    return response({features:[feature("Centro", -99.1332,19.4326),feature("Roma Norte",-99.16,19.42)]});
+    assert.equal(new URL(String(url)).searchParams.get("lang"),"vi");
+    return response({features:[feature("Centro", -99.1332,19.4326,{osm_value:"city"}),feature("Roma Norte",-99.16,19.42,{osm_value:"suburb"})]});
   });
-  const res=await worker.fetch(request("/api/emergency/geocode",{q:"Mexico City"}),e);
+  const res=await worker.fetch(request("/api/emergency/geocode",{q:"Mexico City",lang:"vi"}),e);
   const data=await res.json();
   assert.equal(res.status,200);
   assert.equal(data.ok,true);
   assert.equal(data.results.length,2);
   assert.equal(data.results[0].country_code,"mx");
   assert.equal(data.results[0].lat,19.4326);
+});
+
+test("ambiguous country-name search ranks the matching country above same-named cities abroad",async t=>{
+  const {env:e}=env();
+  t.mock.method(globalThis,"fetch",async()=>{
+    return response({features:[
+      feature("Mexico",-91.947,38.9467,{country:"United States",countrycode:"us",city:"Mexico"}),
+      feature("Ciudad de México",-99.1332,19.4326,{country:"Mexico",countrycode:"mx",city:"Ciudad de México"})
+    ]});
+  });
+  const res=await worker.fetch(request("/api/emergency/geocode",{q:"México, México"}),e);
+  const data=await res.json();
+  assert.equal(res.status,200);
+  assert.equal(data.results[0].country,"Mexico");
+  assert.equal(data.results[0].country_code,"mx");
+  assert.equal(data.results[1].country,"United States");
+});
+
+test("address ranking preserves house and street numbers",async t=>{
+  const {env:e}=env();
+  t.mock.method(globalThis,"fetch",async()=>{
+    return response({features:[
+      feature("Avenida 45",-99.14,19.42,{country:"Mexico",countrycode:"mx",city:"Mexico City"}),
+      feature("Avenida 123",-99.13,19.43,{country:"Mexico",countrycode:"mx",city:"Mexico City"})
+    ]});
+  });
+  const res=await worker.fetch(request("/api/emergency/geocode",{q:"Avenida 123, Mexico City"}),e);
+  const data=await res.json();
+  assert.equal(res.status,200);
+  assert.equal(data.results[0].name,"Avenida 123");
 });
 
 test("manual geocoding falls back to Nominatim when Photon is unavailable",async t=>{
@@ -48,13 +95,14 @@ test("manual geocoding falls back to Nominatim when Photon is unavailable",async
     if(calls.length===1)return response({error:"Photon unavailable"},502);
     return response([{lat:"19.4326",lon:"-99.1332",name:"Mexico City",display_name:"Mexico City, Mexico",address:{country:"Mexico",country_code:"mx"}}]);
   });
-  const res=await worker.fetch(request("/api/emergency/geocode",{q:"Mexico City"}),e);
+  const res=await worker.fetch(request("/api/emergency/geocode",{q:"Mexico City",lang:"vi"}),e);
   const data=await res.json();
   assert.equal(res.status,200);
   assert.equal(data.source,"OpenStreetMap Nominatim");
   assert.equal(data.results[0].country_code,"mx");
   assert.match(calls[1].url,/nominatim\.openstreetmap\.org\/search/);
   assert.match(calls[1].headers["User-Agent"],/FLYSMARTGLOBAL/);
+  assert.equal(calls[1].headers["Accept-Language"],"vi");
   assert.ok(e.DB.statements.some(x=>x.sql.includes("INSERT INTO auth_attempts(id,attempt_key) SELECT ?,? WHERE NOT EXISTS")));
   assert.equal(e.DB.statements.some(x=>JSON.stringify(x.params).includes("Mexico City")),false);
 });
@@ -110,15 +158,16 @@ test("nearby services retry a second Overpass provider and return mapped service
     calls.push(String(url));
     if(calls.length===1)return response({error:"provider busy"},503);
     return response({elements:[
-      {type:"node",lat:19.431,lon:-99.132,tags:{name:"Hospital Centro",phone:"+52 55 0000 0000",amenity:"hospital"}},
+      {type:"node",lat:19.431,lon:-99.132,tags:{name:"Hospital Center","name:vi":"Bệnh viện Trung tâm",phone:"+52 55 0000 0000",amenity:"hospital"}},
       {type:"way",center:{lat:19.44,lon:-99.14},tags:{name:"Clinic North",amenity:"clinic",opening_hours:"24/7"}}
     ]});
   });
-  const res=await worker.fetch(request("/api/emergency/nearby",{lat:19.4326,lon:-99.1332,category:"hospital"}),e);
+  const res=await worker.fetch(request("/api/emergency/nearby",{lat:19.4326,lon:-99.1332,category:"hospital",lang:"vi"}),e);
   const data=await res.json();
   assert.equal(res.status,200);
   assert.equal(data.ok,true);
   assert.equal(data.places.length,2);
+  assert.equal(data.places[0].name,"Bệnh viện Trung tâm","Vietnamese OSM name should be preferred when available");
   assert.equal(data.places[0].phone,"+52 55 0000 0000");
   assert.equal(data.places[1].hours,"24/7");
   assert.ok(calls[0].includes("overpass-api.de"));
@@ -154,15 +203,20 @@ test("all eight emergency service categories are accepted and mapped to the corr
     tourist:'"tourism"="information"',
     alerts:'"emergency"="phone"'
   };
-  let lastBody="";
+  let lastBody="",lastUrl="",lastOptions;
   t.mock.method(globalThis,"fetch",async(url,options)=>{
-    lastBody=decodeURIComponent(String(options.body||""));
+    lastUrl=url instanceof Request?url.url:String(url);
+    lastOptions=options||null;
+    if(lastUrl.includes("/api/interpreter")){
+      const rawBody=options?.body??(url instanceof Request?await url.clone().text():"");
+      lastBody=decodeURIComponent(String(rawBody||""));
+    }
     return response({elements:[]});
   });
   for(const [category,tag] of Object.entries(expected)){
     const res=await worker.fetch(request("/api/emergency/nearby",{lat:19.43,lon:-99.13,category}),e);
     assert.equal(res.status,200,category);
-    assert.ok(lastBody.includes(tag),category+" OSM selector");
+    assert.ok(lastBody.includes(tag),category+" OSM selector; url="+lastUrl+" options="+JSON.stringify(lastOptions)+" body="+lastBody);
   }
 });
 
@@ -173,13 +227,14 @@ test("nearby services use Photon POI search before Nominatim when Overpass mirro
     if(calls.length<=4)return response({error:"Overpass busy"},503);
     return response({features:[{type:"Feature",geometry:{type:"Point",coordinates:[-99.132,19.431]},properties:{name:"Hospital Photon",city:"Mexico City",country:"Mexico"}}]});
   });
-  const res=await worker.fetch(request("/api/emergency/nearby",{lat:19.4326,lon:-99.1332,category:"hospital"}),e);
+  const res=await worker.fetch(request("/api/emergency/nearby",{lat:19.4326,lon:-99.1332,category:"hospital",lang:"vi"}),e);
   const data=await res.json();
   assert.equal(res.status,200);
   assert.equal(data.source,"Photon / Komoot nearby POI fallback");
   assert.equal(data.places.length,1);
   assert.equal(data.places[0].name,"Hospital Photon");
   assert.match(calls[4].url,/photon\.komoot\.io\/api/);
+  assert.equal(new URL(calls[4].url).searchParams.get("lang"),"vi");
   assert.equal(calls.length,5);
   assert.equal(e.DB.statements.some(x=>x.sql.includes("emergency-nominatim-global")),false);
 });

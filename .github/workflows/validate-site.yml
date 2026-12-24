@@ -5,7 +5,7 @@ on:
   pull_request:
     types: [opened, synchronize, reopened]
   push:
-    branches: [main, feature/smart-trip-planner-total-cost, feature/global-travel-companion-foundation]
+    branches: [main, feature/smart-trip-planner-total-cost, feature/global-travel-companion-foundation, feat/destination-marketplace-seo-foundation, release/marketplace-staging-on-main]
   workflow_dispatch:
 
 permissions:
@@ -17,18 +17,77 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Check out source
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v6
         with:
           node-version: 22
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v6
         with:
           python-version: "3.x"
       - name: Validate JavaScript, HTML references, sitemap and Emergency Assistance
         run: |
           python scripts/validate_site.py
           python scripts/validate_emergency.py
-          node --check worker/src/index.js
-          npm test --prefix worker
+          python scripts/test_geonames_import.py
+          python scripts/test_geonames_freshness.py
+      - name: Run privacy consent regression tests
+        run: node --test scripts/test_consent_manager.mjs
+      - name: Run crypto fee calculation and validation tests
+        run: node --test scripts/test_crypto_fee_calculator.mjs
+      - name: Run PWA offline and privacy regression tests
+        run: node --test scripts/test_pwa.mjs
+      - name: Run mobile traveler navigation accessibility tests
+        run: node --test scripts/test_traveler_navigation.mjs
+      - name: Run mobile-first homepage layout tests
+        run: node --test scripts/test_mobile_home_layout.mjs
+      - name: Run mobile overlay and floating control tests
+        run: node --test scripts/test_mobile_overlay_layout.mjs
+      - name: Install Playwright Chromium for real mobile viewport checks
+        run: |
+          npm install --no-save --package-lock=false --no-audit --no-fund playwright
+          npx playwright install --with-deps chromium
+      - name: Run real mobile viewport and interaction checks
+        run: node scripts/test_mobile_viewports.mjs
+      - name: Run Travel Safety localization and emergency location UI tests
+        run: node scripts/test_emergency_ui.mjs
+      - name: Upload mobile viewport screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: flysmartglobal-mobile-viewport-screenshots
+          path: artifacts/mobile-viewports/*.png
+          if-no-files-found: ignore
+      - name: Run twelve-category service taxonomy tests
+        run: node --test scripts/test_service_taxonomy.mjs
+      - name: Run My Trips local data and deletion regression tests
+        run: node --test scripts/test_my_trips.mjs
+      - name: Run My Trip booking reference and checklist tests
+        run: node --test scripts/test_my_trip_booking_reference.mjs
+      - name: Run My World destination collection integration tests
+        run: node --test scripts/test_my_world_destination_integration.mjs
+      - name: Run contact email outcome messaging tests
+        run: node --test scripts/test_contact_email_status_ui.mjs
+      - name: Run public business profile safety tests
+        run: node --test scripts/test_business_profile.mjs
+      - name: Run public business listing history tests
+        run: node --test scripts/test_business_history.mjs
+      - name: Run public business listing report tests
+        run: node --test scripts/test_business_reports.mjs
+      - name: Run business ownership claim tests
+        run: node --test scripts/test_business_claims.mjs
+      - name: Run destination dashboard local-time tests
+        run: node --test scripts/test_destination_dashboard.mjs
+      - name: Run destination selection and currency tests
+        run: node --test scripts/test_destination_selection.mjs
+      - name: Run global search UI and privacy tests
+        run: node --test scripts/test_global_search.mjs
+      - name: Validate staging deployment safety and deferred email configuration
+        run: python scripts/test_staging_deploy_workflow.py
+      - name: Run Worker security regression tests
+        run: npm --prefix worker run check
+      - name: Apply all D1 migrations to isolated SQLite and check schema integrity
+        run: python scripts/validate_migrations.py
+      - name: Audit multilingual SEO metadata and sitemap coverage
+        run: python scripts/audit_seo.py

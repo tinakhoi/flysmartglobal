@@ -61,6 +61,14 @@ migration = (ROOT / "worker" / "migrations" / "0001_initial.sql").read_text(enco
 if "CREATE TABLE IF NOT EXISTS auth_attempts" not in migration:
     errors.append("Existing D1 auth_attempts rate-limit table is required for emergency API")
 
+if "fsg_language" not in (ROOT / "travel-safety" / "index.html").read_text(encoding="utf-8") or "FSG_TRAVEL_SAFETY_LANGUAGE" not in (ROOT / "travel-safety" / "index.html").read_text(encoding="utf-8"):
+    errors.append("Travel Safety page must inherit and persist the shared EN/ES/VI language preference")
+for token in ("chooseLocationHint:", "select.hidden=false", "select.focus();return;"):
+    if token not in ui:
+        errors.append(f"Emergency location disambiguation is missing: {token}")
+if "if(!places.length){" not in worker:
+    errors.append("Nearby search must fall back to Photon/Nominatim when Overpass returns a valid but empty result set")
+
 if errors:
     print("\n".join("ERROR: " + item for item in errors))
     raise SystemExit(1)
@@ -83,3 +91,23 @@ if 'fetch("/api/emergency/geocode"' in embassy_fn or "const q=n+\" embassy consu
     errors.append("Consular finder must not display unfiltered global geocoder results as destination-country missions")
 if "embassy or consulate in " not in embassy_fn:
     errors.append("Consular map search must include both passport nationality and destination country")
+
+for token in (
+    "Embassy of Viet Nam in Mexico",
+    "Embajada de Vietnam en México",
+    "Đại sứ quán Việt Nam tại Mexico",
+    "Sierra Ventana No. 255, Col. Lomas de Chapultepec",
+    "https://vnembassy-mexico.mofa.gov.vn/en/",
+    "encodeURIComponent(missionAddress)",
+    "https://vnembassy-mexico.mofa.gov.vn/vi/trang-chu",
+    "+52 55 5282 4587",
+    "vietnammexico@gmail.com",
+    "tel:+525552824587",
+):
+    if token not in embassy_fn:
+        errors.append(f"Consular finder missing localized official Vietnam mission details: {token}")
+
+if errors:
+    print("\n".join("ERROR: " + item for item in errors))
+    raise SystemExit(1)
+print("Emergency Assistance and Consular Finder regression checks passed.")

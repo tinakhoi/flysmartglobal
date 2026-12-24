@@ -122,6 +122,32 @@ if affiliate_file.exists():
             errors.append(f"Affiliate center Vietnamese localization or VND origin is missing: {token}")
 
 
+    # Requested international affiliate programmes must remain application-only
+    # until FSG receives approval and partner-issued tracking URLs.
+    requested_programmes = (
+        "DiscoverCars", "EconomyBookings", "Uber Affiliate Program",
+        "Welcome Pickups", "Mozio", "Airport Transfer Portal",
+        "World Nomads", "WorldTrips", "IMG", "IATI Travel Insurance",
+        "GetYourGuide", "Viator",
+    )
+    for provider in requested_programmes:
+        record = next((line for line in affiliate.splitlines() if 'name:"' + provider + '"' in line), "")
+        if 'kind:"apply"' not in record:
+            errors.append(f"Affiliate registry must keep {provider} application-only until FSG tracking approval")
+    for token in (
+        'id="fsg-ac-category-sections"',
+        'key:"cars"', 'key:"rides"', 'key:"transfers"',
+        'key:"insurance"', 'key:"things"',
+        'labels:{en:"Worldwide car rental"',
+        'labels:{en:"Uber & ride services"',
+        'labels:{en:"Airport pickup & transfers"',
+        'labels:{en:"Travel insurance"',
+        'labels:{en:"Things to do & attractions"',
+    ):
+        if token not in affiliate:
+            errors.append(f"Affiliate registry is missing a dedicated service category: {token}")
+
+
 vi_trust = ROOT / "vi" / "trust-safety" / "index.html"
 if vi_trust.exists() and "<h2>An toàn chuyến đi và dữ liệu vị trí</h2>" not in vi_trust.read_text(encoding="utf-8"):
     errors.append("Vietnamese Trust Center Safe Trip heading is not localized")
@@ -148,6 +174,147 @@ if index_file.exists():
 destination_file = ROOT / "destination-discovery.js"
 if destination_file.exists() and "fsg:destination-selected" not in destination_file.read_text(encoding="utf-8"):
     errors.append("Destination Discovery does not notify the local-currency module")
+
+# Contact Center must be linked to the live homepage and Worker support API.
+contact_page = ROOT / "contact" / "index.html"
+admin_support_page = ROOT / "admin-support" / "index.html"
+email_module = ROOT / "worker" / "src" / "email.js"
+support_module = ROOT / "worker" / "src" / "support-center.js"
+if not contact_page.exists() or not admin_support_page.exists() or not email_module.exists() or not support_module.exists():
+    errors.append("Contact Center public page, admin dashboard, or email support modules are missing")
+else:
+    contact_text = contact_page.read_text(encoding="utf-8")
+    admin_support_text = admin_support_page.read_text(encoding="utf-8")
+    support_text = support_module.read_text(encoding="utf-8")
+    email_text = email_module.read_text(encoding="utf-8")
+    homepage_text = (ROOT / "index.html").read_text(encoding="utf-8")
+    worker_text = (ROOT / "worker" / "src" / "index.js").read_text(encoding="utf-8")
+    for token in ('/api/support/tickets', 'consent', 'data-category', 'value="vi"', 'value="es"'):
+        if token not in contact_text:
+            errors.append(f"Contact form is missing required multilingual or API feature: {token}")
+    for token in ('/api/admin/support/tickets', 'Send reply by email', 'credentials:"same-origin"'):
+        if token not in admin_support_text:
+            errors.append(f"Admin support dashboard is missing required control: {token}")
+    for token in ('handleSupportRequest', '/api/support/tickets', '/api/admin/support/tickets', 'FSG_SUPPORT_ADMIN_EMAIL', 'FSG_SUPPORT_FROM_EMAIL'):
+        if token not in support_text:
+            errors.append(f"Support Worker module is missing required endpoint or email setting: {token}")
+    for token in ('RESEND_API_KEY', 'email_send_usage', 'DAILY_SEND_LIMIT'):
+        if token not in email_text:
+            errors.append(f"Email sender is missing required configuration or quota guard: {token}")
+    if 'from "./support-center.js"' not in worker_text or 'handleSupportRequest(request,env,supportUser,headers)' not in worker_text:
+        errors.append("Support Center routes are not connected to the main Worker")
+    if 'href="/contact/"' not in homepage_text or 'id="fsg-contact-footer"' not in homepage_text:
+        errors.append("Homepage footer does not expose the Contact Us page")
+    # Security and reliability regression checks for the private support workflow.
+    for token in ('function admin(user)', '["admin","super_admin"]', 'if(!admin(user))',
+                  'await rateLimited(env,request)', 'async function emailRateLimited(env,email)', 'await emailRateLimited(env,email)', 'DELETE FROM auth_attempts WHERE attempted_at<datetime(\'now\',\'-1 day\')',
+                  'Request is too large.', 'Privacy consent is required.',
+                  'X-Content-Type-Options":"nosniff"', 'Cache-Control":"no-store"',
+                  'containsSensitivePaymentData(message)', 'emailStatus'):
+        if token not in support_text:
+            errors.append(f"Support API is missing a security or reliability guard: {token}")
+    if 'const esc=s=>String(s??"").replace' not in admin_support_text:
+        errors.append("Support dashboard must HTML-escape customer-controlled content before rendering")
+    if 'FSG_SUPPORT_ADMIN_EMAIL' in admin_support_text or 'RESEND_API_KEY' in admin_support_text:
+        errors.append("Private support email settings or Resend credentials must never appear in the browser dashboard")
+    consent_check = support_text.find('if(b.consent!==true)')
+    email_limit_check = support_text.find('if(await emailRateLimited(env,email))')
+    sensitive_check = support_text.find('containsSensitivePaymentData(message)')
+    if consent_check < 0 or email_limit_check < consent_check or sensitive_check < 0 or email_limit_check < sensitive_check:
+        errors.append("Support per-email throttling must run only after consent and sensitive-data validation")
+    persist_reply = support_text.find('Persist the conversation before attempting email')
+    send_reply = support_text.find('const status=await send(env,ticket.customer_email', persist_reply)
+    if persist_reply < 0 or send_reply < 0 or send_reply < persist_reply:
+        errors.append("Admin replies must be persisted before outbound email is attempted")
+
+# Partner self-service must be authenticated, owner-scoped and moderation-first.
+partner_page = ROOT / "partner" / "index.html"
+partner_portal_js = ROOT / "partner-portal.js"
+if not partner_page.exists() or not partner_portal_js.exists():
+    errors.append("Partner Portal page or application module is missing")
+else:
+    partner_page_text = partner_page.read_text(encoding="utf-8")
+    partner_js_text = partner_portal_js.read_text(encoding="utf-8")
+    if 'name="robots" content="noindex,nofollow"' not in partner_page_text:
+        errors.append("Private Partner Portal must be excluded from search indexing")
+    for token in ('/api/auth/register', '/api/auth/login', '/api/partner/dashboard',
+                  '/api/partner/apply', '/api/partner/businesses',
+                  'credentials:"same-origin"', 'listingStatus:"pending"',
+                  'verificationStatus:"pending_review"', 'reviewRequired:true'):
+        if token not in partner_js_text and token not in (ROOT / "worker/src/index.js").read_text(encoding="utf-8"):
+            errors.append(f"Partner Portal is missing required account, ownership or review behavior: {token}")
+    if 'if(!applicant)return fail("Create an account or sign in before submitting a partner application.",401);' not in (ROOT / "worker/src/index.js").read_text(encoding="utf-8"):
+        errors.append("Partner applications must be associated with an authenticated account")
+    for token in ('WHERE applicant_user_id=?', 'WHERE b.created_by_user_id=?',
+                  'WHERE id=? AND created_by_user_id=?', "status='approved'",
+                  "listing_status='pending',verification_status='pending_review'"):
+        if token not in (ROOT / "worker/src/index.js").read_text(encoding="utf-8"):
+            errors.append(f"Partner API is missing owner isolation or moderation gate: {token}")
+
+# Authenticated browser mutations must enforce origin checks, and shared JSON parsing must cap request size.
+worker_security_text = (ROOT / "worker" / "src" / "index.js").read_text(encoding="utf-8")
+for token in ("function hasSessionCookie(request)", "Origin header required for authenticated changes.", "MAX_JSON_BODY_BYTES = 1_048_576", "size+=value.byteLength", "reader.cancel"):
+    if token not in worker_security_text:
+        errors.append(f"Worker request security guard is missing: {token}")
+
+# Administrator must be able to attach source evidence to partner-submitted business records before approval.
+admin_marketplace_file = ROOT / "admin-marketplace-manager.js"
+if not admin_marketplace_file.exists():
+    errors.append("Marketplace administrator dashboard module is missing")
+else:
+    admin_marketplace_text = admin_marketplace_file.read_text(encoding="utf-8")
+    for token in ("data-business-source-url", "data-business-source-date", "sourceUrl,sourceCheckedAt,confirmed"):
+        if token not in admin_marketplace_text:
+            errors.append(f"Marketplace admin cannot record source evidence: {token}")
+
+# Ride and airport-transfer cards must remain visible and use distinct editorial images.
+ride_card = re.search(r'<article class="card">\s*<img class="fsg-service-card-photo" src="([^"]+)" alt="([^"]+)"[^>]*>\s*<div class="kind" id="rideKind">RIDES</div>\s*<h3 id="rideTitle">Uber and ride services</h3>', homepage)
+airport_card = re.search(r'<article class="card">\s*<img class="fsg-service-card-photo" src="([^"]+)" alt="([^"]+)"[^>]*>\s*<div class="kind" id="airportKind">AIRPORT TRANSFERS</div>\s*<h3 id="airportTitle">Airport pickup and transfers</h3>', homepage)
+for label, match in (("ride services", ride_card), ("airport transfers", airport_card)):
+    if not match:
+        errors.append(f"Homepage {label} card, image or heading is missing")
+    elif not match.group(1).startswith("https://images.unsplash.com/") or not match.group(2).strip():
+        errors.append(f"Homepage {label} image must use a secure source and descriptive alt text")
+if ride_card and airport_card:
+    if ride_card.group(1) == airport_card.group(1):
+        errors.append("Ride services and airport transfers must use distinct images")
+    if "photo-1768185595109-18aded979f9d" not in ride_card.group(1):
+        errors.append("Ride services must use the approved city-taxi image asset")
+    if "photo-1771775751121-3091d79073d4" not in airport_card.group(1):
+        errors.append("Airport transfers must use the approved premium limousine image asset")
+    if "v=fsg-20261224-ride-v2" not in ride_card.group(1) or "v=fsg-20261224-airport-premium-v3" not in airport_card.group(1):
+        errors.append("Ride and airport-transfer images must have separate cache-busting versions")
+for card_id in ('id="rideStatus"', 'id="airportStatus"'):
+    if card_id not in homepage:
+        errors.append(f"Homepage service status element is missing: {card_id}")
+if ".fsg-service-card-photo{display:block;width:100%" not in homepage:
+    errors.append("Core travel-service card images must remain explicitly visible and responsive")
+
+
+# Marketplace publication and public discovery must enforce source verification consistently.
+marketplace_worker_file = ROOT / "worker" / "src" / "index.js"
+if marketplace_worker_file.exists():
+    marketplace_api = marketplace_worker_file.read_text(encoding="utf-8")
+    for token in ("verification_status IN ('verified','data_provider_listed')",
+                  "Only source-verified or approved data-provider businesses can be published.",
+                  "A published business needs a source URL and a valid source-check date.",
+                  "source_checked_at,verification_status",
+                  "source_checked_at,verification_status,listing_status,created_by_user_id",
+                  "const sourceUrl=b.sourceUrl!==undefined?String(b.sourceUrl||\"\").trim():String(current.source_url||\"\")",
+                  "UPDATE businesses SET source_url=?,source_checked_at=?",
+                  "!sourceUrl||!sourceCheckedAt||!validDate(sourceCheckedAt.slice(0,10))",
+                  "Booking URL must use HTTP or HTTPS.",
+                  "sourceCheckedAt=String(b.sourceCheckedAt||\"\").slice(0,40)||null",
+                  "if(sourceCheckedAt&&!validDate(sourceCheckedAt.slice(0,10)))",
+                  "listing_status=CASE WHEN ? IN ('unverified','pending_review','rejected','expired') THEN 'suspended'"):
+        if token not in marketplace_api:
+            errors.append(f"Marketplace public listing trust gate is missing: {token}")
+    for token in ("WHERE b.listing_status='published' AND b.verification_status IN ('verified','data_provider_listed')",
+                  "WHERE b.listing_status='published' AND b.verification_status IN ('verified','data_provider_listed') AND bl.latitude BETWEEN ? AND ?",
+                  "WHERE b.public_slug=? AND b.listing_status='published' AND b.verification_status IN ('verified','data_provider_listed')",
+                  "b.verification_status IN ('verified','data_provider_listed')"):
+        if token not in marketplace_api:
+            errors.append(f"Marketplace public search/profile/nearby/offer does not enforce source verification: {token}")
 
 # Destination weather dashboard must be localized, opt-in for location, and clearly sourced.
 weather_file = ROOT / "destination-dashboard.js"
@@ -229,29 +396,6 @@ for token in ('walletCurrencyByLanguage={en:"USD",es:"MXN",vi:"VND"}', 'id="fsg-
         errors.append(f"Travel Wallet language-based currency default is missing: {token}")
 
 
-# Ride and airport-transfer cards must remain visible and use distinct editorial images.
-ride_card = re.search(r'<article class="card">\s*<img class="fsg-service-card-photo" src="([^"]+)" alt="([^"]+)"[^>]*>\s*<div class="kind" id="rideKind">RIDES</div>\s*<h3 id="rideTitle">Uber and ride services</h3>', homepage)
-airport_card = re.search(r'<article class="card">\s*<img class="fsg-service-card-photo" src="([^"]+)" alt="([^"]+)"[^>]*>\s*<div class="kind" id="airportKind">AIRPORT TRANSFERS</div>\s*<h3 id="airportTitle">Airport pickup and transfers</h3>', homepage)
-for label, match in (("ride services", ride_card), ("airport transfers", airport_card)):
-    if not match:
-        errors.append(f"Homepage {label} card, image or heading is missing")
-    elif not match.group(1).startswith("https://images.unsplash.com/") or not match.group(2).strip():
-        errors.append(f"Homepage {label} image must use a secure source and descriptive alt text")
-if ride_card and airport_card:
-    if ride_card.group(1) == airport_card.group(1):
-        errors.append("Ride services and airport transfers must use distinct images")
-    if "photo-1768185595109-18aded979f9d" not in ride_card.group(1):
-        errors.append("Ride services must use the approved city-taxi image asset")
-    if "photo-1772468237159-674f05233185" not in airport_card.group(1):
-        errors.append("Airport transfers must use the approved chauffeur-and-luggage image asset")
-    if "v=fsg-20261224-ride-v2" not in ride_card.group(1) or "v=fsg-20261224-airport-v2" not in airport_card.group(1):
-        errors.append("Ride and airport-transfer images must have separate cache-busting versions")
-for card_id in ('id="rideStatus"', 'id="airportStatus"'):
-    if card_id not in homepage:
-        errors.append(f"Homepage service status element is missing: {card_id}")
-if ".fsg-service-card-photo{display:block;width:100%" not in homepage:
-    errors.append("Core travel-service card images must remain explicitly visible and responsive")
-
 # Premium travel imagery and trilingual visual system.
 visual_css = ROOT / "travel-visual-system.css"
 destination_js = ROOT / "destination-discovery.js"
@@ -312,7 +456,7 @@ for token in ('fsg-safe-ride-title', 'fsg-safe-duration', 'rideDetails:details',
     if token not in safe_trip_text:
         errors.append(f"Safe Trip ride detail and duration UI is missing: {token}")
 nav_for_safe_trip = (ROOT / "traveler-navigation.js").read_text(encoding="utf-8") if (ROOT / "traveler-navigation.js").exists() else ""
-for token in ('safeTrip:"Safe Trip"', 'safeTrip:"Viaje seguro"', 'safeTrip:"An toàn chuyến đi"', 'button("safeTrip")'):
+for token in ('safeTrip:"Safe Trip"', 'safeTrip:"Viaje seguro"', 'safeTrip:"An toàn chuyến đi"', '[' + '"safeTrip","action","safeTrip"]'):
     if token not in nav_for_safe_trip:
         errors.append(f"Safe Trip is missing from traveler navigation: {token}")
 ride_migration = ROOT / "worker" / "migrations" / "0005_safe_trip_ride_details.sql"
@@ -377,7 +521,7 @@ else:
 
 # Homepage destination, service, trust and guide translations must stay synchronized.
 for token in (
-    "vi:['Khám phá giá vé máy bay trên bản đồ','Sau khi tìm kiếm, khám phá giá vé từ điểm khởi hành bạn đã chọn.']",
+    "vi:['Khám phá giá vé máy bay trên bản đồ','Sau khi tìm kiếm, khám phá giá vé từ điểm khởi hành bạn đã chọn.','Bản đồ từ đối tác bên thứ ba · giá hiển thị chỉ mang tính tham khảo, có thể chưa phản ánh chỗ còn, thuế và tổng tiền cuối cùng.']",
     "window.addEventListener('fsg:language-changed',updateMap)",
     'id="travel-guides-intro"',
     'id="guide-tools-title"', 'id="guide-savings-title"', 'id="guide-transfer-title"',
@@ -404,16 +548,28 @@ if destination_copy_file.exists():
         if token not in destination_copy:
             errors.append(f"Destination Discovery Vietnamese partner copy is missing: {token}")
 
-# Seven-category service discovery must stay localized and linked to real sections.
-for token in ('fsg-service-discovery', 'fsg-service-hotel-title', 'fsg-service-car-title',
-              'fsg-service-ride-title', 'fsg-service-transfer-title',
-              'fsg-service-insurance-title', 'fsg-service-tours-title',
-              'fsg-service-trust-title', 'es:{', 'vi:{'):
+# Twelve-category service discovery must stay localized, truthful and linked to real destinations.
+for token in (
+    'fsg-service-discovery', 'fsg-service-flights-title', 'fsg-service-hotel-title',
+    'fsg-service-car-title', 'fsg-service-transfer-title', 'fsg-service-tours-title',
+    'fsg-service-insurance-title', 'fsg-service-esim-title', 'fsg-service-money-title',
+    'fsg-service-guides-title', 'fsg-service-emergency-title', 'fsg-service-law-title',
+    'fsg-service-marketplace-title', 'es:{', 'vi:{',
+    'Partner integration in progress', 'Coming soon', 'no FSG payment processing',
+    'no dispatch service'
+):
     if token not in index_text:
-        errors.append(f"Seven-category service discovery is missing required trilingual content: {token}")
-for target in ('#hotels', '#cars', '#transfers', '#insurance', '#tours', '#fsg-trust-links'):
+        errors.append(f"Twelve-category service discovery is missing required trilingual content or status: {token}")
+for target in ('#flights', '#hotels', '#cars', '#transfers', '#tours', '#insurance',
+               '#esim', '#fsg-destination-discovery', '/crypto-travel/', '/destinations/'):
     if f'href="{target}"' not in index_text:
-        errors.append(f"Seven-category service discovery is missing section link: {target}")
+        errors.append(f"Twelve-category service discovery is missing destination link: {target}")
+emergency_help_file = ROOT / "emergency-help.js"
+if not emergency_help_file.exists() or 'section.id="fsg-emergency-help"' not in emergency_help_file.read_text(encoding="utf-8"):
+    errors.append("Emergency & Travel Assistance category does not resolve to its generated section")
+immigration_file = ROOT / "immigration-dmv-center.js"
+if not immigration_file.exists() or 'root.id="fsg-foreigner-law-center"' not in immigration_file.read_text(encoding="utf-8"):
+    errors.append("Immigration & Driving Information category does not resolve to its generated section")
 
 
 # Professional traveler navigation must remain responsive and fully trilingual.
@@ -426,13 +582,15 @@ else:
     nav_css = nav_css_file.read_text(encoding="utf-8")
     for token in (
         'en:{explore:"Explore"', 'es:{explore:"Explorar"', 'vi:{explore:"Khám phá"',
-        'trips:"My Trips"', 'trips:"Mis viajes"', 'trips:"Chuyến đi của tôi"',
+        'trips:"My Trip"', 'trips:"Mi viaje"', 'trips:"Chuyến đi"',
         'world:"My World"', 'world:"Mi mundo"', 'world:"Thế giới của tôi"',
         'buddy:"Travel Buddy"', 'buddy:"Compañero de viaje"', 'buddy:"Bạn đồng hành"',
-        'rescue:"Travel Rescue"', 'rescue:"Rescate de viaje"', 'rescue:"Cứu hộ du lịch"',
-        'wallet:"Travel Wallet"', 'global:"Global Travel"', 'search:"Global Search"', 'search:"Búsqueda global"', 'search:"Tìm kiếm toàn cầu"', 'search:"fgGlobalSearchButton"', 'emergency:"Emergency Help Center"',
+        'rescue:"Emergency Resources"', 'rescue:"Recursos de emergencia"', 'rescue:"Nguồn lực khẩn cấp"',
+        'wallet:"Travel Wallet"', 'global:"Global Travel"', 'search:"Global Search"', 'search:"Búsqueda global"', 'search:"Tìm kiếm toàn cầu"', 'search:"fgGlobalSearchButton"', 'emergencyCenter:"Emergency Help Center"',
         'partners:"Partner Hub"', 'affiliate:"Affiliate Center"', 'affiliate:"Centro de afiliados"', 'affiliate:"Trung tâm liên kết"', 'partners:"fsg-partner-button"', 'affiliate:"fsg-affiliate-center-button"', 'trust:"Trust & Privacy"',
-        'fsg-admin-button', 'trust:"fsg-trust-button"', 'const menuOrder=[', '"affiliate"', '"search"', '"destinations"', 'fsg-legacy-nav-action'
+        'fsg-admin-button', 'const groups=[', '["explore",', '["flights",', '["stay",', '["transport",', '["experiences",', '["money",', '["safety",', '["trip",', '["partners",',
+        '["search","event"]', '["flexible","disabled","progress"]', '["alerts","disabled","progress"]',
+        '["tracker","link-status","#live-flight-tracker","external"]', 'fsg-legacy-nav-action'
     ):
         if token not in nav_js:
             errors.append(f"Traveler navigation is missing required content or action wiring: {token}")
@@ -440,8 +598,8 @@ else:
                   '@media(max-width:760px)', 'env(safe-area-inset-bottom)'):
         if token not in nav_css:
             errors.append(f"Traveler navigation responsive styling is missing: {token}")
-for token in ('/traveler-navigation.css?v=20261223-mobile-dock-overlap-fix',
-              '/traveler-navigation.js?v=20261223-guide'):
+for token in ('/traveler-navigation.css?v=20261224-grouped-nav-7',
+              '/traveler-navigation.js?v=20261224-grouped-nav-7'):
     if token not in index_text:
         errors.append(f"Homepage is not loading the professional traveler navigation asset: {token}")
 
@@ -498,7 +656,7 @@ if fx_file.exists() and 'target.options[0].textContent=t.choose' not in fx_file.
 
 # Global Search must be available from the single generated responsive traveler
 # navigation, and every result must render a relevant thumbnail with an accessible alt label.
-if ('const menuOrder=[' not in nav_js or '"search"' not in nav_js) if nav_js_file.exists() else True:
+if ('const groups=[' not in nav_js or '["search","event"]' not in nav_js) if nav_js_file.exists() else True:
     errors.append("Generated traveler navigation is missing its Global Search menu item")
 if 'search:"fgGlobalSearchButton"' not in nav_js if nav_js_file.exists() else True:
     errors.append("Generated Global Search action is not connected to its legacy feature button")
@@ -541,12 +699,15 @@ my_trips_text = my_trips_file.read_text(encoding="utf-8") if my_trips_file.exist
 for token in ('async function syncTrips()', 'window.confirm(t().syncConsent)',
               'fetch("/api/auth/me"', 'fetch("/api/trips"',
               'credentials: "same-origin"', 'remoteId', 'remoteByClientId', 'clientId: String(trip.id)', 'syncUnavailable',
-              'deleting on this device does not delete the account copy',
-              'async function deleteTrip(id)', 'method: "DELETE"',
-              'fetch("/api/trips/" + encodeURIComponent(String(trip.remoteId))',
-              'deleteSignIn', 'deleteFailed'):
+              'deleting here removes only this device copy. The account copy remains',
+              'function deleteTrip(id)', 'trips = trips.filter(item => item.id !== id)'):
     if token not in my_trips_text:
         errors.append(f"My Trips account sync/delete behavior is missing required consent or behavior: {token}")
+delete_start = my_trips_text.find('  function deleteTrip(id) {')
+delete_end = my_trips_text.find('\n\n  form.addEventListener', delete_start)
+delete_body = my_trips_text[delete_start:delete_end] if delete_start >= 0 and delete_end > delete_start else ''
+if 'fetch(' in delete_body or 'method: "DELETE"' in delete_body:
+    errors.append("My Trips local delete must not delete the account copy")
 
 # Travel Wallet provides a local-only budget organizer; no payment/crypto execution.
 wallet_budget_file = ROOT / "wallet-budget.js"
@@ -618,7 +779,7 @@ worker_config_text = worker_config_file.read_text(encoding="utf-8") if worker_co
 for token in ('[triggers]', 'crons = ["0 */6 * * *"]'):
     if token not in worker_config_text:
         errors.append(f"Automatic legal-source monitoring schedule is missing: {token}")
-for token in ('async scheduled(controller,env,ctx)', 'ctx.waitUntil(runLegalMonitor(env))',
+for token in ('async scheduled(controller,env,ctx)', 'runLegalMonitor(env)', 'runMaintenance(env)',
               'needs_review', 'Human review is required'):
     if token not in worker_api_text and token not in (ROOT / "worker/src/legal-monitor.js").read_text(encoding="utf-8"):
         errors.append(f"Legal monitoring safety or scheduled execution is missing: {token}")
@@ -637,7 +798,7 @@ for token in ('title:"Find Emergency Services Near You"', 'title:"Encuentra serv
               'fsg-em-nationality-caption', 'fsg-em-destination-caption',
               'navigator.geolocation.getCurrentPosition', 'getCurrentPosition(p=>setPoint',
               'async function embassy()','embassySearching','embassyNoResults','embassyVerify','locationLookup','async function embassy()','officialDirectory','https://www.gob.mx/911/',
-              'https://mexicocity.cdmx.gob.mx/e/emergency/?lang=en', 'https://lanhsuvietnam.gov.vn/'):
+              'https://mexicocity.cdmx.gob.mx/e/emergency/?lang=', 'cdmxLang=language()==="vi"?"vi":language()==="es"?"es":"en"', 'cdmxOfficial:', 'https://lanhsuvietnam.gov.vn/'):
     if token not in emergency_text:
         errors.append(f"Emergency-first travel assistance is missing: {token}")
 if 'navigator.geolocation.watchPosition' in emergency_text or 'localStorage' in emergency_text:
@@ -650,8 +811,8 @@ priority = ['alerts:"Emergency numbers"', 'hospital:"Hospitals & ER"', 'police:"
 positions = [emergency_text.find(x) for x in priority]
 if any(p < 0 for p in positions) or positions != sorted(positions):
     errors.append("Emergency service categories are not in the required emergency-first order")
-for asset in ('/emergency-help.js?v=20261223-nearby-emergency-heading-v2',
-              '/safety-guidance.js?v=20261223-dedicated-page', '/legal-monitor-ui.js?v=20261223-safety-filter'):
+for asset in ('/emergency-help.js?v=20261224-vi-geocoder-locale-v2',
+              '/safety-guidance.js?v=20261224-safety-page-dom-fix-v1', '/legal-monitor-ui.js?v=20261223-safety-filter'):
     if asset not in index_text:
         errors.append(f"Homepage is not loading the updated travel safety module: {asset}")
 
@@ -659,7 +820,7 @@ safety_file = ROOT / "safety-guidance.js"
 safety_text = safety_file.read_text(encoding="utf-8") if safety_file.exists() else ""
 for token in ('helpPrompt:', 'quickPassport:', 'quickEmbassy:', 'quickEmergency:', 'quickBaggage:', 'quickScams:', 'quickAdvisories:', 'datetime="2026-12-23"', 'insuranceSteps:', 'advisorySteps:', 'sourceApplies:', 'sourceAudience:',
               'sourceCategory:', 'sourceVerified:', 'sourceNeedsRecheck:', 'sourceInactive:', 'row.monitor_status==="inactive"', 'a.removeAttribute("href")',
-              '/api/travel-safety/sources', 'mx-travel-safety-911', 'us-dot-baggage-rights',
+              '/api/travel-safety/sources', 'mx-travel-safety-911', 'https://mexicocity.cdmx.gob.mx/e/emergency/?lang=', 'us-dot-baggage-rights',
               'uk-fcdo-mexico-advisory', 'nl-passport-lost-abroad','us-embassy-global-directory','nl-worldwide-contact-directory','uk-world-embassy-directory','mx-sre-representations-directory','vn-consular-overseas-missions'):
     if token not in safety_text:
         errors.append(f"Official travel safety guides or source metadata are missing: {token}")
@@ -677,10 +838,10 @@ else:
     try:
         connection = sqlite3.connect(":memory:")
         migration_files = sorted((ROOT / "worker/migrations").glob("[0-9][0-9][0-9][0-9]_*.sql"))
-        expected_numbers = [f"{number:04d}" for number in range(1, 10)]
+        expected_numbers = [f"{number:04d}" for number in range(1, len(migration_files) + 1)]
         actual_numbers = [item.name[:4] for item in migration_files]
         if actual_numbers != expected_numbers:
-            errors.append("D1 migrations must be present in a continuous 0001–0009 sequence")
+            errors.append("D1 migrations must be present in a continuous 0001–0021 sequence")
         for migration_path in migration_files:
             connection.executescript(migration_path.read_text(encoding="utf-8"))
         count = connection.execute("SELECT COUNT(*) FROM legal_sources WHERE topic LIKE 'travel_safety_%'").fetchone()[0]
@@ -688,19 +849,49 @@ else:
             errors.append("Official travel safety migration did not seed the expected country-scoped source records")
         for table in ("users", "sessions", "trips", "trusted_contacts", "live_shares",
                       "live_locations", "wallet_assets", "ledger_transactions", "affiliate_clicks",
-                      "legal_sources", "legal_source_changes", "legal_updates"):
+                      "legal_sources", "legal_source_changes", "legal_updates", "destinations", "destination_translations",
+                      "service_categories", "service_category_translations", "businesses", "business_locations",
+                      "business_contacts", "business_services", "marketplace_offers", "partner_applications",
+                      "marketplace_moderation_events", "country_registry", "support_ticket_sequence",
+                      "support_tickets", "support_ticket_messages", "support_ticket_attachments", "email_send_usage"):
             exists = connection.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (table,)).fetchone()
             if not exists:
                 errors.append(f"Full D1 migration chain did not create required table: {table}")
         trip_columns = {row[1] for row in connection.execute("PRAGMA table_info(trips)")}
         if "client_id" not in trip_columns:
             errors.append("Full D1 migration chain did not add trips.client_id")
+        business_columns = {row[1] for row in connection.execute("PRAGMA table_info(businesses)")}
+        if "partner_application_id" not in business_columns:
+            errors.append("Partner dashboard migration did not link managed businesses to approved applications")
+        unique_partner_link = connection.execute("SELECT 1 FROM sqlite_master WHERE type='index' AND name='idx_business_partner_application_unique'").fetchone()
+        if not unique_partner_link:
+            errors.append("Partner dashboard must prevent duplicate business profiles per application")
+        category_count = connection.execute("SELECT COUNT(*) FROM service_categories").fetchone()[0]
+        category_translation_count = connection.execute("SELECT COUNT(*) FROM service_category_translations").fetchone()[0]
+        destination_count = connection.execute("SELECT COUNT(*) FROM destinations").fetchone()[0]
+        country_count = connection.execute("SELECT COUNT(*) FROM country_registry WHERE status='active'").fetchone()[0]
+        if category_count < 49 or category_translation_count < 147:
+            errors.append("Marketplace service category seed must include all 49 categories in EN/ES/VI")
+        if destination_count < 16:
+            errors.append("Marketplace starter destination registry is incomplete")
+        if country_count != 249:
+            errors.append("Global ISO country registry must contain 249 active codes")
         safety_columns = {row[1] for row in connection.execute("PRAGMA table_info(legal_sources)")}
         for column in ("audience", "last_verified_at", "verification_status"):
             if column not in safety_columns:
                 errors.append(f"Full D1 migration chain did not add legal_sources.{column}")
     except Exception as exc:
         errors.append(f"Official travel safety migrations failed SQLite validation: {exc}")
+
+for endpoint in ('path==="/api/marketplace/categories"', 'path==="/api/marketplace/destinations"', 'path==="/api/marketplace/geocode"', 'path==="/api/marketplace/search"', 'path==="/api/marketplace/nearby"', 'path==="/api/marketplace/offers"', 'marketplaceBusinessMatch=path.match', 'path==="/api/admin/marketplace/businesses"', 'adminBusinessStatusMatch=path.match', 'path==="/api/admin/marketplace/offers"', 'adminOfferStatusMatch=path.match', 'path==="/api/partner/apply"', 'path==="/api/admin/marketplace/partner-applications"', 'partnerApplicationMatch=path.match'):
+    if endpoint not in worker_api_text:
+        errors.append(f"Destination marketplace public API route is missing: {endpoint}")
+
+if not (ROOT / "admin-marketplace-manager.js").exists():
+    errors.append("Admin marketplace management UI module is missing")
+partner_form = ROOT / "partner-application.js"
+if not partner_form.exists() or '"localStorage"' in partner_form.read_text(encoding="utf-8"):
+    errors.append("Partner Hub must use the server-side pending application workflow, not local-only storage")
 
 if 'path==="/api/travel-safety/sources"' not in worker_api_text or "c.review_status='needs_review'" not in worker_api_text or "s.active=0 OR s.verification_status='inactive'" not in worker_api_text:
     errors.append("Public travel safety source registry or human-review status is missing")
@@ -714,8 +905,8 @@ if '.filter(x=>!String(x.topic||"").startsWith("travel_safety_"))' not in legal_
 travel_safety_page = ROOT / "travel-safety/index.html"
 travel_safety_page_text = travel_safety_page.read_text(encoding="utf-8") if travel_safety_page.exists() else ""
 for token in ('Global Travel Safety & Official Resources', 'id="language"',
-              '/emergency-help.js?v=20261223-nearby-emergency-heading-v2',
-              '/safety-guidance.js?v=20261223-dedicated-page'):
+              '/emergency-help.js?v=20261224-vi-geocoder-locale-v2',
+              '/safety-guidance.js?v=20261224-safety-page-dom-fix-v1'):
     if token not in travel_safety_page_text:
         errors.append(f"Dedicated Global Travel Safety page is missing: {token}")
 if "https://flysmartglobal.pages.dev/travel-safety/" not in (ROOT / "sitemap.xml").read_text(encoding="utf-8"):
@@ -748,13 +939,13 @@ nav_module = ROOT / "traveler-navigation.js"
 nav_text = nav_module.read_text(encoding="utf-8") if nav_module.exists() else ""
 visual_module = ROOT / "module-visuals.js"
 visual_text = visual_module.read_text(encoding="utf-8") if visual_module.exists() else ""
-if 'key==="search"' not in nav_text or 'fsg:open-global-search' not in nav_text:
+if 'data-nav-event=\\"search\\"' not in nav_text and '["search","event"]' not in nav_text or 'fsg:open-global-search' not in nav_text:
     errors.append("Generated Global Search navigation does not dispatch its dedicated open event")
 if 'document.addEventListener("fsg:open-global-search", openSearch)' not in index_text:
     errors.append("Global Search panel is not listening for the generated navigation open event")
 if 'new MutationObserver(()=>scan())' not in visual_text or 'observer.observe(document.body,{childList:true,subtree:true})' not in visual_text:
     errors.append("Module imagery does not retry when traveler panels are created dynamically")
-if '/traveler-navigation.js?v=20261223-guide' not in index_text or '/module-visuals.js?v=20261223-dynamic-panels' not in index_text:
+if '/traveler-navigation.js?v=20261224-grouped-nav-7' not in index_text or '/module-visuals.js?v=20261223-dynamic-panels' not in index_text:
     errors.append("Global Search or dynamic module imagery cache version was not refreshed")
 
 # Privacy-minimal affiliate click measurement.
@@ -788,7 +979,7 @@ else:
     if "No curated verified government sources" in global_law_text or "No curated source is available" not in global_law_text:
         # The user must never be led to believe all selected countries already have verified coverage.
         pass
-if '/global-country-law-search.js?v=20261223-law-topic-coverage' not in index_text:
+if 'src="/global-country-law-search.js?v=' not in index_text:
     errors.append("Homepage does not load the all-country law search module")
 
 # Immigration/DMV guide search must work with both Enter and the visible desktop button.
@@ -849,7 +1040,7 @@ if not my_trips_file.exists():
     errors.append("Dedicated My Trips module is missing")
 else:
     my_trips_text = my_trips_file.read_text(encoding="utf-8")
-    for token in ('localStorage.setItem(STORAGE_KEY, JSON.stringify(trips))', 'form.addEventListener("submit"', 'function beginEdit(trip)', 'async function deleteTrip(id)', 'async function syncTrips()', 'syncButton.addEventListener("click", syncTrips)'):
+    for token in ('localStorage.setItem(STORAGE_KEY, JSON.stringify(trips))', 'form.addEventListener("submit"', 'function beginEdit(trip)', 'function deleteTrip(id)', 'async function syncTrips()', 'syncButton.addEventListener("click", syncTrips)'):
         if token not in my_trips_text:
             errors.append(f"My Trips save/edit/delete/sync behavior is missing: {token}")
 
@@ -876,7 +1067,7 @@ if '".fsg-law-controls"' not in global_law_text or 'function syncLegacyGuide()' 
 expansion_file = ROOT / "global-jurisdiction-expansion.js"
 if not expansion_file.exists() or 'legacyPanel.hidden=baseCountry' not in expansion_file.read_text(encoding="utf-8"):
     errors.append("Curated country guide panel is not coordinated with the global country search")
-if '/traveler-navigation.css?v=20261223-mobile-dock-overlap-fix' not in index_text:
+if '/traveler-navigation.css?v=20261224-grouped-nav-7' not in index_text:
     errors.append("Homepage does not load the mobile navigation overlap fix")
 if '/global-jurisdiction-expansion.js?v=20261223-passport-nationality' not in index_text:
     errors.append("Homepage does not load the synchronized country guide module")
@@ -914,7 +1105,7 @@ is_real_database_id = bool(re.fullmatch(
 ))
 if not (is_setup_placeholder or is_real_database_id):
     errors.append("Worker config must contain either the documented D1 setup placeholder or a valid canonical database UUID")
-for migration_number in range(1, 10):
+for migration_number in range(1, 18):
     if not list((ROOT / "worker" / "migrations").glob(f"{migration_number:04d}_*.sql")):
         errors.append(f"Required ordered D1 migration {migration_number:04d} is missing")
 if "SESSION_SECRET" not in worker_config_text and "SESSION_SECRET" not in (ROOT / "worker" / "README.md").read_text(encoding="utf-8"):
@@ -936,13 +1127,251 @@ else:
     for token in ('const LANGS=["en","es","vi"]', 'id="guide-search"', 'id="guide-filter"', 'id="guide-grid"', 'setup:"How to set up and use it"', 'setup:"Configuración y uso"', 'setup:"Cách thiết lập và sử dụng"', 'id:"flights"', 'id:"discovery"', 'id:"dashboard"', 'id:"currency"', 'id:"trips"', 'id:"world"', 'id:"planner"', 'id:"budget"', 'id:"readiness"', 'id:"safe"', 'id:"emergency"', 'id:"safety"', 'id:"law"', 'id:"wallet"', 'id:"ai"', 'id:"partners"', 'id:"search"', 'id:"tracker"', 'id:"routes"', 'id:"hotels"', 'id:"cars"', 'id:"transfers"', 'id:"insurance"', 'id:"tours"', 'id:"esim"', 'id:"buddy"', 'id:"rescue"', 'id:"partnerhub"', 'id:"trust"'):
         if token not in guide_text:
             errors.append(f"Traveler Guide is missing a required language, search/filter or app guide: {token}")
-for token in ('Deep links from the Traveler Guide', 'const actions={trips:"myTripsButton",world:"myWorldButton",wallet:"fsg-account-button",safe:"fsg-safe-trip-button",law:"fsg-country-button",buddy:"fsg-buddy-button",rescue:"fsg-rescue-button",ai:"fsg-ai-button",partners:"fsg-partner-button",affiliate:"fsg-affiliate-center-button",readiness:"fsg-readiness-launch"}', 'fsg:open-global-search'):
+for token in ('Deep links from the Traveler Guide', 'const actions={trips:"myTripsButton",world:"myWorldButton",wallet:"fsg-account-button",safe:"fsg-safe-trip-button",law:"fsg-country-button",immigration:"fsg-law-nav",buddy:"fsg-buddy-button",rescue:"fsg-rescue-button",ai:"fsg-ai-button",partners:"fsg-partner-button",affiliate:"fsg-affiliate-center-button",readiness:"fsg-readiness-launch"}', 'fsg:open-global-search'):
     if token not in index_text:
         errors.append(f"Traveler Guide deep-link launcher is missing: {token}")
-if '/traveler-navigation.js?v=20261223-guide' not in index_text:
+if '/traveler-navigation.js?v=20261224-grouped-nav-7' not in index_text:
     errors.append("Homepage does not load the Traveler Guide navigation update")
 if 'https://flysmartglobal.pages.dev/travel-guide/' not in (ROOT / "sitemap.xml").read_text(encoding="utf-8"):
     errors.append("Traveler Guide is missing from the sitemap")
+
+# SEO audit must keep checking crawlability, image accessibility and social metadata.
+seo_audit_file = ROOT / "scripts" / "audit_seo.py"
+if not seo_audit_file.exists():
+    errors.append("Multilingual SEO audit script is missing")
+else:
+    seo_audit_text = seo_audit_file.read_text(encoding="utf-8")
+    for token in ("images_without_alt", "internal_links", "og_image", "twitter_description", "title length", "meta description length"):
+        if token not in seo_audit_text:
+            errors.append(f"SEO audit is missing a required quality check: {token}")
+
+# Staging smoke must be manual-only, read-only, EN/ES/VI-aware and reject production hosts.
+staging_smoke_file = ROOT / "scripts" / "staging_smoke.mjs"
+staging_workflow_file = ROOT / ".github" / "workflows" / "staging-smoke.yml"
+if not staging_smoke_file.exists() or not staging_workflow_file.exists():
+    errors.append("Read-only staging smoke script or manual workflow is missing")
+else:
+    staging_smoke_text = staging_smoke_file.read_text(encoding="utf-8")
+    staging_workflow_text = staging_workflow_file.read_text(encoding="utf-8")
+    result = subprocess.run(["node", "--check", str(staging_smoke_file)], capture_output=True, text=True)
+    if result.returncode:
+        errors.append("Staging smoke JavaScript syntax error: " + result.stderr.strip())
+    for token in ('flysmartglobal.pages.dev', 'smartglobal.pages.dev', 'STAGING_API_BASE_URL', 'https:', '"en", "es", "vi"', '/api/marketplace/categories', '/api/marketplace/destinations', '/api/marketplace/search', '/api/marketplace/offers', '/api/admin/overview'):
+        if token not in staging_smoke_text:
+            errors.append(f"Staging smoke is missing a required production guard or API check: {token}")
+    if 'workflow_dispatch:' not in staging_workflow_text or 'push:' in staging_workflow_text or 'pull_request:' in staging_workflow_text:
+        errors.append("Staging smoke workflow must be manually dispatched only")
+    for token in ('environment: staging', 'STAGING_API_BASE_URL:', 'node scripts/staging_smoke.mjs'):
+        if token not in staging_workflow_text:
+            errors.append(f"Staging smoke workflow is missing a required environment or execution setting: {token}")
+
+# Staging deployment must be manually dispatched and hard-bound to a separate D1 database/Worker.
+staging_deploy_file = ROOT / ".github" / "workflows" / "deploy-staging-api.yml"
+if not staging_deploy_file.exists():
+    errors.append("Isolated staging deployment workflow is missing")
+else:
+    staging_deploy_text = staging_deploy_file.read_text(encoding="utf-8")
+    for token in ('workflow_dispatch:', 'environment: staging', 'flysmartglobal-api-staging',
+                  'flysmartglobal-staging', 'STAGING_D1_DATABASE_ID',
+                  '21f27cc8-cd91-4b93-b1e2-80435735f410',
+                  'wrangler@4 d1 migrations apply flysmartglobal-staging --remote',
+                  'wrangler@4 deploy --config wrangler.staging.generated.toml',
+                  'STAGING_SESSION_SECRET', 'STAGING_RESEND_API_KEY',
+                  'STAGING_ADMIN_BOOTSTRAP_SECRET', 'STAGING_AFFILIATE_INGEST_SECRET'):
+        if token not in staging_deploy_text:
+            errors.append(f"Staging deployment is missing a staging isolation guard or required step: {token}")
+    preflight_end = staging_deploy_text.find("Apply all D1 migrations to the staging database only")
+    for secret_name in ("SESSION_SECRET", "ADMIN_BOOTSTRAP_SECRET", "AFFILIATE_INGEST_SECRET", "RESEND_API_KEY"):
+        if staging_deploy_text.find(secret_name) < 0 or staging_deploy_text.find(secret_name) > preflight_end:
+            errors.append(f"Staging secret {secret_name} must be validated before any D1 migration")
+    if 'does not match the verified isolated staging database' not in staging_deploy_text:
+        errors.append("Staging deployment must enforce the exact approved staging D1 database ID")
+    if 'push:' in staging_deploy_text or 'pull_request:' in staging_deploy_text:
+        errors.append("Staging deployment must never run automatically on push or pull request")
+    if 'flysmartglobal-api"' in staging_deploy_text or 'database_name = "flysmartglobal"' in staging_deploy_text:
+        errors.append("Staging deployment must not target the production Worker or D1 database")
+
+# Destination dashboard shows the selected destination's local time without retaining GPS.
+destination_dashboard_file = ROOT / "destination-dashboard.js"
+if not destination_dashboard_file.exists():
+    errors.append("Destination dashboard module is missing")
+else:
+    destination_dashboard_text = destination_dashboard_file.read_text(encoding="utf-8")
+    for token in ('localTime:"Destination local time"', 'localTime:"Hora local del destino"', 'localTime:"Giờ địa phương tại điểm đến"', 'timezone:"auto"', 'data.timezone', 'timeZone:timezone', 'setInterval(', 'clearInterval(localClockTimer)'):
+        if token not in destination_dashboard_text:
+            errors.append(f"Destination local-time display is missing: {token}")
+    if 'navigator.geolocation.watchPosition' in destination_dashboard_text or 'localStorage' in destination_dashboard_text:
+        errors.append("Destination dashboard must not continuously track or persist precise location")
+
+# Selected destination geocoding feeds the local-time dashboard and currency reference.
+destination_discovery_file = ROOT / "destination-discovery.js"
+destination_currency_file = ROOT / "destination-currency.js"
+destination_marketplace_file = ROOT / "destination-marketplace.js"
+if not all(path.exists() for path in (destination_discovery_file, destination_currency_file, destination_marketplace_file)):
+    errors.append("Destination discovery or currency reference module is missing")
+else:
+    destination_discovery_text = destination_discovery_file.read_text(encoding="utf-8")
+    destination_currency_text = destination_currency_file.read_text(encoding="utf-8")
+    destination_marketplace_text = destination_marketplace_file.read_text(encoding="utf-8")
+    for token in ("geocoding-api.open-meteo.com/v1/search", "place.country_code", "place.timezone", "latitude:Number(place.latitude)", "longitude:Number(place.longitude)", 'fsg:destination-selected'):
+        if token not in destination_discovery_text:
+            errors.append(f"Destination selection is missing geocoded context: {token}")
+    for token in ("countryCurrency[code]", "detail.countryCode", "DK:\"DKK\"", "CN:\"CNY\"", "PH:\"PHP\"", "supportedCurrencies"):
+        if token not in destination_currency_text:
+            errors.append(f"Destination currency auto-detection is missing: {token}")
+    for token in ("noCuratedCities:", "noCuratedAreas:", "areaSearchHint:", "areaText.placeholder=t.areaSearchHint", "navigator.geolocation.getCurrentPosition"):
+        if token not in destination_marketplace_text:
+            errors.append(f"Destination marketplace manual fallback is missing: {token}")
+
+# GeoNames import is provenance-aware, commercial-use licensed and draft-only until human review.
+geonames_importer = ROOT / "scripts" / "import_geonames_destinations.py"
+geonames_readme = ROOT / "data" / "sources" / "geonames" / "README.md"
+if not geonames_importer.exists() or not geonames_readme.exists():
+    errors.append("GeoNames import pipeline or source licence documentation is missing")
+else:
+    geonames_text = geonames_importer.read_text(encoding="utf-8")
+    geonames_docs = geonames_readme.read_text(encoding="utf-8")
+    for token in ("CC BY 4.0", "commercial_use_allowed", "attribution_required", "INSERT OR IGNORE", "'draft'", "published_automatically", "sha256"):
+        if token not in geonames_text:
+            errors.append(f"GeoNames importer is missing a provenance/draft safeguard: {token}")
+    for token in ("https://www.geonames.org/export/", "Creative Commons Attribution 4.0", "commercial use", "in draft", "human editorial review"):
+        if token.lower() not in geonames_docs.lower():
+            errors.append(f"GeoNames source documentation is missing: {token}")
+
+# Business claims must be authenticated, partner-eligible, evidence-backed and admin-approved.
+claim_client_file = ROOT / "business-claim.js"
+claim_migration_file = ROOT / "worker" / "migrations" / "0019_business_claim_requests.sql"
+partner_portal_file = ROOT / "partner-portal.js"
+admin_marketplace_file = ROOT / "admin-marketplace-manager.js"
+if not all(path.exists() for path in (claim_client_file, claim_migration_file, partner_portal_file, admin_marketplace_file)):
+    errors.append("Business claim client, migration, partner portal or admin queue is missing")
+else:
+    claim_client_text = claim_client_file.read_text(encoding="utf-8")
+    claim_migration_text = claim_migration_file.read_text(encoding="utf-8")
+    partner_portal_text = partner_portal_file.read_text(encoding="utf-8")
+    admin_marketplace_text = admin_marketplace_file.read_text(encoding="utf-8")
+    for token in ('/api/auth/me', '/api/marketplace/business/', '/claim', 'credentials:"same-origin"'):
+        if token not in claim_client_text:
+            errors.append(f"Business claim client is missing: {token}")
+    for token in ("businessClaimMatch", "partner_applications WHERE applicant_user_id=? AND status='approved'", 'evidence.protocol!=="https:"', "created_by_user_id IS NULL", "partner_application_id IS NULL", "businessClaimReviewMatch", "claim_approved", "listing_status='pending'", "business_claim_requests"):
+        if token not in worker_text:
+            errors.append(f"Business claim Worker authorization or review guard is missing: {token}")
+    for token in ("data.claims", "w.claims", "safeExternalUrl"):
+        if token not in partner_portal_text:
+            errors.append(f"Partner portal claim status display is missing: {token}")
+    for token in ("/api/admin/marketplace/claims", "data-review-claim", "safeExternalUrl"):
+        if token not in admin_marketplace_text:
+            errors.append(f"Admin claim review queue is missing: {token}")
+    for token in ("CREATE TABLE IF NOT EXISTS business_claim_requests", "idx_business_claim_active_unique", "status IN ('pending','reviewing')", "REFERENCES partner_applications(id) ON DELETE RESTRICT"):
+        if token not in claim_migration_text:
+            errors.append(f"Business claim migration is missing: {token}")
+
+# Global search exposes only public marketplace records and the signed-in user's own trip summaries.
+global_search_page = ROOT / "search" / "index.html"
+global_search_client = ROOT / "global-search.js"
+global_search_home = ROOT / "global-search-home.js"
+homepage_html = ROOT / "index.html"
+if not all(path.exists() for path in (global_search_page, global_search_client, global_search_home, homepage_html)):
+    errors.append("Global search page, renderer or homepage entry point is missing")
+else:
+    global_page_text = global_search_page.read_text(encoding="utf-8")
+    global_client_text = global_search_client.read_text(encoding="utf-8")
+    global_worker_text = (ROOT / "worker" / "src" / "index.js").read_text(encoding="utf-8")
+    homepage_text = homepage_html.read_text(encoding="utf-8")
+    home_script_text = global_search_home.read_text(encoding="utf-8")
+    for token in ('id="fsg-global-search-home-form"', 'action="/search/"', 'name="q"', 'name="lang"'):
+        if token not in homepage_text:
+            errors.append(f"Homepage global search form is missing: {token}")
+    if 'language?.value' not in home_script_text:
+        errors.append("Homepage global search language is not synchronized with the site language selector")
+    for token in ('name="robots" content="noindex,nofollow"', 'id="fsg-global-search-form"', 'id="fsg-global-search-results"'):
+        if token not in global_page_text:
+            errors.append(f"Global search page is missing responsive/privacy markup: {token}")
+    for token in ('/api/global-search?q=', 'credentials:"same-origin"', 'r.myTrips', 'safeInternal'):
+        if token not in global_client_text:
+            errors.append(f"Global search renderer is missing access-safe behavior: {token}")
+    for token in ('path==="/api/global-search"', "FROM trips WHERE user_id=?", "listing_status='published'", "verification_status IN ('verified','data_provider_listed')"):
+        if token not in global_worker_text:
+            errors.append(f"Global search API is missing a required access/data filter: {token}")
+
+# Public business listing correction reports must be rate-limited and moderated by administrators.
+report_edge = ROOT / "functions" / "business" / "[slug].js"
+report_client = ROOT / "business-report.js"
+report_admin = ROOT / "admin-marketplace-manager.js"
+report_migration = ROOT / "worker" / "migrations" / "0018_business_listing_reports.sql"
+report_worker = ROOT / "worker" / "src" / "index.js"
+if not all(path.exists() for path in (report_edge, report_client, report_admin, report_migration, report_worker)):
+    errors.append("Business listing report form, API, admin queue or migration is missing")
+else:
+    edge_text = report_edge.read_text(encoding="utf-8")
+    client_text = report_client.read_text(encoding="utf-8")
+    admin_text = report_admin.read_text(encoding="utf-8")
+    migration_text = report_migration.read_text(encoding="utf-8")
+    worker_text = report_worker.read_text(encoding="utf-8")
+    for token in ('id="fsg-business-report"', 'reportTitle:', 'reportDescription:', 'catIncorrect:', 'catSafety:'):
+        if token not in edge_text:
+            errors.append(f"Business report form is missing localized controls: {token}")
+    for token in ('/api/marketplace/business/', 'credentials:"omit"', 'words[lang].success', 'words[lang].error'):
+        if token not in client_text:
+            errors.append(f"Business report client is missing safe submission behavior: {token}")
+    for token in ('business-listing-report|', "datetime('now','-15 minutes')", "business_listing_reports", "verification_status IN ('verified','data_provider_listed')", "Administrator access required.", "marketplace.business_report.review"):
+        if token not in worker_text:
+            errors.append(f"Business report Worker security/moderation is missing: {token}")
+    for token in ('/api/admin/marketplace/reports', 'data-review-report', 'safeExternalUrl', 'reportNote'):
+        if token not in admin_text:
+            errors.append(f"Admin listing report queue is missing: {token}")
+    for token in ("CREATE TABLE IF NOT EXISTS business_listing_reports", "REFERENCES businesses(id) ON DELETE CASCADE", "idx_business_listing_reports_status_date"):
+        if token not in migration_text:
+            errors.append(f"Business report migration is missing: {token}")
+
+# Public business profiles must remain responsive, source-transparent and safely noindex until dynamic SEO is server-rendered.
+business_page = ROOT / "business" / "index.html"
+business_profile_js = ROOT / "business-profile.js"
+business_edge_route = ROOT / "functions" / "business" / "[slug].js"
+marketplace_ui = ROOT / "destination-marketplace.js"
+if not business_page.exists() or not business_profile_js.exists() or not business_edge_route.exists() or not marketplace_ui.exists():
+    errors.append("Public business profile page, renderer or marketplace entry point is missing")
+else:
+    profile_html = business_page.read_text(encoding="utf-8")
+    profile_js = business_profile_js.read_text(encoding="utf-8")
+    marketplace_text = marketplace_ui.read_text(encoding="utf-8")
+    for token in ('name="viewport"', 'name="robots" content="noindex,nofollow"', 'id="fsg-business-profile"', 'fsg-profile-grid', 'business-profile.js'):
+        if token not in profile_html:
+            errors.append(f"Business profile page is missing responsive/privacy markup: {token}")
+    for token in ('/api/marketplace/business/', 'credentials:"omit"', 'cache:"no-store"', 'safeSlug(', 'safeCoordinates(', 'source_checked_at', 'verification_status', 'alt_"+lang'):
+        if token not in profile_js:
+            errors.append(f"Business profile renderer is missing a source/security behavior: {token}")
+    for token in ('profile:"View profile"', 'profile:"Ver perfil"', 'profile:"Xem hồ sơ"', 'href="/business/'):
+        if token not in marketplace_text:
+            errors.append(f"Marketplace business cards are missing public profile navigation: {token}")
+    if 'name="robots" content="index,follow"' in profile_html:
+        errors.append("Query-string business profiles must not be indexed before unique server-rendered metadata exists")
+    edge_text = business_edge_route.read_text(encoding="utf-8")
+    for token in ('export async function onRequest(context)', 'api.fetch(new Request(apiUrl.href', 'name="robots" content="', 'indexable?"index,follow":"noindex,nofollow"', 'property="og:title"', 'hreflang', 'verification_status==="verified"', '"@type":"LocalBusiness"', 'noindex,nofollow', 'cache-control'):
+        if token not in edge_text:
+            errors.append(f"Edge-rendered business profile SEO or trust control is missing: {token}")
+    worker_text = (ROOT / "worker" / "src" / "index.js").read_text(encoding="utf-8")
+    for token in ('/^\\/api\\/marketplace\\/business\\/([a-z0-9-]+)$/', "WHERE b.public_slug=? AND b.listing_status='published' AND b.verification_status IN ('verified','data_provider_listed')", "CASE WHEN b.created_by_user_id IS NULL AND b.partner_application_id IS NULL THEN 1 ELSE 0 END AS claimable", "marketplace_offers WHERE business_id=? AND status='published'", "offers:offers.results", "business_listing_history WHERE business_id=? AND visibility='public'", "history:history.results"):
+        if token not in worker_text:
+            errors.append(f"Public business profile API is missing its published/source-verified guard: {token}")
+
+# Immigration & DMV: a static preview must degrade safely when the Cloudflare Worker API is absent.
+law_search_file = ROOT / "global-country-law-search.js"
+law_center_file = ROOT / "immigration-dmv-center.js"
+if not law_search_file.exists() or not law_center_file.exists():
+    errors.append("Immigration & DMV global search or guide module is missing")
+else:
+    law_search = law_search_file.read_text(encoding="utf-8")
+    law_center = law_center_file.read_text(encoding="utf-8")
+    for token in ('const staticSources=[', 'sources=staticSources;loadState="fallback"', 't.fallback', 'verification_status:"pending"', 'country_code:"MX"', 'country_code:"US"'):
+        if token not in law_search:
+            errors.append(f"Immigration & DMV preview fallback is missing a safety or coverage marker: {token}")
+    fallback_block = law_search.split("const staticSources=[", 1)[-1].split("];", 1)[0]
+    if 'verification_status:"verified"' in fallback_block or 'monitor_status:"checked"' in fallback_block:
+        errors.append("Static legal-source fallback must never claim live or manual verification")
+    for token in ("const grouped=[];for(const item of cards)", "grouped.map(x=>", "x.links.map(a=>"):
+        if token not in law_center:
+            errors.append(f"Immigration & DMV repeated guide cards are not grouped: {token}")
 
 print(f"Checked {checked_js} JavaScript files and {checked_html} HTML pages.")
 if errors:
