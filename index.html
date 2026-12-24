@@ -792,37 +792,19 @@ header{
 }
 </style>
 
-<div id="fsg-my-world">
+<div id="fsg-my-world" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="fsg-world-title">
   <div class="fsg-world-box">
     <div class="fsg-world-header">
       <h2 id="fsg-world-title">My World</h2>
-      <button id="fsg-my-world-close" type="button">✕</button>
+      <button id="fsg-my-world-close" type="button" aria-label="Close My World">✕</button>
     </div>
 
     <p class="fsg-world-intro" id="fsg-world-intro">
-      Explore destinations, remember your journeys and plan your next adventure.
+      Save destinations you want to visit, favorite places and locations you have explored. Use My Trip for active itineraries and travel details.
     </p>
-
-    <div class="fsg-world-grid">
-      <div class="fsg-world-card">
-        <h3 id="fsg-world-discover-title">Discover the World</h3>
-        <p id="fsg-world-discover-text">Explore countries and destinations around the globe.</p>
-      </div>
-
-      <div class="fsg-world-card">
-        <h3 id="fsg-world-favorites-title">Favorite Destinations</h3>
-        <p id="fsg-world-favorites-text">Keep your favorite places together.</p>
-      </div>
-
-      <div class="fsg-world-card">
-        <h3 id="fsg-world-visited-title">Countries Visited</h3>
-        <p id="fsg-world-visited-text">Keep track of the countries you have visited.</p>
-      </div>
-
-      <div class="fsg-world-card">
-        <h3 id="fsg-world-wishlist-title">Travel Wishlist</h3>
-        <p id="fsg-world-wishlist-text">Collect places you want to visit next.</p>
-      </div>
+    <div class="fsg-world-shortcuts">
+      <a id="fsg-world-explore-destinations" href="#fsg-destination-discovery">Explore destinations</a>
+      <button id="fsg-world-open-trips" type="button">Open My Trip</button>
     </div>
   </div>
 </div>
@@ -891,6 +873,7 @@ header{
   <p class="sub" id="fsg-dd-intro">After searching for your flight, enter your arrival destination to discover tours, attractions, local transport and travel essentials.</p>
   <form id="fsg-dd-form" class="fsg-dd-form"><label id="fsg-dd-label" for="fsg-dd-input">Where are you going?</label><div class="fsg-dd-search"><input id="fsg-dd-input" type="text" maxlength="100" placeholder="Enter a city or country — e.g. Vietnam" autocomplete="off"><button id="fsg-dd-search" type="submit">Explore this destination</button></div></form>
   <p id="fsg-dd-result" class="fsg-dd-result" aria-live="polite">Enter a destination to build your discovery guide.</p>
+  <div class="fsg-dd-world-save"><button id="fsg-dd-save-world" type="button" hidden>Save to My World</button><span id="fsg-dd-save-world-status" role="status" aria-live="polite"></span></div>
   <div class="fsg-dd-grid">
     <article class="fsg-dd-card fsg-dd-card-tours"><div class="fsg-dd-card-media"><img src="https://images.unsplash.com/photo-1516483638261-f4dbaf036963?auto=format&fit=crop&w=1000&q=82" alt="Colorful historic travel destination" loading="lazy" id="fsg-dd-tours-image"></div><div class="fsg-dd-card-content"><h3 id="fsg-dd-tours-title">Tours &amp; experiences</h3><p id="fsg-dd-tours-text">Browse local activities, guided tours and attraction tickets.</p><a id="fsg-dd-tours-button" href="https://klook.tpo.li/J6j8f2SN" target="_blank" rel="sponsored nofollow noopener">Klook</a> <a href="https://kkday.tpo.li/57Qm6Uso" target="_blank" rel="sponsored nofollow noopener">KKday</a> <a href="https://tiqets.tpo.li/gIrl6alA" target="_blank" rel="sponsored nofollow noopener">Tiqets</a></div></article>
     <article class="fsg-dd-card fsg-dd-card-transport"><div class="fsg-dd-card-media"><img src="https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=1000&q=82" alt="Premium airport transfer vehicle" loading="lazy" id="fsg-dd-transport-image"></div><div class="fsg-dd-card-content"><h3 id="fsg-dd-transport-title">Airport transfers &amp; local transport</h3><p id="fsg-dd-transport-text">Compare ground transport options for your arrival.</p><a id="fsg-dd-transport-button" href="https://kiwitaxi.tpo.li/2Fze38Lu" target="_blank" rel="sponsored nofollow noopener">Kiwitaxi</a> <a href="https://localrent.tpo.li/5xKPxf9s" target="_blank" rel="sponsored nofollow noopener">Localrent</a></div></article>
@@ -2599,43 +2582,16 @@ if(SpeechRecognitionAPI){
 
   const translations = {
     en: {
-      button: "My World",
-      title: "My World",
-      intro: "Explore destinations, remember your journeys and plan your next adventure.",
-      discoverTitle: "Discover the World",
-      discoverText: "Explore countries and destinations around the globe.",
-      favoritesTitle: "Favorite Destinations",
-      favoritesText: "Keep your favorite places together.",
-      visitedTitle: "Countries Visited",
-      visitedText: "Keep track of the countries you have visited.",
-      wishlistTitle: "Travel Wishlist",
-      wishlistText: "Collect places you want to visit next."
+      button:"My World",title:"My World",intro:"Save destinations you want to visit, favorite places and locations you have explored. Use My Trip for active itineraries and travel details.",
+      exploreLink:"Explore destinations",tripsLink:"Open My Trip"
     },
     es: {
-      button: "Mi mundo",
-      title: "Mi mundo",
-      intro: "Explora destinos, recuerda tus viajes y planifica tu próxima aventura.",
-      discoverTitle: "Descubre el mundo",
-      discoverText: "Explora países y destinos de todo el mundo.",
-      favoritesTitle: "Destinos favoritos",
-      favoritesText: "Guarda juntos tus lugares favoritos.",
-      visitedTitle: "Países visitados",
-      visitedText: "Lleva un registro de los países que has visitado.",
-      wishlistTitle: "Lista de deseos de viaje",
-      wishlistText: "Guarda los lugares que quieres visitar próximamente."
+      button:"Mi mundo",title:"Mi mundo",intro:"Guarda destinos que quieres visitar, lugares favoritos y sitios que ya has explorado. Usa Mi viaje para organizar itinerarios y detalles de viajes activos.",
+      exploreLink:"Explorar destinos",tripsLink:"Abrir Mi viaje"
     },
     vi: {
-      button: "Thế giới của tôi",
-      title: "Thế giới của tôi",
-      intro: "Khám phá điểm đến, lưu lại hành trình và lên kế hoạch cho chuyến phiêu lưu tiếp theo.",
-      discoverTitle: "Khám phá thế giới",
-      discoverText: "Khám phá các quốc gia và điểm đến trên toàn cầu.",
-      favoritesTitle: "Điểm đến yêu thích",
-      favoritesText: "Lưu tập trung những địa điểm bạn yêu thích.",
-      visitedTitle: "Các quốc gia đã ghé thăm",
-      visitedText: "Theo dõi những quốc gia bạn đã từng ghé thăm.",
-      wishlistTitle: "Danh sách mong muốn",
-      wishlistText: "Lưu những địa điểm bạn muốn ghé thăm tiếp theo."
+      button:"Thế giới của tôi",title:"Thế giới của tôi",intro:"Lưu điểm đến muốn ghé thăm, địa điểm yêu thích và nơi bạn đã khám phá. Dùng Chuyến đi để quản lý lịch trình và thông tin hành trình đang diễn ra.",
+      exploreLink:"Khám phá điểm đến",tripsLink:"Mở Chuyến đi"
     }
   };
 
@@ -2652,28 +2608,31 @@ if(SpeechRecognitionAPI){
     document.getElementById("fsg-world-favorites-text").textContent = t.favoritesText;
     document.getElementById("fsg-world-visited-title").textContent = t.visitedTitle;
     document.getElementById("fsg-world-visited-text").textContent = t.visitedText;
-    document.getElementById("fsg-world-wishlist-title").textContent = t.wishlistTitle;
-    document.getElementById("fsg-world-wishlist-text").textContent = t.wishlistText;
+    document.getElementById("fsg-world-explore-destinations").textContent = t.exploreLink;
+    document.getElementById("fsg-world-open-trips").textContent = t.tripsLink;
   }
 
+  function closeWorld(){
+    worldPanel.classList.remove("fsg-world-open");
+    worldPanel.setAttribute("aria-hidden","true");
+    openButton.focus();
+  }
   openButton.addEventListener("click", function(){
     worldPanel.classList.add("fsg-world-open");
+    worldPanel.setAttribute("aria-hidden","false");
+    closeButton.focus();
   });
-
-  closeButton.addEventListener("click", function(){
-    worldPanel.classList.remove("fsg-world-open");
-  });
-
+  closeButton.addEventListener("click",closeWorld);
   worldPanel.addEventListener("click", function(event){
-    if (event.target === worldPanel) {
-      worldPanel.classList.remove("fsg-world-open");
-    }
+    if (event.target === worldPanel) closeWorld();
   });
-
+  document.getElementById("fsg-world-explore-destinations")?.addEventListener("click",closeWorld);
+  document.getElementById("fsg-world-open-trips")?.addEventListener("click",function(){
+    closeWorld();
+    document.getElementById("myTripsButton")?.click();
+  });
   document.addEventListener("keydown", function(event){
-    if (event.key === "Escape") {
-      worldPanel.classList.remove("fsg-world-open");
-    }
+    if (event.key === "Escape" && worldPanel.classList.contains("fsg-world-open")) closeWorld();
   });
 
   if (languageSelect) {
