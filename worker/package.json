@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "check": "node --check src/index.js && node --check src/email.js && node --check src/partner-hub.js && node --check src/legal-monitor.js && node --check src/price-alerts.js && node --check src/support-center.js"
+    "check": "node --check src/index.js && node --check src/email.js && node --check src/partner-hub.js && node --check src/legal-monitor.js && node --check src/price-alerts.js && node --check src/support-center.js",
+    "test": "node --test test/*.test.js"
   },
   "devDependencies": {
     "wrangler": "^4.0.0"
