@@ -933,6 +933,12 @@ if 'await sign("affiliate-click|' not in weather_worker_text or "env.SESSION_SEC
 if "pseudonymous IP-derived data" not in (ROOT / "worker" / "README.md").read_text(encoding="utf-8"):
     errors.append("Backend documentation must disclose pseudonymous IP-derived rate-limit data")
 
+# Safe Trip contact revocation must remove both reciprocal grants after a connection is accepted.
+if 'SELECT owner_id,contact_user_id FROM trusted_contacts WHERE id=? AND (owner_id=? OR contact_user_id=?)' not in weather_worker_text or 'DELETE FROM trusted_contacts WHERE (owner_id=? AND contact_user_id=?) OR (owner_id=? AND contact_user_id=?)' not in weather_worker_text:
+    errors.append("Safe Trip contact revocation must remove both directions of an accepted relationship")
+if 'safe_trip.contact.revoke' not in weather_worker_text:
+    errors.append("Safe Trip contact revocation must be written to the audit log")
+
 # Run every final law-search regression assertion before reporting success.
 if "verification_status===\"needs_recheck\"" not in global_law_text:
     errors.append("Global law search must not label a source Verified when its manual review status needs recheck")
