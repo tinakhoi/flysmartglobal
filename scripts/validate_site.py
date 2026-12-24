@@ -185,6 +185,14 @@ for token in ('CF-IPCountry', 'country_code,campaign,utm_source,utm_medium', 'cl
 if "affiliate-click-tracking.js" not in (ROOT / "index.html").read_text(encoding="utf-8"):
     errors.append("Homepage is missing the first-party affiliate click tracker")
 
+# Admin affiliate reporting must expose real click dimensions and escape partner-supplied values.
+if 'clicksByCountry:clicksByCountry.results' not in worker_api_text or 'clicksByCampaign:clicksByCampaign.results' not in worker_api_text:
+    errors.append("Admin affiliate overview is missing country or campaign click breakdowns")
+affiliate_center_text = (ROOT / "affiliate-center.js").read_text(encoding="utf-8")
+for token in ('t.clicksByCountry', 't.clicksByCampaign', 'function escapeHtml(value)'):
+    if token not in affiliate_center_text:
+        errors.append(f"Affiliate admin report is missing secure country/campaign rendering: {token}")
+
 # The commercial service catalogue must not overstate inactive integrations.
 homepage_service_text = (ROOT / "index.html").read_text(encoding="utf-8")
 service_status_checks = [
