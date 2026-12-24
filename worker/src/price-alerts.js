@@ -14,7 +14,8 @@ export async function checkFlightPriceAlerts(env){
       if(!response.ok)throw new Error("fare_source_http_"+response.status);
       const data=await response.json();
       if(data?.success===false)throw new Error("fare_source_rejected_request");
-      const providerPrices=Array.isArray(data.data)?data.data:(Array.isArray(data.prices)?data.prices:[]);
+      if(!Array.isArray(data.data)&&!Array.isArray(data.prices))throw new Error("fare_source_invalid_response");
+      const providerPrices=Array.isArray(data.data)?data.data:data.prices;
       const prices=providerPrices.filter(p=>p&&p.actual===true&&p.show_to_affiliates===true&&p.origin===a.origin&&p.destination===a.destination&&Number.isFinite(Number(p.value))&&Number(p.value)>0);
       if(!prices.length){
         await env.DB.prepare("UPDATE flight_price_alerts SET last_checked_at=?,last_price_minor=NULL,last_error=NULL,updated_at=? WHERE id=?").bind(new Date().toISOString(),new Date().toISOString(),a.id).run();
