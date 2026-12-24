@@ -1176,6 +1176,21 @@ else:
         if token not in destination_marketplace_text:
             errors.append(f"Destination marketplace manual fallback is missing: {token}")
 
+# GeoNames import is provenance-aware, commercial-use licensed and draft-only until human review.
+geonames_importer = ROOT / "scripts" / "import_geonames_destinations.py"
+geonames_readme = ROOT / "data" / "sources" / "geonames" / "README.md"
+if not geonames_importer.exists() or not geonames_readme.exists():
+    errors.append("GeoNames import pipeline or source licence documentation is missing")
+else:
+    geonames_text = geonames_importer.read_text(encoding="utf-8")
+    geonames_docs = geonames_readme.read_text(encoding="utf-8")
+    for token in ("CC BY 4.0", "commercial_use_allowed", "attribution_required", "INSERT OR IGNORE", "'draft'", "published_automatically", "sha256"):
+        if token not in geonames_text:
+            errors.append(f"GeoNames importer is missing a provenance/draft safeguard: {token}")
+    for token in ("https://www.geonames.org/export/", "Creative Commons Attribution 4.0", "commercial use", "remain draft", "human review"):
+        if token.lower() not in geonames_docs.lower():
+            errors.append(f"GeoNames source documentation is missing: {token}")
+
 # Business claims must be authenticated, partner-eligible, evidence-backed and admin-approved.
 claim_client_file = ROOT / "business-claim.js"
 claim_migration_file = ROOT / "worker" / "migrations" / "0019_business_claim_requests.sql"
