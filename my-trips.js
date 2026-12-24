@@ -107,6 +107,7 @@
 
   function openModal() {
     lastTripTrigger=document.activeElement;
+    document.getElementById("fsg-ai-close")?.click();
     modal.classList.add("fsg-trips-open");
     modal.setAttribute("aria-hidden", "false");
     render();
