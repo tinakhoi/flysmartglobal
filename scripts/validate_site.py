@@ -1157,7 +1157,7 @@ else:
     for token in ('name="viewport"', 'name="robots" content="noindex,nofollow"', 'id="fsg-business-profile"', 'fsg-profile-grid', 'business-profile.js'):
         if token not in profile_html:
             errors.append(f"Business profile page is missing responsive/privacy markup: {token}")
-    for token in ('/api/marketplace/business/', 'credentials:"omit"', 'cache:"no-store"', 'safeSlug(', 'safeCoordinates(', 'source_checked_at', 'verification_status', 'alt_'+ 'lang'):
+    for token in ('/api/marketplace/business/', 'credentials:"omit"', 'cache:"no-store"', 'safeSlug(', 'safeCoordinates(', 'source_checked_at', 'verification_status', 'alt_"+lang'):
         if token not in profile_js:
             errors.append(f"Business profile renderer is missing a source/security behavior: {token}")
     for token in ('profile:"View profile"', 'profile:"Ver perfil"', 'profile:"Xem hồ sơ"', 'href="/business/?slug='):
