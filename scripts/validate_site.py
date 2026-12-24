@@ -814,6 +814,8 @@ else:
     if "No curated verified government sources" in global_law_text or "No curated source is available" not in global_law_text:
         # The user must never be led to believe all selected countries already have verified coverage.
         pass
+if '/immigration-dmv-center.js?v=20261224-source-audit' not in index_text:
+    errors.append("Homepage does not load the source verification audit for the immigration/DMV guide")
 if '/global-country-law-search.js?v=20261223-law-topic-coverage' not in index_text:
     errors.append("Homepage does not load the all-country law search module")
 
@@ -830,6 +832,12 @@ else:
             errors.append(f"Immigration guide search form is missing or not localized: {token}")
     if 'addEventListener("input",render)' not in law_text:
         errors.append("Immigration guide live search filtering is not connected")
+    for token in ('id="fsg-law-source-audit"', 'id="fsg-law-url-check-value"', 'id="fsg-law-manual-review-value"',
+                  'id="fsg-law-official-verification-value"', 'id="fsg-law-content-verification-value"',
+                  'manualReviewValue:"Not recorded"', 'officialVerificationValue:"Not recorded at page level',
+                  'contentVerificationValue:"Not recorded"', 'urlCheckValue:"23 December 2026'):
+        if token not in law_text:
+            errors.append(f"Immigration guide source verification provenance is missing: {token}")
     if '@media(max-width:520px)' not in law_text or '.fsg-law-search-form button' not in law_text:
         errors.append("Immigration guide search button has no narrow-screen layout")
 

@@ -47,7 +47,7 @@ jobs:
         run: |
           set -euo pipefail
           BASE="https://flysmartglobal.pages.dev"
-          EXPECTED='meta name="fsg-release" content="service-status-labels-20261224"'
+          EXPECTED='meta name="fsg-release" content="legal-source-audit-20261224"'
           READY=0
           for attempt in $(seq 1 30); do
             STATUS=$(curl -sS -L --max-time 20 -o /tmp/fsg-home.html -w '%{http_code}' "${BASE}/?fsg-smoke=${GITHUB_SHA}" || true)
@@ -87,6 +87,12 @@ jobs:
           grep -Fq 'dataset.passportNationality' /tmp/fsg-law.js
           grep -Fq 'passport nationality' /tmp/fsg-law-guides.js
           echo "Published all-country search, separate passport nationality and synchronized guide verified."
+          curl -fsSL --max-time 30 "$BASE/immigration-dmv-center.js?v=20261224-source-audit&fsg-smoke=${GITHUB_SHA}" -o /tmp/fsg-immigration.js
+          for token in 'id="fsg-law-source-audit"' 'id="fsg-law-url-check-value"' 'id="fsg-law-manual-review-value"' 'id="fsg-law-official-verification-value"' 'id="fsg-law-content-verification-value"' 'manualReviewValue:"Not recorded"' 'contentVerificationValue:"Not recorded"'; do
+            grep -Fq "$token" /tmp/fsg-immigration.js || { echo "::error::Immigration guide source provenance is missing: $token"; exit 1; }
+          done
+          echo "Published immigration/DMV source provenance fields verified."
+
 
       - name: Verify published Global Search and My Trips behavior
         shell: bash
