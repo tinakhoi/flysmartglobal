@@ -14,13 +14,21 @@ test("mobile traveler dock is present and uses safe-area-aware fixed positioning
 });
 
 test("mobile navigation has exactly five primary destinations in the requested order", () => {
-  const dock = js.match(/dock\\.append\\(([\\s\\S]*?)\\);/);
-  assert.ok(dock, "mobile dock append must exist");
-  const destinations = [...dock[1].matchAll(/(?:link|button)\\("([^"]+)"/g)].map(match => match[1]);
-  assert.deepEqual(destinations, ["explore", "flights", "trips", "safety", "account"]);
-  assert.ok(js.includes('link("explore","#fsg-destination-discovery"'));
-  assert.ok(js.includes('link("flights","#flights")'));
-  assert.ok(js.includes('link("safety","/travel-safety/")'));
+  const start = js.indexOf("dock.append(");
+  const end = js.indexOf(");", start);
+  assert.ok(start >= 0 && end > start, "mobile dock append must exist");
+  const dock = js.slice(start, end);
+  const destinations = ["link(\"explore\"", "link(\"flights\"", "button(\"trips\"", "link(\"safety\"", "button(\"account\""];
+  let previous = -1;
+  for (const destination of destinations) {
+    const position = dock.indexOf(destination);
+    assert.ok(position > previous, "missing or out-of-order destination: " + destination);
+    previous = position;
+  }
+  assert.equal((dock.match(/(?:link|button)\(/g) || []).length, 5);
+  assert.ok(dock.includes('"#fsg-destination-discovery"'));
+  assert.ok(dock.includes('"#flights"'));
+  assert.ok(dock.includes('"/travel-safety/"'));
   assert.ok(js.includes('account:"fsg-account-button"'));
 });
 
