@@ -188,6 +188,28 @@ try {
   await livePage.locator("#fsg-map-widget").screenshot({ path: "/tmp/fsg-map-widget.png" });
   await livePage.close();
 
+  // Read-only production comparison: determine whether Kiwi's 403 is caused
+  // by the staging preview hostname. This does not modify production data.
+  const productionPage = await browser.newPage({ viewport: { width: 412, height: 915 } });
+  const productionKiwiResponses = [];
+  productionPage.on("response", response => {
+    if (new URL(response.url()).hostname.endsWith("kiwi.com")) {
+      productionKiwiResponses.push({ status: response.status(), url: response.url() });
+    }
+  });
+  const productionResponse = await productionPage.goto("https://flysmartglobal.pages.dev", { waitUntil: "domcontentloaded", timeout: 45000 });
+  if (productionResponse?.ok()) {
+    await productionPage.evaluate(() => window.dispatchEvent(new CustomEvent("fsg:flight-search", {
+      detail: { origin: "MEX", destination: "JFK", departure: "2030-01-01", returnDate: "" }
+    })));
+    await productionPage.waitForTimeout(15000);
+    console.log("READ-ONLY PRODUCTION KIWI COMPARISON", JSON.stringify(productionKiwiResponses));
+    await productionPage.locator("#fsg-popular-widget").screenshot({ path: "/tmp/fsg-popular-widget-production.png" }).catch(() => {});
+  } else {
+    console.log("READ-ONLY PRODUCTION COMPARISON UNAVAILABLE", productionResponse?.status() || "no response");
+  }
+  await productionPage.close();
+
   // Exercise the real native flight-search form and verify both partner
   // widget scripts receive the selected departure airport in every site language.
   const flightPage = await browser.newPage({ viewport: { width: 412, height: 915 } });
