@@ -697,7 +697,7 @@ async function handle(request,env){
       const statements=[
         env.DB.prepare("UPDATE businesses SET created_by_user_id=?,source_type='partner',source_name='Partner-claimed listing',verification_status='pending_review',listing_status='pending',updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=? AND created_by_user_id IS NULL AND EXISTS(SELECT 1 FROM business_claim_requests WHERE id=? AND status IN ('pending','reviewing'))").bind(claim.claimant_user_id,claim.business_id,claim.id),
         env.DB.prepare("UPDATE business_claim_requests SET status='approved',admin_note=?,reviewed_by_user_id=?,reviewed_at=strftime('%Y-%m-%dT%H:%M:%fZ','now'),updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=? AND status IN ('pending','reviewing') AND EXISTS(SELECT 1 FROM businesses WHERE id=? AND created_by_user_id=?)").bind(note||null,user.id,claim.id,claim.business_id,claim.claimant_user_id),
-        env.DB.prepare("INSERT INTO marketplace_moderation_events(id,actor_user_id,entity_type,entity_id,action,note) VALUES(?,?,?,?,?,?)").bind(randomId(),user.id,"business_claim_request",claim.id,"claim_approved",note.slice(0,500))
+        env.DB.prepare("INSERT INTO marketplace_moderation_events(id,actor_user_id,entity_type,entity_id,action,note) SELECT ?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM business_claim_requests WHERE id=? AND status='approved')").bind(randomId(),user.id,"business_claim_request",claim.id,"claim_approved",note.slice(0,500),claim.id)
       ];
       const results=await env.DB.batch(statements);
       if(Number(results?.[0]?.meta?.changes||0)!==1||Number(results?.[1]?.meta?.changes||0)!==1)return fail("The business already has an owner or this claim is no longer reviewable.",409);
