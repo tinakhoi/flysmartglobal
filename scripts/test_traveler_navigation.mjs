@@ -49,3 +49,9 @@ test("Trust & Privacy opens the localized public safety center instead of an unb
   assert.ok(js.includes('key==="trust"?link(key,lang()==="es"?"/es/trust-safety/":lang()==="vi"?"/vi/trust-safety/":"/trust-safety/")'));
   assert.doesNotMatch(js, /trust:\"fsg-trust-button\"/);
 });
+
+
+test("Admin Dashboard is never rendered in public traveler navigation", () => {
+  assert.doesNotMatch(js, /const menuOrder=\[[^;]*\"admin\"/);
+  assert.match(js, /function hideLegacy\(\)[\s\S]*fsg-admin-button/);
+});
