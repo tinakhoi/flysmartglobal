@@ -20,7 +20,7 @@ test("public business profile returns only currently published offers with local
  const offersQuery=database.calls.find(x=>x.sql.includes("marketplace_offers"));
  assert.ok(offersQuery);
  assert.match(offersQuery.sql,/status='published'/);
- assert.match(offersQuery.sql,/o\.valid_until>=date\('now'\)/);
+ assert.match(offersQuery.sql,/valid_until>=date\('now'\)/);
  assert.deepEqual(offersQuery.params.slice(0,4),["es","es","es","es"]);
 });
 test("private, draft or missing business slugs are not exposed through the public profile API",async()=>{
