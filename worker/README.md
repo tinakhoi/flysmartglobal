@@ -4,7 +4,7 @@ Cloudflare Worker API + D1 schema for accounts, trips, opt-in Safe Trip, affilia
 
 ## Implemented foundations
 
-- Password-based registration/login (PBKDF2-SHA-256, 210,000 iterations) and Secure, HttpOnly, SameSite=Lax session cookies.
+- Password-based registration/login (PBKDF2-SHA-256, 210,000 iterations), email verification, password reset, owner-scoped session review/revocation and Secure, HttpOnly, SameSite=Lax session cookies.
 - User-owned My Trips CRUD and opt-in Safe Trip sharing with accepted contacts.
 - First-admin bootstrap guarded by a one-time secret; privileged actions require server-side roles.
 - Privacy-minimal affiliate click records and idempotent partner postback ingestion.
@@ -93,7 +93,7 @@ Only source-backed and explicitly approved business records/offers may be public
 ## Account, trip and wallet endpoints
 
 - `GET /api/health`
-- `POST /api/auth/register`, `POST /api/auth/verify-email`, `POST /api/auth/resend-verification`, `POST /api/auth/request-password-reset`, `POST /api/auth/reset-password`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me`
+- `POST /api/auth/register`, `POST /api/auth/verify-email`, `POST /api/auth/resend-verification`, `POST /api/auth/request-password-reset`, `POST /api/auth/reset-password`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me`, `GET /api/account/sessions`, `POST /api/account/sessions/revoke`, `POST /api/account/sessions/revoke-all`
 - `GET/POST /api/trips`, `PUT/DELETE /api/trips/:id`
 - `GET /api/safe-trip/contacts`, `POST /api/safe-trip/invite`, `POST /api/safe-trip/contacts/:id/accept`, `DELETE /api/safe-trip/contacts/:id`
 - `POST /api/safe-trip/share/start`, `POST /api/safe-trip/share/location`, `POST /api/safe-trip/share/stop`, `GET /api/safe-trip/shares`
