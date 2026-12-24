@@ -134,3 +134,13 @@ Production remains unchanged while this branch is reviewed. Before enabling aler
 - Re-test with a real Travelpayouts token in Cloudflare before enabling user-facing fare data or scheduled notifications. Never place API tokens in source code or browser JavaScript.
 
 - Price-alert creation is capped at 20 active alerts per account and a partial unique index prevents duplicate active alerts for the same account/route/month/currency. The UI explains the limit in EN/ES/VI.
+
+## Contact & Customer Support Center
+- Public page: /contact/ (Cloudflare Pages static route). Browser submits only to same-origin /api/support/tickets through the existing Pages Functions API bridge.
+- Ticket records and conversation history are stored in D1 by migration 0013_support_center.sql. Ticket IDs use FSM-YYYY-000001 numbering. Attachments are limited to PDF/JPG/PNG/WEBP/TXT and 2 MB each, stored as private D1 blobs, and can only be downloaded by an authenticated administrator.
+- Public submission includes server-side validation, privacy-consent enforcement, honeypot field, per-IP hourly rate limit using a hashed IP-derived key, and a warning/rejection for payment credentials. Do not ask customers for passwords, card numbers, CVV or banking credentials.
+- Admin Support Dashboard: /admin-support/; requires an existing admin/super_admin session. Admins can filter tickets, inspect messages/attachments, set status/priority and email replies. Ticket endpoints are protected by the API's authenticated role check.
+- Configure secrets/vars on the Cloudflare Pages project and the standalone API Worker as applicable: FSG_SUPPORT_ADMIN_EMAIL (private notification recipient), RESEND_API_KEY, and FSG_SUPPORT_FROM_EMAIL (verified Resend sender). Never put the recipient address or credentials in browser code or public vars. Use the private secret value supplied by the operator. Customer ticket creation remains available if email is not configured, but the dashboard records email delivery state and the UI must not claim email was delivered.
+- Email provider status 'accepted' means Resend accepted the API request; it is not proof of final inbox delivery. Monitor provider delivery/bounce events separately.
+- Migration 0013 must be applied to the same D1 database bound to Pages Functions and the API Worker before enabling the new API in production. Configure the same bindings/secrets in both runtimes if both serve /api.
+- Retention, deletion and access procedures for support records and attachments must be confirmed against the final privacy notice and applicable law before production launch.
