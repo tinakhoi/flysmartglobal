@@ -132,7 +132,7 @@ async function handle(request,env){
   if(path.startsWith("/api/flights/price-alerts")&&!user)return fail("Authentication required.",401);
   if(path==="/api/flights/price-alerts"&&method==="GET"){
     const rows=await env.DB.prepare("SELECT id,origin,destination,travel_month AS travelMonth,currency,target_price_minor AS targetPriceMinor,active,last_checked_at AS lastCheckedAt,last_price_minor AS lastPriceMinor,last_notified_price_minor AS lastNotifiedPriceMinor,last_error AS lastError,created_at AS createdAt FROM flight_price_alerts WHERE user_id=? ORDER BY created_at DESC LIMIT 50").bind(user.id).all();
-    return json({ok:true,alerts:rows.results,monitoringConfigured:!!env.TRAVELPAYOUTS_API_TOKEN,notificationsConfigured:!!(env.RESEND_API_KEY&&env.FSG_ALERT_FROM_EMAIL)},200,headers);
+    return json({ok:true,alerts:rows.results,fareSourceConfigured:!!env.TRAVELPAYOUTS_API_TOKEN,emailConfigured:!!(env.RESEND_API_KEY&&env.FSG_ALERT_FROM_EMAIL)},200,headers);
   }
   if(path==="/api/flights/price-alerts"&&method==="POST"){
     const b=await body(request),origin=String(b?.origin||"").toUpperCase(),destination=String(b?.destination||"").toUpperCase(),month=String(b?.month||""),currency=String(b?.currency||"USD").toUpperCase(),target=Number(b?.targetPrice);
@@ -142,7 +142,7 @@ async function handle(request,env){
     const id=randomId(),minor=Math.round(target*(currency==="VND"?1:100));
     await env.DB.prepare("INSERT INTO flight_price_alerts(id,user_id,origin,destination,travel_month,currency,target_price_minor) VALUES(?,?,?,?,?,?,?)").bind(id,user.id,origin,destination,month,currency,minor).run();
     await audit(env,user.id,"flight.price_alert.created","flight_price_alert",id,{origin,destination,month,currency,targetPriceMinor:minor});
-    return json({ok:true,id,monitoringConfigured:!!env.TRAVELPAYOUTS_API_TOKEN,notificationsConfigured:!!(env.RESEND_API_KEY&&env.FSG_ALERT_FROM_EMAIL)},201,headers);
+    return json({ok:true,id,fareSourceConfigured:!!env.TRAVELPAYOUTS_API_TOKEN,emailConfigured:!!(env.RESEND_API_KEY&&env.FSG_ALERT_FROM_EMAIL)},201,headers);
   }
   const priceAlertMatch=path.match(/^\/api\/flights\/price-alerts\/([0-9a-f-]{36})$/i);
   if(priceAlertMatch&&method==="DELETE"){
