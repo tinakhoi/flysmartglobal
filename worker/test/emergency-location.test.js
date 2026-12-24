@@ -196,7 +196,7 @@ test("nearby lookup reports provider outage only after all Overpass mirrors fail
   assert.equal(res.status,502);
   assert.equal(data.ok,false);
   assert.equal(calls.length,5);
-  assert.match(calls[4],/nominatim\\.openstreetmap\\.org\\/search/);
+  assert.match(calls[4],/nominatim\.openstreetmap\.org\/search/);
 });
 
 test("empty coordinates, invalid coordinates and unsupported categories are rejected",async()=>{
