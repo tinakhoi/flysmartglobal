@@ -241,6 +241,30 @@ else:
         if token not in admin_marketplace_text:
             errors.append(f"Marketplace admin cannot record source evidence: {token}")
 
+# Ride and airport-transfer cards must remain visible and use distinct editorial images.
+ride_card = re.search(r'<article class="card">\s*<img class="fsg-service-card-photo" src="([^"]+)" alt="([^"]+)"[^>]*>\s*<div class="kind" id="rideKind">RIDES</div>\s*<h3 id="rideTitle">Uber and ride services</h3>', homepage)
+airport_card = re.search(r'<article class="card">\s*<img class="fsg-service-card-photo" src="([^"]+)" alt="([^"]+)"[^>]*>\s*<div class="kind" id="airportKind">AIRPORT TRANSFERS</div>\s*<h3 id="airportTitle">Airport pickup and transfers</h3>', homepage)
+for label, match in (("ride services", ride_card), ("airport transfers", airport_card)):
+    if not match:
+        errors.append(f"Homepage {label} card, image or heading is missing")
+    elif not match.group(1).startswith("https://images.unsplash.com/") or not match.group(2).strip():
+        errors.append(f"Homepage {label} image must use a secure source and descriptive alt text")
+if ride_card and airport_card:
+    if ride_card.group(1) == airport_card.group(1):
+        errors.append("Ride services and airport transfers must use distinct images")
+    if "photo-1768185595109-18aded979f9d" not in ride_card.group(1):
+        errors.append("Ride services must use the approved city-taxi image asset")
+    if "photo-1772468237159-674f05233185" not in airport_card.group(1):
+        errors.append("Airport transfers must use the approved chauffeur-and-luggage image asset")
+    if "v=fsg-20261224-ride-v2" not in ride_card.group(1) or "v=fsg-20261224-airport-v2" not in airport_card.group(1):
+        errors.append("Ride and airport-transfer images must have separate cache-busting versions")
+for card_id in ('id="rideStatus"', 'id="airportStatus"'):
+    if card_id not in homepage:
+        errors.append(f"Homepage service status element is missing: {card_id}")
+if ".fsg-service-card-photo{display:block;width:100%" not in homepage:
+    errors.append("Core travel-service card images must remain explicitly visible and responsive")
+
+
 # Marketplace publication and public discovery must enforce source verification consistently.
 marketplace_worker_file = ROOT / "worker" / "src" / "index.js"
 if marketplace_worker_file.exists():
