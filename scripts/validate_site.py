@@ -662,7 +662,7 @@ for token in ('frequency:"Check interval"', 'frequency:"Frecuencia de revisión"
     if token not in legal_ui_text:
         errors.append(f"Legal source transparency UI is missing: {token}")
 
-for token in ('/api/emergency/geocode', '/api/emergency/nearby', 'https://photon.komoot.io/api/', 'https://overpass.kumi.systems/api/interpreter', 'https://overpass.private.coffee/api/interpreter', 'emergency-nearby|'):
+for token in ('/api/emergency/geocode', '/api/emergency/nearby', 'https://photon.komoot.io/api/', 'https://overpass.kumi.systems/api/interpreter', 'https://overpass.private.coffee/api/interpreter', 'emergency-location|'):
     if token not in worker_api_text:
         errors.append(f"Emergency location API proxy is missing: {token}")
 
