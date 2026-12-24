@@ -75,6 +75,17 @@ class GeoNamesImportTests(unittest.TestCase):
         self.assertFalse(manifest["published_automatically"])
         self.assertEqual(len(manifest["input_sha256"]["cities"]), 64)
 
+    def test_import_batch_is_deterministic_and_tracks_only_new_rows(self):
+        first_sql, first_manifest = MODULE.build_import(self.cities, self.countries, self.alternates, {"MX", "US"}, 15000, "2026-12-24")
+        second_sql, second_manifest = MODULE.build_import(self.cities, self.countries, self.alternates, {"MX", "US"}, 15000, "2026-12-24")
+        self.assertEqual(first_manifest["batch_id"], second_manifest["batch_id"])
+        self.assertIn("INSERT OR IGNORE INTO destination_import_batches", first_sql)
+        self.assertIn("destination_import_batches(id,provider,source_url,license,attribution_text,checked_at,country_codes_json,manifest_json,status)", first_sql)
+        self.assertIn("status,import_batch_id", first_sql)
+        self.assertIn("reviewed_at,import_batch_id", first_sql)
+        self.assertIn(first_manifest["batch_id"], first_sql)
+        self.assertEqual(first_sql, second_sql)
+
     def test_missing_country_data_fails_closed(self):
         with self.assertRaises(ValueError):
             MODULE.build_import(self.cities, self.countries, None, {"MX", "JP"}, 15000, "2026-12-24")
