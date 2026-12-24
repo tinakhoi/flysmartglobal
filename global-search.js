@@ -38,5 +38,5 @@ async function search(q){
 form.addEventListener("submit",event=>{event.preventDefault();const q=$("fsg-global-search-query").value.trim();const u=new URL(location.href);u.searchParams.set("q",q);u.searchParams.set("lang",lang);history.replaceState(null,"",u);search(q);});
 const langSelect=$("fsg-global-search-language");if(langSelect){langSelect.value=lang;langSelect.addEventListener("change",()=>{lang=copy[langSelect.value]?langSelect.value:"en";t=copy[lang];setCopy();const q=$("fsg-global-search-query").value.trim();if(q){const u=new URL(location.href);u.searchParams.set("lang",lang);history.replaceState(null,"",u);search(q);}});}
 setCopy();
-const params=new URLSearchParams(location.search),initial=params.get("q")||"";$("fsg-global-search-query").value=initial;if(initial.length>=2)search(initial);
+const params=new URLSearchParams(location.search),initial=params.get("q")||"";$("fsg-global-search-query").value=initial;const guideLink=document.querySelector('.quick-links a[href="/travel-guide/"]');if(guideLink&&initial)guideLink.href="/travel-guide/?q="+encodeURIComponent(initial)+"&lang="+lang;if(initial.length>=2)search(initial);
 })();
