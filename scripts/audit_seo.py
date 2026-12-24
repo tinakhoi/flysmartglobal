@@ -125,6 +125,17 @@ for file in sorted(ROOT.rglob("index.html")):
         if not href.startswith(BASE + "/") and href != BASE + "/":
             errors.append(f"{route}: hreflang URL outside canonical site: {href}")
 
+route_map = {row["route"]: row for row in pages}
+for row in pages:
+    source_url = BASE + row["route"]
+    for lang, href in row["hreflang"]:
+        if lang == "x-default":
+            continue
+        target_route = href[len(BASE):] if href.startswith(BASE) else ""
+        target = route_map.get(target_route)
+        if target and not any(target_href == source_url for _, target_href in target["hreflang"]):
+            errors.append(f"{row['route']}: hreflang {lang} target does not reciprocate this page")
+
 by_title = defaultdict(list)
 by_desc = defaultdict(list)
 for row in pages:
@@ -145,6 +156,12 @@ if sitemap.exists():
         tree = ET.parse(sitemap)
         ns = {"sm": "http://www.sitemaps.org/schemas/sitemap/0.9"}
         urls = {node.text.strip() for node in tree.findall(".//sm:loc", ns) if node.text}
+        xns = {"xhtml": "http://www.w3.org/1999/xhtml"}
+        for url_node in tree.findall(".//sm:url", ns):
+            for alternate in url_node.findall("xhtml:link", xns):
+                alternate_url = alternate.get("href", "")
+                if alternate_url and alternate_url not in urls:
+                    errors.append(f"sitemap.xml: hreflang target is missing from sitemap: {alternate_url}")
         for row in pages:
             expected = BASE + row["route"]
             if expected not in urls and row["route"] != "/legal/":
