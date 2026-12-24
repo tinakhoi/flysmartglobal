@@ -34,7 +34,7 @@ Do not copy production session, admin, Resend or affiliate secrets into staging.
 4. Configure the staging variables and secrets listed above in both the Pages Functions environment and standalone Worker environment if both are used.
 5. Restrict CORS to the staging origin. Do not include production domains in the staging allowlist unless a separately reviewed cross-origin use case exists.
 6. Verify Resend sender-domain ownership and use a test mailbox. Restrict staging email destinations if the Resend account supports it.
-7. Create the staging database migration history and apply migrations in numeric order, `0001` through `0017`, only to the staging database.
+7. Create the staging database migration history and apply migrations in numeric order, `0001` through `0018`, only to the staging database.
 8. Verify `wrangler d1 migrations list flysmartglobal-staging --remote` reports all migrations applied. Run SQLite integrity checks and the complete GitHub CI suite before UI acceptance.
 9. Bootstrap one staging administrator using a trusted API client and the one-time bootstrap secret. Sign in, verify admin access, then remove the bootstrap secret from the staging environment.
 10. Run the staging-only smoke workflow in GitHub Actions after setting the protected `STAGING_API_BASE_URL` secret to the exact staging origin.
@@ -138,7 +138,7 @@ Record browser, viewport, build SHA, test identity, test time and pass/fail. Do 
 
 Release candidate may be considered only after:
 1. CI and staging smoke pass on the exact candidate SHA.
-2. All 17 migrations are applied to staging and schema integrity passes.
+2. All 18 migrations are applied to staging and schema integrity passes.
 3. Resend email receipt is verified by a human using a staging mailbox.
 4. All end-to-end journeys above pass; no critical/high security issue remains.
 5. Cloudflare Pages and Worker bindings/secrets are verified in staging.
