@@ -44,7 +44,6 @@ for token in (
     "/api/emergency/geocode", "/api/emergency/nearby",
     "photon.komoot.io/api/", "photon.komoot.io/reverse",
     "nominatim.openstreetmap.org/search", "nominatim.openstreetmap.org/reverse",
-    "emergency-nominatim-global", "-1.2 seconds",
     "overpass-api.de/api/interpreter", "maps.mail.ru/osm/tools/overpass/api/interpreter",
     "overpass.openstreetmap.ru/api/interpreter", "overpass.private.coffee/api/interpreter", "hasCoordinates", "around:10000",
 ):
@@ -52,6 +51,9 @@ for token in (
         errors.append(f"Production Worker missing emergency API behavior: {token}")
 if not route:
     errors.append("Production Worker emergency routes were not found before affiliate routes")
+if "emergency-nominatim-global" not in worker or "-1.2 seconds" not in worker:
+    errors.append("Production Worker must share the atomic global Nominatim rate gate across routes")
+
 if re.search(r"(?:INSERT INTO|UPDATE)\s+emergency", route, re.I):
     errors.append("Precise emergency coordinates must not be persisted")
 

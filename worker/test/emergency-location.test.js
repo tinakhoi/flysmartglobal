@@ -166,6 +166,27 @@ test("all eight emergency service categories are accepted and mapped to the corr
   }
 });
 
+test("nearby services fall back to a bounded Nominatim POI search when every Overpass mirror fails",async t=>{
+  const {env:e}=env(),calls=[];
+  t.mock.method(globalThis,"fetch",async(url,options)=>{
+    calls.push({url:String(url),headers:options?.headers||{}});
+    if(calls.length<=4)return response({error:"Overpass busy"},503);
+    return response([{lat:"19.431",lon:"-99.132",name:"Hospital fallback",display_name:"Hospital fallback, Mexico City, Mexico",address:{country:"Mexico",country_code:"mx"},extratags:{phone:"+52 55 0000 0000",opening_hours:"24/7"}}]);
+  });
+  const res=await worker.fetch(request("/api/emergency/nearby",{lat:19.4326,lon:-99.1332,category:"hospital"}),e);
+  const data=await res.json();
+  assert.equal(res.status,200);
+  assert.equal(data.source,"OpenStreetMap Nominatim (fallback)");
+  assert.equal(data.places.length,1);
+  assert.equal(data.places[0].phone,"+52 55 0000 0000");
+  assert.equal(data.places[0].hours,"24/7");
+  assert.match(calls[4].url,/nominatim\.openstreetmap\.org\/search/);
+  assert.match(calls[4].url,/bounded=1/);
+  assert.match(calls[4].url,/viewbox=/);
+  assert.match(calls[4].headers["User-Agent"],/FLYSMARTGLOBAL/);
+  assert.ok(e.DB.statements.some(x=>x.sql.includes("INSERT INTO auth_attempts(id,attempt_key) SELECT ?,? WHERE NOT EXISTS")));
+});
+
 test("nearby lookup reports provider outage only after all Overpass mirrors fail",async t=>{
   const {env:e}=env();
   const calls=[];
@@ -174,7 +195,8 @@ test("nearby lookup reports provider outage only after all Overpass mirrors fail
   const data=await res.json();
   assert.equal(res.status,502);
   assert.equal(data.ok,false);
-  assert.equal(calls.length,4);
+  assert.equal(calls.length,5);
+  assert.match(calls[4],/nominatim\.openstreetmap\.org\/search/);
 });
 
 test("empty coordinates, invalid coordinates and unsupported categories are rejected",async()=>{
