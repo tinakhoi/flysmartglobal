@@ -1,0 +1,42 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const js = await readFile(new URL("../traveler-navigation.js", import.meta.url), "utf8");
+const css = await readFile(new URL("../traveler-navigation.css", import.meta.url), "utf8");
+
+test("mobile traveler dock is present and uses safe-area-aware fixed positioning", () => {
+  assert.match(js, /fsg-traveler-nav__mobile-dock/);
+  assert.match(css, /@media\s*\(max-width:\s*760px\)/);
+  assert.match(css, /\.fsg-traveler-nav__mobile-dock\s*\{[^}]*position:\s*fixed/s);
+  assert.match(css, /bottom:\s*max\(10px,env\(safe-area-inset-bottom\)\)/);
+  assert.match(css, /body\s*\{padding-bottom:/);
+});
+
+test("mobile navigation keeps the primary travel actions available", () => {
+  assert.match(js, /dock\.append\(link\("explore"/);
+  assert.match(js, /button\("trips"\)/);
+  assert.match(js, /button\("world"\)/);
+  assert.match(js, /link\("rescue"/);
+  assert.match(js, /button\("safeTrip"\)/);
+  assert.match(js, /makeMore\(true\)/);
+});
+
+test("More disclosure exposes its controlled menu and expanded state", () => {
+  assert.match(js, /aria-expanded/);
+  assert.match(js, /aria-controls/);
+  assert.match(js, /fsg-traveler-nav-more-menu-mobile/);
+  assert.match(js, /setAttribute\("aria-expanded",String\(open\)\)/);
+  assert.match(js, /setAttribute\("aria-expanded","false"\)/);
+});
+
+test("Escape closes an open menu and restores focus to its trigger", () => {
+  assert.match(js, /event\.key==="Escape"/);
+  assert.match(js, /closeMenus\(shell\);open\.querySelector\("\.fsg-traveler-nav__more-trigger"\)\?\.focus\(\)/);
+});
+
+test("mobile navigation and More menu avoid the floating AI assistant", () => {
+  assert.match(css, /body\.fsg-more-menu-open #fsg-ai-button/);
+  assert.match(css, /body\.fsg-more-menu-open #fsg-ai-panel/);
+  assert.match(css, /overscroll-behavior:\s*contain/);
+});
