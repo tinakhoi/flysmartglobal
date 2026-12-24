@@ -1,0 +1,76 @@
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { chromium } from "playwright";
+
+const root = resolve(fileURLToPath(new URL("..", import.meta.url)));
+const server = spawn("python3", ["-m", "http.server", "4174", "--bind", "127.0.0.1"], { cwd: root, stdio: "ignore" });
+let browser;
+try {
+  let ready = false;
+  for (let attempt = 0; attempt < 40; attempt++) {
+    try { const response = await fetch("http://127.0.0.1:4174/"); ready = response.ok; if (ready) break; } catch {}
+    await new Promise(resolve => setTimeout(resolve, 250));
+  }
+  assert.ok(ready, "local static test server did not start");
+  browser = await chromium.launch({ headless: true });
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  await context.addInitScript(() => localStorage.setItem("fsg_language", "vi"));
+  const page = await context.newPage();
+  const pageErrors = [];
+  let nearbyCalls = 0;
+  page.on("pageerror", error => pageErrors.push(error.message));
+  await page.route("**/api/emergency/geocode", route => route.fulfill({
+    status: 200, contentType: "application/json",
+    body: JSON.stringify({ ok: true, results: [
+      { lat: 38.9467, lon: -91.947, name: "Mexico", display_name: "Mexico, Missouri, United States", country: "United States", country_code: "us" },
+      { lat: 19.4326, lon: -99.1332, name: "Ciudad de México", display_name: "Ciudad de México, Mexico", country: "Mexico", country_code: "mx" }
+    ] })
+  }));
+  await page.route("**/api/emergency/nearby", route => {
+    nearbyCalls++;
+    return route.fulfill({
+      status: 200, contentType: "application/json",
+      body: JSON.stringify({ ok: true, source: "test fixture", retrievedAt: "2026-12-24T12:00:00.000Z", places: [
+        { name: "Hospital de prueba", lat: 19.433, lon: -99.134, addr: "Centro, Ciudad de México", phone: "911", website: "", hours: "" }
+      ] })
+    });
+  });
+  await page.route("**/*", route => {
+    const url = new URL(route.request().url());
+    if (url.hostname === "127.0.0.1" || url.hostname === "localhost" || url.pathname.startsWith("/api/emergency/")) return route.continue();
+    return route.abort();
+  });
+  await page.goto("http://127.0.0.1:4174/travel-safety/", { waitUntil: "domcontentloaded" });
+  await page.waitForSelector("#fsg-em-title");
+  assert.equal(await page.locator("html").getAttribute("lang"), "vi");
+  assert.equal(await page.locator("#language").inputValue(), "vi");
+  assert.match(await page.locator("#fsg-ts-title").textContent(), /An toàn Du lịch Toàn cầu/);
+  assert.equal((await page.locator("#fsg-em-title").textContent()).trim(), "Tìm dịch vụ khẩn cấp gần bạn");
+  assert.match(await page.locator("#fsg-ts-back").textContent(), /Quay lại/);
+
+  await page.selectOption("#language", "es");
+  assert.equal(await page.locator("html").getAttribute("lang"), "es");
+  assert.equal((await page.locator("#fsg-em-title").textContent()).trim(), "Encuentra servicios de emergencia cerca de ti");
+  assert.equal(await page.evaluate(() => localStorage.getItem("fsg_language")), "es");
+  await page.selectOption("#language", "en");
+  assert.equal((await page.locator("#fsg-em-title").textContent()).trim(), "Find Emergency Services Near You");
+  await page.selectOption("#language", "vi");
+
+  await page.locator("#fsg-em-query").fill("Mexico");
+  await page.locator("#fsg-em-search").click();
+  await page.waitForFunction(() => !document.getElementById("fsg-em-place-select").hidden);
+  assert.equal(nearbyCalls, 0, "ambiguous geocoder results must not auto-select the first place");
+  assert.match(await page.locator("#fsg-em-status").textContent(), /Có nhiều địa điểm trùng tên/);
+  await page.selectOption("#fsg-em-place-select", "1");
+  await page.waitForSelector("#fsg-em-results .fsg-em-place");
+  assert.equal(nearbyCalls, 1, "nearby services should load after the user selects a location");
+  assert.match(await page.locator("#fsg-em-hotline").textContent(), /911/);
+  assert.match(await page.locator("#fsg-em-results").textContent(), /Hospital de prueba/);
+  assert.deepEqual(pageErrors, [], "Travel Safety page produced browser JavaScript errors");
+  console.log("PASS: Travel Safety inherits EN/ES/VI preference, switches and persists languages, requires explicit selection for ambiguous places, and loads nearby services after selection.");
+} finally {
+  if (browser) await browser.close();
+  server.kill("SIGTERM");
+}
