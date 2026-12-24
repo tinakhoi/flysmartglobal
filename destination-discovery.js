@@ -47,12 +47,36 @@ function render(){
  });
 }
 function linkFor(id){return partners.find(p=>p.id===id);}
+let destinationResolveSequence=0;
+const destinationGeoCache=new Map();
+async function resolveDestination(destination){
+ const key=destination.toLocaleLowerCase();
+ const saved=destinationGeoCache.get(key);
+ if(saved&&Date.now()-saved.savedAt<21600000)return saved.place;
+ try{
+  const parts=destination.split(",").map(x=>x.trim()).filter(Boolean);
+  const query=parts[0]||destination,qualifier=parts.slice(1).join(" ").toLocaleLowerCase();
+  const url=new URL("https://geocoding-api.open-meteo.com/v1/search");
+  url.search=new URLSearchParams({name:query,count:"10",language:currentLang(),format:"json"}).toString();
+  const response=await fetch(url.toString(),{headers:{Accept:"application/json"},signal:AbortSignal.timeout(6000)});
+  if(!response.ok)throw new Error("Destination geocoding unavailable");
+  const data=await response.json(),matches=Array.isArray(data.results)?data.results:[];
+  const place=qualifier?(matches.find(x=>[x.country,x.admin1].filter(Boolean).join(" ").toLocaleLowerCase().includes(qualifier))||matches[0]):matches[0];
+  const result=place?{destination,latitude:Number(place.latitude),longitude:Number(place.longitude),countryCode:String(place.country_code||"").toUpperCase(),timezone:String(place.timezone||"")}:{destination};
+  destinationGeoCache.set(key,{place:result,savedAt:Date.now()});
+  return result;
+ }catch{return {destination};}
+}
 function build(){
  const t=copy[currentLang()], destination=safeText(el("fsg-dd-input").value);
  if(!destination){el("fsg-dd-result").textContent=t.empty;return;}
  el("fsg-dd-result").textContent=destination;
  refreshShareLinks();
- window.dispatchEvent(new CustomEvent("fsg:destination-selected",{detail:{destination}}));
+ const sequence=++destinationResolveSequence;
+ resolveDestination(destination).then(place=>{
+  if(sequence!==destinationResolveSequence)return;
+  window.dispatchEvent(new CustomEvent("fsg:destination-selected",{detail:place}));
+ });
  ["tours","transport","stay","esim"].forEach(id=>{
   const p=linkFor(id),a=el("fsg-dd-"+id+"-button");
   if(a&&p){a.href=p.url;a.target="_self";a.rel="sponsored nofollow";a.textContent=t.go+" · "+p.name;}
