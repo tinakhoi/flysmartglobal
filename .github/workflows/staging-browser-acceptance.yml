@@ -1,0 +1,62 @@
+name: Staging browser acceptance
+
+on:
+  push:
+    branches:
+      - feat/staging-browser-acceptance
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  browser:
+    name: Responsive Chromium acceptance on Cloudflare branch preview
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      STAGING_BASE_URL: https://feat-staging-browser-accepta.flysmartglobal.pages.dev
+    steps:
+      - name: Check out candidate
+        uses: actions/checkout@v5
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - name: Validate isolated preview origin
+        run: |
+          set -euo pipefail
+          node --input-type=module -e 'const u=new URL(process.env.STAGING_BASE_URL); if(u.protocol!=="https:" || ["flysmartglobal.pages.dev","smartglobal.pages.dev"].includes(u.hostname)) process.exit(1)'
+      - name: Wait for this commit to reach the Cloudflare branch preview
+        run: |
+          set -euo pipefail
+          expected='popularUrl.searchParams.set("origin",selectedFlightOrigin)'
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent --show-error "$STAGING_BASE_URL/" -o /tmp/fsg-preview.html 2>/dev/null && grep -Fq "$expected" /tmp/fsg-preview.html; then
+              echo "Cloudflare branch preview contains the expected flight-widget fix."
+              exit 0
+            fi
+            echo "Waiting for Cloudflare Pages branch preview ($attempt/60)..."
+            sleep 10
+          done
+          echo "Cloudflare branch preview did not publish this commit within 10 minutes."
+          exit 1
+      - name: Install browser test dependency
+        run: npm install --no-save playwright@1.55.0
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Run browser acceptance
+        env:
+          STAGING_BUSINESS_PROFILE_SLUG: ${{ vars.STAGING_BUSINESS_PROFILE_SLUG }}
+        run: node scripts/browser_acceptance.mjs
+      - name: Upload live widget screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: live-travelpayouts-widget-screenshots
+          path: |
+            /tmp/fsg-popular-widget.png
+            /tmp/fsg-map-widget.png
+            /tmp/fsg-popular-widget-production.png
+            /tmp/fsg-popular-aviasales-4044-test.png
+          if-no-files-found: warn

@@ -158,3 +158,17 @@ The Partner Portal document API requires both staging-only Cloudflare bindings b
 The Worker accepts only PDF/JPEG/PNG/WebP business registration, operating licence, insurance certificate or tax registration documents, up to 8 MiB. It checks file signatures and SHA-256, fails closed if the scanner or R2 binding is absent, stores objects privately, and exposes downloads only to administrators after a clean scan. Admin review decisions are audited. No passport, identity, bank or payment documents are accepted.
 
 Before running document tests, provision the private R2 bucket and scanner in the staging environment only. Verify clean, infected, malformed, oversized, owner-isolation, admin-only download, review, and object cleanup cases. Production R2 bindings and document migrations must remain untouched until a separate release approval.
+
+
+## Browser, responsive and Google Search Console acceptance
+
+The manual GitHub Actions workflow **Staging browser acceptance** uses Chromium viewport emulation at small-phone, large-phone, tablet and desktop widths. Configure the protected staging environment variable `STAGING_BASE_URL` to the dedicated HTTPS staging origin. Optionally set `STAGING_BUSINESS_PROFILE_SLUG` to a real, published, verified staging business fixture to test server-rendered canonical and robots metadata.
+
+A passing Chromium run is not a physical-device certification. Before release, manually verify current Android phones, iPhone/iOS Safari, tablets and desktop browsers, including keyboard navigation, screen readers, touch targets, map interactions, third-party flight widgets, GPS permission accept/deny, slow/offline networks and language switching.
+
+Google Search Console is owner-controlled and cannot be verified by repository CI:
+1. Add/verify the production domain property using the DNS TXT method in the Google Search Console account.
+2. Do not submit staging or preview URLs as production properties.
+3. After the separately approved production release, submit the production sitemap URL and inspect representative homepage, destination and business-profile URLs.
+4. Review Page indexing, canonical selection, hreflang, mobile usability and structured-data reports. Record the inspection date and evidence in the release checklist.
+5. Do not claim a URL is indexed based only on a valid sitemap or HTTP 200; confirm its state in Search Console.

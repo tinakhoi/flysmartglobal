@@ -1068,12 +1068,20 @@ for migration_number in range(1, 18):
 if "SESSION_SECRET" not in worker_config_text and "SESSION_SECRET" not in (ROOT / "worker" / "README.md").read_text(encoding="utf-8"):
     errors.append("Backend setup documentation must require SESSION_SECRET")
 
-# Flight discovery widgets must not load a fixed MEX origin. They should wait for a traveler search and use that route.
-for token in ('selectedFlightOrigin', 'fsg:flight-search', 'function loadRouteWidgets(origin)', 'from_name', 'Search a flight above to load popular routes'):
-    if token not in index_text and token not in (ROOT / "index.html").read_text(encoding="utf-8"):
+# Flight discovery widgets must load from the origin selected in the native flight search.
+flight_search_text = (ROOT / "flight-search.js").read_text(encoding="utf-8") if (ROOT / "flight-search.js").exists() else ""
+for token in ('selectedFlightOrigin', 'fsg:flight-search', 'function loadRouteWidgets(origin)', 'origin', 'mapUrl.searchParams.set("origin",selectedFlightOrigin)', 'Search a flight above to load popular routes'):
+    if token not in index_text:
         errors.append(f"Personalized route widget behavior is missing: {token}")
+for token in ('new CustomEvent("fsg:flight-search"', 'detail:{origin,destination:dest'):
+    if token not in flight_search_text:
+        errors.append(f"Native flight search does not publish the selected origin: {token}")
+if "nominatim.openstreetmap.org" in index_text:
+    errors.append("Flight discovery widgets must not depend on a third-party geocoder to load the Price Map")
 if 'from_name=MEX' in index_text or 'origin=MEX' in index_text or 'lat=19.4361' in index_text:
     errors.append("Flight discovery widgets must not load with a hard-coded Mexico City origin")
+if 'mapLocales.includes(lang) ? lang : "en"' not in index_text:
+    errors.append("Price Map must remain available when the provider does not support the selected site language")
 
 # Traveler Guide must cover the active platform modules in EN / ES / VI and open the real app controls.
 guide_file = ROOT / "travel-guide" / "index.html"
@@ -1146,3 +1154,15 @@ if errors:
     print("\n".join(f"ERROR: {item}" for item in errors))
     raise SystemExit(1)
 print("All static site checks passed.")
+
+
+# Manual staging browser acceptance must remain isolated from production.
+browser_acceptance = ROOT / "scripts" / "browser_acceptance.mjs"
+browser_workflow = ROOT / ".github" / "workflows" / "staging-browser-acceptance.yml"
+if not browser_acceptance.exists() or not browser_workflow.exists():
+    errors.append("Manual staging browser acceptance script/workflow is missing")
+else:
+    browser_workflow_text = browser_workflow.read_text(encoding="utf-8")
+    for token in ("workflow_dispatch", "STAGING_BASE_URL", "playwright install", "browser_acceptance.mjs"):
+        if token not in browser_workflow_text:
+            errors.append(f"Staging browser workflow is missing: {token}")

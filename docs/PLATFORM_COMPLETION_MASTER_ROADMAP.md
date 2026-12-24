@@ -19,7 +19,7 @@ This roadmap is the acceptance checklist for the Global All-in-One Smart Travel 
 - [x] Correct Partner Portal EN/ES/VI account guidance to reflect the implemented email verification and password recovery flows.
 - [ ] Provision a separate Cloudflare D1 database named `flysmartglobal-staging`; record and verify its ID is not the production ID.
 - [ ] Provision the staging Pages preview origin, staging Worker, Pages Preview D1 binding and environment-specific secrets/variables.
-- [ ] Run migrations `0001`–`0017` against staging only; verify migration history and SQLite integrity.
+- [ ] Run migrations `0001`–`0019` against staging only; verify migration history and SQLite integrity.
 - [ ] Deploy staging Worker and connect Pages Preview to the same staging D1 database; verify `/api/health`.
 - [ ] Run staging smoke workflow; then full browser acceptance suite.
 - [ ] Add automated browser tests (Playwright or equivalent) for mobile, tablet and desktop journeys, including screenshots and console/network failure checks.
@@ -186,7 +186,7 @@ This roadmap is the acceptance checklist for the Global All-in-One Smart Travel 
 A production release is blocked until all applicable gates pass:
 
 1. Isolated staging D1 and Pages/Worker environments are provisioned and verified.
-2. Migrations 0001–0017 pass on staging; integrity and rollback plan are documented.
+2. Migrations 0001–0019 pass on staging; integrity and rollback plan are documented.
 3. API smoke and authenticated end-to-end tests pass, including owner isolation and admin permissions.
 4. Email verification/reset and support email are received in real test inboxes.
 5. Public business profile, data import, partner dashboard and secure document handling pass staging acceptance.
@@ -208,3 +208,32 @@ A production release is blocked until all applicable gates pass:
 ## Current truth
 
 The candidate contains meaningful code foundations and automated checks, but it is not yet a fully launched global platform. In particular, staging D1 provisioning, live email verification, secure partner document storage, licensed global business data, full business profile pages, verified affiliate commission reporting, browser-device acceptance, and Search Console verification remain release blockers or unverified tasks.
+
+## Deferred third-party widget integrations — December 24, 2026
+
+Per platform sequencing, third-party partner integrations that are unavailable, denied, or not yet approved do not block completion of core platform modules. Keep their existing source/configuration as clearly labelled pending integrations; do not fabricate working content, availability, prices, bookings, or commissions. Revisit provider-specific fixes only after the core platform and its release gates are complete.
+
+- Travelpayouts Flight Prices on the Map: staging browser diagnostic confirmed a rendered map canvas with non-zero dimensions and fare/route content.
+- Travelpayouts Popular Flight Routes: provider script responds HTTP 200, but its embedded Kiwi iframe returns HTTP 403 on both staging preview and production. This is an upstream/provider integration blocker, not evidence that the platform's own search flow is broken. Keep the integration pending and return to provider configuration/approval after core platform completion.
+- Preserve existing affiliate IDs, source links, attribution parameters and the working main flight-search widget. Do not replace them with mock data or unapproved alternate providers.
+
+This deferral does not waive tests for platform-owned code, responsive behavior, account security, marketplace APIs, mobile navigation or data privacy.
+
+## Implementation update — December 24, 2026
+
+The following staged pull requests extend the candidate work. They remain Draft and are not production releases:
+
+| PR | Implementation added | Verification / remaining gate |
+|---|---|---|
+| #68 | Static staging isolation/release guard validator in CI | Static CI and Cloudflare preview checks passed; live Cloudflare D1 staging still unprovisioned |
+| #69 | EN/ES/VI public business profile page and directory-card links | Static CI and Cloudflare preview checks passed; clean server-rendered SEO route is in #74 |
+| #70 | Source-backed JSON/JSONL import validator, licence/provenance rules, duplicate/freshness checks | Static CI and Cloudflare preview checks passed; no licensed global POI feed is connected |
+| #71 | Migration 0018; business/service/offer click attribution and partner postback inheritance | Static CI and Cloudflare preview checks passed; no live partner postback or conversion reconciliation |
+| #72 | Admin click reporting by business/service and clearer partner-reported amount labels | Static CI and Cloudflare preview checks passed; payable commission accounting remains network-contract dependent |
+| #73 | Migration 0019; private partner verification document metadata, R2/scanner-gated upload and admin review APIs; EN/ES/VI portal UI | Static CI and Cloudflare preview checks passed; private R2 bucket and malware-scanner binding are not provisioned |
+| #74 | Server-rendered, indexable business profile route with canonical, hreflang and LocalBusiness JSON-LD | Static CI and Cloudflare preview checks passed; staging profile fixture and real Search Console indexing are not verified |
+| #75 | Manual Chromium responsive acceptance workflow for phone/tablet/desktop viewport sizes and Search Console release checklist | Workflow is manual-only and requires staging environment configuration; physical-device and Search Console acceptance remain outstanding |
+
+The PRs are deliberately chained in order (#68 → #69 → #70 → #71 → #72 → #73 → #74 → #75). Their code-level CI results do not constitute live staging acceptance. Do not mark the staging or production release gates complete until the dedicated staging D1, Pages Preview binding, private R2 bucket, malware scanner, email sender, partner test credentials and browser acceptance have all been verified.
+
+The production website and production D1 remain unchanged. No PR in this sequence has been merged to `main`, and no production migration has been executed.

@@ -1201,14 +1201,14 @@ document.querySelector('#fsg-popular .route-label').textContent=titles[lang][2];
 </div>
 <section class="cards">
 <article class="card">
-<img class="fsg-service-card-photo" src="https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=1000&q=82" alt="Vehicle for local rides and ground transport" loading="lazy" decoding="async">
+<img class="fsg-service-card-photo" src="https://images.unsplash.com/photo-1691505442864-9146b7552e95?auto=format&fit=crop&w=1200&q=82" alt="Red city taxi driving along an urban street" loading="lazy" decoding="async">
 <div class="kind" id="rideKind">RIDES</div>
 <h3 id="rideTitle">Uber and ride services</h3>
 <p id="rideText">We plan to provide access to ride services where available. Availability and prices depend on the destination and provider.</p>
 <span class="status" id="rideStatus">PARTNER INTEGRATION IN PROGRESS</span>
 </article>
 <article class="card">
-<img class="fsg-service-card-photo" src="https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=1000&q=82" alt="Airport transfer vehicle" loading="lazy" decoding="async">
+<img class="fsg-service-card-photo" src="https://images.unsplash.com/photo-1772468237159-674f05233185?auto=format&fit=crop&w=1200&q=82" alt="Driver helping a traveler load luggage into a private airport transfer car" loading="lazy" decoding="async">
 <div class="kind" id="airportKind">AIRPORT TRANSFERS</div>
 <h3 id="airportTitle">Airport pickup and transfers</h3>
 <p id="airportText">Find transportation between airports, hotels and city destinations. Transfer booking integration is coming soon.</p>
@@ -1579,30 +1579,12 @@ function reloadWidget(containerSelector, source, lang, currency){
   // The Aviasales/Travelpayouts widget accepts "vn" for Vietnamese; the website selector remains "vi".
   const localeByLanguage = { en: "en", es: "es", vi: "vn" };
 
-  // Map website language codes to the locale codes accepted by the partner widgets.
-  // Its Map widget does not list either language, so show a translated fallback instead
-  // of silently displaying an English-only search experience.
-  if(containerSelector === "#fsg-map-widget" && !["en","de","fr","it","ru","th"].includes(lang)){
-    const fallback = {
-      es: { text: "El mapa interactivo solo está disponible en algunos idiomas. Puedes buscar vuelos en español desde el formulario de arriba.", link: "Ir a buscar vuelos" },
-      vi: { text: "Bản đồ tương tác hiện chưa hỗ trợ tiếng Việt. Bạn có thể tìm chuyến bay bằng tiếng Việt tại biểu mẫu phía trên.", link: "Đến tìm chuyến bay" }
-    };
-    const copy = fallback[lang];
-    if(copy){
-      const box = document.createElement("div");
-      box.className = "fsg-map-language-fallback";
-      const message = document.createElement("p");
-      message.textContent = copy.text;
-      const link = document.createElement("a");
-      link.href = "#flights";
-      link.textContent = copy.link;
-      box.append(message, link);
-      container.appendChild(box);
-      return;
-    }
-  }
-
-  const widgetLang = localeByLanguage[lang] || "en";
+  // Keep the map available in all site languages. Where the provider does
+  // not offer a matching locale, its embedded controls fall back to English.
+  const mapLocales = ["en","de","fr","it","ru","th"];
+  const widgetLang = containerSelector === "#fsg-map-widget"
+    ? (mapLocales.includes(lang) ? lang : "en")
+    : (localeByLanguage[lang] || "en");
 
   // Keep the selected currency and original affiliate/tracking parameters.
   url.searchParams.set("locale", widgetLang);
@@ -1630,33 +1612,35 @@ function renderRouteWidgetPrompts(lang){
   if(popular)popular.textContent=t.popular;
   if(map)map.textContent=t.map;
 }
-async function loadRouteWidgets(origin){
+function loadRouteWidgets(origin){
   selectedFlightOrigin=String(origin||"").trim().toUpperCase();
-  if(!/^[A-Z]{3}$/.test(selectedFlightOrigin)){renderRouteWidgetPrompts(languageControl?.value||"en");return;}
-  const lang=languageControl?.value||"en",currency=({en:"USD",es:"MXN",vi:"VND"})[lang]||"USD";
-  try{
-    const popularUrl=new URL(widgetSources.popular);
-    popularUrl.searchParams.set("from_name",selectedFlightOrigin);
-    reloadWidget("#fsg-popular-widget",popularUrl.toString(),lang,currency);
-  }catch(_){renderRouteWidgetPrompts(lang);}
-  if(lang!=="en"){
-    reloadWidget("#fsg-map-widget",widgetSources.map,lang,currency);
+  const lang=languageControl?.value||"en";
+  if(!/^[A-Z]{3}$/.test(selectedFlightOrigin)){
+    renderRouteWidgetPrompts(lang);
     return;
   }
-  const map=document.querySelector("#fsg-map-widget");
-  if(map)map.textContent="Loading flight price map for "+selectedFlightOrigin+"…";
+
+  const currency=({en:"USD",es:"MXN",vi:"VND"})[lang]||"USD";
+
+  // Popular Routes uses the selected departure city as its "from" value.
   try{
-    const response=await fetch("https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q="+encodeURIComponent(selectedFlightOrigin+" airport"),{headers:{Accept:"application/json"}});
-    if(!response.ok)throw new Error("Airport lookup unavailable");
-    const places=await response.json();
-    if(!Array.isArray(places)||!places.length)throw new Error("Airport not found");
+    const popularUrl=new URL(widgetSources.popular);
+    popularUrl.searchParams.set("origin",selectedFlightOrigin);
+    reloadWidget("#fsg-popular-widget",popularUrl.toString(),lang,currency);
+  }catch(_){
+    const popular=document.querySelector("#fsg-popular-widget");
+    if(popular)popular.textContent="Popular routes are temporarily unavailable. Please try again.";
+  }
+
+  // Travelpayouts accepts the IATA departure code directly. Avoid a separate
+  // geocoding request that can fail or be rate-limited on mobile networks.
+  try{
     const mapUrl=new URL(widgetSources.map);
     mapUrl.searchParams.set("origin",selectedFlightOrigin);
-    mapUrl.searchParams.set("lat",places[0].lat);
-    mapUrl.searchParams.set("lng",places[0].lon);
     reloadWidget("#fsg-map-widget",mapUrl.toString(),lang,currency);
   }catch(_){
-    if(map)map.textContent="The price map could not locate this departure airport. Use the flight search above to continue.";
+    const map=document.querySelector("#fsg-map-widget");
+    if(map)map.textContent="The flight price map is temporarily unavailable. Please try again.";
   }
 }
 window.addEventListener("fsg:flight-search",event=>{
