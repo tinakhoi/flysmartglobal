@@ -114,15 +114,15 @@ async function handle(request,env){
     await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) VALUES(?,?)").bind(randomId(),rateKey).run();
     const userAgent=String(env.METNO_USER_AGENT||"FLYSMARTGLOBAL/1.0 (https://flysmartglobal.pages.dev)").slice(0,200);
     if(path==="/api/emergency/geocode"){
-      const query=String(requestBody.q||"").trim().slice(0,160),rawLat=requestBody.lat,rawLon=requestBody.lon;
+      const query=String(requestBody.q||"").trim().slice(0,160),rawLat=requestBody.lat,rawLon=requestBody.lon,lang=["en","es","vi"].includes(requestBody.lang)?requestBody.lang:"en";
       const hasCoordinates=(typeof rawLat==="number"||typeof rawLat==="string"&&rawLat.trim()!=="")&&(typeof rawLon==="number"||typeof rawLon==="string"&&rawLon.trim()!=="");
       if(query.length<2&&!hasCoordinates)return fail("Enter a city/address or share your location.",400);
       let endpoint,reverse=false,lat=NaN,lon=NaN;
-      if(query.length>=2)endpoint="https://photon.komoot.io/api/?"+new URLSearchParams({q:query,limit:"5"}).toString();
+      if(query.length>=2)endpoint="https://photon.komoot.io/api/?"+new URLSearchParams({q:query,limit:"8",lang}).toString();
       else{
         reverse=true;lat=Number(rawLat);lon=Number(rawLon);
         if(!Number.isFinite(lat)||lat < -90||lat > 90||!Number.isFinite(lon)||lon < -180||lon > 180)return fail("Invalid location coordinates.",400);
-        endpoint="https://photon.komoot.io/reverse?"+new URLSearchParams({lat:String(lat),lon:String(lon)}).toString();
+        endpoint="https://photon.komoot.io/reverse?"+new URLSearchParams({lat:String(lat),lon:String(lon),lang}).toString();
       }
       let photonResults=null;
       try{
@@ -142,7 +142,7 @@ async function handle(request,env){
       const nominatimUrl=new URL(reverse?"https://nominatim.openstreetmap.org/reverse":"https://nominatim.openstreetmap.org/search");
       nominatimUrl.search=new URLSearchParams(reverse?{lat:String(lat),lon:String(lon),format:"jsonv2",addressdetails:"1",zoom:"10"}:{q:query,format:"jsonv2",addressdetails:"1",limit:"5"}).toString();
       try{
-        const response=await fetch(nominatimUrl.toString(),{headers:{Accept:"application/json","User-Agent":"FLYSMARTGLOBAL/1.0 (https://flysmartglobal.pages.dev)"},signal:AbortSignal.timeout(10000)});
+        const response=await fetch(nominatimUrl.toString(),{headers:{Accept:"application/json","Accept-Language":lang,"User-Agent":"FLYSMARTGLOBAL/1.0 (https://flysmartglobal.pages.dev)"},signal:AbortSignal.timeout(10000)});
         if(!response.ok)return fail("Location search is temporarily unavailable.",502);
         const payload=await response.json(),items=Array.isArray(payload)?payload:(payload?[payload]:[]);
         const results=items.map(item=>{
@@ -177,7 +177,7 @@ async function handle(request,env){
       // Photon can provide location-biased POI results without querying a public Overpass instance.
       try{
         const photonUrl=new URL("https://photon.komoot.io/api/");
-        photonUrl.search=new URLSearchParams({q:terms[category],lat:String(lat),lon:String(lon),limit:"30",lang:"en"}).toString();
+        photonUrl.search=new URLSearchParams({q:terms[category],lat:String(lat),lon:String(lon),limit:"30",lang:["en","es","vi"].includes(requestBody.lang)?requestBody.lang:"en"}).toString();
         const response=await fetch(photonUrl.toString(),{headers:{Accept:"application/json","User-Agent":userAgent},signal:AbortSignal.timeout(8000)});
         if(response.ok){
           const payload=await response.json(),features=Array.isArray(payload.features)?payload.features:[];
