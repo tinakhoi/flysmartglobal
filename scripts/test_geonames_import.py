@@ -153,7 +153,7 @@ class GeoNamesImportTests(unittest.TestCase):
         db, manifest = self._rollback_database(external_reference=True)
         with self.assertRaises(sqlite3.IntegrityError):
             db.executescript(MODULE.build_rollback(manifest["batch_id"]))
-        db.rollback()
+        self.assertFalse(db.in_transaction)
         self.assertEqual(db.execute("SELECT COUNT(*) FROM destinations WHERE import_batch_id=?", (manifest["batch_id"],)).fetchone()[0], 4)
         self.assertEqual(db.execute("SELECT status FROM destination_import_batches WHERE id=?", (manifest["batch_id"],)).fetchone()[0], "applied")
         db.close()
