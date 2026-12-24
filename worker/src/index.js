@@ -413,7 +413,7 @@ async function handle(request,env){
   if(path==="/api/admin/marketplace/businesses"&&method==="GET"){
     if(!user||!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
     const status=String(url.searchParams.get("status")||"").trim();
-    let sql="SELECT b.id,b.public_slug,b.legal_name,b.country_code,b.source_type,b.source_name,b.source_url,b.verification_status,b.listing_status,b.created_at,bt.display_name,bl.locality,bl.region FROM businesses b LEFT JOIN business_translations bt ON bt.business_id=b.id AND bt.language='en' LEFT JOIN business_locations bl ON bl.business_id=b.id AND bl.is_primary=1";
+    let sql="SELECT b.id,b.public_slug,b.legal_name,b.country_code,b.source_type,b.source_name,b.source_url,b.source_checked_at,b.verification_status,b.listing_status,b.created_at,bt.display_name,bl.locality,bl.region FROM businesses b LEFT JOIN business_translations bt ON bt.business_id=b.id AND bt.language='en' LEFT JOIN business_locations bl ON bl.business_id=b.id AND bl.is_primary=1";
     const params=[];
     if(["draft","pending","published","suspended","removed"].includes(status)){sql+=" WHERE b.listing_status=?";params.push(status);}
     sql+=" ORDER BY b.created_at DESC LIMIT 200";
@@ -477,16 +477,20 @@ async function handle(request,env){
     if(verificationStatus&&!["unverified","pending_review","verified","data_provider_listed","rejected","expired"].includes(verificationStatus))return fail("Invalid verification status.");
     const current=await env.DB.prepare("SELECT id,source_url,source_checked_at,verification_status FROM businesses WHERE id=?").bind(adminBusinessStatusMatch[1]).first();
     if(!current)return fail("Business not found.",404);
-    if(verificationStatus==="verified"&&(b.confirmed!==true||!current.source_url||!validDate(String(current.source_checked_at||"").slice(0,10))))return fail("Confirm source review and provide a source URL with a valid source-check date before marking verified.");
-    if(verificationStatus==="data_provider_listed"&&(b.confirmed!==true||!current.source_url||!validDate(String(current.source_checked_at||"").slice(0,10))))return fail("Confirm the data-provider source and provide a source URL with a valid source-check date before listing.");
+    const sourceUrl=b.sourceUrl!==undefined?String(b.sourceUrl||"").trim():String(current.source_url||"");
+    const sourceCheckedAt=b.sourceCheckedAt!==undefined?String(b.sourceCheckedAt||"").trim():String(current.source_checked_at||"");
+    if(sourceUrl){try{const parsed=new URL(sourceUrl);if(!["http:","https:"].includes(parsed.protocol))return fail("Source URL must use HTTP or HTTPS.");}catch{return fail("Enter a valid source URL.");}}
+    if(sourceCheckedAt&&!validDate(sourceCheckedAt.slice(0,10)))return fail("Source check date must be a valid YYYY-MM-DD date.");
+    if(verificationStatus==="verified"&&(b.confirmed!==true||!sourceUrl||!validDate(sourceCheckedAt.slice(0,10))))return fail("Confirm source review and provide a source URL with a valid source-check date before marking verified.");
+    if(verificationStatus==="data_provider_listed"&&(b.confirmed!==true||!sourceUrl||!validDate(sourceCheckedAt.slice(0,10))))return fail("Confirm the data-provider source and provide a source URL with a valid source-check date before listing.");
     const nextVerification=verificationStatus||current.verification_status;
     if(listingStatus==="published"&&!["verified","data_provider_listed"].includes(nextVerification))return fail("Only source-verified or approved data-provider businesses can be published.");
-    if(listingStatus==="published"&&(!current.source_url||!validDate(String(current.source_checked_at||"").slice(0,10))))return fail("A published business needs a source URL and a valid source-check date.");
+    if(listingStatus==="published"&&(!sourceUrl||!validDate(sourceCheckedAt.slice(0,10))))return fail("A published business needs a source URL and a valid source-check date.");
     if(listingStatus==="published"){
       const ready=await env.DB.prepare("SELECT (SELECT COUNT(*) FROM business_translations WHERE business_id=? AND language='en' AND display_name<>'') AS names,(SELECT COUNT(*) FROM business_locations WHERE business_id=?) AS locations").bind(current.id,current.id).first();
       if(!ready.names||!ready.locations)return fail("A published business needs an English display name and a location.");
     }
-    await env.DB.prepare("UPDATE businesses SET listing_status=CASE WHEN ? IN ('unverified','pending_review','rejected','expired') THEN 'suspended' ELSE COALESCE(?,listing_status) END,verification_status=COALESCE(?,verification_status),approved_by_user_id=CASE WHEN ?='published' THEN ? ELSE approved_by_user_id END,approved_at=CASE WHEN ?='published' THEN strftime('%Y-%m-%dT%H:%M:%fZ','now') ELSE approved_at END,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=?").bind(verificationStatus||"",listingStatus||null,verificationStatus||null,listingStatus||"",user.id,listingStatus||"",current.id).run();
+    await env.DB.prepare("UPDATE businesses SET source_url=?,source_checked_at=?,listing_status=CASE WHEN ? IN ('unverified','pending_review','rejected','expired') THEN 'suspended' ELSE COALESCE(?,listing_status) END,verification_status=COALESCE(?,verification_status),approved_by_user_id=CASE WHEN ?='published' THEN ? ELSE approved_by_user_id END,approved_at=CASE WHEN ?='published' THEN strftime('%Y-%m-%dT%H:%M:%fZ','now') ELSE approved_at END,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=?").bind(sourceUrl||null,sourceCheckedAt||null,verificationStatus||"",listingStatus||null,verificationStatus||null,listingStatus||"",user.id,listingStatus||"",current.id).run();
     if(listingStatus==="published")await env.DB.prepare("UPDATE business_services SET status='published',updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE business_id=? AND status IN ('draft','pending')").bind(current.id).run();
     if(listingStatus==="suspended"||listingStatus==="removed")await env.DB.prepare("UPDATE business_services SET status='suspended',updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE business_id=? AND status='published'").bind(current.id).run();
     await env.DB.prepare("INSERT INTO marketplace_moderation_events(id,actor_user_id,entity_type,entity_id,action,note,details_json) VALUES(?,?,?,?,?,?,?)").bind(randomId(),user.id,"business",current.id,"status_updated",String(b.note||"").slice(0,500),JSON.stringify({listingStatus:listingStatus||null,verificationStatus:verificationStatus||null})).run();
