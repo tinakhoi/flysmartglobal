@@ -149,6 +149,123 @@ destination_file = ROOT / "destination-discovery.js"
 if destination_file.exists() and "fsg:destination-selected" not in destination_file.read_text(encoding="utf-8"):
     errors.append("Destination Discovery does not notify the local-currency module")
 
+# Contact Center must be linked to the live homepage and Worker support API.
+contact_page = ROOT / "contact" / "index.html"
+admin_support_page = ROOT / "admin-support" / "index.html"
+email_module = ROOT / "worker" / "src" / "email.js"
+support_module = ROOT / "worker" / "src" / "support-center.js"
+if not contact_page.exists() or not admin_support_page.exists() or not email_module.exists() or not support_module.exists():
+    errors.append("Contact Center public page, admin dashboard, or email support modules are missing")
+else:
+    contact_text = contact_page.read_text(encoding="utf-8")
+    admin_support_text = admin_support_page.read_text(encoding="utf-8")
+    support_text = support_module.read_text(encoding="utf-8")
+    email_text = email_module.read_text(encoding="utf-8")
+    homepage_text = (ROOT / "index.html").read_text(encoding="utf-8")
+    worker_text = (ROOT / "worker" / "src" / "index.js").read_text(encoding="utf-8")
+    for token in ('/api/support/tickets', 'consent', 'data-category', 'value="vi"', 'value="es"'):
+        if token not in contact_text:
+            errors.append(f"Contact form is missing required multilingual or API feature: {token}")
+    for token in ('/api/admin/support/tickets', 'Send reply by email', 'credentials:"same-origin"'):
+        if token not in admin_support_text:
+            errors.append(f"Admin support dashboard is missing required control: {token}")
+    for token in ('handleSupportRequest', '/api/support/tickets', '/api/admin/support/tickets', 'FSG_SUPPORT_ADMIN_EMAIL', 'FSG_SUPPORT_FROM_EMAIL'):
+        if token not in support_text:
+            errors.append(f"Support Worker module is missing required endpoint or email setting: {token}")
+    for token in ('RESEND_API_KEY', 'email_send_usage', 'DAILY_SEND_LIMIT'):
+        if token not in email_text:
+            errors.append(f"Email sender is missing required configuration or quota guard: {token}")
+    if 'from "./support-center.js"' not in worker_text or 'handleSupportRequest(request,env,supportUser,headers)' not in worker_text:
+        errors.append("Support Center routes are not connected to the main Worker")
+    if 'href="/contact/"' not in homepage_text or 'id="fsg-contact-footer"' not in homepage_text:
+        errors.append("Homepage footer does not expose the Contact Us page")
+    # Security and reliability regression checks for the private support workflow.
+    for token in ('function admin(user)', '["admin","super_admin"]', 'if(!admin(user))',
+                  'await rateLimited(env,request)', 'async function emailRateLimited(env,email)', 'await emailRateLimited(env,email)', 'DELETE FROM auth_attempts WHERE attempted_at<datetime(\'now\',\'-1 day\')',
+                  'Request is too large.', 'Privacy consent is required.',
+                  'X-Content-Type-Options":"nosniff"', 'Cache-Control":"no-store"',
+                  'containsSensitivePaymentData(message)', 'emailStatus'):
+        if token not in support_text:
+            errors.append(f"Support API is missing a security or reliability guard: {token}")
+    if 'const esc=s=>String(s??"").replace' not in admin_support_text:
+        errors.append("Support dashboard must HTML-escape customer-controlled content before rendering")
+    if 'FSG_SUPPORT_ADMIN_EMAIL' in admin_support_text or 'RESEND_API_KEY' in admin_support_text:
+        errors.append("Private support email settings or Resend credentials must never appear in the browser dashboard")
+    consent_check = support_text.find('if(b.consent!==true)')
+    email_limit_check = support_text.find('if(await emailRateLimited(env,email))')
+    sensitive_check = support_text.find('containsSensitivePaymentData(message)')
+    if consent_check < 0 or email_limit_check < consent_check or sensitive_check < 0 or email_limit_check < sensitive_check:
+        errors.append("Support per-email throttling must run only after consent and sensitive-data validation")
+    persist_reply = support_text.find('Persist the conversation before attempting email')
+    send_reply = support_text.find('const status=await send(env,ticket.customer_email', persist_reply)
+    if persist_reply < 0 or send_reply < 0 or send_reply < persist_reply:
+        errors.append("Admin replies must be persisted before outbound email is attempted")
+
+# Partner self-service must be authenticated, owner-scoped and moderation-first.
+partner_page = ROOT / "partner" / "index.html"
+partner_portal_js = ROOT / "partner-portal.js"
+if not partner_page.exists() or not partner_portal_js.exists():
+    errors.append("Partner Portal page or application module is missing")
+else:
+    partner_page_text = partner_page.read_text(encoding="utf-8")
+    partner_js_text = partner_portal_js.read_text(encoding="utf-8")
+    if 'name="robots" content="noindex,nofollow"' not in partner_page_text:
+        errors.append("Private Partner Portal must be excluded from search indexing")
+    for token in ('/api/auth/register', '/api/auth/login', '/api/partner/dashboard',
+                  '/api/partner/apply', '/api/partner/businesses',
+                  'credentials:"same-origin"', 'listingStatus:"pending"',
+                  'verificationStatus:"pending_review"', 'reviewRequired:true'):
+        if token not in partner_js_text and token not in (ROOT / "worker/src/index.js").read_text(encoding="utf-8"):
+            errors.append(f"Partner Portal is missing required account, ownership or review behavior: {token}")
+    if 'if(!applicant)return fail("Create an account or sign in before submitting a partner application.",401);' not in (ROOT / "worker/src/index.js").read_text(encoding="utf-8"):
+        errors.append("Partner applications must be associated with an authenticated account")
+    for token in ('WHERE applicant_user_id=?', 'WHERE b.created_by_user_id=?',
+                  'WHERE id=? AND created_by_user_id=?', "status='approved'",
+                  "listing_status='pending',verification_status='pending_review'"):
+        if token not in (ROOT / "worker/src/index.js").read_text(encoding="utf-8"):
+            errors.append(f"Partner API is missing owner isolation or moderation gate: {token}")
+
+# Authenticated browser mutations must enforce origin checks, and shared JSON parsing must cap request size.
+worker_security_text = (ROOT / "worker" / "src" / "index.js").read_text(encoding="utf-8")
+for token in ("function hasSessionCookie(request)", "Origin header required for authenticated changes.", "MAX_JSON_BODY_BYTES = 1_048_576", "size+=value.byteLength", "reader.cancel"):
+    if token not in worker_security_text:
+        errors.append(f"Worker request security guard is missing: {token}")
+
+# Administrator must be able to attach source evidence to partner-submitted business records before approval.
+admin_marketplace_file = ROOT / "admin-marketplace-manager.js"
+if not admin_marketplace_file.exists():
+    errors.append("Marketplace administrator dashboard module is missing")
+else:
+    admin_marketplace_text = admin_marketplace_file.read_text(encoding="utf-8")
+    for token in ("data-business-source-url", "data-business-source-date", "sourceUrl,sourceCheckedAt,confirmed"):
+        if token not in admin_marketplace_text:
+            errors.append(f"Marketplace admin cannot record source evidence: {token}")
+
+# Marketplace publication and public discovery must enforce source verification consistently.
+marketplace_worker_file = ROOT / "worker" / "src" / "index.js"
+if marketplace_worker_file.exists():
+    marketplace_api = marketplace_worker_file.read_text(encoding="utf-8")
+    for token in ("verification_status IN ('verified','data_provider_listed')",
+                  "Only source-verified or approved data-provider businesses can be published.",
+                  "A published business needs a source URL and a valid source-check date.",
+                  "source_checked_at,verification_status",
+                  "source_checked_at,verification_status,listing_status,created_by_user_id",
+                  "const sourceUrl=b.sourceUrl!==undefined?String(b.sourceUrl||\"\").trim():String(current.source_url||\"\")",
+                  "UPDATE businesses SET source_url=?,source_checked_at=?",
+                  "!sourceUrl||!sourceCheckedAt||!validDate(sourceCheckedAt.slice(0,10))",
+                  "Booking URL must use HTTP or HTTPS.",
+                  "sourceCheckedAt=String(b.sourceCheckedAt||\"\").slice(0,40)||null",
+                  "if(sourceCheckedAt&&!validDate(sourceCheckedAt.slice(0,10)))",
+                  "listing_status=CASE WHEN ? IN ('unverified','pending_review','rejected','expired') THEN 'suspended'"):
+        if token not in marketplace_api:
+            errors.append(f"Marketplace public listing trust gate is missing: {token}")
+    for token in ("WHERE b.listing_status='published' AND b.verification_status IN ('verified','data_provider_listed')",
+                  "WHERE b.listing_status='published' AND b.verification_status IN ('verified','data_provider_listed') AND bl.latitude BETWEEN ? AND ?",
+                  "WHERE b.public_slug=? AND b.listing_status='published' AND b.verification_status IN ('verified','data_provider_listed')",
+                  "b.verification_status IN ('verified','data_provider_listed')"):
+        if token not in marketplace_api:
+            errors.append(f"Marketplace public search/profile/nearby/offer does not enforce source verification: {token}")
+
 # Destination weather dashboard must be localized, opt-in for location, and clearly sourced.
 weather_file = ROOT / "destination-dashboard.js"
 if not weather_file.exists():
@@ -417,7 +534,7 @@ else:
                   '@media(max-width:760px)', 'env(safe-area-inset-bottom)'):
         if token not in nav_css:
             errors.append(f"Traveler navigation responsive styling is missing: {token}")
-for token in ('/traveler-navigation.css?v=20261223-mobile-dock-overlap-fix',
+for token in ('/traveler-navigation.css?v=20261224-ai-panel-contact',
               '/traveler-navigation.js?v=20261223-guide'):
     if token not in index_text:
         errors.append(f"Homepage is not loading the professional traveler navigation asset: {token}")
@@ -595,7 +712,7 @@ worker_config_text = worker_config_file.read_text(encoding="utf-8") if worker_co
 for token in ('[triggers]', 'crons = ["0 */6 * * *"]'):
     if token not in worker_config_text:
         errors.append(f"Automatic legal-source monitoring schedule is missing: {token}")
-for token in ('async scheduled(controller,env,ctx)', 'ctx.waitUntil(runLegalMonitor(env))',
+for token in ('async scheduled(controller,env,ctx)', 'runLegalMonitor(env)', 'runMaintenance(env)',
               'needs_review', 'Human review is required'):
     if token not in worker_api_text and token not in (ROOT / "worker/src/legal-monitor.js").read_text(encoding="utf-8"):
         errors.append(f"Legal monitoring safety or scheduled execution is missing: {token}")
@@ -654,10 +771,10 @@ else:
     try:
         connection = sqlite3.connect(":memory:")
         migration_files = sorted((ROOT / "worker/migrations").glob("[0-9][0-9][0-9][0-9]_*.sql"))
-        expected_numbers = [f"{number:04d}" for number in range(1, 10)]
+        expected_numbers = [f"{number:04d}" for number in range(1, 18)]
         actual_numbers = [item.name[:4] for item in migration_files]
         if actual_numbers != expected_numbers:
-            errors.append("D1 migrations must be present in a continuous 0001–0009 sequence")
+            errors.append("D1 migrations must be present in a continuous 0001–0017 sequence")
         for migration_path in migration_files:
             connection.executescript(migration_path.read_text(encoding="utf-8"))
         count = connection.execute("SELECT COUNT(*) FROM legal_sources WHERE topic LIKE 'travel_safety_%'").fetchone()[0]
@@ -665,19 +782,49 @@ else:
             errors.append("Official travel safety migration did not seed the expected country-scoped source records")
         for table in ("users", "sessions", "trips", "trusted_contacts", "live_shares",
                       "live_locations", "wallet_assets", "ledger_transactions", "affiliate_clicks",
-                      "legal_sources", "legal_source_changes", "legal_updates"):
+                      "legal_sources", "legal_source_changes", "legal_updates", "destinations", "destination_translations",
+                      "service_categories", "service_category_translations", "businesses", "business_locations",
+                      "business_contacts", "business_services", "marketplace_offers", "partner_applications",
+                      "marketplace_moderation_events", "country_registry", "support_ticket_sequence",
+                      "support_tickets", "support_ticket_messages", "support_ticket_attachments", "email_send_usage"):
             exists = connection.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (table,)).fetchone()
             if not exists:
                 errors.append(f"Full D1 migration chain did not create required table: {table}")
         trip_columns = {row[1] for row in connection.execute("PRAGMA table_info(trips)")}
         if "client_id" not in trip_columns:
             errors.append("Full D1 migration chain did not add trips.client_id")
+        business_columns = {row[1] for row in connection.execute("PRAGMA table_info(businesses)")}
+        if "partner_application_id" not in business_columns:
+            errors.append("Partner dashboard migration did not link managed businesses to approved applications")
+        unique_partner_link = connection.execute("SELECT 1 FROM sqlite_master WHERE type='index' AND name='idx_business_partner_application_unique'").fetchone()
+        if not unique_partner_link:
+            errors.append("Partner dashboard must prevent duplicate business profiles per application")
+        category_count = connection.execute("SELECT COUNT(*) FROM service_categories").fetchone()[0]
+        category_translation_count = connection.execute("SELECT COUNT(*) FROM service_category_translations").fetchone()[0]
+        destination_count = connection.execute("SELECT COUNT(*) FROM destinations").fetchone()[0]
+        country_count = connection.execute("SELECT COUNT(*) FROM country_registry WHERE status='active'").fetchone()[0]
+        if category_count < 49 or category_translation_count < 147:
+            errors.append("Marketplace service category seed must include all 49 categories in EN/ES/VI")
+        if destination_count < 16:
+            errors.append("Marketplace starter destination registry is incomplete")
+        if country_count != 249:
+            errors.append("Global ISO country registry must contain 249 active codes")
         safety_columns = {row[1] for row in connection.execute("PRAGMA table_info(legal_sources)")}
         for column in ("audience", "last_verified_at", "verification_status"):
             if column not in safety_columns:
                 errors.append(f"Full D1 migration chain did not add legal_sources.{column}")
     except Exception as exc:
         errors.append(f"Official travel safety migrations failed SQLite validation: {exc}")
+
+for endpoint in ('path==="/api/marketplace/categories"', 'path==="/api/marketplace/destinations"', 'path==="/api/marketplace/geocode"', 'path==="/api/marketplace/search"', 'path==="/api/marketplace/nearby"', 'path==="/api/marketplace/offers"', 'marketplaceBusinessMatch=path.match', 'path==="/api/admin/marketplace/businesses"', 'adminBusinessStatusMatch=path.match', 'path==="/api/admin/marketplace/offers"', 'adminOfferStatusMatch=path.match', 'path==="/api/partner/apply"', 'path==="/api/admin/marketplace/partner-applications"', 'partnerApplicationMatch=path.match'):
+    if endpoint not in worker_api_text:
+        errors.append(f"Destination marketplace public API route is missing: {endpoint}")
+
+if not (ROOT / "admin-marketplace-manager.js").exists():
+    errors.append("Admin marketplace management UI module is missing")
+partner_form = ROOT / "partner-application.js"
+if not partner_form.exists() or '"localStorage"' in partner_form.read_text(encoding="utf-8"):
+    errors.append("Partner Hub must use the server-side pending application workflow, not local-only storage")
 
 if 'path==="/api/travel-safety/sources"' not in worker_api_text or "c.review_status='needs_review'" not in worker_api_text or "s.active=0 OR s.verification_status='inactive'" not in worker_api_text:
     errors.append("Public travel safety source registry or human-review status is missing")
@@ -853,7 +1000,7 @@ if '".fsg-law-controls"' not in global_law_text or 'function syncLegacyGuide()' 
 expansion_file = ROOT / "global-jurisdiction-expansion.js"
 if not expansion_file.exists() or 'legacyPanel.hidden=baseCountry' not in expansion_file.read_text(encoding="utf-8"):
     errors.append("Curated country guide panel is not coordinated with the global country search")
-if '/traveler-navigation.css?v=20261223-mobile-dock-overlap-fix' not in index_text:
+if '/traveler-navigation.css?v=20261224-ai-panel-contact' not in index_text:
     errors.append("Homepage does not load the mobile navigation overlap fix")
 if '/global-jurisdiction-expansion.js?v=20261223-passport-nationality' not in index_text:
     errors.append("Homepage does not load the synchronized country guide module")
@@ -920,6 +1067,16 @@ if '/traveler-navigation.js?v=20261223-guide' not in index_text:
     errors.append("Homepage does not load the Traveler Guide navigation update")
 if 'https://flysmartglobal.pages.dev/travel-guide/' not in (ROOT / "sitemap.xml").read_text(encoding="utf-8"):
     errors.append("Traveler Guide is missing from the sitemap")
+
+# SEO audit must keep checking crawlability, image accessibility and social metadata.
+seo_audit_file = ROOT / "scripts" / "audit_seo.py"
+if not seo_audit_file.exists():
+    errors.append("Multilingual SEO audit script is missing")
+else:
+    seo_audit_text = seo_audit_file.read_text(encoding="utf-8")
+    for token in ("images_without_alt", "internal_links", "og_image", "twitter_description", "title length", "meta description length"):
+        if token not in seo_audit_text:
+            errors.append(f"SEO audit is missing a required quality check: {token}")
 
 print(f"Checked {checked_js} JavaScript files and {checked_html} HTML pages.")
 if errors:

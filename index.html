@@ -6,16 +6,21 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="impact-site-verification" value="77bbc9a5-5e28-456b-9448-8e55a9b5dfd0">
   <meta name="google-site-verification" content="1-I5RAoYv3AjSfXOmBLVrU77So-4A-R5UN61mj075-A" />
-<meta name="description" content="Discover and compare flights, hotels, tours, travel experiences, car rentals, airport transfers, eSIMs and currency services worldwide. Explore destinations and plan your next journey with FLYSMARTGLOBAL.">
+<meta name="description" content="Compare flights, hotels, tours and travel services worldwide. Explore destinations and plan your next journey with FLYSMARTGLOBAL.">
 <title>FLYSMARTGLOBAL – Flights, Hotels, Tours &amp; Global Travel Services</title>
 <link rel="canonical" href="https://flysmartglobal.pages.dev/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="FLYSMARTGLOBAL">
 <meta property="og:title" content="FLYSMARTGLOBAL – Flights, Hotels, Tours &amp; Global Travel Services">
-<meta property="og:description" content="Discover and compare flights, hotels, tours, travel experiences, car rentals, airport transfers, eSIMs and currency services worldwide. Explore destinations and plan your next journey with FLYSMARTGLOBAL.">
+<meta property="og:description" content="Compare flights, hotels, tours and travel services worldwide. Explore destinations and plan your next journey with FLYSMARTGLOBAL.">
 <meta property="og:url" content="https://flysmartglobal.pages.dev/">
+<meta property="og:image" content="https://images.unsplash.com/photo-1436491865332-7a61a109cc05?auto=format&fit=crop&w=1200&h=630&q=85">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Airplane wing above clouds, representing global travel">
 <meta property="og:locale" content="en_US">
-<meta name="twitter:card" content="summary">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:description" content="Discover and compare flights, hotels, tours, travel experiences, car rentals, airport transfers, eSIMs and currency services worldwide. Explore destinations and plan your next journey with FLYSMARTGLOBAL.">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -502,7 +507,7 @@ header{
 </style>
 <link rel="stylesheet" href="/travel-visual-system.css?v=2">
 <link rel="stylesheet" href="/site-icon-system.css?v=20261223-1">
-<link rel="stylesheet" href="/traveler-navigation.css?v=20261223-mobile-dock-overlap-fix">
+<link rel="stylesheet" href="/traveler-navigation.css?v=20261224-ai-panel-contact">
 <link rel="stylesheet" href="/module-visuals.css?v=1">
 <style>
 .fsg-top-notice{width:100%;padding:9px 16px;text-align:center;background:#071a35;color:#fff;font-size:13px;font-weight:600;letter-spacing:.01em}
@@ -1484,7 +1489,7 @@ document.querySelector('#fsg-popular .route-label').textContent=titles[lang][2];
   render();
 })();
 </script>
-<footer>© <span id="year"></span> FLYSMARTGLOBAL. <span id="footerText">Prices and availability may change. Confirm all details with the provider before booking.</span></footer>
+<footer>© <span id="year"></span> FLYSMARTGLOBAL. <span id="footerText">Prices and availability may change. Confirm all details with the provider before booking.</span> <a id="fsg-contact-footer" href="/contact/" style="display:inline-block;margin-left:12px;color:inherit;text-decoration:underline">Contact Us</a></footer>
 <script>
 (function(){
  const link=document.createElement("a");link.id="fsg-legal-footer";link.href="/legal/";link.style.cssText="display:inline-block;margin-left:12px;color:inherit;text-decoration:underline";
@@ -1492,6 +1497,7 @@ document.querySelector('#fsg-popular .route-label').textContent=titles[lang][2];
  function update(){const l=document.getElementById("language")?.value||"en";link.textContent=labels[l]||labels.en;}
  document.querySelector("footer")?.append(link);document.getElementById("language")?.addEventListener("change",update);window.addEventListener("fsg:language-changed",update);update();
 })();
+(function(){const a=document.getElementById("fsg-contact-footer");if(!a)return;const labels={en:"Contact Us",es:"Contáctanos",vi:"Liên hệ"};function updateContact(){a.textContent=labels[document.getElementById("language")?.value||"en"]||labels.en;}document.getElementById("language")?.addEventListener("change",updateContact);window.addEventListener("fsg:language-changed",updateContact);updateContact();})();
 </script>
 
 <script>
@@ -3954,172 +3960,39 @@ if(SpeechRecognitionAPI){
     <p id="fsg-partner-intro">
       Become a FLYSMARTGLOBAL travel partner.
     </p>
+    <p><a id="fsg-partner-portal-link" href="/partner/">Already have an account? Open Partner Portal</a></p>
 
     <form id="fsg-partner-form">
-      <label id="fsg-partner-company-label">Company name</label>
-      <input id="fsg-partner-company" required>
-
-      <label id="fsg-partner-contact-label">Contact person</label>
-      <input id="fsg-partner-contact" required>
-
-      <label id="fsg-partner-email-label">Business email</label>
-      <input id="fsg-partner-email" type="email" required>
-
-      <label id="fsg-partner-country-label">Country</label>
-      <input id="fsg-partner-country" required>
-
-      <label id="fsg-partner-type-label">Business type</label>
+      <label id="fsg-partner-company-label">Business name</label><input id="fsg-partner-company" maxlength="180" required>
+      <label id="fsg-partner-contact-label">Contact person</label><input id="fsg-partner-contact" maxlength="160" required>
+      <label id="fsg-partner-email-label">Business email</label><input id="fsg-partner-email" type="email" required>
+      <label id="fsg-partner-country-label">Country code</label><input id="fsg-partner-country" maxlength="2" pattern="[A-Za-z]{2}" placeholder="JP, MX, US…" required>
+      <label id="fsg-partner-city-label">City</label><input id="fsg-partner-city" maxlength="120" required>
+      <label id="fsg-partner-address-label">Full business address</label><input id="fsg-partner-address" maxlength="300" required>
+      <label id="fsg-partner-type-label">Business category</label>
       <select id="fsg-partner-type" required>
-        <option value="Hotel">Hotel</option>
-        <option value="Airline">Airline</option>
-        <option value="Tours">Tours & Activities</option>
-        <option value="Car Rental">Car Rental</option>
-        <option value="Airport Transfer">Airport Transfer</option>
-        <option value="Travel Agency">Travel Agency</option>
-        <option value="Other">Other</option>
+        <option value="accommodation">Accommodation</option>
+        <option value="tours-activities">Tours & Activities</option>
+        <option value="transportation">Transportation</option>
+        <option value="travel-services">Travel Services</option>
+        <option value="food-local-experiences">Food & Local Experiences</option>
+        <option value="shopping-other-services">Shopping & Other Services</option>
       </select>
-
-      <label id="fsg-partner-website-label">Website</label>
-      <input id="fsg-partner-website" type="url">
-
-      <label id="fsg-partner-message-label">Partnership proposal</label>
-      <textarea id="fsg-partner-message" rows="4"></textarea>
-
-      <button id="fsg-partner-submit" type="submit">
-        Submit partnership request
-      </button>
+      <label id="fsg-partner-phone-label">Business phone</label><input id="fsg-partner-phone" type="tel" maxlength="40">
+      <label id="fsg-partner-website-label">Official website</label><input id="fsg-partner-website" type="url">
+      <label id="fsg-partner-message-label">Business description</label><textarea id="fsg-partner-message" rows="4" maxlength="4000"></textarea>
+      <label id="fsg-partner-services-label">Services offered (one per line)</label><textarea id="fsg-partner-services" rows="3"></textarea>
+      <label id="fsg-partner-license-label">License / certification notes</label><textarea id="fsg-partner-license" rows="2" maxlength="1000"></textarea>
+      <p class="fsg-admin-note">Do not upload or paste passports, bank details or sensitive identity documents. Secure document upload is not enabled yet.</p>
+      <label><input id="fsg-partner-consent" type="checkbox" required> <span id="fsg-partner-consent-label">I confirm that I am authorized to submit these business details.</span></label>
+      <button id="fsg-partner-submit" type="submit">Submit for review</button>
     </form>
 
     <p id="fsg-partner-status"></p>
   </div>
 </div>
 
-<script>
-(function(){
-  const nav = document.querySelector("header nav");
-  const panel = document.getElementById("fsg-partner-panel");
-  const form = document.getElementById("fsg-partner-form");
-  const language = document.getElementById("language");
-
-  if (!nav || !panel || !form) return;
-
-  const button = document.createElement("button");
-  button.type = "button";
-  button.id = "fsg-partner-button";
-  nav.appendChild(button);
-
-  const translations = {
-    en:{
-      button:"Partner Hub",
-      title:"Partner Hub & Revenue Center",
-      intro:"Apply to become a FLYSMARTGLOBAL travel partner.",
-      company:"Company name",
-      contact:"Contact person",
-      email:"Business email",
-      country:"Country",
-      type:"Business type",
-      website:"Website",
-      message:"Partnership proposal",
-      submit:"Save partnership request",
-      saved:"Request saved on this device. It has not been sent to FLYSMARTGLOBAL."
-    },
-    es:{
-      button:"Centro de socios",
-      title:"Centro de socios e ingresos",
-      intro:"Solicita convertirte en socio de FLYSMARTGLOBAL.",
-      company:"Nombre de la empresa",
-      contact:"Persona de contacto",
-      email:"Correo empresarial",
-      country:"País",
-      type:"Tipo de negocio",
-      website:"Sitio web",
-      message:"Propuesta de colaboración",
-      submit:"Guardar solicitud",
-      saved:"Solicitud guardada en este dispositivo. Todavía no se ha enviado a FLYSMARTGLOBAL."
-    },
-    vi:{
-      button:"Đối tác",
-      title:"Trung tâm đối tác & Doanh thu",
-      intro:"Đăng ký trở thành đối tác du lịch của FLYSMARTGLOBAL.",
-      company:"Tên công ty",
-      contact:"Người liên hệ",
-      email:"Email doanh nghiệp",
-      country:"Quốc gia",
-      type:"Loại hình kinh doanh",
-      website:"Website",
-      message:"Đề xuất hợp tác",
-      submit:"Lưu yêu cầu hợp tác",
-      saved:"Yêu cầu đã lưu trên thiết bị này. Chưa được gửi đến FLYSMARTGLOBAL."
-    }
-  };
-
-  function words(){
-    return translations[language ? language.value : "en"]
-      || translations.en;
-  }
-
-  function render(){
-    const t = words();
-    button.textContent = t.button;
-    document.getElementById("fsg-partner-title").textContent = t.title;
-    document.getElementById("fsg-partner-intro").textContent = t.intro;
-    document.getElementById("fsg-partner-company-label").textContent = t.company;
-    document.getElementById("fsg-partner-contact-label").textContent = t.contact;
-    document.getElementById("fsg-partner-email-label").textContent = t.email;
-    document.getElementById("fsg-partner-country-label").textContent = t.country;
-    document.getElementById("fsg-partner-type-label").textContent = t.type;
-    document.getElementById("fsg-partner-website-label").textContent = t.website;
-    document.getElementById("fsg-partner-message-label").textContent = t.message;
-    document.getElementById("fsg-partner-submit").textContent = t.submit;
-  }
-
-  button.addEventListener("click",function(){
-    panel.classList.add("open");
-  });
-
-  document.getElementById("fsg-partner-close").addEventListener("click",function(){
-    panel.classList.remove("open");
-  });
-
-  panel.addEventListener("click",function(event){
-    if(event.target === panel) panel.classList.remove("open");
-  });
-
-  form.addEventListener("submit",function(event){
-    event.preventDefault();
-
-    const request = {
-      company:document.getElementById("fsg-partner-company").value.trim(),
-      contact:document.getElementById("fsg-partner-contact").value.trim(),
-      email:document.getElementById("fsg-partner-email").value.trim(),
-      country:document.getElementById("fsg-partner-country").value.trim(),
-      type:document.getElementById("fsg-partner-type").value,
-      website:document.getElementById("fsg-partner-website").value.trim(),
-      message:document.getElementById("fsg-partner-message").value.trim(),
-      date:new Date().toISOString()
-    };
-
-    let requests = [];
-
-    try {
-      requests = JSON.parse(localStorage.getItem("fsg_partner_requests") || "[]");
-      if (!Array.isArray(requests)) requests = [];
-    } catch(error) {
-      requests = [];
-    }
-
-    requests.push(request);
-    localStorage.setItem("fsg_partner_requests",JSON.stringify(requests));
-
-    document.getElementById("fsg-partner-status").textContent = words().saved;
-    form.reset();
-  });
-
-  if(language) language.addEventListener("change",render);
-
-  render();
-})();
-</script>
+<script src="/partner-application.js?v=20261224-server-apply" defer></script>
 <!-- PREMIUM PARTNER HUB END -->
 
 <!-- PREMIUM ADMIN DASHBOARD START -->
@@ -4683,6 +4556,7 @@ if(SpeechRecognitionAPI){
 <script src="/safety-guidance.js?v=20261223-dedicated-page" defer></script>
 <script src="/platform-features.js?v=20261223-my-trips-owner-fix-2" defer></script>
 <script src="/account-wallet.js" defer></script>
+<script src="/account-security.js?v=20261224-1" defer></script>
 <script src="/wallet-budget.js?v=1" defer></script>
 <script src="/affiliate-center.js" defer></script>
 <script src="/affiliate-journey.js?v=20261223" defer></script>
@@ -4805,6 +4679,7 @@ if(SpeechRecognitionAPI){
 <script src="/my-world.js?v=1" defer></script>
 <script src="/module-visuals.js?v=20261223-dynamic-panels" defer></script>
 <script src="/admin-source-manager.js?v=20261223-review-queue-v2" defer></script>
+<script src="/admin-marketplace-manager.js?v=20261224-admin-marketplace-v1" defer></script>
 <script src="/flight-search.js?v=20261223-4" defer></script>
 <script src="/emergency-resources.js?v=20261223-1" defer></script>
 
