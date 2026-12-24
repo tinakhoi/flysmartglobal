@@ -80,10 +80,19 @@ try {
   const departDate = new Date(Date.now() + 7 * 86400000);
   const dateValue = departDate.getFullYear() + "-" + String(departDate.getMonth() + 1).padStart(2, "0") + "-" + String(departDate.getDate()).padStart(2, "0");
   await flightPage.locator("#fsg-flight-depart").fill(dateValue);
-  const popupPromise = flightPage.waitForEvent("popup");
+  let flightSearchEvent = null;
+  flightPage.on("popup", popup => popup.close().catch(() => {}));
+  await flightPage.evaluate(() => {
+    window.addEventListener("fsg:flight-search", event => {
+      window.__fsgFlightSearchEvent = event.detail;
+    }, { once: true });
+  });
   await flightPage.locator('#fsg-native-flight-form button[type="submit"]').click();
-  const popup = await popupPromise;
-  await popup.close();
+  await flightPage.waitForFunction(() => !!window.__fsgFlightSearchEvent, null, { timeout: 10000 });
+  flightSearchEvent = await flightPage.evaluate(() => window.__fsgFlightSearchEvent);
+  if (flightSearchEvent.origin !== "MEX" || flightSearchEvent.destination !== "JFK") {
+    failures.push("flight search: submitted airport codes were not dispatched correctly");
+  }
 
   const expected = {
     en: { popularLocale: "en", currency: "usd", mapLocale: "en" },
