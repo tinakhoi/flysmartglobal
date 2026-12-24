@@ -8,10 +8,13 @@ Production baseline: `main` — keep unchanged until release approval.
 ## MONEY-001 — Money & Payments
 See [Money & Payments Architecture](MONEY_AND_PAYMENTS_ARCHITECTURE.md) for detailed system design, provider/API evidence, licensing boundaries, data verification model, phase estimates and testing gates.
 
-**Status: Planning — architecture documented; no provider integration or public financial location dataset is live.**
+**Status: Phase 0 in progress — a multilingual Money & Payments hub route and navigation are implemented on the release candidate; existing homepage currency reference tool is reused. No live ATM/remittance/crypto-location dataset or financial-provider API is activated.**
 
-- [ ] Phase 0: Add localized EN/ES/VI landing pages and taxonomy using the existing navigation, account, global search, provider registry, affiliate redirect, admin and map foundations.
-- [ ] Phase 0: Add indicative currency converter with source/effective date/fetched time; clearly distinguish reference rates from retail cash/card exchange quotes.
+- [x] Phase 0 foundation: Add the global Money & Payments hub route with EN/ES/VI language switching and truthful service availability labels.
+- [x] Phase 0 foundation: Add homepage service-tile routing, desktop/mobile More-menu navigation and sitemap discovery for `/money-payments/`.
+- [x] Phase 0 foundation: Reuse the existing indicative currency reference converter and its Frankfurter source/rate-date disclosure.
+- [ ] Phase 0: Add dedicated locale URLs and a full country/currency reference directory with tested source/effective/fetched timestamps.
+- [ ] Phase 1: Implement shared map/list search, country/city/address/manual search, explicit GPS consent, provider/source provenance, freshness, distance and directions.
 - [ ] Phase 1: Implement shared map/list search, country/city/address/manual search, explicit GPS consent, provider/source provenance, freshness, distance and directions.
 - [ ] Phase 1: Integrate an ATM source only after production API approval/licence; Visa sandbox access alone is not production authorization.
 - [ ] Phase 2: Integrate MoneyGram Agent Locator only after production credentials/contract and confirm Send/Receive capabilities per returned location.
