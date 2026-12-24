@@ -20,7 +20,6 @@ try {
   const page = await context.newPage();
   const pageErrors = [];
   let nearbyCalls = 0;
-  let geocodePayload = null;
   let nearbyPayload = null;
   let geocodeRequestBody = null;
   page.on("pageerror", error => pageErrors.push(error.stack || error.message));
@@ -36,10 +35,11 @@ try {
       { lat: 0, lon: 0, name: "Mexico", display_name: "Mexico", country: "Mexico", country_code: "mx", location_type: "country" },
       { lat: 38.9467, lon: -91.947, name: "Mexico", display_name: "Mexico, Missouri, United States", country: "United States", country_code: "us", location_type: "city" },
       { lat: 19.4326, lon: -99.1332, name: "Ciudad de México", display_name: "Ciudad de México, Mexico", country: "Mexico", country_code: "mx", location_type: "city" }
-    ] });
+    ] }) });
   });
   await page.route("**/api/emergency/nearby", route => {
     nearbyCalls++;
+    nearbyPayload = route.request().postDataJSON();
     return route.fulfill({
       status: 200, contentType: "application/json",
       body: JSON.stringify({ ok: true, source: "test fixture", retrievedAt: "2026-12-24T12:00:00.000Z", places: [
@@ -68,7 +68,6 @@ try {
   await page.waitForFunction(() => !document.getElementById("fsg-em-place-select").hidden);
   assert.equal(geocodeRequestBody.lang, "vi", "geocoder must receive the active Vietnamese locale");
   assert.equal(nearbyCalls, 0, "ambiguous geocoder results must not auto-select the first place");
-  assert.equal(geocodePayload.lang, "vi", "geocoder must receive the active Vietnamese locale");
   assert.match(await page.locator("#fsg-em-status").textContent(), /Có nhiều địa điểm trùng tên/);
   assert.equal(await page.locator("#fsg-em-place-select option").count(), 3, "country-level results must not be selectable as nearby-service locations");
   await page.selectOption("#fsg-em-place-select", "1");
