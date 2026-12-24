@@ -53,6 +53,7 @@ test("each category has a truthful availability or information status", () => {
   assert.match(section, /is-progress/);
   assert.match(section, /is-coming/);
   assert.match(section, /is-info/);
+  assert.equal((section.match(/class="fsg-service-icon"/g) || []).length, 12, "Every homepage service category needs a recognizable icon");
   assert.match(section, /no FSG payment processing/);
   assert.match(section, /no dispatch service/);
 });
@@ -111,8 +112,8 @@ test("airport transfer imagery uses a premium licensed editorial photo across EN
 });
 
 test("airport transfer section keeps the correct icon treatment and tracked external partner link", () => {
-  assert.match(visualCSS, /#transfers h2::before\\{content:"🚕"/);
-  assert.match(visualCSS, /#transfers \.cards \.card:last-child \.kind::before\\{content:"🚘"/);
+  assert.ok(visualCSS.includes('#transfers h2::before{content:"🚕";}'));
+  assert.ok(visualCSS.includes('#transfers .cards .card:last-child .kind::before{content:"🚘";'));
   for (const page of [airportPage, airportEsPage, airportViPage]) {
     assert.ok(page.includes("https://kiwitaxi.tpo.li/2Fze38Lu"));
     assert.match(page, /nofollow sponsored noopener/);
