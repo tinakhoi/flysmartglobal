@@ -1,3 +1,4 @@
+import { sendFreeEmail } from "./email.js";
 const CATEGORIES=new Set(["general","booking","complaint","partnership","press","privacy"]);
 const TYPES=new Set(["application/pdf","image/jpeg","image/png","image/webp","text/plain"]);
 const DETAIL_LIMITS={bookingReference:100,provider:120,serviceType:80,bookingDate:10,travelDate:10,bookingIssue:4000,complaintType:100,partnerName:150,complaintBookingReference:100,desiredResolution:500,complaintDescription:4000,companyName:180,businessWebsite:300,businessCountry:80,businessCategory:100,contactPerson:120,businessEmail:254,partnershipProposal:4000};
@@ -20,8 +21,7 @@ function containsSensitivePaymentData(value){
     || /(?:^|\D)(?:\d[ -]?){13,19}(?:$|\D)/.test(text);
 }
 async function send(env,to,subject,text){
-  if(!env.RESEND_API_KEY||!env.FSG_SUPPORT_FROM_EMAIL)return"not_configured";
-  try{const r=await fetch("https://api.resend.com/emails",{method:"POST",headers:{"Authorization":"Bearer "+env.RESEND_API_KEY,"Content-Type":"application/json"},body:JSON.stringify({from:env.FSG_SUPPORT_FROM_EMAIL,to:[to],subject:clean(subject,180),text})});return r.ok?"accepted":"failed";}catch{return"failed";}
+  return sendFreeEmail(env,{from:env.FSG_SUPPORT_FROM_EMAIL,to,subject:clean(subject,180),text});
 }
 function admin(user){return !!user&&["admin","super_admin"].includes(user.role);}
 async function rateLimited(env,request){
