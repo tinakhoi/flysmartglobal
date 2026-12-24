@@ -4104,7 +4104,7 @@ if(SpeechRecognitionAPI){
       <p>✓ My World – <span id="fsg-admin-status-world">Interface available</span></p>
       <p>✓ Travel Buddy – <span id="fsg-admin-status-community">Local storage</span></p>
       <p>✓ Partner Hub – <span id="fsg-admin-status-partner">Local storage</span></p>
-      <p>✓ Travel Rescue – <span id="fsg-admin-status-rescue">Local storage</span></p>
+      <p>✓ Safety Planner – <span id="fsg-admin-status-rescue">Local storage</span></p>
     </div>
 
     <p class="fsg-admin-note" id="fsg-admin-disclaimer">
@@ -4659,9 +4659,9 @@ if(SpeechRecognitionAPI){
 (function(){
   const lang=document.getElementById("language");
   const words={
-    en:{explore:"Explore",trips:"My Trips",world:"My World",safe:"Safe Trip",buddy:"Travel Buddy",destinations:"Destinations",more:"More",rescue:"Travel Rescue & Alerts",search:"Global Search",trust:"Trust & Security",partners:"Travel Partners",wallet:"Travel Wallet",admin:"Admin Dashboard"},
-    es:{explore:"Explorar",trips:"Mis viajes",world:"Mi mundo",safe:"Viaje seguro",buddy:"Compañero de viaje",destinations:"Destinos",more:"Más",rescue:"Rescate y alertas",search:"Búsqueda global",trust:"Confianza y seguridad",partners:"Socios de viaje",wallet:"Cartera de viaje",admin:"Panel de administración"},
-    vi:{explore:"Khám phá",trips:"Chuyến đi của tôi",world:"Thế giới của tôi",safe:"An toàn chuyến đi",buddy:"Bạn đồng hành",destinations:"Điểm đến",more:"Thêm",rescue:"Cứu hộ & Cảnh báo",search:"Tìm kiếm toàn cầu",trust:"Tin cậy & Bảo mật",partners:"Đối tác du lịch",wallet:"Ví du lịch",admin:"Bảng quản trị"}
+    en:{explore:"Explore",trips:"My Trips",world:"My World",safe:"Safe Trip",buddy:"Travel Buddy",destinations:"Destinations",more:"More",rescue:"Safety Planner",search:"Global Search",trust:"Trust & Security",partners:"Travel Partners",wallet:"Travel Wallet",admin:"Admin Dashboard"},
+    es:{explore:"Explorar",trips:"Mis viajes",world:"Mi mundo",safe:"Viaje seguro",buddy:"Compañero de viaje",destinations:"Destinos",more:"Más",rescue:"Planificador de seguridad",search:"Búsqueda global",trust:"Confianza y seguridad",partners:"Socios de viaje",wallet:"Cartera de viaje",admin:"Panel de administración"},
+    vi:{explore:"Khám phá",trips:"Chuyến đi của tôi",world:"Thế giới của tôi",safe:"An toàn chuyến đi",buddy:"Bạn đồng hành",destinations:"Điểm đến",more:"Thêm",rescue:"Kế hoạch an toàn",search:"Tìm kiếm toàn cầu",trust:"Tin cậy & Bảo mật",partners:"Đối tác du lịch",wallet:"Ví du lịch",admin:"Bảng quản trị"}
   };
   function translate(){
     const t=words[lang?.value]||words.en;
