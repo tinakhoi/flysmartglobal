@@ -46,6 +46,8 @@ jobs:
         run: node --test scripts/test_destination_dashboard.mjs
       - name: Run destination selection and currency tests
         run: node --test scripts/test_destination_selection.mjs
+      - name: Run global search UI and privacy tests
+        run: node --test scripts/test_global_search.mjs
       - name: Run Worker security regression tests
         run: npm --prefix worker run check
       - name: Apply all D1 migrations to isolated SQLite and check schema integrity
