@@ -38,6 +38,8 @@ jobs:
         run: node --test scripts/test_business_profile.mjs
       - name: Run public business listing report tests
         run: node --test scripts/test_business_reports.mjs
+      - name: Run business ownership claim UI tests
+        run: node --test scripts/test_business_claims.mjs
       - name: Run business ownership claim tests
         run: node --test scripts/test_business_claims.mjs
       - name: Run destination dashboard local-time tests
