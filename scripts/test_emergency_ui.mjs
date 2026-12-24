@@ -29,8 +29,9 @@ try {
   await page.route("**/api/emergency/geocode", route => route.fulfill({
     status: 200, contentType: "application/json",
     body: JSON.stringify({ ok: true, results: [
-      { lat: 38.9467, lon: -91.947, name: "Mexico", display_name: "Mexico, Missouri, United States", country: "United States", country_code: "us" },
-      { lat: 19.4326, lon: -99.1332, name: "Ciudad de México", display_name: "Ciudad de México, Mexico", country: "Mexico", country_code: "mx" }
+      { lat: 0, lon: 0, name: "Mexico", display_name: "Mexico", country: "Mexico", country_code: "mx", location_type: "country" },
+      { lat: 38.9467, lon: -91.947, name: "Mexico", display_name: "Mexico, Missouri, United States", country: "United States", country_code: "us", location_type: "city" },
+      { lat: 19.4326, lon: -99.1332, name: "Ciudad de México", display_name: "Ciudad de México, Mexico", country: "Mexico", country_code: "mx", location_type: "city" }
     ] })
   }));
   await page.route("**/api/emergency/nearby", route => {
@@ -63,6 +64,7 @@ try {
   await page.waitForFunction(() => !document.getElementById("fsg-em-place-select").hidden);
   assert.equal(nearbyCalls, 0, "ambiguous geocoder results must not auto-select the first place");
   assert.match(await page.locator("#fsg-em-status").textContent(), /Có nhiều địa điểm trùng tên/);
+  assert.equal(await page.locator("#fsg-em-place-select option").count(), 3, "country-level results must not be selectable as nearby-service locations");
   await page.selectOption("#fsg-em-place-select", "1");
   await page.waitForSelector("#fsg-em-results .fsg-em-place");
   assert.equal(nearbyCalls, 1, "nearby services should load after the user selects a location");
