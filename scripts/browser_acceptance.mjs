@@ -73,7 +73,12 @@ try {
   const popularFrameConsole = [];
   livePage.on("response", response => {
     if (new URL(response.url()).hostname.endsWith("kiwi.com")) {
-      popularFrameResponses.push({ status: response.status(), url: response.url(), contentType: response.headers()["content-type"] || "" });
+      popularFrameResponses.push({
+        status: response.status(),
+        url: response.url(),
+        contentType: response.headers()["content-type"] || "",
+        body: response.status() >= 400 ? (await response.text().catch(() => "")).slice(0, 1200) : ""
+      });
     }
   });
   livePage.on("requestfailed", request => {
