@@ -3534,16 +3534,17 @@ if(SpeechRecognitionAPI){
 }
 </style>
 
-<div id="fsg-rescue-panel">
+<div id="fsg-rescue-panel" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="fsg-rescue-title">
   <div id="fsg-rescue-content">
-    <button type="button" id="fsg-rescue-close">✕</button>
-    <h2 id="fsg-rescue-title">Travel Rescue & Alerts</h2>
-    <p id="fsg-rescue-intro">Your travel safety center.</p>
+    <button type="button" id="fsg-rescue-close" aria-label="Close Personal Safety Planner">✕</button>
+    <h2 id="fsg-rescue-title">Personal Safety Planner</h2>
+    <p id="fsg-rescue-intro">Save emergency contacts and a preparation checklist on this device.</p>
+    <p id="fsg-rescue-disclaimer" class="fsg-rescue-disclaimer">Personal planning tool only. It does not contact emergency services, send live alerts or dispatch rescue. For immediate danger, contact local emergency services directly.</p>
 
     <div class="fsg-rescue-card">
       <h3 id="fsg-rescue-flight">✈️ Flight Alerts</h3>
       <p id="fsg-rescue-flight-info">
-        Live flight tracking is not connected yet.
+        Live flight alerts are not connected. Check your airline or airport for confirmed flight status.
       </p>
     </div>
 
@@ -3597,49 +3598,34 @@ if(SpeechRecognitionAPI){
 
   const translations = {
     en: {
-      button:"Travel Rescue",
-      title:"Travel Rescue & Alerts",
-      intro:"Your travel safety center.",
-      flight:"✈️ Flight Alerts",
-      flightInfo:"Live flight tracking is not connected yet.",
-      safety:"🛡️ Travel Safety",
-      safetyInfo:"Check official local travel advisories and weather updates before departure.",
-      contact:"📞 Emergency Contacts",
-      name:"Contact name",
-      phone:"Phone number",
-      checklist:"✅ Travel Checklist",
-      save:"Save information",
-      saved:"Information saved on this device."
+      button:"Safety Planner",title:"Personal Safety Planner",
+      intro:"Save emergency contacts and a preparation checklist on this device.",
+      disclaimer:"Personal planning tool only. It does not contact emergency services, send live alerts or dispatch rescue. For immediate danger, contact local emergency services directly.",
+      flight:"✈️ Flight alerts (not connected)",flightInfo:"Live flight alerts are not connected. Check your airline or airport for confirmed flight status.",
+      safety:"🛡️ Travel Safety",safetyInfo:"Check official local travel advisories and weather updates before departure.",
+      contact:"📞 Emergency Contacts",name:"Contact name",phone:"Phone number",
+      checklist:"✅ Preparation Checklist",save:"Save information",saved:"Safety details saved on this device only.",
+      saveFailed:"Could not save on this device. Check browser storage settings."
     },
     es: {
-      button:"Asistencia de viaje",
-      title:"Asistencia y alertas de viaje",
-      intro:"Tu centro de seguridad durante el viaje.",
-      flight:"✈️ Alertas de vuelos",
-      flightInfo:"El seguimiento de vuelos en vivo aún no está conectado.",
-      safety:"🛡️ Seguridad en el viaje",
-      safetyInfo:"Consulta las alertas oficiales y el clima local antes de viajar.",
-      contact:"📞 Contactos de emergencia",
-      name:"Nombre del contacto",
-      phone:"Número de teléfono",
-      checklist:"✅ Lista de viaje",
-      save:"Guardar información",
-      saved:"Información guardada en este dispositivo."
+      button:"Planificador de seguridad",title:"Planificador personal de seguridad",
+      intro:"Guarda contactos de emergencia y una lista de preparación en este dispositivo.",
+      disclaimer:"Herramienta de planificación personal. No contacta con servicios de emergencia, no envía alertas en vivo ni coordina rescates. Ante un peligro inmediato, contacta directamente con los servicios locales de emergencia.",
+      flight:"✈️ Alertas de vuelos (no conectadas)",flightInfo:"Las alertas de vuelos en vivo no están conectadas. Consulta el estado confirmado con tu aerolínea o aeropuerto.",
+      safety:"🛡️ Seguridad en el viaje",safetyInfo:"Consulta las alertas oficiales y el clima local antes de viajar.",
+      contact:"📞 Contactos de emergencia",name:"Nombre del contacto",phone:"Número de teléfono",
+      checklist:"✅ Lista de preparación",save:"Guardar información",saved:"Información de seguridad guardada solo en este dispositivo.",
+      saveFailed:"No se pudo guardar en este dispositivo. Revisa la configuración de almacenamiento."
     },
     vi: {
-      button:"Cứu hộ du lịch",
-      title:"Hỗ trợ & Cảnh báo du lịch",
-      intro:"Trung tâm an toàn cho chuyến đi của bạn.",
-      flight:"✈️ Cảnh báo chuyến bay",
-      flightInfo:"Chức năng theo dõi chuyến bay trực tiếp chưa được kết nối.",
-      safety:"🛡️ An toàn du lịch",
-      safetyInfo:"Kiểm tra cảnh báo du lịch chính thức và thời tiết địa phương trước khi khởi hành.",
-      contact:"📞 Liên hệ khẩn cấp",
-      name:"Tên người liên hệ",
-      phone:"Số điện thoại",
-      checklist:"✅ Danh sách chuẩn bị",
-      save:"Lưu thông tin",
-      saved:"Thông tin đã được lưu trên thiết bị này."
+      button:"Kế hoạch an toàn",title:"Công cụ lập kế hoạch an toàn cá nhân",
+      intro:"Lưu liên hệ khẩn cấp và danh sách chuẩn bị trên thiết bị này.",
+      disclaimer:"Đây chỉ là công cụ lập kế hoạch cá nhân. Công cụ không liên hệ dịch vụ khẩn cấp, không gửi cảnh báo trực tiếp và không điều phối cứu hộ. Khi gặp nguy hiểm tức thì, hãy liên hệ trực tiếp cơ quan khẩn cấp tại địa phương.",
+      flight:"✈️ Cảnh báo chuyến bay (chưa kết nối)",flightInfo:"Cảnh báo chuyến bay trực tiếp chưa được kết nối. Hãy kiểm tra trạng thái xác nhận từ hãng bay hoặc sân bay.",
+      safety:"🛡️ An toàn du lịch",safetyInfo:"Kiểm tra cảnh báo du lịch chính thức và thời tiết địa phương trước khi khởi hành.",
+      contact:"📞 Liên hệ khẩn cấp",name:"Tên người liên hệ",phone:"Số điện thoại",
+      checklist:"✅ Danh sách chuẩn bị",save:"Lưu thông tin",saved:"Thông tin an toàn chỉ được lưu trên thiết bị này.",
+      saveFailed:"Không thể lưu trên thiết bị này. Hãy kiểm tra cài đặt bộ nhớ trình duyệt."
     }
   };
 
@@ -4533,15 +4519,15 @@ if(SpeechRecognitionAPI){
 
   const translations = {
     en: {
-      title: "How to use Live Flight Tracker",
+      title: "How to use the third-party aircraft map",
       text: "Explore the map, zoom in or out, move around the world and select an aircraft to view available flight information."
     },
     es: {
-      title: "Cómo usar el rastreador de vuelos en vivo",
+      title: "Cómo usar el mapa de aeronaves de terceros",
       text: "Explora el mapa, acerca o aleja la vista, desplázate por el mundo y selecciona un avión para ver la información de vuelo disponible."
     },
     vi: {
-      title: "Cách sử dụng bản đồ theo dõi chuyến bay",
+      title: "Cách sử dụng bản đồ máy bay của bên thứ ba",
       text: "Khám phá bản đồ, phóng to hoặc thu nhỏ, di chuyển đến các khu vực trên thế giới và chọn máy bay để xem thông tin chuyến bay hiện có."
     }
   };
