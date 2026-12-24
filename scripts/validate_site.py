@@ -1144,6 +1144,36 @@ else:
     if 'flysmartglobal-api"' in staging_deploy_text or 'database_name = "flysmartglobal"' in staging_deploy_text:
         errors.append("Staging deployment must not target the production Worker or D1 database")
 
+# Public business listing correction reports must be rate-limited and moderated by administrators.
+report_edge = ROOT / "functions" / "business" / "[slug].js"
+report_client = ROOT / "business-report.js"
+report_admin = ROOT / "admin-marketplace-manager.js"
+report_migration = ROOT / "worker" / "migrations" / "0018_business_listing_reports.sql"
+report_worker = ROOT / "worker" / "src" / "index.js"
+if not all(path.exists() for path in (report_edge, report_client, report_admin, report_migration, report_worker)):
+    errors.append("Business listing report form, API, admin queue or migration is missing")
+else:
+    edge_text = report_edge.read_text(encoding="utf-8")
+    client_text = report_client.read_text(encoding="utf-8")
+    admin_text = report_admin.read_text(encoding="utf-8")
+    migration_text = report_migration.read_text(encoding="utf-8")
+    worker_text = report_worker.read_text(encoding="utf-8")
+    for token in ('id="fsg-business-report"', 'reportTitle:', 'reportDescription:', 'catIncorrect:', 'catSafety:'):
+        if token not in edge_text:
+            errors.append(f"Business report form is missing localized controls: {token}")
+    for token in ('/api/marketplace/business/', 'credentials:"omit"', 'words[lang].success', 'words[lang].error'):
+        if token not in client_text:
+            errors.append(f"Business report client is missing safe submission behavior: {token}")
+    for token in ('business-listing-report|', "datetime('now','-15 minutes')", "business_listing_reports", "verification_status IN ('verified','data_provider_listed')", "Administrator access required.", "marketplace.business_report.review"):
+        if token not in worker_text:
+            errors.append(f"Business report Worker security/moderation is missing: {token}")
+    for token in ('/api/admin/marketplace/reports', 'data-review-report', 'safeExternalUrl', 'reportNote'):
+        if token not in admin_text:
+            errors.append(f"Admin listing report queue is missing: {token}")
+    for token in ("CREATE TABLE IF NOT EXISTS business_listing_reports", "REFERENCES businesses(id) ON DELETE CASCADE", "idx_business_listing_reports_status_date"):
+        if token not in migration_text:
+            errors.append(f"Business report migration is missing: {token}")
+
 # Public business profiles must remain responsive, source-transparent and safely noindex until dynamic SEO is server-rendered.
 business_page = ROOT / "business" / "index.html"
 business_profile_js = ROOT / "business-profile.js"
