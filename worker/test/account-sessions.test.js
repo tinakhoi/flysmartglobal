@@ -73,3 +73,15 @@ test("revoke-all deletes only sessions for the authenticated user and clears the
   assert.match(response.headers.get("Set-Cookie"),/Max-Age=0/);
   assert.ok(db.calls.some(x=>x.sql==="DELETE FROM sessions WHERE user_id=?"&&x.params[0]===user.id));
 });
+
+test("updating a trip rejects a return date before departure without writing to the database",async()=>{
+  const db=createDb(),env=envFor(db);
+  const response=await worker.fetch(new Request("https://flysmartglobal.pages.dev/api/trips/trip-1",{
+    method:"PUT",
+    headers:{Cookie:await cookie(),Origin:env.SITE_ORIGIN,"Content-Type":"application/json"},
+    body:JSON.stringify({origin:"Mexico City",destination:"Paris",start:"2026-12-25",end:"2026-12-24",notes:""})
+  }),env);
+  assert.equal(response.status,400);
+  assert.match((await response.json()).error,/Return date cannot be before departure/i);
+  assert.equal(db.calls.some(x=>x.sql.includes("UPDATE trips SET")),false);
+});
