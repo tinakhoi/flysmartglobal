@@ -586,7 +586,7 @@ else:
         'world:"My World"', 'world:"Mi mundo"', 'world:"Thế giới của tôi"',
         'buddy:"Travel Buddy"', 'buddy:"Compañero de viaje"', 'buddy:"Bạn đồng hành"',
         'rescue:"Emergency Resources"', 'rescue:"Recursos de emergencia"', 'rescue:"Nguồn lực khẩn cấp"',
-        'wallet:"Travel Wallet"', 'global:"Global Travel"', 'search:"Global Search"', 'search:"Búsqueda global"', 'search:"Tìm kiếm toàn cầu"', 'search:"fgGlobalSearchButton"', 'emergency:"Emergency Help Center"',
+        'wallet:"Travel Wallet"', 'global:"Global Travel"', 'search:"Global Search"', 'search:"Búsqueda global"', 'search:"Tìm kiếm toàn cầu"', 'search:"fgGlobalSearchButton"', 'emergencyCenter:"Emergency Help Center"',
         'partners:"Partner Hub"', 'affiliate:"Affiliate Center"', 'affiliate:"Centro de afiliados"', 'affiliate:"Trung tâm liên kết"', 'partners:"fsg-partner-button"', 'affiliate:"fsg-affiliate-center-button"', 'trust:"Trust & Privacy"',
         'fsg-admin-button', 'const groups=[', '["explore",', '["flights",', '["stay",', '["transport",', '["experiences",', '["money",', '["safety",', '["trip",', '["partners",',
         '["search","event"]', '["flexible","disabled","progress"]', '["alerts","disabled","progress"]',
