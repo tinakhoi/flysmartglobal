@@ -31,12 +31,13 @@ Required settings:
 - `RESEND_API_KEY`: secret for support email delivery.
 - `FSG_SUPPORT_ADMIN_EMAIL`: private internal notification destination; backend only.
 - `FSG_SUPPORT_FROM_EMAIL`: sender address on a domain verified with Resend.
+- `FSG_AUTH_FROM_EMAIL`: sender address for account verification and password-reset messages, on a domain verified with Resend.
 
 Never put secrets or the private support address in browser JavaScript, public HTML, client-readable variables or chat messages.
 
 ## Database migrations and environment safety
 
-Migrations are ordered from `0001` through `0016` in `worker/migrations/`. The later migrations add legal-source monitoring, Destination Marketplace and its country registry, Support Center tables, the email-send quota, and partner-owned business profile linkage.
+Migrations are ordered from `0001` through `0017` in `worker/migrations/. The later migrations add legal-source monitoring, Destination Marketplace and its country registry, Support Center tables, the email-send quota, partner-owned business profile linkage, and single-use email verification/password-reset tokens.
 
 **Do not apply migrations to the production D1 database as part of ordinary development.** Create a dedicated staging D1 database and staging Pages/Worker bindings first. Apply migrations `0001`–`0016` to staging in numeric order, then run the staging API and UI acceptance tests. Production migration and deployment require a separate explicit approval.
 
@@ -88,7 +89,7 @@ Only source-backed and explicitly approved business records/offers may be public
 ## Account, trip and wallet endpoints
 
 - `GET /api/health`
-- `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me`
+- `POST /api/auth/register`, `POST /api/auth/verify-email`, `POST /api/auth/resend-verification`, `POST /api/auth/request-password-reset`, `POST /api/auth/reset-password`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me`
 - `GET/POST /api/trips`, `PUT/DELETE /api/trips/:id`
 - `GET /api/safe-trip/contacts`, `POST /api/safe-trip/invite`, `POST /api/safe-trip/contacts/:id/accept`, `DELETE /api/safe-trip/contacts/:id`
 - `POST /api/safe-trip/share/start`, `POST /api/safe-trip/share/location`, `POST /api/safe-trip/share/stop`, `GET /api/safe-trip/shares`
@@ -108,7 +109,7 @@ The separate six-hour scheduled legal-source monitor requires a deployed Worker 
 
 ## Important limitations before public launch
 
-- Registration currently has no email verification, password reset or MFA. Add these controls and test abuse protections before broadly opening account creation.
+- Email verification and password-reset flows are implemented in migration `0017`; configure `FSG_AUTH_FROM_EMAIL` and verify delivery in staging before opening registration. MFA is not implemented and remains a launch limitation.
 - Admin pages and APIs require an active administrator session; test that ordinary accounts receive 403 and unauthenticated users cannot read private data.
 - Partner reporting is real only after affiliate networks configure verified postbacks/API imports. Do not infer bookings or commissions from outbound clicks.
 - Safe Trip is opt-in and shares only with accepted contacts. The page must remain open and browser geolocation permission available; background tracking is not guaranteed. It is not an emergency dispatch service.
