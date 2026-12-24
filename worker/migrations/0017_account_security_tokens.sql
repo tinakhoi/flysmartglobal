@@ -1,6 +1,9 @@
 -- Account security: single-use email verification and password reset tokens.
 ALTER TABLE users ADD COLUMN email_verified_at TEXT;
 
+-- Preserve access for accounts created before email verification was introduced.
+UPDATE users SET email_verified_at=created_at WHERE email_verified_at IS NULL;
+
 CREATE TABLE IF NOT EXISTS account_action_tokens (
   id TEXT PRIMARY KEY,
   user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
