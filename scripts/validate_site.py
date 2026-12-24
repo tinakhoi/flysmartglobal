@@ -1167,7 +1167,7 @@ else:
     if 'name="robots" content="index,follow"' in profile_html:
         errors.append("Query-string business profiles must not be indexed before unique server-rendered metadata exists")
     edge_text = business_edge_route.read_text(encoding="utf-8")
-    for token in ('export async function onRequest(context)', 'api.fetch(new Request(apiUrl.href', 'name="robots" content="'+ '(index,follow)', 'property="og:title"', 'hreflang', 'verification_status==="verified"', '"@type":"LocalBusiness"', 'noindex,nofollow', 'cache-control'):
+    for token in ('export async function onRequest(context)', 'api.fetch(new Request(apiUrl.href', 'name="robots" content="', 'indexable?"index,follow":"noindex,nofollow"', 'property="og:title"', 'hreflang', 'verification_status==="verified"', '"@type":"LocalBusiness"', 'noindex,nofollow', 'cache-control'):
         if token not in edge_text:
             errors.append(f"Edge-rendered business profile SEO or trust control is missing: {token}")
     worker_text = (ROOT / "worker" / "src" / "index.js").read_text(encoding="utf-8")
