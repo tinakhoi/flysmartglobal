@@ -86,7 +86,7 @@ export async function handleAffiliateAdmin(request, env, path, method, headers, 
     await audit(env, user.id, "affiliate.link.created", "affiliate_link", id, { slug: checked.value.slug, provider: checked.value.provider, status: "pending" });
     return json({ ok: true, id, status: "pending", redirectPath: "/go/" + checked.value.slug }, 201, headers);
   }
-  const match = path.match(/^\\/api\\/admin\\/affiliate-links\\/([a-f0-9-]{36})$/i);
+  const match = path.match(/^\/api\/admin\/affiliate-links\/([a-f0-9-]{36})$/i);
   if (match && method === "PATCH") {
     let input;
     try { input = await request.json(); } catch { return fail("Invalid JSON body.", 400, headers); }
