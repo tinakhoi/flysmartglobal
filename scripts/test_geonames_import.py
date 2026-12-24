@@ -1,4 +1,5 @@
 import importlib.util
+import sqlite3
 import tempfile
 import unittest
 from pathlib import Path
@@ -85,6 +86,40 @@ class GeoNamesImportTests(unittest.TestCase):
         self.assertIn("reviewed_at,import_batch_id", first_sql)
         self.assertIn(first_manifest["batch_id"], first_sql)
         self.assertEqual(first_sql, second_sql)
+
+    def test_generated_sql_applies_with_batch_provenance_and_is_repeatable(self):
+        sql_text, manifest = MODULE.build_import(self.cities, self.countries, self.alternates, {"MX", "US"}, 15000, "2026-12-24")
+        db = sqlite3.connect(":memory:")
+        db.executescript("""
+            PRAGMA foreign_keys = ON;
+            CREATE TABLE destination_import_batches (
+                id TEXT PRIMARY KEY, provider TEXT NOT NULL, source_url TEXT NOT NULL,
+                license TEXT NOT NULL, attribution_text TEXT NOT NULL, checked_at TEXT NOT NULL,
+                country_codes_json TEXT NOT NULL, manifest_json TEXT NOT NULL,
+                status TEXT NOT NULL CHECK(status IN ('applied','rollback_blocked','rolled_back'))
+            );
+            CREATE TABLE destinations (
+                id TEXT PRIMARY KEY, parent_id TEXT, kind TEXT NOT NULL, country_code TEXT NOT NULL,
+                slug TEXT NOT NULL, latitude REAL, longitude REAL, source_name TEXT NOT NULL,
+                source_url TEXT NOT NULL, source_checked_at TEXT NOT NULL, status TEXT NOT NULL,
+                import_batch_id TEXT REFERENCES destination_import_batches(id) ON DELETE SET NULL
+            );
+            CREATE TABLE destination_translations (
+                destination_id TEXT NOT NULL, language TEXT NOT NULL, name TEXT NOT NULL,
+                intro TEXT NOT NULL, seo_title TEXT NOT NULL, meta_description TEXT NOT NULL,
+                content_json TEXT NOT NULL, reviewed_at TEXT,
+                import_batch_id TEXT REFERENCES destination_import_batches(id) ON DELETE SET NULL,
+                UNIQUE(destination_id, language)
+            );
+        """)
+        db.executescript(sql_text)
+        self.assertEqual(db.execute("SELECT COUNT(*) FROM destination_import_batches").fetchone()[0], 1)
+        self.assertEqual(db.execute("SELECT COUNT(*) FROM destinations WHERE import_batch_id=?", (manifest["batch_id"],)).fetchone()[0], 4)
+        self.assertEqual(db.execute("SELECT COUNT(*) FROM destination_translations WHERE import_batch_id=?", (manifest["batch_id"],)).fetchone()[0], 12)
+        db.executescript(sql_text)
+        self.assertEqual(db.execute("SELECT COUNT(*) FROM destination_import_batches").fetchone()[0], 1)
+        self.assertEqual(db.execute("SELECT COUNT(*) FROM destinations").fetchone()[0], 4)
+        db.close()
 
     def test_missing_country_data_fails_closed(self):
         with self.assertRaises(ValueError):
