@@ -976,6 +976,7 @@ header{
   <div class="route-label">✈ DISCOVER YOUR NEXT JOURNEY</div>
   <h2 id="fsg-popular-title">Popular Flight Routes</h2>
   <p id="fsg-popular-desc">After you search, explore popular routes and fares from your selected departure point.</p>
+  <p id="fsg-popular-source-status" class="fsg-service-state is-info" role="status">Third-party partner widget · route listings and fares are indicative; verify dates, availability, baggage and final price in the provider results.</p>
 
   <div id="fsg-popular-widget">
     <script type="text/plain" data-fsg-widget-src="https://tpemb.com/content?currency=usd&trs=620597&shmarker=825546&locale=en&powered_by=true&limit=4&primary_color=00AE98&results_background_color=FFFFFF&form_background_color=FFFFFF&campaign_id=111&promo_id=3411" charset="utf-8"></script>
@@ -991,22 +992,26 @@ header{
   en:[
     'Popular Flight Routes',
     'After you search, explore popular routes and fares from your selected departure point.',
-    '✈ DISCOVER YOUR NEXT JOURNEY'
+    '✈ DISCOVER YOUR NEXT JOURNEY',
+    'Third-party partner widget · route listings and fares are indicative; verify dates, availability, baggage and final price in the provider results.'
   ],
   es:[
     'Rutas aéreas populares',
     'Después de buscar, explora rutas populares y tarifas desde tu punto de salida seleccionado.',
-    '✈ DESCUBRE TU PRÓXIMO VIAJE'
+    '✈ DESCUBRE TU PRÓXIMO VIAJE',
+    'Widget de un socio externo · las rutas y tarifas son orientativas; confirma fechas, disponibilidad, equipaje y precio final en los resultados del proveedor.'
   ],
   vi:[
     'Các tuyến bay phổ biến',
     'Sau khi tìm kiếm, khám phá tuyến bay và giá vé từ điểm khởi hành bạn đã chọn.',
-    '✈ KHÁM PHÁ HÀNH TRÌNH TIẾP THEO'
+    '✈ KHÁM PHÁ HÀNH TRÌNH TIẾP THEO',
+    'Widget từ đối tác bên thứ ba · tuyến bay và giá chỉ mang tính tham khảo; hãy xác nhận ngày bay, chỗ, hành lý và giá cuối cùng trên kết quả của nhà cung cấp.'
   ]
 };
   document.getElementById('fsg-popular-title').textContent=titles[lang][0];
 document.getElementById('fsg-popular-desc').textContent=titles[lang][1];
 document.querySelector('#fsg-popular .route-label').textContent=titles[lang][2];
+  document.getElementById('fsg-popular-source-status').textContent=titles[lang][3];
  }
  language.addEventListener('change',updatePopular);
  window.addEventListener('fsg:language-changed',updatePopular);
@@ -1046,6 +1051,7 @@ document.querySelector('#fsg-popular .route-label').textContent=titles[lang][2];
 <section id="fsg-map">
   <h2 id="fsg-map-title">Explore Flight Prices on the Map</h2>
   <p id="fsg-map-desc">After you search, explore flight prices from your selected departure point.</p>
+  <p id="fsg-map-source-status" class="fsg-service-state is-info" role="status">Third-party partner map · displayed prices are indicative and may not reflect live availability, taxes or final checkout totals.</p>
   <div id="fsg-map-widget">
     <script type="text/plain" data-fsg-widget-src="https://tpemb.com/content?currency=usd&trs=620597&shmarker=825546&powered_by=true&search_host=www.aviasales.com%2Fsearch&locale=en&value_min=0&value_max=1000000&round_trip=true&only_direct=false&radius=1&draggable=true&disable_zoom=false&show_logo=true&scrollwheel=true&primary=%233FABDB&secondary=%233FABDB&light=%23ffffff&width=1500&height=500&zoom=2&promo_id=4054&campaign_id=100" charset="utf-8"></script>
   </div>
@@ -1057,12 +1063,13 @@ document.querySelector('#fsg-popular .route-label').textContent=titles[lang][2];
  function updateMap(){
   const lang=language.value;
   const titles={
-   en:['Explore Flight Prices on the Map','After you search, explore flight prices from your selected departure point.'],
-   es:['Explora precios de vuelos en el mapa','Después de buscar, explora precios de vuelos desde tu punto de salida seleccionado.'],
-   vi:['Khám phá giá vé máy bay trên bản đồ','Sau khi tìm kiếm, khám phá giá vé từ điểm khởi hành bạn đã chọn.']
+   en:['Explore Flight Prices on the Map','After you search, explore flight prices from your selected departure point.','Third-party partner map · displayed prices are indicative and may not reflect live availability, taxes or final checkout totals.'],
+   es:['Explora precios de vuelos en el mapa','Después de buscar, explora precios de vuelos desde tu punto de salida seleccionado.','Mapa de un socio externo · los precios mostrados son orientativos y pueden no reflejar disponibilidad, impuestos ni el total final.'],
+   vi:['Khám phá giá vé máy bay trên bản đồ','Sau khi tìm kiếm, khám phá giá vé từ điểm khởi hành bạn đã chọn.','Bản đồ từ đối tác bên thứ ba · giá hiển thị chỉ mang tính tham khảo, có thể chưa phản ánh chỗ còn, thuế và tổng tiền cuối cùng.']
   };
   document.getElementById('fsg-map-title').textContent=titles[lang][0];
   document.getElementById('fsg-map-desc').textContent=titles[lang][1];
+  document.getElementById('fsg-map-source-status').textContent=titles[lang][2];
  }
  if(language) language.addEventListener('change',updateMap);
  window.addEventListener('fsg:language-changed',updateMap);
