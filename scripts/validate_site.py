@@ -197,8 +197,9 @@ else:
         errors.append("Admin replies must be persisted before outbound email is attempted")
 
 # Marketplace publication and public discovery must enforce source verification consistently.
-if worker_file.exists():
-    marketplace_api = worker_file.read_text(encoding="utf-8")
+marketplace_worker_file = ROOT / "worker" / "src" / "index.js"
+if marketplace_worker_file.exists():
+    marketplace_api = marketplace_worker_file.read_text(encoding="utf-8")
     for token in ("verification_status IN ('verified','data_provider_listed')",
                   "Only source-verified or approved data-provider businesses can be published.",
                   "A published business needs a source URL and a valid source-check date.",
