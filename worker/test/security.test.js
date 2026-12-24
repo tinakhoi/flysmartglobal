@@ -80,3 +80,32 @@ test("streamed JSON bodies above 1 MiB are rejected", async () => {
   });
   assert.equal(response.status, 400);
 });
+
+test("malformed percent-encoded session cookies fail closed without a server error", async () => {
+  const response = await call("/api/auth/me", {
+    headers: { Cookie: "__Host-fsg_session=%E0%A4%A" }
+  });
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).user, null);
+});
+
+test("oversized streaming JSON bodies are cancelled as soon as the limit is crossed", async () => {
+  let cancelled = false;
+  const stream = new ReadableStream({
+    start(controller) {
+      controller.enqueue(new TextEncoder().encode(" ".repeat(1_048_577)));
+    },
+    cancel() {
+      cancelled = true;
+    }
+  });
+  const request = new Request("https://flysmartglobal.pages.dev/api/partner/apply", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: stream,
+    duplex: "half"
+  });
+  const response = await worker.fetch(request, env);
+  assert.equal(response.status, 400);
+  assert.equal(cancelled, true);
+});
