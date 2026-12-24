@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 // Read-only smoke checks for an explicitly provisioned staging API.
-const raw = process.env.STAGING_BASE_URL || "";
-if (!raw) throw new Error("Set STAGING_BASE_URL to the exact HTTPS staging origin.");
+const raw = process.env.STAGING_API_BASE_URL || "";
+if (!raw) throw new Error("Set STAGING_API_BASE_URL to the exact HTTPS staging origin.");
 const base = new URL(raw);
 if (base.protocol !== "https:" || base.pathname !== "/" || base.search || base.hash) {
-  throw new Error("STAGING_BASE_URL must be an HTTPS origin without a path, query or fragment.");
+  throw new Error("STAGING_API_BASE_URL must be an HTTPS origin without a path, query or fragment.");
 }
 if (["flysmartglobal.pages.dev", "smartglobal.pages.dev"].includes(base.hostname)) {
   throw new Error("Refusing to run staging smoke checks against a production hostname.");
