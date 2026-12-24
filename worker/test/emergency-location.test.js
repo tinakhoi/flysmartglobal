@@ -26,6 +26,22 @@ const response=(data,status=200)=>new Response(JSON.stringify(data),{status,head
 const feature=(name,lon,lat,props={})=>({type:"Feature",geometry:{type:"Point",coordinates:[lon,lat]},properties:{name,country:"Mexico",countrycode:"mx",city:"Mexico City",...props}});
 const request=(path,body)=>new Request("https://flysmartglobal.pages.dev"+path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
 
+test("Vietnamese locale is passed to Photon geocoding",async t=>{
+  const {env:e}=env(),calls=[];
+  t.mock.method(globalThis,"fetch",async url=>{calls.push(String(url));return response({features:[feature("Quận 1",-99.1332,19.4326,{osm_value:"city"})]});});
+  const res=await worker.fetch(request("/api/emergency/geocode",{q:"Quận 1, Thành phố Hồ Chí Minh",lang:"vi"}),e);
+  const data=await res.json();
+  assert.equal(res.status,200);
+  assert.match(calls[0],/[?&]lang=vi(?:&|$)/);
+  assert.equal(data.results[0].name,"Quận 1");
+});
+test("unsupported emergency lookup locale safely falls back to English",async t=>{
+  const {env:e}=env(),calls=[];
+  t.mock.method(globalThis,"fetch",async url=>{calls.push(String(url));return response({features:[feature("Mexico City",-99.1332,19.4326,{osm_value:"city"})]});});
+  const res=await worker.fetch(request("/api/emergency/geocode",{q:"Mexico City",lang:"xx"}),e);
+  assert.equal(res.status,200);
+  assert.match(calls[0],/[?&]lang=en(?:&|$)/);
+});
 test("manual city/address search geocodes and returns selectable place data",async t=>{
   const {env:e}=env();
   t.mock.method(globalThis,"fetch",async url=>{
