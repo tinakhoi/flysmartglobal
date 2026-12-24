@@ -27,12 +27,12 @@ The repository includes `functions/api/[[path]].js`, which forwards same-origin 
 4. Apply D1 migrations `0001` through `0010` to the same database before using account, Safe Trip, legal-source or affiliate analytics endpoints.
 5. Redeploy the Pages project after adding bindings and variables. Check `/api/health`; an `ok:true` response confirms the API handler is configured, but does not by itself prove every migration or feature works.
 
-The Pages bridge handles browser API requests. The separate Worker deployment described below is still required for the six-hour scheduled legal-source monitor and server-side API. Backend changes under `worker/**` trigger the GitHub Actions workflow to apply pending D1 migrations and deploy the Worker on `main`; it requires repository Actions secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. Configure its D1 binding and secrets to the same database and values, then deploy it. Do not expose any secret in browser JavaScript or send secrets in chat.
+The Pages bridge handles browser API requests. The separate Worker deployment is required for the six-hour scheduled legal-source monitor and the `workers.dev` API. Backend changes under `worker/**` trigger GitHub Actions to apply pending D1 migrations and deploy the Worker on `main`. Repository Actions secrets must include `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, and `SESSION_SECRET` (at least 32 characters); the Worker `SESSION_SECRET` must exactly match the Pages project's value so sessions and signatures remain consistent. Optional `ADMIN_BOOTSTRAP_SECRET`, `AFFILIATE_INGEST_SECRET`, and `RESEND_API_KEY` are synced when present. Never expose secret values in browser JavaScript or chat.
 
 ## Required setup before deployment
 1. Create a Cloudflare D1 database named `flysmartglobal`.
 2. Replace `database_id` in `wrangler.toml` with the real D1 database ID.
-3. Run `npx wrangler d1 migrations apply flysmartglobal --remote` from this directory after setting up Wrangler authentication.
+3. Add the GitHub Actions deployment secrets described above. A merged change under `worker/**` automatically applies pending D1 migrations `0001`–`0010` and deploys the Worker; the workflow also runs a Worker health/capability smoke test.
 4. Set secrets:
    - `SESSION_SECRET`: long random secret (at least 32 random bytes).
    - `ADMIN_BOOTSTRAP_SECRET`: long random one-time bootstrap secret.
