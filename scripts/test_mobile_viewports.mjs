@@ -119,10 +119,10 @@ try {
   const categoryMenu = page.locator("#fsg-traveler-nav-more-menu-mobile");
   assert.ok(await categoryMenu.isVisible(), "mobile category menu must open");
   assert.equal(await categoryMenu.locator(".fsg-nav-menu-group").count(), 9, "all nine primary travel categories must be present");
-  assert.equal((await categoryMenu.locator(".fsg-nav-menu-group").nth(5).locator("h3").textContent()).trim(), "Money & Payments");
+  assert.equal((await categoryMenu.locator(".fsg-nav-menu-group").nth(5).locator("h3").textContent()).trim().replace(/^💳/, ""), "Money & Payments");
   assert.equal((await categoryMenu.locator('[data-nav-key="flexible"] small').textContent()).trim(), "Integration in progress");
   await page.selectOption("#language", "es");
-  assert.equal((await categoryMenu.locator(".fsg-nav-menu-group").nth(5).locator("h3").textContent()).trim(), "Dinero y pagos");
+  assert.equal((await categoryMenu.locator(".fsg-nav-menu-group").nth(5).locator("h3").textContent()).trim().replace(/^💳/, ""), "Dinero y pagos");
   assert.equal((await categoryMenu.locator('[data-nav-key="flexible"] small').textContent()).trim(), "Integración en curso");
   await categoryMenu.locator('a[href="#fsg-destination-discovery"]').first().click();
   assert.ok(!(await page.locator(".fsg-traveler-nav__mobile-more").evaluate(el => el.classList.contains("is-open"))), "following a category link must close the menu");
