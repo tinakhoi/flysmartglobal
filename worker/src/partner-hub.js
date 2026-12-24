@@ -4,6 +4,7 @@
  * referral click persistence, signed conversion postbacks, append-only commission entries.
  * Money is tracked only; this module does not hold or transfer partner funds.
  */
+import { sendFreeEmail } from "./email.js";
 const JSON_HEADERS={"content-type":"application/json; charset=utf-8","cache-control":"no-store"};
 const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:JSON_HEADERS});
 const fail=(error,status=400)=>json({ok:false,error},status);
