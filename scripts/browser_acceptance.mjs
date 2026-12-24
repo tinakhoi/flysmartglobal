@@ -54,7 +54,7 @@ try {
 
   for (const path of ["/robots.txt", "/sitemap.xml"]) {
     const response = await browser.newPage().then(async page => {
-      const result = await page.goto(new URL(path, base.origin), { waitUntil: "domcontentloaded", timeout: 30000 });
+      const result = await page.goto(new URL(path, base.origin).href, { waitUntil: "domcontentloaded", timeout: 30000 });
       await page.close();
       return result;
     });
