@@ -44,3 +44,8 @@ test("mobile navigation and More menu avoid the floating AI assistant", () => {
   assert.match(css, /body\.fsg-more-menu-open #fsg-ai-panel/);
   assert.match(css, /overscroll-behavior:\s*contain/);
 });
+
+test("Trust & Privacy opens the localized public safety center instead of an unbound button", () => {
+  assert.match(js, /key===\"trust\"\?link\(key,lang\(\)===\"es\"\?\"\\/es\\/trust-safety\\/\":lang\(\)===\"vi\"\?\"\\/vi\\/trust-safety\\/\":\"\\/trust-safety\\/\"\)/);
+  assert.doesNotMatch(js, /trust:\"fsg-trust-button\"/);
+});
