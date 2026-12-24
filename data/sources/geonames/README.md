@@ -26,8 +26,11 @@ python scripts/import_geonames_destinations.py \
   --country-codes MX,US,JP,FR,ES,TH \
   --min-population 15000 \
   --output-sql /tmp/geonames-destinations.sql \
-  --output-manifest /tmp/geonames-manifest.json
+  --output-manifest /tmp/geonames-manifest.json \\
+  --output-rollback-sql /tmp/geonames-rollback.sql
 ```
+
+The optional rollback file is tied to the deterministic batch ID and must be reviewed before use. It runs transactionally and refuses to proceed unless the batch is still marked `applied` and no destination in the batch has child destinations or business, location, service, or offer references outside the batch. It removes only translations and destination rows tagged with that batch, then retains the batch audit row with status `rolled_back`. Run it only against the same isolated database where that exact batch was applied. A failed guard aborts the transaction; investigate references instead of bypassing the guard.
 
 The importer:
 - records input SHA-256 checksums, source URL, licence, attribution, countries, threshold and checked date;
