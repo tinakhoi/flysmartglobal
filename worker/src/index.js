@@ -196,7 +196,7 @@ async function handle(request,env){
         const fallbackUrl=new URL("https://nominatim.openstreetmap.org/search");
         fallbackUrl.search=new URLSearchParams({q:terms[category],format:"jsonv2",addressdetails:"1",extratags:"1",limit:"30",viewbox,bounded:"1"}).toString();
         try{
-          const response=await fetch(fallbackUrl.toString(),{headers:{Accept:"application/json","User-Agent":"FLYSMARTGLOBAL/1.0 (https://flysmartglobal.pages.dev)"},signal:AbortSignal.timeout(10000)});
+          const response=await fetch(fallbackUrl.toString(),{headers:{Accept:"application/json","Accept-Language":["en","es","vi"].includes(requestBody.lang)?requestBody.lang:"en","User-Agent":"FLYSMARTGLOBAL/1.0 (https://flysmartglobal.pages.dev)"},signal:AbortSignal.timeout(10000)});
           if(!response.ok)return fail("Nearby map data is temporarily unavailable. Try the map search link.",502);
           const payload=await response.json(),items=Array.isArray(payload)?payload:[];
           places=items.map(item=>{
