@@ -132,6 +132,31 @@ try {
   console.log("PASS destination dashboard manual search + mobile layout + 44px touch targets + GPS opt-in", JSON.stringify({ beforeSearch: mobileLayout, afterSearch: destinationAfterSearch }));
   await destinationPage.close();
 
+  // Live provider acceptance (no fixtures): prove the public geocoding and
+  // forecast endpoints currently serve the destination dashboard.
+  const liveDestinationPage = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  const weatherResponses = [];
+  liveDestinationPage.on("response", response => {
+    if (response.url().includes("geocoding-api.open-meteo.com") || response.url().includes("api.open-meteo.com/v1/forecast")) {
+      weatherResponses.push({ status: response.status(), url: response.url().split("?")[0] });
+    }
+  });
+  await liveDestinationPage.goto(base.origin, { waitUntil: "domcontentloaded", timeout: 45000 });
+  await liveDestinationPage.locator("#fsg-destination-dashboard").waitFor({ state: "visible", timeout: 15000 });
+  await liveDestinationPage.locator("#fsg-ddash-query").fill("Tokyo");
+  await liveDestinationPage.locator('#fsg-ddash-form button[type="submit"]').click();
+  await liveDestinationPage.locator("#fsg-ddash-results").getByText("Tokyo", { exact: false }).waitFor({ state: "visible", timeout: 30000 }).catch(() => {
+    failures.push("destination dashboard: live Open-Meteo geocoding/forecast did not render Tokyo");
+  });
+  if (!weatherResponses.some(item => item.status === 200 && item.url.includes("geocoding-api.open-meteo.com"))) {
+    failures.push("destination dashboard: live Open-Meteo geocoding did not return HTTP 200");
+  }
+  if (!weatherResponses.some(item => item.status === 200 && item.url.includes("api.open-meteo.com/v1/forecast"))) {
+    failures.push("destination dashboard: live Open-Meteo forecast did not return HTTP 200");
+  }
+  console.log("CHECK live Open-Meteo destination search", JSON.stringify(weatherResponses));
+  await liveDestinationPage.close();
+
   for (const path of ["/robots.txt", "/sitemap.xml"]) {
     const response = await browser.newPage().then(async page => {
       const result = await page.goto(new URL(path, base.origin).href, { waitUntil: "domcontentloaded", timeout: 30000 });
