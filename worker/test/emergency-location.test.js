@@ -74,6 +74,20 @@ test("ambiguous country-name search ranks the matching country above same-named 
   assert.equal(data.results[1].country,"United States");
 });
 
+test("address ranking preserves house and street numbers",async t=>{
+  const {env:e}=env();
+  t.mock.method(globalThis,"fetch",async()=>{
+    return response({features:[
+      feature("Avenida 45",-99.14,19.42,{country:"Mexico",countrycode:"mx",city:"Mexico City"}),
+      feature("Avenida 123",-99.13,19.43,{country:"Mexico",countrycode:"mx",city:"Mexico City"})
+    ]});
+  });
+  const res=await worker.fetch(request("/api/emergency/geocode",{q:"Avenida 123, Mexico City"}),e);
+  const data=await res.json();
+  assert.equal(res.status,200);
+  assert.equal(data.results[0].name,"Avenida 123");
+});
+
 test("manual geocoding falls back to Nominatim when Photon is unavailable",async t=>{
   const {env:e}=env(),calls=[];
   t.mock.method(globalThis,"fetch",async(url,options)=>{
