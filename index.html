@@ -1625,7 +1625,7 @@ function loadRouteWidgets(origin){
   // Popular Routes uses the selected departure city as its "from" value.
   try{
     const popularUrl=new URL(widgetSources.popular);
-    popularUrl.searchParams.set("from_name",selectedFlightOrigin);
+    popularUrl.searchParams.set("origin",selectedFlightOrigin);
     reloadWidget("#fsg-popular-widget",popularUrl.toString(),lang,currency);
   }catch(_){
     const popular=document.querySelector("#fsg-popular-widget");
