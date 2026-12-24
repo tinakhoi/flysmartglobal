@@ -589,3 +589,7 @@
 #transfers .cards .card:last-child .fsg-service-card-photo{object-position:center 48%;}
 #transfers .cards .card:last-child .kind::before{content:"🚘";display:inline-block;margin-right:8px;font-size:1.05em;vertical-align:-1px;}
 #transfers h2::before{content:"🚕";}
+
+/* Consistent visual cues for every primary service card, including the previously text-only stay card. */
+#hotelKind::before{content:"🏨";}#stayKind::before{content:"🏡";}#carKind::before{content:"🚗";}#rideKind::before{content:"🚕";}#airportKind::before{content:"🚘";}#insuranceKind::before{content:"🛡️";}#experienceKind::before{content:"🎟️";}
+#hotelKind::before,#stayKind::before,#carKind::before,#rideKind::before,#airportKind::before,#insuranceKind::before,#experienceKind::before{display:inline-block;margin-right:8px;font-size:1.05em;vertical-align:-1px;}
