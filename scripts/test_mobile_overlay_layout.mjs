@@ -37,6 +37,12 @@ test("opening My Trip or My World closes AI and locks background scrolling", () 
   assert.match(mobileCss, /body\.fsg-modal-open,body\.fsg-ai-open\{overflow:hidden!important/);
 });
 
+test("My Trip, My World and AI dialogs contain keyboard focus", () => {
+  assert.ok(trips.includes('modal.addEventListener("keydown"'), "My Trip must contain Tab focus");
+  assert.ok(html.includes('worldPanel.addEventListener("keydown"'), "My World must contain Tab focus");
+  assert.ok(html.includes("panel.addEventListener('keydown'"), "AI Assistant must contain Tab focus");
+});
+
 test("Account opens as an accessible modal and restores focus on close", () => {
   assert.match(accountWallet, /panel\.setAttribute\("role","dialog"\)/);
   assert.match(accountWallet, /panel\.setAttribute\("aria-modal","true"\)/);
