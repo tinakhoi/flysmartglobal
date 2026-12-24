@@ -204,7 +204,8 @@ for token in ('/api/weather/forecast', 'api.met.no/weatherapi/locationforecast/2
               'Cache-Control":"public, max-age=10800'):
     if token not in weather_worker_text:
         errors.append(f"MET Norway proxy is missing required provider identification, caching or routing: {token}")
-\n# Weather freshness must display the provider's update timestamp, never the browser retrieval time.
+
+# Weather freshness must display the provider's update timestamp, never the browser retrieval time.
 if "data.properties?.meta?.updated_at" not in weather_text or "updatedUnknown" not in weather_text:
     errors.append("Destination weather must show the source forecast update time or an unavailable state")
 \n# The commercial service catalogue must not overstate inactive integrations.
