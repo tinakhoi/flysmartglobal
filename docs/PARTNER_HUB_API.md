@@ -66,3 +66,9 @@ Tables: partners, partner_members, partner_listings, partner_clicks, partner_con
 - Cancellation and refund events append no more than one reversal entry per conversion. A unique partial D1 index protects the append-only commission ledger against duplicate reversal events; a later refund after cancellation must not reverse the same accrual a second time.
 
 - Public catalogue ordering first prefers exact and partial destination matches, then uses the sponsored flag as a labelled tie-breaker; commission rate never affects organic ranking.
+
+## Partner onboarding controls (migration 0012)
+- Partner registration explicitly accepts the current Partner Agreement and Partner Standards version; version and timestamp are persisted.
+- Admin approval is blocked until partner contact email has a verified timestamp and agreement evidence is present.
+- Registration receipt email uses Resend only when RESEND_API_KEY and FSG_PARTNER_FROM_EMAIL are configured. The UI reports whether the provider accepted the send request; this is not proof of inbox delivery.
+- Email verification tokens, AI-assisted review and legal-entity/document verification remain separate capabilities and are not represented as active by this change.
