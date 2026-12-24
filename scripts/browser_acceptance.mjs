@@ -62,6 +62,64 @@ try {
     else console.log("PASS", path, response.status());
   }
 
+  // Exercise the real native flight-search form and verify both partner
+  // widget scripts receive the selected departure airport in every site language.
+  const flightPage = await browser.newPage({ viewport: { width: 412, height: 915 } });
+  await flightPage.route("https://tpemb.com/**", route => route.fulfill({
+    status: 200, contentType: "application/javascript",
+    body: "window.__fsgWidgetAcceptanceStub = true;"
+  }));
+  await flightPage.route("https://www.aviasales.com/**", route => route.fulfill({
+    status: 200, contentType: "text/html", body: "<title>Aviasales test navigation</title>"
+  }));
+  const flightResponse = await flightPage.goto(base.origin, { waitUntil: "domcontentloaded", timeout: 45000 });
+  if (!flightResponse?.ok()) failures.push("flight widgets: homepage did not load for the search-flow test");
+  await flightPage.locator("#fsg-native-flight-form").waitFor({ state: "visible", timeout: 20000 });
+  await flightPage.locator("#fsg-flight-origin").fill("MEX");
+  await flightPage.locator("#fsg-flight-destination").fill("JFK");
+  const departDate = new Date(Date.now() + 7 * 86400000);
+  const dateValue = departDate.getFullYear() + "-" + String(departDate.getMonth() + 1).padStart(2, "0") + "-" + String(departDate.getDate()).padStart(2, "0");
+  await flightPage.locator("#fsg-flight-depart").fill(dateValue);
+  const popupPromise = flightPage.waitForEvent("popup");
+  await flightPage.locator('#fsg-native-flight-form button[type="submit"]').click();
+  const popup = await popupPromise;
+  await popup.close();
+
+  const expected = {
+    en: { popularLocale: "en", currency: "usd", mapLocale: "en" },
+    es: { popularLocale: "es", currency: "mxn", mapLocale: "en" },
+    vi: { popularLocale: "vn", currency: "vnd", mapLocale: "en" }
+  };
+  for (const [languageCode, config] of Object.entries(expected)) {
+    if (languageCode !== "en") await flightPage.locator("#language").selectOption(languageCode);
+    await flightPage.waitForFunction(() => {
+      const p = document.querySelector("#fsg-popular-widget script[src]");
+      const m = document.querySelector("#fsg-map-widget script[src]");
+      return !!p && !!m && new URL(p.src).searchParams.get("from_name") === "MEX" &&
+        new URL(m.src).searchParams.get("origin") === "MEX";
+    }, null, { timeout: 15000 }).catch(() => {
+      failures.push("flight widgets: Popular Routes or Price Map did not load from MEX in " + languageCode.toUpperCase());
+    });
+    const widgetUrls = await flightPage.evaluate(() => ({
+      popular: document.querySelector("#fsg-popular-widget script[src]")?.src || "",
+      map: document.querySelector("#fsg-map-widget script[src]")?.src || ""
+    }));
+    if (widgetUrls.popular) {
+      const url = new URL(widgetUrls.popular);
+      if (url.searchParams.get("locale") !== config.popularLocale || url.searchParams.get("currency") !== config.currency) {
+        failures.push("flight widgets: Popular Routes locale/currency mismatch for " + languageCode.toUpperCase());
+      }
+    }
+    if (widgetUrls.map) {
+      const url = new URL(widgetUrls.map);
+      if (url.searchParams.get("locale") !== config.mapLocale || url.searchParams.get("currency") !== config.currency) {
+        failures.push("flight widgets: Price Map locale/currency mismatch for " + languageCode.toUpperCase());
+      }
+    }
+  }
+  console.log("CHECK flight search -> Popular Routes + Price Map (EN/ES/VI; partner script responses stubbed)");
+  await flightPage.close();
+
   const optionalSlug = process.env.STAGING_BUSINESS_PROFILE_SLUG || "";
   if (optionalSlug) {
     const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
