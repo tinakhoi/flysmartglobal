@@ -327,7 +327,7 @@ async function handle(request,env){
     const city=String(b.city||app.city).trim().slice(0,120);
     if(!nameEn||!address||!city)return fail("English business name, full address and city are required.");
     const translations=b.translations&&typeof b.translations==="object"?b.translations:{};
-    const slugBase=(String(b.publicSlug||nameEn).toLowerCase().normalize("NFKD").replace(/[\\u0300-\\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,72)||"partner-business");
+    const slugBase=(String(b.publicSlug||nameEn).toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,72)||"partner-business");
     const publicSlug=slugBase+"-"+app.country_code.toLowerCase()+"-"+randomId().slice(0,6);
     const id=randomId(),locationId=randomId();
     const sourceUrl=app.website_url||null;
@@ -345,7 +345,7 @@ async function handle(request,env){
     await audit(env,user.id,"marketplace.partner.business.create","business",id,{application_id:app.id});
     return json({ok:true,id,publicSlug,listingStatus:"pending",verificationStatus:"pending_review"},201,headers);
   }
-  const partnerBusinessMatch=path.match(/^\\/api\\/partner\\/businesses\\/([A-Za-z0-9-]+)$/);
+  const partnerBusinessMatch=path.match(/^\/api\/partner\/businesses\/([A-Za-z0-9-]+)$/);
   if(partnerBusinessMatch&&method==="PUT"){
     if(!user)return fail("Authentication required.",401);
     const business=await env.DB.prepare("SELECT id,country_code,source_url FROM businesses WHERE id=? AND created_by_user_id=?").bind(partnerBusinessMatch[1],user.id).first();
@@ -364,7 +364,7 @@ async function handle(request,env){
     await audit(env,user.id,"marketplace.partner.business.update","business",business.id,{resubmitted_for_review:true});
     return json({ok:true,id:business.id,listingStatus:"pending",verificationStatus:"pending_review",reviewRequired:true},200,headers);
   }
-  const partnerServiceMatch=path.match(/^\\/api\\/partner\\/businesses\\/([A-Za-z0-9-]+)\\/services$/);
+  const partnerServiceMatch=path.match(/^\/api\/partner\/businesses\/([A-Za-z0-9-]+)\/services$/);
   if(partnerServiceMatch&&method==="POST"){
     if(!user)return fail("Authentication required.",401);
     const business=await env.DB.prepare("SELECT id FROM businesses WHERE id=? AND created_by_user_id=?").bind(partnerServiceMatch[1],user.id).first();
@@ -380,7 +380,7 @@ async function handle(request,env){
     await audit(env,user.id,"marketplace.partner.service.create","business_service",id,{business_id:business.id,status:"pending"});
     return json({ok:true,id,status:"pending",reviewRequired:true},201,headers);
   }
-  const partnerServiceDelete=path.match(/^\\/api\\/partner\\/businesses\\/([A-Za-z0-9-]+)\\/services\\/([A-Za-z0-9-]+)$/);
+  const partnerServiceDelete=path.match(/^\/api\/partner\/businesses\/([A-Za-z0-9-]+)\\/services\/([A-Za-z0-9-]+)$/);
   if(partnerServiceDelete&&method==="DELETE"){
     if(!user)return fail("Authentication required.",401);
     const service=await env.DB.prepare("SELECT bs.id,bs.status FROM business_services bs JOIN businesses b ON b.id=bs.business_id WHERE bs.id=? AND b.id=? AND b.created_by_user_id=?").bind(partnerServiceDelete[2],partnerServiceDelete[1],user.id).first();
