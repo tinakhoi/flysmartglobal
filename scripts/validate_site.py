@@ -237,8 +237,15 @@ for label, match in (("ride services", ride_card), ("airport transfers", airport
         errors.append(f"Homepage {label} card, image or heading is missing")
     elif not match.group(1).startswith("https://images.unsplash.com/") or not match.group(2).strip():
         errors.append(f"Homepage {label} image must use a secure source and descriptive alt text")
-if ride_card and airport_card and ride_card.group(1) == airport_card.group(1):
-    errors.append("Ride services and airport transfers must use distinct images")
+if ride_card and airport_card:
+    if ride_card.group(1) == airport_card.group(1):
+        errors.append("Ride services and airport transfers must use distinct images")
+    if "photo-1768185595109-18aded979f9d" not in ride_card.group(1):
+        errors.append("Ride services must use the approved city-taxi image asset")
+    if "photo-1772468237159-674f05233185" not in airport_card.group(1):
+        errors.append("Airport transfers must use the approved chauffeur-and-luggage image asset")
+    if "v=fsg-20261224-ride-v2" not in ride_card.group(1) or "v=fsg-20261224-airport-v2" not in airport_card.group(1):
+        errors.append("Ride and airport-transfer images must have separate cache-busting versions")
 for card_id in ('id="rideStatus"', 'id="airportStatus"'):
     if card_id not in homepage:
         errors.append(f"Homepage service status element is missing: {card_id}")
