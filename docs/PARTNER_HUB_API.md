@@ -60,3 +60,7 @@ Partner agreements, tax documents, identity checks, privacy notices, and country
 ## Database
 Migration: worker/migrations/0010_partner_hub.sql.
 Tables: partners, partner_members, partner_listings, partner_clicks, partner_conversions, partner_conversion_events, partner_commission_rules, partner_commission_ledger, partner_statements, partner_payments, partner_disputes, partner_api_nonces, partner_audit_logs.
+
+## Referral destination and commission reversal safeguards
+- Partner website and listing destinations must be HTTPS, must not contain embedded credentials, and reject localhost, local/internal hostnames and literal IP addresses before approval/redirect.
+- Cancellation and refund events append no more than one reversal entry per conversion. A unique partial D1 index protects the append-only commission ledger against duplicate reversal events; a later refund after cancellation must not reverse the same accrual a second time.
