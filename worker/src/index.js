@@ -5,7 +5,6 @@
  */
 import { runLegalMonitor, publicLegalSources, publicLegalUpdates, adminLegalChanges, adminLegalSources, reviewLegalChange } from "./legal-monitor.js";
 const SESSION_SECONDS = 60 *  60 * 24 * 14;
-const ISO_COUNTRY_CODES=["AD","AE","AF","AG","AI","AL","AM","AO","AQ","AR","AS","AT","AU","AW","AX","AZ","BA","BB","BD","BE","BF","BG","BH","BI","BJ","BL","BM","BN","BO","BQ","BR","BS","BT","BV","BW","BY","BZ","CA","CC","CD","CF","CG","CH","CI","CK","CL","CM","CN","CO","CR","CU","CV","CW","CX","CY","CZ","DE","DJ","DK","DM","DO","DZ","EC","EE","EG","EH","ER","ES","ET","FI","FJ","FK","FM","FO","FR","GA","GB","GD","GE","GF","GG","GH","GI","GL","GM","GN","GP","GQ","GR","GS","GT","GU","GW","GY","HK","HM","HN","HR","HT","HU","ID","IE","IL","IM","IN","IO","IQ","IR","IS","IT","JE","JM","JO","JP","KE","KG","KH","KI","KM","KN","KP","KR","KW","KY","KZ","LA","LB","LC","LI","LK","LR","LS","LT","LU","LV","LY","MA","MC","MD","ME","MF","MG","MH","MK","ML","MM","MN","MO","MP","MQ","MR","MS","MT","MU","MV","MW","MX","MY","MZ","NA","NC","NE","NF","NG","NI","NL","NO","NP","NR","NU","NZ","OM","PA","PE","PF","PG","PH","PK","PL","PM","PN","PR","PS","PT","PW","PY","QA","RE","RO","RS","RU","RW","SA","SB","SC","SD","SE","SG","SH","SI","SJ","SK","SL","SM","SN","SO","SR","SS","ST","SV","SX","SY","SZ","TC","TD","TF","TG","TH","TJ","TK","TL","TM","TN","TO","TR","TT","TV","TW","TZ","UA","UG","UM","US","UY","UZ","VA","VC","VE","VG","VI","VN","VU","WF","WS","YE","YT","ZA","ZM","ZW"];
 
 const COOKIE = "__Host-fsg_session";
 const JSON_HEADERS = {"content-type":"application/json; charset=utf-8","cache-control":"no-store"};
@@ -187,7 +186,8 @@ async function handle(request,env){
     if(kind&&!["country","region","city","neighborhood","airport","poi_area"].includes(kind))return fail("Invalid destination type.");
     if(kind==="country"&&!parentId&&!q){
       const displayNames=new Intl.DisplayNames([lang],{type:"region"});
-      const allCountries=ISO_COUNTRY_CODES.map(code=>({id:"country-"+code.toLowerCase(),parent_id:null,kind:"country",country_code:code,slug:code.toLowerCase(),name:displayNames.of(code)||code}));
+      const registry=await env.DB.prepare("SELECT country_code FROM country_registry WHERE status='active' ORDER BY country_code").all();
+      const allCountries=registry.results.map(row=>({id:"country-"+row.country_code.toLowerCase(),parent_id:null,kind:"country",country_code:row.country_code,slug:row.country_code.toLowerCase(),name:displayNames.of(row.country_code)||row.country_code}));
       return json({ok:true,language:lang,destinations:allCountries},200,headers);
     }
     let sql="SELECT d.id,d.parent_id,d.kind,d.country_code,d.slug,COALESCE(t.name,te.name,d.slug) AS name FROM destinations d LEFT JOIN destination_translations t ON t.destination_id=d.id AND t.language=? LEFT JOIN destination_translations te ON te.destination_id=d.id AND te.language='en' WHERE d.status!='archived'";
