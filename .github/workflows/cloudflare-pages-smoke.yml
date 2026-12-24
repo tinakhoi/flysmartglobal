@@ -47,7 +47,7 @@ jobs:
         run: |
           set -euo pipefail
           BASE="https://flysmartglobal.pages.dev"
-          EXPECTED='meta name="fsg-release" content="legal-source-audit-v2-20261224"'
+          EXPECTED='meta name="fsg-release" content="homepage-money-crypto-tiles-20261224"'
           READY=0
           for attempt in $(seq 1 30); do
             STATUS=$(curl -sS -L --max-time 20 -o /tmp/fsg-home.html -w '%{http_code}' "${BASE}/?fsg-smoke=${GITHUB_SHA}" || true)
@@ -231,6 +231,11 @@ jobs:
             exit 1
           fi
           echo "Homepage service navigation is deduplicated; main service grid and Tours/eSIM order verified."
+          for token in 'href="/money-payments/"' 'href="/crypto-travel/"' 'id="fsg-service-money-title"' 'id="fsg-service-crypto-title"' '["Money & Payments","Currency reference · official transfer locators"]' '["Dinero y pagos","Divisas · localizadores oficiales de transferencias"]' '["Tiền tệ & Thanh toán","Tỷ giá tham khảo · công cụ tìm điểm chuyển tiền chính thức"]'; do
+            grep -Fq "$token" /tmp/fsg-home.html || { echo "::error::Homepage Money/Crypto discovery tile is missing: $token"; exit 1; }
+          done
+          echo "Homepage Money & Payments and Crypto Travel discovery tiles verified."
+
           for token in 'id="flightStatus"' 'id="fxStatus"' 'id="trackerStatus"' 'id="carStatus"' 'id="airportStatus"' 'id="toursStatus"' 'id="esimStatus"' 'id="statusGuideTitle"' 'id="statusGuideText"'; do
             grep -Fq "$token" /tmp/fsg-home.html || { echo "::error::Live homepage is missing status marker: $token"; exit 1; }
           done
