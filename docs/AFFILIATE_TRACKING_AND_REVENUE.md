@@ -24,3 +24,6 @@ Never infer a conversion or commission from a click. Partner-reported values rem
 
 ## Privacy and operational notes
 Country is a coarse network-derived attribute and may be wrong when a visitor uses a VPN, proxy or mobile carrier gateway. The public privacy notice must disclose this processing and the retention period before production activation. No raw IP address is persisted. Review retention and consent obligations with counsel for the markets served.
+
+## Admin reporting
+The commercial-core branch extends the admin overview with real click counts grouped by partner/service, coarse country code and sanitized campaign/source/medium labels. The UI escapes values before rendering. These are click metrics only; conversion and commission totals remain separate partner-reported event/settlement data.
