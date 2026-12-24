@@ -137,3 +137,27 @@ test("password-reset response does not reveal whether an email address exists", 
   assert.equal(existing.status, 200);
   assert.deepEqual(await missing.json(), await existing.json());
 });
+
+test("login refuses a correct password until the account email is verified", async () => {
+  const password = "a-long-test-password-123";
+  const saltBytes = new Uint8Array(16).fill(7);
+  const salt = Buffer.from(saltBytes).toString("base64url");
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveBits"]);
+  const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", salt: saltBytes, iterations: 210000, hash: "SHA-256" }, key, 256);
+  const passwordHash = Buffer.from(bits).toString("base64url");
+  const db = createDb({
+    first: (sql) => {
+      if (sql.includes("SELECT COUNT(*) AS n FROM auth_attempts")) return { n: 0 };
+      if (sql.includes("SELECT id,email,password_hash,password_salt,role,status,email_verified_at FROM users")) {
+        return { id: "unverified-user", email: "pending@example.test", password_hash: passwordHash, password_salt: salt, role: "user", status: "active", email_verified_at: null };
+      }
+      return null;
+    }
+  });
+  const response = await worker.fetch(post("/api/auth/login", { email: "pending@example.test", password }), envFor(db));
+  const data = await response.json();
+  assert.equal(response.status, 403);
+  assert.match(data.error, /verify your email/i);
+  assert.equal(db.statements.some(x => x.sql.includes("INSERT INTO sessions")), false);
+  assert.equal(response.headers.get("Set-Cookie"), null);
+});
