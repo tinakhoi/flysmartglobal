@@ -124,6 +124,7 @@ class GeoNamesImportTests(unittest.TestCase):
     def _rollback_database(self, external_reference=False):
         sql_text, manifest = MODULE.build_import(self.cities, self.countries, self.alternates, {"MX", "US"}, 15000, "2026-12-24")
         db = sqlite3.connect(":memory:")
+        db.row_factory = sqlite3.Row
         db.execute("PRAGMA foreign_keys = ON")
         db.executescript("""
             CREATE TABLE destination_import_batches (id TEXT PRIMARY KEY, provider TEXT NOT NULL, source_url TEXT NOT NULL, license TEXT NOT NULL, attribution_text TEXT NOT NULL, checked_at TEXT NOT NULL, country_codes_json TEXT NOT NULL, manifest_json TEXT NOT NULL, status TEXT NOT NULL, rolled_back_at TEXT);
@@ -158,6 +159,27 @@ class GeoNamesImportTests(unittest.TestCase):
         self.assertEqual(db.execute("SELECT status FROM destination_import_batches WHERE id=?", (manifest["batch_id"],)).fetchone()[0], "applied")
         db.close()
 
+    def test_reconciliation_reports_batch_counts_and_draft_integrity(self):
+        db, manifest = self._rollback_database()
+        report = db.execute(MODULE.build_reconciliation(manifest["batch_id"])).fetchone()
+        self.assertEqual(report["batch_id"], manifest["batch_id"]) if isinstance(report, sqlite3.Row) else self.assertEqual(report[0], manifest["batch_id"])
+        self.assertEqual(report[1], "applied")
+        self.assertEqual(report[3], 4)
+        self.assertEqual(report[4], 4)
+        self.assertEqual(report[5], 0)
+        self.assertEqual(report[6], 12)
+        self.assertEqual(report[7], 0)
+        db.close()
+
+    def test_import_refuses_a_batch_that_was_rolled_back(self):
+        db, manifest = self._rollback_database()
+        db.executescript(MODULE.build_rollback(manifest["batch_id"]))
+        with self.assertRaises(sqlite3.IntegrityError):
+            db.executescript(MODULE.build_import(self.cities, self.countries, self.alternates, {"MX", "US"}, 15000, "2026-12-24")[0])
+        self.assertFalse(db.in_transaction)
+        self.assertEqual(db.execute("SELECT COUNT(*) FROM destinations").fetchone()[0], 0)
+        self.assertEqual(db.execute("SELECT status FROM destination_import_batches WHERE id=?", (manifest["batch_id"],)).fetchone()[0], "rolled_back")
+        db.close()
     def test_rollback_rejects_untrusted_batch_ids(self):
         with self.assertRaises(ValueError):
             MODULE.build_rollback("anything'; DROP TABLE destinations;--")
