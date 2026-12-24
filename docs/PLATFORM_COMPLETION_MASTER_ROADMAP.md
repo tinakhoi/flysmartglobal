@@ -10,6 +10,11 @@ This roadmap is the acceptance checklist for the Global All-in-One Smart Travel 
 
 **Protected boundaries:** no production D1 migrations during development; no production merge/deploy without separate explicit approval; no fabricated listings; no secret keys in source; no unsolicited GPS; no collection of passports, bank details or payment credentials in free text; no live crypto custody, transfers, redemption or payment execution until licensed/legal approvals exist.
 
+## Product-wide usability standard
+
+- [x] Define guest-first, plain-language, multilingual, accessible and low-bandwidth traveler experience principles in `docs/UNIVERSAL_TRAVELER_EXPERIENCE_STANDARD.md`.
+- [ ] Apply the standard to each traveler-facing module and record journey-level test evidence before acceptance.
+
 ## 0. Repository, environments and release engineering
 
 - [x] Create an isolated release candidate branch and keep production `main` separate.
