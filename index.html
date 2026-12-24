@@ -542,8 +542,30 @@ header{
   <button type="button" id="myWorldButton" class="my-trips-button">
   My World
 </button>
+  <a id="fsg-crypto-nav" class="my-trips-button" href="/crypto-travel/" style="display:inline-block;text-decoration:none">Crypto Travel</a>
+  <a id="fsg-contact-nav" class="my-trips-button" href="/contact/" style="display:inline-block;text-decoration:none">Contact Us</a>
 
 </nav>
+<script>
+(function(){
+ const labels={
+  en:{crypto:"Crypto Travel",contact:"Contact Us"},
+  es:{crypto:"Viajes cripto",contact:"Contáctanos"},
+  vi:{crypto:"Du lịch Crypto",contact:"Liên hệ"}
+ };
+ function update(){
+  const lang=document.getElementById("language")?.value||"en";
+  const copy=labels[lang]||labels.en;
+  const crypto=document.getElementById("fsg-crypto-nav");
+  const contact=document.getElementById("fsg-contact-nav");
+  if(crypto)crypto.textContent=copy.crypto;
+  if(contact)contact.textContent=copy.contact;
+ }
+ document.getElementById("language")?.addEventListener("change",update);
+ window.addEventListener("fsg:language-changed",update);
+ update();
+})();
+</script>
 
 
 
