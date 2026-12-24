@@ -9,6 +9,10 @@ const immigration = await readFile(new URL("../immigration-dmv-center.js", impor
 const destinationPage = await readFile(new URL("../destinations/index.html", import.meta.url), "utf8");
 const cryptoPage = await readFile(new URL("../crypto-travel/index.html", import.meta.url), "utf8");
 const moneyPage = await readFile(new URL("../money-payments/index.html", import.meta.url), "utf8");
+const airportPage = await readFile(new URL("../airport-transfers/index.html", import.meta.url), "utf8");
+const airportEsPage = await readFile(new URL("../es/airport-transfers/index.html", import.meta.url), "utf8");
+const airportViPage = await readFile(new URL("../vi/airport-transfers/index.html", import.meta.url), "utf8");
+const visualCSS = await readFile(new URL("../travel-visual-system.css", import.meta.url), "utf8");
 
 const start = html.indexOf('<section class="fsg-service-discovery"');
 const end = html.indexOf("</section>", start);
@@ -90,4 +94,28 @@ test("flight route and map widgets disclose third-party indicative pricing in al
   ]) assert.ok(html.includes(phrase), "Missing third-party pricing disclosure: " + phrase);
   assert.match(html, /verify dates, availability, baggage and final price/i);
   assert.match(html, /may not reflect live availability, taxes or final checkout totals/i);
+});
+
+
+test("airport transfer imagery uses a premium licensed editorial photo across EN, ES and VI", () => {
+  const image = "photo-1771775751121-3091d79073d4";
+  for (const page of [airportPage, airportEsPage, airportViPage]) {
+    assert.ok(page.includes(image), "Missing premium airport transfer hero image");
+    assert.match(page, /airport-hero-visual/);
+    assert.match(page, /Unsplash License/);
+    assert.match(page, /airport-topic-icon/);
+  }
+  assert.match(airportPage, /Erik Mclean \/ Unsplash/);
+  assert.ok(html.includes(image), "Homepage airport transfer card must use the same premium image");
+  assert.match(html, /Black luxury limousine waiting outside an elegant pickup entrance/);
+});
+
+test("airport transfer section keeps the correct icon treatment and tracked external partner link", () => {
+  assert.match(visualCSS, /#transfers h2::before\\{content:"🚕"/);
+  assert.match(visualCSS, /#transfers \.cards \.card:last-child \.kind::before\\{content:"🚘"/);
+  for (const page of [airportPage, airportEsPage, airportViPage]) {
+    assert.ok(page.includes("https://kiwitaxi.tpo.li/2Fze38Lu"));
+    assert.match(page, /nofollow sponsored noopener/);
+    assert.match(page, /provider|proveedor|nhà cung cấp/i);
+  }
 });
