@@ -29,12 +29,14 @@ try {
   });
   await page.route("**/api/emergency/geocode", route => {
     geocodeRequestBody = route.request().postDataJSON();
-    return route.fulfill({ status: 200, contentType: "application/json",
-    body: JSON.stringify({ ok: true, results: [
+    const results = /guadalajara/i.test(geocodeRequestBody.q || "") ? [
+      { lat: 20.6597, lon: -103.3496, name: "Guadalajara", display_name: "Guadalajara, Jalisco, Mexico", country: "Mexico", country_code: "mx", location_type: "city", city: "Guadalajara", state: "Jalisco" }
+    ] : [
       { lat: 0, lon: 0, name: "Mexico", display_name: "Mexico", country: "Mexico", country_code: "mx", location_type: "country" },
-      { lat: 38.9467, lon: -91.947, name: "Mexico", display_name: "Mexico, Missouri, United States", country: "United States", country_code: "us", location_type: "city" },
-      { lat: 19.4326, lon: -99.1332, name: "Ciudad de México", display_name: "Ciudad de México, Mexico", country: "Mexico", country_code: "mx", location_type: "city" }
-    ] }) });
+      { lat: 38.9467, lon: -91.947, name: "Mexico", display_name: "Mexico, Missouri, United States", country: "United States", country_code: "us", location_type: "city", city: "Mexico", state: "Missouri" },
+      { lat: 19.4326, lon: -99.1332, name: "Ciudad de México", display_name: "Ciudad de México, Mexico", country: "Mexico", country_code: "mx", location_type: "city", city: "Ciudad de México", state: "Ciudad de México" }
+    ];
+    return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true, results }) });
   });
   await page.route("**/api/emergency/nearby", route => {
     nearbyCalls++;
@@ -80,6 +82,12 @@ try {
   assert.equal(nearbyPayload.lang, "vi", "nearby lookup must receive the active Vietnamese locale");
   assert.match(await page.locator("#fsg-em-hotline").textContent(), /911/);
   assert.equal(await page.locator('#fsg-em-hotline a[href*="mexicocity.cdmx.gob.mx/e/emergency/?lang=vi"]').count(), 1, "Mexico City official emergency resource must follow the selected Vietnamese language");
+  await page.locator("#fsg-em-query").fill("Guadalajara");
+  await page.locator("#fsg-em-search").click();
+  await page.waitForFunction(() => document.getElementById("fsg-em-query").value.includes("Guadalajara"));
+  await page.waitForFunction(() => document.getElementById("fsg-em-hotline").textContent.includes("911") && !document.querySelector('#fsg-em-hotline a[href*="mexicocity.cdmx.gob.mx"]'));
+  assert.equal(nearbyCalls, 2, "a second city lookup must refresh nearby services");
+  assert.doesNotMatch(await page.locator("#fsg-em-hotline").textContent(), /Thông tin chính thức về khẩn cấp và hỗ trợ du lịch tại Thành phố Mexico/);
   assert.match(await page.locator("#fsg-em-hotline").textContent(), /Thông tin chính thức về khẩn cấp và hỗ trợ du lịch tại Thành phố Mexico/);
   assert.match(await page.locator("#fsg-em-results").textContent(), /Hospital de prueba/);
   assert.deepEqual(pageErrors, [], "Travel Safety page produced browser JavaScript errors");
