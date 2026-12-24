@@ -36,3 +36,12 @@ test("legal update publication rejects malformed date formats",async()=>{
   assert.equal(result.status,400);
   assert.equal(db.writes.length,0);
 });
+
+test("legal update publication accepts valid ISO publication and effective dates",async()=>{
+  const db=createDb();
+  const result=await reviewLegalChange(db,{id:"admin-1"},{changeId:"change-1",decision:"publish",...translations,publishedAt:"2026-12-20",effectiveAt:"2026-12-24"});
+  assert.equal(result.ok,true);
+  assert.equal(db.writes.length,2);
+  assert.match(db.writes[0].sql,/INSERT INTO legal_updates/);
+  assert.deepEqual(db.writes[0].params.slice(-4),["2026-12-20","2026-12-24","admin-1",db.writes[0].params.at(-1)]);
+});
