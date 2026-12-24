@@ -5,7 +5,7 @@ CREATE TABLE IF NOT EXISTS flight_price_alerts (
   user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   origin TEXT NOT NULL CHECK(length(origin)=3),
   destination TEXT NOT NULL CHECK(length(destination)=3),
-  travel_month TEXT NOT NULL CHECK(travel_month GLOB '[0-9][0-9][0-9][0-9]-[0-1][0-9]'),
+  travel_month TEXT NOT NULL CHECK(travel_month GLOB '[0-9][0-9][0-9][0-9]-[0-1][0-9]' AND substr(travel_month,6,2) BETWEEN '01' AND '12'),
   currency TEXT NOT NULL CHECK(currency IN ('USD','MXN','EUR','VND')),
   target_price_minor INTEGER NOT NULL CHECK(target_price_minor > 0),
   active INTEGER NOT NULL DEFAULT 1 CHECK(active IN (0,1)),
