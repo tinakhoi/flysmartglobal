@@ -15,7 +15,7 @@ vi:{loading:"Đang tải điểm đến và danh mục dịch vụ…",loadError
 };
 const t=copy[lang]||copy.en;
 const $=id=>document.getElementById(id);
-const country=$("fsg-country"),city=$("fsg-city"),area=$("fsg-area"),category=$("fsg-category"),query=$("fsg-query"),results=$("fsg-marketplace-results"),status=$("fsg-marketplace-status");
+const country=$("fsg-country"),city=$("fsg-city"),area=$("fsg-area"),areaText=$("fsg-area-query"),category=$("fsg-category"),query=$("fsg-query"),results=$("fsg-marketplace-results"),status=$("fsg-marketplace-status");
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const option=(value,label)=>{const o=document.createElement("option");o.value=value;o.textContent=label;return o;};
 async function api(url,options){const r=await fetch(url,options);const d=await r.json().catch(()=>({ok:false}));if(!r.ok||!d.ok)throw new Error(d.error||"API unavailable");return d;}
@@ -48,7 +48,7 @@ async function search(){
  if(country.value){const c=countries.find(x=>x.id===country.value);if(c)params.set("countryCode",c.country_code);}
  if(category.value)params.set("category",category.value);
  if(query.value.trim())params.set("q",query.value.trim());
- if(area.value){const a=area.options[area.selectedIndex]?.textContent;if(a)params.set("area",a);}
+ const areaTerm=(areaText?.value||"").trim()||(area.value?area.options[area.selectedIndex]?.textContent||"":"");if(areaTerm)params.set("area",areaTerm);
  message(status,t.searching);
  results.innerHTML="";
  try{const d=await api("/api/marketplace/search?"+params.toString());renderCards(d.results||[]);message(status,(d.count||0)+" "+t.count);}
