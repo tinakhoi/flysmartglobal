@@ -49,3 +49,12 @@ jobs:
         env:
           STAGING_BUSINESS_PROFILE_SLUG: ${{ vars.STAGING_BUSINESS_PROFILE_SLUG }}
         run: node scripts/browser_acceptance.mjs
+      - name: Upload live widget screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: live-travelpayouts-widget-screenshots
+          path: |
+            /tmp/fsg-popular-widget.png
+            /tmp/fsg-map-widget.png
+          if-no-files-found: warn
