@@ -209,7 +209,17 @@ async function handle(request,env){
     let sql="SELECT o.id,o.provider_name,COALESCE(o.title_"+lang+",o.title_en) AS title,COALESCE(o.description_"+lang+",o.description_en) AS description,o.offer_url,o.terms_text,o.discount_percent,o.price_amount_minor,o.price_currency,o.evidence_url,o.evidence_checked_at,o.valid_from,o.valid_until,o.sponsored,b.public_slug AS business_slug FROM marketplace_offers o LEFT JOIN businesses b ON b.id=o.business_id LEFT JOIN destinations d ON d.id=o.destination_id LEFT JOIN service_categories c ON c.id=o.category_id WHERE o.status='published' AND (o.business_id IS NULL OR b.listing_status='published') AND (o.valid_from IS NULL OR o.valid_from<=date('now')) AND (o.valid_until IS NULL OR o.valid_until>=date('now'))";
     const params=[];
     if(countryCode){sql+=" AND (d.country_code=? OR b.country_code=?)";params.push(countryCode,countryCode);}
-    if(destinationId){sql+=" AND o.destination_id IN (WITH RECURSIVE scope(id) AS (SELECT ? UNION ALL SELECT x.id FROM destinations x JOIN scope s ON x.parent_id=s.id) SELECT id FROM scope)";params.push(destinationId);}
+    if(destinationId){
+      const selected=await env.DB.prepare("SELECT id FROM destinations WHERE id=?").bind(destinationId).first();
+      if(selected){
+        const [descendants,ancestors]=await Promise.all([
+          env.DB.prepare("WITH RECURSIVE scope(id) AS (SELECT ? UNION ALL SELECT d.id FROM destinations d JOIN scope s ON d.parent_id=s.id) SELECT id FROM scope").bind(destinationId).all(),
+          env.DB.prepare("WITH RECURSIVE scope(id,parent_id) AS (SELECT id,parent_id FROM destinations WHERE id=? UNION ALL SELECT d.id,d.parent_id FROM destinations d JOIN scope s ON d.id=s.parent_id) SELECT id FROM scope").bind(destinationId).all()
+        ]);
+        const scopeIds=[...new Set([...descendants.results.map(x=>x.id),...ancestors.results.map(x=>x.id)])];
+        if(scopeIds.length){sql+=" AND o.destination_id IN ("+scopeIds.map(()=>"?").join(",")+")";params.push(...scopeIds);}
+      }
+    }
     if(categorySlug){sql+=" AND c.slug=?";params.push(categorySlug);}
     sql+=" ORDER BY o.sponsored ASC,o.valid_until ASC LIMIT 50";
     const rows=await env.DB.prepare(sql).bind(...params).all();
