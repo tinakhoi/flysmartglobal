@@ -16,10 +16,11 @@ async function cookie(){
   return "__Host-fsg_session="+encodeURIComponent(token);
 }
 function createDb({ownedSession=true}={}){
-  const calls=[];
+  const calls=[],queries=[];
   return {
-    calls,
+    calls,queries,
     prepare(sql){
+      queries.push(sql);
       const statement={params:[],bind(...params){this.params=params;return this;},
         async first(){
           if(sql.includes("JOIN users u ON u.id=s.user_id"))return user;
