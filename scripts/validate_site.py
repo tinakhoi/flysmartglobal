@@ -917,6 +917,8 @@ if "idx_partner_commission_single_reversal" not in partner_migration_text or "IN
 if 'u.protocol==="https:"' not in partner_api_text or 'u.protocol==="http:"' in partner_api_text:
     errors.append("Partner URLs must require HTTPS before they can be listed or used for referral redirects")
 
+if "ORDER BY CASE WHEN ?<>'' AND lower(l.destination_name)=lower(?) THEN 0" not in partner_api_text or "l.sponsored DESC,l.title" not in partner_api_text:
+    errors.append("Partner catalog must rank destination relevance before labelled sponsored tie-breaks")
 # Backend setup details are maintained in the worker operations documentation.
 
 # Flight discovery widgets must not load a fixed MEX origin. They should wait for a traveler search and use that route.
