@@ -125,3 +125,10 @@ Price alerts:
 - Alerts do not buy tickets, hold fares, or guarantee price availability.
 
 Production remains unchanged while this branch is reviewed. Before enabling alerts in production, apply migration 0011 to the production D1 database and deploy the matching Worker code together; do not deploy only one side of the schema/API change. Configure secrets through Cloudflare dashboard/CLI without committing their values.
+
+
+## 12. Travelpayouts Data API authentication and price-alert currency handling
+- The month-matrix requests for both the public fare calendar and scheduled price alerts send the affiliate API token in the `x-access-token` request header, not in the URL query string. This avoids exposing credentials in URL logs and follows the current Travelpayouts API documentation.
+- The month-matrix query includes only documented route, month, currency and affiliate-visibility parameters. The API response is accepted from its documented `data` array (with a defensive `prices` fallback); provider-declared failures are treated as errors, not as a genuine no-fare result.
+- Price-alert values remain stored as integer minor units. VND is zero-decimal and is not divided by 100; other supported currencies use two decimal places. Email amounts are formatted with `Intl.NumberFormat` and the selected ISO currency.
+- Re-test with a real Travelpayouts token in Cloudflare before enabling user-facing fare data or scheduled notifications. Never place API tokens in source code or browser JavaScript.
