@@ -36,7 +36,7 @@ jobs:
           RESEND_API_KEY: ${{ secrets.STAGING_RESEND_API_KEY }}
         run: |
           set -euo pipefail
-          for name in CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID STAGING_D1_DATABASE_ID STAGING_SITE_ORIGIN STAGING_SITE_ORIGINS FSG_AUTH_FROM_EMAIL FSG_SUPPORT_FROM_EMAIL FSG_SUPPORT_ADMIN_EMAIL SESSION_SECRET ADMIN_BOOTSTRAP_SECRET AFFILIATE_INGEST_SECRET RESEND_API_KEY; do
+          for name in CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID STAGING_D1_DATABASE_ID STAGING_SITE_ORIGIN STAGING_SITE_ORIGINS SESSION_SECRET ADMIN_BOOTSTRAP_SECRET AFFILIATE_INGEST_SECRET; do
             if [ -z "${!name:-}" ]; then echo "Missing staging environment value: $name"; exit 1; fi
           done
           if [ "$STAGING_D1_DATABASE_ID" != "21f27cc8-cd91-4b93-b1e2-80435735f410" ]; then
@@ -73,12 +73,15 @@ jobs:
             '[vars]',
             'SITE_ORIGIN = ' + q(origin),
             'SITE_ORIGINS = ' + q(origins.join(",")),
-            'FSG_AUTH_FROM_EMAIL = ' + q(process.env.FSG_AUTH_FROM_EMAIL),
-            'FSG_SUPPORT_FROM_EMAIL = ' + q(process.env.FSG_SUPPORT_FROM_EMAIL),
-            'FSG_SUPPORT_ADMIN_EMAIL = ' + q(process.env.FSG_SUPPORT_ADMIN_EMAIL),
             ''
-          ].join("\n");
-          writeFileSync("wrangler.staging.generated.toml", config, { mode: 0o600 });
+          ];
+          for (const name of ["FSG_AUTH_FROM_EMAIL", "FSG_SUPPORT_FROM_EMAIL", "FSG_SUPPORT_ADMIN_EMAIL"]) {
+            const value = String(process.env[name] || "").trim();
+            if (value) config.push(name + " = " + q(value));
+          }
+          config.push("");
+          const rendered = config.join("\n");
+          writeFileSync("wrangler.staging.generated.toml", rendered, { mode: 0o600 });
           NODE
       - name: Apply all D1 migrations to the staging database only
         working-directory: worker
@@ -97,9 +100,14 @@ jobs:
           RESEND_API_KEY: ${{ secrets.STAGING_RESEND_API_KEY }}
         run: |
           set -euo pipefail
-          for name in SESSION_SECRET ADMIN_BOOTSTRAP_SECRET AFFILIATE_INGEST_SECRET RESEND_API_KEY; do
+          for name in SESSION_SECRET ADMIN_BOOTSTRAP_SECRET AFFILIATE_INGEST_SECRET; do
             printf '%s' "${!name}" | npx --yes wrangler@4 secret put "$name" --config wrangler.staging.generated.toml
           done
+          if [ -n "${RESEND_API_KEY:-}" ]; then
+            printf '%s' "$RESEND_API_KEY" | npx --yes wrangler@4 secret put RESEND_API_KEY --config wrangler.staging.generated.toml
+          else
+            echo "Resend is not configured; staging email features will remain disabled."
+          fi
       - name: Deploy the staging Worker
         working-directory: worker
         env:
