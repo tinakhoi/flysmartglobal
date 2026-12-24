@@ -152,6 +152,13 @@ if destination_file.exists() and "fsg:destination-selected" not in destination_f
 # Homepage service discovery must have one visual category grid; avoid a second tab bar and misplaced duplicate cards.
 if 'id="fsg-service-discovery-title"' not in homepage_source or homepage_source.count('class="fsg-service-tile"') < 6:
     errors.append("Homepage must keep the single visual service-discovery grid with its service destinations")
+for token in ('href="/money-payments/"', 'href="/crypto-travel/"', 'id="fsg-service-money-title"',
+              'id="fsg-service-money-text"', 'id="fsg-service-crypto-title"', 'id="fsg-service-crypto-text"',
+              '["Money & Payments","Currency reference · official transfer locators"]',
+              '["Dinero y pagos","Divisas · localizadores oficiales de transferencias"]',
+              '["Tiền tệ & Thanh toán","Tỷ giá tham khảo · công cụ tìm điểm chuyển tiền chính thức"]'):
+    if token not in homepage_source:
+        errors.append(f"Homepage service discovery is missing Money/Crypto route or localization: {token}")
 for obsolete_id in ('id="servicesTitle"', 'class="tabs"', 'id="stayTitle"', 'id="experienceTitle"'):
     if obsolete_id in homepage_source:
         errors.append(f"Homepage contains duplicate or misplaced service-discovery markup: {obsolete_id}")
