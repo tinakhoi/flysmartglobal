@@ -78,8 +78,7 @@ async function handle(request,env){
     const destination=String(url.searchParams.get("destination")||"").toUpperCase();
     const month=String(url.searchParams.get("month")||"");
     const currency=String(url.searchParams.get("currency")||"USD").toUpperCase();
-    const market=String(url.searchParams.get("market")||"MX").toUpperCase();
-    if(!/^[A-Z]{3}$/.test(origin)||!/^[A-Z]{3}$/.test(destination)||origin===destination||!/^[0-9]{4}-(0[1-9]|1[0-2])$/.test(month)||!["USD","MXN","EUR","VND"].includes(currency)||!["US","MX","ES","VN"].includes(market))return json({ok:false,error:"Enter valid airport/city codes, month, currency and market."},400,headers);
+    if(!/^[A-Z]{3}$/.test(origin)||!/^[A-Z]{3}$/.test(destination)||origin===destination||!/^[0-9]{4}-(0[1-9]|1[0-2])$/.test(month)||!["USD","MXN","EUR","VND"].includes(currency))return json({ok:false,error:"Enter valid airport/city codes, month, currency and market."},400,headers);
     const endpoint=new URL("https://api.travelpayouts.com/v2/prices/month-matrix");
     endpoint.search=new URLSearchParams({origin,destination,month:month+"-01",currency,show_to_affiliates:"true"}).toString();
     let upstream;
