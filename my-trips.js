@@ -18,7 +18,7 @@
       notesHint: "Do not add passport details, payment information or booking passwords.",
       save: "Save trip", update: "Update trip", cancel: "Cancel", empty: "No trips saved yet.",
       emptyText: "Add a destination and dates to start organizing your journey.",
-      local: "Trips stay on this device until you choose Sync to account. Sync uploads trip details and notes to your signed-in account.", sync:"Sync to account", syncing:"Syncing trips…", syncDone:"Trips merged with your account.", syncConsent:"Sync trip origin, destination, dates and notes to your FLYSMARTGLOBAL account? Do not sync notes containing sensitive information. This merges copies; deleting on this device does not delete the account copy.", signIn:"Sign in to sync trips. Your local trips remain on this device.", syncUnavailable:"Account sync is not available yet. Your local trips are safe on this device.", syncFailed:"Could not sync trips. Please try again.", deleteSignIn:"Sign in to remove the account copy of this trip.", deleteFailed:"Could not delete the account copy. The trip was kept on this device.",
+      local: "Trips stay on this device until you choose Sync to account. Sync uploads trip details and notes to your signed-in account.", sync:"Sync to account", syncing:"Syncing trips…", syncDone:"Trips merged with your account.", syncConsent:"Sync trip origin, destination, dates and notes to your FLYSMARTGLOBAL account? Do not sync notes containing sensitive information. This merges copies; deleting here removes only this device copy. The account copy remains and may return on the next sync.", signIn:"Sign in to sync trips. Your local trips remain on this device.", syncUnavailable:"Account sync is not available yet. Your local trips are safe on this device.", syncFailed:"Could not sync trips. Please try again.", deleteSignIn:"Sign in to remove the account copy of this trip.", deleteFailed:"Could not delete the account copy. The trip was kept on this device.",
       saved: "Trip saved on this device.", updated: "Trip updated.", deleted: "Trip deleted.",
       invalid: "Enter a destination and check that the return date is not before departure.",
       storage: "This browser could not save your trip. Check browser storage settings and try again.",
@@ -31,7 +31,7 @@
       notesHint: "No añadas datos del pasaporte, información de pago ni contraseñas de reservas.",
       save: "Guardar viaje", update: "Actualizar viaje", cancel: "Cancelar", empty: "Aún no hay viajes guardados.",
       emptyText: "Añade un destino y fechas para empezar a organizar tu viaje.",
-      local: "Los viajes permanecen en este dispositivo hasta que elijas Sincronizar con la cuenta. La sincronización envía los datos y notas al iniciar sesión.", sync:"Sincronizar con la cuenta", syncing:"Sincronizando viajes…", syncDone:"Viajes combinados con tu cuenta.", syncConsent:"¿Sincronizar origen, destino, fechas y notas con tu cuenta FLYSMARTGLOBAL? No sincronices notas con información sensible. Se combinan copias; eliminar en este dispositivo no elimina la copia de la cuenta.", signIn:"Inicia sesión para sincronizar. Tus viajes locales permanecen en este dispositivo.", syncUnavailable:"La sincronización aún no está disponible. Tus viajes locales siguen seguros en este dispositivo.", syncFailed:"No se pudieron sincronizar los viajes. Inténtalo de nuevo.", deleteSignIn:"Inicia sesión para eliminar la copia de este viaje en tu cuenta.", deleteFailed:"No se pudo eliminar la copia de la cuenta. El viaje se conservó en este dispositivo.",
+      local: "Los viajes permanecen en este dispositivo hasta que elijas Sincronizar con la cuenta. La sincronización envía los datos y notas al iniciar sesión.", sync:"Sincronizar con la cuenta", syncing:"Sincronizando viajes…", syncDone:"Viajes combinados con tu cuenta.", syncConsent:"¿Sincronizar origen, destino, fechas y notas con tu cuenta FLYSMARTGLOBAL? No sincronices notas con información sensible. Se combinan copias; eliminar aquí solo borra la copia de este dispositivo. La copia de la cuenta permanece y puede volver a aparecer al sincronizar.", signIn:"Inicia sesión para sincronizar. Tus viajes locales permanecen en este dispositivo.", syncUnavailable:"La sincronización aún no está disponible. Tus viajes locales siguen seguros en este dispositivo.", syncFailed:"No se pudieron sincronizar los viajes. Inténtalo de nuevo.", deleteSignIn:"Inicia sesión para eliminar la copia de este viaje en tu cuenta.", deleteFailed:"No se pudo eliminar la copia de la cuenta. El viaje se conservó en este dispositivo.",
       saved: "Viaje guardado en este dispositivo.", updated: "Viaje actualizado.", deleted: "Viaje eliminado.",
       invalid: "Introduce un destino y comprueba que el regreso no sea anterior a la salida.",
       storage: "Este navegador no pudo guardar el viaje. Revisa el almacenamiento e inténtalo de nuevo.",
@@ -44,7 +44,7 @@
       notesHint: "Không nhập thông tin hộ chiếu, thanh toán hoặc mật khẩu đặt chỗ.",
       save: "Lưu chuyến đi", update: "Cập nhật chuyến đi", cancel: "Hủy", empty: "Bạn chưa lưu chuyến đi nào.",
       emptyText: "Thêm điểm đến và ngày đi để bắt đầu sắp xếp hành trình.",
-      local: "Chuyến đi lưu trên thiết bị này cho đến khi bạn chọn Đồng bộ tài khoản. Khi đồng bộ, thông tin hành trình và ghi chú sẽ được tải lên tài khoản.", sync:"Đồng bộ tài khoản", syncing:"Đang đồng bộ chuyến đi…", syncDone:"Đã hợp nhất chuyến đi với tài khoản.", syncConsent:"Đồng bộ điểm đi, điểm đến, ngày tháng và ghi chú lên tài khoản FLYSMARTGLOBAL? Không đồng bộ ghi chú có thông tin nhạy cảm. Hệ thống hợp nhất các bản sao; xóa trên thiết bị này không xóa bản trong tài khoản.", signIn:"Hãy đăng nhập để đồng bộ. Chuyến đi trên thiết bị vẫn được giữ nguyên.", syncUnavailable:"Chức năng đồng bộ tài khoản chưa khả dụng. Chuyến đi trên thiết bị vẫn an toàn.", syncFailed:"Không thể đồng bộ chuyến đi. Vui lòng thử lại.", deleteSignIn:"Hãy đăng nhập để xóa bản chuyến đi trong tài khoản.", deleteFailed:"Không thể xóa bản trong tài khoản. Chuyến đi vẫn được giữ trên thiết bị này.",
+      local: "Chuyến đi lưu trên thiết bị này cho đến khi bạn chọn Đồng bộ tài khoản. Khi đồng bộ, thông tin hành trình và ghi chú sẽ được tải lên tài khoản.", sync:"Đồng bộ tài khoản", syncing:"Đang đồng bộ chuyến đi…", syncDone:"Đã hợp nhất chuyến đi với tài khoản.", syncConsent:"Đồng bộ điểm đi, điểm đến, ngày tháng và ghi chú lên tài khoản FLYSMARTGLOBAL? Không đồng bộ ghi chú có thông tin nhạy cảm. Hệ thống hợp nhất các bản sao; xóa tại đây chỉ xóa bản trên thiết bị này. Bản trong tài khoản vẫn còn và có thể xuất hiện lại khi đồng bộ.", signIn:"Hãy đăng nhập để đồng bộ. Chuyến đi trên thiết bị vẫn được giữ nguyên.", syncUnavailable:"Chức năng đồng bộ tài khoản chưa khả dụng. Chuyến đi trên thiết bị vẫn an toàn.", syncFailed:"Không thể đồng bộ chuyến đi. Vui lòng thử lại.", deleteSignIn:"Hãy đăng nhập để xóa bản chuyến đi trong tài khoản.", deleteFailed:"Không thể xóa bản trong tài khoản. Chuyến đi vẫn được giữ trên thiết bị này.",
       saved: "Đã lưu chuyến đi trên thiết bị này.", updated: "Đã cập nhật chuyến đi.", deleted: "Đã xóa chuyến đi.",
       invalid: "Hãy nhập điểm đến và kiểm tra ngày trở về không trước ngày khởi hành.",
       storage: "Trình duyệt không lưu được chuyến đi. Hãy kiểm tra cài đặt bộ nhớ rồi thử lại.",
@@ -198,21 +198,11 @@
     el("fsg-trip-destination").focus();
   }
 
-  async function deleteTrip(id) {
+  function deleteTrip(id) {
     if (!window.confirm(t().confirmDelete)) return;
-    const trip = trips.find(item => item.id === id);
-    if (!trip) return;
-    if (trip.remoteId) {
-      try {
-        const response = await fetch("/api/trips/" + encodeURIComponent(String(trip.remoteId)), {
-          method: "DELETE", credentials: "same-origin", headers: { Accept: "application/json" }
-        });
-        if (response.status === 401) { setStatus(t().deleteSignIn, true); return; }
-        if (!response.ok) throw new Error("remote delete failed");
-      } catch (_) { setStatus(t().deleteFailed, true); return; }
-    }
     const previous = trips;
     trips = trips.filter(item => item.id !== id);
+    if (trips.length === previous.length) return;
     if (!persist()) { trips = previous; return; }
     if (editingId === id) resetForm();
     render();
