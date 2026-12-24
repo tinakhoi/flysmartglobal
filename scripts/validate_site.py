@@ -1130,12 +1130,12 @@ if "ORDER BY COALESCE(a.last_checked_at,'') ASC,a.created_at ASC LIMIT 12" not i
 # result/map flow, with an interactive OSM map and a safe embedded-map fallback.
 emergency_file = ROOT / "emergency-help.js"
 emergency_text = emergency_file.read_text(encoding="utf-8") if emergency_file.exists() else ""
-for token in ('id="fsg-em-query"', 'id="fsg-em-search"', 'id="fsg-em-gps"',
+for token in ('id="fsg-em-query"', 'id="fsg-em-search"', 'id="fsg-em-gps"', 'id="fsg-em-place-select"',
               'navigator.geolocation.getCurrentPosition', '/api/emergency/geocode',
               '/api/emergency/nearby', 'function setPoint(', 'function loadLeaflet(',
               'async function renderMap(', 'L.marker([p.lat,p.lon])',
               'openstreetmap.org/export/embed.html', 'openstreetmap.org/search?query=', 'tile.openstreetmap.org' ,
-              'function safeWebUrl(', 'fsg-em-leaflet-map'):
+              'function safeWebUrl(', 'fsg-em-leaflet-map', 'selectLocation'):
     if token not in emergency_text:
         errors.append(f"Emergency Assistance is missing manual/GPS/map functionality: {token}")
 if 'watchPosition(' in emergency_text or 'localStorage' in emergency_text:
