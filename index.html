@@ -4701,7 +4701,7 @@ if(SpeechRecognitionAPI){
   function openRequestedFeature(){
     const params=new URLSearchParams(location.search),key=params.get("open");
     if(!key)return;
-    const actions={trips:"myTripsButton",world:"myWorldButton",wallet:"fsg-account-button",safe:"fsg-safe-trip-button",law:"fsg-country-button",buddy:"fsg-buddy-button",rescue:"fsg-rescue-button",ai:"fsg-ai-button",partners:"fsg-partner-button",affiliate:"fsg-affiliate-center-button",readiness:"fsg-readiness-launch"};
+    const actions={trips:"myTripsButton",world:"myWorldButton",wallet:"fsg-account-button",safe:"fsg-safe-trip-button",law:"fsg-country-button",immigration:"fsg-law-nav",buddy:"fsg-buddy-button",rescue:"fsg-rescue-button",ai:"fsg-ai-button",partners:"fsg-partner-button",affiliate:"fsg-affiliate-center-button",readiness:"fsg-readiness-launch"};
     if(key==="search")document.dispatchEvent(new CustomEvent("fsg:open-global-search"));
     else if(actions[key])document.getElementById(actions[key])?.click();
     const target=location.hash&&document.querySelector(location.hash);
