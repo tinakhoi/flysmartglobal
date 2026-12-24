@@ -394,9 +394,10 @@ A release candidate must provide:
 - Owner approval before merge/deploy where required.
 
 ### Current candidate checkpoint (2026-12-24)
-- PR #67 is open, Draft, not merged; latest reviewed candidate SHA: `6a7bbe2ebdef7a719aed98b582f46e4e5c9253f8`.
+- PR #67 is open, Draft, not merged; latest reviewed candidate SHA: `e037977bb1430c59fa6620dc3503bf8558c62dd9`.
 - Push and pull-request GitHub Actions for that SHA: success.
 - Affiliate link registry backend, migration `0022_affiliate_link_registry.sql`, tests and admin UI have been added to the candidate.
+- First privacy-consent preference manager is included: essential storage only by default; analytics and advertising require explicit opt-in; EN/ES/VI copy; saved preferences can be reopened; storage failures fail closed. Automated consent tests pass in CI. This is a first-party preference foundation, not yet a complete region-aware CMP or server-side consent audit system. No GA4, Meta, Google Ads or TikTok tags are enabled yet.
 - The affiliate registry still requires staging D1 migration, Worker/API staging deployment and real browser/mobile acceptance. The migration has not been run on production.
 - No production merge or deployment has been performed.
 - Physical Android/browser acceptance is not yet evidenced.
