@@ -26,7 +26,7 @@ test("the delete control and confirmation explicitly say device-only in EN, ES a
     'deleteButton: "Delete on this device"',
     'Delete this trip from this device only? Its account copy will remain.',
     'deleteButton: "Eliminar de este dispositivo"',
-    'eliminar este viaje solo de este dispositivo? La copia de la cuenta permanecerá.',
+    '¿Eliminar este viaje solo de este dispositivo? La copia de la cuenta permanecerá.',
     'deleteButton: "Xóa khỏi thiết bị này"',
     'Chỉ xóa chuyến đi khỏi thiết bị này? Bản trong tài khoản vẫn được giữ.'
   ]) assert.ok(source.includes(phrase), 'Missing explicit device-only copy: ' + phrase);
