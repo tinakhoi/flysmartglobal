@@ -167,3 +167,12 @@ Working branch: `feat/destination-marketplace-seo-foundation`.
 - The map is interactive when approved location records exist, but no actual business pins can appear until real published records with coordinates are added.
 - Responsive behaviour has been authored with mobile breakpoints but has not yet been visually verified on real mobile/desktop browsers.
 - Before production: review map tile terms/provider, test API with staging D1 and secrets, test GPS consent and rate limits, validate source provenance and content moderation, complete EN/ES/VI content review, then request separate production release approval.
+
+
+## 11. SEO quality controls added after the initial pass
+
+- Public pages now receive Open Graph title/description/URL and Twitter summary metadata where missing; duplicate social tags were removed.
+- The static SEO audit now checks canonical uniqueness and URL match, required social metadata, duplicate titles/descriptions, hreflang reciprocity, sitemap coverage and sitemap hreflang targets.
+- The legal page remains explicitly noindex and is intentionally excluded from the public sitemap while it is still a draft.
+- The destination pages include visible breadcrumbs and links to related travel tools and service pages.
+- The keyword map is recorded in `docs/SEO_KEYWORD_MAP_EN_ES_VI.md`. Search-volume claims are intentionally omitted until Search Console/Keyword Planner data is available.
