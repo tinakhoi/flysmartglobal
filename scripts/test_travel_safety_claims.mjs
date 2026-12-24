@@ -22,6 +22,12 @@ test("aircraft map instructions follow the selected EN ES VI language", () => {
   assert.doesNotMatch(html, /currentTitle === "Theo Dõi Chuyến Bay Trực Tiếp"/);
 });
 
+test("Personal Safety Planner traps keyboard focus while open", () => {
+  assert.match(html, /fsg-rescue-panel" role="dialog" aria-modal="true" aria-hidden="true"/);
+  assert.match(html, /panel\.addEventListener\("keydown",function\(event\)\{[\s\S]*event\.key!=="Tab"[\s\S]*focusable\[0\][\s\S]*focusable\[focusable\.length-1\]/);
+  assert.match(html, /function closeSafetyPlanner\([\s\S]*lastRescueTrigger[\s\S]*target\?\.focus\(\)/);
+});
+
 test("personal Safety Planner clearly states it is not a rescue or live-alert service", () => {
   assert.match(html, /does not contact emergency services, send live alerts or dispatch rescue/);
   assert.match(html, /Live flight alerts are not connected/);
