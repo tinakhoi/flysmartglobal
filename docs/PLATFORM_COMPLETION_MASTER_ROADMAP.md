@@ -182,7 +182,7 @@ This roadmap is the acceptance checklist for the Global All-in-One Smart Travel 
 ## 14. Responsive design and accessibility
 
 ### MOBILE-002 — Mobile-First Experience & Responsive UX (new owner-requested work package)
-**Status: In Development.** The Contact Center code-level acceptance gate has passed the full GitHub Actions validation suite on candidate SHA `5a692378616368292e411845ea1b10eec0c46e96`, including support email outcome UI tests. Actual staging Resend delivery remains unverified and is tracked separately under SUPPORT-001; staging secrets, D1 migration/deploy and real email tests require explicit approval. The mobile dock now has exactly five EN/ES/VI primary destinations and excludes Admin from public navigation. The broader mobile-first homepage and responsive acceptance work remains open.
+**Status: In Development.** The Contact Center code-level acceptance gate has passed the full GitHub Actions validation suite on candidate SHA `e81e1ee092b6c70e42045d969383ee2552acf738`, including support email outcome UI tests. Actual staging Resend delivery remains unverified and is tracked separately under SUPPORT-001; staging secrets, D1 migration/deploy and real email tests require explicit approval. The mobile dock now has exactly five EN/ES/VI primary destinations and excludes Admin from public navigation. The broader mobile-first homepage and responsive acceptance work remains open.
 
 
 
@@ -191,7 +191,8 @@ This roadmap is the acceptance checklist for the Global All-in-One Smart Travel 
 - Admin removed from public More-menu order; legacy admin trigger hidden from public navigation. Admin API authorization remains separately enforced.
 - Added `mobile-first-home.css`: compact mobile header/hero, prominent touch-friendly Global Search, responsive service tiles, narrow-screen typography and reduced-motion handling. Crypto Travel and Contact Us remain secondary utility links rather than additional primary tabs.
 - Homepage Global Search copy and `lang` query parameter now follow EN/ES/VI selection.
-- GitHub Actions push validation run `51619951579` passed on commit `5a692378616368292e411845ea1b10eec0c46e96`. The workflow passed static site validation, mobile navigation and homepage layout regression tests, Contact Center email outcome UI tests, My Trips, privacy, business, destination, global search, Worker security, isolated SQLite migration/integrity checks and SEO audit.
+- My World is now a saved-destination collection (wishlist/favorite/visited), separate from active My Trip itineraries. Destination Discovery has an EN/ES/VI “Save to My World” action, duplicate handling and a clear success/error state; My World links back to destination discovery and My Trip. Duplicate overview cards were removed. The My World dialog now has accessible dialog semantics, explicit close/Escape behavior and focus restoration.
+- GitHub Actions push validation run `51620727647` and pull-request validation run `51620736897` both passed on code commit `e81e1ee092b6c70e42045d969383ee2552acf738`. The workflow passed static site validation, mobile navigation/homepage/My World regression tests, Contact Center email outcome UI tests, My Trips, privacy, business, destination, global search, Worker security, isolated SQLite migration/integrity checks and SEO audit.
 - Browser/device screenshots and physical viewport checks remain **Not Tested** because no browser/device runner is available in this work session.
 
 **Mobile-first product structure**
