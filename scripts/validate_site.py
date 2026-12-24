@@ -619,6 +619,17 @@ account_wallet_text = account_wallet_file.read_text(encoding="utf-8") if account
 if '[data-fsg-open="fsg-wallet-button"]' not in account_wallet_text:
     errors.append("Legacy Travel Wallet shortcut is not connected to the account panel")
 
+# Account access UI must expose labelled credentials and usable password controls.
+for token in ('id="fsg-email-label" for="fsg-email"',
+              'id="fsg-password-label" for="fsg-password"',
+              'id="fsg-password-toggle" type="button" aria-pressed="false"',
+              'setAttribute("autocomplete","new-password")',
+              'setAttribute("autocomplete","current-password")',
+              'reportValidity()',
+              'showPassword:', 'hidePassword:'):
+    if token not in account_wallet_text:
+        errors.append(f"Account login/register UI is missing an accessibility or password-control requirement: {token}")
+
 
 trip_sync_migration = ROOT / "worker/migrations/0008_trip_client_sync.sql"
 if not trip_sync_migration.exists():
