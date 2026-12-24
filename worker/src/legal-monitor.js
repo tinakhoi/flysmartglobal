@@ -26,9 +26,13 @@ const now = () => new Date().toISOString();
 export async function runLegalMonitor(env) {
   if (!env.DB) throw new Error("D1 binding DB is required for legal-source monitoring.");
   const due = await env.DB.prepare(
-    "SELECT id,url,last_content_hash,etag,last_modified FROM legal_sources WHERE active=1 AND (last_checked_at IS NULL OR julianday('now')-julianday(last_checked_at)>=check_interval_hours/24.0) ORDER BY country_code,jurisdiction,id LIMIT 60"
+    "SELECT id,url,last_content_hash,etag,last_modified FROM legal_sources WHERE active=1 AND (last_checked_at IS NULL OR julianday('now')-julianday(last_checked_at)>=check_interval_hours/24.0) ORDER BY COALESCE(last_checked_at,'') ASC,country_code,jurisdiction,id LIMIT 10"
   ).all();
-  const results = await Promise.allSettled(due.results.map(async source => {
+  const results = [];
+  // Keep no more than four outbound source checks in flight at once (Free Workers allow six).
+  for (let offset = 0; offset < due.results.length; offset += 4) {
+    const batch = due.results.slice(offset, offset + 4);
+    results.push(...await Promise.allSettled(batch.map(async source => {
     const headers = { "Accept":"text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8", "User-Agent":"FLYSMARTGLOBAL-LegalSourceMonitor/1.0 (+https://flysmartglobal.pages.dev)" };
     if (source.etag) headers["If-None-Match"] = source.etag;
     if (source.last_modified) headers["If-Modified-Since"] = source.last_modified;
@@ -69,7 +73,8 @@ export async function runLegalMonitor(env) {
       await env.DB.prepare("UPDATE legal_sources SET last_checked_at=?,last_error=? WHERE id=?").bind(checkedAt,String(error?.message || "Fetch failed").slice(0,240),source.id).run();
       return { id:source.id,error:true };
     }
-  }));
+    })));
+  }
   const summary = { checked:results.length, changed:0, errors:0, at:now() };
   for (const item of results) {
     if (item.status === "fulfilled" && item.value.changed) summary.changed++;
