@@ -120,3 +120,10 @@
 @media (prefers-reduced-motion: reduce) {
   .fsg-service-tile, .tab, .card { transition: none !important; transform: none !important; }
 }
+
+/* Destination-to-My-World save action */
+.fsg-dd-world-save{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:10px 0 4px}
+#fsg-dd-save-world{min-height:44px;padding:10px 15px;border:0;border-radius:10px;background:#1769e0;color:#fff;font:700 14px/1.2 inherit;cursor:pointer}
+#fsg-dd-save-world[hidden]{display:none!important}
+#fsg-dd-save-world-status{min-height:20px;color:#17623f;font-size:13px;line-height:1.45}
+@media(max-width:760px){.fsg-dd-world-save{align-items:stretch;flex-direction:column}#fsg-dd-save-world{width:100%}}
