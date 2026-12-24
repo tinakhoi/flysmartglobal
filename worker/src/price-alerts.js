@@ -1,6 +1,6 @@
 // Periodic, opt-in flight price alerts. Requires Travelpayouts and Resend secrets.
 const API="https://api.travelpayouts.com/v2/prices/month-matrix";
-const moneyMinor=value=>Math.round(Number(value)*100);
+const moneyMinor=(value,currency)=>Math.round(Number(value)*(currency==="VND"?1:100));
 export async function checkFlightPriceAlerts(env){
   if(!env.DB||!env.TRAVELPAYOUTS_API_TOKEN)return {checked:0,notified:0,skipped:"fare_source_not_configured"};
   const alerts=await env.DB.prepare("SELECT a.*,u.email FROM flight_price_alerts a JOIN users u ON u.id=a.user_id WHERE a.active=1 AND a.travel_month>=strftime('%Y-%m','now') ORDER BY a.created_at LIMIT 100").all();
@@ -19,7 +19,7 @@ export async function checkFlightPriceAlerts(env){
         await env.DB.prepare("UPDATE flight_price_alerts SET last_checked_at=?,last_price_minor=NULL,last_error=NULL,updated_at=? WHERE id=?").bind(new Date().toISOString(),new Date().toISOString(),a.id).run();
         checked++;continue;
       }
-      const best=Math.min(...prices.map(p=>moneyMinor(p.value)));
+      const best=Math.min(...prices.map(p=>moneyMinor(p.value,a.currency)));
       const now=new Date().toISOString();
       await env.DB.prepare("UPDATE flight_price_alerts SET last_checked_at=?,last_price_minor=?,last_error=NULL,updated_at=? WHERE id=?").bind(now,best,now,a.id).run();
       checked++;
