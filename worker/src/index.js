@@ -35,7 +35,9 @@ async function handle(request,env){
   const headers=cors(request,env);
   if(path==="/api/health"&&method==="GET")return json({ok:true,service:"flysmartglobal-api",time:new Date().toISOString()},200,headers);
     if(path==="/api/weather/forecast"&&method==="GET"){
-    const lat=Number(url.searchParams.get("lat")),lon=Number(url.searchParams.get("lon"));
+    const rawLat=url.searchParams.get("lat"),rawLon=url.searchParams.get("lon");
+    if(rawLat===null||rawLon===null||rawLat.trim()===""||rawLon.trim()==="")return fail("Enter valid weather coordinates.",400);
+    const lat=Number(rawLat),lon=Number(rawLon);
     if(!Number.isFinite(lat)||!Number.isFinite(lon)||lat < -90||lat > 90||lon < -180||lon > 180)return fail("Enter valid weather coordinates.",400);
     const roundedLat=Number(lat.toFixed(2)),roundedLon=Number(lon.toFixed(2));
     const cacheUrl=new URL("/api/weather/forecast?lat="+roundedLat+"&lon="+roundedLon,env.SITE_ORIGIN);
