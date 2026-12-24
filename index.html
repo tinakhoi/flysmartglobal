@@ -3,7 +3,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="fsg-release" content="homepage-my-trip-tools-20261224">
+<meta name="fsg-release" content="homepage-partner-hub-20261224">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="impact-site-verification" value="77bbc9a5-5e28-456b-9448-8e55a9b5dfd0">
   <meta name="google-site-verification" content="1-I5RAoYv3AjSfXOmBLVrU77So-4A-R5UN61mj075-A" />
@@ -1082,6 +1082,11 @@ document.querySelector('#fsg-popular .route-label').textContent=titles[lang][2];
       <span class="fsg-service-copy"><strong id="fsg-service-tripPlanner-title">Trip Planner &amp; Budget</strong><span id="fsg-service-tripPlanner-text">Build itineraries and budgets; AI and live fare data depend on service availability</span></span>
       <span class="fsg-service-arrow" aria-hidden="true">↗</span>
     </a>
+    <a class="fsg-service-tile" href="#fsg-partner-panel" data-open-partner-hub>
+      <span class="fsg-service-icon" aria-hidden="true">🤝</span>
+      <span class="fsg-service-copy"><strong id="fsg-service-partnerHub-title">Partner Hub</strong><span id="fsg-service-partnerHub-text">Submit a partnership application for manual review; approval is not guaranteed</span></span>
+      <span class="fsg-service-arrow" aria-hidden="true">↗</span>
+    </a>
     <a class="fsg-service-tile" href="#fsg-trust-links">
       <span class="fsg-service-icon" aria-hidden="true">🤝</span>
       <span class="fsg-service-copy"><strong id="fsg-service-trust-title">Trust &amp; Travel Safety</strong><span id="fsg-service-trust-text">Partner transparency · Privacy · Safety</span></span>
@@ -1126,6 +1131,7 @@ document.querySelector('#fsg-popular .route-label').textContent=titles[lang][2];
         ["Crypto Travel","External provider discovery · no FLYSMARTGLOBAL custody or processing"],
         ["My Trips","Save and organize trips on this device; account sync is not yet available"],
         ["Trip Planner & Budget","Build itineraries and budgets; AI and live fare data depend on service availability"],
+        ["Partner Hub","Submit a partnership application for manual review; approval is not guaranteed"],
         ["Trust & Travel Safety","Partner transparency · Privacy · Safety"],
         ["Emergency Help & Embassy Support","Find emergency contacts and embassies; confirm local numbers with official authorities"]
       ]
@@ -1145,6 +1151,7 @@ document.querySelector('#fsg-popular .route-label').textContent=titles[lang][2];
         ["Viajes cripto","Proveedores externos · sin custodia ni procesamiento de FLYSMARTGLOBAL"],
         ["Mis viajes","Guarda y organiza viajes en este dispositivo; la sincronización de cuenta aún no está disponible"],
         ["Planificador y presupuesto","Crea itinerarios y presupuestos; la IA y las tarifas dependen de la disponibilidad"],
+        ["Centro de socios","Envía una solicitud de colaboración para revisión manual; la aprobación no está garantizada"],
         ["Confianza y seguridad al viajar","Transparencia de socios · Privacidad · Seguridad"],
         ["Ayuda de emergencia y embajadas","Encuentra contactos de emergencia y embajadas; confirma los números con autoridades oficiales"]
       ]
@@ -1164,6 +1171,7 @@ document.querySelector('#fsg-popular .route-label').textContent=titles[lang][2];
         ["Du lịch Crypto","Nhà cung cấp bên ngoài · FLYSMARTGLOBAL không lưu ký hoặc xử lý crypto"],
         ["Chuyến đi của tôi","Lưu và sắp xếp chuyến đi trên thiết bị này; đồng bộ tài khoản chưa khả dụng"],
         ["Lập kế hoạch & Ngân sách","Tạo lịch trình và ngân sách; AI và dữ liệu giá vé tùy khả năng kết nối"],
+        ["Trung tâm đối tác","Gửi hồ sơ hợp tác để xem xét thủ công; không bảo đảm được chấp thuận"],
         ["Tin cậy & An toàn du lịch","Minh bạch đối tác · Quyền riêng tư · An toàn"],
         ["Hỗ trợ khẩn cấp & Đại sứ quán","Tìm liên hệ khẩn cấp và đại sứ quán; xác nhận số điện thoại với cơ quan chính thức"]
       ]
@@ -1176,7 +1184,7 @@ document.querySelector('#fsg-popular .route-label').textContent=titles[lang][2];
     set("fsg-service-kicker",t.kicker);
     set("fsg-service-discovery-title",t.title);
     set("fsg-service-discovery-intro",t.intro);
-    const ids=["hotel","car","ride","transfer","insurance","tours","money","crypto","myTrips","tripPlanner","trust","emergency"];
+    const ids=["hotel","car","ride","transfer","insurance","tours","money","crypto","myTrips","tripPlanner","partnerHub","trust","emergency"];
     t.items.forEach((item,i)=>{
       set("fsg-service-"+ids[i]+"-title",item[0]);
       set("fsg-service-"+ids[i]+"-text",item[1]);
@@ -1186,6 +1194,12 @@ document.querySelector('#fsg-popular .route-label').textContent=titles[lang][2];
     link.addEventListener("click",event=>{
       event.preventDefault();
       document.getElementById("myTripsButton")?.click();
+    });
+  });
+  document.querySelectorAll("[data-open-partner-hub]").forEach(link=>{
+    link.addEventListener("click",event=>{
+      event.preventDefault();
+      document.getElementById("fsg-partner-panel")?.classList.add("open");
     });
   });
   if(language) language.addEventListener("change",render);
@@ -3986,24 +4000,24 @@ if(SpeechRecognitionAPI){
     <button type="button" id="fsg-partner-close">✕</button>
     <h2 id="fsg-partner-title">Partner Hub</h2>
     <p id="fsg-partner-intro">
-      Become a FLYSMARTGLOBAL travel partner.
+      Submit a partnership application for manual review. Submission does not guarantee approval or a partner agreement.
     </p>
 
-    <form id="fsg-partner-form">
-      <label id="fsg-partner-company-label">Company name</label>
-      <input id="fsg-partner-company" required>
+    <form id="fsg-partner-form" autocomplete="on">
+      <label id="fsg-partner-company-label" for="fsg-partner-company">Company name</label>
+      <input id="fsg-partner-company" name="company" maxlength="120" autocomplete="organization" required>
 
-      <label id="fsg-partner-contact-label">Contact person</label>
-      <input id="fsg-partner-contact" required>
+      <label id="fsg-partner-contact-label" for="fsg-partner-contact">Contact person</label>
+      <input id="fsg-partner-contact" name="contact" maxlength="100" autocomplete="name" required>
 
-      <label id="fsg-partner-email-label">Business email</label>
-      <input id="fsg-partner-email" type="email" required>
+      <label id="fsg-partner-email-label" for="fsg-partner-email">Business email</label>
+      <input id="fsg-partner-email" name="email" type="email" maxlength="254" autocomplete="email" required>
 
-      <label id="fsg-partner-country-label">Country</label>
-      <input id="fsg-partner-country" required>
+      <label id="fsg-partner-country-label" for="fsg-partner-country">Country</label>
+      <input id="fsg-partner-country" name="country" maxlength="100" autocomplete="country-name" required>
 
-      <label id="fsg-partner-type-label">Business type</label>
-      <select id="fsg-partner-type" required>
+      <label id="fsg-partner-type-label" for="fsg-partner-type">Business type</label>
+      <select id="fsg-partner-type" name="type" required>
         <option value="Hotel">Hotel</option>
         <option value="Airline">Airline</option>
         <option value="Tours">Tours & Activities</option>
@@ -4013,18 +4027,26 @@ if(SpeechRecognitionAPI){
         <option value="Other">Other</option>
       </select>
 
-      <label id="fsg-partner-website-label">Website</label>
-      <input id="fsg-partner-website" type="url">
+      <label id="fsg-partner-website-label" for="fsg-partner-website">Website</label>
+      <input id="fsg-partner-website" name="website" type="url" maxlength="300" autocomplete="url">
 
-      <label id="fsg-partner-message-label">Partnership proposal</label>
-      <textarea id="fsg-partner-message" rows="4"></textarea>
+      <label id="fsg-partner-message-label" for="fsg-partner-message">Partnership proposal</label>
+      <textarea id="fsg-partner-message" name="message" rows="4" maxlength="2000"></textarea>
+
+      <div aria-hidden="true" style="position:absolute;left:-10000px;top:auto;width:1px;height:1px;overflow:hidden">
+        <label for="fsg-partner-fax">Fax</label>
+        <input id="fsg-partner-fax" name="fax" tabindex="-1" autocomplete="off">
+      </div>
+
+      <label class="fsg-partner-consent"><input id="fsg-partner-consent" name="consent" type="checkbox" required style="width:auto;margin-right:8px"><span id="fsg-partner-consent-label">I agree that my contact and business details may be stored to review this partnership application.</span></label>
+      <p id="fsg-partner-privacy-note">Do not include passwords, passport details, payment-card data or other sensitive information. Applications are reviewed manually; submission is not approval.</p>
 
       <button id="fsg-partner-submit" type="submit">
-        Submit partnership request
+        Submit partnership application
       </button>
     </form>
 
-    <p id="fsg-partner-status"></p>
+    <p id="fsg-partner-status" role="status" aria-live="polite"></p>
   </div>
 </div>
 
@@ -4045,45 +4067,39 @@ if(SpeechRecognitionAPI){
   const translations = {
     en:{
       button:"Partner Hub",
-      title:"Partner Hub & Revenue Center",
-      intro:"Apply to become a FLYSMARTGLOBAL travel partner.",
-      company:"Company name",
-      contact:"Contact person",
-      email:"Business email",
-      country:"Country",
-      type:"Business type",
-      website:"Website",
-      message:"Partnership proposal",
-      submit:"Save partnership request",
-      saved:"Request saved on this device. It has not been sent to FLYSMARTGLOBAL."
+      title:"Partner Hub & Applications",
+      intro:"Submit a partnership application for manual review. Submission does not guarantee approval or a partner agreement.",
+      company:"Company name",contact:"Contact person",email:"Business email",country:"Country",type:"Business type",website:"Website",message:"Partnership proposal",
+      consent:"I agree that my contact and business details may be stored to review this partnership application.",
+      privacyNote:"Do not include passwords, passport details, payment-card data or other sensitive information. Applications are reviewed manually; submission is not approval.",
+      submit:"Submit partnership application",submitting:"Submitting…",
+      received:"Application received and queued for manual review. No confirmation email is sent yet. This is not approval or a guarantee of partnership.",
+      draftOnly:"The application could not be sent. A local draft was saved on this device only; FLYSMARTGLOBAL has not received it.",
+      failed:"Could not submit the application. Your details have not been sent."
     },
     es:{
       button:"Centro de socios",
-      title:"Centro de socios e ingresos",
-      intro:"Solicita convertirte en socio de FLYSMARTGLOBAL.",
-      company:"Nombre de la empresa",
-      contact:"Persona de contacto",
-      email:"Correo empresarial",
-      country:"País",
-      type:"Tipo de negocio",
-      website:"Sitio web",
-      message:"Propuesta de colaboración",
-      submit:"Guardar solicitud",
-      saved:"Solicitud guardada en este dispositivo. Todavía no se ha enviado a FLYSMARTGLOBAL."
+      title:"Centro de socios y solicitudes",
+      intro:"Envía una solicitud de colaboración para revisión manual. El envío no garantiza aprobación ni un acuerdo.",
+      company:"Nombre de la empresa",contact:"Persona de contacto",email:"Correo empresarial",country:"País",type:"Tipo de negocio",website:"Sitio web",message:"Propuesta de colaboración",
+      consent:"Acepto que mis datos de contacto y empresa se almacenen para revisar esta solicitud de colaboración.",
+      privacyNote:"No incluyas contraseñas, datos de pasaporte, tarjetas de pago ni otra información sensible. Las solicitudes se revisan manualmente; el envío no implica aprobación.",
+      submit:"Enviar solicitud de colaboración",submitting:"Enviando…",
+      received:"Solicitud recibida y pendiente de revisión manual. Todavía no se envía un correo de confirmación. Esto no es una aprobación ni garantiza una colaboración.",
+      draftOnly:"No se pudo enviar la solicitud. Se guardó un borrador solo en este dispositivo; FLYSMARTGLOBAL no lo ha recibido.",
+      failed:"No se pudo enviar la solicitud. Tus datos no se han enviado."
     },
     vi:{
       button:"Đối tác",
-      title:"Trung tâm đối tác & Doanh thu",
-      intro:"Đăng ký trở thành đối tác du lịch của FLYSMARTGLOBAL.",
-      company:"Tên công ty",
-      contact:"Người liên hệ",
-      email:"Email doanh nghiệp",
-      country:"Quốc gia",
-      type:"Loại hình kinh doanh",
-      website:"Website",
-      message:"Đề xuất hợp tác",
-      submit:"Lưu yêu cầu hợp tác",
-      saved:"Yêu cầu đã lưu trên thiết bị này. Chưa được gửi đến FLYSMARTGLOBAL."
+      title:"Trung tâm đối tác & Hồ sơ đăng ký",
+      intro:"Gửi hồ sơ hợp tác để được xem xét thủ công. Gửi hồ sơ không bảo đảm được chấp thuận hay ký kết.",
+      company:"Tên công ty",contact:"Người liên hệ",email:"Email doanh nghiệp",country:"Quốc gia",type:"Loại hình kinh doanh",website:"Website",message:"Đề xuất hợp tác",
+      consent:"Tôi đồng ý để thông tin liên hệ và doanh nghiệp được lưu nhằm xem xét hồ sơ hợp tác này.",
+      privacyNote:"Không gửi mật khẩu, thông tin hộ chiếu, thẻ thanh toán hoặc dữ liệu nhạy cảm khác. Hồ sơ được xem xét thủ công; gửi hồ sơ không đồng nghĩa được chấp thuận.",
+      submit:"Gửi hồ sơ hợp tác",submitting:"Đang gửi…",
+      received:"Đã nhận hồ sơ và đưa vào hàng chờ xem xét thủ công. Hiện chưa gửi email xác nhận. Đây không phải chấp thuận hay cam kết hợp tác.",
+      draftOnly:"Không gửi được hồ sơ. Bản nháp chỉ được lưu trên thiết bị này; FLYSMARTGLOBAL chưa nhận được.",
+      failed:"Không thể gửi hồ sơ. Thông tin của bạn chưa được gửi đi."
     }
   };
 
@@ -4104,6 +4120,8 @@ if(SpeechRecognitionAPI){
     document.getElementById("fsg-partner-type-label").textContent = t.type;
     document.getElementById("fsg-partner-website-label").textContent = t.website;
     document.getElementById("fsg-partner-message-label").textContent = t.message;
+    document.getElementById("fsg-partner-consent-label").textContent = t.consent;
+    document.getElementById("fsg-partner-privacy-note").textContent = t.privacyNote;
     document.getElementById("fsg-partner-submit").textContent = t.submit;
   }
 
@@ -4119,9 +4137,11 @@ if(SpeechRecognitionAPI){
     if(event.target === panel) panel.classList.remove("open");
   });
 
-  form.addEventListener("submit",function(event){
+  form.addEventListener("submit",async function(event){
     event.preventDefault();
-
+    const t=words();
+    const submit=document.getElementById("fsg-partner-submit");
+    const status=document.getElementById("fsg-partner-status");
     const request = {
       company:document.getElementById("fsg-partner-company").value.trim(),
       contact:document.getElementById("fsg-partner-contact").value.trim(),
@@ -4130,23 +4150,31 @@ if(SpeechRecognitionAPI){
       type:document.getElementById("fsg-partner-type").value,
       website:document.getElementById("fsg-partner-website").value.trim(),
       message:document.getElementById("fsg-partner-message").value.trim(),
-      date:new Date().toISOString()
+      language:language?language.value:"en",
+      consent:document.getElementById("fsg-partner-consent").checked,
+      fax:document.getElementById("fsg-partner-fax").value
     };
-
-    let requests = [];
-
-    try {
-      requests = JSON.parse(localStorage.getItem("fsg_partner_requests") || "[]");
-      if (!Array.isArray(requests)) requests = [];
-    } catch(error) {
-      requests = [];
+    submit.disabled=true;
+    submit.textContent=t.submitting;
+    status.textContent="";
+    try{
+      const response=await fetch("/api/partner/applications",{
+        method:"POST",credentials:"same-origin",
+        headers:{"Content-Type":"application/json","Accept":"application/json"},
+        body:JSON.stringify(request)
+      });
+      const result=await response.json().catch(()=>null);
+      if(!response.ok||!result?.ok)throw new Error(result?.error||t.failed);
+      localStorage.removeItem("fsg_partner_request_draft");
+      status.textContent=t.received;
+      form.reset();
+    }catch(error){
+      try{localStorage.setItem("fsg_partner_request_draft",JSON.stringify({...request,savedAt:new Date().toISOString(),notSent:true}));}catch(storageError){}
+      status.textContent=t.draftOnly;
+    }finally{
+      submit.disabled=false;
+      submit.textContent=words().submit;
     }
-
-    requests.push(request);
-    localStorage.setItem("fsg_partner_requests",JSON.stringify(requests));
-
-    document.getElementById("fsg-partner-status").textContent = words().saved;
-    form.reset();
   });
 
   if(language) language.addEventListener("change",render);
@@ -4537,7 +4565,7 @@ if(SpeechRecognitionAPI){
       en: {
         title: "Trust, Security & Privacy",
         sections: [
-          ["Privacy Policy", "FLYSMARTGLOBAL is a travel comparison and affiliate website. We do not directly sell tickets or process travel bookings. Information submitted through local website tools may be stored in your browser."],
+          ["Privacy Policy", "FLYSMARTGLOBAL is a travel comparison and affiliate website. We do not directly sell tickets or process travel bookings. Guest trip data and unsent drafts may be stored in your browser. When you submit a partner application, company and contact details, business email, country, optional website and proposal are sent to our API and stored in D1 for manual review. Submission does not guarantee approval. Do not include passwords, passport details or payment-card data."],
           ["Terms of Use", "Travel prices, availability and service conditions are provided by external partners and may change. Users must review the final terms on the partner website before booking."],
           ["Affiliate Disclosure", "Some links may be affiliate links. FLYSMARTGLOBAL may earn a commission when users make qualifying purchases through partner links, at no additional cost to the user."],
           ["Security & Support", "Never share passwords, payment card details or sensitive personal information through public forms. For assistance, contact the website operator through the official contact channel when available."]
@@ -4546,7 +4574,7 @@ if(SpeechRecognitionAPI){
       es: {
         title: "Confianza, Seguridad y Privacidad",
         sections: [
-          ["Política de privacidad", "FLYSMARTGLOBAL es un sitio web de comparación de viajes y afiliados. No vendemos billetes directamente ni procesamos reservas. La información enviada mediante herramientas locales puede guardarse en su navegador."],
+          ["Política de privacidad", "FLYSMARTGLOBAL es un sitio web de comparación de viajes y afiliados. No vendemos billetes directamente ni procesamos reservas. Los datos de viajes de invitados y los borradores no enviados pueden guardarse en el navegador. Al enviar una solicitud de socio, los datos de la empresa y contacto, correo empresarial, país, sitio web opcional y propuesta se envían a nuestra API y se almacenan en D1 para revisión manual. El envío no garantiza aprobación. No incluyas contraseñas, datos de pasaporte ni tarjetas de pago."],
           ["Términos de uso", "Los precios, la disponibilidad y las condiciones son proporcionados por socios externos y pueden cambiar. Revise las condiciones finales en el sitio del socio antes de reservar."],
           ["Aviso de afiliación", "Algunos enlaces pueden ser enlaces de afiliados. FLYSMARTGLOBAL puede recibir una comisión por compras válidas, sin costo adicional para el usuario."],
           ["Seguridad y soporte", "No comparta contraseñas, datos de tarjetas ni información personal sensible mediante formularios públicos. Utilice los canales oficiales de contacto cuando estén disponibles."]
@@ -4555,7 +4583,7 @@ if(SpeechRecognitionAPI){
       vi: {
         title: "Tin cậy, Bảo mật & Quyền riêng tư",
         sections: [
-          ["Chính sách quyền riêng tư", "FLYSMARTGLOBAL là website so sánh dịch vụ du lịch và tiếp thị liên kết. Chúng tôi không trực tiếp bán vé hoặc xử lý đặt chỗ. Thông tin nhập vào các công cụ lưu trữ tại trình duyệt có thể được lưu trên thiết bị của bạn."],
+          ["Chính sách quyền riêng tư", "FLYSMARTGLOBAL là website so sánh dịch vụ du lịch và tiếp thị liên kết. Chúng tôi không trực tiếp bán vé hoặc xử lý đặt chỗ. Dữ liệu chuyến đi của khách và bản nháp chưa gửi có thể được lưu trên trình duyệt. Khi bạn gửi hồ sơ đối tác, thông tin công ty, người liên hệ, email doanh nghiệp, quốc gia, website tùy chọn và đề xuất sẽ được gửi đến API và lưu trong D1 để xem xét thủ công. Gửi hồ sơ không bảo đảm được chấp thuận. Không gửi mật khẩu, thông tin hộ chiếu hoặc dữ liệu thẻ thanh toán."],
           ["Điều khoản sử dụng", "Giá vé, tình trạng chỗ và điều kiện dịch vụ do đối tác bên ngoài cung cấp và có thể thay đổi. Người dùng cần kiểm tra điều kiện cuối cùng trên website đối tác trước khi đặt dịch vụ."],
           ["Thông báo tiếp thị liên kết", "Một số liên kết có thể là liên kết tiếp thị liên kết. FLYSMARTGLOBAL có thể nhận hoa hồng từ giao dịch đủ điều kiện mà không làm tăng chi phí của người dùng."],
           ["Bảo mật và hỗ trợ", "Không chia sẻ mật khẩu, thông tin thẻ thanh toán hoặc dữ liệu cá nhân nhạy cảm qua biểu mẫu công khai. Hãy sử dụng kênh liên hệ chính thức khi có."]
@@ -4838,7 +4866,8 @@ if(SpeechRecognitionAPI){
 <script src="/my-trips.js?v=1" defer></script>
 <script src="/my-world.js?v=1" defer></script>
 <script src="/module-visuals.js?v=20261223-dynamic-panels" defer></script>
-<script src="/admin-source-manager.js?v=20261223-review-queue-v2" defer></script>
+<script src="/admin-source-manager.js?v=20261223-review-queue-v2" defer>
+<script src="/admin-partner-applications.js?v=20261224-1" defer></script></script>
 <script src="/flight-search.js?v=20261223-4" defer></script>
 <script src="/emergency-resources.js?v=20261223-1" defer></script>
 

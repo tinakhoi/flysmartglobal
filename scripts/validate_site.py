@@ -150,7 +150,7 @@ if destination_file.exists() and "fsg:destination-selected" not in destination_f
     errors.append("Destination Discovery does not notify the local-currency module")
 
 # Homepage service discovery must have one visual category grid; avoid a second tab bar and misplaced duplicate cards.
-if 'id="fsg-service-discovery-title"' not in homepage_source or homepage_source.count('class="fsg-service-tile') < 12:
+if 'id="fsg-service-discovery-title"' not in homepage_source or homepage_source.count('class="fsg-service-tile') < 13:
     errors.append("Homepage must keep all 12 visual service-discovery destinations")
 for token in ('href="/money-payments/"', 'href="/crypto-travel/"', 'id="fsg-service-money-title"',
               'id="fsg-service-money-text"', 'id="fsg-service-crypto-title"', 'id="fsg-service-crypto-text"',
@@ -159,7 +159,7 @@ for token in ('href="/money-payments/"', 'href="/crypto-travel/"', 'id="fsg-serv
               '["Tiền tệ & Thanh toán","Tỷ giá tham khảo · công cụ tìm điểm chuyển tiền chính thức"]',
               'href="#fsg-my-trips"', 'data-open-my-trips', 'href="#fsg-tp-planner"',
               'id="fsg-service-myTrips-title"', 'id="fsg-service-myTrips-text"',
-              'id="fsg-service-tripPlanner-title"', 'id="fsg-service-tripPlanner-text"',
+              'id="fsg-service-tripPlanner-title"', 'id="fsg-service-tripPlanner-text"', 'data-open-partner-hub', 'id="fsg-service-partnerHub-title"', 'id="fsg-service-partnerHub-text"', 'document.getElementById("fsg-partner-panel")?.classList.add("open")',
               'id="fsg-service-emergency-title"', 'id="fsg-service-emergency-text"',
               '["My Trips","Save and organize trips on this device; account sync is not yet available"]',
               '["Mis viajes","Guarda y organiza viajes en este dispositivo; la sincronización de cuenta aún no está disponible"]',
@@ -229,6 +229,10 @@ else:
 
 # Ensure language selection controls all affiliate widget currencies/locales.
 index_text = (ROOT / "index.html").read_text(encoding="utf-8")
+for token in ('fetch("/api/partner/applications"', 'id="fsg-partner-consent"', 'id="fsg-partner-privacy-note"',
+              'id="fsg-partner-fax"', 'admin-partner-applications.js?v=20261224-1'):
+    if token not in index_text:
+        errors.append(f"Partner Hub application form is missing its secure submission/privacy behavior: {token}")
 for token in ('currencyByLanguage = { en: "USD", es: "MXN", vi: "VND" }',
               'localeByLanguage = { en: "en", es: "es", vi: "vn" }',
               'setLanguage(languageControl.value, true)',
@@ -718,10 +722,10 @@ else:
     try:
         connection = sqlite3.connect(":memory:")
         migration_files = sorted((ROOT / "worker/migrations").glob("[0-9][0-9][0-9][0-9]_*.sql"))
-        expected_numbers = [f"{number:04d}" for number in range(1, 10)]
+        expected_numbers = [f"{number:04d}" for number in range(1, 11)]
         actual_numbers = [item.name[:4] for item in migration_files]
         if actual_numbers != expected_numbers:
-            errors.append("D1 migrations must be present in a continuous 0001–0009 sequence")
+            errors.append("D1 migrations must be present in a continuous 0001–0010 sequence")
         for migration_path in migration_files:
             connection.executescript(migration_path.read_text(encoding="utf-8"))
         count = connection.execute("SELECT COUNT(*) FROM legal_sources WHERE topic LIKE 'travel_safety_%'").fetchone()[0]
@@ -729,7 +733,7 @@ else:
             errors.append("Official travel safety migration did not seed the expected country-scoped source records")
         for table in ("users", "sessions", "trips", "trusted_contacts", "live_shares",
                       "live_locations", "wallet_assets", "ledger_transactions", "affiliate_clicks",
-                      "legal_sources", "legal_source_changes", "legal_updates"):
+                      "legal_sources", "legal_source_changes", "legal_updates", "partner_applications"):
             exists = connection.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (table,)).fetchone()
             if not exists:
                 errors.append(f"Full D1 migration chain did not create required table: {table}")
@@ -745,6 +749,26 @@ else:
 
 if 'path==="/api/travel-safety/sources"' not in worker_api_text or "c.review_status='needs_review'" not in worker_api_text or "s.active=0 OR s.verification_status='inactive'" not in worker_api_text:
     errors.append("Public travel safety source registry or human-review status is missing")
+for token in ('path==="/api/partner/applications"', 'path==="/api/admin/partner-applications"',
+              'partnerReviewPrefix', 'capabilities:{partnerApplications}', 'auth_attempts WHERE attempt_key=?',
+              'partner.application.created', 'partner.application.reviewed'):
+    if token not in worker_api_text:
+        errors.append(f"Partner application API is missing required access control or audit behavior: {token}")
+partner_migration = ROOT / "worker/migrations/0010_partner_applications.sql"
+if not partner_migration.exists():
+    errors.append("Partner application D1 migration 0010 is missing")
+else:
+    migration_text = partner_migration.read_text(encoding="utf-8")
+    for token in ("CREATE TABLE IF NOT EXISTS partner_applications", "consent_at", "reviewed_by",
+                  "idx_partner_applications_status_created", "idx_partner_applications_email_created"):
+        if token not in migration_text:
+            errors.append(f"Partner application D1 migration is missing: {token}")
+partner_admin_file = ROOT / "admin-partner-applications.js"
+partner_admin_text = partner_admin_file.read_text(encoding="utf-8") if partner_admin_file.exists() else ""
+for token in ('/api/admin/partner-applications', '/review', 'credentials:"same-origin"', 'role="status"'):
+    if token not in partner_admin_text:
+        errors.append(f"Secure partner application admin UI is missing: {token}")
+
 
 legal_ui_file = ROOT / "legal-monitor-ui.js"
 legal_ui_text = legal_ui_file.read_text(encoding="utf-8") if legal_ui_file.exists() else ""

@@ -31,4 +31,5 @@ jobs:
           python scripts/validate_site.py
           python scripts/validate_emergency.py
           node --check worker/src/index.js
+          node --check admin-partner-applications.js
           npm test --prefix worker

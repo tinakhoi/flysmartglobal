@@ -30,6 +30,8 @@ on:
       - "immigration-dmv-center.js"
       - "functions/api/**"
       - "worker/src/**"
+      - "worker/migrations/**"
+      - "admin-partner-applications.js"
       - ".github/workflows/cloudflare-pages-smoke.yml"
   workflow_dispatch:
 
@@ -47,7 +49,7 @@ jobs:
         run: |
           set -euo pipefail
           BASE="https://flysmartglobal.pages.dev"
-          EXPECTED='meta name="fsg-release" content="homepage-my-trip-tools-20261224"'
+          EXPECTED='meta name="fsg-release" content="homepage-partner-hub-20261224"'
           READY=0
           for attempt in $(seq 1 30); do
             STATUS=$(curl -sS -L --max-time 20 -o /tmp/fsg-home.html -w '%{http_code}' "${BASE}/?fsg-smoke=${GITHUB_SHA}" || true)
@@ -64,6 +66,38 @@ jobs:
             exit 1
           fi
           echo "FSG_RELEASE_MARKER=${EXPECTED}" >> "$GITHUB_ENV"
+
+      - name: Verify same-origin partner application API and admin protection
+        shell: bash
+        run: |
+          set -euo pipefail
+          BASE="https://flysmartglobal.pages.dev"
+          API_READY=0
+          for attempt in $(seq 1 20); do
+            curl -sS -L --max-time 20 -H 'Cache-Control: no-cache' "$BASE/api/health?fsg-smoke=${GITHUB_SHA}" -o /tmp/fsg-api-health.json || true
+            if node --input-type=module -e 'import fs from "node:fs"; const b=JSON.parse(fs.readFileSync("/tmp/fsg-api-health.json","utf8")); process.exit(b?.ok===true && b?.capabilities?.partnerApplications===true ? 0 : 1)' 2>/dev/null; then
+              API_READY=1
+              break
+            fi
+            echo "Attempt ${attempt}/20: same-origin API or partner_applications D1 table is not ready."
+            sleep 10
+          done
+          if [[ "$API_READY" != "1" ]]; then
+            echo "::error::Pages /api bridge does not expose the partner applications D1 capability. Check Pages D1 binding DB, SESSION_SECRET, SITE_ORIGIN and Worker migrations."
+            cat /tmp/fsg-api-health.json || true
+            exit 1
+          fi
+          INVALID_STATUS=$(curl -sS -o /tmp/fsg-partner-invalid.json -w '%{http_code}' --max-time 20 -X POST "$BASE/api/partner/applications" -H 'Content-Type: application/json' -H "Origin: $BASE" --data '{}')
+          [[ "$INVALID_STATUS" == "400" ]] || { echo "::error::Partner application endpoint expected HTTP 400 for an invalid test payload, received $INVALID_STATUS"; cat /tmp/fsg-partner-invalid.json; exit 1; }
+          ADMIN_STATUS=$(curl -sS -o /tmp/fsg-partner-admin.json -w '%{http_code}' --max-time 20 "$BASE/api/admin/partner-applications")
+          [[ "$ADMIN_STATUS" == "401" ]] || { echo "::error::Unauthenticated partner application admin access expected HTTP 401, received $ADMIN_STATUS"; cat /tmp/fsg-partner-admin.json; exit 1; }
+          curl -fsSL --max-time 30 "$BASE/admin-partner-applications.js?v=20261224-1" -o /tmp/fsg-admin-partners.js
+          grep -Fq '/api/admin/partner-applications' /tmp/fsg-admin-partners.js
+          grep -Fq 'credentials:"same-origin"' /tmp/fsg-admin-partners.js
+          grep -Fq 'fetch("/api/partner/applications"' /tmp/fsg-home.html
+          grep -Fq 'id="fsg-partner-consent"' /tmp/fsg-home.html
+          grep -Fq 'id="fsg-partner-privacy-note"' /tmp/fsg-home.html
+          echo "Partner application intake, D1 capability, consent, and admin authorization verified on production."
 
       - name: Verify published mobile navigation stylesheet
         shell: bash
@@ -240,6 +274,11 @@ jobs:
             grep -Fq "$token" /tmp/fsg-home.html || { echo "::error::Homepage My Trips/Planner discovery is missing: $token"; exit 1; }
           done
           echo "Homepage My Trips and Trip Planner discovery verified."
+          for token in 'data-open-partner-hub' 'id="fsg-service-partnerHub-title"' 'id="fsg-service-partnerHub-text"' '["Partner Hub","Submit a partnership application for manual review; approval is not guaranteed"]' '["Centro de socios","Envía una solicitud de colaboración para revisión manual; la aprobación no está garantizada"]' '["Trung tâm đối tác","Gửi hồ sơ hợp tác để xem xét thủ công; không bảo đảm được chấp thuận"]' 'document.getElementById("fsg-partner-panel")?.classList.add("open")'; do
+            grep -Fq "$token" /tmp/fsg-home.html || { echo "::error::Homepage Partner Hub entry is missing: $token"; exit 1; }
+          done
+          echo "Homepage Partner Hub entry verified."
+
 
 
           for token in 'id="flightStatus"' 'id="fxStatus"' 'id="trackerStatus"' 'id="carStatus"' 'id="airportStatus"' 'id="toursStatus"' 'id="esimStatus"' 'id="statusGuideTitle"' 'id="statusGuideText"'; do
