@@ -12,7 +12,7 @@
   const actionIds={trips:"myTripsButton",account:"fsg-account-button",partnerHub:"fsg-partner-button"};
   const groups=[
     ["explore", [["destinations","link","#fsg-destination-discovery"],["guides","link","/travel-guide/"],["things","link","/tours-tickets/"],["search","event"]]],
-    ["flights", [["flightSearch","link","#flights"],["tracker","link","#live-flight-tracker"],["flexible","disabled","progress"],["alerts","disabled","progress"]]],
+    ["flights", [["flightSearch","link","#flights"],["tracker","disabled","external"],["flexible","disabled","progress"],["alerts","disabled","progress"]]],
     ["stay", [["hotels","link","#hotels"],["accommodation","link","#hotels"]]],
     ["transport", [["cars","link","#cars"],["uber","disabled","soon"],["transfers","link","#transfers"]]],
     ["experiences", [["tours","link","#tours"],["tickets","link","/tours-tickets/"]]],
@@ -32,7 +32,7 @@
   }
   function makeMore(mobile){
     const wrap=document.createElement("div");wrap.className="fsg-traveler-nav__more"+(mobile?" fsg-traveler-nav__mobile-more":"");
-    const trigger=document.createElement("button");trigger.type="button";trigger.id=mobile?"fsg-traveler-nav-more-trigger-mobile":"fsg-traveler-nav-more-trigger-desktop";trigger.className="fsg-traveler-nav__more-trigger";trigger.setAttribute("aria-expanded","false");trigger.setAttribute("aria-controls",mobile?"fsg-traveler-nav-more-menu-mobile":"fsg-traveler-nav-more-menu-desktop");trigger.innerHTML='<span class="fsg-traveler-nav__icon" aria-hidden="true">'+(mobile?icon.explore:icon.more)+'</span><span data-nav-label="'+(mobile?"explore":"more")+'"></span>';
+    const trigger=document.createElement("button");trigger.type="button";trigger.id=mobile?"fsg-traveler-nav-more-trigger-mobile":"fsg-traveler-nav-more-trigger-desktop";trigger.className="fsg-traveler-nav__more-trigger"+(mobile?" fsg-traveler-nav__item":"");trigger.setAttribute("aria-expanded","false");trigger.setAttribute("aria-controls",mobile?"fsg-traveler-nav-more-menu-mobile":"fsg-traveler-nav-more-menu-desktop");trigger.innerHTML='<span class="fsg-traveler-nav__icon" aria-hidden="true">'+(mobile?icon.explore:icon.more)+'</span><span data-nav-label="'+(mobile?"explore":"more")+'"></span>';
     const menu=document.createElement("div");menu.className="fsg-traveler-nav__menu";menu.id=mobile?"fsg-traveler-nav-more-menu-mobile":"fsg-traveler-nav-more-menu-desktop";menu.setAttribute("role","group");menu.setAttribute("aria-label",copy[currentLang()].menu);
     groups.forEach(([group,items])=>{const section=document.createElement("section");section.className="fsg-nav-menu-group";const heading=document.createElement("h3");heading.textContent=copy[currentLang()].groups[group];section.appendChild(heading);items.forEach(item=>section.appendChild(makeItem(item)));menu.appendChild(section);});
     trigger.addEventListener("click",()=>{const open=wrap.classList.toggle("is-open");trigger.setAttribute("aria-expanded",String(open));document.body.classList.toggle("fsg-more-menu-open",!!document.querySelector(".fsg-traveler-nav__more.is-open"));});
