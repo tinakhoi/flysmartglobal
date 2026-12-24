@@ -110,25 +110,40 @@ async function handle(request,env){
         return {name:tag.name||tag["name:en"]||tag.operator||"Nearby service",lat:pLat,lon:pLon,addr:[tag["addr:housenumber"],tag["addr:street"],tag["addr:city"]||tag["addr:town"]].filter(Boolean).join(", "),phone:tag.phone||tag["contact:phone"]||"",website:tag.website||tag["contact:website"]||"",hours:tag.opening_hours||""};
       }).filter(place=>Number.isFinite(place.lat)&&Number.isFinite(place.lon)).slice(0,50);
     }else{
-      // If all Overpass mirrors are unavailable, use one user-triggered bounded Nominatim POI search.
-      // The same atomic application-wide gate is shared with forward/reverse geocoding.
-      if(!await claimNominatimSlot(env))return fail("Nearby search is busy. Please wait a moment and try again.",429);
       const terms={hospital:"hospital",police:"police station",ambulance:"ambulance station",fire:"fire station",pharmacy:"pharmacy",embassy:"embassy consulate",tourist:"tourist information",alerts:"emergency phone"};
-      const deltaLat=0.09,deltaLon=Math.min(180,deltaLat/Math.max(0.1,Math.cos(lat*Math.PI/180)));
-      const viewbox=[lon-deltaLon,lat+deltaLat,lon+deltaLon,lat-deltaLat].join(",");
-      const fallbackUrl=new URL("https://nominatim.openstreetmap.org/search");
-      fallbackUrl.search=new URLSearchParams({q:terms[category],format:"jsonv2",addressdetails:"1",extratags:"1",limit:"30",viewbox,bounded:"1"}).toString();
+      const distanceKm=(a,b,c,d)=>{const rad=Math.PI/180,da=(c-a)*rad,dl=(d-b)*rad,x=Math.sin(da/2)**2+Math.cos(a*rad)*Math.cos(c*rad)*Math.sin(dl/2)**2;return 6371*2*Math.atan2(Math.sqrt(x),Math.sqrt(1-x));};
+      // Photon can provide location-biased POI results without querying a public Overpass instance.
       try{
-        const response=await fetch(fallbackUrl.toString(),{headers:{Accept:"application/json","User-Agent":"FLYSMARTGLOBAL/1.0 (https://flysmartglobal.pages.dev)"},signal:AbortSignal.timeout(10000)});
-        if(!response.ok)return fail("Nearby map data is temporarily unavailable. Try the map search link.",502);
-        const payload=await response.json(),items=Array.isArray(payload)?payload:[];
-        const distanceKm=(a,b,c,d)=>{const rad=Math.PI/180,da=(c-a)*rad,dl=(d-b)*rad,x=Math.sin(da/2)**2+Math.cos(a*rad)*Math.cos(c*rad)*Math.sin(dl/2)**2;return 6371*2*Math.atan2(Math.sqrt(x),Math.sqrt(1-x));};
-        places=items.map(item=>{
-          const extra=item.extratags||{},address=item.address||{},pLat=Number(item.lat),pLon=Number(item.lon);
-          return {name:item.name||String(item.display_name||"").split(",")[0]||"Nearby service",lat:pLat,lon:pLon,addr:item.display_name||[address.road,address.suburb,address.city||address.town,address.country].filter(Boolean).join(", "),phone:extra.phone||extra["contact:phone"]||"",website:extra.website||extra["contact:website"]||"",hours:extra.opening_hours||""};
-        }).filter(place=>Number.isFinite(place.lat)&&Number.isFinite(place.lon)&&distanceKm(lat,lon,place.lat,place.lon)<=10).slice(0,30);
-        source="OpenStreetMap Nominatim (fallback)";
-      }catch{return fail("Nearby map data is temporarily unavailable. Try the map search link.",502);}
+        const photonUrl=new URL("https://photon.komoot.io/api/");
+        photonUrl.search=new URLSearchParams({q:terms[category],lat:String(lat),lon:String(lon),limit:"30",lang:"en"}).toString();
+        const response=await fetch(photonUrl.toString(),{headers:{Accept:"application/json","User-Agent":userAgent},signal:AbortSignal.timeout(8000)});
+        if(response.ok){
+          const payload=await response.json(),features=Array.isArray(payload.features)?payload.features:[];
+          const photonPlaces=features.map(feature=>{
+            const p=feature.properties||{},coords=feature.geometry?.coordinates||[],pLat=Number(coords[1]),pLon=Number(coords[0]);
+            return {name:p.name||p.osm_value||"Nearby service",lat:pLat,lon:pLon,addr:[p.housenumber,p.street,p.city||p.town||p.village,p.state,p.country].filter(Boolean).join(", "),phone:p.phone||p["contact:phone"]||"",website:p.website||p["contact:website"]||"",hours:p.opening_hours||""};
+          }).filter(place=>Number.isFinite(place.lat)&&Number.isFinite(place.lon)&&distanceKm(lat,lon,place.lat,place.lon)<=10).slice(0,30);
+          if(photonPlaces.length){places=photonPlaces;source="Photon / Komoot nearby POI fallback";}
+        }
+      }catch{}
+      if(!places.length){
+        // Last resort: one user-triggered bounded Nominatim search under the shared 1.2-second app-wide gate.
+        if(!await claimNominatimSlot(env))return fail("Nearby search is busy. Please wait a moment and try again.",429);
+        const deltaLat=0.09,deltaLon=Math.min(180,deltaLat/Math.max(0.1,Math.cos(lat*Math.PI/180)));
+        const viewbox=[lon-deltaLon,lat+deltaLat,lon+deltaLon,lat-deltaLat].join(",");
+        const fallbackUrl=new URL("https://nominatim.openstreetmap.org/search");
+        fallbackUrl.search=new URLSearchParams({q:terms[category],format:"jsonv2",addressdetails:"1",extratags:"1",limit:"30",viewbox,bounded:"1"}).toString();
+        try{
+          const response=await fetch(fallbackUrl.toString(),{headers:{Accept:"application/json","User-Agent":"FLYSMARTGLOBAL/1.0 (https://flysmartglobal.pages.dev)"},signal:AbortSignal.timeout(10000)});
+          if(!response.ok)return fail("Nearby map data is temporarily unavailable. Try the map search link.",502);
+          const payload=await response.json(),items=Array.isArray(payload)?payload:[];
+          places=items.map(item=>{
+            const extra=item.extratags||{},address=item.address||{},pLat=Number(item.lat),pLon=Number(item.lon);
+            return {name:item.name||String(item.display_name||"").split(",")[0]||"Nearby service",lat:pLat,lon:pLon,addr:item.display_name||[address.road,address.suburb,address.city||address.town,address.country].filter(Boolean).join(", "),phone:extra.phone||extra["contact:phone"]||"",website:extra.website||extra["contact:website"]||"",hours:extra.opening_hours||""};
+          }).filter(place=>Number.isFinite(place.lat)&&Number.isFinite(place.lon)&&distanceKm(lat,lon,place.lat,place.lon)<=10).slice(0,30);
+          source="OpenStreetMap Nominatim (fallback)";
+        }catch{return fail("Nearby map data is temporarily unavailable. Try the map search link.",502);}
+      }
     }
     return json({ok:true,source,retrievedAt:new Date().toISOString(),places},200,{...headers,"Cache-Control":"no-store"});
   }
