@@ -19,7 +19,7 @@ function claimDb({role="partner",application=true,owned=false,daily=0,claimStatu
  const claim={id:"claim-1",business_id:"biz-1",claimant_user_id:"claimant-1",partner_application_id:"approved-app",status:claimStatus};
  const db={
   writes,batches,
-  prepare(sql){let params=[];return {bind(...values){params=values;return this;},async first(){
+  prepare(sql){let params=[];return {sql,get params(){return params;},bind(...values){params=values;return this;},async first(){
    if(sql.includes("FROM sessions s JOIN users u"))return session;
    if(sql.includes("FROM partner_applications WHERE applicant_user_id"))return application?{id:"approved-app"}:null;
    if(sql.includes("FROM business_claim_requests WHERE claimant_user_id"))return {n:daily};
