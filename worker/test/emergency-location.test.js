@@ -213,7 +213,7 @@ test("nearby services use Photon POI search before Nominatim when Overpass mirro
     if(calls.length<=4)return response({error:"Overpass busy"},503);
     return response({features:[{type:"Feature",geometry:{type:"Point",coordinates:[-99.132,19.431]},properties:{name:"Hospital Photon",city:"Mexico City",country:"Mexico"}}]});
   });
-  const res=await worker.fetch(request("/api/emergency/nearby",{lat:19.4326,lon:-99.1332,category:"hospital"}),e);
+  const res=await worker.fetch(request("/api/emergency/nearby",{lat:19.4326,lon:-99.1332,category:"hospital",lang:"vi"}),e);
   const data=await res.json();
   assert.equal(res.status,200);
   assert.equal(data.source,"Photon / Komoot nearby POI fallback");
