@@ -72,3 +72,10 @@ The Pages bridge handles browser API requests. The separate Worker deployment de
 - Configure the same `TRAVELPAYOUTS_API_TOKEN` in both the Pages Functions environment (for the interactive calendar) and scheduled Worker environment (for alerts). Configure email secrets only on the scheduled Worker unless the Pages API needs to report readiness.
 - Never ask a user to paste API keys into chat. Add secrets in Cloudflare Dashboard → Workers & Pages → the relevant Pages/Worker project → Settings → Variables and Secrets.
 - Multi-city route builder currently organizes a multi-stop itinerary for the AI planner. It does not create a single multi-city ticket or booking.
+
+## Contact Center configuration
+Set these as private Cloudflare secrets/variables (never commit values):
+- FSG_SUPPORT_ADMIN_EMAIL: internal support notification recipient supplied by the operator.
+- RESEND_API_KEY: Resend API key.
+- FSG_SUPPORT_FROM_EMAIL: verified sender address/domain in Resend.
+Apply migration 0013_support_center.sql to the D1 database bound to Pages Functions and the standalone Worker. The Admin Support Dashboard is /admin-support/ and requires an existing admin/super_admin session. The public form is /contact/. Email delivery is optional until Resend is configured; database ticket creation is independent of email delivery.
