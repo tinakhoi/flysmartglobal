@@ -96,6 +96,10 @@ Only source-backed and explicitly approved business records/offers may be public
 - `GET /api/admin/overview`, `GET /api/admin/users`, `POST /api/admin/users/role`
 - `POST /api/partner/postback` — server-to-server only.
 
+## Local Worker checks
+
+Run `npm --prefix worker run check` from the repository root. This performs a Worker syntax check and Node.js regression tests for same-origin CORS, rejected origins, cookie-authenticated CSRF attempts, and the 1 MiB JSON request-body limit. These tests do not replace staging D1 ownership and role-isolation tests.
+
 ## Deployment controls
 
 The GitHub Actions API deployment workflow runs validation on pushes to `main`, but its migration and Worker deployment steps are guarded by manual `workflow_dispatch` inputs. Keep both inputs disabled unless the target environment, database, secrets and release have been explicitly approved.
