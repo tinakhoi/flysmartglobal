@@ -786,7 +786,7 @@ else:
                       "service_categories", "service_category_translations", "businesses", "business_locations",
                       "business_contacts", "business_services", "marketplace_offers", "partner_applications",
                       "marketplace_moderation_events", "country_registry", "support_ticket_sequence",
-                      "support_tickets", "support_ticket_messages", "support_ticket_attachments", "email_send_usage"):
+                      "support_tickets", "support_ticket_messages", "support_ticket_attachments", "email_send_usage", "partner_verification_documents"):
             exists = connection.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (table,)).fetchone()
             if not exists:
                 errors.append(f"Full D1 migration chain did not create required table: {table}")
