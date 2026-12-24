@@ -44,6 +44,19 @@ jobs:
         run: node --test scripts/test_mobile_home_layout.mjs
       - name: Run mobile overlay and floating control tests
         run: node --test scripts/test_mobile_overlay_layout.mjs
+      - name: Install Playwright Chromium for real mobile viewport checks
+        run: |
+          npm install --no-save --package-lock=false --no-audit --no-fund playwright
+          npx playwright install --with-deps chromium
+      - name: Run real mobile viewport and interaction checks
+        run: node scripts/test_mobile_viewports.mjs
+      - name: Upload mobile viewport screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: flysmartglobal-mobile-viewport-screenshots
+          path: artifacts/mobile-viewports/*.png
+          if-no-files-found: ignore
       - name: Run twelve-category service taxonomy tests
         run: node --test scripts/test_service_taxonomy.mjs
       - name: Run My Trips local data and deletion regression tests
