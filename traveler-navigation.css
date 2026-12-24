@@ -65,3 +65,10 @@ body{scroll-padding-top:18px}
   }
   body.fsg-more-menu-open #fsg-ai-button{display:none!important}
 }
+
+/* Keep both the AI launcher and its expanded chat panel out of the mobile More menu. */
+@media(max-width:760px){
+  body.fsg-more-menu-open #fsg-ai-button,
+  body.fsg-more-menu-open #fsg-ai-panel{display:none!important;}
+  body.fsg-more-menu-open .fsg-traveler-nav__mobile-more .fsg-traveler-nav__menu{z-index:10020!important;}
+}
