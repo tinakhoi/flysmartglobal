@@ -1144,6 +1144,32 @@ else:
     if 'flysmartglobal-api"' in staging_deploy_text or 'database_name = "flysmartglobal"' in staging_deploy_text:
         errors.append("Staging deployment must not target the production Worker or D1 database")
 
+# Public business profiles must remain responsive, source-transparent and safely noindex until dynamic SEO is server-rendered.
+business_page = ROOT / "business" / "index.html"
+business_profile_js = ROOT / "business-profile.js"
+marketplace_ui = ROOT / "destination-marketplace.js"
+if not business_page.exists() or not business_profile_js.exists() or not marketplace_ui.exists():
+    errors.append("Public business profile page, renderer or marketplace entry point is missing")
+else:
+    profile_html = business_page.read_text(encoding="utf-8")
+    profile_js = business_profile_js.read_text(encoding="utf-8")
+    marketplace_text = marketplace_ui.read_text(encoding="utf-8")
+    for token in ('name="viewport"', 'name="robots" content="noindex,nofollow"', 'id="fsg-business-profile"', 'fsg-profile-grid', 'business-profile.js'):
+        if token not in profile_html:
+            errors.append(f"Business profile page is missing responsive/privacy markup: {token}")
+    for token in ('/api/marketplace/business/', 'credentials:"omit"', 'cache:"no-store"', 'safeSlug(', 'safeCoordinates(', 'source_checked_at', 'verification_status', 'alt_'+ 'lang'):
+        if token not in profile_js:
+            errors.append(f"Business profile renderer is missing a source/security behavior: {token}")
+    for token in ('profile:"View profile"', 'profile:"Ver perfil"', 'profile:"Xem hồ sơ"', 'href="/business/?slug='):
+        if token not in marketplace_text:
+            errors.append(f"Marketplace business cards are missing public profile navigation: {token}")
+    if 'name="robots" content="index,follow"' in profile_html:
+        errors.append("Query-string business profiles must not be indexed before unique server-rendered metadata exists")
+    worker_text = (ROOT / "worker" / "src" / "index.js").read_text(encoding="utf-8")
+    for token in ('/^\\/api\\/marketplace\\/business\\/([a-z0-9-]+)$/', "WHERE b.public_slug=? AND b.listing_status='published' AND b.verification_status IN ('verified','data_provider_listed')"):
+        if token not in worker_text:
+            errors.append(f"Public business profile API is missing its published/source-verified guard: {token}")
+
 print(f"Checked {checked_js} JavaScript files and {checked_html} HTML pages.")
 if errors:
     print("\n".join(f"ERROR: {item}" for item in errors))
