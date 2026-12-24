@@ -456,7 +456,7 @@ for token in ('fsg-safe-ride-title', 'fsg-safe-duration', 'rideDetails:details',
     if token not in safe_trip_text:
         errors.append(f"Safe Trip ride detail and duration UI is missing: {token}")
 nav_for_safe_trip = (ROOT / "traveler-navigation.js").read_text(encoding="utf-8") if (ROOT / "traveler-navigation.js").exists() else ""
-for token in ('safeTrip:"Safe Trip"', 'safeTrip:"Viaje seguro"', 'safeTrip:"An toàn chuyến đi"', 'button("safeTrip")'):
+for token in ('safeTrip:"Safe Trip"', 'safeTrip:"Viaje seguro"', 'safeTrip:"An toàn chuyến đi"', '[' + '"safeTrip","action","safeTrip"]'):
     if token not in nav_for_safe_trip:
         errors.append(f"Safe Trip is missing from traveler navigation: {token}")
 ride_migration = ROOT / "worker" / "migrations" / "0005_safe_trip_ride_details.sql"
@@ -588,7 +588,9 @@ else:
         'rescue:"Emergency Resources"', 'rescue:"Recursos de emergencia"', 'rescue:"Nguồn lực khẩn cấp"',
         'wallet:"Travel Wallet"', 'global:"Global Travel"', 'search:"Global Search"', 'search:"Búsqueda global"', 'search:"Tìm kiếm toàn cầu"', 'search:"fgGlobalSearchButton"', 'emergency:"Emergency Help Center"',
         'partners:"Partner Hub"', 'affiliate:"Affiliate Center"', 'affiliate:"Centro de afiliados"', 'affiliate:"Trung tâm liên kết"', 'partners:"fsg-partner-button"', 'affiliate:"fsg-affiliate-center-button"', 'trust:"Trust & Privacy"',
-        'fsg-admin-button', 'key==="trust"?link(key,lang()==="es"?"/es/trust-safety/":lang()==="vi"?"/vi/trust-safety/":"/trust-safety/")', 'const menuOrder=[', '"affiliate"', '"search"', '"destinations"', 'fsg-legacy-nav-action'
+        'fsg-admin-button', 'const groups=[', '["explore",', '["flights",', '["stay",', '["transport",', '["experiences",', '["money",', '["safety",', '["trip",', '["partners",',
+        '["search","event"]', '["flexible","disabled","progress"]', '["alerts","disabled","progress"]',
+        '["tracker","link-status","#live-flight-tracker","external"]', 'fsg-legacy-nav-action'
     ):
         if token not in nav_js:
             errors.append(f"Traveler navigation is missing required content or action wiring: {token}")
@@ -654,7 +656,7 @@ if fx_file.exists() and 'target.options[0].textContent=t.choose' not in fx_file.
 
 # Global Search must be available from the single generated responsive traveler
 # navigation, and every result must render a relevant thumbnail with an accessible alt label.
-if ('const menuOrder=[' not in nav_js or '"search"' not in nav_js) if nav_js_file.exists() else True:
+if ('const groups=[' not in nav_js or '["search","event"]' not in nav_js) if nav_js_file.exists() else True:
     errors.append("Generated traveler navigation is missing its Global Search menu item")
 if 'search:"fgGlobalSearchButton"' not in nav_js if nav_js_file.exists() else True:
     errors.append("Generated Global Search action is not connected to its legacy feature button")
@@ -937,7 +939,7 @@ nav_module = ROOT / "traveler-navigation.js"
 nav_text = nav_module.read_text(encoding="utf-8") if nav_module.exists() else ""
 visual_module = ROOT / "module-visuals.js"
 visual_text = visual_module.read_text(encoding="utf-8") if visual_module.exists() else ""
-if 'key==="search"' not in nav_text or 'fsg:open-global-search' not in nav_text:
+if 'data-nav-event=\\"search\\"' not in nav_text and '["search","event"]' not in nav_text or 'fsg:open-global-search' not in nav_text:
     errors.append("Generated Global Search navigation does not dispatch its dedicated open event")
 if 'document.addEventListener("fsg:open-global-search", openSearch)' not in index_text:
     errors.append("Global Search panel is not listening for the generated navigation open event")
