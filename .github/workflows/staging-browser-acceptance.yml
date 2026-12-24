@@ -1,0 +1,37 @@
+name: Staging browser acceptance
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  browser:
+    name: Responsive Chromium acceptance on staging
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: staging
+    steps:
+      - name: Check out candidate
+        uses: actions/checkout@v5
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - name: Validate dedicated staging origin
+        env:
+          STAGING_BASE_URL: ${{ secrets.STAGING_BASE_URL }}
+        run: |
+          set -euo pipefail
+          test -n "$STAGING_BASE_URL"
+          node --input-type=module -e 'const u=new URL(process.env.STAGING_BASE_URL); if(u.protocol!=="https:" || [ "flysmartglobal.pages.dev","smartglobal.pages.dev" ].includes(u.hostname)) process.exit(1)'
+      - name: Install browser test dependency
+        run: npm install --no-save playwright@1.55.0
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Run staging browser acceptance
+        env:
+          STAGING_BASE_URL: ${{ secrets.STAGING_BASE_URL }}
+          STAGING_BUSINESS_PROFILE_SLUG: ${{ vars.STAGING_BUSINESS_PROFILE_SLUG }}
+        run: node scripts/browser_acceptance.mjs
