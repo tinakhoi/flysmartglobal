@@ -124,12 +124,24 @@ export async function handleSupportRequest(request,env,user,headers={}){
     return j({ok:true},200,headers);
   }
   if(method==="POST"&&match[2]==="reply"){
+    const length=Number(request.headers.get("content-length")||0);
+    if(length>12000)return bad("Request is too large.",413);
     let b;try{b=await request.json();}catch{return bad("Invalid request.");}
-    const message=clean(b?.message,8000);if(!message)return bad("Reply message is required.");
-    if(/password|\bCVV\b|card number|bank password/i.test(message))return bad("Do not include passwords or payment credentials in support replies.");
-    const status=await send(env,ticket.customer_email,"FLYSMARTGLOBAL Support – "+ticket.ticket_number,message+"\n\nReference: "+ticket.ticket_number);
-    await env.DB.prepare("INSERT INTO support_ticket_messages(id,ticket_id,sender_type,sender_user_id,message,email_status) VALUES(?,?,'admin',?,?,?)").bind(id(),ticket.id,user.id,message,status).run();
-    await env.DB.prepare("UPDATE support_tickets SET status='waiting_customer',updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=?").bind(ticket.id).run();
+    if(!b||typeof b!=="object"||Array.isArray(b))return bad("Invalid request.");
+    const message=clean(b.message,8000);if(!message)return bad("Reply message is required.");
+    if(containsSensitivePaymentData(message))return bad("Do not include passwords, card details or banking credentials in support replies.");
+    const messageId=id();
+    // Persist the conversation before attempting email so a provider outage never loses the admin reply.
+    try{
+      await env.DB.prepare("INSERT INTO support_ticket_messages(id,ticket_id,sender_type,sender_user_id,message,email_status) VALUES(?,?,'admin',?,?, 'pending')").bind(messageId,ticket.id,user.id,message).run();
+    }catch{return bad("Could not save the reply. Please try again.",503);}
+    const status=await send(env,ticket.customer_email,"FLYSMARTGLOBAL Support – "+ticket.ticket_number,message+"\\n\\nReference: "+ticket.ticket_number);
+    try{
+      await env.DB.batch([
+        env.DB.prepare("UPDATE support_ticket_messages SET email_status=? WHERE id=? AND ticket_id=?").bind(status,messageId,ticket.id),
+        env.DB.prepare("UPDATE support_tickets SET status='waiting_customer',updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=?").bind(ticket.id)
+      ]);
+    }catch{return bad("Reply was saved, but its email status could not be updated. Check the ticket conversation before retrying.",503);}
     return j({ok:true,emailStatus:status},200,headers);
   }
   if(method==="GET"&&match[2]?.startsWith("attachments/")){
