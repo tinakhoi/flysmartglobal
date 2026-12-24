@@ -144,7 +144,7 @@ test("nearby services retry a second Overpass provider and return mapped service
     calls.push(String(url));
     if(calls.length===1)return response({error:"provider busy"},503);
     return response({elements:[
-      {type:"node",lat:19.431,lon:-99.132,tags:{name:"Hospital Centro",phone:"+52 55 0000 0000",amenity:"hospital"}},
+      {type:"node",lat:19.431,lon:-99.132,tags:{name:"Hospital Center","name:vi":"Bệnh viện Trung tâm",phone:"+52 55 0000 0000",amenity:"hospital"}},
       {type:"way",center:{lat:19.44,lon:-99.14},tags:{name:"Clinic North",amenity:"clinic",opening_hours:"24/7"}}
     ]});
   });
@@ -153,6 +153,7 @@ test("nearby services retry a second Overpass provider and return mapped service
   assert.equal(res.status,200);
   assert.equal(data.ok,true);
   assert.equal(data.places.length,2);
+  assert.equal(data.places[0].name,"Bệnh viện Trung tâm","Vietnamese OSM name should be preferred when available");
   assert.equal(data.places[0].phone,"+52 55 0000 0000");
   assert.equal(data.places[1].hours,"24/7");
   assert.ok(calls[0].includes("overpass-api.de"));
