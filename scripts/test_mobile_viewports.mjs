@@ -31,6 +31,8 @@ try {
   await page.waitForSelector(".fsg-traveler-nav__mobile-dock", { timeout: 20000 });
   await page.waitForSelector(".fsg-global-search-home", { timeout: 10000 });
   await page.waitForTimeout(500);
+  const essentialOnly = page.locator("#fsg-consent-reject");
+  if (await essentialOnly.isVisible()) await essentialOnly.click();
 
   for (const width of [320, 360, 375, 390, 414, 430]) {
     await page.setViewportSize({ width, height: 844 });
