@@ -1208,7 +1208,7 @@ if not all(path.exists() for path in (global_search_page, global_search_client, 
 else:
     global_page_text = global_search_page.read_text(encoding="utf-8")
     global_client_text = global_search_client.read_text(encoding="utf-8")
-    global_worker_text = worker_text
+    global_worker_text = (ROOT / "worker" / "src" / "index.js").read_text(encoding="utf-8")
     for token in ('name="robots" content="noindex,nofollow"', 'id="fsg-global-search-form"', 'id="fsg-global-search-results"'):
         if token not in global_page_text:
             errors.append(f"Global search page is missing responsive/privacy markup: {token}")
