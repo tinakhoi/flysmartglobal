@@ -280,13 +280,14 @@ async function handle(request,env){
     const lang=["en","es","vi"].includes(url.searchParams.get("lang"))?url.searchParams.get("lang"):"en";
     const business=await env.DB.prepare("SELECT b.id,b.public_slug,b.country_code,b.source_type,b.source_name,b.source_url,b.source_checked_at,b.verification_status,COALESCE(bt.display_name,bte.display_name,b.legal_name) AS display_name,COALESCE(bt.description,bte.description,'') AS description FROM businesses b LEFT JOIN business_translations bt ON bt.business_id=b.id AND bt.language=? LEFT JOIN business_translations bte ON bte.business_id=b.id AND bte.language='en' WHERE b.public_slug=? AND b.listing_status='published'").bind(lang,marketplaceBusinessMatch[1]).first();
     if(!business)return fail("Business not found.",404);
-    const [locations,contacts,services,media]=await Promise.all([
+    const [locations,contacts,services,media,hours]=await Promise.all([
       env.DB.prepare("SELECT address_line,locality,region,country_code,latitude,longitude FROM business_locations WHERE business_id=?").bind(business.id).all(),
       env.DB.prepare("SELECT contact_type,contact_value FROM business_contacts WHERE business_id=? AND is_public=1").bind(business.id).all(),
       env.DB.prepare("SELECT bs.id,sc.slug AS category,COALESCE(st.name,ste.name) AS name,COALESCE(st.description,ste.description,'') AS description,bs.booking_url FROM business_services bs JOIN service_categories sc ON sc.id=bs.category_id LEFT JOIN business_service_translations st ON st.service_id=bs.id AND st.language=? LEFT JOIN business_service_translations ste ON ste.service_id=bs.id AND ste.language='en' WHERE bs.business_id=? AND bs.status='published'").bind(lang,business.id).all(),
-      env.DB.prepare("SELECT media_type,asset_url,alt_en,alt_es,alt_vi FROM business_media WHERE business_id=? AND status='approved' ORDER BY sort_order").bind(business.id).all()
+      env.DB.prepare("SELECT media_type,asset_url,alt_en,alt_es,alt_vi FROM business_media WHERE business_id=? AND status='approved' ORDER BY sort_order").bind(business.id).all(),
+      env.DB.prepare("SELECT timezone,hours_json,source_url,source_checked_at FROM business_hours WHERE business_id=?").bind(business.id).all()
     ]);
-    return json({ok:true,language:lang,business,locations:locations.results,contacts:contacts.results,services:services.results,media:media.results},200,headers);
+    return json({ok:true,language:lang,business,locations:locations.results,contacts:contacts.results,services:services.results,media:media.results,hours:hours.results},200,headers);
   }
 
   const user=await currentUser(request,env);
