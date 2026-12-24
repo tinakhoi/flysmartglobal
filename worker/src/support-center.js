@@ -34,6 +34,13 @@ async function rateLimited(env,request){
   await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) VALUES(?,?)").bind(id(),key).run();
   return false;
 }
+async function emailRateLimited(env,email){
+  const key=await hash("fsg-support-email-v1|"+email.trim().toLowerCase());
+  const row=await env.DB.prepare("SELECT COUNT(*) n FROM auth_attempts WHERE attempt_key=? AND attempted_at>datetime('now','-1 hour')").bind(key).first();
+  if(Number(row?.n||0)>=3)return true;
+  await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) VALUES(?,?)").bind(id(),key).run();
+  return false;
+}
 function safeDetails(input){
   const out={};
   if(!input||typeof input!=="object"||Array.isArray(input))return out;
@@ -73,6 +80,7 @@ async function createTicket(request,env){
   if(clean(b.website,200))return j({ok:true},202);
   const name=clean(b.fullName,120),email=clean(b.email,254),category=clean(b.category,30),subject=clean(b.subject,180),message=clean(b.message,8000),language=clean(b.language,2)||"en";
   if(!name||!emailOk(email)||!CATEGORIES.has(category)||!subject||!message||!["en","es","vi"].includes(language))return bad("Please complete all required fields with a valid email address.");
+  if(await emailRateLimited(env,email))return bad("Too many requests for this email address. Please try again later.",429);
   if(b.consent!==true)return bad("Privacy consent is required.");
   if(containsSensitivePaymentData(message)||containsSensitivePaymentData(JSON.stringify(b.details||{})))return bad("Do not send passwords, card details or banking credentials. Remove sensitive information and try again.");
   const details=safeDetails(b.details);
