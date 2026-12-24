@@ -176,3 +176,14 @@ Working branch: `feat/destination-marketplace-seo-foundation`.
 - The legal page remains explicitly noindex and is intentionally excluded from the public sitemap while it is still a draft.
 - The destination pages include visible breadcrumbs and links to related travel tools and service pages.
 - The keyword map is recorded in `docs/SEO_KEYWORD_MAP_EN_ES_VI.md`. Search-volume claims are intentionally omitted until Search Console/Keyword Planner data is available.
+
+
+## 12. Phase B administration foundation
+
+- Added administrator-only API endpoints to create/list business records and update listing/verification status.
+- New business records are always created with `listing_status='pending'`; partner-originated records start as `pending_review`.
+- Publishing requires an English display name and a location. A business marked Verified requires explicit administrator confirmation and a source URL. Pending/rejected/expired verification states cannot be publicly published.
+- Publishing an approved business also publishes its pending service records; suspending/removing a business suspends its published services.
+- Added administrator-only offer create/list/status endpoints. Offers are created as pending and cannot be published without a source URL, source-check date and a non-expired validity period.
+- Added a multilingual administrator management panel inside the existing Admin Dashboard. It authenticates through the existing account session; server-side role checks remain authoritative.
+- Existing public Partner Hub form is still a local-device draft only and clearly tells applicants it has not been sent. It is not being treated as a real partner application workflow; Phase C must replace it with the server-side pending-review application system.
