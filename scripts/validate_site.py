@@ -904,6 +904,10 @@ for source_name, source_text in (("fare calendar", worker_api_text), ("scheduled
 if "formatMinor(best,a.currency)" not in price_alerts_text:
     errors.append("Price-alert email must format VND without decimal minor-unit scaling")
 
+if 'searchParams.get("market")' in worker_api_text or 'month,market,currency' in (ROOT / "trip-planning.js").read_text(encoding="utf-8"):
+    errors.append("Month-matrix requests must not send the unsupported market parameter")
+if 'COALESCE(a.last_checked_at' not in price_alerts_text or 'LIMIT 40' not in price_alerts_text:
+    errors.append("Scheduled price alerts must rotate a bounded batch by last-checked time")
 # Backend setup details are maintained in the worker operations documentation.
 
 # Flight discovery widgets must not load a fixed MEX origin. They should wait for a traveler search and use that route.
