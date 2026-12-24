@@ -203,13 +203,19 @@ if marketplace_worker_file.exists():
     for token in ("verification_status IN ('verified','data_provider_listed')",
                   "Only source-verified or approved data-provider businesses can be published.",
                   "A published business needs a source URL and a valid source-check date.",
-                  "source_checked_at,verification_status"):
+                  "source_checked_at,verification_status",
+                  "source_checked_at,verification_status,listing_status,created_by_user_id",
+                  "sourceCheckedAt=String(b.sourceCheckedAt||\"\").slice(0,40)||null",
+                  "if(sourceCheckedAt&&!validDate(sourceCheckedAt.slice(0,10)))",
+                  "listing_status=CASE WHEN ? IN ('unverified','pending_review','rejected','expired') THEN 'suspended'"):
         if token not in marketplace_api:
             errors.append(f"Marketplace public listing trust gate is missing: {token}")
     for token in ("WHERE b.listing_status='published' AND b.verification_status IN ('verified','data_provider_listed')",
-                  "WHERE b.public_slug=? AND b.listing_status='published' AND b.verification_status IN ('verified','data_provider_listed')"):
+                  "WHERE b.listing_status='published' AND b.verification_status IN ('verified','data_provider_listed') AND bl.latitude BETWEEN ? AND ?",
+                  "WHERE b.public_slug=? AND b.listing_status='published' AND b.verification_status IN ('verified','data_provider_listed')",
+                  "b.verification_status IN ('verified','data_provider_listed')"):
         if token not in marketplace_api:
-            errors.append(f"Marketplace public search/profile does not enforce source verification: {token}")
+            errors.append(f"Marketplace public search/profile/nearby/offer does not enforce source verification: {token}")
 
 # Destination weather dashboard must be localized, opt-in for location, and clearly sourced.
 weather_file = ROOT / "destination-dashboard.js"
