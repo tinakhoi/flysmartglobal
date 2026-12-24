@@ -79,6 +79,8 @@ try {
   assert.equal(nearbyCalls, 1, "nearby services should load after the user selects a location");
   assert.equal(nearbyPayload.lang, "vi", "nearby lookup must receive the active Vietnamese locale");
   assert.match(await page.locator("#fsg-em-hotline").textContent(), /911/);
+  assert.match(await page.locator("#fsg-em-hotline").textContent(), /Thông tin chính thức về khẩn cấp và hỗ trợ du lịch tại Thành phố Mexico/);
+  assert.match(await page.locator("#fsg-em-hotline a").nth(1).getAttribute("href"), /lang=vi$/);
   assert.match(await page.locator("#fsg-em-results").textContent(), /Hospital de prueba/);
   assert.deepEqual(pageErrors, [], "Travel Safety page produced browser JavaScript errors");
   console.log("PASS: Travel Safety inherits EN/ES/VI preference, switches and persists languages, requires explicit selection for ambiguous places, and loads nearby services after selection.");
