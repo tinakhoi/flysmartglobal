@@ -26,7 +26,7 @@ const now = () => new Date().toISOString();
 export async function runLegalMonitor(env) {
   if (!env.DB) throw new Error("D1 binding DB is required for legal-source monitoring.");
   const due = await env.DB.prepare(
-    "SELECT id,url,last_content_hash,etag,last_modified FROM legal_sources WHERE active=1 AND (last_checked_at IS NULL OR julianday('now')-julianday(last_checked_at)>=check_interval_hours/24.0) ORDER BY country_code,jurisdiction,id LIMIT 60"
+    "SELECT id,url,last_content_hash,etag,last_modified FROM legal_sources WHERE active=1 AND (last_checked_at IS NULL OR julianday('now')-julianday(last_checked_at)>=check_interval_hours/24.0) ORDER BY COALESCE(last_checked_at,'') ASC,country_code,jurisdiction,id LIMIT 15"
   ).all();
   const results = await Promise.allSettled(due.results.map(async source => {
     const headers = { "Accept":"text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8", "User-Agent":"FLYSMARTGLOBAL-LegalSourceMonitor/1.0 (+https://flysmartglobal.pages.dev)" };
