@@ -997,7 +997,9 @@ if 'https://creativecommons.org/licenses/by/4.0/' not in weather_text or 'licens
 
 # Scheduled external API work must remain bounded and rotate fairly within Cloudflare Free quotas.
 legal_monitor_text = (ROOT / "worker" / "src" / "legal-monitor.js").read_text(encoding="utf-8")
-if "ORDER BY COALESCE(last_checked_at,'') ASC,country_code,jurisdiction,id LIMIT 15" not in legal_monitor_text:
+if "ORDER BY COALESCE(last_checked_at,'') ASC,country_code,jurisdiction,id LIMIT 10" not in legal_monitor_text:
     errors.append("Legal source monitor must use a bounded, fair rotating batch")
+if "offset += 4" not in legal_monitor_text or "batch = due.results.slice(offset, offset + 4)" not in legal_monitor_text:
+    errors.append("Legal source monitor must limit concurrent external requests to four on the free plan")
 if "ORDER BY COALESCE(a.last_checked_at,'') ASC,a.created_at ASC LIMIT 12" not in price_alerts_text:
     errors.append("Price alert cron must use a bounded, fair rotating batch")
