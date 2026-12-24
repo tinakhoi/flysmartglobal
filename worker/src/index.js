@@ -509,7 +509,7 @@ async function handle(request,env){
     return json({ok:true,language:lang,business,locations:locations.results,contacts:contacts.results,services:services.results,media:media.results,hours:hours.results},200,headers);
   }
 
-  const businessReportMatch=path.match(/^\\/api\\/marketplace\\/business\\/([a-z0-9-]+)\\/report$/);
+  const businessReportMatch=path.match(/^\/api\/marketplace\/business\/([a-z0-9-]+)\/report$/);
   if(businessReportMatch&&method==="POST"){
     const b=await body(request);
     const category=String(b?.category||"");
@@ -663,7 +663,7 @@ async function handle(request,env){
     const rows=await env.DB.prepare(sql).bind(...params).all();
     return json({ok:true,reports:rows.results},200,headers);
   }
-  const businessReportReviewMatch=path.match(/^\\/api\\/admin\\/marketplace\\/reports\\/([A-Za-z0-9-]+)$/);
+  const businessReportReviewMatch=path.match(/^\/api\/admin\/marketplace\/reports\/([A-Za-z0-9-]+)$/);
   if(businessReportReviewMatch&&method==="PUT"){
     if(!user||!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
     const b=await body(request);
