@@ -243,10 +243,12 @@ async function handle(request,env){
     await audit(env,id,"admin.bootstrap","user",id);return createSession(id,email,"super_admin",env,headers);
   }
   if(path==="/api/partner/applications"&&method==="POST"){
-    const contentLength=Number(request.headers.get("Content-Length")||0);
-    if(contentLength>12000)return fail("Partner application is too large.",413);
-    const b=await body(request);
+    const raw=await request.text();
+    if(raw.length>12000)return fail("Partner application is too large.",413);
+    let b;
+    try{b=JSON.parse(raw);}catch{return fail("Invalid partner application.",400);}
     if(!b||typeof b!=="object"||Array.isArray(b))return fail("Invalid partner application.",400);
+    await env.DB.prepare("DELETE FROM auth_attempts WHERE attempted_at<datetime('now','-7 days')").run();
     const rateKey=await sign("partner-application|"+(request.headers.get("CF-Connecting-IP")||"unknown"),env.SESSION_SECRET);
     const attempts=await env.DB.prepare("SELECT COUNT(*) AS n FROM auth_attempts WHERE attempt_key=? AND attempted_at>datetime('now','-1 hour')").bind(rateKey).first();
     if(Number(attempts?.n||0)>=5)return fail("Too many partner applications from this network. Please try again later.",429);
