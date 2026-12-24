@@ -72,7 +72,7 @@ test("Pages edge route renders unique localized SEO and verified LocalBusiness f
  assert.match(html,/"@type":"LocalBusiness"/);
  assert.match(html,/Exterior del hotel/);
  assert.match(html,/Informar de una corrección/);
- assert.match(html,/noindex,nofollow/===false?/$^/:/name="robots" content="index,follow"/);
+ assert.match(html,/name="robots" content="index,follow"/);
 });
 test("data-provider listings do not receive verified LocalBusiness structured data",async()=>{
  const response=await onRequest({request:new Request("https://flysmartglobal.pages.dev/business/sample-hotel/"),params:{slug:"sample-hotel"},env:{DB:profileDb({verification:"data_provider_listed"}),SESSION_SECRET:"profile-edge-test-session-secret-32-bytes",SITE_ORIGIN:"https://flysmartglobal.pages.dev"}});
