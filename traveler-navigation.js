@@ -19,7 +19,7 @@
     ["money", [["currency","link","#fsg-destination-currency"],["atm","link","/money-payments/"],["transferMoney","link","/money-payments/"],["crypto","link","/crypto-travel/"]]],
     ["safety", [["emergency","link","#fsg-emergency-help"],["rescue","link","#fsg-emergency-help"],["safeTrip","action","safeTrip"],["immigration","link","#fsg-foreigner-law-center"],["insurance","link","#insurance"],["trust","link","/trust-safety/"]]],
     ["trip", [["planner","action","trips"],["world","action","world"],["budget","link","/travel-tools/"],["wallet","action","wallet"],["itinerary","action","trips"]]],
-    ["partners", [["partnerHub","action","partnerHub"],["affiliate","action","affiliate"],["business","disabled","soon"],["sponsored","disabled","soon"],["contact","link","/contact/"]]]
+    ["partners", [["partnerHub","link","/partner/"],["affiliate","action","affiliate"],["business","link","/partner/"],["sponsored","disabled","soon"],["contact","link","/contact/"]]]
   ];
   function currentLang(){const el=document.getElementById("language");return el&&copy[el.value]?el.value:"en";}
   function safetyHref(){return "/travel-safety/?lang="+encodeURIComponent(currentLang());}
