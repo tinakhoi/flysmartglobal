@@ -115,7 +115,7 @@ for file in sorted(ROOT.rglob("index.html")):
 
     if len(row["h1"]) != 1:
         warnings.append(f"{route}: expected one H1, found {len(row['h1'])}")
-    if not row["schema"] and route != "/legal/":
+    if not row["schema"] and route != "/legal/" and "noindex" not in row["robots"]:
         warnings.append(f"{route}: no JSON-LD detected")
     seen_lang = set()
     for lang, href in row["hreflang"]:
@@ -164,7 +164,7 @@ if sitemap.exists():
                     errors.append(f"sitemap.xml: hreflang target is missing from sitemap: {alternate_url}")
         for row in pages:
             expected = BASE + row["route"]
-            if expected not in urls and row["route"] != "/legal/":
+            if expected not in urls and row["route"] != "/legal/" and "noindex" not in row["robots"]:
                 warnings.append(f"{row['route']}: absent from sitemap")
     except ET.ParseError as exc:
         errors.append(f"sitemap.xml: invalid XML ({exc})")
