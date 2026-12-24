@@ -929,7 +929,10 @@ if "ORDER BY CASE WHEN ?<>'' AND lower(l.destination_name)=lower(?) THEN 0" not 
     errors.append("Partner catalog must rank destination relevance before labelled sponsored tie-breaks")
 # All outbound Resend calls must pass through the shared fail-closed daily quota helper.
 email_helper_text = (ROOT / "worker" / "src" / "email.js").read_text(encoding="utf-8")
-for email_module, email_text in (("partner hub", partner_api_text), ("support center", support_backend_text), ("price alerts", price_alerts_text)):
+partner_email_text = (ROOT / "worker" / "src" / "partner-hub.js").read_text(encoding="utf-8")
+support_email_text = (ROOT / "worker" / "src" / "support-center.js").read_text(encoding="utf-8")
+price_alert_email_text = (ROOT / "worker" / "src" / "price-alerts.js").read_text(encoding="utf-8")
+for email_module, email_text in (("partner hub", partner_email_text), ("support center", support_email_text), ("price alerts", price_alert_email_text)):
     if 'sendFreeEmail(env,' not in email_text:
         errors.append(f"{email_module} must use the shared free-tier email quota helper")
     if 'api.resend.com/emails' in email_text:
