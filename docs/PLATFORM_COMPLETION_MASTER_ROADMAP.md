@@ -209,6 +209,16 @@ A production release is blocked until all applicable gates pass:
 
 The candidate contains meaningful code foundations and automated checks, but it is not yet a fully launched global platform. In particular, staging D1 provisioning, live email verification, secure partner document storage, licensed global business data, full business profile pages, verified affiliate commission reporting, browser-device acceptance, and Search Console verification remain release blockers or unverified tasks.
 
+## Deferred third-party widget integrations — December 24, 2026
+
+Per platform sequencing, third-party partner integrations that are unavailable, denied, or not yet approved do not block completion of core platform modules. Keep their existing source/configuration as clearly labelled pending integrations; do not fabricate working content, availability, prices, bookings, or commissions. Revisit provider-specific fixes only after the core platform and its release gates are complete.
+
+- Travelpayouts Flight Prices on the Map: staging browser diagnostic confirmed a rendered map canvas with non-zero dimensions and fare/route content.
+- Travelpayouts Popular Flight Routes: provider script responds HTTP 200, but its embedded Kiwi iframe returns HTTP 403 on both staging preview and production. This is an upstream/provider integration blocker, not evidence that the platform's own search flow is broken. Keep the integration pending and return to provider configuration/approval after core platform completion.
+- Preserve existing affiliate IDs, source links, attribution parameters and the working main flight-search widget. Do not replace them with mock data or unapproved alternate providers.
+
+This deferral does not waive tests for platform-owned code, responsive behavior, account security, marketplace APIs, mobile navigation or data privacy.
+
 ## Implementation update — December 24, 2026
 
 The following staged pull requests extend the candidate work. They remain Draft and are not production releases:
