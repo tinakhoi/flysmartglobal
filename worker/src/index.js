@@ -47,7 +47,7 @@ function rankGeocodeResults(query,results){
     const nameMatches=tokens.filter(token=>nameWords.has(token)).length;
     const allMatches=tokens.filter(token=>allWords.has(token)).length;
     let value=countryMatches*100+nameMatches*50+allMatches*10;
-    if(country===q)value+=500;
+    if(country===q||(tokens.length===1&&country===tokens[0]))value+=500;
     if(name===q)value+=250;
     if(display===q)value+=200;
     if(name.startsWith(q+" ")||display.startsWith(q+" "))value+=100;
