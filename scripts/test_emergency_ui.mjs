@@ -57,6 +57,7 @@ try {
   await homePage.goto("http://127.0.0.1:4174/", { waitUntil: "domcontentloaded" });
   await homePage.waitForSelector("#language");
   await homePage.selectOption("#language", "vi");
+  await homePage.locator("#fsg-consent-accept").click();
   await homePage.waitForSelector('#fsg-traveler-nav a[href^="/travel-safety/"]');
   assert.equal(await homePage.locator('#fsg-traveler-nav a[href^="/travel-safety/"]').getAttribute("href"), "/travel-safety/?lang=vi", "homepage Safety navigation must carry the selected Vietnamese locale");
   await Promise.all([
