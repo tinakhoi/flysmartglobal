@@ -31,7 +31,7 @@ test("legal update publication rejects impossible publication and effective date
 
 test("legal update publication rejects malformed date formats",async()=>{
   const db=createDb();
-  const result=await reviewLegalChange(db,{id:"admin-1"},{changeId:"change-1",decision:"publish",...translations,effectiveAt:"24/12/2026"});
+  const result=await reviewLegalChange({DB:db},{id:"admin-1"},{changeId:"change-1",decision:"publish",...translations,effectiveAt:"24/12/2026"});
   assert.equal(result.ok,false);
   assert.equal(result.status,400);
   assert.equal(db.writes.length,0);
@@ -39,7 +39,7 @@ test("legal update publication rejects malformed date formats",async()=>{
 
 test("legal update publication accepts valid ISO publication and effective dates",async()=>{
   const db=createDb();
-  const result=await reviewLegalChange(db,{id:"admin-1"},{changeId:"change-1",decision:"publish",...translations,publishedAt:"2026-12-20",effectiveAt:"2026-12-24"});
+  const result=await reviewLegalChange({DB:db},{id:"admin-1"},{changeId:"change-1",decision:"publish",...translations,publishedAt:"2026-12-20",effectiveAt:"2026-12-24"});
   assert.equal(result.ok,true);
   assert.equal(db.writes.length,2);
   assert.match(db.writes[0].sql,/INSERT INTO legal_updates/);
