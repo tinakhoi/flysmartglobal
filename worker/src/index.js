@@ -60,7 +60,8 @@ async function createAccountActionToken(env,userId,purpose,ttlSeconds){
   return token;
 }
 async function sendAccountActionEmail(env,user,purpose,token){
-  const base=String(env.SITE_ORIGIN||"").replace(/\\/$/,""),isVerify=purpose==="verify_email";
+  const rawBase=String(env.SITE_ORIGIN||"");
+  const base=rawBase.endsWith("/")?rawBase.slice(0,-1):rawBase,isVerify=purpose==="verify_email";
   const link=base+(isVerify?"/?verify_email=":"/?reset_password=")+encodeURIComponent(token);
   const subject=isVerify?"Verify your FLYSMARTGLOBAL email":"Reset your FLYSMARTGLOBAL password";
   const explanation=isVerify?"Confirm your email address to activate your account.":"Use this secure link to choose a new password. Your existing sessions will be signed out.";
