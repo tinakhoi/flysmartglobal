@@ -945,6 +945,34 @@ if '/traveler-navigation.js?v=20261223-guide' not in index_text:
 if 'https://flysmartglobal.pages.dev/travel-guide/' not in (ROOT / "sitemap.xml").read_text(encoding="utf-8"):
     errors.append("Traveler Guide is missing from the sitemap")
 
+
+# Customer Support Center: public contact form, protected admin routes and private configuration.
+support_page = ROOT / "contact" / "index.html"
+support_backend = ROOT / "worker" / "src" / "support-center.js"
+support_migration = ROOT / "worker" / "migrations" / "0013_support_center.sql"
+support_admin = ROOT / "admin-support" / "index.html"
+support_page_text = support_page.read_text(encoding="utf-8") if support_page.exists() else ""
+support_backend_text = support_backend.read_text(encoding="utf-8") if support_backend.exists() else ""
+support_migration_text = support_migration.read_text(encoding="utf-8") if support_migration.exists() else ""
+support_admin_text = support_admin.read_text(encoding="utf-8") if support_admin.exists() else ""
+for token in ('id="contactForm"', 'id="bookingFields"', 'id="complaintFields"', 'id="partnershipFields"', 'id="attachment"', 'id="consent"', '/api/support/tickets', 'data-category="privacy"', 'data-category="press"', 'translations={', 'es:{', 'vi:{', '/partner-hub/'):
+    if token not in support_page_text:
+        errors.append(f"Contact page is missing required form, route, language or partner feature: {token}")
+if "flysmartglobal.official@gmail.com" in support_page_text or "FSG_SUPPORT_ADMIN_EMAIL" in support_page_text:
+    errors.append("Private support admin email/configuration must never appear in public Contact HTML")
+for token in ('/api/support/tickets', 'FSM-', 'FSG_SUPPORT_ADMIN_EMAIL', 'RESEND_API_KEY', 'FSG_SUPPORT_FROM_EMAIL', 'support_ticket_messages', 'support_ticket_attachments', 'Administrator access required', 'rateLimited', 'decodeAttachment', 'customer_email_status'):
+    if token not in support_backend_text:
+        errors.append(f"Support backend is missing required ticket, privacy or email behavior: {token}")
+for token in ('CREATE TABLE IF NOT EXISTS support_tickets', 'CREATE TABLE IF NOT EXISTS support_ticket_messages', 'CREATE TABLE IF NOT EXISTS support_ticket_attachments', 'ticket_number TEXT NOT NULL UNIQUE'):
+    if token not in support_migration_text:
+        errors.append(f"Support D1 migration is missing: {token}")
+if not support_admin_text or '/api/admin/support/tickets' not in support_admin_text:
+    errors.append("Protected Admin Support Dashboard is missing its ticket API integration")
+if 'handleSupportRequest(request,env,user,headers)' not in worker_api_text:
+    errors.append("Worker router is not connected to the Customer Support Center")
+if "flysmartglobal.official@gmail.com" in support_page_text or "flysmartglobal.official@gmail.com" in support_backend_text:
+    errors.append("Admin email address must be configured only as a private environment variable, not hard-coded")
+
 print(f"Checked {checked_js} JavaScript files and {checked_html} HTML pages.")
 if errors:
     print("\n".join(f"ERROR: {item}" for item in errors))
