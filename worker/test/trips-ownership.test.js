@@ -130,6 +130,6 @@ test("concurrent trip sync insert conflict recovers by updating the winning acco
   assert.equal(calls.filter(call => call.sql.startsWith("INSERT INTO trips")).length, 1);
   const update = calls.find(call => call.sql.startsWith("UPDATE trips SET"));
   assert.ok(update);
-  assert.match(update.sql, /WHERE id=\\? AND user_id=\\?/);
+  assert.match(update.sql, /WHERE id=\? AND user_id=\?/);
   assert.equal(update.params.at(-1), owner.id);
 });
