@@ -124,7 +124,7 @@ test("airport transfer section keeps the correct icon treatment and tracked exte
 
 test("homepage accommodation and airport transfer cards show accurate visual and service status", () => {
   assert.match(html, /id="stayKind"/);
-  assert.match(html, /id="stayKind"[\s\S]*?fsg-service-card-photo/);
+  assert.match(html, /photo-1611892440504-42a792e24d32/);
   assert.match(html, /Elegant modern hotel suite with a comfortable bed and warm lighting/);
   assert.match(html, /airportStatus[^>]*>EXTERNAL PARTNER SERVICE/);
   assert.match(html, /airportStatus:"EXTERNAL PARTNER SERVICE"/);
