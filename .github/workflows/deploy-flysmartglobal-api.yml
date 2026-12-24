@@ -39,6 +39,7 @@ jobs:
       - name: Validate Worker syntax
         run: |
           node --check src/index.js
+          node --check src/partner-hub.js
           node --check src/legal-monitor.js
 
       - name: Validate browser account and budget scripts
