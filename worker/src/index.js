@@ -144,7 +144,7 @@ async function handle(request,env){
     return createSession(id,email,"user",env,headers);
   }
   if(path==="/api/auth/login"&&method==="POST"){
-    const b=await body(request);if(!b||!validEmail(b.email)||typeof b.password!=="string")return fail("Invalid email or password.",400);
+    const b=await body(request);if(!b||!validEmail(b.email)||typeof b.password!=="string"||b.password.length<1||b.password.length>128)return fail("Invalid email or password.",400);
     await env.DB.prepare("DELETE FROM auth_attempts WHERE attempted_at<datetime('now','-1 day')").run();
     const attemptKey=await sign((request.headers.get("CF-Connecting-IP")||"unknown")+"|"+b.email.trim().toLowerCase(),env.SESSION_SECRET);
     const attempts=await env.DB.prepare("SELECT COUNT(*) AS n FROM auth_attempts WHERE attempt_key=? AND attempted_at>datetime('now','-15 minutes')").bind(attemptKey).first();
