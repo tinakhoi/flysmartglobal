@@ -18,7 +18,7 @@ const hex = bytes => [...new Uint8Array(bytes)].map(x=>x.toString(16).padStart(2
 async function sha(value){return hex(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(value)));}
 async function derive(password,salt){const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(password),"PBKDF2",false,["deriveBits"]);return b64(await crypto.subtle.deriveBits({name:"PBKDF2",salt:unb64(salt),iterations:210000,hash:"SHA-256"},key,256));}
 async function sign(payload,secret){const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(secret),{name:"HMAC",hash:"SHA-256"},false,["sign"]);return b64(await crypto.subtle.sign("HMAC",key,new TextEncoder().encode(payload)));}
-function cookieValue(request){const raw=request.headers.get("Cookie")||"";const part=raw.split(";").map(x=>x.trim()).find(x=>x.startsWith(COOKIE+"="));return part?decodeURIComponent(part.slice(COOKIE.length+1)):"";}
+function cookieValue(request){const raw=request.headers.get("Cookie")||"";const part=raw.split(";").map(x=>x.trim()).find(x=>x.startsWith(COOKIE+"="));if(!part)return "";try{return decodeURIComponent(part.slice(COOKIE.length+1));}catch{return "";}}
 function setCookie(token,maxAge){return COOKIE+"="+encodeURIComponent(token)+"; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age="+maxAge;}
 function clearCookie(){return COOKIE+"=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0";}
 function allowedOrigins(env){return new Set([env.SITE_ORIGIN,...String(env.SITE_ORIGINS||"").split(",")].map(x=>x.trim()).filter(Boolean));}
