@@ -155,7 +155,7 @@ if not weather_file.exists():
     errors.append("Destination weather dashboard module is missing")
 else:
     weather_text = weather_file.read_text(encoding="utf-8")
-    for token in ('en: {', 'es: {', 'vi: {', 'api.met.no/weatherapi/locationforecast/2.0/compact',
+    for token in ('en: {', 'es: {', 'vi: {', '/api/weather/forecast',
                   'photon.komoot.io/api/', 'navigator.geolocation.getCurrentPosition',
                   'Use my location', 'creativecommons.org/licenses/by/4.0/', 'fsg:destination-selected',
                   'getCurrentPosition(position=>', 'weatherCache.size>=30', 'cityCache.size>=50',
@@ -197,7 +197,14 @@ for token in ('t.clicksByCountry', 't.clicksByCampaign', 'function escapeHtml(va
     if token not in affiliate_center_text:
         errors.append(f"Affiliate admin report is missing secure country/campaign rendering: {token}")
 
-# Weather freshness must display the provider's update timestamp, never the browser retrieval time.
+# MET Norway requires an identifiable User-Agent; the browser must call the same-origin proxy.
+weather_worker_text = (ROOT / "worker" / "src" / "index.js").read_text(encoding="utf-8")
+for token in ('/api/weather/forecast', 'api.met.no/weatherapi/locationforecast/2.0/compact',
+              '"User-Agent":userAgent', 'METNO_USER_AGENT', 'caches.default',
+              'Cache-Control":"public, max-age=10800'):
+    if token not in weather_worker_text:
+        errors.append(f"MET Norway proxy is missing required provider identification, caching or routing: {token}")
+\n# Weather freshness must display the provider's update timestamp, never the browser retrieval time.
 if "data.properties?.meta?.updated_at" not in weather_text or "updatedUnknown" not in weather_text:
     errors.append("Destination weather must show the source forecast update time or an unavailable state")
 \n# The commercial service catalogue must not overstate inactive integrations.
