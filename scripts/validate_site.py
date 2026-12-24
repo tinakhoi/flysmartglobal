@@ -635,12 +635,15 @@ my_trips_text = my_trips_file.read_text(encoding="utf-8") if my_trips_file.exist
 for token in ('async function syncTrips()', 'window.confirm(t().syncConsent)',
               'fetch("/api/auth/me"', 'fetch("/api/trips"',
               'credentials: "same-origin"', 'remoteId', 'remoteByClientId', 'clientId: String(trip.id)', 'syncUnavailable',
-              'deleting on this device does not delete the account copy',
-              'async function deleteTrip(id)', 'method: "DELETE"',
-              'fetch("/api/trips/" + encodeURIComponent(String(trip.remoteId))',
-              'deleteSignIn', 'deleteFailed'):
+              'deleting here removes only this device copy. The account copy remains',
+              'function deleteTrip(id)', 'trips = trips.filter(item => item.id !== id)'):
     if token not in my_trips_text:
         errors.append(f"My Trips account sync/delete behavior is missing required consent or behavior: {token}")
+delete_start = my_trips_text.find('  function deleteTrip(id) {')
+delete_end = my_trips_text.find('\n\n  form.addEventListener', delete_start)
+delete_body = my_trips_text[delete_start:delete_end] if delete_start >= 0 and delete_end > delete_start else ''
+if 'fetch(' in delete_body or 'method: "DELETE"' in delete_body:
+    errors.append("My Trips local delete must not delete the account copy")
 
 # Travel Wallet provides a local-only budget organizer; no payment/crypto execution.
 wallet_budget_file = ROOT / "wallet-budget.js"
@@ -973,7 +976,7 @@ if not my_trips_file.exists():
     errors.append("Dedicated My Trips module is missing")
 else:
     my_trips_text = my_trips_file.read_text(encoding="utf-8")
-    for token in ('localStorage.setItem(STORAGE_KEY, JSON.stringify(trips))', 'form.addEventListener("submit"', 'function beginEdit(trip)', 'async function deleteTrip(id)', 'async function syncTrips()', 'syncButton.addEventListener("click", syncTrips)'):
+    for token in ('localStorage.setItem(STORAGE_KEY, JSON.stringify(trips))', 'form.addEventListener("submit"', 'function beginEdit(trip)', 'function deleteTrip(id)', 'async function syncTrips()', 'syncButton.addEventListener("click", syncTrips)'):
         if token not in my_trips_text:
             errors.append(f"My Trips save/edit/delete/sync behavior is missing: {token}")
 
