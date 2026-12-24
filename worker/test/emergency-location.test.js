@@ -156,7 +156,11 @@ test("all eight emergency service categories are accepted and mapped to the corr
   };
   let lastBody="";
   t.mock.method(globalThis,"fetch",async(url,options)=>{
-    if(String(url).includes("/api/interpreter"))lastBody=decodeURIComponent(String(options.body||""));
+    const requestUrl=url instanceof Request?url.url:String(url);
+    if(requestUrl.includes("/api/interpreter")){
+      const rawBody=options?.body??(url instanceof Request?await url.clone().text():"");
+      lastBody=decodeURIComponent(String(rawBody||""));
+    }
     return response({elements:[]});
   });
   for(const [category,tag] of Object.entries(expected)){
