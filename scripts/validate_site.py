@@ -1134,7 +1134,7 @@ for token in ('id="fsg-em-query"', 'id="fsg-em-search"', 'id="fsg-em-gps"',
               'navigator.geolocation.getCurrentPosition', '/api/emergency/geocode',
               '/api/emergency/nearby', 'function setPoint(', 'function loadLeaflet(',
               'async function renderMap(', 'L.marker([p.lat,p.lon])',
-              'openstreetmap.org/export/embed.html', 'openstreetmap.org/search?query=',
+              'openstreetmap.org/export/embed.html', 'openstreetmap.org/search?query=', 'tile.openstreetmap.org' ,
               'function safeWebUrl(', 'fsg-em-leaflet-map'):
     if token not in emergency_text:
         errors.append(f"Emergency Assistance is missing manual/GPS/map functionality: {token}")
@@ -1158,7 +1158,7 @@ emergency_route_end = worker_api_text.find('if(path==="/api/weather/forecast"', 
 emergency_route = worker_api_text[emergency_route_start:emergency_route_end] if emergency_route_start >= 0 and emergency_route_end > emergency_route_start else ""
 for token in ("photon.komoot.io/api/", "photon.komoot.io/reverse",
               "overpass-api.de/api/interpreter", "overpass.kumi.systems/api/interpreter",
-              "overpass.private.coffee/api/interpreter", "/api/emergency/geocode",
+              "overpass.private.coffee/api/interpreter", "hasCoordinates", "/api/emergency/geocode",
               "/api/emergency/nearby", "around:10000", "Cache-Control"):
     if token not in emergency_route:
         errors.append(f"Emergency Worker API is missing geocoding/provider fallback behavior: {token}")
