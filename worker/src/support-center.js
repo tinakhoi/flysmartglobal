@@ -1,5 +1,5 @@
 import { sendFreeEmail } from "./email.js";
-const CATEGORIES=new Set(["general","booking","complaint","partnership","press","privacy"]);
+const CATEGORIES=new Set(["general","booking","crypto","complaint","partnership","press","privacy"]);
 const TYPES=new Set(["application/pdf","image/jpeg","image/png","image/webp","text/plain"]);
 const DETAIL_LIMITS={bookingReference:100,provider:120,serviceType:80,bookingDate:10,travelDate:10,bookingIssue:4000,complaintType:100,partnerName:150,complaintBookingReference:100,desiredResolution:500,complaintDescription:4000,companyName:180,businessWebsite:300,businessCountry:80,businessCategory:100,contactPerson:120,businessEmail:254,partnershipProposal:4000};
 const j=(data,status=200,headers={})=>new Response(JSON.stringify(data),{status,headers:{"content-type":"application/json; charset=utf-8","cache-control":"no-store",...headers}});
