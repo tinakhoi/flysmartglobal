@@ -150,13 +150,20 @@ if destination_file.exists() and "fsg:destination-selected" not in destination_f
     errors.append("Destination Discovery does not notify the local-currency module")
 
 # Homepage service discovery must have one visual category grid; avoid a second tab bar and misplaced duplicate cards.
-if 'id="fsg-service-discovery-title"' not in homepage_source or homepage_source.count('class="fsg-service-tile"') < 6:
-    errors.append("Homepage must keep the single visual service-discovery grid with its service destinations")
+if 'id="fsg-service-discovery-title"' not in homepage_source or homepage_source.count('class="fsg-service-tile"') < 12:
+    errors.append("Homepage must keep all 12 visual service-discovery destinations")
 for token in ('href="/money-payments/"', 'href="/crypto-travel/"', 'id="fsg-service-money-title"',
               'id="fsg-service-money-text"', 'id="fsg-service-crypto-title"', 'id="fsg-service-crypto-text"',
               '["Money & Payments","Currency reference · official transfer locators"]',
               '["Dinero y pagos","Divisas · localizadores oficiales de transferencias"]',
               '["Tiền tệ & Thanh toán","Tỷ giá tham khảo · công cụ tìm điểm chuyển tiền chính thức"]'):
+for token in ('href="#fsg-my-trips"', 'data-open-my-trips', 'href="#fsg-tp-planner"',
+              'id="fsg-service-myTrips-title"', 'id="fsg-service-myTrips-text"',
+              'id="fsg-service-tripPlanner-title"', 'id="fsg-service-tripPlanner-text"',
+              '["My Trips","Save and organize trips on this device; account sync is not yet available"]',
+              '["Mis viajes","Guarda y organiza viajes en este dispositivo; la sincronización de cuenta aún no está disponible"]',
+              '["Chuyến đi của tôi","Lưu và sắp xếp chuyến đi trên thiết bị này; đồng bộ tài khoản chưa khả dụng"]',
+              'document.getElementById("myTripsButton")?.click()'):
     if token not in homepage_source:
         errors.append(f"Homepage service discovery is missing Money/Crypto route or localization: {token}")
 for obsolete_id in ('id="servicesTitle"', 'class="tabs"', 'id="stayTitle"', 'id="experienceTitle"'):
