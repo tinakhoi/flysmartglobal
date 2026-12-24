@@ -34,6 +34,8 @@ jobs:
           python scripts/test_geonames_freshness.py
       - name: Run PWA offline and privacy regression tests
         run: node --test scripts/test_pwa.mjs
+      - name: Run mobile traveler navigation accessibility tests
+        run: node --test scripts/test_traveler_navigation.mjs
       - name: Run My Trips local data and deletion regression tests
         run: node --test scripts/test_my_trips.mjs
       - name: Run public business profile safety tests
