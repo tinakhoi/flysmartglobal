@@ -76,6 +76,41 @@ test("nearby services retry a second Overpass provider and return mapped service
   assert.ok(calls[1].includes("overpass.kumi.systems"));
 });
 
+test("all eight emergency service categories are accepted and mapped to the correct OSM tags",async t=>{
+  const {env:e}=env();
+  const expected={
+    hospital:'"amenity"~"hospital|clinic"',
+    police:'"amenity"="police"',
+    ambulance:'"emergency"~"ambulance_station|ambulance_service"',
+    fire:'"amenity"="fire_station"',
+    pharmacy:'"amenity"="pharmacy"',
+    embassy:'"office"~"diplomatic|embassy|consulate"',
+    tourist:'"tourism"="information"',
+    alerts:'"emergency"="phone"'
+  };
+  let lastBody="";
+  t.mock.method(globalThis,"fetch",async(url,options)=>{
+    lastBody=decodeURIComponent(String(options.body||""));
+    return response({elements:[]});
+  });
+  for(const [category,tag] of Object.entries(expected)){
+    const res=await worker.fetch(request("/api/emergency/nearby",{lat:19.43,lon:-99.13,category}),e);
+    assert.equal(res.status,200,category);
+    assert.ok(lastBody.includes(tag),category+" OSM selector");
+  }
+});
+
+test("nearby lookup reports provider outage only after all Overpass mirrors fail",async t=>{
+  const {env:e}=env();
+  const calls=[];
+  t.mock.method(globalThis,"fetch",async url=>{calls.push(String(url));return response({error:"busy"},503);});
+  const res=await worker.fetch(request("/api/emergency/nearby",{lat:19.43,lon:-99.13,category:"police"}),e);
+  const data=await res.json();
+  assert.equal(res.status,502);
+  assert.equal(data.ok,false);
+  assert.equal(calls.length,3);
+});
+
 test("empty coordinates, invalid coordinates and unsupported categories are rejected",async()=>{
   const {env:e}=env();
   const empty=await worker.fetch(request("/api/emergency/geocode",{lat:"",lon:""}),e);
