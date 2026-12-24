@@ -134,3 +134,6 @@
 .fsg-world-shortcuts{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0 18px}
 .fsg-world-shortcuts a,.fsg-world-shortcuts button{display:inline-flex;min-height:42px;align-items:center;justify-content:center;padding:9px 13px;border:1px solid #c7d8ee;border-radius:10px;background:#f1f6fd;color:#164b8d!important;font:inherit;font-size:13px;font-weight:750;text-decoration:none;cursor:pointer}
 @media(max-width:520px){.fsg-world-shortcuts{display:grid;grid-template-columns:1fr}.fsg-world-shortcuts a,.fsg-world-shortcuts button{width:100%}}
+
+.fsg-trip-booking-reference{margin:8px 0;color:#174d86;font-size:13px;font-weight:700;overflow-wrap:anywhere}
+@media(max-width:760px){#fsg-readiness-launch{display:none!important}}
