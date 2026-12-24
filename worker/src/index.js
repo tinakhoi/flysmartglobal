@@ -158,7 +158,7 @@ async function handle(request,env){
     await env.DB.prepare("DELETE FROM auth_attempts WHERE attempted_at<datetime('now','-1 day')").run();
     await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) VALUES(?,?)").bind(randomId(),rateKey).run();
     const searchUrl=new URL("https://photon.komoot.io/api/");
-    searchUrl.searchParams.set("q",countryCode?query+", "+countryCode:query);
+    searchUrl.searchParams.set("q",query);
     searchUrl.searchParams.set("lang",lang);
     searchUrl.searchParams.set("limit","5");
     let response;
