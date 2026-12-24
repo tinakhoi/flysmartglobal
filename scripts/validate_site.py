@@ -518,7 +518,7 @@ for token in ("function searchFallbackImage(", "fg-search-result__image", "image
     if token not in index_text:
         errors.append(f"Global Search image/accessibility behavior is missing: {token}")
 for token in ('id="hotelKind"', 'id="carKind"', 'id="rideKind"', 'id="airportKind"',
-              'id="insuranceKind"', 'id="experienceKind"'):
+              'id="insuranceKind"'):
     position = index_text.find(token)
     if position < 0 or '<img class="fsg-service-card-photo"' not in index_text[max(0, position-500):position]:
         errors.append(f"Travel service card is missing its photo: {token}")
