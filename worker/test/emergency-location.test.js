@@ -122,7 +122,24 @@ test("nearby services retry a second Overpass provider and return mapped service
   assert.equal(data.places[0].phone,"+52 55 0000 0000");
   assert.equal(data.places[1].hours,"24/7");
   assert.ok(calls[0].includes("overpass-api.de"));
-  assert.ok(calls[1].includes("overpass.kumi.systems"));
+  assert.ok(calls[1].includes("maps.mail.ru/osm/tools/overpass"));
+});
+
+test("nearby lookup reaches the fourth independent Overpass provider after three failures",async t=>{
+  const {env:e}=env(),calls=[];
+  t.mock.method(globalThis,"fetch",async url=>{
+    calls.push(String(url));
+    if(calls.length<4)return response({error:"provider busy"},503);
+    return response({elements:[{type:"node",lat:19.431,lon:-99.132,tags:{name:"Hospital fallback",amenity:"hospital"}}]});
+  });
+  const res=await worker.fetch(request("/api/emergency/nearby",{lat:19.4326,lon:-99.1332,category:"hospital"}),e);
+  const data=await res.json();
+  assert.equal(res.status,200);
+  assert.equal(data.places.length,1);
+  assert.ok(calls[0].includes("overpass-api.de"));
+  assert.ok(calls[1].includes("maps.mail.ru"));
+  assert.ok(calls[2].includes("overpass.openstreetmap.ru"));
+  assert.ok(calls[3].includes("overpass.private.coffee"));
 });
 
 test("all eight emergency service categories are accepted and mapped to the correct OSM tags",async t=>{
@@ -157,7 +174,7 @@ test("nearby lookup reports provider outage only after all Overpass mirrors fail
   const data=await res.json();
   assert.equal(res.status,502);
   assert.equal(data.ok,false);
-  assert.equal(calls.length,3);
+  assert.equal(calls.length,4);
 });
 
 test("empty coordinates, invalid coordinates and unsupported categories are rejected",async()=>{
