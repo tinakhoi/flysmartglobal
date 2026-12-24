@@ -1284,7 +1284,7 @@ else:
         if token not in edge_text:
             errors.append(f"Edge-rendered business profile SEO or trust control is missing: {token}")
     worker_text = (ROOT / "worker" / "src" / "index.js").read_text(encoding="utf-8")
-    for token in ('/^\\/api\\/marketplace\\/business\\/([a-z0-9-]+)$/', "WHERE b.public_slug=? AND b.listing_status='published' AND b.verification_status IN ('verified','data_provider_listed')", "CASE WHEN b.created_by_user_id IS NULL AND b.partner_application_id IS NULL THEN 1 ELSE 0 END AS claimable", "marketplace_offers WHERE business_id=? AND status='published'", "offers:offers.results"):
+    for token in ('/^\\/api\\/marketplace\\/business\\/([a-z0-9-]+)$/', "WHERE b.public_slug=? AND b.listing_status='published' AND b.verification_status IN ('verified','data_provider_listed')", "CASE WHEN b.created_by_user_id IS NULL AND b.partner_application_id IS NULL THEN 1 ELSE 0 END AS claimable", "marketplace_offers WHERE business_id=? AND status='published'", "offers:offers.results", "business_listing_history WHERE business_id=? AND visibility='public'", "history:history.results"):
         if token not in worker_text:
             errors.append(f"Public business profile API is missing its published/source-verified guard: {token}")
 
