@@ -50,7 +50,7 @@ test("global search and destination discovery remain reachable", () => {
 
 test("menus expose accessible disclosure state, close on Escape, and restore focus", () => {
   assert.match(js, /safety\.dataset\.navSafetyLink="true"/);
-  assert.match(js, /a\\[data-nav-safety-link\\]/);
+  assert.match(js, /a\[data-nav-safety-link\]/);
   assert.match(js, /aria-expanded/);
   assert.match(js, /aria-controls/);
   assert.match(js, /fsg-traveler-nav-more-menu-mobile/);
