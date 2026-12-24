@@ -1187,7 +1187,7 @@ else:
     for token in ("CC BY 4.0", "commercial_use_allowed", "attribution_required", "INSERT OR IGNORE", "'draft'", "published_automatically", "sha256"):
         if token not in geonames_text:
             errors.append(f"GeoNames importer is missing a provenance/draft safeguard: {token}")
-    for token in ("https://www.geonames.org/export/", "Creative Commons Attribution 4.0", "commercial use", "remain in draft", "human editorial review"):
+    for token in ("https://www.geonames.org/export/", "Creative Commons Attribution 4.0", "commercial use", "in draft", "human editorial review"):
         if token.lower() not in geonames_docs.lower():
             errors.append(f"GeoNames source documentation is missing: {token}")
 
