@@ -371,10 +371,28 @@ async function handle(request,env){
     await env.DB.prepare("UPDATE users SET role=?,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=?").bind(b.role,b.userId).run();await audit(env,user.id,"user.role.change","user",b.userId,{role:b.role});return json({ok:true},200,headers);
   }
   if(path==="/api/partner/postback"&&method==="POST"){
-    if(!env.AFFILIATE_INGEST_SECRET||!safeEqual(request.headers.get("X-Partner-Secret")||"",env.AFFILIATE_INGEST_SECRET))return fail("Partner authorization failed.",403);
-    const b=await body(request);if(!b||typeof b.provider!=="string"||typeof b.eventId!=="string"||typeof b.eventType!=="string")return fail("Missing provider event fields.");
-    const amount=Number.isSafeInteger(b.amountMinor)?b.amountMinor:null;const id=randomId();
-    try{await env.DB.prepare("INSERT INTO affiliate_events(id,provider,event_type,provider_event_id,click_id,sub_id,currency,amount_minor,status,occurred_at,raw_json) VALUES(?,?,?,?,?,?,?,?,?,?,?)").bind(id,b.provider.slice(0,80),b.eventType.slice(0,60),b.eventId.slice(0,180),String(b.clickId||"").slice(0,180)||null,String(b.subId||"").slice(0,180)||null,String(b.currency||"").slice(0,3)||null,amount,String(b.status||"pending").slice(0,40),String(b.occurredAt||"").slice(0,40)||null,JSON.stringify(b).slice(0,10000)).run();}catch{return fail("Duplicate or invalid partner event.",409);}
+    if(!env.AFFILIATE_INGEST_SECRET||!env.AFFILIATE_ALLOWED_PROVIDERS)return fail("Partner event ingestion is not configured.",503);
+    if(!safeEqual(request.headers.get("X-Partner-Secret")||"",env.AFFILIATE_INGEST_SECRET))return fail("Partner authorization failed.",403);
+    const b=await body(request);
+    const provider=typeof b?.provider==="string"?b.provider.trim():"";
+    const eventId=typeof b?.eventId==="string"?b.eventId.trim():"";
+    const eventType=typeof b?.eventType==="string"?b.eventType.trim():"";
+    const allowedProviders=new Set(String(env.AFFILIATE_ALLOWED_PROVIDERS).split(",").map(x=>x.trim()).filter(Boolean));
+    const statuses=["pending","approved","confirmed","paid","rejected","reversed","cancelled"];
+    const status=b?.status==null?"pending":b.status;
+    const amount=b?.amountMinor==null?null:b.amountMinor;
+    const currency=b?.currency==null?null:(typeof b.currency==="string"?b.currency.toUpperCase():"");
+    const clickId=b?.clickId==null?null:(typeof b.clickId==="string"?b.clickId.trim():"");
+    const subId=b?.subId==null?null:(typeof b.subId==="string"?b.subId.trim():"");
+    const occurredAt=b?.occurredAt==null?null:(typeof b.occurredAt==="string"?b.occurredAt.trim():"");
+    if(!provider||provider.length>80||!allowedProviders.has(provider)||!eventId||eventId.length>180||!eventType||eventType.length>60||!/^[A-Za-z0-9._-]+$/.test(eventType)||!statuses.includes(status))return fail("Invalid or unapproved partner event.",400);
+    if(amount!==null&&(!Number.isSafeInteger(amount)||!currency||!/^[A-Z]{3}$/.test(currency)))return fail("Partner commission amount and currency are invalid.",400);
+    if(currency!==null&&!/^[A-Z]{3}$/.test(currency))return fail("Partner currency must be a three-letter ISO code.",400);
+    if(clickId!==null&&(!clickId||clickId.length>180)||subId!==null&&(!subId||subId.length>180))return fail("Partner attribution identifiers are invalid.",400);
+    if(occurredAt!==null&&(!occurredAt||occurredAt.length>40||!Number.isFinite(Date.parse(occurredAt))))return fail("Partner event timestamp is invalid.",400);
+    const safeEvent={provider,eventId,eventType,clickId,subId,currency,amountMinor:amount,status,occurredAt};
+    const id=randomId();
+    try{await env.DB.prepare("INSERT INTO affiliate_events(id,provider,event_type,provider_event_id,click_id,sub_id,currency,amount_minor,status,occurred_at,raw_json) VALUES(?,?,?,?,?,?,?,?,?,?,?)").bind(id,provider,eventType,eventId,clickId,subId,currency,amount,status,occurredAt,JSON.stringify(safeEvent)).run();}catch{return fail("Duplicate or invalid partner event.",409);}
     return json({ok:true,accepted:true},201,headers);
   }
   return fail("Not found.",404);
