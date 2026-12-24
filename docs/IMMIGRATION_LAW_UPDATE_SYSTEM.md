@@ -18,15 +18,14 @@ Initial country coverage now includes Mexico (federal and CDMX sources), United 
 - Expand additional countries only after official sources and jurisdiction boundaries have been checked.
 
 ## Required release steps
-1. Back up the production D1 database.
-2. Resolve migration numbering with the separate affiliate-click PR before applying this migration. This file is numbered `0007_legal_source_monitor.sql`; do not rename it to a migration number already present in production.
-3. Apply migrations to a staging D1 first, then production after verifying migration history:
-   `wrangler d1 migrations apply flysmartglobal --remote`
-4. Deploy the API Worker from `worker/` with its existing D1 binding and secrets:
-   `wrangler deploy`
-5. Confirm the Worker has the `DB`, `SESSION_SECRET`, and `SITE_ORIGIN` bindings already required by the API. The scheduled trigger is configured as `0 */6 * * *`.
-6. Test `GET /api/legal/sources`, `GET /api/legal/updates`, the scheduled event, admin review, and the EN/ES/VI UI.
+1. Keep development on the feature branch; do not modify the production D1 database.
+2. Create a dedicated staging D1 database and configure a separate staging Worker/Pages environment with `DB`, `SESSION_SECRET`, and `SITE_ORIGIN`.
+3. Apply the complete migration sequence `0001`–`0017` to staging in numeric order. Confirm D1 migration history and run the isolated SQLite migration check before any remote migration.
+4. Deploy the API Worker only to staging after positively confirming the Wrangler environment and D1 binding target staging.
+5. Confirm the scheduled trigger is configured as `0 */6 * * *`.
+6. Test `GET /api/legal/sources`, `GET /api/legal/updates`, scheduled source checks, admin review and EN/ES/VI UI.
 7. Confirm the first successful check establishes a baseline; only later content changes create review events.
+8. Production migration and deployment require separate explicit approval, a verified backup and a reviewed rollback plan.
 
 ## API
 - `GET /api/legal/sources` — public source list and freshness state.
