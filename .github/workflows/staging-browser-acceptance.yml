@@ -58,4 +58,5 @@ jobs:
             /tmp/fsg-popular-widget.png
             /tmp/fsg-map-widget.png
             /tmp/fsg-popular-widget-production.png
+            /tmp/fsg-popular-aviasales-4044-test.png
           if-no-files-found: warn
