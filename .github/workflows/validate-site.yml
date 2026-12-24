@@ -32,6 +32,8 @@ jobs:
           python scripts/validate_emergency.py
           python scripts/test_geonames_import.py
           python scripts/test_geonames_freshness.py
+      - name: Run privacy consent regression tests
+        run: node --test scripts/test_consent_manager.mjs
       - name: Run crypto fee calculation and validation tests
         run: node --test scripts/test_crypto_fee_calculator.mjs
       - name: Run PWA offline and privacy regression tests
