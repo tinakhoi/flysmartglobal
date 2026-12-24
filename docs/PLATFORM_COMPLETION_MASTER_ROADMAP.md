@@ -4,6 +4,10 @@ Updated: 2026-12-24
 Candidate branch: `release/marketplace-staging-on-main`  
 Production baseline: `main` — keep unchanged until release approval.
 
+
+## Integrated commercial ecosystem
+See [Integrated Commercial Ecosystem Blueprint](INTEGRATED_COMMERCIAL_ECOSYSTEM_BLUEPRINT.md) for the detailed implementation architecture and phase-by-phase acceptance plan covering traveler, business partner, sponsored listings, coupons/promotions, Premium membership, secure payments, affiliate reconciliation, costs and external dependencies.
+
 ## Release policy
 
 This roadmap is the acceptance checklist for the Global All-in-One Smart Travel Platform. A feature is not complete merely because a page, button, database table, or API route exists. Mark a task complete only after the relevant automated tests and staging end-to-end evidence exist. Keep unavailable integrations visibly labelled; never simulate bookings, live prices, commissions, verification, legal outcomes, or business data.
