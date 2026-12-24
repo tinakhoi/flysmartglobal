@@ -52,4 +52,4 @@ vi:{title:"Chính sách & Công bố thông tin",lead:"Tìm hiểu cách FLYSMAR
 };
 const lang=document.getElementById("lang");function setLang(){const t=translations[lang.value]||translations.en;document.documentElement.lang=lang.value;document.getElementById("pageTitle").textContent=t.title;document.getElementById("lead").textContent=t.lead;document.getElementById("important").textContent=t.important;document.getElementById("operator").textContent=t.operator;}lang.addEventListener("change",setLang);
 document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll("[data-tab]").forEach(x=>x.setAttribute("aria-selected",String(x===b)));document.querySelectorAll(".policy[id]").forEach(s=>s.hidden=s.id!==b.dataset.tab);}));
-</script></body></html>
+const requested=location.hash.slice(1);if(["terms","privacy","affiliate","partners"].includes(requested)){const tab=document.querySelector(`[data-tab="${requested}"]`);if(tab)tab.click();}</script></body></html>
