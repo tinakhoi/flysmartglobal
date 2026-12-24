@@ -110,6 +110,7 @@
     document.getElementById("fsg-ai-close")?.click();
     modal.classList.add("fsg-trips-open");
     modal.setAttribute("aria-hidden", "false");
+    document.body.classList.add("fsg-modal-open");
     render();
     setTimeout(() => el("fsg-trip-destination")?.focus(), 0);
   }
@@ -117,6 +118,7 @@
   function closeModal() {
     modal.classList.remove("fsg-trips-open");
     modal.setAttribute("aria-hidden", "true");
+    document.body.classList.remove("fsg-modal-open");
     const target=lastTripTrigger&&!lastTripTrigger.hidden?lastTripTrigger:document.querySelector('[data-nav-action="trips"]');
     target?.focus();
   }
