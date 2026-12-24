@@ -5,6 +5,8 @@
  */
 import { runLegalMonitor, publicLegalSources, publicLegalUpdates, adminLegalChanges, adminLegalSources, reviewLegalChange } from "./legal-monitor.js";
 const SESSION_SECONDS = 60 *  60 * 24 * 14;
+const ISO_COUNTRY_CODES=["AD","AE","AF","AG","AI","AL","AM","AO","AQ","AR","AS","AT","AU","AW","AX","AZ","BA","BB","BD","BE","BF","BG","BH","BI","BJ","BL","BM","BN","BO","BQ","BR","BS","BT","BV","BW","BY","BZ","CA","CC","CD","CF","CG","CH","CI","CK","CL","CM","CN","CO","CR","CU","CV","CW","CX","CY","CZ","DE","DJ","DK","DM","DO","DZ","EC","EE","EG","EH","ER","ES","ET","FI","FJ","FK","FM","FO","FR","GA","GB","GD","GE","GF","GG","GH","GI","GL","GM","GN","GP","GQ","GR","GS","GT","GU","GW","GY","HK","HM","HN","HR","HT","HU","ID","IE","IL","IM","IN","IO","IQ","IR","IS","IT","JE","JM","JO","JP","KE","KG","KH","KI","KM","KN","KP","KR","KW","KY","KZ","LA","LB","LC","LI","LK","LR","LS","LT","LU","LV","LY","MA","MC","MD","ME","MF","MG","MH","MK","ML","MM","MN","MO","MP","MQ","MR","MS","MT","MU","MV","MW","MX","MY","MZ","NA","NC","NE","NF","NG","NI","NL","NO","NP","NR","NU","NZ","OM","PA","PE","PF","PG","PH","PK","PL","PM","PN","PR","PS","PT","PW","PY","QA","RE","RO","RS","RU","RW","SA","SB","SC","SD","SE","SG","SH","SI","SJ","SK","SL","SM","SN","SO","SR","SS","ST","SV","SX","SY","SZ","TC","TD","TF","TG","TH","TJ","TK","TL","TM","TN","TO","TR","TT","TV","TW","TZ","UA","UG","UM","US","UY","UZ","VA","VC","VE","VG","VI","VN","VU","WF","WS","YE","YT","ZA","ZM","ZW"];
+
 const COOKIE = "__Host-fsg_session";
 const JSON_HEADERS = {"content-type":"application/json; charset=utf-8","cache-control":"no-store"};
 const json = (data, status=200, headers={}) => new Response(JSON.stringify(data), {status,headers:{...JSON_HEADERS,...headers}});
@@ -138,6 +140,11 @@ async function handle(request,env){
     const kind=String(url.searchParams.get("kind")||"").trim();
     if(countryCode&&!/^[A-Z]{2}$/.test(countryCode))return fail("Invalid country code.");
     if(kind&&!["country","region","city","neighborhood","airport","poi_area"].includes(kind))return fail("Invalid destination type.");
+    if(kind==="country"&&!parentId&&!q){
+      const displayNames=new Intl.DisplayNames([lang],{type:"region"});
+      const allCountries=ISO_COUNTRY_CODES.map(code=>({id:"country-"+code.toLowerCase(),parent_id:null,kind:"country",country_code:code,slug:code.toLowerCase(),name:displayNames.of(code)||code}));
+      return json({ok:true,language:lang,destinations:allCountries},200,headers);
+    }
     let sql="SELECT d.id,d.parent_id,d.kind,d.country_code,d.slug,COALESCE(t.name,te.name,d.slug) AS name FROM destinations d LEFT JOIN destination_translations t ON t.destination_id=d.id AND t.language=? LEFT JOIN destination_translations te ON te.destination_id=d.id AND te.language='en' WHERE d.status!='archived'";
     const params=[lang];
     if(parentId){sql+=" AND d.parent_id=?";params.push(parentId);}
@@ -159,7 +166,11 @@ async function handle(request,env){
     let sql="SELECT DISTINCT b.id,b.public_slug,b.country_code,b.source_type,b.source_name,b.source_url,b.source_checked_at,b.verification_status,bt.display_name,bt.short_description,bl.address_line,bl.locality,bl.region,bl.latitude,bl.longitude,(SELECT GROUP_CONCAT(DISTINCT sc.slug) FROM business_services bs JOIN service_categories sc ON sc.id=bs.category_id WHERE bs.business_id=b.id AND bs.status='published') AS categories,(SELECT asset_url FROM business_media WHERE business_id=b.id AND status='approved' ORDER BY sort_order LIMIT 1) AS image_url,(SELECT hours_json FROM business_hours WHERE business_id=b.id LIMIT 1) AS hours_json,(SELECT contact_value FROM business_contacts WHERE business_id=b.id AND is_public=1 AND contact_type='phone' LIMIT 1) AS phone,(SELECT contact_value FROM business_contacts WHERE business_id=b.id AND is_public=1 AND contact_type='email' LIMIT 1) AS email,(SELECT contact_value FROM business_contacts WHERE business_id=b.id AND is_public=1 AND contact_type='website' LIMIT 1) AS website FROM businesses b LEFT JOIN business_translations bt ON bt.business_id=b.id AND bt.language=? LEFT JOIN business_translations bte ON bte.business_id=b.id AND bte.language='en' LEFT JOIN business_locations bl ON bl.business_id=b.id AND bl.is_primary=1 WHERE b.listing_status='published' AND b.verification_status NOT IN ('pending_review','rejected','expired')";
     const params=[lang];
     if(countryCode){sql+=" AND b.country_code=?";params.push(countryCode);}
-    if(destinationId){sql+=" AND bl.destination_id IN (WITH RECURSIVE scope(id) AS (SELECT ? UNION ALL SELECT d.id FROM destinations d JOIN scope s ON d.parent_id=s.id) SELECT id FROM scope)";params.push(destinationId);}
+    if(destinationId){
+      const selectedDestination=await env.DB.prepare("SELECT id,kind FROM destinations WHERE id=?").bind(destinationId).first();
+      if(selectedDestination)sql+=" AND bl.destination_id IN (WITH RECURSIVE scope(id) AS (SELECT ? UNION ALL SELECT d.id FROM destinations d JOIN scope s ON d.parent_id=s.id) SELECT id FROM scope)";
+      if(selectedDestination)params.push(destinationId);
+    }
     if(categorySlug){sql+=" AND EXISTS (SELECT 1 FROM business_services bs JOIN service_categories sc ON sc.id=bs.category_id WHERE bs.business_id=b.id AND bs.status='published' AND sc.slug=?)";params.push(categorySlug);}
     if(q){sql+=" AND (COALESCE(bt.display_name,bte.display_name,b.legal_name) LIKE ? OR COALESCE(bt.description,bte.description,'') LIKE ?)";params.push("%"+q+"%","%"+q+"%");}
     if(area){sql+=" AND (bl.locality LIKE ? OR bl.region LIKE ? OR bl.address_line LIKE ?)";params.push("%"+area+"%","%"+area+"%","%"+area+"%");}
