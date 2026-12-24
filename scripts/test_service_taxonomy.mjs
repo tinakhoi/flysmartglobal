@@ -30,7 +30,8 @@ test("category targets resolve to real homepage sections or existing destination
   assert.ok(emergency.includes('section.id="fsg-emergency-help"'));
   assert.ok(immigration.includes('root.id="fsg-foreigner-law-center"'));
   assert.match(destinationPage, /Destination Services & Local Travel Guide/);
-  assert.match(cryptoPage, /Crypto Travel/);\n  const moneyPage = await readFile(new URL("../money-payments/index.html", import.meta.url), "utf8");\n  assert.match(moneyPage, /Money & Payments for Global Travel/);\n  assert.match(moneyPage, /Global ATM Locator/);\n  assert.match(moneyPage, /Money Transfer & Cash Services/);\n  assert.match(moneyPage, /Travel Payments & Financial Services/);\n  assert.match(moneyPage, /Authorized data integration pending/);
+  assert.match(cryptoPage, /Crypto Travel/);
+  const moneyPage = await readFile(new URL("../money-payments/index.html", import.meta.url), "utf8");\n  assert.match(moneyPage, /Money & Payments for Global Travel/);\n  assert.match(moneyPage, /Global ATM Locator/);\n  assert.match(moneyPage, /Money Transfer & Cash Services/);\n  assert.match(moneyPage, /Travel Payments & Financial Services/);\n  assert.match(moneyPage, /Authorized data integration pending/);
 });
 
 test("each category has a truthful availability or information status", () => {
