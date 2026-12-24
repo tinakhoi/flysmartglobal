@@ -84,6 +84,13 @@ try {
     detail: { origin: "MEX", destination: "JFK", departure: "2030-01-01", returnDate: "" }
   })));
   await livePage.waitForTimeout(15000);
+  const liveFrameDiagnostics = await Promise.all(livePage.frames().filter(frame => frame.url().includes("widgets.kiwi.com")).map(async frame => ({
+    url: frame.url(),
+    title: await frame.title().catch(error => "TITLE_ERROR: " + error.message),
+    bodyText: await frame.locator("body").innerText().catch(error => "BODY_ERROR: " + error.message),
+    bodyHtml: (await frame.locator("body").innerHTML().catch(error => "HTML_ERROR")).slice(0, 2400)
+  })));
+  console.log("LIVE POPULAR ROUTES IFRAME CONTENT", JSON.stringify(liveFrameDiagnostics));
   const liveRender = await livePage.evaluate(() => {
     const inspectTree = root => {
       const elements = [...root.querySelectorAll("*")];
