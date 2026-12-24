@@ -871,6 +871,7 @@ header{
   <div class="fsg-dd-eyebrow" id="fsg-dd-eyebrow">YOUR DESTINATION, UNLOCKED</div>
   <h2 id="fsg-dd-title">What would you like to explore?</h2>
   <p class="sub" id="fsg-dd-intro">After searching for your flight, enter your arrival destination to discover tours, attractions, local transport and travel essentials.</p>
+  <div class="fsg-dd-my-world-shortcut"><button id="fsg-open-my-world-discovery" type="button">Open My World collection</button></div>
   <form id="fsg-dd-form" class="fsg-dd-form"><label id="fsg-dd-label" for="fsg-dd-input">Where are you going?</label><div class="fsg-dd-search"><input id="fsg-dd-input" type="text" maxlength="100" placeholder="Enter a city or country — e.g. Vietnam" autocomplete="off"><button id="fsg-dd-search" type="submit">Explore this destination</button></div></form>
   <p id="fsg-dd-result" class="fsg-dd-result" aria-live="polite">Enter a destination to build your discovery guide.</p>
   <div class="fsg-dd-world-save"><button id="fsg-dd-save-world" type="button" hidden>Save to My World</button><span id="fsg-dd-save-world-status" role="status" aria-live="polite"></span></div>
@@ -2576,22 +2577,24 @@ if(SpeechRecognitionAPI){
   const openButton = document.getElementById("myWorldButton");
   const worldPanel = document.getElementById("fsg-my-world");
   const closeButton = document.getElementById("fsg-my-world-close");
+  const publicOpenButton = document.getElementById("fsg-open-my-world-discovery");
   const languageSelect = document.getElementById("language");
+  let lastWorldTrigger = publicOpenButton;
 
   if (!openButton || !worldPanel || !closeButton) return;
 
   const translations = {
     en: {
       button:"My World",title:"My World",intro:"Save destinations you want to visit, favorite places and locations you have explored. Use My Trip for active itineraries and travel details.",
-      exploreLink:"Explore destinations",tripsLink:"Open My Trip"
+      exploreLink:"Explore destinations",tripsLink:"Open My Trip",close:"Close My World"
     },
     es: {
       button:"Mi mundo",title:"Mi mundo",intro:"Guarda destinos que quieres visitar, lugares favoritos y sitios que ya has explorado. Usa Mi viaje para organizar itinerarios y detalles de viajes activos.",
-      exploreLink:"Explorar destinos",tripsLink:"Abrir Mi viaje"
+      exploreLink:"Explorar destinos",tripsLink:"Abrir Mi viaje",close:"Cerrar Mi mundo"
     },
     vi: {
       button:"Thế giới của tôi",title:"Thế giới của tôi",intro:"Lưu điểm đến muốn ghé thăm, địa điểm yêu thích và nơi bạn đã khám phá. Dùng Chuyến đi để quản lý lịch trình và thông tin hành trình đang diễn ra.",
-      exploreLink:"Khám phá điểm đến",tripsLink:"Mở Chuyến đi"
+      exploreLink:"Khám phá điểm đến",tripsLink:"Mở Chuyến đi",close:"Đóng Thế giới của tôi"
     }
   };
 
@@ -2604,18 +2607,22 @@ if(SpeechRecognitionAPI){
     document.getElementById("fsg-world-intro").textContent = t.intro;
     document.getElementById("fsg-world-explore-destinations").textContent = t.exploreLink;
     document.getElementById("fsg-world-open-trips").textContent = t.tripsLink;
+    closeButton.setAttribute("aria-label",t.close);
   }
 
   function closeWorld(){
     worldPanel.classList.remove("fsg-world-open");
     worldPanel.setAttribute("aria-hidden","true");
-    openButton.focus();
+    const target=lastWorldTrigger&&!lastWorldTrigger.hidden?lastWorldTrigger:publicOpenButton;
+    target?.focus();
   }
   openButton.addEventListener("click", function(){
+    lastWorldTrigger=document.activeElement&&document.activeElement!==openButton?document.activeElement:publicOpenButton;
     worldPanel.classList.add("fsg-world-open");
     worldPanel.setAttribute("aria-hidden","false");
     closeButton.focus();
   });
+  publicOpenButton?.addEventListener("click",()=>openButton.click());
   closeButton.addEventListener("click",closeWorld);
   worldPanel.addEventListener("click", function(event){
     if (event.target === worldPanel) closeWorld();
