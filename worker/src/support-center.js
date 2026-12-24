@@ -80,9 +80,9 @@ async function createTicket(request,env){
   if(clean(b.website,200))return j({ok:true},202);
   const name=clean(b.fullName,120),email=clean(b.email,254),category=clean(b.category,30),subject=clean(b.subject,180),message=clean(b.message,8000),language=clean(b.language,2)||"en";
   if(!name||!emailOk(email)||!CATEGORIES.has(category)||!subject||!message||!["en","es","vi"].includes(language))return bad("Please complete all required fields with a valid email address.");
-  if(await emailRateLimited(env,email))return bad("Too many requests for this email address. Please try again later.",429);
   if(b.consent!==true)return bad("Privacy consent is required.");
   if(containsSensitivePaymentData(message)||containsSensitivePaymentData(JSON.stringify(b.details||{})))return bad("Do not send passwords, card details or banking credentials. Remove sensitive information and try again.");
+  if(await emailRateLimited(env,email))return bad("Too many requests for this email address. Please try again later.",429);
   const details=safeDetails(b.details);
   let file;try{file=decodeAttachment(b.attachment);}catch(e){return bad(e.message,413);}
   let seq;try{seq=await env.DB.prepare("UPDATE support_ticket_sequence SET next_value=next_value+1 WHERE id=1 RETURNING next_value").first();}catch{return bad("Ticket service is unavailable.",503);}
