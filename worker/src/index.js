@@ -484,10 +484,10 @@ async function handle(request,env){
     if(sourceUrl){try{const parsed=new URL(sourceUrl);if(!["http:","https:"].includes(parsed.protocol))return fail("Source URL must use HTTP or HTTPS.");}catch{return fail("Enter a valid source URL.");}}
     if(sourceCheckedAt&&!validDate(sourceCheckedAt.slice(0,10)))return fail("Source check date must be a valid YYYY-MM-DD date.");
     if(verificationStatus==="verified"&&(b.confirmed!==true||!sourceUrl||!sourceCheckedAt||!validDate(sourceCheckedAt.slice(0,10))))return fail("Confirm source review and provide a source URL with a valid source-check date before marking verified.");
-    if(verificationStatus==="data_provider_listed"&&(b.confirmed!==true||!sourceUrl||!validDate(sourceCheckedAt.slice(0,10))))return fail("Confirm the data-provider source and provide a source URL with a valid source-check date before listing.");
+    if(verificationStatus==="data_provider_listed"&&(b.confirmed!==true||!sourceUrl||!sourceCheckedAt||!validDate(sourceCheckedAt.slice(0,10))))return fail("Confirm the data-provider source and provide a source URL with a valid source-check date before listing.");
     const nextVerification=verificationStatus||current.verification_status;
     if(listingStatus==="published"&&!["verified","data_provider_listed"].includes(nextVerification))return fail("Only source-verified or approved data-provider businesses can be published.");
-    if(listingStatus==="published"&&(!sourceUrl||!validDate(sourceCheckedAt.slice(0,10))))return fail("A published business needs a source URL and a valid source-check date.");
+    if(listingStatus==="published"&&(!sourceUrl||!sourceCheckedAt||!validDate(sourceCheckedAt.slice(0,10))))return fail("A published business needs a source URL and a valid source-check date.");
     if(listingStatus==="published"){
       const ready=await env.DB.prepare("SELECT (SELECT COUNT(*) FROM business_translations WHERE business_id=? AND language='en' AND display_name<>'') AS names,(SELECT COUNT(*) FROM business_locations WHERE business_id=?) AS locations").bind(current.id,current.id).first();
       if(!ready.names||!ready.locations)return fail("A published business needs an English display name and a location.");
