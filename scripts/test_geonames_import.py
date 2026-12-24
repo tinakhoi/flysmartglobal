@@ -21,12 +21,16 @@ class GeoNamesImportTests(unittest.TestCase):
         self.cities = self.root / "cities15000.txt"
         self.countries = self.root / "countryInfo.txt"
         self.alternates = self.root / "alternateNamesV2.txt"
-        self.countries.write_text(
-            "# ISO\tISO3\tISO-Numeric\tfips\tCountry\tCapital\tArea\tPopulation\tContinent\ttld\tCurrencyCode\tCurrencyName\tPhone\tPostalCodeFormat\tPostalCodeRegex\tLanguages\tgeonameid\n"
-            + "MX\tMEX\t484\tMX\tMexico\tMexico City\t\t\tNA\t.mx\tMXN\tMexican peso\t52\t\t\tes\t3996063\n"
-            + "US\tUSA\t840\tUS\tUnited States\tWashington\t\t\tNA\t.us\tUSD\tUS dollar\t1\t\t\ten\t6252001\n",
-            encoding="utf-8",
-        )
+        country_rows = []
+        for code, iso3, numeric, name, capital, geonameid in (
+            ("MX", "MEX", "484", "Mexico", "Mexico City", "3996063"),
+            ("US", "USA", "840", "United States", "Washington", "6252001"),
+        ):
+            row = [""] * 19
+            row[0], row[1], row[2], row[3] = code, iso3, numeric, code
+            row[4], row[5], row[16] = name, capital, geonameid
+            country_rows.append("\\t".join(row))
+        self.countries.write_text("# ISO\\tISO3\\tISO-Numeric\\tfips\\tCountry\\tCapital\\tArea\\tPopulation\\tContinent\\ttld\\tCurrencyCode\\tCurrencyName\\tPhone\\tPostalCodeFormat\\tPostalCodeRegex\\tLanguages\\tgeonameid\\n" + "\\n".join(country_rows) + "\\n", encoding="utf-8")
         self.cities.write_text(
             city_row(123, "Ciudad de México", "Mexico City", "MX", 9000000) + "\n"
             + city_row(456, "San Francisco", "San Francisco", "US", 800000) + "\n"
