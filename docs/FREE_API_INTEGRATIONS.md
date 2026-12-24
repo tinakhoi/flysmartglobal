@@ -2,7 +2,7 @@
 
 ## Policy
 - Prefer no-key services whose terms permit commercial use in FSG's affiliate platform.
-- No paid subscriptions, credit card details or private API keys are needed for the implemented integration.
+- No paid subscriptions, credit card details or paid API keys are activated by this project. Some providers require a free account or private identification setting (for example METNO_USER_AGENT); the owner must configure these before live use.
 - Check commercial-use rights, attribution, limits, privacy, data freshness and reliability before every new integration.
 - Never put private API keys in HTML or browser JavaScript.
 - Show data source and observation date. If a service fails, show an unavailable state rather than inventing a value.
@@ -17,6 +17,22 @@
 - Result includes the rate observation date and is labelled as a reference estimate, never a bank/card checkout, money-transfer or remittance quote.
 - If a pair is unavailable, the UI reports that and does not use fabricated or stale values.
 - Sources: https://frankfurter.dev/ ; https://frankfurter.dev/license/ ; https://frankfurter.dev/currencies/vnd/
+
+## Implemented in the commercial-core branch: MET Norway global weather
+- Endpoint: `https://api.met.no/weatherapi/locationforecast/2.0/compact`, called only through the same-origin FSG Worker proxy.
+- MET Norway's official documentation requires an identifying User-Agent with application/contact details. The Worker fails closed until the private `METNO_USER_AGENT` setting is configured; never make direct browser requests that cannot supply the required identifier.
+- The proxy rounds coordinates to two decimals, rate-limits cache misses, uses Cloudflare edge caching for three hours, validates the provider's `properties.timeseries` and `properties.meta.updated_at`, and returns source attribution. The UI shows the provider's actual `updated_at` timestamp, not the local retrieval time.
+- Forecast updates outside the Nordic region are typically every six hours; MET Norway asks clients to cache identical requests for at least three hours outside the Nordic region. There is no guaranteed SLA.
+- The forecast is an estimate, not an emergency alert or aviation weather service. Direct travelers to local official severe-weather alerts.
+- Commercial use is permitted under the published licence/terms with required attribution; include MET Norway and CC BY 4.0 attribution in the UI.
+- Sources: https://api.met.no/weatherapi/locationforecast/2.0/documentation ; https://docs.api.met.no/doc/ForecastJSON ; https://api.met.no/blog/2026-11-05-service-distruptions-revised-tos
+
+## Implemented in the commercial-core branch: Photon geocoding
+- Endpoint: `https://photon.komoot.io/api/`.
+- Used only after a traveler submits a city search; no autocomplete or background polling.
+- Requests are serialized and spaced by at least 1.1 seconds; the in-memory city cache is bounded to 50 entries.
+- The public Photon demo has no uptime guarantee and may throttle or block heavy usage. It is a low-volume discovery aid, not a contractual geocoding backend. If usage grows, obtain an account-backed commercial service or host a managed instance only after a separate cost review.
+- Source: https://photon.komoot.io/
 
 ## Skyscanner free widget vs affiliate tracking
 - Skyscanner's official FAQ says widgets can be used without joining its affiliate programme, with no commission earned until the site becomes an approved partner.
