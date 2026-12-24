@@ -1156,6 +1156,21 @@ else:
     if 'navigator.geolocation.watchPosition' in destination_dashboard_text or 'localStorage' in destination_dashboard_text:
         errors.append("Destination dashboard must not continuously track or persist precise location")
 
+# Selected destination geocoding feeds the local-time dashboard and currency reference.
+destination_discovery_file = ROOT / "destination-discovery.js"
+destination_currency_file = ROOT / "destination-currency.js"
+if not destination_discovery_file.exists() or not destination_currency_file.exists():
+    errors.append("Destination discovery or currency reference module is missing")
+else:
+    destination_discovery_text = destination_discovery_file.read_text(encoding="utf-8")
+    destination_currency_text = destination_currency_file.read_text(encoding="utf-8")
+    for token in ("geocoding-api.open-meteo.com/v1/search", "place.country_code", "place.timezone", "latitude:Number(place.latitude)", "longitude:Number(place.longitude)", 'fsg:destination-selected'):
+        if token not in destination_discovery_text:
+            errors.append(f"Destination selection is missing geocoded context: {token}")
+    for token in ("countryCurrency[code]", "detail.countryCode", "DK:\"DKK\"", "CN:\"CNY\"", "PH:\"PHP\"", "supportedCurrencies"):
+        if token not in destination_currency_text:
+            errors.append(f"Destination currency auto-detection is missing: {token}")
+
 # Public business listing correction reports must be rate-limited and moderated by administrators.
 report_edge = ROOT / "functions" / "business" / "[slug].js"
 report_client = ROOT / "business-report.js"
