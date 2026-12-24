@@ -1,6 +1,6 @@
 # FLYSMARTGLOBAL — Master Module Register
 **Last reviewed:** 2026-12-24  
-**Candidate:** PR #67, Draft, SHA `5a692378616368292e411845ea1b10eec0c46e96`  
+**Candidate:** PR #67, Draft, SHA `e81e1ee092b6c70e42045d969383ee2552acf738`  
 **Owner:** Product owner / FLYSMARTGLOBAL. Developer role is implementation support; no unconfirmed employee assignment is implied.
 
 ## Status vocabulary
@@ -33,7 +33,7 @@ A separate blocker field records external dependencies. A feature is not Live un
 | MKT-002 | Marketing/admin performance dashboard | P1 | Not Started | Requires analytics events and partner-confirmed conversions/cost data |
 | AI-001 | Smart Trip Planner and AI travel assistant | P2 | In Development | Existing UI/foundations; live data and server-side integration acceptance remains |
 | MOBILE-001 | Responsive web and future native mobile apps | P1 | Testing | Existing responsive foundations; no physical Android/browser acceptance evidence in current checkpoint |
-| MOBILE-002 | Mobile-First Homepage, five-item navigation, service taxonomy and responsive UX acceptance | P0 | In Development | Five-item EN/ES/VI dock and public-nav Admin exclusion implemented; CI navigation tests pass. Homepage hierarchy, taxonomy, My Trip/My World, overlays and responsive viewport/browser/device acceptance remain |
+| MOBILE-002 | Mobile-First Homepage, five-item navigation, service taxonomy and responsive UX acceptance | P0 | In Development | Five-item EN/ES/VI dock, mobile-first search layout, localized search, My World destination collection and discovery-save flow pass CI. Twelve-category taxonomy, My Trip booking/checklist integration, overlay/browser/device and viewport acceptance remain |
 | CRYPTO-001 | Crypto information/referral ecosystem | P1 | In Development | Information-only; custody, transfer, exchange, payment execution and token issuance remain disabled |
 
 ## Task record template
