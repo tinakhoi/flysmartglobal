@@ -29,9 +29,11 @@ export function saveConsent(storage, choices = {}, now = new Date().toISOString(
     advertising: choices.advertising === true,
     updatedAt: now
   };
-  try { storage?.setItem(CONSENT_KEY, JSON.stringify(value)); }
-  catch { /* A storage failure must not enable optional tracking. */ }
-  return value;
+  try {
+    if (!storage || typeof storage.setItem !== "function") throw new Error("Storage unavailable");
+    storage.setItem(CONSENT_KEY, JSON.stringify(value));
+    return value;
+  } catch { return defaultConsent(now); }
 }
 
 export function hasConsent(consent, purpose) {
@@ -41,9 +43,9 @@ export function hasConsent(consent, purpose) {
 }
 
 const COPY = {
-  en: { title: "Your privacy choices", body: "Essential storage keeps this choice and basic site functions working. Optional analytics and advertising stay off unless you allow them. No advertising pixels are enabled by this preference panel.", essential: "Essential storage", analytics: "Analytics", advertising: "Advertising and remarketing", reject: "Reject optional", customize: "Manage preferences", save: "Save choices", accept: "Accept all", settings: "Privacy settings", note: "You can change your choices at any time. See the Trust, Safety & Privacy Center for details." },
-  es: { title: "Tus opciones de privacidad", body: "El almacenamiento esencial recuerda esta elección y permite funciones básicas. El análisis y la publicidad opcionales permanecen desactivados hasta que los permitas. Este panel no activa píxeles publicitarios.", essential: "Almacenamiento esencial", analytics: "Analítica", advertising: "Publicidad y remarketing", reject: "Rechazar opcionales", customize: "Administrar preferencias", save: "Guardar opciones", accept: "Aceptar todo", settings: "Privacidad", note: "Puedes cambiar tus opciones cuando quieras. Consulta el Centro de Confianza, Seguridad y Privacidad." },
-  vi: { title: "Lựa chọn quyền riêng tư", body: "Lưu trữ thiết yếu giúp ghi nhớ lựa chọn và duy trì chức năng cơ bản. Phân tích và quảng cáo tùy chọn luôn tắt cho đến khi bạn cho phép. Bảng này chưa kích hoạt pixel quảng cáo.", essential: "Lưu trữ thiết yếu", analytics: "Phân tích", advertising: "Quảng cáo và tiếp thị lại", reject: "Từ chối tùy chọn", customize: "Quản lý tùy chọn", save: "Lưu lựa chọn", accept: "Chấp nhận tất cả", settings: "Cài đặt quyền riêng tư", note: "Bạn có thể thay đổi lựa chọn bất cứ lúc nào. Xem Trung tâm Tin cậy, An toàn & Quyền riêng tư." }
+  en: { title: "Your privacy choices", body: "Essential storage keeps this choice and basic site functions working. Optional analytics and advertising stay off unless you allow them. This preference panel does not itself enable advertising pixels.", essential: "Essential storage", analytics: "Analytics", advertising: "Advertising and remarketing", reject: "Reject optional", customize: "Manage preferences", save: "Save choices", accept: "Accept all", settings: "Privacy settings", note: "You can change your choices at any time. See the Trust, Safety & Privacy Center for details." },
+  es: { title: "Tus opciones de privacidad", body: "El almacenamiento esencial recuerda esta elección y permite funciones básicas. El análisis y la publicidad opcionales permanecen desactivados hasta que los permitas. Este panel no activa por sí mismo píxeles publicitarios.", essential: "Almacenamiento esencial", analytics: "Analítica", advertising: "Publicidad y remarketing", reject: "Rechazar opcionales", customize: "Administrar preferencias", save: "Guardar opciones", accept: "Aceptar todo", settings: "Privacidad", note: "Puedes cambiar tus opciones cuando quieras. Consulta el Centro de Confianza, Seguridad y Privacidad." },
+  vi: { title: "Lựa chọn quyền riêng tư", body: "Lưu trữ thiết yếu giúp ghi nhớ lựa chọn và duy trì chức năng cơ bản. Phân tích và quảng cáo tùy chọn luôn tắt cho đến khi bạn cho phép. Bảng này không tự kích hoạt pixel quảng cáo.", essential: "Lưu trữ thiết yếu", analytics: "Phân tích", advertising: "Quảng cáo và tiếp thị lại", reject: "Từ chối tùy chọn", customize: "Quản lý tùy chọn", save: "Lưu lựa chọn", accept: "Chấp nhận tất cả", settings: "Cài đặt quyền riêng tư", note: "Bạn có thể thay đổi lựa chọn bất cứ lúc nào. Xem Trung tâm Tin cậy, An toàn & Quyền riêng tư." }
 };
 
 export function initConsentManager(doc = globalThis.document, storage = globalThis.localStorage) {
@@ -122,7 +124,7 @@ export function initConsentManager(doc = globalThis.document, storage = globalTh
   settings.id = "fsg-privacy-settings";
   settings.type = "button";
   settings.hidden = !consent;
-  settings.addEventListener("click", () => { expanded = true; panel.hidden = false; options.hidden = false; updateText(); panel.querySelector("#fsg-consent-customize")?.focus(); });
+  settings.addEventListener("click", () => { expanded = true; panel.hidden = false; options.hidden = false; updateText(); save.focus(); });
   doc.body?.appendChild(settings);
 
   function updateText() {
@@ -147,7 +149,9 @@ export function initConsentManager(doc = globalThis.document, storage = globalTh
 
 if (typeof window !== "undefined" && typeof document !== "undefined") {
   const start = () => {
-    const manager = initConsentManager(document, window.localStorage);
+    let storage = null;
+    try { storage = window.localStorage; } catch {}
+    const manager = initConsentManager(document, storage);
     if (manager) window.FSGConsent = manager;
   };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start, { once: true });
