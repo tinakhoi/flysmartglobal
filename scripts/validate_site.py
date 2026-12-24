@@ -157,6 +157,23 @@ for obsolete_id in ('id="servicesTitle"', 'class="tabs"', 'id="stayTitle"', 'id=
         errors.append(f"Homepage contains duplicate or misplaced service-discovery markup: {obsolete_id}")
 if homepage_source.find('id="toursTitle"') > homepage_source.find('id="esimTitle"'):
     errors.append("Homepage Tours section must appear before eSIM, not be nested under the eSIM area")
+# Homepage service status labels must be explicit and localized.
+for token in ('id="flightStatus"', 'id="fxStatus"', 'id="trackerStatus"', 'id="popularStatus"', 'id="mapStatus"',
+              'id="hotelStatus"', 'id="carStatus"', 'id="rideStatus"', 'id="airportStatus"', 'id="insuranceStatus"',
+              'id="toursStatus"', 'id="esimStatus"', 'id="statusGuideTitle"', 'id="statusGuideText"',
+              'status--active', 'status--partial', 'status--progress', 'status--external', 'status--unverified'):
+    if token not in homepage_source:
+        errors.append(f"Homepage is missing a truthful service status marker: {token}")
+for token in ('statusGuideTitle:"How to read service status"', 'statusGuideTitle:"Cómo interpretar el estado del servicio"',
+              'statusGuideTitle:"Cách đọc trạng thái dịch vụ"', 'flightStatus:"ACTIVE – WORKING AND TESTED"',
+              'fxStatus:"PARTIALLY WORKING"', 'carStatus:"EXTERNAL PARTNER SERVICE"',
+              'airportStatus:"EXTERNAL PARTNER SERVICE"', 'rideStatus:"INTEGRATION IN PROGRESS"'):
+    if token not in homepage_source:
+        errors.append(f"Homepage service status copy is missing a language or category: {token}")
+for partner in ('localrent.tpo.li/5xKPxf9s', 'kiwitaxi.tpo.li/2Fze38Lu', 'klook.tpo.li/J6j8f2SN',
+                'tiqets.tpo.li/gIrl6alA', 'airalo.tpo.li/FzRR9rih'):
+    if partner not in homepage_source:
+        errors.append(f"Existing travel partner link was changed or removed: {partner}")
 
 # Destination weather dashboard must be localized, opt-in for location, and clearly sourced.
 weather_file = ROOT / "destination-dashboard.js"
