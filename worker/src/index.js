@@ -373,7 +373,9 @@ async function handle(request,env){
     const category=await env.DB.prepare("SELECT id FROM service_categories WHERE slug=? AND status='active'").bind(String(b?.categorySlug||"")).first();
     const en=b?.translations?.en;
     if(!category||!en||typeof en.name!=="string"||!en.name.trim())return fail("Choose a service category and provide an English service name.");
-    const id=randomId(),stmts=[env.DB.prepare("INSERT INTO business_services(id,business_id,category_id,status,booking_url) VALUES(?,?,?,'pending',?)").bind(id,business.id,category.id,String(b.bookingUrl||"").slice(0,500)||null)];
+    const bookingUrl=String(b.bookingUrl||"").trim();
+    if(bookingUrl){try{const parsed=new URL(bookingUrl);if(!["http:","https:"].includes(parsed.protocol))return fail("Booking URL must use HTTP or HTTPS.");}catch{return fail("Enter a valid booking URL.");}}
+    const id=randomId(),stmts=[env.DB.prepare("INSERT INTO business_services(id,business_id,category_id,status,booking_url) VALUES(?,?,?,'pending',?)").bind(id,business.id,category.id,bookingUrl.slice(0,500)||null)];
     for(const language of ["en","es","vi"]){const item=b.translations[language];if(item&&typeof item.name==="string"&&item.name.trim())stmts.push(env.DB.prepare("INSERT INTO business_service_translations(service_id,language,name,description) VALUES(?,?,?,?)").bind(id,language,item.name.trim().slice(0,180),String(item.description||"").slice(0,2000)));}
     try{await env.DB.batch(stmts);}catch{return fail("Could not save the service. Check the category and details.",409);}
     await env.DB.prepare("UPDATE businesses SET listing_status='pending',verification_status='pending_review',updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=?").bind(business.id).run();
