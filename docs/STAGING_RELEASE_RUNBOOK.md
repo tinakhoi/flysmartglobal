@@ -37,7 +37,7 @@ Do not copy production session, admin, Resend or affiliate secrets into staging.
 7. Create the staging database migration history and apply migrations in numeric order, `0001` through `0017`, only to the staging database.
 8. Verify `wrangler d1 migrations list flysmartglobal-staging --remote` reports all migrations applied. Run SQLite integrity checks and the complete GitHub CI suite before UI acceptance.
 9. Bootstrap one staging administrator using a trusted API client and the one-time bootstrap secret. Sign in, verify admin access, then remove the bootstrap secret from the staging environment.
-10. Run the staging-only smoke workflow in GitHub Actions after setting the protected `STAGING_BASE_URL` secret to the exact staging origin.
+10. Run the staging-only smoke workflow in GitHub Actions after setting the protected `STAGING_API_BASE_URL` secret to the exact staging origin.
 
 Example commands (run only after the Cloudflare account owner has confirmed the target database name and ID):
 
