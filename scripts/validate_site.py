@@ -179,6 +179,22 @@ else:
         errors.append("Support Center routes are not connected to the main Worker")
     if 'href="/contact/"' not in homepage_text or 'id="fsg-contact-footer"' not in homepage_text:
         errors.append("Homepage footer does not expose the Contact Us page")
+    # Security and reliability regression checks for the private support workflow.
+    for token in ('function admin(user)', '["admin","super_admin"]', 'if(!admin(user))',
+                  'await rateLimited(env,request)', 'DELETE FROM auth_attempts WHERE attempted_at<datetime(\'now\',\'-1 day\')',
+                  'Request is too large.', 'Privacy consent is required.',
+                  'X-Content-Type-Options":"nosniff"', 'Cache-Control":"no-store"',
+                  'containsSensitivePaymentData(message)', 'emailStatus'):
+        if token not in support_text:
+            errors.append(f"Support API is missing a security or reliability guard: {token}")
+    if 'const esc=s=>String(s??"").replace' not in admin_support_text:
+        errors.append("Support dashboard must HTML-escape customer-controlled content before rendering")
+    if 'FSG_SUPPORT_ADMIN_EMAIL' in admin_support_text or 'RESEND_API_KEY' in admin_support_text:
+        errors.append("Private support email settings or Resend credentials must never appear in the browser dashboard")
+    persist_reply = support_text.find('Persist the conversation before attempting email')
+    send_reply = support_text.find('const status=await send(env,ticket.customer_email', persist_reply)
+    if persist_reply < 0 or send_reply < 0 or send_reply < persist_reply:
+        errors.append("Admin replies must be persisted before outbound email is attempted")
 
 # Destination weather dashboard must be localized, opt-in for location, and clearly sourced.
 weather_file = ROOT / "destination-dashboard.js"
