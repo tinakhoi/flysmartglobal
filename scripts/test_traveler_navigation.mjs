@@ -76,6 +76,17 @@ test("Emergency navigation does not imply FLYSMARTGLOBAL dispatches rescue servi
   assert.doesNotMatch(js, /rescue:"Travel Rescue"|rescue:"Rescate de viaje"|rescue:"Cứu hộ du lịch"/);
 });
 
+test("Crypto Travel and Contact Center are reachable from the shared More menu in EN ES VI", () => {
+  for (const key of ["crypto", "contact"]) {
+    assert.match(js, new RegExp("en:[\\s\\S]*?" + key + ":"));
+    assert.match(js, new RegExp("es:[\\s\\S]*?" + key + ":"));
+    assert.match(js, new RegExp("vi:[\\s\\S]*?" + key + ":"));
+  }
+  assert.match(js, /const menuOrder=\\[[^;]*"crypto","contact"/);
+  assert.ok(js.includes('key==="crypto"?link(key,"/crypto-travel/")'));
+  assert.ok(js.includes('key==="contact"?link(key,"/contact/")'));
+});
+
 test("Admin Dashboard is never rendered in public traveler navigation", () => {
   assert.doesNotMatch(js, /const menuOrder=\[[^;]*\"admin\"/);
   assert.match(js, /function hideLegacy\(\)[\s\S]*fsg-admin-button/);
