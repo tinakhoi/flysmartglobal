@@ -66,7 +66,7 @@ async function sendAccountActionEmail(env,user,purpose,token){
   const subject=isVerify?"Verify your FLYSMARTGLOBAL email":"Reset your FLYSMARTGLOBAL password";
   const explanation=isVerify?"Confirm your email address to activate your account.":"Use this secure link to choose a new password. Your existing sessions will be signed out.";
   const action=isVerify?"Verify email address":"Reset password";
-  return sendFreeEmail(env,{from:env.FSG_AUTH_FROM_EMAIL,to:user.email,subject,text:explanation+"\\n\\n"+action+": "+link+"\\n\\nThis link can be used once. If you did not request this, ignore this message."});
+  return sendFreeEmail(env,{from:env.FSG_AUTH_FROM_EMAIL,to:user.email,subject,text:explanation+"\n\n"+action+": "+link+"\n\nThis link can be used once. If you did not request this, ignore this message."});
 }
 function validDate(s){if(!s)return true;if(typeof s!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(s))return false;const [y,m,d]=s.split("-").map(Number);const date=new Date(Date.UTC(y,m-1,d));return date.getUTCFullYear()===y&&date.getUTCMonth()===m-1&&date.getUTCDate()===d;}
 async function handle(request,env){
