@@ -182,7 +182,7 @@ for token in ('utm_campaign', 'utm_source', 'utm_medium', 'campaign:clean('):
 for token in ('CF-IPCountry', 'country_code,campaign,utm_source,utm_medium', 'cleanAttribution'):
     if token not in worker_api_text:
         errors.append(f"Affiliate click API is missing attribution validation {token}")
-if "affiliate-click-tracking.js" not in index_text:
+if "affiliate-click-tracking.js" not in (ROOT / "index.html").read_text(encoding="utf-8"):
     errors.append("Homepage is missing the first-party affiliate click tracker")
 
 # The commercial service catalogue must not overstate inactive integrations.
