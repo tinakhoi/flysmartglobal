@@ -1780,12 +1780,12 @@ setLanguage(languageControl.value, true);
 #fsg-ai-send{background:#0879d1;color:white;border:0;border-radius:8px;padding:10px 14px}
 </style>
 
-<button id="fsg-ai-button" type="button">✈ AI Travel Assistant</button>
+<button id="fsg-ai-button" type="button" aria-label="Open AI Travel Assistant">✈ AI Travel Assistant</button>
 
-<div id="fsg-ai-panel">
+<div id="fsg-ai-panel" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="fsg-ai-head">
   <div id="fsg-ai-head">
     <span>✈ FLYSMARTGLOBAL AI</span>
-    <button id="fsg-ai-close" type="button" style="background:none;border:0;color:white;font-size:20px">×</button>
+    <button id="fsg-ai-close" type="button" aria-label="Close AI Travel Assistant" style="background:none;border:0;color:white;font-size:20px">×</button>
   </div>
   <select id="fsg-ai-language">
     <option value="en">English</option>
@@ -1824,11 +1824,23 @@ setLanguage(languageControl.value, true);
  const messages=document.getElementById('fsg-ai-messages');
  const input=document.getElementById('fsg-ai-input');
  const lang=document.getElementById('fsg-ai-language');
-
-document.getElementById('fsg-ai-button').onclick=()=>{
-  panel.style.display='flex';
-};
- document.getElementById('fsg-ai-close').onclick=()=>panel.style.display='none';
+ const aiButton=document.getElementById('fsg-ai-button');
+ const aiClose=document.getElementById('fsg-ai-close');
+ function closeAssistant(){
+   panel.style.display='none';
+   panel.setAttribute('aria-hidden','true');
+   aiButton.focus();
+ }
+ aiButton.onclick=()=>{
+   document.getElementById('fgGlobalSearchPanel')?.classList.remove('fg-open');
+   panel.style.display='flex';
+   panel.setAttribute('aria-hidden','false');
+   input.focus();
+ };
+ aiClose.onclick=closeAssistant;
+ document.addEventListener('keydown',event=>{
+   if(event.key==='Escape'&&panel.style.display==='flex')closeAssistant();
+ });
 
  const text={
   en:{placeholder:'Ask about your trip...',send:'Send',wait:'Please wait...',error:'The AI service is not connected yet. Please try again later.'},
@@ -2590,6 +2602,7 @@ if(SpeechRecognitionAPI){
   }
   openButton.addEventListener("click", function(){
     lastWorldTrigger=document.activeElement&&document.activeElement!==openButton?document.activeElement:publicOpenButton;
+    document.getElementById("fsg-ai-close")?.click();
     worldPanel.classList.add("fsg-world-open");
     worldPanel.setAttribute("aria-hidden","false");
     closeButton.focus();
