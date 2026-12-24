@@ -47,7 +47,7 @@ jobs:
         run: |
           set -euo pipefail
           BASE="https://flysmartglobal.pages.dev"
-          EXPECTED='meta name="fsg-release" content="homepage-service-dedup-20261224"'
+          EXPECTED='meta name="fsg-release" content="service-status-labels-20261224"'
           READY=0
           for attempt in $(seq 1 30); do
             STATUS=$(curl -sS -L --max-time 20 -o /tmp/fsg-home.html -w '%{http_code}' "${BASE}/?fsg-smoke=${GITHUB_SHA}" || true)
@@ -211,6 +211,17 @@ jobs:
             exit 1
           fi
           echo "Homepage service navigation is deduplicated; main service grid and Tours/eSIM order verified."
+          for token in 'id="flightStatus"' 'id="fxStatus"' 'id="trackerStatus"' 'id="carStatus"' 'id="airportStatus"' 'id="toursStatus"' 'id="esimStatus"' 'id="statusGuideTitle"' 'id="statusGuideText"'; do
+            grep -Fq "$token" /tmp/fsg-home.html || { echo "::error::Live homepage is missing status marker: $token"; exit 1; }
+          done
+          for token in 'statusGuideTitle:"How to read service status"' 'statusGuideTitle:"Cómo interpretar el estado del servicio"' 'statusGuideTitle:"Cách đọc trạng thái dịch vụ"' 'flightStatus:"ACTIVE – WORKING AND TESTED"' 'fxStatus:"PARTIALLY WORKING"' 'carStatus:"EXTERNAL PARTNER SERVICE"' 'airportStatus:"EXTERNAL PARTNER SERVICE"'; do
+            grep -Fq "$token" /tmp/fsg-home.html || { echo "::error::Live homepage status translations are missing: $token"; exit 1; }
+          done
+          for partner in 'localrent.tpo.li/5xKPxf9s' 'kiwitaxi.tpo.li/2Fze38Lu' 'klook.tpo.li/J6j8f2SN' 'tiqets.tpo.li/gIrl6alA' 'airalo.tpo.li/FzRR9rih'; do
+            grep -Fq "$partner" /tmp/fsg-home.html || { echo "::error::Existing partner link missing: $partner"; exit 1; }
+          done
+          echo "Live service status taxonomy and existing partner links verified."
+
 
       - name: Verify published PWA service worker
         shell: bash
