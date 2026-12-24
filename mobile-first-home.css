@@ -123,7 +123,14 @@
 
 /* Destination-to-My-World save action */
 .fsg-dd-world-save{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:10px 0 4px}
-#fsg-dd-save-world{min-height:44px;padding:10px 15px;border:0;border-radius:10px;background:#1769e0;color:#fff;font:700 14px/1.2 inherit;cursor:pointer}
+#fsg-dd-save-world{min-height:44px;padding:10px 15px;border:0;border-radius:10px;background:#1769e0;color:#fff;font-family:inherit;font-size:14px;font-weight:700;line-height:1.2;cursor:pointer}
 #fsg-dd-save-world[hidden]{display:none!important}
 #fsg-dd-save-world-status{min-height:20px;color:#17623f;font-size:13px;line-height:1.45}
 @media(max-width:760px){.fsg-dd-world-save{align-items:stretch;flex-direction:column}#fsg-dd-save-world{width:100%}}
+
+.fsg-dd-my-world-shortcut{margin:10px 0 14px}
+#fsg-open-my-world-discovery{min-height:42px;padding:9px 13px;border:1px solid #c7d8ee;border-radius:10px;background:#f1f6fd;color:#164b8d;font:inherit;font-size:13px;font-weight:750;cursor:pointer}
+@media(max-width:760px){#fsg-open-my-world-discovery{width:100%;min-height:44px}}
+.fsg-world-shortcuts{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0 18px}
+.fsg-world-shortcuts a,.fsg-world-shortcuts button{display:inline-flex;min-height:42px;align-items:center;justify-content:center;padding:9px 13px;border:1px solid #c7d8ee;border-radius:10px;background:#f1f6fd;color:#164b8d!important;font:inherit;font-size:13px;font-weight:750;text-decoration:none;cursor:pointer}
+@media(max-width:520px){.fsg-world-shortcuts{display:grid;grid-template-columns:1fr}.fsg-world-shortcuts a,.fsg-world-shortcuts button{width:100%}}
