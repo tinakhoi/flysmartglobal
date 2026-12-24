@@ -144,6 +144,7 @@ async function handle(request,env){
     await env.DB.prepare("DELETE FROM auth_attempts WHERE attempted_at<datetime('now','-1 day')").run();
     await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) VALUES(?,?)").bind(randomId(),rateKey).run();
     const applicant=await currentUser(request,env);
+    if(!applicant)return fail("Create an account or sign in before submitting a partner application.",401);
     const id=randomId();
     const details={businessAddress:b.businessAddress.trim(),description:String(b.description||"").slice(0,4000),services:Array.isArray(b.services)?b.services.slice(0,30).map(x=>String(x).slice(0,180)):[],licenseNotes:String(b.licenseNotes||"").slice(0,1000)};
     await env.DB.prepare("INSERT INTO partner_applications(id,applicant_user_id,business_name,country_code,city,category_id,contact_person,contact_email,contact_phone,website_url,application_json,document_reference_json,status) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)").bind(id,applicant?.id||null,b.businessName.trim(),b.countryCode,b.city.trim(),category.id,b.contactPerson.trim(),b.contactEmail.trim().toLowerCase(),String(b.contactPhone||"").slice(0,40)||null,website||null,JSON.stringify(details),"[]","pending").run();
@@ -295,6 +296,101 @@ async function handle(request,env){
   }
 
   const user=await currentUser(request,env);
+
+  // Partner self-service. Every query is scoped to the authenticated owner; partners cannot approve or publish their own records.
+  if(path==="/api/partner/dashboard"&&method==="GET"){
+    if(!user)return fail("Authentication required.",401);
+    const [applications,businessRows]=await Promise.all([
+      env.DB.prepare("SELECT id,business_name,country_code,city,category_id,contact_person,contact_email,contact_phone,website_url,application_json,status,review_note,created_at,reviewed_at FROM partner_applications WHERE applicant_user_id=? ORDER BY created_at DESC LIMIT 50").bind(user.id).all(),
+      env.DB.prepare("SELECT b.id,b.partner_application_id,b.public_slug,b.legal_name,b.country_code,b.source_url,b.verification_status,b.listing_status,b.created_at,bt.display_name,bl.address_line,bl.locality,bl.region FROM businesses b LEFT JOIN business_translations bt ON bt.business_id=b.id AND bt.language='en' LEFT JOIN business_locations bl ON bl.business_id=b.id AND bl.is_primary=1 WHERE b.created_by_user_id=? ORDER BY b.created_at DESC LIMIT 50").bind(user.id).all()
+    ]);
+    const businesses=await Promise.all(businessRows.results.map(async row=>{
+      const [translations,services,contacts]=await Promise.all([
+        env.DB.prepare("SELECT language,display_name,short_description,description FROM business_translations WHERE business_id=?").bind(row.id).all(),
+        env.DB.prepare("SELECT bs.id,bs.status,bs.booking_url,sc.slug AS category_slug,st.language,st.name,st.description FROM business_services bs JOIN service_categories sc ON sc.id=bs.category_id LEFT JOIN business_service_translations st ON st.service_id=bs.id WHERE bs.business_id=? ORDER BY bs.created_at DESC").bind(row.id).all(),
+        env.DB.prepare("SELECT contact_type,contact_value,is_public FROM business_contacts WHERE business_id=? ORDER BY contact_type").bind(row.id).all()
+      ]);
+      return {...row,translations:translations.results,services:services.results,contacts:contacts.results};
+    }));
+    return json({ok:true,user:{id:user.id,email:user.email},applications:applications.results,businesses},200,headers);
+  }
+  if(path==="/api/partner/businesses"&&method==="POST"){
+    if(!user)return fail("Authentication required.",401);
+    const b=await body(request);
+    if(!b||typeof b.applicationId!=="string")return fail("Choose an approved partner application.");
+    const app=await env.DB.prepare("SELECT * FROM partner_applications WHERE id=? AND applicant_user_id=? AND status='approved'").bind(b.applicationId,user.id).first();
+    if(!app)return fail("Only an approved application owned by your account can create a business profile.",403);
+    const existing=await env.DB.prepare("SELECT id FROM businesses WHERE partner_application_id=?").bind(app.id).first();
+    if(existing)return fail("A business profile already exists for this application.",409);
+    const nameEn=String(b.nameEn||app.business_name).trim().slice(0,180);
+    const address=String(b.addressLine||"").trim().slice(0,240);
+    const city=String(b.city||app.city).trim().slice(0,120);
+    if(!nameEn||!address||!city)return fail("English business name, full address and city are required.");
+    const translations=b.translations&&typeof b.translations==="object"?b.translations:{};
+    const slugBase=(String(b.publicSlug||nameEn).toLowerCase().normalize("NFKD").replace(/[\\u0300-\\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,72)||"partner-business");
+    const publicSlug=slugBase+"-"+app.country_code.toLowerCase()+"-"+randomId().slice(0,6);
+    const id=randomId(),locationId=randomId();
+    const sourceUrl=app.website_url||null;
+    const stmts=[
+      env.DB.prepare("INSERT INTO businesses(id,partner_application_id,public_slug,legal_name,country_code,source_type,source_name,source_url,verification_status,listing_status,created_by_user_id) VALUES(?,?,?,?,?,'partner','Partner submission',?,'pending_review','pending',?)").bind(id,app.id,publicSlug,app.business_name,app.country_code,sourceUrl,user.id),
+      env.DB.prepare("INSERT INTO business_translations(business_id,language,display_name,short_description,description) VALUES(?,?,?,?,?)").bind(id,"en",nameEn,String(translations.en?.shortDescription||"").slice(0,300),String(translations.en?.description||"").slice(0,4000)),
+      env.DB.prepare("INSERT INTO business_locations(id,business_id,address_line,locality,region,country_code,is_primary,source_url) VALUES(?,?,?,?,?,?,1,?)").bind(locationId,id,address,city,String(b.region||"").slice(0,120),app.country_code,sourceUrl)
+    ];
+    for(const language of ["es","vi"]){const item=translations[language];if(item&&typeof item.name==="string"&&item.name.trim())stmts.push(env.DB.prepare("INSERT INTO business_translations(business_id,language,display_name,short_description,description) VALUES(?,?,?,?,?)").bind(id,language,item.name.trim().slice(0,180),String(item.shortDescription||"").slice(0,300),String(item.description||"").slice(0,4000)));}
+    if(app.contact_phone)stmts.push(env.DB.prepare("INSERT INTO business_contacts(id,business_id,contact_type,contact_value,is_public) VALUES(?,?, 'phone', ?,1)").bind(randomId(),id,app.contact_phone));
+    if(app.website_url)stmts.push(env.DB.prepare("INSERT INTO business_contacts(id,business_id,contact_type,contact_value,is_public) VALUES(?,?, 'website', ?,1)").bind(randomId(),id,app.website_url));
+    stmts.push(env.DB.prepare("INSERT INTO business_contacts(id,business_id,contact_type,contact_value,is_public) VALUES(?,?, 'email', ?,0)").bind(randomId(),id,app.contact_email));
+    try{await env.DB.batch(stmts);}catch{return fail("Could not create the partner business profile. Please check the details and try again.",409);}
+    await env.DB.prepare("INSERT INTO marketplace_moderation_events(id,actor_user_id,entity_type,entity_id,action,note) VALUES(?,?,?,?,?,?)").bind(randomId(),user.id,"business",id,"partner_profile_created","Partner profile created as pending review.").run();
+    await audit(env,user.id,"marketplace.partner.business.create","business",id,{application_id:app.id});
+    return json({ok:true,id,publicSlug,listingStatus:"pending",verificationStatus:"pending_review"},201,headers);
+  }
+  const partnerBusinessMatch=path.match(/^\\/api\\/partner\\/businesses\\/([A-Za-z0-9-]+)$/);
+  if(partnerBusinessMatch&&method==="PUT"){
+    if(!user)return fail("Authentication required.",401);
+    const business=await env.DB.prepare("SELECT id,country_code,source_url FROM businesses WHERE id=? AND created_by_user_id=?").bind(partnerBusinessMatch[1],user.id).first();
+    if(!business)return fail("Business profile not found.",404);
+    const b=await body(request);
+    if(!b||!b.translations||typeof b.translations.en?.name!=="string"||!b.translations.en.name.trim()||!b.location||typeof b.location.addressLine!=="string"||!b.location.addressLine.trim()||typeof b.location.city!=="string"||!b.location.city.trim())return fail("English business name, full address and city are required.");
+    const stmts=[];
+    for(const language of ["en","es","vi"]){const item=b.translations[language];if(!item||typeof item.name!=="string"||!item.name.trim())continue;stmts.push(env.DB.prepare("INSERT INTO business_translations(business_id,language,display_name,short_description,description) VALUES(?,?,?,?,?) ON CONFLICT(business_id,language) DO UPDATE SET display_name=excluded.display_name,short_description=excluded.short_description,description=excluded.description").bind(business.id,language,item.name.trim().slice(0,180),String(item.shortDescription||"").slice(0,300),String(item.description||"").slice(0,4000)));}
+    stmts.push(env.DB.prepare("UPDATE business_locations SET address_line=?,locality=?,region=? WHERE business_id=? AND is_primary=1").bind(String(b.location.addressLine).trim().slice(0,240),String(b.location.city).trim().slice(0,120),String(b.location.region||"").slice(0,120),business.id));
+    stmts.push(env.DB.prepare("UPDATE businesses SET listing_status='pending',verification_status='pending_review',updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=?").bind(business.id));
+    if(Array.isArray(b.contacts)){
+      stmts.push(env.DB.prepare("DELETE FROM business_contacts WHERE business_id=?").bind(business.id));
+      for(const item of b.contacts.slice(0,8)){if(!item||!["phone","email","website","whatsapp","booking_url"].includes(item.type)||typeof item.value!=="string"||!item.value.trim()||item.value.length>500)continue;const publicFlag=item.type==="email"?item.isPublic===true:item.isPublic===true;stmts.push(env.DB.prepare("INSERT INTO business_contacts(id,business_id,contact_type,contact_value,is_public,source_url) VALUES(?,?,?,?,?,?)").bind(randomId(),business.id,item.type,item.value.trim(),publicFlag?1:0,business.source_url));}
+    }
+    try{await env.DB.batch(stmts);}catch{return fail("Could not save the profile. Please check the details.",409);}
+    await audit(env,user.id,"marketplace.partner.business.update","business",business.id,{resubmitted_for_review:true});
+    return json({ok:true,id:business.id,listingStatus:"pending",verificationStatus:"pending_review",reviewRequired:true},200,headers);
+  }
+  const partnerServiceMatch=path.match(/^\\/api\\/partner\\/businesses\\/([A-Za-z0-9-]+)\\/services$/);
+  if(partnerServiceMatch&&method==="POST"){
+    if(!user)return fail("Authentication required.",401);
+    const business=await env.DB.prepare("SELECT id FROM businesses WHERE id=? AND created_by_user_id=?").bind(partnerServiceMatch[1],user.id).first();
+    if(!business)return fail("Business profile not found.",404);
+    const b=await body(request);
+    const category=await env.DB.prepare("SELECT id FROM service_categories WHERE slug=? AND status='active'").bind(String(b?.categorySlug||"")).first();
+    const en=b?.translations?.en;
+    if(!category||!en||typeof en.name!=="string"||!en.name.trim())return fail("Choose a service category and provide an English service name.");
+    const id=randomId(),stmts=[env.DB.prepare("INSERT INTO business_services(id,business_id,category_id,status,booking_url) VALUES(?,?,?,'pending',?)").bind(id,business.id,category.id,String(b.bookingUrl||"").slice(0,500)||null)];
+    for(const language of ["en","es","vi"]){const item=b.translations[language];if(item&&typeof item.name==="string"&&item.name.trim())stmts.push(env.DB.prepare("INSERT INTO business_service_translations(service_id,language,name,description) VALUES(?,?,?,?)").bind(id,language,item.name.trim().slice(0,180),String(item.description||"").slice(0,2000)));}
+    try{await env.DB.batch(stmts);}catch{return fail("Could not save the service. Check the category and details.",409);}
+    await env.DB.prepare("UPDATE businesses SET listing_status='pending',verification_status='pending_review',updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=?").bind(business.id).run();
+    await audit(env,user.id,"marketplace.partner.service.create","business_service",id,{business_id:business.id,status:"pending"});
+    return json({ok:true,id,status:"pending",reviewRequired:true},201,headers);
+  }
+  const partnerServiceDelete=path.match(/^\\/api\\/partner\\/businesses\\/([A-Za-z0-9-]+)\\/services\\/([A-Za-z0-9-]+)$/);
+  if(partnerServiceDelete&&method==="DELETE"){
+    if(!user)return fail("Authentication required.",401);
+    const service=await env.DB.prepare("SELECT bs.id,bs.status FROM business_services bs JOIN businesses b ON b.id=bs.business_id WHERE bs.id=? AND b.id=? AND b.created_by_user_id=?").bind(partnerServiceDelete[2],partnerServiceDelete[1],user.id).first();
+    if(!service)return fail("Service not found.",404);
+    if(service.status==="published")return fail("Published services cannot be deleted. Ask an administrator to suspend them.",409);
+    await env.DB.prepare("DELETE FROM business_services WHERE id=?").bind(service.id).run();
+    await audit(env,user.id,"marketplace.partner.service.delete","business_service",service.id,{business_id:partnerServiceDelete[1]});
+    return json({ok:true,id:service.id},200,headers);
+  }
+
   if(path==="/api/admin/marketplace/partner-applications"&&method==="GET"){
     if(!user||!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
     const rows=await env.DB.prepare("SELECT id,business_name,country_code,city,category_id,contact_person,contact_email,contact_phone,website_url,application_json,document_reference_json,status,created_at FROM partner_applications ORDER BY created_at DESC LIMIT 200").all();
