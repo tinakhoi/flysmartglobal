@@ -497,7 +497,7 @@ async function handle(request,env){
   const marketplaceBusinessMatch=path.match(/^\/api\/marketplace\/business\/([a-z0-9-]+)$/);
   if(marketplaceBusinessMatch&&method==="GET"){
     const lang=["en","es","vi"].includes(url.searchParams.get("lang"))?url.searchParams.get("lang"):"en";
-    const business=await env.DB.prepare("SELECT b.id,b.public_slug,b.country_code,b.source_type,b.source_name,b.source_url,b.source_checked_at,b.verification_status,COALESCE(bt.display_name,bte.display_name,b.legal_name) AS display_name,COALESCE(bt.description,bte.description,'') AS description FROM businesses b LEFT JOIN business_translations bt ON bt.business_id=b.id AND bt.language=? LEFT JOIN business_translations bte ON bte.business_id=b.id AND bte.language='en' WHERE b.public_slug=? AND b.listing_status='published' AND b.verification_status IN ('verified','data_provider_listed')").bind(lang,marketplaceBusinessMatch[1]).first();
+    const business=await env.DB.prepare("SELECT b.id,b.public_slug,b.country_code,b.source_type,b.source_name,b.source_url,b.source_checked_at,b.verification_status,CASE WHEN b.created_by_user_id IS NULL THEN 1 ELSE 0 END AS claimable,COALESCE(bt.display_name,bte.display_name,b.legal_name) AS display_name,COALESCE(bt.description,bte.description,'') AS description FROM businesses b LEFT JOIN business_translations bt ON bt.business_id=b.id AND bt.language=? LEFT JOIN business_translations bte ON bte.business_id=b.id AND bte.language='en' WHERE b.public_slug=? AND b.listing_status='published' AND b.verification_status IN ('verified','data_provider_listed')").bind(lang,marketplaceBusinessMatch[1]).first();
     if(!business)return fail("Business not found.",404);
     const [locations,contacts,services,media,hours,offers]=await Promise.all([
       env.DB.prepare("SELECT address_line,locality,region,country_code,latitude,longitude FROM business_locations WHERE business_id=?").bind(business.id).all(),
@@ -534,6 +534,26 @@ async function handle(request,env){
     return json({ok:true,reportId:id,status:"open"},201,headers);
   }
   const user=await currentUser(request,env);
+  const businessClaimMatch=path.match(/^\\/api\\/marketplace\\/business\\/([a-z0-9-]+)\\/claim$/);
+  if(businessClaimMatch&&method==="POST"){
+    if(!user)return fail("Authentication required. Sign in through the Partner Portal first.",401);
+    const b=await body(request),evidenceUrl=String(b?.evidenceUrl||"").trim(),message=typeof b?.message==="string"?b.message.trim():"";
+    if(!evidenceUrl||evidenceUrl.length>500)return fail("Provide a public HTTPS evidence URL (maximum 500 characters).");
+    try{const evidence=new URL(evidenceUrl);if(evidence.protocol!=="https:")return fail("Claim evidence must use HTTPS.");}catch{return fail("Enter a valid evidence URL.");}
+    if(message.length<20||message.length>3000)return fail("Explain your authority to represent this business in 20–3000 characters.");
+    const application=await env.DB.prepare("SELECT id FROM partner_applications WHERE applicant_user_id=? AND status='approved' ORDER BY reviewed_at DESC LIMIT 1").bind(user.id).first();
+    if(!application)return fail("An approved partner application is required before claiming a business.",403);
+    const daily=await env.DB.prepare("SELECT COUNT(*) AS n FROM business_claim_requests WHERE claimant_user_id=? AND created_at>datetime('now','-1 day')").bind(user.id).first();
+    if(Number(daily?.n||0)>=3)return fail("You have reached the daily business-claim limit. Try again tomorrow.",429);
+    const business=await env.DB.prepare("SELECT id,created_by_user_id FROM businesses WHERE public_slug=? AND listing_status='published' AND verification_status IN ('verified','data_provider_listed')").bind(businessClaimMatch[1]).first();
+    if(!business)return fail("Business not found.",404);
+    if(business.created_by_user_id)return fail(business.created_by_user_id===user.id?"Your account already manages this business.":"This business already has an assigned owner and cannot be claimed through this form.",409);
+    const id=randomId();
+    try{await env.DB.prepare("INSERT INTO business_claim_requests(id,business_id,claimant_user_id,partner_application_id,evidence_url,message) VALUES(?,?,?,?,?,?)").bind(id,business.id,user.id,application.id,evidenceUrl,message).run();}
+    catch{return fail("A claim is already pending for this business, or the request could not be saved.",409);}
+    await audit(env,user.id,"marketplace.business.claim.submit","business_claim_request",id,{business_id:business.id});
+    return json({ok:true,id,status:"pending",reviewRequired:true},201,headers);
+  }
 
   // User-owned session management. Only session identifiers and timestamps are exposed; token hashes remain private.
   if(path==="/api/account/sessions"&&method==="GET"){
@@ -561,9 +581,10 @@ async function handle(request,env){
   // Partner self-service. Every query is scoped to the authenticated owner; partners cannot approve or publish their own records.
   if(path==="/api/partner/dashboard"&&method==="GET"){
     if(!user)return fail("Authentication required.",401);
-    const [applications,businessRows]=await Promise.all([
+    const [applications,businessRows,claims]=await Promise.all([
       env.DB.prepare("SELECT id,business_name,country_code,city,category_id,contact_person,contact_email,contact_phone,website_url,application_json,status,review_note,created_at,reviewed_at FROM partner_applications WHERE applicant_user_id=? ORDER BY created_at DESC LIMIT 50").bind(user.id).all(),
-      env.DB.prepare("SELECT b.id,b.partner_application_id,b.public_slug,b.legal_name,b.country_code,b.source_url,b.verification_status,b.listing_status,b.created_at,bt.display_name,bl.address_line,bl.locality,bl.region FROM businesses b LEFT JOIN business_translations bt ON bt.business_id=b.id AND bt.language='en' LEFT JOIN business_locations bl ON bl.business_id=b.id AND bl.is_primary=1 WHERE b.created_by_user_id=? ORDER BY b.created_at DESC LIMIT 50").bind(user.id).all()
+      env.DB.prepare("SELECT b.id,b.partner_application_id,b.public_slug,b.legal_name,b.country_code,b.source_url,b.verification_status,b.listing_status,b.created_at,bt.display_name,bl.address_line,bl.locality,bl.region FROM businesses b LEFT JOIN business_translations bt ON bt.business_id=b.id AND bt.language='en' LEFT JOIN business_locations bl ON bl.business_id=b.id AND bl.is_primary=1 WHERE b.created_by_user_id=? ORDER BY b.created_at DESC LIMIT 50").bind(user.id).all(),
+      env.DB.prepare("SELECT r.id,r.business_id,b.public_slug,COALESCE(bt.display_name,b.legal_name) AS business_name,r.evidence_url,r.message,r.status,r.admin_note,r.created_at,r.reviewed_at FROM business_claim_requests r JOIN businesses b ON b.id=r.business_id LEFT JOIN business_translations bt ON bt.business_id=b.id AND bt.language='en' WHERE r.claimant_user_id=? ORDER BY r.created_at DESC LIMIT 50").bind(user.id).all()
     ]);
     const businesses=await Promise.all(businessRows.results.map(async row=>{
       const [translations,services,contacts]=await Promise.all([
@@ -573,7 +594,7 @@ async function handle(request,env){
       ]);
       return {...row,translations:translations.results,services:services.results,contacts:contacts.results};
     }));
-    return json({ok:true,user:{id:user.id,email:user.email},applications:applications.results,businesses},200,headers);
+    return json({ok:true,user:{id:user.id,email:user.email},applications:applications.results,businesses,claims:claims.results},200,headers);
   }
   if(path==="/api/partner/businesses"&&method==="POST"){
     if(!user)return fail("Authentication required.",401);
@@ -652,6 +673,40 @@ async function handle(request,env){
     await env.DB.prepare("DELETE FROM business_services WHERE id=?").bind(service.id).run();
     await audit(env,user.id,"marketplace.partner.service.delete","business_service",service.id,{business_id:partnerServiceDelete[1]});
     return json({ok:true,id:service.id},200,headers);
+  }
+
+  if(path==="/api/admin/marketplace/claims"&&method==="GET"){
+    if(!user||!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
+    const status=String(url.searchParams.get("status")||"").trim();
+    let sql="SELECT r.id,r.business_id,b.public_slug,COALESCE(bt.display_name,b.legal_name) AS business_name,r.claimant_user_id,u.email AS claimant_email,r.partner_application_id,r.evidence_url,r.message,r.status,r.admin_note,r.created_at,r.reviewed_at FROM business_claim_requests r JOIN businesses b ON b.id=r.business_id JOIN users u ON u.id=r.claimant_user_id LEFT JOIN business_translations bt ON bt.business_id=b.id AND bt.language='en'";
+    const params=[];
+    if(["pending","reviewing","approved","rejected"].includes(status)){sql+=" WHERE r.status=?";params.push(status);}
+    sql+=" ORDER BY CASE r.status WHEN 'pending' THEN 0 WHEN 'reviewing' THEN 1 ELSE 2 END,r.created_at DESC LIMIT 200";
+    const rows=await env.DB.prepare(sql).bind(...params).all();
+    return json({ok:true,claims:rows.results},200,headers);
+  }
+  const businessClaimReviewMatch=path.match(/^\\/api\\/admin\\/marketplace\\/claims\\/([A-Za-z0-9-]+)$/);
+  if(businessClaimReviewMatch&&method==="PUT"){
+    if(!user||!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
+    const b=await body(request);
+    if(!b||!["reviewing","approved","rejected"].includes(b.status))return fail("Choose a valid claim review status.");
+    const claim=await env.DB.prepare("SELECT id,business_id,claimant_user_id,status FROM business_claim_requests WHERE id=?").bind(businessClaimReviewMatch[1]).first();
+    if(!claim)return fail("Business claim not found.",404);
+    const note=String(b.note||"").trim().slice(0,1000);
+    if(b.status==="approved"){
+      const statements=[
+        env.DB.prepare("UPDATE businesses SET created_by_user_id=?,source_type='partner',source_name='Partner-claimed listing',verification_status='pending_review',listing_status='pending',updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=? AND created_by_user_id IS NULL").bind(claim.claimant_user_id,claim.business_id),
+        env.DB.prepare("UPDATE business_claim_requests SET status='approved',admin_note=?,reviewed_by_user_id=?,reviewed_at=strftime('%Y-%m-%dT%H:%M:%fZ','now'),updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=? AND status IN ('pending','reviewing') AND EXISTS(SELECT 1 FROM businesses WHERE id=? AND created_by_user_id=?)").bind(note||null,user.id,claim.id,claim.business_id,claim.claimant_user_id),
+        env.DB.prepare("INSERT INTO marketplace_moderation_events(id,actor_user_id,entity_type,entity_id,action,note) VALUES(?,?,?,?,?,?)").bind(randomId(),user.id,"business_claim_request",claim.id,"claim_approved",note.slice(0,500))
+      ];
+      const results=await env.DB.batch(statements);
+      if(Number(results?.[0]?.meta?.changes||0)!==1||Number(results?.[1]?.meta?.changes||0)!==1)return fail("The business already has an owner or this claim is no longer reviewable.",409);
+    }else{
+      await env.DB.prepare("UPDATE business_claim_requests SET status=?,admin_note=?,reviewed_by_user_id=?,reviewed_at=strftime('%Y-%m-%dT%H:%M:%fZ','now'),updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=? AND status IN ('pending','reviewing')").bind(b.status,note||null,user.id,claim.id).run();
+      await env.DB.prepare("INSERT INTO marketplace_moderation_events(id,actor_user_id,entity_type,entity_id,action,note) VALUES(?,?,?,?,?,?)").bind(randomId(),user.id,"business_claim_request",claim.id,"claim_"+b.status,note.slice(0,500)).run();
+    }
+    await audit(env,user.id,"marketplace.business.claim.review","business_claim_request",claim.id,{status:b.status,business_id:claim.business_id});
+    return json({ok:true,id:claim.id,status:b.status,ownershipAssigned:b.status==="approved",listingStatus:b.status==="approved"?"pending":undefined},200,headers);
   }
 
   if(path==="/api/admin/marketplace/reports"&&method==="GET"){
