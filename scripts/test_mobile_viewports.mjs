@@ -114,6 +114,20 @@ try {
   assert.ok((await page.locator("#liveTrackerTitle").textContent()).includes("Third-Party Live Aircraft Map"));
   await page.waitForFunction(() => document.getElementById("liveGuideTitle")?.textContent.includes("How to use the third-party aircraft map"));
 
+  const moreTrigger = page.locator("#fsg-traveler-nav-more-trigger-mobile");
+  await moreTrigger.click();
+  const categoryMenu = page.locator("#fsg-traveler-nav-more-menu-mobile");
+  assert.ok(await categoryMenu.isVisible(), "mobile category menu must open");
+  assert.equal(await categoryMenu.locator(".fsg-nav-menu-group").count(), 9, "all nine primary travel categories must be present");
+  assert.equal((await categoryMenu.locator(".fsg-nav-menu-group").nth(5).locator("h3").textContent()).trim(), "Money & Payments");
+  assert.equal((await categoryMenu.locator('[data-nav-key="flexible"] small').textContent()).trim(), "Integration in progress");
+  await page.selectOption("#language", "es");
+  assert.equal((await categoryMenu.locator(".fsg-nav-menu-group").nth(5).locator("h3").textContent()).trim(), "Dinero y pagos");
+  assert.equal((await categoryMenu.locator('[data-nav-key="flexible"] small').textContent()).trim(), "Integración en curso");
+  await categoryMenu.locator('a[href="#fsg-destination-discovery"]').first().click();
+  assert.ok(!(await page.locator(".fsg-traveler-nav__mobile-more").evaluate(el => el.classList.contains("is-open"))), "following a category link must close the menu");
+  await page.selectOption("#language", "en");
+
   await page.locator("#fsg-open-my-world-discovery").click();
   assert.equal(await page.locator("#fsg-my-world").getAttribute("aria-hidden"), "false");
   assert.ok(await page.locator("body").evaluate(el => el.classList.contains("fsg-modal-open")));
@@ -125,7 +139,7 @@ try {
   assert.equal(await page.locator("#fsg-my-world").getAttribute("aria-hidden"), "true");
   assert.ok(!(await page.locator("body").evaluate(el => el.classList.contains("fsg-modal-open"))));
 
-  await page.locator('.fsg-traveler-nav__mobile-dock [data-nav-action="trips"]').click();
+  await page.locator('.fsg-traveler-nav__mobile-dock > .fsg-traveler-nav__item[data-nav-action="trips"]').click();
   assert.equal(await page.locator("#fsg-my-trips").getAttribute("aria-hidden"), "false");
   const tripFocusable = page.locator('#fsg-my-trips button:visible, #fsg-my-trips input:visible, #fsg-my-trips select:visible, #fsg-my-trips textarea:visible, #fsg-my-trips a[href]:visible');
   const firstTripControl = tripFocusable.first();
