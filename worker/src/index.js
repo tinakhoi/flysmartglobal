@@ -155,7 +155,8 @@ async function handle(request,env){
         const tag=element.tags||{},pLat=Number(element.lat??element.center?.lat),pLon=Number(element.lon??element.center?.lon);
         return {name:tag.name||tag["name:en"]||tag.operator||"Nearby service",lat:pLat,lon:pLon,addr:[tag["addr:housenumber"],tag["addr:street"],tag["addr:city"]||tag["addr:town"]].filter(Boolean).join(", "),phone:tag.phone||tag["contact:phone"]||"",website:tag.website||tag["contact:website"]||"",hours:tag.opening_hours||""};
       }).filter(place=>Number.isFinite(place.lat)&&Number.isFinite(place.lon)).slice(0,50);
-    }else{
+    }
+    if(!places.length){
       const terms={hospital:"hospital",police:"police station",ambulance:"ambulance station",fire:"fire station",pharmacy:"pharmacy",embassy:"embassy consulate",tourist:"tourist information",alerts:"emergency phone"};
       const distanceKm=(a,b,c,d)=>{const rad=Math.PI/180,da=(c-a)*rad,dl=(d-b)*rad,x=Math.sin(da/2)**2+Math.cos(a*rad)*Math.cos(c*rad)*Math.sin(dl/2)**2;return 6371*2*Math.atan2(Math.sqrt(x),Math.sqrt(1-x));};
       // Photon can provide location-biased POI results without querying a public Overpass instance.
