@@ -140,10 +140,20 @@ async function handle(request,env){
     await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) VALUES(?,?)").bind(randomId(),registrationKey).run();
     const b=await body(request);if(!b||!validEmail(b.email)||typeof b.password!=="string"||b.password.length<12||b.password.length>128)return fail("Enter a valid email and a password of 12–128 characters.");
     const email=b.email.trim().toLowerCase();const salt=b64(crypto.getRandomValues(new Uint8Array(16)));const hash=await derive(b.password,salt);const id=randomId();
-    try{await env.DB.prepare("INSERT INTO users(id,email,password_hash,password_salt) VALUES(?,?,?,?)").bind(id,email,hash,salt).run();}catch{return fail("An account with this email may already exist.",409);}
+    try{
+      await env.DB.prepare("INSERT INTO users(id,email,password_hash,password_salt) VALUES(?,?,?,?)").bind(id,email,hash,salt).run();
+    }catch{
+      // Keep registration responses indistinguishable for existing and new addresses.
+      const existing=await env.DB.prepare("SELECT id,email,email_verified_at FROM users WHERE email=? AND status='active'").bind(email).first();
+      if(existing&&!existing.email_verified_at){
+        const verificationToken=await createAccountActionToken(env,existing.id,"verify_email",24*60*60);
+        await sendAccountActionEmail(env,existing,"verify_email",verificationToken);
+      }
+      return json({ok:true,verificationRequired:true,message:"If this address can be registered, check your inbox for verification instructions."},202,headers);
+    }
     const token=await createAccountActionToken(env,id,"verify_email",24*60*60);
-    const emailStatus=await sendAccountActionEmail(env,{id,email},"verify_email",token);
-    return json({ok:true,verificationRequired:true,emailDelivery:emailStatus,message:emailStatus==="accepted"?"Check your inbox for the verification link.":"Account created, but verification email is not configured or could not be sent. Configure email delivery and request a new link."},202,headers);
+    await sendAccountActionEmail(env,{id,email},"verify_email",token);
+    return json({ok:true,verificationRequired:true,message:"If this address can be registered, check your inbox for verification instructions."},202,headers);
   }
   if(path==="/api/auth/verify-email"&&method==="POST"){
     const b=await body(request),token=typeof b?.token==="string"?b.token:"";
