@@ -69,7 +69,8 @@ try {
   assert.equal(geocodeRequestBody.lang, "vi", "geocoder must receive the active Vietnamese locale");
   assert.equal(nearbyCalls, 0, "ambiguous geocoder results must not auto-select the first place");
   assert.match(await page.locator("#fsg-em-status").textContent(), /Có nhiều địa điểm trùng tên/);
-  assert.equal(await page.locator("#fsg-em-place-select option").count(), 3, "country-level results must not be selectable as nearby-service locations");
+  assert.equal(await page.locator("#fsg-em-place-select option").count(), 2, "country-level results must be filtered from nearby-service location choices");
+  assert.doesNotMatch(await page.locator("#fsg-em-place-select").textContent(), /Mexico,?$/m, "a country-only result must not be selectable");
   await page.selectOption("#fsg-em-place-select", "1");
   await page.waitForSelector("#fsg-em-results .fsg-em-place");
   assert.equal(nearbyCalls, 1, "nearby services should load after the user selects a location");
