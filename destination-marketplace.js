@@ -32,13 +32,16 @@ function renderCards(items){
  results.innerHTML=items.map(x=>{
   const name=esc(x.display_name||"");
   const address=esc([x.address_line,x.locality,x.region,x.country_code].filter(Boolean).join(", "));
+  const categoryLabels=(x.categories||"").split(",").map(slug=>Array.from(category.options).find(o=>o.value===slug)?.textContent).filter(Boolean).map(esc).join(" · ");
+  const image=x.image_url?'<img class="fsg-business-image" loading="lazy" alt="'+name+'" src="'+esc(x.image_url)+'">':"";
+  const distance=Number.isFinite(x.distanceKm)?'<small>'+x.distanceKm.toFixed(1)+' '+esc(t.distance)+'</small>':"";
   const verification=x.verification_status==="verified"?t.verified:x.verification_status==="data_provider_listed"?t.provider:x.source_type==="partner"?t.partner:t.unverified;
   const directions=x.latitude!=null&&x.longitude!=null?"https://www.google.com/maps/dir/?api=1&destination="+encodeURIComponent(x.latitude+","+x.longitude):"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent([x.address_line,x.locality,x.region,x.country_code].filter(Boolean).join(", "));
   const website=x.website?'<a rel="nofollow sponsored noopener" target="_blank" href="'+esc(x.website)+'">'+esc(t.visit)+'</a>':"";
   const phone=x.phone?'<a href="tel:'+esc(x.phone)+'">'+esc(t.phone)+': '+esc(x.phone)+'</a>':"";
   const email=x.email?'<a href="mailto:'+esc(x.email)+'">'+esc(t.email)+'</a>':"";
   const map=x.latitude!=null&&x.longitude!=null?'<a target="_blank" rel="noopener" href="https://www.openstreetmap.org/?mlat='+encodeURIComponent(x.latitude)+'&mlon='+encodeURIComponent(x.longitude)+'#map=16/'+encodeURIComponent(x.latitude)+'/'+encodeURIComponent(x.longitude)+'">'+esc(t.map)+'</a>':"";
-  return '<article class="fsg-business-card"><div class="fsg-business-top"><h3>'+name+'</h3><span class="fsg-verification">'+esc(verification)+'</span></div><p>'+esc(x.short_description||"")+'</p><p class="fsg-business-address">'+address+'</p><div class="fsg-business-actions">'+website+phone+email+map+'<a target="_blank" rel="noopener" href="'+directions+'">'+esc(t.directions)+'</a></div><small>'+esc(t.source)+': '+esc(x.source_name||x.source_type||"—")+(x.source_checked_at?" · "+esc(t.checked)+": "+esc(x.source_checked_at):"")+'</small></article>';
+  return '<article class="fsg-business-card">'+image+'<div class="fsg-business-top"><h3>'+name+'</h3><span class="fsg-verification">'+esc(verification)+'</span></div><p>'+esc(x.short_description||"")+'</p>'+(categoryLabels?'<p class="fsg-business-categories">'+categoryLabels+'</p>':"")+'<p class="fsg-business-address">'+address+'</p>'+distance+'<div class="fsg-business-actions">'+website+phone+email+map+'<a target="_blank" rel="noopener" href="'+directions+'">'+esc(t.directions)+'</a></div><small>'+esc(t.source)+': '+esc(x.source_name||x.source_type||"—")+(x.source_checked_at?" · "+esc(t.checked)+": "+esc(x.source_checked_at):"")+'</small></article>';
  }).join("");
 }
 async function search(){
