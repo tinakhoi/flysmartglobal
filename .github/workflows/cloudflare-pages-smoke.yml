@@ -47,7 +47,7 @@ jobs:
         run: |
           set -euo pipefail
           BASE="https://flysmartglobal.pages.dev"
-          EXPECTED='meta name="fsg-release" content="homepage-my-trip-tools-20261224"'
+          EXPECTED='meta name="fsg-release" content="homepage-partner-hub-20261224"'
           READY=0
           for attempt in $(seq 1 30); do
             STATUS=$(curl -sS -L --max-time 20 -o /tmp/fsg-home.html -w '%{http_code}' "${BASE}/?fsg-smoke=${GITHUB_SHA}" || true)
@@ -240,6 +240,11 @@ jobs:
             grep -Fq "$token" /tmp/fsg-home.html || { echo "::error::Homepage My Trips/Planner discovery is missing: $token"; exit 1; }
           done
           echo "Homepage My Trips and Trip Planner discovery verified."
+          for token in 'data-open-partner-hub' 'id="fsg-service-partnerHub-title"' 'id="fsg-service-partnerHub-text"' '["Partner Hub","Submit a partnership application for manual review; approval is not guaranteed"]' '["Centro de socios","Envía una solicitud de colaboración para revisión manual; la aprobación no está garantizada"]' '["Trung tâm đối tác","Gửi hồ sơ hợp tác để xem xét thủ công; không bảo đảm được chấp thuận"]' 'document.getElementById("fsg-partner-panel")?.classList.add("open")'; do
+            grep -Fq "$token" /tmp/fsg-home.html || { echo "::error::Homepage Partner Hub entry is missing: $token"; exit 1; }
+          done
+          echo "Homepage Partner Hub entry verified."
+
 
 
           for token in 'id="flightStatus"' 'id="fxStatus"' 'id="trackerStatus"' 'id="carStatus"' 'id="airportStatus"' 'id="toursStatus"' 'id="esimStatus"' 'id="statusGuideTitle"' 'id="statusGuideText"'; do
