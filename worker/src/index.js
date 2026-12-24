@@ -519,6 +519,7 @@ async function handle(request,env){
     if(!["incorrect_info","closed","duplicate","fraud","safety","other"].includes(category))return fail("Choose a valid report category.");
     if(description.length<10||description.length>3000)return fail("Describe the issue in 10–3000 characters.");
     if(email&&!validEmail(email))return fail("Enter a valid contact email or leave it blank.");
+    if(evidenceUrl.length>500)return fail("Evidence URL is too long.");
     if(evidenceUrl){try{const u=new URL(evidenceUrl);if(!["http:","https:"].includes(u.protocol))return fail("Evidence URL must use HTTP or HTTPS.");}catch{return fail("Enter a valid evidence URL.");}}
     const rateKey=await sha("business-listing-report|"+(request.headers.get("CF-Connecting-IP")||"unknown"));
     const attempts=await env.DB.prepare("SELECT COUNT(*) AS n FROM auth_attempts WHERE attempt_key=? AND attempted_at>datetime('now','-15 minutes')").bind(rateKey).first();
