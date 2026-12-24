@@ -18,9 +18,9 @@ The generated FSG click ID is an internal event ID. It is **not** a partner-appr
 - Click: FSG recorded an outbound link click.
 - Partner-reported conversion: a partner network reported a booking/action and its ID was validated.
 - Approved commission: partner marked the commission approved/locked.
-- Paid commission: payment was confirmed in the partner's settlement statement.
+- Paid commission: payment was confirmed in the partner's settlement statement; it must never be set solely by an incoming postback.
 
-Never infer a conversion or commission from a click. Partner-reported values remain pending until reconciled with the partner dashboard/export. The postback endpoint is disabled until a private ingestion secret and explicit approved-provider allowlist are configured. It accepts only normalized event fields and stores no arbitrary provider payload, and it rejects unapproved providers, invalid event identifiers, unsupported status values and malformed amount/currency pairs.
+Never infer a conversion or commission from a click. Partner-reported values remain pending until reconciled with the partner dashboard/export. The postback endpoint is disabled until a private ingestion secret and explicit approved-provider allowlist are configured. It accepts only normalized event fields and stores no arbitrary provider payload, and it rejects unapproved providers, invalid event identifiers, unsupported status values and malformed amount/currency pairs. The postback cannot set `paid`; that state requires a verified settlement record. Request JSON bodies are bounded to 64 KiB.
 
 ## Privacy and operational notes
 Country is a coarse network-derived attribute and may be wrong when a visitor uses a VPN, proxy or mobile carrier gateway. The public privacy notice must disclose this processing and the retention period before production activation. Raw IP addresses are not persisted. For abuse throttling, the Worker derives a secret-keyed HMAC from Cloudflare's connecting-IP header and temporarily stores that pseudonymous rate-limit token in `auth_attempts`; cleanup removes entries older than one day when these API routes receive traffic. Treat this as pseudonymous online-identifier processing, not as proof that no IP-derived data is processed. Review retention and consent obligations with counsel for the markets served.
