@@ -636,12 +636,13 @@ async function handle(request,env){
       env.DB.prepare("SELECT b.id,b.partner_application_id,b.public_slug,b.legal_name,b.country_code,b.source_url,b.verification_status,b.listing_status,b.created_at,bt.display_name,bl.address_line,bl.locality,bl.region FROM businesses b LEFT JOIN business_translations bt ON bt.business_id=b.id AND bt.language='en' LEFT JOIN business_locations bl ON bl.business_id=b.id AND bl.is_primary=1 WHERE b.created_by_user_id=? ORDER BY b.created_at DESC LIMIT 50").bind(user.id).all()
     ]);
     const businesses=await Promise.all(businessRows.results.map(async row=>{
-      const [translations,services,contacts]=await Promise.all([
+      const [translations,services,contacts,documents]=await Promise.all([
         env.DB.prepare("SELECT language,display_name,short_description,description FROM business_translations WHERE business_id=?").bind(row.id).all(),
         env.DB.prepare("SELECT bs.id,bs.status,bs.booking_url,sc.slug AS category_slug,st.language,st.name,st.description FROM business_services bs JOIN service_categories sc ON sc.id=bs.category_id LEFT JOIN business_service_translations st ON st.service_id=bs.id WHERE bs.business_id=? ORDER BY bs.created_at DESC").bind(row.id).all(),
-        env.DB.prepare("SELECT contact_type,contact_value,is_public FROM business_contacts WHERE business_id=? ORDER BY contact_type").bind(row.id).all()
+        env.DB.prepare("SELECT contact_type,contact_value,is_public FROM business_contacts WHERE business_id=? ORDER BY contact_type").bind(row.id).all(),
+        env.DB.prepare("SELECT id,document_type,original_filename,mime_type,size_bytes,scan_status,review_status,review_note,created_at,reviewed_at FROM partner_verification_documents WHERE business_id=? AND uploaded_by_user_id=? ORDER BY created_at DESC LIMIT 30").bind(row.id,user.id).all()
       ]);
-      return {...row,translations:translations.results,services:services.results,contacts:contacts.results};
+      return {...row,translations:translations.results,services:services.results,contacts:contacts.results,verificationDocuments:documents.results};
     }));
     return json({ok:true,user:{id:user.id,email:user.email},applications:applications.results,businesses},200,headers);
   }
