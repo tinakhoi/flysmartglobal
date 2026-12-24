@@ -21,6 +21,8 @@
 
 - Dashboard application queries are scoped by `applicant_user_id`.
 - Business profile reads and writes are scoped by `created_by_user_id`.
+- Cookie-authenticated `POST`, `PUT`, `PATCH` and `DELETE` requests require an allowed `Origin`; requests with a session cookie but no `Origin` are rejected.
+- Shared JSON request parsing rejects payloads larger than 1 MiB. Support Center attachment requests use their own stricter route-specific limits.
 - A unique database index prevents more than one business profile from being linked to the same partner application.
 - A partner cannot set `verification_status`, `listing_status`, or administrator approval fields.
 - Partner profile edits set the business back to `listing_status='pending'` and `verification_status='pending_review'`.
@@ -32,7 +34,7 @@
 
 Migration `0016_partner_dashboard.sql` adds `businesses.partner_application_id`, a unique partial index for application-to-business linkage, and an owner lookup index.
 
-Apply migrations `0001`–`0016` to a dedicated staging D1 database in numeric order. Do not apply to production during development. Validate account registration, owner isolation, application approval, profile creation, profile resubmission, service submission and public listing moderation in staging.
+Apply migrations `0001`–`0016` to a dedicated staging D1 database in numeric order. Do not apply to production during development. Validate account registration, owner isolation (including attempts to read or edit another partner's records), application approval, profile creation, profile resubmission, service submission and public listing moderation in staging. Also verify that an authenticated mutation without an `Origin` header is rejected, a disallowed `Origin` is rejected, an allowed same-origin mutation succeeds, and JSON payloads above 1 MiB are rejected.
 
 ## Current account-security limitations
 
