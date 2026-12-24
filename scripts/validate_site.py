@@ -1159,17 +1159,22 @@ else:
 # Selected destination geocoding feeds the local-time dashboard and currency reference.
 destination_discovery_file = ROOT / "destination-discovery.js"
 destination_currency_file = ROOT / "destination-currency.js"
-if not destination_discovery_file.exists() or not destination_currency_file.exists():
+destination_marketplace_file = ROOT / "destination-marketplace.js"
+if not all(path.exists() for path in (destination_discovery_file, destination_currency_file, destination_marketplace_file)):
     errors.append("Destination discovery or currency reference module is missing")
 else:
     destination_discovery_text = destination_discovery_file.read_text(encoding="utf-8")
     destination_currency_text = destination_currency_file.read_text(encoding="utf-8")
+    destination_marketplace_text = destination_marketplace_file.read_text(encoding="utf-8")
     for token in ("geocoding-api.open-meteo.com/v1/search", "place.country_code", "place.timezone", "latitude:Number(place.latitude)", "longitude:Number(place.longitude)", 'fsg:destination-selected'):
         if token not in destination_discovery_text:
             errors.append(f"Destination selection is missing geocoded context: {token}")
     for token in ("countryCurrency[code]", "detail.countryCode", "DK:\"DKK\"", "CN:\"CNY\"", "PH:\"PHP\"", "supportedCurrencies"):
         if token not in destination_currency_text:
             errors.append(f"Destination currency auto-detection is missing: {token}")
+    for token in ("noCuratedCities:", "noCuratedAreas:", "areaSearchHint:", "areaText.placeholder=t.areaSearchHint", "navigator.geolocation.getCurrentPosition"):
+        if token not in destination_marketplace_text:
+            errors.append(f"Destination marketplace manual fallback is missing: {token}")
 
 # Business claims must be authenticated, partner-eligible, evidence-backed and admin-approved.
 claim_client_file = ROOT / "business-claim.js"
