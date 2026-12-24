@@ -228,6 +228,8 @@ async function handle(request,env){
     const lat=Number(b?.latitude),lon=Number(b?.longitude),radius=Number(b?.radiusKm||25);
     const lang=["en","es","vi"].includes(b?.lang)?b.lang:"en";
     const categorySlug=typeof b?.category==="string"?b.category.slice(0,100):"";
+    const countryCode=String(b?.countryCode||"").trim().toUpperCase();
+    if(countryCode&&!/^[A-Z]{2}$/.test(countryCode))return fail("Invalid country code.");
     if(!Number.isFinite(lat)||lat < -90||lat > 90||!Number.isFinite(lon)||lon < -180||lon > 180||!Number.isFinite(radius)||radius<1||radius>100)return fail("Invalid nearby search coordinates or radius.");
     const rateKey=await sha("marketplace-nearby|"+(request.headers.get("CF-Connecting-IP")||"unknown"));
     const attempts=await env.DB.prepare("SELECT COUNT(*) AS n FROM auth_attempts WHERE attempt_key=? AND attempted_at>datetime('now','-1 minute')").bind(rateKey).first();
@@ -240,6 +242,7 @@ async function handle(request,env){
     const sql="SELECT DISTINCT b.id,b.public_slug,b.country_code,b.source_type,b.source_name,b.source_url,b.source_checked_at,b.verification_status,COALESCE(bt.display_name,bte.display_name,b.legal_name) AS display_name,COALESCE(bt.short_description,bte.short_description,'') AS short_description,bl.address_line,bl.locality,bl.region,bl.latitude,bl.longitude,(SELECT GROUP_CONCAT(DISTINCT sc.slug) FROM business_services bs JOIN service_categories sc ON sc.id=bs.category_id WHERE bs.business_id=b.id AND bs.status='published') AS categories,(SELECT asset_url FROM business_media WHERE business_id=b.id AND status='approved' ORDER BY sort_order LIMIT 1) AS image_url,(SELECT hours_json FROM business_hours WHERE business_id=b.id LIMIT 1) AS hours_json,(SELECT contact_value FROM business_contacts WHERE business_id=b.id AND is_public=1 AND contact_type='phone' LIMIT 1) AS phone,(SELECT contact_value FROM business_contacts WHERE business_id=b.id AND is_public=1 AND contact_type='email' LIMIT 1) AS email,(SELECT contact_value FROM business_contacts WHERE business_id=b.id AND is_public=1 AND contact_type='website' LIMIT 1) AS website FROM businesses b JOIN business_locations bl ON bl.business_id=b.id LEFT JOIN business_translations bt ON bt.business_id=b.id AND bt.language=? LEFT JOIN business_translations bte ON bte.business_id=b.id AND bte.language='en' WHERE b.listing_status='published' AND bl.latitude BETWEEN ? AND ? AND bl.longitude BETWEEN ? AND ?";
     const params=[lang,lat-latDelta,lat+latDelta,lon-lonDelta,lon+lonDelta];
     let query=sql;
+    if(countryCode){query+=" AND b.country_code=?";params.push(countryCode);}
     if(categorySlug)query+=" AND EXISTS (SELECT 1 FROM business_services bs JOIN service_categories sc ON sc.id=bs.category_id WHERE bs.business_id=b.id AND bs.status='published' AND sc.slug=?)";
     const rows=await env.DB.prepare(query).bind(...(categorySlug?[...params,categorySlug]:params)).all();
     const radians=x=>x*Math.PI/180;
