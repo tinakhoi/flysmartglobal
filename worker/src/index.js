@@ -311,14 +311,16 @@ async function handle(request,env){
 
     if(path==="/api/admin/overview"&&method==="GET"){
     if(!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
-    const [users,trips,events,commissions,clicks,clicksByProvider]=await Promise.all([
+    const [users,trips,events,commissions,clicks,clicksByProvider,clicksByCountry,clicksByCampaign]=await Promise.all([
       env.DB.prepare("SELECT COUNT(*) n FROM users").first(),env.DB.prepare("SELECT COUNT(*) n FROM trips").first(),
       env.DB.prepare("SELECT COUNT(*) n FROM affiliate_events").first(),
       env.DB.prepare("SELECT currency,SUM(amount_minor) amount_minor,COUNT(*) events FROM affiliate_events WHERE status IN ('approved','confirmed','paid') GROUP BY currency").all(),
       env.DB.prepare("SELECT COUNT(*) n FROM affiliate_clicks").first(),
-      env.DB.prepare("SELECT provider,category,COUNT(*) clicks FROM affiliate_clicks GROUP BY provider,category ORDER BY clicks DESC,provider LIMIT 30").all()
+      env.DB.prepare("SELECT provider,category,COUNT(*) clicks FROM affiliate_clicks GROUP BY provider,category ORDER BY clicks DESC,provider LIMIT 30").all(),
+      env.DB.prepare("SELECT country_code,COUNT(*) clicks FROM affiliate_clicks WHERE country_code IS NOT NULL GROUP BY country_code ORDER BY clicks DESC,country_code LIMIT 30").all(),
+      env.DB.prepare("SELECT campaign,utm_source,utm_medium,COUNT(*) clicks FROM affiliate_clicks WHERE campaign IS NOT NULL OR utm_source IS NOT NULL OR utm_medium IS NOT NULL GROUP BY campaign,utm_source,utm_medium ORDER BY clicks DESC LIMIT 30").all()
     ]);
-    return json({ok:true,users:users.n,trips:trips.n,affiliateEvents:events.n,affiliateClicks:clicks.n,clicksByProvider:clicksByProvider.results,confirmedCommissions:commissions.results},200,headers);
+    return json({ok:true,users:users.n,trips:trips.n,affiliateEvents:events.n,affiliateClicks:clicks.n,clicksByProvider:clicksByProvider.results,clicksByCountry:clicksByCountry.results,clicksByCampaign:clicksByCampaign.results,confirmedCommissions:commissions.results},200,headers);
   }
   if(path==="/api/admin/users"&&method==="GET"){
     if(!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
