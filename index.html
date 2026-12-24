@@ -4487,19 +4487,19 @@ if(SpeechRecognitionAPI){
 
   const translations = {
     en: {
-      title:"Live Flight Tracker (Third-Party Map)",
+      title:"Third-Party Live Aircraft Map",
       description:"Explore an embedded third-party aircraft map. Coverage and update frequency are controlled by the provider and may differ from airline flight status.",
       status:"Third-party data · not an airline-confirmed status feed.",
       fallback:"For confirmed departure, arrival, gate, delay or cancellation information, check your airline or airport's official flight status."
     },
     es: {
-      title:"Mapa de vuelos en vivo (proveedor externo)",
+      title:"Mapa de aeronaves en vivo (proveedor externo)",
       description:"Explora un mapa de aeronaves integrado de un proveedor externo. La cobertura y frecuencia de actualización dependen del proveedor y pueden diferir del estado oficial de la aerolínea.",
       status:"Datos de terceros · no es un estado confirmado por la aerolínea.",
       fallback:"Para confirmar salidas, llegadas, puertas, retrasos o cancelaciones, consulta el estado oficial de tu aerolínea o aeropuerto."
     },
     vi: {
-      title:"Bản đồ chuyến bay trực tiếp (bên thứ ba)",
+      title:"Bản đồ máy bay trực tiếp từ nhà cung cấp bên thứ ba",
       description:"Khám phá bản đồ máy bay được nhúng từ nhà cung cấp bên thứ ba. Phạm vi dữ liệu và tần suất cập nhật do nhà cung cấp quyết định và có thể khác trạng thái chính thức của hãng bay.",
       status:"Dữ liệu bên thứ ba · không phải trạng thái được hãng bay xác nhận.",
       fallback:"Để xác nhận giờ khởi hành, đến, cửa lên máy bay, chậm hoặc hủy chuyến, hãy kiểm tra trạng thái chính thức từ hãng bay hoặc sân bay."
@@ -4548,20 +4548,14 @@ if(SpeechRecognitionAPI){
   };
 
   function updateGuide(){
-    const currentTitle = trackerTitle.textContent.trim();
-
-    let lang = "en";
-
-    if (currentTitle === "Seguimiento de Vuelos en Vivo") {
-      lang = "es";
-    } else if (currentTitle === "Theo Dõi Chuyến Bay Trực Tiếp") {
-      lang = "vi";
-    }
-
+    const language = document.getElementById("language");
+    const lang = language && translations[language.value] ? language.value : "en";
     title.textContent = translations[lang].title;
     description.textContent = translations[lang].text;
   }
 
+  const language = document.getElementById("language");
+  if (language) language.addEventListener("change", updateGuide);
   updateGuide();
 
   const observer = new MutationObserver(updateGuide);
