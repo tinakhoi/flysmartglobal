@@ -29,8 +29,8 @@ class GeoNamesImportTests(unittest.TestCase):
             row = [""] * 19
             row[0], row[1], row[2], row[3] = code, iso3, numeric, code
             row[4], row[5], row[16] = name, capital, geonameid
-            country_rows.append("\\t".join(row))
-        self.countries.write_text("# ISO\\tISO3\\tISO-Numeric\\tfips\\tCountry\\tCapital\\tArea\\tPopulation\\tContinent\\ttld\\tCurrencyCode\\tCurrencyName\\tPhone\\tPostalCodeFormat\\tPostalCodeRegex\\tLanguages\\tgeonameid\\n" + "\\n".join(country_rows) + "\\n", encoding="utf-8")
+            country_rows.append("\t".join(row))
+        self.countries.write_text("# ISO\tISO3\tISO-Numeric\tfips\tCountry\tCapital\tArea\tPopulation\tContinent\ttld\tCurrencyCode\tCurrencyName\tPhone\tPostalCodeFormat\tPostalCodeRegex\tLanguages\tgeonameid\n" + "\n".join(country_rows) + "\n", encoding="utf-8")
         self.cities.write_text(
             city_row(123, "Ciudad de México", "Mexico City", "MX", 9000000) + "\n"
             + city_row(456, "San Francisco", "San Francisco", "US", 800000) + "\n"
