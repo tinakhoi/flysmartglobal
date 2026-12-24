@@ -599,7 +599,7 @@ else:
         if token not in nav_css:
             errors.append(f"Traveler navigation responsive styling is missing: {token}")
 for token in ('/traveler-navigation.css?v=20261224-ai-panel-contact',
-              '/traveler-navigation.js?v=20261224-grouped-nav-1'):
+              '/traveler-navigation.js?v=20261224-grouped-nav-2'):
     if token not in index_text:
         errors.append(f"Homepage is not loading the professional traveler navigation asset: {token}")
 
