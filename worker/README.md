@@ -79,3 +79,10 @@ Set these as private Cloudflare secrets/variables (never commit values):
 - RESEND_API_KEY: Resend API key.
 - FSG_SUPPORT_FROM_EMAIL: verified sender address/domain in Resend.
 Apply migration 0013_support_center.sql to the D1 database bound to Pages Functions and the standalone Worker. The Admin Support Dashboard is /admin-support/ and requires an existing admin/super_admin session. The public form is /contact/. Email delivery is optional until Resend is configured; database ticket creation is independent of email delivery.
+
+## Contact Center release checklist
+- Configure FSG_SUPPORT_ADMIN_EMAIL, RESEND_API_KEY and FSG_SUPPORT_FROM_EMAIL as private Cloudflare secrets/variables in both Pages Functions and the standalone Worker if both runtimes serve the API. Never commit actual values.
+- The owner-provided internal recipient must remain server-side only. Do not add it to frontend HTML, JavaScript, source maps, public API responses, logs or public documentation.
+- Apply migration 0013_support_center.sql to the correct D1 database only after a backup and staging validation. Pages Functions and Worker must bind the same D1 database.
+- Verify Resend sender domain, test both customer confirmation and internal notification, and check provider delivery/bounce events. API acceptance alone is not final delivery.
+- Contact page translations are interface translations; obtain native-language review. Legal/privacy text requires qualified counsel.
