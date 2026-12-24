@@ -21,5 +21,5 @@ jobs:
           node-version: 22
       - name: Verify staging API, EN/ES/VI marketplace and access controls
         env:
-          STAGING_BASE_URL: ${{ secrets.STAGING_BASE_URL }}
+          STAGING_API_BASE_URL: ${{ secrets.STAGING_API_BASE_URL }}
         run: node scripts/staging_smoke.mjs
