@@ -49,7 +49,8 @@ async function handle(request,env){
     const userAgent=String(env.METNO_USER_AGENT||"FLYSMARTGLOBAL/1.0 (https://flysmartglobal.pages.dev)").slice(0,200);
     if(path==="/api/emergency/geocode"){
       const query=String(requestBody.q||"").trim().slice(0,160),rawLat=requestBody.lat,rawLon=requestBody.lon;
-      if(query.length<2&&(!Number.isFinite(Number(rawLat))||!Number.isFinite(Number(rawLon))))return fail("Enter a city/address or share your location.",400);
+      const hasCoordinates=(typeof rawLat==="number"||typeof rawLat==="string"&&rawLat.trim()!=="")&&(typeof rawLon==="number"||typeof rawLon==="string"&&rawLon.trim()!=="");
+      if(query.length<2&&!hasCoordinates)return fail("Enter a city/address or share your location.",400);
       let endpoint;
       if(query.length>=2)endpoint="https://photon.komoot.io/api/?"+new URLSearchParams({q:query,limit:"5"}).toString();
       else{
