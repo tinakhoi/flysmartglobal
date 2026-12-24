@@ -162,7 +162,7 @@ test("all eight emergency service categories are accepted and mapped to the corr
   for(const [category,tag] of Object.entries(expected)){
     const res=await worker.fetch(request("/api/emergency/nearby",{lat:19.43,lon:-99.13,category}),e);
     assert.equal(res.status,200,category);
-    assert.ok(lastBody.includes(tag),category+" OSM selector");
+    assert.ok(lastBody.includes(tag),category+" OSM selector; captured request body: "+lastBody);
   }
 });
 
