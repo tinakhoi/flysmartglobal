@@ -105,6 +105,9 @@ def build_import(cities_path: Path, country_info_path: Path, alternate_names_pat
         raise ValueError("No populated places matched the selected countries and population threshold.")
     wanted_ids = {str(item["geonameid"]) for item in cities} | {v["geonameid"] for v in countries.values()}
     alternate = read_alternate_names(alternate_names_path, wanted_ids)
+    input_hashes = {"cities": sha256(cities_path), "country_info": sha256(country_info_path), "alternate_names": sha256(alternate_names_path)}
+    batch_seed = json.dumps({"provider":"GeoNames","input_sha256":input_hashes,"country_codes":sorted(country_codes),"minimum_population":min_population,"checked_at":checked_at}, sort_keys=True, separators=(",", ":"))
+    batch_id = "geonames-" + hashlib.sha256(batch_seed.encode("utf-8")).hexdigest()[:32]
     lines = [
         "-- GeoNames destination import. CC BY 4.0 attribution is required.",
         "-- All imported records remain DRAFT until human review; no records are auto-published.",
@@ -144,9 +147,6 @@ def build_import(cities_path: Path, country_info_path: Path, alternate_names_pat
                 f"VALUES({sql(city_id)},{sql(lang)},{sql(translated_name)},'','','','{{}}',NULL,{sql(batch_id)});"
             )
     lines.append("COMMIT;")
-    input_hashes = {"cities": sha256(cities_path), "country_info": sha256(country_info_path), "alternate_names": sha256(alternate_names_path)}
-    batch_seed = json.dumps({"provider":"GeoNames","input_sha256":input_hashes,"country_codes":sorted(country_codes),"minimum_population":min_population,"checked_at":checked_at}, sort_keys=True, separators=(",", ":"))
-    batch_id = "geonames-" + hashlib.sha256(batch_seed.encode("utf-8")).hexdigest()[:32]
     manifest = {
         "batch_id": batch_id,
         "provider": "GeoNames",
