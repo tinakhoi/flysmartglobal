@@ -19,7 +19,7 @@ This roadmap is the acceptance checklist for the Global All-in-One Smart Travel 
 - [x] Correct Partner Portal EN/ES/VI account guidance to reflect the implemented email verification and password recovery flows.
 - [ ] Provision a separate Cloudflare D1 database named `flysmartglobal-staging`; record and verify its ID is not the production ID.
 - [ ] Provision the staging Pages preview origin, staging Worker, Pages Preview D1 binding and environment-specific secrets/variables.
-- [ ] Run migrations `0001`–`0017` against staging only; verify migration history and SQLite integrity.
+- [ ] Run migrations `0001`–`0018` against staging only; verify migration history and SQLite integrity.
 - [ ] Deploy staging Worker and connect Pages Preview to the same staging D1 database; verify `/api/health`.
 - [ ] Run staging smoke workflow; then full browser acceptance suite.
 - [ ] Add automated browser tests (Playwright or equivalent) for mobile, tablet and desktop journeys, including screenshots and console/network failure checks.
@@ -47,7 +47,7 @@ This roadmap is the acceptance checklist for the Global All-in-One Smart Travel 
 - [ ] Add profile-level SEO: unique EN/ES/VI title/description, canonical URL, hreflang, breadcrumbs, internal links, Open Graph and appropriate LocalBusiness/Service structured data only for verified facts.
 - [ ] Add profile change history, source checked date, listing freshness and visible distinction between FLYSMARTGLOBAL-verified partner and third-party data-provider listing.
 - [ ] Add business claim flow with evidence and moderation; prevent duplicate businesses and unauthorized ownership claims.
-- [ ] Add report listing / correction request and admin review queue.
+- [x] Add report listing / correction request and admin review queue (migration 0018; public rate-limited submission; admin-only review queue).
 - [ ] Build partner-safe document verification upload using private object storage, strict file type/size scanning, encryption, signed access, retention/deletion policy and admin-only permissions. Do not collect identity documents until this secure path is implemented.
 - [ ] Add partner organization users/roles and invitation workflow after core account security is complete.
 
@@ -186,7 +186,7 @@ This roadmap is the acceptance checklist for the Global All-in-One Smart Travel 
 A production release is blocked until all applicable gates pass:
 
 1. Isolated staging D1 and Pages/Worker environments are provisioned and verified.
-2. Migrations 0001–0017 pass on staging; integrity and rollback plan are documented.
+2. Migrations 0001–0018 pass on staging; integrity and rollback plan are documented.
 3. API smoke and authenticated end-to-end tests pass, including owner isolation and admin permissions.
 4. Email verification/reset and support email are received in real test inboxes.
 5. Public business profile, data import, partner dashboard and secure document handling pass staging acceptance.
