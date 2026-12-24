@@ -36,6 +36,7 @@ jobs:
           node --check worker/src/price-alerts.js
           node --check worker/src/partner-hub.js
           node --check worker/src/support-center.js
+          npm test --prefix worker
           node --check trip-planning.js
           node --check flight-planning-enhancements.js
           node --check partner-hub/app.js
