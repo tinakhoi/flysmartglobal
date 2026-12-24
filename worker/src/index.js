@@ -23,7 +23,7 @@ function clearCookie(){return COOKIE+"=; Path=/; HttpOnly; Secure; SameSite=Lax;
 function allowedOrigins(env){return new Set([env.SITE_ORIGIN,...String(env.SITE_ORIGINS||"").split(",")].map(x=>x.trim()).filter(Boolean));}
 function originAllowed(request,env){const origin=request.headers.get("Origin");return !origin || allowedOrigins(env).has(origin);}
 function cors(request,env){const origin=request.headers.get("Origin");const h={...JSON_HEADERS,"Vary":"Origin"};if(origin&&allowedOrigins(env).has(origin)){h["Access-Control-Allow-Origin"]=origin;h["Access-Control-Allow-Credentials"]="true";h["Access-Control-Allow-Headers"]="Content-Type, X-FSG-CSRF, X-Partner-Secret";h["Access-Control-Allow-Methods"]="GET, POST, PUT, DELETE, OPTIONS";}return h;}
-async function body(request){try{return await request.json();}catch{return null;}}
+async function body(request){try{const length=Number(request.headers.get("content-length")||0);if(length>65536)return null;const raw=await request.text();if(raw.length>65536)return null;return JSON.parse(raw);}catch{return null;}}
 async function currentUser(request,env){const token=cookieValue(request);if(!token)return null;const [sid,signature]=token.split(".");if(!sid||!signature)return null;const expected=await sign(sid,env.SESSION_SECRET);if(!safeEqual(signature,expected))return null;const row=await env.DB.prepare("SELECT u.id,u.email,u.role,u.status,s.id AS session_id FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.id=? AND s.token_hash=? AND s.expires_at>?").bind(sid,await sha(token),new Date().toISOString()).first();return row&&row.status==="active"?row:null;}
 async function audit(env,actor,action,targetType=null,targetId=null,details={}){await env.DB.prepare("INSERT INTO audit_logs(id,actor_user_id,action,target_type,target_id,details_json) VALUES(?,?,?,?,?,?)").bind(randomId(),actor||null,action,targetType,targetId,JSON.stringify(details)).run();}
 function validEmail(s){return typeof s==="string"&&s.length<=254&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);}
@@ -378,7 +378,7 @@ async function handle(request,env){
     const eventId=typeof b?.eventId==="string"?b.eventId.trim():"";
     const eventType=typeof b?.eventType==="string"?b.eventType.trim():"";
     const allowedProviders=new Set(String(env.AFFILIATE_ALLOWED_PROVIDERS).split(",").map(x=>x.trim()).filter(Boolean));
-    const statuses=["pending","approved","confirmed","paid","rejected","reversed","cancelled"];
+    const statuses=["pending","approved","confirmed","rejected","reversed","cancelled"];
     const status=b?.status==null?"pending":b.status;
     const amount=b?.amountMinor==null?null:b.amountMinor;
     const currency=b?.currency==null?null:(typeof b.currency==="string"?b.currency.toUpperCase():"");
@@ -386,7 +386,7 @@ async function handle(request,env){
     const subId=b?.subId==null?null:(typeof b.subId==="string"?b.subId.trim():"");
     const occurredAt=b?.occurredAt==null?null:(typeof b.occurredAt==="string"?b.occurredAt.trim():"");
     if(!provider||provider.length>80||!allowedProviders.has(provider)||!eventId||eventId.length>180||!eventType||eventType.length>60||!/^[A-Za-z0-9._-]+$/.test(eventType)||!statuses.includes(status))return fail("Invalid or unapproved partner event.",400);
-    if(amount!==null&&(!Number.isSafeInteger(amount)||!currency||!/^[A-Z]{3}$/.test(currency)))return fail("Partner commission amount and currency are invalid.",400);
+    if(amount!==null&&(!Number.isSafeInteger(amount)||amount<0||amount>1000000000000||!currency||!/^[A-Z]{3}$/.test(currency)))return fail("Partner commission amount and currency are invalid.",400);
     if(currency!==null&&!/^[A-Z]{3}$/.test(currency))return fail("Partner currency must be a three-letter ISO code.",400);
     if(clickId!==null&&(!clickId||clickId.length>180)||subId!==null&&(!subId||subId.length>180))return fail("Partner attribution identifiers are invalid.",400);
     if(occurredAt!==null&&(!occurredAt||occurredAt.length>40||!Number.isFinite(Date.parse(occurredAt))))return fail("Partner event timestamp is invalid.",400);
