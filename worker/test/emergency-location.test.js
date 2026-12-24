@@ -41,6 +41,22 @@ test("manual city/address search geocodes and returns selectable place data",asy
   assert.equal(data.results[0].lat,19.4326);
 });
 
+test("ambiguous country-name search ranks the matching country above same-named cities abroad",async t=>{
+  const {env:e}=env();
+  t.mock.method(globalThis,"fetch",async()=>{
+    return response({features:[
+      feature("Mexico",-91.947,38.9467,{country:"United States",countrycode:"us",city:"Mexico"}),
+      feature("Ciudad de México",-99.1332,19.4326,{country:"Mexico",countrycode:"mx",city:"Ciudad de México"})
+    ]});
+  });
+  const res=await worker.fetch(request("/api/emergency/geocode",{q:"Mexico"}),e);
+  const data=await res.json();
+  assert.equal(res.status,200);
+  assert.equal(data.results[0].country,"Mexico");
+  assert.equal(data.results[0].country_code,"mx");
+  assert.equal(data.results[1].country,"United States");
+});
+
 test("manual geocoding falls back to Nominatim when Photon is unavailable",async t=>{
   const {env:e}=env(),calls=[];
   t.mock.method(globalThis,"fetch",async(url,options)=>{
