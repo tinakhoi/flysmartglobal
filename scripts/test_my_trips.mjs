@@ -20,3 +20,12 @@ test("EN, ES and VI sync consent explain local-only deletion and cloud retention
   assert.match(source, /eliminar aquí solo borra la copia de este dispositivo\. La copia de la cuenta permanece/);
   assert.match(source, /xóa tại đây chỉ xóa bản trên thiết bị này\. Bản trong tài khoản vẫn còn/);
 });
+
+test("the delete control and confirmation explicitly say device-only in EN, ES and VI", () => {
+  assert.match(source, /deleteButton: "Delete on this device"/);
+  assert.match(source, /Delete this trip from this device only\? Its account copy will remain\./);
+  assert.match(source, /deleteButton: "Eliminar de este dispositivo"/);
+  assert.match(source, /eliminar este viaje solo de este dispositivo\? La copia de la cuenta permanecerá\./);
+  assert.match(source, /deleteButton: "Xóa khỏi thiết bị này"/);
+  assert.match(source, /Chỉ xóa chuyến đi khỏi thiết bị này\? Bản trong tài khoản vẫn được giữ\./);
+});
