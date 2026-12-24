@@ -84,17 +84,44 @@ try {
     detail: { origin: "MEX", destination: "JFK", departure: "2030-01-01", returnDate: "" }
   })));
   await livePage.waitForTimeout(15000);
-  const liveRender = await livePage.evaluate(() => Object.fromEntries(
-    ["#fsg-popular-widget", "#fsg-map-widget"].map(selector => {
+  const liveRender = await livePage.evaluate(() => {
+    const inspectTree = root => {
+      const elements = [...root.querySelectorAll("*")];
+      const shadowHosts = elements.filter(element => element.shadowRoot);
+      const shadowDetails = shadowHosts.map(host => ({
+        host: host.tagName.toLowerCase(),
+        id: host.id || "",
+        text: (host.shadowRoot.innerText || "").trim().slice(0, 300),
+        html: (host.shadowRoot.innerHTML || "").slice(0, 1200),
+        iframes: host.shadowRoot.querySelectorAll("iframe").length,
+        canvases: host.shadowRoot.querySelectorAll("canvas").length,
+        svgs: host.shadowRoot.querySelectorAll("svg").length
+      }));
+      return {
+        descendants: elements.length,
+        iframes: root.querySelectorAll("iframe").length,
+        canvases: root.querySelectorAll("canvas").length,
+        svgs: root.querySelectorAll("svg").length,
+        shadowDetails
+      };
+    };
+    return Object.fromEntries(["#fsg-popular-widget", "#fsg-map-widget"].map(selector => {
       const node = document.querySelector(selector);
+      const box = node?.getBoundingClientRect();
       return [selector, {
         childElements: node?.children.length || 0,
         iframes: node?.querySelectorAll("iframe").length || 0,
         text: (node?.innerText || "").trim().slice(0, 240),
-        html: (node?.innerHTML || "").slice(0, 700)
+        html: (node?.innerHTML || "").slice(0, 700),
+        width: Math.round(box?.width || 0),
+        height: Math.round(box?.height || 0),
+        tree: node ? inspectTree(node) : null,
+        customElements: [...(node?.querySelectorAll("*") || [])]
+          .filter(element => element.tagName.includes("-"))
+          .map(element => ({ tag: element.tagName.toLowerCase(), defined: !!customElements.get(element.tagName.toLowerCase()) }))
       }];
-    })
-  ));
+    }));
+  });
   console.log("LIVE TRAVELPAYOUTS RESPONSES", JSON.stringify(partnerResponses));
   console.log("LIVE TRAVELPAYOUTS REQUEST FAILURES", JSON.stringify(partnerFailures));
   console.log("LIVE TRAVELPAYOUTS RENDER DIAGNOSTIC", JSON.stringify(liveRender));
