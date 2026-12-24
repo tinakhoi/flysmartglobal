@@ -65,7 +65,7 @@ export async function handleAffiliateRedirect(request, env, path, headers = {}) 
 }
 
 export async function handleAffiliateAdmin(request, env, path, method, headers, user, audit) {
-  if (path !== "/api/admin/affiliate-links" && !/^\\/api\\/admin\\/affiliate-links\\/[a-f0-9-]{36}$/i.test(path)) return null;
+  if (path !== "/api/admin/affiliate-links" && !/^\/api\/admin\/affiliate-links\/[a-f0-9-]{36}$/i.test(path)) return null;
   if (!user || !["admin","super_admin"].includes(user.role)) return fail("Administrator access required.", 403, headers);
   if (path === "/api/admin/affiliate-links" && method === "GET") {
     try {
