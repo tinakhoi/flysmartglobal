@@ -144,3 +144,44 @@
 .fsg-service-state.is-coming,.fsg-service-state.is-info{background:#f0f3f7;color:#566477}
 @media(max-width:760px){.fsg-service-state{font-size:9px;padding:3px 6px}.fsg-service-tile{min-height:112px}}
 @media(max-width:380px){.fsg-service-state{font-size:8px}.fsg-service-tile{min-height:116px}}
+
+/* Mobile overlays and floating assistant: respect the persistent dock and safe area. */
+@media(max-width:760px){
+  #fsg-ai-button{
+    display:grid!important;
+    place-items:center;
+    width:48px!important;
+    height:48px!important;
+    min-width:48px;
+    padding:0!important;
+    border-radius:50%!important;
+    font-size:0!important;
+    right:12px!important;
+    bottom:calc(104px + env(safe-area-inset-bottom))!important;
+  }
+  #fsg-ai-button::after{content:"AI";font-size:14px;font-weight:850;line-height:1}
+  #fsg-ai-panel{
+    left:10px!important;right:10px!important;
+    bottom:calc(96px + env(safe-area-inset-bottom))!important;
+    width:auto!important;
+    height:min(650px,calc(100dvh - 122px))!important;
+    max-height:calc(100dvh - 122px)!important;
+    border-radius:16px;
+  }
+  #fsg-my-trips,#fsg-my-world{padding:10px 10px calc(18px + env(safe-area-inset-bottom))}
+  .fsg-trips-box,.fsg-world-box{
+    max-height:calc(100dvh - 30px);
+    overflow-y:auto;
+    overscroll-behavior:contain;
+    margin:8px auto;
+    padding:16px;
+    border-radius:15px;
+  }
+  #fsg-account-panel .fsg-account-box,#fsg-wallet-panel .fsg-wallet-box{
+    max-height:calc(100dvh - 32px);
+    overflow-y:auto;
+    overscroll-behavior:contain;
+    margin:8px auto;
+    padding:15px;
+  }
+}
