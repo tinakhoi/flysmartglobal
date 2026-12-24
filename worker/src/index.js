@@ -47,7 +47,13 @@ async function handle(request,env){
     if(Number(attempts?.n||0)>=60)return fail("Click event rate limit reached.",429);
     await env.DB.prepare("DELETE FROM auth_attempts WHERE attempted_at<datetime('now','-1 day')").run();
     await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) VALUES(?,?)").bind(randomId(),rateKey).run();
-    try{await env.DB.prepare("INSERT INTO affiliate_clicks(click_id,provider,category,language,source_path) VALUES(?,?,?,?,?)").bind(b.clickId,b.provider,b.category,b.language,b.sourcePath).run();}
+    const cleanAttribution=value=>typeof value==="string"?value.normalize("NFKC").replace(/[^A-Za-z0-9._-]/g,"").slice(0,80)||null:null;
+    const rawCountry=String(request.headers.get("CF-IPCountry")||"").toUpperCase();
+    const countryCode=/^[A-Z]{2}$/.test(rawCountry)&&rawCountry!=="XX"?rawCountry:null;
+    const campaign=cleanAttribution(b.campaign);
+    const utmSource=cleanAttribution(b.utmSource);
+    const utmMedium=cleanAttribution(b.utmMedium);
+    try{await env.DB.prepare("INSERT INTO affiliate_clicks(click_id,provider,category,language,source_path,country_code,campaign,utm_source,utm_medium) VALUES(?,?,?,?,?,?,?,?,?)").bind(b.clickId,b.provider,b.category,b.language,b.sourcePath,countryCode,campaign,utmSource,utmMedium).run();}
     catch{return json({ok:true,accepted:false,duplicate:true},200,headers);}
     return json({ok:true,accepted:true},202,headers);
   }
