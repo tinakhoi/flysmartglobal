@@ -8,18 +8,18 @@
 <body>
 <header class="top"><a class="brand" href="/">FLYSMARTGLOBAL</a><div class="tools"><label for="lang">Language</label><select id="lang"><option value="en">English</option><option value="es">Español</option><option value="vi">Tiếng Việt</option></select><a href="/">Main website</a></div></header>
 <main class="wrap">
-<section class="hero"><p class="eyebrow" data-i18n="eyebrow">PARTNER NETWORK</p><h1 data-i18n="title">FLYSMARTGLOBAL Partner Hub</h1><p data-i18n="intro">Manage your travel listings, referral traffic and reported commissions in one place.</p><div id="session" class="notice" data-i18n="checking">Checking your sign-in…</div></section>
-<section id="registerPanel" class="panel hidden"><h2 data-i18n="apply">Apply to become a partner</h2><form id="registerForm" class="grid">
+<section class="hero"><div class="heroCopy"><p class="eyebrow" data-i18n="eyebrow">✦ PARTNER NETWORK</p><h1 data-i18n="title">FLYSMARTGLOBAL Partner Hub</h1><p data-i18n="intro">Manage your travel listings, referral traffic and reported commissions in one place.</p><div id="session" class="notice" data-i18n="checking">Checking your sign-in…</div></div><div class="heroArt" aria-hidden="true"><span>✈</span><span>✦</span><span>◎</span></div></section>
+<section id="registerPanel" class="panel hidden"><div class="sectionTitle"><span class="sectionIcon" aria-hidden="true">✦</span><div><p class="sectionKicker">PARTNER ONBOARDING</p><h2 data-i18n="apply">Apply to become a partner</h2></div></div><p class="sectionIntro">Create your business profile, review the partner rules and submit it for verification.</p><form id="registerForm" class="grid">
 <label><span data-i18n="legalName">Legal business name</span><input name="legalName" maxlength="180" required></label>
 <label><span data-i18n="displayName">Public brand name</span><input name="displayName" maxlength="120" required></label>
 <label><span data-i18n="country">Country code (2 letters)</span><input name="countryCode" maxlength="2" placeholder="MX" required></label>
 <label><span data-i18n="email">Business contact email</span><input name="contactEmail" type="email" required></label>
 <label><span data-i18n="website">Website URL (optional)</span><input name="websiteUrl" type="url" placeholder="https://"></label>
 <label><span data-i18n="category">Main business category</span><select name="category"><option value="hotel">Hotels</option><option value="esim">eSIM</option><option value="tour">Tours & activities</option><option value="transport">Transport / transfers</option><option value="car_rental">Car rental</option><option value="insurance">Travel insurance</option><option value="other">Other</option></select></label>
-<button type="submit" data-i18n="submitApply">Submit application</button></form></section>
+<label class="wide agreement"><input type="checkbox" name="agreementAccepted" value="yes" required><span>I have read and agree to the <a href="/policies/#partner" target="_blank" rel="noopener">Partner Standards and Partner Agreement</a>. I confirm that the information submitted is accurate and authorize FLYSMARTGLOBAL to review it for partner onboarding.</span></label><button type="submit" data-i18n="submitApply">Submit application</button></form></section>
 <section id="partnerPanel" class="hidden">
 <div class="stats" id="stats"></div>
-<section class="panel"><div class="panelHead"><h2 data-i18n="listings">Your listings</h2><span id="partnerStatus" class="pill"></span></div><form id="listingForm" class="grid">
+<section class="panel"><div class="panelHead"><div class="sectionTitle"><span class="sectionIcon" aria-hidden="true">🌍</span><h2 data-i18n="listings">Your listings</h2></div><span id="partnerStatus" class="pill"></span></div><form id="listingForm" class="grid">
 <label><span data-i18n="listingTitle">Listing title</span><input name="title" maxlength="180" required></label>
 <label><span data-i18n="listingCategory">Category</span><select name="category"><option value="hotel">Hotel</option><option value="esim">eSIM</option><option value="tour">Tour</option><option value="transport">Transport</option><option value="car_rental">Car rental</option><option value="insurance">Insurance</option><option value="other">Other</option></select></label>
 <label class="wide"><span data-i18n="description">Description</span><textarea name="description" maxlength="3000"></textarea></label>
@@ -30,7 +30,7 @@
 <label><span data-i18n="priceMinor">Price in minor units (optional)</span><input name="priceMinor" type="number" min="0" step="1"></label>
 <label><span data-i18n="language">Listing language</span><select name="language"><option value="en">English</option><option value="es">Español</option><option value="vi">Tiếng Việt</option></select></label>
 <button type="submit" data-i18n="submitListing">Submit listing for review</button></form><div id="listingResults" class="tableWrap"></div></section>
-<section class="panel"><h2 data-i18n="conversion">Conversions & commission ledger</h2><form id="reportForm" class="actions"><label>Import partner CSV report<input type="file" name="reportFile" accept=".csv,text/csv" required></label><button type="submit">Import report</button></form><div id="conversionResults" class="tableWrap"></div><h3>Monthly statements</h3><div id="statementResults" class="tableWrap"></div></section>
+<section class="panel"><div class="sectionTitle"><span class="sectionIcon" aria-hidden="true">📊</span><h2 data-i18n="conversion">Conversions & commission ledger</h2></div><form id="reportForm" class="actions"><label>Import partner CSV report<input type="file" name="reportFile" accept=".csv,text/csv" required></label><button type="submit">Import report</button></form><div id="conversionResults" class="tableWrap"></div><h3>Monthly statements</h3><div id="statementResults" class="tableWrap"></div></section>
 </section>
 <section id="adminPanel" class="panel hidden"><h2 data-i18n="admin">Partner administration</h2><div class="actions"><button id="loadAdmin" type="button" data-i18n="refreshAdmin">Refresh partner queue</button><button id="loadListings" type="button" class="secondary" data-i18n="reviewListings">Review listings</button></div><div id="adminResults" class="tableWrap"></div><div id="adminListings" class="tableWrap"></div></section>
 <div id="message" role="status" aria-live="polite"></div>
