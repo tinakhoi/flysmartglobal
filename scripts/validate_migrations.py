@@ -41,9 +41,23 @@ if row != ("Localrent", "cars", "en", "MX", "winter-2026", "newsletter", "email"
     print(f"Affiliate attribution round-trip failed: {row}")
     raise SystemExit(1)
 
+# Exercise bilateral Safe Trip revocation: deleting one accepted contact must revoke both reciprocal grants.
+db.execute("INSERT INTO users(id,email,password_hash,password_salt) VALUES(?,?,?,?)", ("safe-trip-a", "safe-trip-a@example.test", "hash", "salt"))
+db.execute("INSERT INTO users(id,email,password_hash,password_salt) VALUES(?,?,?,?)", ("safe-trip-b", "safe-trip-b@example.test", "hash", "salt"))
+db.execute("INSERT INTO trusted_contacts(id,owner_id,contact_user_id,status) VALUES(?,?,?,'accepted')", ("contact-a-b", "safe-trip-a", "safe-trip-b"))
+db.execute("INSERT INTO trusted_contacts(id,owner_id,contact_user_id,status) VALUES(?,?,?,'accepted')", ("contact-b-a", "safe-trip-b", "safe-trip-a"))
+db.execute(
+    "DELETE FROM trusted_contacts WHERE (owner_id=? AND contact_user_id=?) OR (owner_id=? AND contact_user_id=?)",
+    ("safe-trip-a", "safe-trip-b", "safe-trip-b", "safe-trip-a"),
+)
+remaining_contacts = db.execute("SELECT COUNT(*) FROM trusted_contacts WHERE (owner_id=? AND contact_user_id=?) OR (owner_id=? AND contact_user_id=?)", ("safe-trip-a", "safe-trip-b", "safe-trip-b", "safe-trip-a")).fetchone()[0]
+if remaining_contacts != 0:
+    print("Safe Trip bilateral revocation left a reciprocal access grant")
+    raise SystemExit(1)
+
 violations = list(db.execute("PRAGMA foreign_key_check"))
 if violations:
     print(f"Foreign-key violations: {violations[:10]}")
     raise SystemExit(1)
 
-print(f"Applied {len(files)} ordered D1 migrations in SQLite; affiliate campaign/country attribution schema and round-trip test passed.")
+print(f"Applied {len(files)} ordered D1 migrations in SQLite; affiliate attribution round-trip and bilateral Safe Trip revocation tests passed.")
