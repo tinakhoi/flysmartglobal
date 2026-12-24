@@ -170,6 +170,9 @@ This roadmap is the acceptance checklist for the Global All-in-One Smart Travel 
 ## 12. Customer support and operations
 
 - [x] Contact Center ticket schema, public form, admin inbox/replies and Resend delivery foundations exist.
+- [x] Automated regression tests verify public ticket creation, crypto inquiry classification, separate customer/admin email outcomes, honest provider-failure reporting, and ticket/reply persistence when Resend is unavailable.
+- [x] Automated security test verifies unauthenticated users are denied admin support access before ticket data is queried.
+- [ ] Verify staging sender/domain, configured secrets, attachment handling and actual customer/admin inbox receipt; CI uses mocked provider responses and does not prove live email delivery.
 - [ ] Configure and verify staging email delivery and attachment handling.
 - [ ] Add support SLAs, categories, assignment, escalation, audit trail and multilingual response templates.
 - [ ] Add operational health dashboards, structured logs, alerts, backups and incident response runbooks.
