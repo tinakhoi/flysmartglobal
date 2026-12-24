@@ -31,6 +31,7 @@ jobs:
           python scripts/validate_site.py
           python scripts/validate_emergency.py
           python scripts/test_geonames_import.py
+          python scripts/test_geonames_freshness.py
       - name: Run PWA offline and privacy regression tests
         run: node --test scripts/test_pwa.mjs
       - name: Run My Trips local data and deletion regression tests
