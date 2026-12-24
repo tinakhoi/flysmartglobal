@@ -101,10 +101,18 @@ try {
   await page.selectOption("#language", "es");
   assert.equal((await page.locator("#fsg-service-flights-title").textContent()).trim(), "Vuelos");
   assert.equal(await page.locator("#fsg-global-search-home-lang").inputValue(), "es");
+  assert.equal((await page.locator("#liveTrackerTitle").textContent()).trim(), "Mapa de aeronaves en vivo (proveedor externo)");
+  await page.waitForFunction(() => document.getElementById("liveGuideTitle")?.textContent.includes("Cómo usar el mapa de aeronaves de terceros"));
+  assert.equal((await page.locator("#liveGuideTitle").textContent()).trim(), "Cómo usar el mapa de aeronaves de terceros");
   await page.selectOption("#language", "vi");
   assert.equal((await page.locator("#fsg-service-flights-title").textContent()).trim(), "Chuyến bay");
   assert.equal(await page.locator("#fsg-global-search-home-lang").inputValue(), "vi");
+  assert.equal((await page.locator("#liveTrackerTitle").textContent()).trim(), "Bản đồ máy bay trực tiếp từ nhà cung cấp bên thứ ba");
+  await page.waitForFunction(() => document.getElementById("liveGuideTitle")?.textContent.includes("Cách sử dụng bản đồ máy bay của bên thứ ba"));
+  assert.equal((await page.locator("#liveGuideTitle").textContent()).trim(), "Cách sử dụng bản đồ máy bay của bên thứ ba");
   await page.selectOption("#language", "en");
+  assert.equal((await page.locator("#liveTrackerTitle").textContent()).trim(), "Third-Party Live Aircraft Map");
+  await page.waitForFunction(() => document.getElementById("liveGuideTitle")?.textContent.includes("How to use the third-party aircraft map"));
 
   await page.locator("#fsg-open-my-world-discovery").click();
   assert.equal(await page.locator("#fsg-my-world").getAttribute("aria-hidden"), "false");
