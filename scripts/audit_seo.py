@@ -59,7 +59,7 @@ class SEOParser(HTMLParser):
         if tag == "title":
             self.in_title = False
         elif tag == "h1" and self.in_h1:
-            self.h1.append(re.sub(r"\\s+", " ", self.h1_text).strip())
+            self.h1.append(re.sub(r"\s+", " ", self.h1_text).strip())
             self.in_h1 = False
 
 for file in sorted(ROOT.rglob("index.html")):
