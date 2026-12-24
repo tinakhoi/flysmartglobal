@@ -57,4 +57,5 @@ jobs:
           path: |
             /tmp/fsg-popular-widget.png
             /tmp/fsg-map-widget.png
+            /tmp/fsg-popular-widget-production.png
           if-no-files-found: warn
