@@ -29,7 +29,7 @@ test("mobile navigation has exactly five primary destinations in the requested o
   assert.ok(dock.includes('"#fsg-destination-discovery"'));
   assert.ok(dock.includes('"#flights"'));
   assert.ok(dock.includes("safetyHref()"));
-  assert.match(js, /function safetyHref\\(\\)[\\s\\S]*fsg_language[\\s\\S]*\\/travel-safety\\/\\?lang=/);
+  assert.match(js, /function safetyHref\(\)[\s\S]*fsg_language[\s\S]*\/travel-safety\/\?lang=/);
   assert.ok(js.includes('window.addEventListener("fsg:language-changed",syncSafetyHref)'));
   assert.ok(js.includes('addEventListener("change",syncSafetyHref)'));
   assert.ok(js.includes('account:"fsg-account-button"'));
