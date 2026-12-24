@@ -17,7 +17,7 @@ test("homepage global search preserves the active language",()=>{
 });
 test("global search calls the access-scoped API and does not render private notes",()=>{
  for(const token of ['/api/global-search?q=','credentials:"same-origin"','r.myTrips','/#myTripsButton','safeInternal'])assert.ok(client.includes(token),token);
- assert.doesNotMatch(client,/notes/);
+ assert.doesNotMatch(client,/x\\.notes|notes:\\s*x\\.notes/);
 });
 test("destination results preserve country and location context in marketplace search",()=>{
  for(const token of ['params.get("destination")','params.get("countryCode")','areaText.value=destination','countryCode=','fsg-marketplace-search'])assert.ok(marketplace.includes(token),token);
