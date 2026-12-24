@@ -109,3 +109,24 @@ test("oversized streaming JSON bodies are cancelled as soon as the limit is cros
   assert.equal(response.status, 400);
   assert.equal(cancelled, true);
 });
+
+test("login rejects passwords above the supported 128-character limit before database work", async () => {
+  let databaseTouched = false;
+  const guardedEnv = {
+    ...env,
+    DB: {
+      prepare() {
+        databaseTouched = true;
+        throw new Error("database must not be queried for oversized login input");
+      }
+    }
+  };
+  const response = await worker.fetch(new Request("https://flysmartglobal.pages.dev/api/auth/login", {
+    method: "POST",
+    headers: { Origin: env.SITE_ORIGIN, "Content-Type": "application/json" },
+    body: JSON.stringify({ email: "person@example.test", password: "x".repeat(129) })
+  }), guardedEnv);
+  assert.equal(response.status, 400);
+  assert.equal((await response.json()).error, "Invalid email or password.");
+  assert.equal(databaseTouched, false);
+});
