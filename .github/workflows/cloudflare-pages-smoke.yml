@@ -196,7 +196,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          grep -Fq 'meta name="fsg-release" content="homepage-service-dedup-20261224"' /tmp/fsg-home.html
+          grep -Fq 'meta name="fsg-release" content="service-status-labels-20261224"' /tmp/fsg-home.html
           grep -Fq 'id="fsg-service-discovery-title"' /tmp/fsg-home.html
           if grep -Eq 'id="servicesTitle"|class="tabs"|id="stayTitle"|id="experienceTitle"' /tmp/fsg-home.html; then
             echo "::error::Duplicate service navigation or misplaced hotel/experience card remains on the live homepage."
