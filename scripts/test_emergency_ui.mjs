@@ -86,6 +86,7 @@ try {
   await page.locator("#fsg-em-search").click();
   await page.waitForFunction(() => document.getElementById("fsg-em-query").value.includes("Guadalajara"));
   await page.waitForFunction(() => document.getElementById("fsg-em-hotline").textContent.includes("911") && !document.querySelector('#fsg-em-hotline a[href*="mexicocity.cdmx.gob.mx"]'));
+  await page.waitForFunction(() => document.getElementById("fsg-em-results").textContent.includes("Hospital de prueba"));
   assert.equal(nearbyCalls, 2, "a second city lookup must refresh nearby services");
   assert.doesNotMatch(await page.locator("#fsg-em-hotline").textContent(), /Thông tin chính thức về khẩn cấp và hỗ trợ du lịch tại Thành phố Mexico/);
   assert.match(await page.locator("#fsg-em-hotline").textContent(), /Thông tin chính thức về khẩn cấp và hỗ trợ du lịch tại Thành phố Mexico/);
