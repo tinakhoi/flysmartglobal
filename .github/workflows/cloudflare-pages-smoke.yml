@@ -63,6 +63,7 @@ jobs:
             echo "::error::Cloudflare Pages did not publish the expected homepage within the deployment window."
             exit 1
           fi
+          echo "FSG_RELEASE_MARKER=${EXPECTED}" >> "$GITHUB_ENV"
 
       - name: Verify published mobile navigation stylesheet
         shell: bash
@@ -216,7 +217,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          grep -Fq 'meta name="fsg-release" content="legal-source-audit-v2-20261224"' /tmp/fsg-home.html
+          grep -Fq "$FSG_RELEASE_MARKER" /tmp/fsg-home.html
           grep -Fq 'id="fsg-service-discovery-title"' /tmp/fsg-home.html
           if grep -Eq 'id="servicesTitle"|class="tabs"|id="stayTitle"|id="experienceTitle"' /tmp/fsg-home.html; then
             echo "::error::Duplicate service navigation or misplaced hotel/experience card remains on the live homepage."
