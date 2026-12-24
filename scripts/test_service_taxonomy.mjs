@@ -120,3 +120,15 @@ test("airport transfer section keeps the correct icon treatment and tracked exte
     assert.match(page, /provider|proveedor|nhà cung cấp/i);
   }
 });
+
+
+test("homepage accommodation and airport transfer cards show accurate visual and service status", () => {
+  assert.match(html, /id="stayKind"/);
+  assert.match(html, /id="stayKind"[\s\S]*?fsg-service-card-photo/);
+  assert.match(html, /Elegant modern hotel suite with a comfortable bed and warm lighting/);
+  assert.match(html, /airportStatus[^>]*>EXTERNAL PARTNER SERVICE/);
+  assert.match(html, /airportStatus:"EXTERNAL PARTNER SERVICE"/);
+  assert.match(html, /airportStatus:"SERVICIO DE SOCIO EXTERNO"/);
+  assert.match(html, /airportStatus:"DỊCH VỤ ĐỐI TÁC BÊN NGOÀI"/);
+  for (const selector of ["#stayKind::before{content:\"🏡\";}", "#airportKind::before{content:\"🚘\";}"]) assert.ok(visualCSS.includes(selector));
+});
