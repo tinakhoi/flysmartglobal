@@ -40,7 +40,11 @@ async function handle(request,env){
   if(method==="OPTIONS")return new Response(null,{status:204,headers:cors(request,env)});
   if(!originAllowed(request,env))return fail("Origin not allowed",403);
   const headers=cors(request,env);
-  if(path==="/api/health"&&method==="GET")return json({ok:true,service:"flysmartglobal-api",time:new Date().toISOString()},200,headers);
+  if(path==="/api/health"&&method==="GET"){
+    let partnerApplications=false;
+    try{await env.DB.prepare("SELECT COUNT(*) AS n FROM partner_applications").first();partnerApplications=true;}catch{}
+    return json({ok:true,service:"flysmartglobal-api",time:new Date().toISOString(),capabilities:{partnerApplications}},200,headers);
+  }
   
   // Public emergency location lookup. Coordinates are processed transiently and are never written to D1.
   // Public emergency location lookup. Request coordinates are transient and are never written to D1.
@@ -238,6 +242,41 @@ async function handle(request,env){
     try{await env.DB.prepare("INSERT INTO users(id,email,password_hash,password_salt,role) VALUES(?,?,?,?, 'super_admin')").bind(id,email,hash,salt).run();}catch{return fail("Could not create the administrator.",409);}
     await audit(env,id,"admin.bootstrap","user",id);return createSession(id,email,"super_admin",env,headers);
   }
+  if(path==="/api/partner/applications"&&method==="POST"){
+    const contentLength=Number(request.headers.get("Content-Length")||0);
+    if(contentLength>12000)return fail("Partner application is too large.",413);
+    const b=await body(request);
+    if(!b||typeof b!=="object"||Array.isArray(b))return fail("Invalid partner application.",400);
+    const rateKey=await sign("partner-application|"+(request.headers.get("CF-Connecting-IP")||"unknown"),env.SESSION_SECRET);
+    const attempts=await env.DB.prepare("SELECT COUNT(*) AS n FROM auth_attempts WHERE attempt_key=? AND attempted_at>datetime('now','-1 hour')").bind(rateKey).first();
+    if(Number(attempts?.n||0)>=5)return fail("Too many partner applications from this network. Please try again later.",429);
+    await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) VALUES(?,?)").bind(randomId(),rateKey).run();
+    if(typeof b.fax==="string"&&b.fax.trim())return json({ok:true,received:true},202,headers);
+    const company=typeof b.company==="string"?b.company.trim():"";
+    const contact=typeof b.contact==="string"?b.contact.trim():"";
+    const email=typeof b.email==="string"?b.email.trim().toLowerCase():"";
+    const country=typeof b.country==="string"?b.country.trim():"";
+    const businessType=typeof b.type==="string"?b.type:"";
+    const website=typeof b.website==="string"?b.website.trim():"";
+    const message=typeof b.message==="string"?b.message.trim():"";
+    const language=["en","es","vi"].includes(b.language)?b.language:"en";
+    const allowedTypes=["Hotel","Airline","Tours","Car Rental","Airport Transfer","Travel Agency","Other"];
+    if(!company||company.length>120||!contact||contact.length>100||!validEmail(email)||!country||country.length>100||!allowedTypes.includes(businessType)||message.length>2000||b.consent!==true){
+      return fail("Complete the required business details and consent before submitting.",400);
+    }
+    if(website){
+      if(website.length>300)return fail("Website URL is too long.",400);
+      try{const parsed=new URL(website);if(!["http:","https:"].includes(parsed.protocol))return fail("Enter a valid website URL.",400);}catch{return fail("Enter a valid website URL.",400);}
+    }
+    const recent=await env.DB.prepare("SELECT COUNT(*) AS n FROM partner_applications WHERE email=? AND created_at>datetime('now','-1 day')").bind(email).first();
+    if(Number(recent?.n||0)>0)return fail("An application from this email was already received recently.",409);
+    const id=randomId();
+    await env.DB.prepare("INSERT INTO partner_applications(id,company_name,contact_name,email,country,business_type,website_url,message,language,status,consent_at) VALUES(?,?,?,?,?,?,?,?,?,'pending',strftime('%Y-%m-%dT%H:%M:%fZ','now'))")
+      .bind(id,company,contact,email,country,businessType,website||null,message,language).run();
+    await audit(env,null,"partner.application.created","partner_application",id,{businessType,language});
+    return json({ok:true,application:{status:"pending"},message:"Application received and queued for review. This is not approval or a guarantee of partnership."},201,headers);
+  }
+
   const user=await currentUser(request,env);
 
   // Non-custodial wallet account directory: informational fiat ledgers only.
@@ -274,7 +313,7 @@ async function handle(request,env){
     await audit(env,user.id,"wallet.account.created","wallet",walletId,{assetCode});
     return json({ok:true,wallet:{id:walletId,asset_code:assetCode},created:true,moneyMovementEnabled:false},201,headers);
   }
-  if(path.startsWith("/api/")&&!user&&!(path==="/api/partner/postback"&&method==="POST"))return fail("Authentication required.",401);
+  if(path.startsWith("/api/")&&!user&&!(path==="/api/partner/postback"&&method==="POST")&&!(path==="/api/partner/applications"&&method==="POST"))return fail("Authentication required.",401);
 
   // Trusted contacts and consent-based live Safe Trip sharing.
   if(path==="/api/safe-trip/contacts"&&method==="GET"){
@@ -412,6 +451,32 @@ async function handle(request,env){
     return json({ok:true,...result},200,headers);
   }
 
+
+  if(path==="/api/admin/partner-applications"&&method==="GET"){
+    if(!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
+    const status=url.searchParams.get("status");
+    const allowedStatuses=["pending","reviewing","approved","declined"];
+    const rows=status&&allowedStatuses.includes(status)
+      ?await env.DB.prepare("SELECT id,company_name,contact_name,email,country,business_type,website_url,message,language,status,admin_notes,consent_at,created_at,updated_at,reviewed_at FROM partner_applications WHERE status=? ORDER BY created_at DESC LIMIT 100").bind(status).all()
+      :await env.DB.prepare("SELECT id,company_name,contact_name,email,country,business_type,website_url,message,language,status,admin_notes,consent_at,created_at,updated_at,reviewed_at FROM partner_applications ORDER BY created_at DESC LIMIT 100").all();
+    return json({ok:true,applications:rows.results},200,headers);
+  }
+  const partnerReviewPrefix="/api/admin/partner-applications/";
+  if(path.startsWith(partnerReviewPrefix)&&path.endsWith("/review")&&method==="POST"){
+    if(!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
+    const applicationId=path.slice(partnerReviewPrefix.length,-7);
+    if(!/^[0-9a-fA-F-]{36}$/.test(applicationId))return fail("Partner application not found.",404);
+    const b=await body(request),allowedStatuses=["pending","reviewing","approved","declined"];
+    if(!b||!allowedStatuses.includes(b.status))return fail("Choose a valid application review status.",400);
+    const notes=typeof b.adminNotes==="string"?b.adminNotes.trim():"";
+    if(notes.length>2000)return fail("Administrator notes are too long.",400);
+    const application=await env.DB.prepare("SELECT id FROM partner_applications WHERE id=?").bind(applicationId).first();
+    if(!application)return fail("Partner application not found.",404);
+    await env.DB.prepare("UPDATE partner_applications SET status=?,admin_notes=?,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now'),reviewed_at=CASE WHEN ? IN ('approved','declined') THEN strftime('%Y-%m-%dT%H:%M:%fZ','now') ELSE NULL END,reviewed_by=CASE WHEN ? IN ('approved','declined') THEN ? ELSE NULL END WHERE id=?")
+      .bind(b.status,notes,b.status,b.status,user.id,applicationId).run();
+    await audit(env,user.id,"partner.application.reviewed","partner_application",applicationId,{status:b.status});
+    return json({ok:true,status:b.status},200,headers);
+  }
 
     if(path==="/api/admin/overview"&&method==="GET"){
     if(!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
