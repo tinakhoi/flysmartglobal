@@ -50,7 +50,7 @@ All values are integer minor units plus ISO currency. Commission accrual is book
 Partner agreements, tax documents, identity checks, privacy notices, and country-specific licensing require legal/compliance review before real merchant onboarding. This code is not legal advice.
 
 ## Current limitations / not yet complete
-- This branch provides backend endpoints and schema foundations; polished Partner/Admin UI, full CSV/XLSX parser and exports, statement generation, scheduled monthly close, invoice generation, reserve/deposit lifecycle, automated fraud scoring, and end-to-end acceptance suite remain to be built.
+- This branch provides backend endpoints and schema foundations; polished Partner/Admin UI, full CSV/XLSX parser and exports, statement generation, scheduled monthly close, invoice generation, reserve/deposit lifecycle, automated fraud scoring, and end-to-end acceptance suite remain to be built. The UI is a foundation, not a completed merchant-ready console.
 - Tier A credentials are provisioned by an administrator. Partner self-service credential management is not exposed.
 - No automatic bank payout or custody.
 - Affiliate network conversion reporting is possible only when the network exposes supported postbacks/reports and the account is approved.
