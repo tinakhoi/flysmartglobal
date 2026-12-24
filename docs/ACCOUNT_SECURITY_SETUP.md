@@ -7,6 +7,7 @@
 - Password-reset requests return the same public response whether or not the email exists.
 - Password-reset tokens expire after 30 minutes, are single-use, and are stored only as hashes.
 - A successful password reset changes the password hash/salt and invalidates every existing session.
+- Signed-in users can review active sessions, revoke one of their own sessions or sign out all sessions. Session queries and deletes are owner-scoped; the current session is identified and last-seen timestamps are refreshed at most once every five minutes.
 - Registration, resend and password-reset endpoints have IP-scoped rate limits and share the fail-closed daily email quota.
 - Existing accounts created before migration 0017 are marked verified by the migration to avoid locking out prior users.
 - Account labels and recovery controls are available in EN/ES/VI.
@@ -33,7 +34,7 @@ Apply `0017_account_security_tokens.sql` after migrations `0001`–`0016` to a d
 7. Open a valid reset link, set a new password, and confirm all previous sessions are invalidated.
 8. Confirm expired and reused tokens are rejected.
 9. Exercise rate limits and the shared email quota; confirm no quota bypass when the email configuration or quota table is missing.
-10. Verify all UI labels and messages in English, Spanish and Vietnamese.
+10. Review the active session list, revoke a second session, attempt to revoke a session belonging to another account, and use revoke-all. Confirm the current session cookie is cleared when appropriate.\n11. Verify all UI labels and messages in English, Spanish and Vietnamese.
 
 ## Not yet implemented
 - Multi-factor authentication (MFA/passkeys).
