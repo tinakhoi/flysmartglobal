@@ -3598,7 +3598,7 @@ if(SpeechRecognitionAPI){
 
   const translations = {
     en: {
-      button:"Safety Planner",title:"Personal Safety Planner",
+      button:"Safety Planner",title:"Personal Safety Planner",close:"Close Personal Safety Planner",
       intro:"Save emergency contacts and a preparation checklist on this device.",
       disclaimer:"Personal planning tool only. It does not contact emergency services, send live alerts or dispatch rescue. For immediate danger, contact local emergency services directly.",
       flight:"✈️ Flight alerts (not connected)",flightInfo:"Live flight alerts are not connected. Check your airline or airport for confirmed flight status.",
@@ -3608,7 +3608,7 @@ if(SpeechRecognitionAPI){
       saveFailed:"Could not save on this device. Check browser storage settings."
     },
     es: {
-      button:"Planificador de seguridad",title:"Planificador personal de seguridad",
+      button:"Planificador de seguridad",title:"Planificador personal de seguridad",close:"Cerrar planificador de seguridad",
       intro:"Guarda contactos de emergencia y una lista de preparación en este dispositivo.",
       disclaimer:"Herramienta de planificación personal. No contacta con servicios de emergencia, no envía alertas en vivo ni coordina rescates. Ante un peligro inmediato, contacta directamente con los servicios locales de emergencia.",
       flight:"✈️ Alertas de vuelos (no conectadas)",flightInfo:"Las alertas de vuelos en vivo no están conectadas. Consulta el estado confirmado con tu aerolínea o aeropuerto.",
@@ -3618,7 +3618,7 @@ if(SpeechRecognitionAPI){
       saveFailed:"No se pudo guardar en este dispositivo. Revisa la configuración de almacenamiento."
     },
     vi: {
-      button:"Kế hoạch an toàn",title:"Công cụ lập kế hoạch an toàn cá nhân",
+      button:"Kế hoạch an toàn",title:"Công cụ lập kế hoạch an toàn cá nhân",close:"Đóng công cụ lập kế hoạch an toàn",
       intro:"Lưu liên hệ khẩn cấp và danh sách chuẩn bị trên thiết bị này.",
       disclaimer:"Đây chỉ là công cụ lập kế hoạch cá nhân. Công cụ không liên hệ dịch vụ khẩn cấp, không gửi cảnh báo trực tiếp và không điều phối cứu hộ. Khi gặp nguy hiểm tức thì, hãy liên hệ trực tiếp cơ quan khẩn cấp tại địa phương.",
       flight:"✈️ Cảnh báo chuyến bay (chưa kết nối)",flightInfo:"Cảnh báo chuyến bay trực tiếp chưa được kết nối. Hãy kiểm tra trạng thái xác nhận từ hãng bay hoặc sân bay.",
@@ -3638,8 +3638,11 @@ if(SpeechRecognitionAPI){
     const t = words();
 
     button.textContent = t.button;
+    button.setAttribute("aria-label",t.button);
+    close.setAttribute("aria-label",t.close);
     document.getElementById("fsg-rescue-title").textContent = t.title;
     document.getElementById("fsg-rescue-intro").textContent = t.intro;
+    document.getElementById("fsg-rescue-disclaimer").textContent = t.disclaimer;
     document.getElementById("fsg-rescue-flight").textContent = t.flight;
     document.getElementById("fsg-rescue-flight-info").textContent = t.flightInfo;
     document.getElementById("fsg-rescue-safety").textContent = t.safety;
@@ -3666,31 +3669,43 @@ if(SpeechRecognitionAPI){
     }
   } catch(error) {}
 
-  button.addEventListener("click", function(){
-    panel.classList.add("fsg-rescue-open");
-  });
-
-  close.addEventListener("click", function(){
+  let lastRescueTrigger=null;
+  function closeSafetyPlanner(){
     panel.classList.remove("fsg-rescue-open");
+    panel.setAttribute("aria-hidden","true");
+    document.body.classList.remove("fsg-modal-open");
+    const target=lastRescueTrigger||button;
+    target?.focus();
+  }
+  button.addEventListener("click", function(){
+    lastRescueTrigger=document.activeElement;
+    document.getElementById("fsg-ai-close")?.click();
+    panel.classList.add("fsg-rescue-open");
+    panel.setAttribute("aria-hidden","false");
+    document.body.classList.add("fsg-modal-open");
+    close.focus();
   });
-
+  close.addEventListener("click",closeSafetyPlanner);
   panel.addEventListener("click", function(event){
-    if (event.target === panel) {
-      panel.classList.remove("fsg-rescue-open");
-    }
+    if (event.target === panel) closeSafetyPlanner();
   });
-
+  document.addEventListener("keydown",function(event){
+    if(event.key==="Escape"&&panel.classList.contains("fsg-rescue-open"))closeSafetyPlanner();
+  });
   save.addEventListener("click", function(){
     const data = {
-      name: name.value.trim(),
-      phone: phone.value.trim(),
+      name: name.value.trim().slice(0,100),
+      phone: phone.value.trim().slice(0,40),
       checks: checks.map(function(check){
         return check.checked;
       })
     };
-
-    localStorage.setItem("fsg_rescue", JSON.stringify(data));
-    status.textContent = words().saved;
+    try {
+      localStorage.setItem("fsg_rescue", JSON.stringify(data));
+      status.textContent = words().saved;
+    } catch(error) {
+      status.textContent = words().saveFailed;
+    }
   });
 
   if (language) {
