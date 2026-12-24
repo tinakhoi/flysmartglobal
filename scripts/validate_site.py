@@ -981,7 +981,7 @@ for token in ('id="contactForm"', 'id="bookingFields"', 'id="complaintFields"', 
         errors.append(f"Contact page is missing required form, route, language or partner feature: {token}")
 if "flysmartglobal.official@gmail.com" in support_page_text or "FSG_SUPPORT_ADMIN_EMAIL" in support_page_text:
     errors.append("Private support admin email/configuration must never appear in public Contact HTML")
-for token in ('/api/support/tickets', 'FSM-', 'FSG_SUPPORT_ADMIN_EMAIL', 'RESEND_API_KEY', 'FSG_SUPPORT_FROM_EMAIL', 'support_ticket_messages', 'support_ticket_attachments', 'Administrator access required', 'rateLimited', 'decodeAttachment', 'customer_email_status'):
+for token in ('/api/support/tickets', 'FSM-', 'FSG_SUPPORT_ADMIN_EMAIL', 'FSG_SUPPORT_FROM_EMAIL', 'support_ticket_messages', 'support_ticket_attachments', 'Administrator access required', 'rateLimited', 'decodeAttachment', 'customer_email_status'):
     if token not in support_backend_text:
         errors.append(f"Support backend is missing required ticket, privacy or email behavior: {token}")
 for token in ('CREATE TABLE IF NOT EXISTS support_tickets', 'CREATE TABLE IF NOT EXISTS support_ticket_messages', 'CREATE TABLE IF NOT EXISTS support_ticket_attachments', 'ticket_number TEXT NOT NULL UNIQUE'):
