@@ -155,21 +155,41 @@ if not weather_file.exists():
     errors.append("Destination weather dashboard module is missing")
 else:
     weather_text = weather_file.read_text(encoding="utf-8")
-    for token in ('en: {', 'es: {', 'vi: {', 'api.open-meteo.com/v1/forecast',
-                  'geocoding-api.open-meteo.com/v1/search', 'navigator.geolocation.getCurrentPosition',
-                  'Use my location', 'Open-Meteo', 'fsg:destination-selected',
-                  'getCurrentPosition(position=>'):
+    for token in ('en: {', 'es: {', 'vi: {', 'api.met.no/weatherapi/locationforecast/2.0/compact',
+                  'photon.komoot.io/api/', 'navigator.geolocation.getCurrentPosition',
+                  'Use my location', 'creativecommons.org/licenses/by/4.0/', 'fsg:destination-selected',
+                  'getCurrentPosition(position=>', 'weatherCache.size>=30', 'cityCache.size>=50',
+                  'geocodeQueue'):
         if token not in weather_text:
             errors.append(f"Destination weather dashboard is missing a required localization or privacy/source guardrail: {token}")
     if 'localStorage' in weather_text or 'watchPosition' in weather_text:
         errors.append("Destination weather dashboard must not persist or continuously track location")
 weather_homepage = ROOT / "index.html"
-if not weather_homepage.exists() or 'destination-dashboard.js?v=20261223-weather-v2' not in weather_homepage.read_text(encoding="utf-8"):
+if not weather_homepage.exists() or 'destination-dashboard.js?v=20261223-metno-photon-v1' not in weather_homepage.read_text(encoding="utf-8"):
     errors.append("Destination weather dashboard is not loaded by the homepage")
 
 free_api_doc = ROOT / "docs" / "FREE_API_INTEGRATIONS.md"
 if not free_api_doc.exists() or "Frankfurter" not in free_api_doc.read_text(encoding="utf-8"):
     errors.append("Free API integration policy documentation is missing")
+
+
+// The commercial service catalogue must not overstate inactive integrations.
+const serviceStatusChecks = [
+  ['NOT YET INTEGRATED', 'Hotel search must remain unavailable until an approved tracked partner is connected'],
+  ['ACTIVE PARTNER REFERRAL · BOOK ON LOCALRENT', 'Localrent must be labelled as an external partner referral'],
+  ['ACTIVE PARTNER REFERRAL · BOOK ON KIWITAXI', 'Kiwitaxi must be labelled as an external partner referral'],
+  ['APPLICATION ONLY · NO TRACKED BOOKING LINK', 'Insurance must not be presented as an active tracked booking integration'],
+  ['DISCOVERY ONLY · NO FSG BOOKING LINK', 'Rideshare discovery must not imply an active FSG booking link']
+];
+for (const [token, message] of serviceStatusChecks) {
+    if (!index_text.includes(token)) errors.append(message);
+}
+if (!index_text.includes('https://kkday.tpo.li/57Qm6Uso') || !index_text.includes('id="kkdayLink"')) {
+    errors.append("KKday partner referral link is missing from the Tours section");
+}
+if (!index_text.includes('Embedded flight map by PlaneTrack.ai') || !index_text.includes('does not provide or verify flight-status data')) {
+    errors.append("Third-party flight map must be clearly attributed and not represented as an FSG flight API");
+}
 
 # Keep the flexible-date fare calendar connected and honestly labeled in EN/ES/VI.
 trip_planner = ROOT / "trip-planning.js"
