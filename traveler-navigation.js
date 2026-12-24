@@ -28,7 +28,7 @@
     const [key,type,target,status]=def, t=copy[currentLang()];
     if(type==="disabled"){const span=document.createElement("div");span.className="fsg-nav-menu-item is-disabled";span.dataset.navKey=key;span.dataset.navStatus=target;span.setAttribute("aria-disabled","true");span.innerHTML='<span class="fsg-nav-menu-item__label"></span><small></small>';span.querySelector(".fsg-nav-menu-item__label").textContent=label(key);span.querySelector("small").textContent=t.states[target]||t.states.soon;return span;}
     if(type==="link-status"){const a=document.createElement("a");a.className="fsg-nav-menu-item";a.dataset.navKey=key;a.dataset.navStatus=status;a.href=target;a.innerHTML='<span class="fsg-nav-menu-item__label"></span><small></small>';a.querySelector(".fsg-nav-menu-item__label").textContent=label(key);a.querySelector("small").textContent=t.states[status]||t.states.external;return a;}
-    if(type==="event"){const b=document.createElement("button");b.type="button";b.className="fsg-nav-menu-item";b.dataset.navKey=key;b.dataset.navEvent=key;b.textContent=label(key);return b;}
+    if(type==="event"){const b=document.createElement("button");b.type="button";b.className="fsg-nav-menu-item";b.dataset.navKey=key;b.dataset.navAction=key;b.textContent=label(key);return b;}
     if(type==="action"){const b=document.createElement("button");b.type="button";b.className="fsg-nav-menu-item";b.dataset.navKey=key;b.dataset.navAction=target;b.textContent=label(key);return b;}
     const a=document.createElement("a");a.className="fsg-nav-menu-item";a.dataset.navKey=key;a.href=key==="trust"?(currentLang()==="es"?"/es/trust-safety/":currentLang()==="vi"?"/vi/trust-safety/":"/trust-safety/"):target;a.textContent=label(key);return a;
   }
@@ -56,7 +56,7 @@
     shell.append(bar,dock);headerNav.insertAdjacentElement("afterend",shell);
     shell.addEventListener("click",event=>{
       const anchor=event.target.closest("a");if(anchor){closeMenus(shell);return;}
-      const eventTarget=event.target.closest("[data-nav-event]");if(eventTarget){document.dispatchEvent(new CustomEvent("fsg:open-global-search"));closeMenus(shell);return;}
+      
       const target=event.target.closest("[data-nav-action]");if(!target)return;
       const legacy=document.getElementById(actionIds[target.dataset.navAction]);if(legacy){legacy.click();closeMenus(shell);}
     });
