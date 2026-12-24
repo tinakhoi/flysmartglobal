@@ -3,7 +3,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="fsg-release" content="homepage-my-trip-tools-20261224">
+<meta name="fsg-release" content="homepage-partner-hub-20261224">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="impact-site-verification" value="77bbc9a5-5e28-456b-9448-8e55a9b5dfd0">
   <meta name="google-site-verification" content="1-I5RAoYv3AjSfXOmBLVrU77So-4A-R5UN61mj075-A" />
@@ -1082,6 +1082,11 @@ document.querySelector('#fsg-popular .route-label').textContent=titles[lang][2];
       <span class="fsg-service-copy"><strong id="fsg-service-tripPlanner-title">Trip Planner &amp; Budget</strong><span id="fsg-service-tripPlanner-text">Build itineraries and budgets; AI and live fare data depend on service availability</span></span>
       <span class="fsg-service-arrow" aria-hidden="true">↗</span>
     </a>
+    <a class="fsg-service-tile" href="#fsg-partner-panel" data-open-partner-hub>
+      <span class="fsg-service-icon" aria-hidden="true">🤝</span>
+      <span class="fsg-service-copy"><strong id="fsg-service-partnerHub-title">Partner Hub</strong><span id="fsg-service-partnerHub-text">Submit a partnership application for manual review; approval is not guaranteed</span></span>
+      <span class="fsg-service-arrow" aria-hidden="true">↗</span>
+    </a>
     <a class="fsg-service-tile" href="#fsg-trust-links">
       <span class="fsg-service-icon" aria-hidden="true">🤝</span>
       <span class="fsg-service-copy"><strong id="fsg-service-trust-title">Trust &amp; Travel Safety</strong><span id="fsg-service-trust-text">Partner transparency · Privacy · Safety</span></span>
@@ -1126,6 +1131,7 @@ document.querySelector('#fsg-popular .route-label').textContent=titles[lang][2];
         ["Crypto Travel","External provider discovery · no FLYSMARTGLOBAL custody or processing"],
         ["My Trips","Save and organize trips on this device; account sync is not yet available"],
         ["Trip Planner & Budget","Build itineraries and budgets; AI and live fare data depend on service availability"],
+        ["Partner Hub","Submit a partnership application for manual review; approval is not guaranteed"],
         ["Trust & Travel Safety","Partner transparency · Privacy · Safety"],
         ["Emergency Help & Embassy Support","Find emergency contacts and embassies; confirm local numbers with official authorities"]
       ]
@@ -1145,6 +1151,7 @@ document.querySelector('#fsg-popular .route-label').textContent=titles[lang][2];
         ["Viajes cripto","Proveedores externos · sin custodia ni procesamiento de FLYSMARTGLOBAL"],
         ["Mis viajes","Guarda y organiza viajes en este dispositivo; la sincronización de cuenta aún no está disponible"],
         ["Planificador y presupuesto","Crea itinerarios y presupuestos; la IA y las tarifas dependen de la disponibilidad"],
+        ["Centro de socios","Envía una solicitud de colaboración para revisión manual; la aprobación no está garantizada"],
         ["Confianza y seguridad al viajar","Transparencia de socios · Privacidad · Seguridad"],
         ["Ayuda de emergencia y embajadas","Encuentra contactos de emergencia y embajadas; confirma los números con autoridades oficiales"]
       ]
@@ -1164,6 +1171,7 @@ document.querySelector('#fsg-popular .route-label').textContent=titles[lang][2];
         ["Du lịch Crypto","Nhà cung cấp bên ngoài · FLYSMARTGLOBAL không lưu ký hoặc xử lý crypto"],
         ["Chuyến đi của tôi","Lưu và sắp xếp chuyến đi trên thiết bị này; đồng bộ tài khoản chưa khả dụng"],
         ["Lập kế hoạch & Ngân sách","Tạo lịch trình và ngân sách; AI và dữ liệu giá vé tùy khả năng kết nối"],
+        ["Trung tâm đối tác","Gửi hồ sơ hợp tác để xem xét thủ công; không bảo đảm được chấp thuận"],
         ["Tin cậy & An toàn du lịch","Minh bạch đối tác · Quyền riêng tư · An toàn"],
         ["Hỗ trợ khẩn cấp & Đại sứ quán","Tìm liên hệ khẩn cấp và đại sứ quán; xác nhận số điện thoại với cơ quan chính thức"]
       ]
@@ -1176,7 +1184,7 @@ document.querySelector('#fsg-popular .route-label').textContent=titles[lang][2];
     set("fsg-service-kicker",t.kicker);
     set("fsg-service-discovery-title",t.title);
     set("fsg-service-discovery-intro",t.intro);
-    const ids=["hotel","car","ride","transfer","insurance","tours","money","crypto","myTrips","tripPlanner","trust","emergency"];
+    const ids=["hotel","car","ride","transfer","insurance","tours","money","crypto","myTrips","tripPlanner","partnerHub","trust","emergency"];
     t.items.forEach((item,i)=>{
       set("fsg-service-"+ids[i]+"-title",item[0]);
       set("fsg-service-"+ids[i]+"-text",item[1]);
@@ -1186,6 +1194,12 @@ document.querySelector('#fsg-popular .route-label').textContent=titles[lang][2];
     link.addEventListener("click",event=>{
       event.preventDefault();
       document.getElementById("myTripsButton")?.click();
+    });
+  });
+  document.querySelectorAll("[data-open-partner-hub]").forEach(link=>{
+    link.addEventListener("click",event=>{
+      event.preventDefault();
+      document.getElementById("fsg-partner-panel")?.classList.add("open");
     });
   });
   if(language) language.addEventListener("change",render);
