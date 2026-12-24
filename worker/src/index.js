@@ -46,7 +46,7 @@ async function handle(request,env){
     if(edgeCache){
       try{const cached=await edgeCache.match(cacheKey);if(cached)return new Response(cached.body,cached);}catch{}
     }
-    const rateKey=await sha("weather-forecast|"+(request.headers.get("CF-Connecting-IP")||"unknown"));
+    const rateKey=await sign("weather-forecast|"+(request.headers.get("CF-Connecting-IP")||"unknown"),env.SESSION_SECRET);
     const attempts=await env.DB.prepare("SELECT COUNT(*) AS n FROM auth_attempts WHERE attempt_key=? AND attempted_at>datetime('now','-1 minute')").bind(rateKey).first();
     if(Number(attempts?.n||0)>=20)return fail("Weather lookup rate limit reached. Please wait before trying again.",429);
     await env.DB.prepare("DELETE FROM auth_attempts WHERE attempted_at<datetime('now','-1 day')").run();
@@ -66,15 +66,15 @@ async function handle(request,env){
     return response;
   }
 
-  // Privacy-minimal outbound affiliate click measurement. No IP, email or booking data is stored.
+  // Privacy-minimal outbound affiliate click measurement. Raw IP, email and booking data are not stored; a secret-keyed HMAC rate-limit token derived from the network IP is stored temporarily in auth_attempts.
   if(path==="/api/affiliate/click"&&method==="POST"){
     const b=await body(request);
-    if(!b||typeof b.clickId!=="string"||!/^[0-9a-f-]{36}$/i.test(b.clickId)||typeof b.provider!=="string"||typeof b.category!=="string"||typeof b.language!=="string"||typeof b.sourcePath!=="string")return fail("Invalid affiliate click event.");
+    if(!b||typeof b.clickId!=="string"||!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(b.clickId)||typeof b.provider!=="string"||typeof b.category!=="string"||typeof b.language!=="string"||typeof b.sourcePath!=="string")return fail("Invalid affiliate click event.");
     const providers=["Aviasales","Airalo","Airalo eSIM","KKday","Klook","Tiqets","Localrent","Kiwitaxi","Agoda","Booking.com","Hotels.com","Trip.com","VisitorsCoverage","SafetyWing","InsureMyTrip"];
     const categories=["flights","hotels","cars","transfers","tours","esim","insurance","other"];
     const providerCategory={Aviasales:"flights",Airalo:"esim","Airalo eSIM":"esim",KKday:"tours",Klook:"tours",Tiqets:"tours",Localrent:"cars",Kiwitaxi:"transfers",Agoda:"hotels","Booking.com":"hotels","Hotels.com":"hotels","Trip.com":"hotels",VisitorsCoverage:"insurance",SafetyWing:"insurance",InsureMyTrip:"insurance"};
     if(!providers.includes(b.provider)||!categories.includes(b.category)||providerCategory[b.provider]!==b.category||!["en","es","vi"].includes(b.language)||!b.sourcePath.startsWith("/")||b.sourcePath.startsWith("//")||b.sourcePath.length>180)return fail("Unsupported affiliate click event.");
-    const rateKey=await sha("affiliate-click|"+(request.headers.get("CF-Connecting-IP")||"unknown"));
+    const rateKey=await sign("affiliate-click|"+(request.headers.get("CF-Connecting-IP")||"unknown"),env.SESSION_SECRET);
     const attempts=await env.DB.prepare("SELECT COUNT(*) AS n FROM auth_attempts WHERE attempt_key=? AND attempted_at>datetime('now','-1 minute')").bind(rateKey).first();
     if(Number(attempts?.n||0)>=60)return fail("Click event rate limit reached.",429);
     await env.DB.prepare("DELETE FROM auth_attempts WHERE attempted_at<datetime('now','-1 day')").run();
@@ -134,7 +134,7 @@ async function handle(request,env){
   }
   if(path==="/api/auth/register"&&method==="POST"){
     await env.DB.prepare("DELETE FROM auth_attempts WHERE attempted_at<datetime('now','-1 day')").run();
-    const registrationKey=await sha("register|"+(request.headers.get("CF-Connecting-IP")||"unknown"));
+    const registrationKey=await sign("register|"+(request.headers.get("CF-Connecting-IP")||"unknown"),env.SESSION_SECRET);
     const registrationAttempts=await env.DB.prepare("SELECT COUNT(*) AS n FROM auth_attempts WHERE attempt_key=? AND attempted_at>datetime('now','-15 minutes')").bind(registrationKey).first();
     if(registrationAttempts.n>=5)return fail("Too many registration attempts. Try again later.",429);
     await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) VALUES(?,?)").bind(randomId(),registrationKey).run();
@@ -146,7 +146,7 @@ async function handle(request,env){
   if(path==="/api/auth/login"&&method==="POST"){
     const b=await body(request);if(!b||!validEmail(b.email)||typeof b.password!=="string")return fail("Invalid email or password.",400);
     await env.DB.prepare("DELETE FROM auth_attempts WHERE attempted_at<datetime('now','-1 day')").run();
-    const attemptKey=await sha((request.headers.get("CF-Connecting-IP")||"unknown")+"|"+b.email.trim().toLowerCase());
+    const attemptKey=await sign((request.headers.get("CF-Connecting-IP")||"unknown")+"|"+b.email.trim().toLowerCase(),env.SESSION_SECRET);
     const attempts=await env.DB.prepare("SELECT COUNT(*) AS n FROM auth_attempts WHERE attempt_key=? AND attempted_at>datetime('now','-15 minutes')").bind(attemptKey).first();
     if(attempts.n>=8)return fail("Too many login attempts. Try again in 15 minutes.",429);
     const u=await env.DB.prepare("SELECT id,email,password_hash,password_salt,role,status FROM users WHERE email=?").bind(b.email.trim().toLowerCase()).first();
