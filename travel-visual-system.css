@@ -583,3 +583,9 @@
 .fsg-emergency-disclaimer{margin:14px 0 0;padding:12px;border-radius:10px;background:#fff0f1;color:#7d1722;font-size:12px;line-height:1.6}
 #fsg-em-map-fallback{margin-top:10px}#fsg-em-map-fallback a{color:#174e85;font-weight:750}
 @media(max-width:650px){.fsg-emergency-layout{grid-template-columns:1fr}.fsg-emergency-categories{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.fsg-em-category{font-size:11px;padding:10px 8px}.fsg-emergency-controls{flex-direction:column}.fsg-em-primary{width:100%}.fsg-em-manual{width:100%}.fsg-emergency-heading{align-items:flex-start}.fsg-emergency-mark{flex-basis:48px;width:48px;height:48px;font-size:25px}}
+
+
+/* Airport transfer visuals: premium, editorial imagery and consistent transport iconography. */
+#transfers .cards .card:last-child .fsg-service-card-photo{object-position:center 48%;}
+#transfers .cards .card:last-child .kind::before{content:"🚘";display:inline-block;margin-right:8px;font-size:1.05em;vertical-align:-1px;}
+#transfers h2::before{content:"🚕";}
