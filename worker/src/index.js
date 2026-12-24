@@ -50,7 +50,7 @@ async function body(request){
     return null;
   }
 }
-async function currentUser(request,env){const token=cookieValue(request);if(!token)return null;const [sid,signature]=token.split(".");if(!sid||!signature)return null;const expected=await sign(sid,env.SESSION_SECRET);if(signature!==expected)return null;const row=await env.DB.prepare("SELECT u.id,u.email,u.role,u.status,s.id AS session_id FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.id=? AND s.token_hash=? AND s.expires_at>?").bind(sid,await sha(token),new Date().toISOString()).first();return row&&row.status==="active"?row:null;}
+async function currentUser(request,env){const token=cookieValue(request);if(!token)return null;const [sid,signature]=token.split(".");if(!sid||!signature)return null;const expected=await sign(sid,env.SESSION_SECRET);if(signature!==expected)return null;const row=await env.DB.prepare("SELECT u.id,u.email,u.role,u.status,s.id AS session_id FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.id=? AND s.token_hash=? AND s.expires_at>?").bind(sid,await sha(token),new Date().toISOString()).first();if(!row||row.status!=="active")return null;await env.DB.prepare("UPDATE sessions SET last_seen_at=? WHERE id=? AND julianday(last_seen_at)<julianday('now','-5 minutes')").bind(new Date().toISOString(),row.session_id).run();return row;}
 async function audit(env,actor,action,targetType=null,targetId=null,details={}){await env.DB.prepare("INSERT INTO audit_logs(id,actor_user_id,action,target_type,target_id,details_json) VALUES(?,?,?,?,?,?)").bind(randomId(),actor||null,action,targetType,targetId,JSON.stringify(details)).run();}
 function validEmail(s){return typeof s==="string"&&s.length<=254&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);}
 async function createAccountActionToken(env,userId,purpose,ttlSeconds){
@@ -386,6 +386,29 @@ async function handle(request,env){
   }
 
   const user=await currentUser(request,env);
+
+  // User-owned session management. Only session identifiers and timestamps are exposed; token hashes remain private.
+  if(path==="/api/account/sessions"&&method==="GET"){
+    if(!user)return fail("Authentication required.",401);
+    const rows=await env.DB.prepare("SELECT id,created_at,last_seen_at,expires_at FROM sessions WHERE user_id=? AND expires_at>? ORDER BY last_seen_at DESC LIMIT 30").bind(user.id,new Date().toISOString()).all();
+    return json({ok:true,sessions:rows.results.map(row=>({...row,current:row.id===user.session_id}))},200,headers);
+  }
+  if(path==="/api/account/sessions/revoke"&&method==="POST"){
+    if(!user)return fail("Authentication required.",401);
+    const b=await body(request);
+    if(typeof b?.sessionId!=="string"||!b.sessionId)return fail("Choose a valid session.");
+    const target=await env.DB.prepare("SELECT id FROM sessions WHERE id=? AND user_id=?").bind(b.sessionId,user.id).first();
+    if(!target)return fail("Session not found.",404);
+    await env.DB.prepare("DELETE FROM sessions WHERE id=? AND user_id=?").bind(target.id,user.id).run();
+    await audit(env,user.id,"account.session.revoke","session",target.id);
+    return json({ok:true,currentSessionRevoked:target.id===user.session_id},200,target.id===user.session_id?{...headers,"Set-Cookie":clearCookie()}:headers);
+  }
+  if(path==="/api/account/sessions/revoke-all"&&method==="POST"){
+    if(!user)return fail("Authentication required.",401);
+    await env.DB.prepare("DELETE FROM sessions WHERE user_id=?").bind(user.id).run();
+    await audit(env,user.id,"account.sessions.revoke_all","user",user.id);
+    return json({ok:true,revokedAll:true},200,{...headers,"Set-Cookie":clearCookie()});
+  }
 
   // Partner self-service. Every query is scoped to the authenticated owner; partners cannot approve or publish their own records.
   if(path==="/api/partner/dashboard"&&method==="GET"){
