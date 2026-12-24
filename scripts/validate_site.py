@@ -181,7 +181,7 @@ else:
         errors.append("Homepage footer does not expose the Contact Us page")
     # Security and reliability regression checks for the private support workflow.
     for token in ('function admin(user)', '["admin","super_admin"]', 'if(!admin(user))',
-                  'await rateLimited(env,request)', 'DELETE FROM auth_attempts WHERE attempted_at<datetime(\'now\',\'-1 day\')',
+                  'await rateLimited(env,request)', 'async function emailRateLimited(env,email)', 'await emailRateLimited(env,email)', 'DELETE FROM auth_attempts WHERE attempted_at<datetime(\'now\',\'-1 day\')',
                   'Request is too large.', 'Privacy consent is required.',
                   'X-Content-Type-Options":"nosniff"', 'Cache-Control":"no-store"',
                   'containsSensitivePaymentData(message)', 'emailStatus'):
