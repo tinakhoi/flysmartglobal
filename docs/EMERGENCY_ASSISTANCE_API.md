@@ -59,6 +59,6 @@ The Worker regression tests mock upstream provider responses; they verify reques
 
 1. Review and merge the Emergency Assistance PR after CI passes.
 2. Confirm the Cloudflare Pages build succeeded.
-3. Run the Worker deployment workflow with `deploy_worker=true` and `apply_migrations=false`. No new D1 migration is needed for these endpoints.
-4. Confirm Worker health, then perform live manual geocoding, GPS allow/deny, category queries, map tile/marker rendering, and mobile/desktop checks.
-5. If live provider checks fail, roll back the Worker deployment or disable the nearby-results action until the provider recovers.
+3. No separate `wrangler deploy` is required for same-origin emergency requests: the Cloudflare Pages Function bridge imports the updated Worker handler as part of the Pages deployment. No new D1 migration is needed.
+4. Confirm `/api/health` on the deployed Pages origin, then perform live manual geocoding, GPS allow/deny, category queries, map tile/marker rendering, and mobile/desktop checks.
+5. If live provider checks fail, roll back the Pages deployment or disable the nearby-results action until the provider recovers. Deploy the standalone scheduled Worker only when its cron functionality needs updating.
