@@ -36,6 +36,16 @@ test("opening My Trip or My World closes AI and locks background scrolling", () 
   assert.match(mobileCss, /body\.fsg-modal-open,body\.fsg-ai-open\{overflow:hidden!important/);
 });
 
+test("Account opens as an accessible modal and restores focus on close", () => {
+  assert.match(html, /panel\.setAttribute\("role","dialog"\)/);
+  assert.match(html, /panel\.setAttribute\("aria-modal","true"\)/);
+  assert.match(html, /panel\.setAttribute\("aria-hidden","true"\)/);
+  assert.match(html, /function openAccountPanel\([\s\S]*fsg-modal-open/);
+  assert.match(html, /function closeAccountPanel\([\s\S]*lastAccountFocus\.focus\(\)/);
+  assert.match(html, /event\.key==="Escape"[\s\S]*closeAccountPanel\(\)/);
+  assert.match(html, /event\.key==="Tab"[\s\S]*accountFocusable\(\)/);
+});
+
 test("mobile modal content remains scrollable and within the visible viewport", () => {
   assert.match(mobileCss, /\.fsg-trips-box,\.fsg-world-box\{[\s\S]*max-height:calc\(100dvh - 30px\);[\s\S]*overflow-y:auto/);
   assert.match(mobileCss, /#fsg-account-panel \.fsg-account-box,#fsg-wallet-panel \.fsg-wallet-box/);
