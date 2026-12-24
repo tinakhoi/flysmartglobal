@@ -5,6 +5,7 @@ import vm from "node:vm";
 
 const source=readFileSync(new URL("../business-profile.js",import.meta.url),"utf8");
 const page=readFileSync(new URL("../business/index.html",import.meta.url),"utf8");
+const edge=readFileSync(new URL("../functions/business/[slug].js",import.meta.url),"utf8");
 const sandbox={window:{},document:{getElementById(){return null;}},URL,URLSearchParams,console};
 vm.runInNewContext(source,sandbox);
 const u=sandbox.window.FSGProfileUtils;
@@ -39,4 +40,16 @@ test("profile page is responsive, noindex until unique server-rendered SEO exist
  assert.match(source,/\/api\/marketplace\/business\//);
  assert.match(source,/credentials:"omit"/);
  assert.match(source,/cache:"no-store"/);
+});
+
+test("edge profile route emits unique localized SEO and indexes only public verified records",()=>{
+ assert.match(edge,/export async function onRequest\(context\)/);
+ assert.match(edge,/api\.fetch\(new Request\(apiUrl\.href/);
+ assert.match(edge,/hreflang/);
+ assert.match(edge,/property="og:title"/);
+ assert.match(edge,/name="robots"/);
+ assert.match(edge,/verification_status==="verified"/);
+ assert.match(edge,/"@type":"LocalBusiness"/);
+ assert.match(edge,/noindex,nofollow/);
+ assert.match(edge,/cache-control/);
 });
