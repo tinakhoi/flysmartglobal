@@ -5,7 +5,6 @@
  * resources, authenticate to D1, apply migrations, or prove a live staging deployment.
  */
 import { readFileSync } from "node:fs";
-import assert from "node:assert/strict";
 
 const read = path => readFileSync(new URL(path, import.meta.url), "utf8");
 const deploy = read("../.github/workflows/deploy-staging-api.yml");
@@ -17,8 +16,8 @@ const runbook = read("../docs/STAGING_RELEASE_RUNBOOK.md");
 const checks = [
   ["staging deploy is manual-only", /on:\s*\n\s+workflow_dispatch:\s*\n/.test(deploy)],
   ["staging deploy uses protected staging environment", /environment:\s*staging/.test(deploy)],
-  ["staging Worker has a distinct name", /name = \\"flysmartglobal-api-staging\\"/.test(deploy)],
-  ["staging D1 has a distinct name", /database_name = \\"flysmartglobal-staging\\"/.test(deploy)],
+  ["staging Worker has a distinct name", deploy.includes(String.raw`name = \"flysmartglobal-api-staging\"`)],
+  ["staging D1 has a distinct name", deploy.includes(String.raw`database_name = \"flysmartglobal-staging\"`)],
   ["staging D1 ID comes from a protected secret", /STAGING_D1_DATABASE_ID:\s*\$\{\{\s*secrets\.STAGING_D1_DATABASE_ID\s*\}\}/.test(deploy)],
   ["production D1 ID is explicitly rejected", /STAGING_D1_DATABASE_ID.*a5a3b1a1-b988-4d65-a650-0ab36b9acec7/.test(deploy)],
   ["staging origin must be HTTPS and reject production hosts", /requiredHttps[\s\S]*flysmartglobal\.pages\.dev[\s\S]*smartglobal\.pages\.dev/.test(deploy)],
@@ -38,4 +37,4 @@ for (const [label, ok] of checks) {
   if (!ok) failed = true;
 }
 if (failed) process.exit(1);
-console.log("\\nSTAGING CONFIGURATION GUARDS PASSED. Live Cloudflare/D1 provisioning and API acceptance remain separate requirements.");
+console.log("\nSTAGING CONFIGURATION GUARDS PASSED. Live Cloudflare/D1 provisioning and API acceptance remain separate requirements.");
