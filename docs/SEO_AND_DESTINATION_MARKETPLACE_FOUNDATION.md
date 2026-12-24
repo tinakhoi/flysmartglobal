@@ -161,7 +161,7 @@ Working branch: `feat/destination-marketplace-seo-foundation`.
 - The full SQLite migration chain including marketplace migrations 0010–0012 passed the existing migration test before the latest validator extension; the new validator now additionally asserts marketplace table and seed counts and is running again.
 - No Cloudflare D1 migration has been applied. No production deployment or merge has occurred.
 - No live Cloudflare Worker/D1 end-to-end test has been performed for the new API routes. The preview must have the new migrations applied in a separate staging D1 database before API testing.
-- The destination registry currently contains only a small starter set (Japan, Mexico, United States, France, Spain, Thailand and selected cities/neighbourhoods). It is not yet a complete global gazetteer.
+- Country selection now supports all 249 ISO 3166-1 alpha-2 country/territory codes, with localized display names generated for EN/ES/VI. The D1 destination hierarchy currently contains a small starter set (Japan, Mexico, United States, France, Spain, Thailand and selected cities/neighbourhoods); a complete global city/region gazetteer is still not loaded.
 - No business/offer records exist yet; the marketplace must show an honest empty state until real records are sourced and reviewed.
 - Partner registration, document review, admin moderation UI, Partner Dashboard, offer-management UI and paid commercial placement are not yet implemented.
 - The map is interactive when approved location records exist, but no actual business pins can appear until real published records with coordinates are added.
@@ -187,3 +187,10 @@ Working branch: `feat/destination-marketplace-seo-foundation`.
 - Added administrator-only offer create/list/status endpoints. Offers are created as pending and cannot be published without a source URL, source-check date and a non-expired validity period.
 - Added a multilingual administrator management panel inside the existing Admin Dashboard. It authenticates through the existing account session; server-side role checks remain authoritative.
 - Existing public Partner Hub form is still a local-device draft only and clearly tells applicants it has not been sent. It is not being treated as a real partner application workflow; Phase C must replace it with the server-side pending-review application system.
+
+
+## 13. Global country selector
+
+- The destination country selector now returns the 249 ISO 3166-1 alpha-2 country/territory codes and localizes display names with the runtime `Intl.DisplayNames` API for EN/ES/VI.
+- Only selected starter cities and one neighbourhood are currently in D1. For countries without a city gazetteer entry, visitors can still select the country and manually enter a city, neighbourhood or address; search is constrained by country code and locality/address text.
+- A full city/region/address gazetteer and production geocoding provider remain a separate data-integration task.
