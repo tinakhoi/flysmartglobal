@@ -201,6 +201,30 @@ else:
     if persist_reply < 0 or send_reply < 0 or send_reply < persist_reply:
         errors.append("Admin replies must be persisted before outbound email is attempted")
 
+# Partner self-service must be authenticated, owner-scoped and moderation-first.
+partner_page = ROOT / "partner" / "index.html"
+partner_portal_js = ROOT / "partner-portal.js"
+if not partner_page.exists() or not partner_portal_js.exists():
+    errors.append("Partner Portal page or application module is missing")
+else:
+    partner_page_text = partner_page.read_text(encoding="utf-8")
+    partner_js_text = partner_portal_js.read_text(encoding="utf-8")
+    if 'name="robots" content="noindex,nofollow"' not in partner_page_text:
+        errors.append("Private Partner Portal must be excluded from search indexing")
+    for token in ('/api/auth/register', '/api/auth/login', '/api/partner/dashboard',
+                  '/api/partner/apply', '/api/partner/businesses',
+                  'credentials:"same-origin"', 'listingStatus:"pending"',
+                  'verificationStatus:"pending_review"', 'reviewRequired:true'):
+        if token not in partner_js_text and token not in (ROOT / "worker/src/index.js").read_text(encoding="utf-8"):
+            errors.append(f"Partner Portal is missing required account, ownership or review behavior: {token}")
+    if 'if(!applicant)return fail("Create an account or sign in before submitting a partner application.",401);' not in (ROOT / "worker/src/index.js").read_text(encoding="utf-8"):
+        errors.append("Partner applications must be associated with an authenticated account")
+    for token in ('WHERE applicant_user_id=?', 'WHERE b.created_by_user_id=?',
+                  'WHERE id=? AND created_by_user_id=?', "status='approved'",
+                  "listing_status='pending',verification_status='pending_review'"):
+        if token not in (ROOT / "worker/src/index.js").read_text(encoding="utf-8"):
+            errors.append(f"Partner API is missing owner isolation or moderation gate: {token}")
+
 # Marketplace publication and public discovery must enforce source verification consistently.
 marketplace_worker_file = ROOT / "worker" / "src" / "index.js"
 if marketplace_worker_file.exists():
@@ -727,10 +751,10 @@ else:
     try:
         connection = sqlite3.connect(":memory:")
         migration_files = sorted((ROOT / "worker/migrations").glob("[0-9][0-9][0-9][0-9]_*.sql"))
-        expected_numbers = [f"{number:04d}" for number in range(1, 16)]
+        expected_numbers = [f"{number:04d}" for number in range(1, 17)]
         actual_numbers = [item.name[:4] for item in migration_files]
         if actual_numbers != expected_numbers:
-            errors.append("D1 migrations must be present in a continuous 0001–0015 sequence")
+            errors.append("D1 migrations must be present in a continuous 0001–0016 sequence")
         for migration_path in migration_files:
             connection.executescript(migration_path.read_text(encoding="utf-8"))
         count = connection.execute("SELECT COUNT(*) FROM legal_sources WHERE topic LIKE 'travel_safety_%'").fetchone()[0]
@@ -749,6 +773,12 @@ else:
         trip_columns = {row[1] for row in connection.execute("PRAGMA table_info(trips)")}
         if "client_id" not in trip_columns:
             errors.append("Full D1 migration chain did not add trips.client_id")
+        business_columns = {row[1] for row in connection.execute("PRAGMA table_info(businesses)")}
+        if "partner_application_id" not in business_columns:
+            errors.append("Partner dashboard migration did not link managed businesses to approved applications")
+        unique_partner_link = connection.execute("SELECT 1 FROM sqlite_master WHERE type='index' AND name='idx_business_partner_application_unique'").fetchone()
+        if not unique_partner_link:
+            errors.append("Partner dashboard must prevent duplicate business profiles per application")
         category_count = connection.execute("SELECT COUNT(*) FROM service_categories").fetchone()[0]
         category_translation_count = connection.execute("SELECT COUNT(*) FROM service_category_translations").fetchone()[0]
         destination_count = connection.execute("SELECT COUNT(*) FROM destinations").fetchone()[0]
