@@ -257,7 +257,7 @@
     const country=String(event.detail?.country||"").trim().slice(0,100);
     const respond=detail=>document.dispatchEvent(new CustomEvent("fsg:destination-saved-to-world",{detail:{destination:place,...detail}}));
     if(!place){status(t().invalid,true);respond({ok:false});return;}
-    const duplicate=entries.some(x=>x.place.toLocaleLowerCase()===place.toLocaleLowerCase()&&x.country.toLocaleLowerCase()===country.toLocaleLowerCase());
+    const duplicate=entries.some(x=>x.place.toLocaleLowerCase()===place.toLocaleLowerCase()&&(!country||x.country.toLocaleLowerCase()===country.toLocaleLowerCase()));
     if(duplicate){status(t().duplicate,true);respond({ok:false,duplicate:true});return;}
     if(entries.length>=300){status(t().storage,true);respond({ok:false});return;}
     const previous=entries;
