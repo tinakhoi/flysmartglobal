@@ -66,7 +66,7 @@ test("ambiguous country-name search ranks the matching country above same-named 
       feature("Ciudad de México",-99.1332,19.4326,{country:"Mexico",countrycode:"mx",city:"Ciudad de México"})
     ]});
   });
-  const res=await worker.fetch(request("/api/emergency/geocode",{q:"Mexico"}),e);
+  const res=await worker.fetch(request("/api/emergency/geocode",{q:"México, México"}),e);
   const data=await res.json();
   assert.equal(res.status,200);
   assert.equal(data.results[0].country,"Mexico");
