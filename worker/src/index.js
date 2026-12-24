@@ -219,6 +219,111 @@ async function handle(request,env){
   }
 
   const user=await currentUser(request,env);
+  // Admin-only directory and offer moderation. Public publication always requires an explicit admin action.
+  if(path==="/api/admin/marketplace/businesses"&&method==="GET"){
+    if(!user||!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
+    const status=String(url.searchParams.get("status")||"").trim();
+    let sql="SELECT b.id,b.public_slug,b.legal_name,b.country_code,b.source_type,b.source_name,b.source_url,b.verification_status,b.listing_status,b.created_at,bt.display_name,bl.locality,bl.region FROM businesses b LEFT JOIN business_translations bt ON bt.business_id=b.id AND bt.language='en' LEFT JOIN business_locations bl ON bl.business_id=b.id AND bl.is_primary=1";
+    const params=[];
+    if(["draft","pending","published","suspended","removed"].includes(status)){sql+=" WHERE b.listing_status=?";params.push(status);}
+    sql+=" ORDER BY b.created_at DESC LIMIT 200";
+    const rows=await env.DB.prepare(sql).bind(...params).all();
+    return json({ok:true,businesses:rows.results},200,headers);
+  }
+  if(path==="/api/admin/marketplace/businesses"&&method==="POST"){
+    if(!user||!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
+    const b=await body(request);
+    if(!b||typeof b.publicSlug!=="string"||!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(b.publicSlug)||b.publicSlug.length>100||typeof b.countryCode!=="string"||!/^[A-Z]{2}$/.test(b.countryCode)||!["partner","data_provider","editorial"].includes(b.sourceType))return fail("Invalid business identity or source details.");
+    const translations=b.translations&&typeof b.translations==="object"?b.translations:{};
+    if(!translations.en||typeof translations.en.name!=="string"||!translations.en.name.trim()||translations.en.name.length>180)return fail("An English business name is required.");
+    const location=b.location&&typeof b.location==="object"?b.location:null;
+    if(!location||typeof location.addressLine!=="string"||location.addressLine.length>240||typeof location.locality!=="string"||location.locality.length>120)return fail("A business address and city are required.");
+    const lat=location.latitude==null?null:Number(location.latitude),lon=location.longitude==null?null:Number(location.longitude);
+    if((lat!==null&&(!Number.isFinite(lat)||lat < -90||lat > 90))||(lon!==null&&(!Number.isFinite(lon)||lon < -180||lon > 180)))return fail("Invalid business coordinates.");
+    const sourceUrl=typeof b.sourceUrl==="string"?b.sourceUrl.trim():"";
+    if(sourceUrl){try{const u=new URL(sourceUrl);if(!["http:","https:"].includes(u.protocol))return fail("Invalid source URL.");}catch{return fail("Invalid source URL.");}}
+    const id=randomId();
+    const verification=b.sourceType==="partner"?"pending_review":"unverified";
+    try{
+      await env.DB.prepare("INSERT INTO businesses(id,public_slug,legal_name,country_code,source_type,source_name,source_url,verification_status,listing_status,created_by_user_id) VALUES(?,?,?,?,?,?,?,?,?,?)").bind(id,b.publicSlug,b.legalName?String(b.legalName).slice(0,180):null,b.countryCode,b.sourceType,String(b.sourceName||"").slice(0,120)||null,sourceUrl||null,verification,"pending",user.id).run();
+      for(const language of ["en","es","vi"]){
+        const item=translations[language];
+        if(item&&typeof item.name==="string"&&item.name.trim()){
+          await env.DB.prepare("INSERT INTO business_translations(business_id,language,display_name,short_description,description) VALUES(?,?,?,?,?)").bind(id,language,item.name.trim().slice(0,180),String(item.shortDescription||"").slice(0,300),String(item.description||"").slice(0,4000)).run();
+        }
+      }
+      await env.DB.prepare("INSERT INTO business_locations(id,business_id,destination_id,address_line,locality,region,country_code,latitude,longitude,service_area_json,is_primary,source_url,source_checked_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)").bind(randomId(),id,location.destinationId||null,location.addressLine.slice(0,240),location.locality.slice(0,120),String(location.region||"").slice(0,120),b.countryCode,lat,lon,JSON.stringify(Array.isArray(location.serviceAreas)?location.serviceAreas.slice(0,20):[]),1,sourceUrl||null,String(b.sourceCheckedAt||"").slice(0,40)||null).run();
+      if(Array.isArray(b.contacts)){
+        for(const item of b.contacts.slice(0,10)){
+          if(!item||!["phone","email","website","whatsapp","booking_url","social"].includes(item.type)||typeof item.value!=="string"||!item.value.trim()||item.value.length>500)continue;
+          await env.DB.prepare("INSERT INTO business_contacts(id,business_id,contact_type,contact_value,is_public,source_url,source_checked_at) VALUES(?,?,?,?,?,?,?)").bind(randomId(),id,item.type,item.value.trim(),item.isPublic===true?1:0,sourceUrl||null,String(b.sourceCheckedAt||"").slice(0,40)||null).run();
+        }
+      }
+      if(Array.isArray(b.services)){
+        for(const service of b.services.slice(0,30)){
+          const category=await env.DB.prepare("SELECT id FROM service_categories WHERE slug=? AND status='active'").bind(String(service?.categorySlug||"")).first();
+          if(!category)continue;
+          const serviceId=randomId();
+          await env.DB.prepare("INSERT INTO business_services(id,business_id,category_id,destination_id,status,booking_url) VALUES(?,?,?,?,?,?)").bind(serviceId,id,category.id,service.destinationId||null,"pending",String(service.bookingUrl||"").slice(0,500)||null).run();
+          const serviceTranslations=service.translations&&typeof service.translations==="object"?service.translations:{};
+          for(const language of ["en","es","vi"]){const item=serviceTranslations[language];if(item&&typeof item.name==="string"&&item.name.trim())await env.DB.prepare("INSERT INTO business_service_translations(service_id,language,name,description) VALUES(?,?,?,?)").bind(serviceId,language,item.name.trim().slice(0,180),String(item.description||"").slice(0,2000)).run();}
+        }
+      }
+    }catch{return fail("Could not create business record. Check for a duplicate public slug and valid related records.",409);}
+    await audit(env,user.id,"marketplace.business.create","business",id,{source_type:b.sourceType,listing_status:"pending"});
+    await env.DB.prepare("INSERT INTO marketplace_moderation_events(id,actor_user_id,entity_type,entity_id,action,note) VALUES(?,?,?,?,?,?)").bind(randomId(),user.id,"business",id,"created_pending","New business record is pending review.").run();
+    return json({ok:true,id,listingStatus:"pending",verificationStatus:verification},201,headers);
+  }
+  const adminBusinessStatusMatch=path.match(/^\/api\/admin\/marketplace\/businesses\/([A-Za-z0-9-]+)\/status$/);
+  if(adminBusinessStatusMatch&&method==="PUT"){
+    if(!user||!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
+    const b=await body(request);
+    const listingStatus=b?.listingStatus,verificationStatus=b?.verificationStatus;
+    if(listingStatus&&!["draft","pending","published","suspended","removed"].includes(listingStatus))return fail("Invalid listing status.");
+    if(verificationStatus&&!["unverified","pending_review","verified","data_provider_listed","rejected","expired"].includes(verificationStatus))return fail("Invalid verification status.");
+    const current=await env.DB.prepare("SELECT id,source_url FROM businesses WHERE id=?").bind(adminBusinessStatusMatch[1]).first();
+    if(!current)return fail("Business not found.",404);
+    if(verificationStatus==="verified"&&(b.confirmed!==true||!current.source_url))return fail("Confirm source review and provide a source URL before marking verified.");
+    const nextVerification=verificationStatus||"unverified";
+    if(listingStatus==="published"&&["pending_review","rejected","expired"].includes(nextVerification))return fail("A pending, rejected or expired business cannot be published.");
+    if(listingStatus==="published"){
+      const ready=await env.DB.prepare("SELECT (SELECT COUNT(*) FROM business_translations WHERE business_id=? AND language='en' AND display_name<>'') AS names,(SELECT COUNT(*) FROM business_locations WHERE business_id=?) AS locations").bind(current.id,current.id).first();
+      if(!ready.names||!ready.locations)return fail("A published business needs an English display name and a location.");
+    }
+    await env.DB.prepare("UPDATE businesses SET listing_status=COALESCE(?,listing_status),verification_status=COALESCE(?,verification_status),approved_by_user_id=CASE WHEN ?='published' THEN ? ELSE approved_by_user_id END,approved_at=CASE WHEN ?='published' THEN strftime('%Y-%m-%dT%H:%M:%fZ','now') ELSE approved_at END,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=?").bind(listingStatus||null,verificationStatus||null,listingStatus||"",user.id,listingStatus||"",current.id).run();
+    await env.DB.prepare("INSERT INTO marketplace_moderation_events(id,actor_user_id,entity_type,entity_id,action,note,details_json) VALUES(?,?,?,?,?,?,?)").bind(randomId(),user.id,"business",current.id,"status_updated",String(b.note||"").slice(0,500),JSON.stringify({listingStatus:listingStatus||null,verificationStatus:verificationStatus||null})).run();
+    await audit(env,user.id,"marketplace.business.status.update","business",current.id,{listing_status:listingStatus||null,verification_status:verificationStatus||null});
+    return json({ok:true,id:current.id,listingStatus:listingStatus||null,verificationStatus:verificationStatus||null},200,headers);
+  }
+  if(path==="/api/admin/marketplace/offers"&&method==="GET"){
+    if(!user||!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
+    const rows=await env.DB.prepare("SELECT id,provider_name,title_en,offer_url,evidence_url,evidence_checked_at,valid_from,valid_until,status,sponsored FROM marketplace_offers ORDER BY created_at DESC LIMIT 200").all();
+    return json({ok:true,offers:rows.results},200,headers);
+  }
+  if(path==="/api/admin/marketplace/offers"&&method==="POST"){
+    if(!user||!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
+    const b=await body(request);
+    if(!b||typeof b.providerName!=="string"||!b.providerName.trim()||typeof b.titleEn!=="string"||!b.titleEn.trim()||typeof b.offerUrl!=="string"||typeof b.evidenceUrl!=="string"||!b.evidenceCheckedAt||!validDate(b.evidenceCheckedAt)||!validDate(b.validFrom)||!validDate(b.validUntil))return fail("Offer provider, English title, URLs, source-check date and valid dates are required.");
+    for(const value of [b.offerUrl,b.evidenceUrl]){try{const u=new URL(value);if(!["http:","https:"].includes(u.protocol))return fail("Offer and evidence URLs must use HTTP or HTTPS.");}catch{return fail("Offer and evidence URLs must be valid.");}}
+    const id=randomId();
+    await env.DB.prepare("INSERT INTO marketplace_offers(id,business_id,service_id,destination_id,category_id,provider_name,title_en,title_es,title_vi,description_en,description_es,description_vi,offer_url,terms_text,discount_percent,price_amount_minor,price_currency,evidence_url,evidence_checked_at,valid_from,valid_until,status,sponsored) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)").bind(id,b.businessId||null,b.serviceId||null,b.destinationId||null,b.categoryId||null,b.providerName.trim().slice(0,180),b.titleEn.trim().slice(0,180),String(b.titleEs||"").slice(0,180)||null,String(b.titleVi||"").slice(0,180)||null,String(b.descriptionEn||"").slice(0,3000),String(b.descriptionEs||"").slice(0,3000)||null,String(b.descriptionVi||"").slice(0,3000)||null,b.offerUrl,String(b.termsText||"").slice(0,2000),Number.isFinite(Number(b.discountPercent))?Number(b.discountPercent):null,Number.isSafeInteger(b.priceAmountMinor)?b.priceAmountMinor:null,String(b.priceCurrency||"").slice(0,3)||null,b.evidenceUrl,b.evidenceCheckedAt,b.validFrom||null,b.validUntil||null,"pending",b.sponsored===true?1:0).run();
+    await audit(env,user.id,"marketplace.offer.create","offer",id,{status:"pending"});
+    return json({ok:true,id,status:"pending"},201,headers);
+  }
+  const adminOfferStatusMatch=path.match(/^\/api\/admin\/marketplace\/offers\/([A-Za-z0-9-]+)\/status$/);
+  if(adminOfferStatusMatch&&method==="PUT"){
+    if(!user||!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
+    const b=await body(request);
+    if(!b||!["draft","pending","published","suspended","expired"].includes(b.status))return fail("Invalid offer status.");
+    const offer=await env.DB.prepare("SELECT id,evidence_url,evidence_checked_at,valid_until FROM marketplace_offers WHERE id=?").bind(adminOfferStatusMatch[1]).first();
+    if(!offer)return fail("Offer not found.",404);
+    if(b.status==="published"&&(!offer.evidence_url||!offer.evidence_checked_at||!validDate(offer.evidence_checked_at)||(offer.valid_until&&offer.valid_until<new Date().toISOString().slice(0,10))))return fail("An offer needs current evidence and a non-expired validity period before publication.");
+    await env.DB.prepare("UPDATE marketplace_offers SET status=?,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=?").bind(b.status,offer.id).run();
+    await audit(env,user.id,"marketplace.offer.status.update","offer",offer.id,{status:b.status});
+    return json({ok:true,id:offer.id,status:b.status},200,headers);
+  }
+
+
 
   // Non-custodial wallet account directory: informational fiat ledgers only.
   // No deposits, withdrawals, payments, FX execution, crypto or token transfers.
