@@ -212,3 +212,69 @@ test("public support ticket tracks customer and admin email outcomes independent
     globalThis.fetch = originalFetch;
   }
 });
+
+
+test("support administration rejects unauthenticated access before querying ticket data", async () => {
+  let databaseTouched = false;
+  const env = {
+    DB: {
+      prepare() {
+        databaseTouched = true;
+        throw new Error("Unauthorized request must not query support data");
+      }
+    }
+  };
+  const response = await handleSupportRequest(
+    new Request("https://flysmartglobal.pages.dev/api/admin/support/tickets", { method: "GET" }),
+    env,
+    null
+  );
+  assert.equal(response.status, 403);
+  assert.equal((await response.json()).error, "Administrator access required.");
+  assert.equal(databaseTouched, false);
+});
+
+test("admin support reply is retained and marked failed when the email provider is unavailable", async () => {
+  const ticketId = "22222222-2222-4222-8222-222222222222";
+  const ticket = { id: ticketId, ticket_number: "FSM-2026-000002", customer_email: "traveler@example.test" };
+  const statements = [];
+  const db = {
+    prepare(sql) {
+      const statement = {
+        sql, values: [],
+        bind(...values) { this.values = values; return this; },
+        async first() {
+          if (sql.includes("SELECT * FROM support_tickets")) return ticket;
+          if (sql.includes("INSERT INTO email_send_usage")) return { send_count: 2 };
+          throw new Error("Unexpected first(): " + sql);
+        },
+        async run() { statements.push({ sql, values: this.values }); return { success: true }; }
+      };
+      return statement;
+    },
+    async batch(items) {
+      for (const item of items) statements.push({ sql: item.sql, values: item.values });
+      return items.map(() => ({ success: true }));
+    }
+  };
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response("provider unavailable", { status: 503 });
+  try {
+    const response = await handleSupportRequest(
+      new Request("https://flysmartglobal.pages.dev/api/admin/support/tickets/" + ticketId + "/reply", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message: "We are reviewing your request." })
+      }),
+      { DB: db, RESEND_API_KEY: "test-key", FSG_SUPPORT_FROM_EMAIL: "support@example.test" },
+      { id: "admin-user-2", role: "admin" }
+    );
+    assert.equal(response.status, 200);
+    assert.equal((await response.json()).emailStatus, "failed");
+    assert.ok(statements.some(x => x.sql.includes("INSERT INTO support_ticket_messages") && x.values.includes("We are reviewing your request.")));
+    assert.ok(statements.some(x => x.sql.includes("UPDATE support_ticket_messages SET email_status=?") && x.values[0] === "failed"));
+    assert.ok(statements.some(x => x.sql.includes("UPDATE support_tickets SET status='waiting_customer'")));
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
