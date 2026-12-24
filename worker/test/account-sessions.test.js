@@ -40,7 +40,8 @@ test("account session list is scoped to the authenticated owner and marks the cu
   const response=await worker.fetch(new Request("https://flysmartglobal.pages.dev/api/account/sessions",{headers:{Cookie:await cookie(),Origin:env.SITE_ORIGIN}}),env);
   const data=await response.json();
   assert.equal(response.status,200);
-  assert.equal(data.sessions.length,2);\n  assert.ok(db.queries.some(sql=>sql.includes("FROM sessions WHERE user_id=?")));
+  assert.equal(data.sessions.length,2);
+  assert.ok(db.queries.some(sql=>sql.includes("FROM sessions WHERE user_id=?")));
   assert.equal(data.sessions.find(x=>x.id===sid).current,true);
   assert.equal(data.sessions.find(x=>x.id==="session-other").current,false);
   assert.ok(db.calls.some(x=>x.sql.includes("UPDATE sessions SET last_seen_at")));
