@@ -149,6 +149,37 @@ destination_file = ROOT / "destination-discovery.js"
 if destination_file.exists() and "fsg:destination-selected" not in destination_file.read_text(encoding="utf-8"):
     errors.append("Destination Discovery does not notify the local-currency module")
 
+# Contact Center must be linked to the live homepage and Worker support API.
+contact_page = ROOT / "contact" / "index.html"
+admin_support_page = ROOT / "admin-support" / "index.html"
+email_module = ROOT / "worker" / "src" / "email.js"
+support_module = ROOT / "worker" / "src" / "support-center.js"
+if not contact_page.exists() or not admin_support_page.exists() or not email_module.exists() or not support_module.exists():
+    errors.append("Contact Center public page, admin dashboard, or email support modules are missing")
+else:
+    contact_text = contact_page.read_text(encoding="utf-8")
+    admin_support_text = admin_support_page.read_text(encoding="utf-8")
+    support_text = support_module.read_text(encoding="utf-8")
+    email_text = email_module.read_text(encoding="utf-8")
+    homepage_text = (ROOT / "index.html").read_text(encoding="utf-8")
+    worker_text = (ROOT / "worker" / "src" / "index.js").read_text(encoding="utf-8")
+    for token in ('/api/support/tickets', 'consent', 'data-category', 'value="vi"', 'value="es"'):
+        if token not in contact_text:
+            errors.append(f"Contact form is missing required multilingual or API feature: {token}")
+    for token in ('/api/admin/support/tickets', 'Send reply by email', 'credentials:"same-origin"'):
+        if token not in admin_support_text:
+            errors.append(f"Admin support dashboard is missing required control: {token}")
+    for token in ('handleSupportRequest', '/api/support/tickets', '/api/admin/support/tickets', 'FSG_SUPPORT_ADMIN_EMAIL', 'FSG_SUPPORT_FROM_EMAIL'):
+        if token not in support_text:
+            errors.append(f"Support Worker module is missing required endpoint or email setting: {token}")
+    for token in ('RESEND_API_KEY', 'email_send_usage', 'DAILY_SEND_LIMIT'):
+        if token not in email_text:
+            errors.append(f"Email sender is missing required configuration or quota guard: {token}")
+    if 'from "./support-center.js"' not in worker_text or 'handleSupportRequest(request,env,supportUser,headers)' not in worker_text:
+        errors.append("Support Center routes are not connected to the main Worker")
+    if 'href="/contact/"' not in homepage_text or 'id="fsg-contact-footer"' not in homepage_text:
+        errors.append("Homepage footer does not expose the Contact Us page")
+
 # Destination weather dashboard must be localized, opt-in for location, and clearly sourced.
 weather_file = ROOT / "destination-dashboard.js"
 if not weather_file.exists():
@@ -654,10 +685,10 @@ else:
     try:
         connection = sqlite3.connect(":memory:")
         migration_files = sorted((ROOT / "worker/migrations").glob("[0-9][0-9][0-9][0-9]_*.sql"))
-        expected_numbers = [f"{number:04d}" for number in range(1, 14)]
+        expected_numbers = [f"{number:04d}" for number in range(1, 16)]
         actual_numbers = [item.name[:4] for item in migration_files]
         if actual_numbers != expected_numbers:
-            errors.append("D1 migrations must be present in a continuous 0001–0013 sequence")
+            errors.append("D1 migrations must be present in a continuous 0001–0015 sequence")
         for migration_path in migration_files:
             connection.executescript(migration_path.read_text(encoding="utf-8"))
         count = connection.execute("SELECT COUNT(*) FROM legal_sources WHERE topic LIKE 'travel_safety_%'").fetchone()[0]
@@ -668,7 +699,8 @@ else:
                       "legal_sources", "legal_source_changes", "legal_updates", "destinations", "destination_translations",
                       "service_categories", "service_category_translations", "businesses", "business_locations",
                       "business_contacts", "business_services", "marketplace_offers", "partner_applications",
-                      "marketplace_moderation_events", "country_registry"):
+                      "marketplace_moderation_events", "country_registry", "support_ticket_sequence",
+                      "support_tickets", "support_ticket_messages", "support_ticket_attachments", "email_send_usage"):
             exists = connection.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (table,)).fetchone()
             if not exists:
                 errors.append(f"Full D1 migration chain did not create required table: {table}")
