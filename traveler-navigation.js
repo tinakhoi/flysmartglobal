@@ -16,8 +16,8 @@
   function link(key,href,extra){const a=document.createElement("a");a.className="fsg-traveler-nav__item"+(extra||"");a.href=href;a.innerHTML='<span class="fsg-traveler-nav__icon" aria-hidden="true">'+icon[key]+'</span><span data-nav-label="'+key+'"></span>';return a;}
   function makeMore(mobile){
     const wrap=document.createElement("div");wrap.className="fsg-traveler-nav__more"+(mobile?" fsg-traveler-nav__mobile-more":"");
-    const trigger=document.createElement("button");trigger.type="button";trigger.className="fsg-traveler-nav__more-trigger";trigger.setAttribute("aria-expanded","false");trigger.setAttribute("aria-haspopup","true");trigger.innerHTML='<span class="fsg-traveler-nav__icon" aria-hidden="true">☰</span><span data-nav-label="more"></span>';
-    const menu=document.createElement("div");menu.className="fsg-traveler-nav__menu";menu.setAttribute("aria-label","More travel tools");
+    const trigger=document.createElement("button");trigger.type="button";trigger.className="fsg-traveler-nav__more-trigger";trigger.setAttribute("aria-expanded","false");trigger.setAttribute("aria-haspopup","true");trigger.setAttribute("aria-controls",mobile?"fsg-traveler-nav-more-menu-mobile":"fsg-traveler-nav-more-menu-desktop");trigger.setAttribute("aria-label",copy[lang()].menu);trigger.innerHTML='<span class="fsg-traveler-nav__icon" aria-hidden="true">☰</span><span data-nav-label="more"></span>';
+    const menu=document.createElement("div");menu.className="fsg-traveler-nav__menu";menu.id=mobile?"fsg-traveler-nav-more-menu-mobile":"fsg-traveler-nav-more-menu-desktop";menu.setAttribute("aria-label",copy[lang()].menu);
     menuOrder.forEach((key,i)=>{if(i===6){const divider=document.createElement("div");divider.className="fsg-nav-menu-divider";menu.appendChild(divider);}const item=key==="guide"?link(key,"/travel-guide/"):key==="emergency"?link(key,"#fsg-emergency-help"):key==="global"?link(key,"#fsg-destination-dashboard"):key==="destinations"?link(key,"#fsg-destination-discovery"):button(key);menu.appendChild(item);});
     trigger.addEventListener("click",()=>{const open=wrap.classList.toggle("is-open");trigger.setAttribute("aria-expanded",String(open));document.body.classList.toggle("fsg-more-menu-open",!!document.querySelector(".fsg-traveler-nav__more.is-open"));});
     wrap.append(trigger,menu);return wrap;
@@ -38,11 +38,11 @@
     });
     shell.querySelectorAll('a[href^="#"]').forEach(a=>a.addEventListener("click",()=>closeMenus(shell)));
     document.addEventListener("click",event=>{if(!shell.contains(event.target))closeMenus(shell);});
-    document.addEventListener("keydown",event=>{if(event.key==="Escape")closeMenus(shell);});
+    document.addEventListener("keydown",event=>{if(event.key==="Escape"){const open=shell.querySelector(".fsg-traveler-nav__more.is-open");if(open){closeMenus(shell);open.querySelector(".fsg-traveler-nav__more-trigger")?.focus();}}});
     translate();
   }
   function closeMenus(root){root.querySelectorAll(".fsg-traveler-nav__more.is-open").forEach(w=>{w.classList.remove("is-open");w.querySelector(".fsg-traveler-nav__more-trigger").setAttribute("aria-expanded","false");});document.body.classList.remove("fsg-more-menu-open");}
-  function translate(){const t=copy[lang()];document.querySelectorAll("[data-nav-label]").forEach(el=>{const key=el.dataset.navLabel;if(t[key])el.textContent=t[key];});document.querySelectorAll("[data-nav-action]").forEach(el=>{const key=el.dataset.navAction;el.setAttribute("aria-label",t[key]||key);});}
+  function translate(){const t=copy[lang()];document.querySelectorAll(".fsg-traveler-nav__more-trigger").forEach(el=>el.setAttribute("aria-label",t.menu));document.querySelectorAll("[data-nav-label]").forEach(el=>{const key=el.dataset.navLabel;if(t[key])el.textContent=t[key];});document.querySelectorAll("[data-nav-action]").forEach(el=>{const key=el.dataset.navAction;el.setAttribute("aria-label",t[key]||key);});}
   function hideLegacy(){Object.values(actionIds).concat(["fsg-admin-button"]).forEach(id=>{const el=document.getElementById(id);if(el){el.classList.add("fsg-legacy-nav-action");el.setAttribute("aria-hidden","true");}});}
   function start(){build();hideLegacy();const observer=new MutationObserver(()=>hideLegacy());observer.observe(document.querySelector("header nav")||document.body,{childList:true,subtree:true});const language=document.getElementById("language");if(language)language.addEventListener("change",translate);document.addEventListener("fsg:language-changed",translate);}
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start,{once:true});else start();
