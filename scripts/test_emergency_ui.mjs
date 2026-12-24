@@ -16,7 +16,6 @@ try {
   assert.ok(ready, "local static test server did not start");
   browser = await chromium.launch({ headless: true });
   const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
-  await context.addInitScript(() => { try { if (location.origin !== "null") localStorage.setItem("fsg_language", "vi"); } catch {} });
   const page = await context.newPage();
   const pageErrors = [];
   let nearbyCalls = 0;
@@ -47,13 +46,17 @@ try {
       ] })
     });
   });
-  await page.goto("http://127.0.0.1:4174/travel-safety/", { waitUntil: "domcontentloaded" });
+  await page.goto("http://127.0.0.1:4174/travel-safety/?lang=vi", { waitUntil: "domcontentloaded" });
   await page.waitForSelector("#fsg-em-title");
   assert.equal(await page.locator("html").getAttribute("lang"), "vi");
   assert.equal(await page.locator("#language").inputValue(), "vi");
   assert.match(await page.locator("#fsg-ts-title").textContent(), /An toàn Du lịch Toàn cầu/);
   assert.equal((await page.locator("#fsg-em-title").textContent()).trim(), "Tìm dịch vụ khẩn cấp gần bạn");
   assert.match(await page.locator("#fsg-ts-back").textContent(), /Quay lại/);
+  assert.equal(await page.evaluate(() => localStorage.getItem("fsg_language")), "vi", "explicit lang query must persist the chosen locale");
+  await page.goto("http://127.0.0.1:4174/travel-safety/", { waitUntil: "domcontentloaded" });
+  await page.waitForSelector("#fsg-em-title");
+  assert.equal(await page.locator("html").getAttribute("lang"), "vi", "saved Vietnamese preference must survive reopening without a query parameter");
 
   await page.selectOption("#language", "es");
   assert.equal(await page.locator("html").getAttribute("lang"), "es");
