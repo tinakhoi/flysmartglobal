@@ -22,8 +22,8 @@
       saved: "Trip saved on this device.", updated: "Trip updated.", deleted: "Trip deleted.",
       invalid: "Enter a destination and check that the return date is not before departure.",
       storage: "This browser could not save your trip. Check browser storage settings and try again.",
-      editButton: "Edit", deleteButton: "Delete", from: "From", to: "To", dates: "Dates not set",
-      noReturn: "One-way / return date not set", confirmDelete: "Delete this saved trip?"
+      editButton: "Edit", deleteButton: "Delete on this device", from: "From", to: "To", dates: "Dates not set",
+      noReturn: "One-way / return date not set", confirmDelete: "Delete this trip from this device only? Its account copy will remain."
     },
     es: {
       add: "Añadir un viaje", edit: "Editar viaje", origin: "Origen (opcional)", destination: "Destino *",
@@ -35,8 +35,8 @@
       saved: "Viaje guardado en este dispositivo.", updated: "Viaje actualizado.", deleted: "Viaje eliminado.",
       invalid: "Introduce un destino y comprueba que el regreso no sea anterior a la salida.",
       storage: "Este navegador no pudo guardar el viaje. Revisa el almacenamiento e inténtalo de nuevo.",
-      editButton: "Editar", deleteButton: "Eliminar", from: "Desde", to: "Hasta", dates: "Fechas no establecidas",
-      noReturn: "Solo ida / sin fecha de regreso", confirmDelete: "¿Eliminar este viaje guardado?"
+      editButton: "Editar", deleteButton: "Eliminar de este dispositivo", from: "Desde", to: "Hasta", dates: "Fechas no establecidas",
+      noReturn: "Solo ida / sin fecha de regreso", confirmDelete: "¿Eliminar este viaje solo de este dispositivo? La copia de la cuenta permanecerá."
     },
     vi: {
       add: "Thêm chuyến đi", edit: "Chỉnh sửa chuyến đi", origin: "Điểm khởi hành (không bắt buộc)", destination: "Điểm đến *",
@@ -48,8 +48,8 @@
       saved: "Đã lưu chuyến đi trên thiết bị này.", updated: "Đã cập nhật chuyến đi.", deleted: "Đã xóa chuyến đi.",
       invalid: "Hãy nhập điểm đến và kiểm tra ngày trở về không trước ngày khởi hành.",
       storage: "Trình duyệt không lưu được chuyến đi. Hãy kiểm tra cài đặt bộ nhớ rồi thử lại.",
-      editButton: "Sửa", deleteButton: "Xóa", from: "Từ", to: "Đến", dates: "Chưa chọn ngày",
-      noReturn: "Một chiều / chưa chọn ngày về", confirmDelete: "Bạn có muốn xóa chuyến đi đã lưu này không?"
+      editButton: "Sửa", deleteButton: "Xóa khỏi thiết bị này", from: "Từ", to: "Đến", dates: "Chưa chọn ngày",
+      noReturn: "Một chiều / chưa chọn ngày về", confirmDelete: "Chỉ xóa chuyến đi khỏi thiết bị này? Bản trong tài khoản vẫn được giữ."
     }
   };
 
