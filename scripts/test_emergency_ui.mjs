@@ -44,7 +44,7 @@ try {
     return route.fulfill({
       status: 200, contentType: "application/json",
       body: JSON.stringify({ ok: true, source: "test fixture", retrievedAt: "2026-12-24T12:00:00.000Z", places: [
-        { name: "Hospital de prueba", lat: 19.433, lon: -99.134, addr: "Centro, Ciudad de México", phone: "911", website: "", hours: "" }
+        { name: "Hospital de prueba", lat: Number(nearbyPayload.lat) + 0.001, lon: Number(nearbyPayload.lon) - 0.001, addr: Number(nearbyPayload.lat) < 20 ? "Centro, Ciudad de México" : "Centro, Guadalajara", phone: "911", website: "", hours: "" }
       ] })
     });
   });
