@@ -23,7 +23,7 @@ async function api(url,options){const r=await fetch(url,options);const d=await r
 function message(el,txt,kind){el.textContent=txt;el.className="fsg-marketplace-status"+(kind?" "+kind:"");}
 function setOptions(select,items,placeholder){select.replaceChildren(option("",placeholder));for(const item of items)select.append(option(item.id,item.name));}
 let countries=[];
-async function loadCategories(){const d=await api("/api/marketplace/categories?lang="+lang);const roots=d.categories.filter(x=>!x.parent_id);category.replaceChildren(option("",t.category));for(const item of d.categories){const o=option(item.slug,item.parent_id?"— "+item.name:item.name);category.append(o);}const grid=$("fsg-marketplace-categories");if(grid)grid.innerHTML=roots.map(item=>'<button type="button" class="fsg-category-card" data-category="'+esc(item.slug)+'"><strong>'+esc(item.name)+'</strong><span>'+esc(item.description||"")+"</span></button>").join("");if(grid)grid.addEventListener("click",e=>{const b=e.target.closest("[data-category]");if(!b)return;category.value=b.dataset.category;search();});}
+async function loadCategories(){const d=await api("/api/marketplace/categories?lang="+lang);const roots=d.categories.filter(x=>!x.parent_id);category.replaceChildren(option("",t.category));for(const item of d.categories){const o=option(item.slug,item.parent_id?"— "+item.name:item.name);category.append(o);}const grid=$("fsg-marketplace-categories");if(grid)grid.innerHTML=roots.map(item=>'<button type="button" class="fsg-category-card" data-category="'+esc(item.slug)+'"><strong>'+esc(item.name)+'</strong><span>'+esc(item.description||"")+"</span></button>").join("");if(grid)grid.onclick=e=>{const b=e.target.closest("[data-category]");if(!b)return;category.value=b.dataset.category;search();};}
 async function loadCountries(){const d=await api("/api/marketplace/destinations?lang="+lang+"&kind=country");countries=d.destinations;setOptions(country,countries,t.country);}
 async function loadChildren(parentId,select,kind,placeholder){if(!parentId){setOptions(select,[],placeholder);return;}const d=await api("/api/marketplace/destinations?lang="+lang+"&parentId="+encodeURIComponent(parentId));setOptions(select,d.destinations.filter(x=>x.kind===kind),placeholder);}
 country.addEventListener("change",async()=>{setOptions(city,[],t.city);setOptions(area,[],t.area);try{await loadChildren(country.value,city,"city",t.city);}catch{message(status,t.destinationError,"error");}});
@@ -99,18 +99,26 @@ $("fsg-use-location").addEventListener("click",()=>{
 });
 async function reloadMarketplaceLanguage(){
  const selector=document.getElementById("language");
- lang=(selector?.value||document.documentElement.lang||"en").slice(0,2);
- if(!copy[lang])lang="en";
+ const nextLanguage=(selector?.value||document.documentElement.lang||"en").slice(0,2);
+ if(nextLanguage===lang)return;
+ lang=copy[nextLanguage]?nextLanguage:"en";
  t=copy[lang];
- const selectedCountry=country.value;
+ const selectedCountry=country.value,selectedCity=city.value,selectedArea=area.value,selectedCategory=category.value;
  setOptions(city,[],t.city);setOptions(area,[],t.area);
  query.placeholder=t.queryHint;
  const locationButton=$("fsg-use-location");if(locationButton)locationButton.textContent=t.useLocation;
  message(status,t.loading);
  try{
   await Promise.all([loadCategories(),loadCountries()]);
-  if(selectedCountry){country.value=selectedCountry;await loadChildren(selectedCountry,city,"city",t.city);}
-  message(status,t.manual);
+  if(selectedCategory)category.value=selectedCategory;
+  if(selectedCountry){
+   country.value=selectedCountry;
+   await loadChildren(selectedCountry,city,"city",t.city);
+   if(selectedCity){city.value=selectedCity;await loadChildren(selectedCity,area,"neighborhood",t.area);}
+   if(selectedArea)area.value=selectedArea;
+  }
+  if(selectedCountry||selectedCategory||query.value.trim()||(areaText?.value||"").trim())await search();
+  else message(status,t.manual);
  }catch{message(status,t.loadError,"error");}
 }
 const languageSelector=document.getElementById("language");
