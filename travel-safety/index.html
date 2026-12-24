@@ -126,6 +126,7 @@ footer a{color:#145eb5}
   const saved=localStorage.getItem("fsg_language");
   const browser=(navigator.languages||[navigator.language||"en"]).map(x=>String(x).toLowerCase().slice(0,2)).find(x=>supported.includes(x));
   lang=supported.includes(requested)?requested:(supported.includes(saved)?saved:(browser||"en"));
+  if(supported.includes(requested)){try{localStorage.setItem("fsg_language",requested);}catch(e){}}
  }catch(e){}
  const select=document.getElementById("language");
  function apply(){
