@@ -95,9 +95,9 @@ async function handle(request,env){
     if(!Number.isFinite(lat)||lat < -90||lat > 90||!Number.isFinite(lon)||lon < -180||lon > 180||!selectors[category])return fail("Invalid emergency search parameters.",400);
     const selector=selectors[category],query='[out:json][timeout:20];(node(around:10000,'+lat+','+lon+')'+selector+';way(around:10000,'+lat+','+lon+')'+selector+';relation(around:10000,'+lat+','+lon+')'+selector+';);out center tags 50;';
     let data=null;
-    for(const endpoint of ["https://overpass-api.de/api/interpreter","https://overpass.kumi.systems/api/interpreter","https://overpass.private.coffee/api/interpreter"]){
+    for(const endpoint of ["https://overpass-api.de/api/interpreter","https://maps.mail.ru/osm/tools/overpass/api/interpreter","https://overpass.openstreetmap.ru/api/interpreter","https://overpass.private.coffee/api/interpreter"]){
       try{
-        const response=await fetch(endpoint,{method:"POST",headers:{Accept:"application/json","Content-Type":"application/x-www-form-urlencoded;charset=UTF-8","User-Agent":userAgent},body:"data="+encodeURIComponent(query),signal:AbortSignal.timeout(8000)});
+        const response=await fetch(endpoint,{method:"POST",headers:{Accept:"application/json","Content-Type":"application/x-www-form-urlencoded;charset=UTF-8","User-Agent":userAgent},body:"data="+encodeURIComponent(query),signal:AbortSignal.timeout(6000)});
         if(response.ok){data=await response.json();if(Array.isArray(data?.elements))break;}
       }catch{}
     }
