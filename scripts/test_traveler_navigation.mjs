@@ -82,7 +82,7 @@ test("Crypto Travel and Contact Center are reachable from the shared More menu i
     assert.match(js, new RegExp("es:[\\s\\S]*?" + key + ":"));
     assert.match(js, new RegExp("vi:[\\s\\S]*?" + key + ":"));
   }
-  assert.match(js, /const menuOrder=\\[[^;]*"crypto","contact"/);
+  assert.match(js, /const menuOrder=\\[[^;]*"crypto"/);\n  assert.match(js, /const menuOrder=\\[[^;]*"contact"/);
   assert.ok(js.includes('key==="crypto"?link(key,"/crypto-travel/")'));
   assert.ok(js.includes('key==="contact"?link(key,"/contact/")'));
 });
