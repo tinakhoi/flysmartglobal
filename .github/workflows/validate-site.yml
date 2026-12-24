@@ -28,3 +28,5 @@ jobs:
           python-version: "3.x"
       - name: Validate JavaScript, HTML references and sitemap
         run: python scripts/validate_site.py
+      - name: Apply D1 migrations in SQLite and verify attribution schema
+        run: python scripts/validate_migrations.py
