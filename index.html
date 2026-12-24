@@ -502,7 +502,7 @@ header{
 </style>
 <link rel="stylesheet" href="/travel-visual-system.css?v=2">
 <link rel="stylesheet" href="/site-icon-system.css?v=20261223-1">
-<link rel="stylesheet" href="/traveler-navigation.css?v=20261223-mobile-dock-overlap-fix">
+<link rel="stylesheet" href="/traveler-navigation.css?v=20261224-ai-panel-contact">
 <link rel="stylesheet" href="/module-visuals.css?v=1">
 <style>
 .fsg-top-notice{width:100%;padding:9px 16px;text-align:center;background:#071a35;color:#fff;font-size:13px;font-weight:600;letter-spacing:.01em}
@@ -1484,7 +1484,7 @@ document.querySelector('#fsg-popular .route-label').textContent=titles[lang][2];
   render();
 })();
 </script>
-<footer>© <span id="year"></span> FLYSMARTGLOBAL. <span id="footerText">Prices and availability may change. Confirm all details with the provider before booking.</span></footer>
+<footer>© <span id="year"></span> FLYSMARTGLOBAL. <span id="footerText">Prices and availability may change. Confirm all details with the provider before booking.</span> <a id="fsg-contact-footer" href="/contact/" style="display:inline-block;margin-left:12px;color:inherit;text-decoration:underline">Contact Us</a></footer>
 <script>
 (function(){
  const link=document.createElement("a");link.id="fsg-legal-footer";link.href="/legal/";link.style.cssText="display:inline-block;margin-left:12px;color:inherit;text-decoration:underline";
@@ -1492,6 +1492,7 @@ document.querySelector('#fsg-popular .route-label').textContent=titles[lang][2];
  function update(){const l=document.getElementById("language")?.value||"en";link.textContent=labels[l]||labels.en;}
  document.querySelector("footer")?.append(link);document.getElementById("language")?.addEventListener("change",update);window.addEventListener("fsg:language-changed",update);update();
 })();
+(function(){const a=document.getElementById("fsg-contact-footer");if(!a)return;const labels={en:"Contact Us",es:"Contáctanos",vi:"Liên hệ"};function updateContact(){a.textContent=labels[document.getElementById("language")?.value||"en"]||labels.en;}document.getElementById("language")?.addEventListener("change",updateContact);window.addEventListener("fsg:language-changed",updateContact);updateContact();})();
 </script>
 
 <script>
