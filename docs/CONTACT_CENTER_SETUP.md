@@ -15,6 +15,7 @@ Set these as Worker secrets/variables in the intended **staging** environment fi
 - `RESEND_API_KEY` — Resend API key stored as a secret.
 - `FSG_SUPPORT_ADMIN_EMAIL` — private destination address for internal ticket notifications; never put this in frontend code.
 - `FSG_SUPPORT_FROM_EMAIL` — sender address on a domain verified with Resend.
+- `FSG_AUTH_FROM_EMAIL` — sender address for account verification and password-reset email, on a domain verified with Resend.
 
 The sender domain must be verified with the email provider before delivery can work. Do not expose the API key or private admin address in Pages variables that are readable by client-side code.
 
@@ -24,6 +25,7 @@ The development branch adds:
 
 - `0014_support_center.sql`
 - `0015_email_send_quota.sql`
+- `0017_account_security_tokens.sql`
 
 Apply both migrations to a dedicated staging D1 database first, in numeric order. Do not apply them to production until the complete staging test passes and a separate production migration approval is given.
 
