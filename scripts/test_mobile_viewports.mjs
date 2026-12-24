@@ -147,7 +147,19 @@ try {
   assert.ok(!(await page.locator("body").evaluate(el => el.classList.contains("fsg-modal-open"))));
   assert.equal(await page.evaluate(() => document.activeElement?.dataset?.navAction), "account", "closing Account must restore focus to the dock trigger");
 
-  assert.deepEqual(pageErrors.filter(message => /fsg-world|fsg-trip|fsg-ai|fsg-account/.test(message)), [], "mobile interactions produced module errors");
+  const safetyPlannerButton = page.locator("#fsg-rescue-button");
+  await safetyPlannerButton.scrollIntoViewIfNeeded();
+  await safetyPlannerButton.click();
+  await page.waitForFunction(() => document.getElementById("fsg-rescue-panel")?.getAttribute("aria-hidden") === "false");
+  assert.equal(await page.locator("#fsg-rescue-panel").getAttribute("role"), "dialog");
+  assert.equal(await page.locator("#fsg-rescue-panel").getAttribute("aria-modal"), "true");
+  await page.keyboard.press("Shift+Tab");
+  assert.equal(await page.evaluate(() => document.activeElement?.id), "fsg-rescue-save", "Safety Planner must wrap Shift+Tab to its last control");
+  await page.keyboard.press("Escape");
+  await page.waitForFunction(() => document.getElementById("fsg-rescue-panel")?.getAttribute("aria-hidden") === "true");
+  assert.equal(await page.evaluate(() => document.activeElement?.id), "fsg-rescue-button", "closing Safety Planner must restore focus to its trigger");
+
+  assert.deepEqual(pageErrors.filter(message => /fsg-world|fsg-trip|fsg-ai|fsg-account|fsg-rescue/.test(message)), [], "mobile interactions produced module errors");
   console.log("PASS: responsive browser checks at 320, 360, 375, 390, 414, 430, 768, 820, 1024, 1280 and 1440px; My World, My Trip, booking reference, language switching and AI dialog interactions.");
 } finally {
   if (browser) await browser.close();
