@@ -22,6 +22,13 @@ function normalizedText(html) {
     .slice(0, 1500000);
 }
 const now = () => new Date().toISOString();
+function validIsoDate(value) {
+  if (value == null || value === "") return true;
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const [year, month, day] = value.split("-").map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
+}
 
 export async function runLegalMonitor(env) {
   if (!env.DB) throw new Error("D1 binding DB is required for legal-source monitoring.");
@@ -119,6 +126,9 @@ export async function reviewLegalChange(env, admin, input) {
     const title = input.title || {}, summary = input.summary || {};
     if (langs.some(l => typeof title[l] !== "string" || !title[l].trim() || title[l].length > 180 || typeof summary[l] !== "string" || !summary[l].trim() || summary[l].length > 900)) {
       return { ok:false,error:"Provide reviewed title and summary in English, Spanish and Vietnamese.",status:400 };
+    }
+    if (!validIsoDate(input.publishedAt) || !validIsoDate(input.effectiveAt)) {
+      return { ok:false,error:"Publication and effective dates must use a valid YYYY-MM-DD date.",status:400 };
     }
     const id = crypto.randomUUID();
     await env.DB.prepare(

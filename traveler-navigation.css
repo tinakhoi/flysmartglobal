@@ -55,3 +55,20 @@ body{scroll-padding-top:18px}
   }
   body{padding-bottom:calc(90px + env(safe-area-inset-bottom))!important}
 }
+
+/* Mobile More menu must sit above floating assistants and the bottom dock. */
+@media(max-width:760px){
+  body.fsg-more-menu-open .fsg-traveler-nav__mobile-dock{z-index:10001!important}
+  body.fsg-more-menu-open .fsg-traveler-nav__mobile-more .fsg-traveler-nav__menu{
+    z-index:10002;max-height:min(62dvh,520px);overflow-y:auto;
+    overscroll-behavior:contain;-webkit-overflow-scrolling:touch
+  }
+  body.fsg-more-menu-open #fsg-ai-button{display:none!important}
+}
+
+/* Keep both the AI launcher and its expanded chat panel out of the mobile More menu. */
+@media(max-width:760px){
+  body.fsg-more-menu-open #fsg-ai-button,
+  body.fsg-more-menu-open #fsg-ai-panel{display:none!important;}
+  body.fsg-more-menu-open .fsg-traveler-nav__mobile-more .fsg-traveler-nav__menu{z-index:10020!important;}
+}

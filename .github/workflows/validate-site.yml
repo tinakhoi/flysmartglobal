@@ -5,7 +5,7 @@ on:
   pull_request:
     types: [opened, synchronize, reopened]
   push:
-    branches: [main, feature/smart-trip-planner-total-cost, feature/global-travel-companion-foundation]
+    branches: [main, feature/smart-trip-planner-total-cost, feature/global-travel-companion-foundation, feat/destination-marketplace-seo-foundation, release/marketplace-staging-on-main]
   workflow_dispatch:
 
 permissions:
@@ -17,18 +17,22 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Check out source
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v6
         with:
           node-version: 22
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v6
         with:
           python-version: "3.x"
       - name: Validate JavaScript, HTML references, sitemap and Emergency Assistance
         run: |
           python scripts/validate_site.py
           python scripts/validate_emergency.py
-          node --check worker/src/index.js
-          npm test --prefix worker
+      - name: Run Worker security regression tests
+        run: npm --prefix worker run check
+      - name: Apply all D1 migrations to isolated SQLite and check schema integrity
+        run: python scripts/validate_migrations.py
+      - name: Audit multilingual SEO metadata and sitemap coverage
+        run: python scripts/audit_seo.py

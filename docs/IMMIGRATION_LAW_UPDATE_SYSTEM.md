@@ -18,15 +18,14 @@ Initial country coverage now includes Mexico (federal and CDMX sources), United 
 - Expand additional countries only after official sources and jurisdiction boundaries have been checked.
 
 ## Required release steps
-1. Back up the production D1 database.
-2. Resolve migration numbering with the separate affiliate-click PR before applying this migration. This file is numbered `0007_legal_source_monitor.sql`; do not rename it to a migration number already present in production.
-3. Apply migrations to a staging D1 first, then production after verifying migration history:
-   `wrangler d1 migrations apply flysmartglobal --remote`
-4. Deploy the API Worker from `worker/` with its existing D1 binding and secrets:
-   `wrangler deploy`
-5. Confirm the Worker has the `DB`, `SESSION_SECRET`, and `SITE_ORIGIN` bindings already required by the API. The scheduled trigger is configured as `0 */6 * * *`.
-6. Test `GET /api/legal/sources`, `GET /api/legal/updates`, the scheduled event, admin review, and the EN/ES/VI UI.
+1. Keep development on the feature branch; do not modify the production D1 database.
+2. Create a dedicated staging D1 database and configure a separate staging Worker/Pages environment with `DB`, `SESSION_SECRET`, and `SITE_ORIGIN`.
+3. Apply the complete migration sequence `0001`–`0017` to staging in numeric order. Confirm D1 migration history and run the isolated SQLite migration check before any remote migration.
+4. Deploy the API Worker only to staging after positively confirming the Wrangler environment and D1 binding target staging.
+5. Confirm the scheduled trigger is configured as `0 */6 * * *`.
+6. Test `GET /api/legal/sources`, `GET /api/legal/updates`, scheduled source checks, admin review and EN/ES/VI UI.
 7. Confirm the first successful check establishes a baseline; only later content changes create review events.
+8. Production migration and deployment require separate explicit approval, a verified backup and a reviewed rollback plan.
 
 ## API
 - `GET /api/legal/sources` — public source list and freshness state.
@@ -44,3 +43,4 @@ Initial country coverage now includes Mexico (federal and CDMX sources), United 
 - Summaries must link to the government source, distinguish publication from effective dates, and state the affected jurisdiction and affected categories.
 - U.S. driver-license rules are state-specific; Mexican driver/vehicle rules can be state/city-specific.
 - Immigration outcomes remain with the relevant authority. FLYSMARTGLOBAL is an information and navigation service, not legal representation.
+\n\n## Coverage limitations and transparency\n\n- Current curated legal-source seeds cover Mexico (federal and CDMX), United States (federal plus general state-agency directory starting points), Canada (federal and provincial/territorial starting points), United Kingdom (UK Home Office and Great Britain DVLA), Spain (national) and Vietnam (national).\n- This is not complete country-by-country legal coverage. U.S. state DMV requirements, Canadian provincial/territorial rules, UK Northern Ireland DVA rules, Mexican state-level driving rules and additional countries need individual official source records before FLYSMARTGLOBAL may present jurisdiction-specific guidance as reviewed.\n- The source monitor detects page-content changes; it does not interpret law or automatically publish legal conclusions. Administrators must review the official source and record publication/effective dates.\n- Never imply that every jurisdiction is monitored merely because its country appears in the global country selector. Show an explicit not-yet-covered state where no jurisdiction-specific official source has been curated.
