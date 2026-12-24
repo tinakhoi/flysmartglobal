@@ -55,9 +55,16 @@ npx wrangler d1 migrations list flysmartglobal-staging --remote
 
 Do not use `--remote` with the production database name during staging setup. Never run a production migration as a substitute for missing staging resources.
 
-## Automated staging smoke workflow
+## Automated staging deployment and smoke workflows
 
-Run **Actions → Staging API smoke test → Run workflow**. It is manual-only and read-only. It requires the repository/environment secret `STAGING_BASE_URL`. It verifies:
+Provision a separate Cloudflare D1 database named `flysmartglobal-staging` and configure the protected GitHub `staging` environment. The manual-only **Deploy FLYSMARTGLOBAL API to staging** workflow expects:
+
+- Secrets: `CLOUDFLARE_API_TOKEN` (Workers + D1 edit scopes only), `CLOUDFLARE_ACCOUNT_ID`, `STAGING_D1_DATABASE_ID`, `STAGING_SESSION_SECRET`, `STAGING_ADMIN_BOOTSTRAP_SECRET`, `STAGING_AFFILIATE_INGEST_SECRET`, `STAGING_RESEND_API_KEY`.
+- Variables: `STAGING_SITE_ORIGIN`, `STAGING_SITE_ORIGINS`, `FSG_AUTH_FROM_EMAIL`, `FSG_SUPPORT_FROM_EMAIL`, `FSG_SUPPORT_ADMIN_EMAIL`.
+
+The workflow generates a temporary Wrangler config for the Worker name `flysmartglobal-api-staging` and database name `flysmartglobal-staging`. It explicitly rejects the production D1 database ID and production Pages hostnames. It applies migrations only to the staging database, configures staging-only secrets, deploys only the staging Worker, and deletes the generated config. Do not put production credentials in the staging environment.
+
+After the Worker deploy succeeds, set the protected environment secret `STAGING_API_BASE_URL` to its HTTPS `workers.dev` origin, then run **Staging API smoke test**. The smoke workflow is manual-only and read-only. It verifies:
 - API health and unauthenticated account state.
 - Public destination, category, search and offer endpoints return valid JSON.
 - Private trips, wallet, Safe Trip contacts and admin endpoints reject unauthenticated access.
