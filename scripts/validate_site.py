@@ -662,10 +662,14 @@ for token in ('frequency:"Check interval"', 'frequency:"Frecuencia de revisión"
     if token not in legal_ui_text:
         errors.append(f"Legal source transparency UI is missing: {token}")
 
+for token in ('/api/emergency/geocode', '/api/emergency/nearby', 'https://photon.komoot.io/api/', 'https://overpass.kumi.systems/api/interpreter', 'https://overpass.private.coffee/api/interpreter', 'emergency-nearby|'):
+    if token not in worker_api_text:
+        errors.append(f"Emergency location API proxy is missing: {token}")
+
 # Global Travel Safety & Official Resources: emergency-first, jurisdiction-aware and privacy-safe.
 emergency_file = ROOT / "emergency-help.js"
 emergency_text = emergency_file.read_text(encoding="utf-8") if emergency_file.exists() else ""
-for token in ('title:"Find Emergency Services Near You"', 'title:"Encuentra servicios de emergencia cerca de ti"', 'title:"Tìm dịch vụ khẩn cấp gần bạn"', 'active="alerts"', 'gps:"Use my current location"', 'gps:"Usar mi ubicación actual"', 'gps:"Sử dụng vị trí hiện tại của tôi"', 'alerts:"Emergency numbers"', 'alerts:"Números de emergencia"',
+for token in ('title:"Find Emergency Services Near You"', 'title:"Encuentra servicios de emergencia cerca de ti"', 'title:"Tìm dịch vụ khẩn cấp gần bạn"', 'active="hospital"', 'gps:"Use my current location"', 'gps:"Usar mi ubicación actual"', 'gps:"Sử dụng vị trí hiện tại của tôi"', 'alerts:"Emergency numbers"', 'alerts:"Números de emergencia"',
               'alerts:"Số điện thoại khẩn cấp"', 'fsg-em-destination-country',
               'fsg-em-nationality-caption', 'fsg-em-destination-caption',
               'navigator.geolocation.getCurrentPosition', 'getCurrentPosition(p=>setPoint',
@@ -673,6 +677,11 @@ for token in ('title:"Find Emergency Services Near You"', 'title:"Encuentra serv
               'https://mexicocity.cdmx.gob.mx/e/emergency/?lang=en', 'https://lanhsuvietnam.gov.vn/'):
     if token not in emergency_text:
         errors.append(f"Emergency-first travel assistance is missing: {token}")
+for token in ('/api/emergency/geocode?q=', '/api/emergency/nearby?lat=', 'export/embed.html', 'fsg-em-map-wrap', 'async function shareLocation()', 'navigator.share', 'e.key==="Enter"'):
+    if token not in emergency_text:
+        errors.append(f"Emergency map location, input or one-time sharing is missing: {token}")
+if 'https://nominatim.openstreetmap.org/search' in emergency_text or 'https://overpass-api.de/api/interpreter' in emergency_text:
+    errors.append("Emergency map lookup must use the same-origin API proxy, not fragile direct browser requests")
 if 'navigator.geolocation.watchPosition' in emergency_text or 'localStorage' in emergency_text:
     errors.append("Emergency help must not continuously track or persist precise GPS coordinates")
 if 'fsg-em-nationality").value=countryName' in emergency_text:
@@ -683,7 +692,7 @@ priority = ['alerts:"Emergency numbers"', 'hospital:"Hospitals & ER"', 'police:"
 positions = [emergency_text.find(x) for x in priority]
 if any(p < 0 for p in positions) or positions != sorted(positions):
     errors.append("Emergency service categories are not in the required emergency-first order")
-for asset in ('/emergency-help.js?v=20261223-nearby-emergency-heading-v2',
+for asset in ('/emergency-help.js?v=20261223-emergency-map-proxy-v3',
               '/safety-guidance.js?v=20261223-dedicated-page', '/legal-monitor-ui.js?v=20261223-safety-filter'):
     if asset not in index_text:
         errors.append(f"Homepage is not loading the updated travel safety module: {asset}")
