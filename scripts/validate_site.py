@@ -1144,6 +1144,18 @@ else:
     if 'flysmartglobal-api"' in staging_deploy_text or 'database_name = "flysmartglobal"' in staging_deploy_text:
         errors.append("Staging deployment must not target the production Worker or D1 database")
 
+# Destination dashboard shows the selected destination's local time without retaining GPS.
+destination_dashboard_file = ROOT / "destination-dashboard.js"
+if not destination_dashboard_file.exists():
+    errors.append("Destination dashboard module is missing")
+else:
+    destination_dashboard_text = destination_dashboard_file.read_text(encoding="utf-8")
+    for token in ('localTime:"Destination local time"', 'localTime:"Hora local del destino"', 'localTime:"Giờ địa phương tại điểm đến"', 'timezone:"auto"', 'data.timezone', 'timeZone:timezone', 'setInterval(', 'clearInterval(localClockTimer)'):
+        if token not in destination_dashboard_text:
+            errors.append(f"Destination local-time display is missing: {token}")
+    if 'navigator.geolocation.watchPosition' in destination_dashboard_text or 'localStorage' in destination_dashboard_text:
+        errors.append("Destination dashboard must not continuously track or persist precise location")
+
 # Public business listing correction reports must be rate-limited and moderated by administrators.
 report_edge = ROOT / "functions" / "business" / "[slug].js"
 report_client = ROOT / "business-report.js"
