@@ -4,6 +4,29 @@
 
 The site may label a partner **Available** only when FSG has a partner-issued tracking URL and the redirect has been tested. Existing configured tracking links include Aviasales/Travelpayouts flight search, KKday, Klook, Tiqets, Localrent, Kiwitaxi and Airalo. This is a code inventory, not proof of live conversion attribution; partner dashboards remain authoritative.
 
+
+## International affiliate expansion registry
+
+The Affiliate & Currency Partner Center groups travel partners into dedicated car-rental, ride-service, airport-transfer, travel-insurance and things-to-do sections in English, Spanish and Vietnamese.
+
+The following requested programmes are currently **application-only**. Their public programme pages are not FSG tracking links and must never be treated as an activated integration:
+
+- Car rental: DiscoverCars, EconomyBookings.
+- Ride services: Uber Affiliate Program.
+- Airport transfers: Welcome Pickups, Mozio, Airport Transfer Portal.
+- Travel insurance: World Nomads, WorldTrips, IMG, IATI.
+- Things to do: GetYourGuide, Viator.
+
+Existing FSG tracking URLs remain in place for Localrent, Kiwitaxi, Klook, KKday and Tiqets. Do not replace them or create duplicate publisher accounts before checking the owner's existing dashboards.
+
+**Travelpayouts account check is owner-gated:** FSG's existing Travelpayouts account must be checked for DiscoverCars and EconomyBookings offers before any direct programme application. Repository code cannot inspect a private Travelpayouts dashboard; no offer is marked approved or active based on a public programme page.
+
+Uber availability must be confirmed by Uber for FSG's publisher profile and target markets. Insurance promotion must be limited to products whose customer-residence, nationality, destination and policy eligibility are confirmed by the insurer. FSG must not describe its insurance area as a global multi-provider quote comparison until comparable live quotes from multiple providers are actually connected.
+
+For each new programme, the owner must complete account registration, accept the partner's terms, receive the FSG-owned publisher/affiliate ID and tracking URL, and provide approved API/widget credentials where applicable. Only then may a developer configure the partner-specific URL or integration. Store secrets in the approved server-side secret manager; never commit credentials or use a developer-owned affiliate account.
+
+Partner status must distinguish: application page available; application submitted; partner approved; FSG tracking URL configured; redirect tested; booking/conversion reporting connected. Only the last relevant verified states may be described as active.
+
 ## Hotel and insurance pipeline
 
 The Partner Center now lists the following as **Partner Integration** (application only; no FSG-specific tracked hotel/insurance URL is active yet):
