@@ -68,6 +68,22 @@ try {
   const livePage = await browser.newPage({ viewport: { width: 412, height: 915 } });
   const partnerResponses = [];
   const partnerFailures = [];
+  const popularFrameResponses = [];
+  const popularFrameFailures = [];
+  const popularFrameConsole = [];
+  livePage.on("response", response => {
+    if (new URL(response.url()).hostname.endsWith("kiwi.com")) {
+      popularFrameResponses.push({ status: response.status(), url: response.url(), contentType: response.headers()["content-type"] || "" });
+    }
+  });
+  livePage.on("requestfailed", request => {
+    if (new URL(request.url()).hostname.endsWith("kiwi.com")) {
+      popularFrameFailures.push({ url: request.url(), error: request.failure()?.errorText || "unknown" });
+    }
+  });
+  livePage.on("console", message => {
+    if (message.type() === "error") popularFrameConsole.push(message.text());
+  });
   livePage.on("response", response => {
     if (response.url().startsWith("https://tpemb.com/content?")) {
       partnerResponses.push({ status: response.status(), url: response.url() });
@@ -91,6 +107,7 @@ try {
     bodyHtml: (await frame.locator("body").innerHTML().catch(error => "HTML_ERROR")).slice(0, 2400)
   })));
   console.log("LIVE POPULAR ROUTES IFRAME CONTENT", JSON.stringify(liveFrameDiagnostics));
+  console.log("LIVE POPULAR ROUTES NETWORK", JSON.stringify({ responses: popularFrameResponses, failures: popularFrameFailures, consoleErrors: popularFrameConsole }));
   const liveRender = await livePage.evaluate(() => {
     const inspectTree = root => {
       const elements = [...root.querySelectorAll("*")];
