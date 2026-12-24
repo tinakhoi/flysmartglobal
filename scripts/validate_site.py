@@ -771,10 +771,10 @@ else:
     try:
         connection = sqlite3.connect(":memory:")
         migration_files = sorted((ROOT / "worker/migrations").glob("[0-9][0-9][0-9][0-9]_*.sql"))
-        expected_numbers = [f"{number:04d}" for number in range(1, 18)]
+        expected_numbers = [f"{number:04d}" for number in range(1, len(migration_files) + 1)]
         actual_numbers = [item.name[:4] for item in migration_files]
         if actual_numbers != expected_numbers:
-            errors.append("D1 migrations must be present in a continuous 0001–0017 sequence")
+            errors.append("D1 migrations must be present in a continuous sequence starting at 0001")
         for migration_path in migration_files:
             connection.executescript(migration_path.read_text(encoding="utf-8"))
         count = connection.execute("SELECT COUNT(*) FROM legal_sources WHERE topic LIKE 'travel_safety_%'").fetchone()[0]
@@ -793,6 +793,11 @@ else:
         trip_columns = {row[1] for row in connection.execute("PRAGMA table_info(trips)")}
         if "client_id" not in trip_columns:
             errors.append("Full D1 migration chain did not add trips.client_id")
+        affiliate_click_columns = {row[1] for row in connection.execute("PRAGMA table_info(affiliate_clicks)")}
+        affiliate_event_columns = {row[1] for row in connection.execute("PRAGMA table_info(affiliate_events)")}
+        for column in ("business_id", "service_id", "offer_id"):
+            if column not in affiliate_click_columns or column not in affiliate_event_columns:
+                errors.append(f"Affiliate attribution migration is missing {column} on click/event records")
         business_columns = {row[1] for row in connection.execute("PRAGMA table_info(businesses)")}
         if "partner_application_id" not in business_columns:
             errors.append("Partner dashboard migration did not link managed businesses to approved applications")

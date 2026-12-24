@@ -14,6 +14,7 @@ const t=()=>copy[lang];
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const safeUrl=v=>{try{const u=new URL(v);return ["https:","http:"].includes(u.protocol)?u.href:"";}catch{return "";}};
 const link=(url,label,rel="nofollow noopener")=>{const u=safeUrl(url);return u?'<a target="_blank" rel="'+rel+'" href="'+esc(u)+'">'+esc(label)+'</a>':"";};
+const businessLink=(url,label,businessId,serviceId)=>{const u=safeUrl(url);return u?'<a data-fsg-provider="BusinessDirectory" data-fsg-category="other" data-fsg-business-id="'+esc(businessId)+'"'+(serviceId?' data-fsg-service-id="'+esc(serviceId)+'"':"")+' target="_blank" rel="nofollow noopener" href="'+esc(u)+'">'+esc(label)+'</a>':"";};
 const text=(value)=>esc(value||"");
 const slug=new URLSearchParams(location.search).get("slug")||"";
 function render(d){
@@ -26,9 +27,9 @@ function render(d){
  const booking=services.map(s=>s.booking_url).find(Boolean);
  const directions=locations.find(x=>x.latitude!=null&&x.longitude!=null);
  let out='<div class="status">'+esc(verification)+'</div><h1>'+text(b.display_name)+'</h1><p class="muted">'+text(b.description)+'</p>';
- out+='<div class="actions">'+link(website,t().website)+ (phone?'<a href="tel:'+esc(phone)+'">'+esc(t().phone)+'</a>':"")+(email?'<a href="mailto:'+esc(email)+'">'+esc(t().email)+'</a>':"")+(booking?link(booking,t().booking,"nofollow sponsored noopener"):"")+(directions?link("https://www.openstreetmap.org/directions?from=&to="+encodeURIComponent(directions.latitude+","+directions.longitude),t().directions,"noopener"):"")+'</div>';
+ out+='<div class="actions">'+businessLink(website,t().website,b.id)+ (phone?'<a href="tel:'+esc(phone)+'">'+esc(t().phone)+'</a>':"")+(email?'<a href="mailto:'+esc(email)+'">'+esc(t().email)+'</a>':"")+(booking?link(booking,t().booking,"nofollow sponsored noopener"):"")+(directions?link("https://www.openstreetmap.org/directions?from=&to="+encodeURIComponent(directions.latitude+","+directions.longitude),t().directions,"noopener"):"")+'</div>';
  if(address.length)out+='<section class="section"><h2>'+esc(t().address)+'</h2>'+address.map(x=>'<p>'+esc(x)+'</p>').join("")+'</section>';
- out+='<section class="section"><h2>'+esc(t().services)+'</h2>'+(services.length?services.map(s=>'<div class="item"><strong>'+text(s.name)+'</strong><p class="muted">'+text(s.description)+'</p>'+(s.booking_url?link(s.booking_url,t().booking,"nofollow sponsored noopener"):"")+'</div>').join(""):'<p class="muted">'+esc(t().noServices)+'</p>')+'</section>';
+ out+='<section class="section"><h2>'+esc(t().services)+'</h2>'+(services.length?services.map(s=>'<div class="item"><strong>'+text(s.name)+'</strong><p class="muted">'+text(s.description)+'</p>'+(s.booking_url?businessLink(s.booking_url,t().booking,b.id,s.id):"")+'</div>').join(""):'<p class="muted">'+esc(t().noServices)+'</p>')+'</section>';
  if(contacts.length)out+='<section class="section"><h2>'+esc(t().contact)+'</h2>'+contacts.map(c=>'<p>'+esc(c.contact_type)+': '+(c.contact_type==="website"?link(c.contact_value,c.contact_value):c.contact_type==="email"?'<a href="mailto:'+esc(c.contact_value)+'">'+esc(c.contact_value)+'</a>':c.contact_type==="phone"?'<a href="tel:'+esc(c.contact_value)+'">'+esc(c.contact_value)+'</a>':text(c.contact_value))+'</p>').join("")+'</section>';
  out+='<section class="section"><h2>'+esc(t().hours)+'</h2>'+(hours.length?hours.map(h=>'<p>'+text(h.timezone)+' '+text(h.hours_json)+' <span class="small">'+esc(h.source_checked_at||"")+'</span></p>').join(""):'<p class="muted">'+esc(t().noHours)+'</p>')+'</section>';
  if(media.length)out+='<section class="section"><h2>'+esc(t().photos)+'</h2><div class="media">'+media.map(m=>{const u=safeUrl(m.asset_url);return u?'<img loading="lazy" src="'+esc(u)+'" alt="'+text(m["alt_"+lang]||b.display_name)+'">':"";}).join("")+'</div></section>';
