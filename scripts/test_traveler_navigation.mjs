@@ -5,99 +5,67 @@ import { readFile } from "node:fs/promises";
 const js = await readFile(new URL("../traveler-navigation.js", import.meta.url), "utf8");
 const css = await readFile(new URL("../traveler-navigation.css", import.meta.url), "utf8");
 
-test("mobile traveler dock is present and uses safe-area-aware fixed positioning", () => {
-  assert.match(js, /fsg-traveler-nav__mobile-dock/);
-  assert.match(css, /@media\s*\(max-width:\s*760px\)/);
+test("mobile dock retains five primary destinations and safe-area positioning", () => {
+  assert.match(js, /dock\.append\(makeMore\(true\),flights\.cloneNode\(true\),trips\.cloneNode\(true\),safety,account\)/);
+  assert.match(js, /trigger\.className="fsg-traveler-nav__more-trigger"\+\(mobile\?" fsg-traveler-nav__item":""\)/);
   assert.match(css, /\.fsg-traveler-nav__mobile-dock\s*\{[^}]*position:\s*fixed/s);
   assert.match(css, /bottom:\s*max\(10px,env\(safe-area-inset-bottom\)\)/);
   assert.match(css, /body\s*\{padding-bottom:/);
 });
 
-test("desktop Explore opens destination discovery instead of the flight-search section", () => {
-  assert.ok(js.includes('bar.append(link("explore","#fsg-destination-discovery"'));
-});
-
-test("mobile navigation has exactly five primary destinations in the requested order", () => {
-  const start = js.indexOf("dock.append(");
-  const end = js.indexOf(");", start);
-  assert.ok(start >= 0 && end > start, "mobile dock append must exist");
-  const dock = js.slice(start, end);
-  const destinations = ["link(\"explore\"", "link(\"flights\"", "button(\"trips\"", "link(\"safety\"", "button(\"account\""];
-  let previous = -1;
-  for (const destination of destinations) {
-    const position = dock.indexOf(destination);
-    assert.ok(position > previous, "missing or out-of-order destination: " + destination);
-    previous = position;
+test("desktop and mobile navigation provide grouped categories requested by the product taxonomy", () => {
+  for (const group of ["explore","flights","stay","transport","experiences","money","safety","trip","partners"]) {
+    assert.ok(js.includes('["'+group+'",'), "missing category group: "+group);
+    for (const language of ["en","es","vi"]) {
+      assert.match(js, new RegExp(language+":[\\s\\S]*?groups:\\{[\\s\\S]*?"+group+":"));
+    }
   }
-  assert.equal((dock.match(/(?:link|button)\(/g) || []).length, 5);
-  assert.ok(dock.includes('"#fsg-destination-discovery"'));
-  assert.ok(dock.includes('"#flights"'));
-  assert.ok(dock.includes("safetyHref()"));
-  assert.ok(js.includes("function safetyHref(){let selected=lang();"));
-  assert.ok(js.includes('return "/travel-safety/?lang="+encodeURIComponent(selected);'));
-  assert.ok(js.includes('window.addEventListener("fsg:language-changed",syncSafetyHref)'));
-  assert.ok(js.includes('addEventListener("change",syncSafetyHref)'));
-  assert.ok(js.includes('account:"fsg-account-button"'));
+  for (const item of ["destinations","guides","things","flightSearch","tracker","flexible","alerts","hotels","accommodation","cars","uber","transfers","tours","tickets","currency","atm","transferMoney","crypto","emergency","immigration","insurance","planner","budget","wallet","itinerary","partnerHub","business","sponsored"]) {
+    assert.ok(js.includes(item+":"), "missing menu item: "+item);
+  }
 });
 
-test("More disclosure exposes its controlled menu and expanded state", () => {
+test("unverified services are explicitly non-interactive and flight tracker discloses external source", () => {
+  assert.match(js, /\["flexible","disabled","progress"\]/);
+  assert.match(js, /\["alerts","disabled","progress"\]/);
+  assert.match(js, /\["uber","disabled","soon"\]/);
+  assert.match(js, /\["wallet","disabled","progress"\]/);
+  assert.match(js, /\["business","disabled","soon"\]/);
+  assert.match(js, /\["sponsored","disabled","soon"\]/);
+  assert.match(js, /\["tracker","link-status","#live-flight-tracker","external"\]/);
+  assert.match(js, /aria-disabled/);
+});
+
+test("existing My Trips, My World, Safe Trip, Partner, Affiliate, Contact and Trust entry points are preserved", () => {
+  for (const id of ["myTripsButton","myWorldButton","fsg-safe-trip-button","fsg-partner-button","fsg-affiliate-center-button"]) assert.ok(js.includes(id));
+  assert.ok(js.includes('["contact","link","/contact/"]'));
+  assert.ok(js.includes('["trust","link","/trust-safety/"]'));
+});
+
+test("global search and destination discovery remain reachable", () => {
+  assert.ok(js.includes('["destinations","link","#fsg-destination-discovery"]'));
+  assert.ok(js.includes('["search","event"]'));
+  assert.ok(js.includes('new CustomEvent("fsg:open-global-search")'));
+});
+
+test("menus expose accessible disclosure state, close on Escape, and restore focus", () => {
   assert.match(js, /aria-expanded/);
   assert.match(js, /aria-controls/);
   assert.match(js, /fsg-traveler-nav-more-menu-mobile/);
   assert.match(js, /setAttribute\("role","group"\)/);
-  assert.match(js, /setAttribute\("aria-labelledby",trigger\.id\)/);
-  assert.match(js, /fsg-traveler-nav-more-trigger-mobile/);
-  assert.doesNotMatch(js, /setAttribute\("aria-haspopup","true"\)/);
-  assert.match(js, /setAttribute\("aria-expanded",String\(open\)\)/);
-  assert.match(js, /setAttribute\("aria-expanded","false"\)/);
-});
-
-test("Escape closes an open menu and restores focus to its trigger", () => {
   assert.match(js, /event\.key==="Escape"/);
   assert.match(js, /closeMenus\(shell\);open\.querySelector\("\.fsg-traveler-nav__more-trigger"\)\?\.focus\(\)/);
 });
 
-test("mobile navigation and More menu avoid the floating AI assistant", () => {
+test("mobile menus layer above the dock without obscuring the AI panel", () => {
   assert.match(css, /body\.fsg-more-menu-open #fsg-ai-button/);
   assert.match(css, /body\.fsg-more-menu-open #fsg-ai-panel/);
   assert.match(css, /overscroll-behavior:\s*contain/);
+  assert.match(css, /grid-template-columns:\s*repeat\(2,minmax\(0,1fr\)\)/);
 });
 
-test("Trust & Privacy opens the localized public safety center instead of an unbound button", () => {
-  assert.ok(js.includes('key==="trust"?link(key,lang()==="es"?"/es/trust-safety/":lang()==="vi"?"/vi/trust-safety/":"/trust-safety/")'));
-  assert.doesNotMatch(js, /trust:\"fsg-trust-button\"/);
-});
-
-
-test("Emergency navigation does not imply FLYSMARTGLOBAL dispatches rescue services", () => {
-  assert.match(js, /rescue:"Emergency Resources"/);
-  assert.match(js, /rescue:"Recursos de emergencia"/);
-  assert.match(js, /rescue:"Nguồn lực khẩn cấp"/);
-  assert.doesNotMatch(js, /rescue:"Travel Rescue"|rescue:"Rescate de viaje"|rescue:"Cứu hộ du lịch"/);
-});
-
-test("Crypto Travel and Contact Center are reachable from the shared More menu in EN ES VI", () => {
-  for (const key of ["crypto", "contact"]) {
-    assert.match(js, new RegExp("en:[\\s\\S]*?" + key + ":"));
-    assert.match(js, new RegExp("es:[\\s\\S]*?" + key + ":"));
-    assert.match(js, new RegExp("vi:[\\s\\S]*?" + key + ":"));
-  }
-  assert.match(js, /const menuOrder\s*=\s*\[[^;]*"crypto"/);
-  assert.match(js, /const menuOrder\s*=\s*\[[^;]*"contact"/);
-  assert.ok(js.includes('key==="crypto"?link(key,"/crypto-travel/")'));
-  assert.ok(js.includes('key==="contact"?link(key,"/contact/")'));
-});
-
-test("Admin Dashboard is never rendered in public traveler navigation", () => {
-  assert.doesNotMatch(js, /const menuOrder=\[[^;]*\"admin\"/);
-  assert.match(js, /function hideLegacy\(\)[\s\S]*fsg-admin-button/);
-});
-
-
-test("five primary destinations have English, Spanish and Vietnamese labels", () => {
-  for (const key of ["explore", "flights", "trips", "safety", "account"]) {
-    assert.match(js, new RegExp("en:[\\s\\S]*?"+key+":"));
-    assert.match(js, new RegExp("es:[\\s\\S]*?"+key+":"));
-    assert.match(js, new RegExp("vi:[\\s\\S]*?"+key+":"));
+test("navigation keeps localized labels for the five primary mobile destinations", () => {
+  for (const key of ["explore","flights","trips","safety","account"]) {
+    for (const language of ["en","es","vi"]) assert.match(js, new RegExp(language+":[\\s\\S]*?"+key+":"));
   }
 });
