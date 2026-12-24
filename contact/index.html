@@ -12,6 +12,7 @@
 <h2>How can we help?</h2><div class="cards">
 <button class="cat active" data-category="general"><span class="ico">💬</span><b>General Inquiries</b><small>Questions about FLYSMARTGLOBAL, our website and how to use the platform.</small></button>
 <button class="cat" data-category="booking"><span class="ico">✈️</span><b>Booking &amp; Travel Assistance</b><small>Flights, hotels, tours, eSIM, car rental, transfers and insurance.</small></button>
+<button class="cat" data-category="crypto"><span class="ico">₿</span><b>Crypto Travel &amp; Digital Services</b><small>Crypto-friendly travel providers, eSIM, gift cards, crypto ATM information and partner enquiries.</small></button>
 <button class="cat" data-category="complaint"><span class="ico">🛡️</span><b>Complaints &amp; Report a Problem</b><small>Website errors, incorrect prices, broken links, suspicious conduct or partner issues.</small></button>
 <button class="cat" data-category="partnership"><span class="ico">🤝</span><b>Partnership &amp; Business Inquiries</b><small>Hotels, agencies, transport, tours, eSIM, rental and insurance providers.</small></button>
 <button class="cat" data-category="press"><span class="ico">📰</span><b>Press &amp; Media</b><small>Media, content collaborations and interview requests.</small></button>
@@ -65,6 +66,14 @@ Object.assign(translations.vi,{
 });
 Object.assign(translations.es,{"Your request was saved, but the daily email safety limit has been reached. Please keep your Ticket ID.":"Tu solicitud se guardó, pero se alcanzó el límite diario de seguridad del correo. Conserva tu número de ticket.","Your request was saved, but email notifications are temporarily unavailable. Please keep your Ticket ID.":"Tu solicitud se guardó, pero las notificaciones por correo no están disponibles temporalmente. Conserva tu número de ticket."});
 Object.assign(translations.vi,{"Your request was saved, but the daily email safety limit has been reached. Please keep your Ticket ID.":"Yêu cầu đã được lưu, nhưng đã đạt giới hạn email an toàn trong ngày. Vui lòng giữ mã ticket.","Your request was saved, but email notifications are temporarily unavailable. Please keep your Ticket ID.":"Yêu cầu đã được lưu, nhưng thông báo email tạm thời không khả dụng. Vui lòng giữ mã ticket."});
+Object.assign(translations.es,{
+"Crypto Travel & Digital Services":"Viajes cripto y servicios digitales",
+"Crypto-friendly travel providers, eSIM, gift cards, crypto ATM information and partner enquiries.":"Proveedores de viajes compatibles con criptomonedas, eSIM, tarjetas regalo, información sobre cajeros cripto y consultas de socios."
+});
+Object.assign(translations.vi,{
+"Crypto Travel & Digital Services":"Du lịch Crypto & Dịch vụ số",
+"Crypto-friendly travel providers, eSIM, gift cards, crypto ATM information and partner enquiries.":"Nhà cung cấp du lịch hỗ trợ crypto, eSIM, thẻ quà tặng, thông tin ATM crypto và yêu cầu hợp tác."
+});
 const englishText=new Map();
 function applyLanguage(code){const dict=translations[code]||{};document.documentElement.lang=code;document.title=code==="en"?"Contact FLYSMARTGLOBAL | Customer Support Center":code==="es"?"Contacto FLYSMARTGLOBAL | Centro de Atención":"Liên hệ FLYSMARTGLOBAL | Trung tâm hỗ trợ";const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);while(walker.nextNode()){const n=walker.currentNode;const original=englishText.get(n)||n.nodeValue; if(!englishText.has(n))englishText.set(n,original);const key=original.trim();if(!key)continue;const translated=dict[key]||key;const lead=original.match(/^\s*/)?.[0]||"",tail=original.match(/\s*$/)?.[0]||"";n.nodeValue=lead+translated+tail;}document.querySelectorAll("input[placeholder],textarea[placeholder]").forEach(el=>{if(!el.dataset.originalPlaceholder)el.dataset.originalPlaceholder=el.placeholder;el.placeholder=dict[el.dataset.originalPlaceholder]||el.dataset.originalPlaceholder;});}
 lang.addEventListener("change",()=>{pref.value=lang.value;applyLanguage(lang.value);});
