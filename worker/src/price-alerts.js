@@ -4,7 +4,7 @@ const moneyMinor=(value,currency)=>Math.round(Number(value)*(currency==="VND"?1:
 const formatMinor=(minor,currency)=>new Intl.NumberFormat("en-US",{style:"currency",currency,maximumFractionDigits:currency==="VND"?0:2}).format(minor/(currency==="VND"?1:100));
 export async function checkFlightPriceAlerts(env){
   if(!env.DB||!env.TRAVELPAYOUTS_API_TOKEN)return {checked:0,notified:0,skipped:"fare_source_not_configured"};
-  const alerts=await env.DB.prepare("SELECT a.*,u.email FROM flight_price_alerts a JOIN users u ON u.id=a.user_id WHERE a.active=1 AND a.travel_month>=strftime('%Y-%m','now') ORDER BY COALESCE(a.last_checked_at,'') ASC,a.created_at ASC LIMIT 40").all();
+  const alerts=await env.DB.prepare("SELECT a.*,u.email FROM flight_price_alerts a JOIN users u ON u.id=a.user_id WHERE a.active=1 AND a.travel_month>=strftime('%Y-%m','now') ORDER BY COALESCE(a.last_checked_at,'') ASC,a.created_at ASC LIMIT 12").all();
   let checked=0,notified=0;
   for(const a of alerts.results){
     try{
