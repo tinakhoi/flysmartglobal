@@ -5,7 +5,7 @@ on:
   pull_request:
     types: [opened, synchronize, reopened]
   push:
-    branches: [main, feature/smart-trip-planner-total-cost, feature/global-travel-companion-foundation, feature/commercial-core-stabilization]
+    branches: [main, feature/smart-trip-planner-total-cost, feature/global-travel-companion-foundation, feature/partner-hub-foundation, feature/commercial-core-stabilization]
   workflow_dispatch:
 
 permissions:
@@ -27,6 +27,15 @@ jobs:
         with:
           python-version: "3.x"
       - name: Validate JavaScript, HTML references and sitemap
-        run: python scripts/validate_site.py
-      - name: Apply D1 migrations in SQLite and verify attribution schema
-        run: python scripts/validate_migrations.py
+        run: |
+          python scripts/validate_site.py
+          python scripts/validate_migrations.py
+          node --check worker/src/index.js
+          node --check worker/src/email.js
+          node --check worker/src/legal-monitor.js
+          node --check worker/src/price-alerts.js
+          node --check worker/src/partner-hub.js
+          node --check worker/src/support-center.js
+          node --check trip-planning.js
+          node --check flight-planning-enhancements.js
+          node --check partner-hub/app.js
