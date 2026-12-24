@@ -31,12 +31,11 @@ test("homepage search copy and language query parameter follow EN, ES and VI", (
   assert.match(html, /fsg-global-search-home-lang/);
 });
 
-test("secondary crypto and contact links remain reachable from More on mobile", () => {
-  assert.ok(nav.includes('"crypto","contact"]'));
-  assert.ok(nav.includes('key==="crypto"?link(key,"/crypto-travel/")'));
-  assert.ok(nav.includes('key==="contact"?link(key,"/contact/")'));
-  assert.match(css, /#fsg-crypto-nav/);
-  assert.match(css, /#fsg-contact-nav/);
+test("secondary crypto and contact links remain available outside the five-item dock", () => {
+  assert.match(html, /id="fsg-crypto-nav"/);
+  assert.match(html, /id="fsg-contact-nav"/);
+  assert.match(css, /header #fsg-crypto-nav,[\\s\\S]*header #fsg-contact-nav/);
+  assert.ok(nav.includes('const menuOrder=["buddy","wallet","global","destinations","search","guide","emergency","partners","affiliate","trust"]'));
 });
 
 test("service discovery stays in a compact two-column layout on phones", () => {
