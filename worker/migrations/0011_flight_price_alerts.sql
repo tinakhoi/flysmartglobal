@@ -18,3 +18,4 @@ CREATE TABLE IF NOT EXISTS flight_price_alerts (
 );
 CREATE INDEX IF NOT EXISTS idx_flight_price_alerts_active ON flight_price_alerts(active,travel_month);
 CREATE INDEX IF NOT EXISTS idx_flight_price_alerts_user ON flight_price_alerts(user_id,created_at DESC);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_flight_price_alerts_active_route ON flight_price_alerts(user_id,origin,destination,travel_month,currency) WHERE active=1;
