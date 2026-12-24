@@ -4,7 +4,7 @@
 
 1. Manual search: the traveler enters a city, region or address. The browser posts the text to `POST /api/emergency/geocode`. Photon is tried first; if it is unavailable, a globally throttled Nominatim fallback is used. The result list is displayed and the traveler can choose the correct match.
 2. GPS search: only after the traveler presses **Use my current location** does the browser request geolocation permission. The coordinates are reverse-geocoded through the same endpoint, with the same Photon-to-Nominatim fallback.
-3. Nearby services: both flows set the same transient map center and call `POST /api/emergency/nearby` for the selected category. The browser sorts results by distance, renders result cards and puts service markers on the interactive OpenStreetMap map.
+3. Nearby services: both flows set the same transient map center and call `POST /api/emergency/nearby` for the selected category. The browser sorts results by distance, renders result cards and puts service markers on the interactive OpenStreetMap map using the documented standard tile endpoint and visible © OpenStreetMap contributors attribution.
 4. If Leaflet cannot load, the embedded OpenStreetMap view remains available. If geocoding or Overpass is unavailable, the UI explains that the service is temporarily unavailable and provides an OpenStreetMap search link.
 
 ## API contract
