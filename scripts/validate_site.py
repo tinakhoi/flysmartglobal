@@ -122,6 +122,32 @@ if affiliate_file.exists():
             errors.append(f"Affiliate center Vietnamese localization or VND origin is missing: {token}")
 
 
+    # Requested international affiliate programmes must remain application-only
+    # until FSG receives approval and partner-issued tracking URLs.
+    requested_programmes = (
+        "DiscoverCars", "EconomyBookings", "Uber Affiliate Program",
+        "Welcome Pickups", "Mozio", "Airport Transfer Portal",
+        "World Nomads", "WorldTrips", "IMG", "IATI Travel Insurance",
+        "GetYourGuide", "Viator",
+    )
+    for provider in requested_programmes:
+        pattern = r'\\{name:"' + re.escape(provider) + r'"[^\\n]*kind:"apply"\\}'
+        if not re.search(pattern, affiliate):
+            errors.append(f"Affiliate registry must keep {provider} application-only until FSG tracking approval")
+    for token in (
+        'id="fsg-ac-category-sections"',
+        'key:"cars"', 'key:"rides"', 'key:"transfers"',
+        'key:"insurance"', 'key:"things"',
+        'labels:{en:"Worldwide car rental"',
+        'labels:{en:"Uber & ride services"',
+        'labels:{en:"Airport pickup & transfers"',
+        'labels:{en:"Travel insurance"',
+        'labels:{en:"Things to do & attractions"',
+    ):
+        if token not in affiliate:
+            errors.append(f"Affiliate registry is missing a dedicated service category: {token}")
+
+
 vi_trust = ROOT / "vi" / "trust-safety" / "index.html"
 if vi_trust.exists() and "<h2>An toàn chuyến đi và dữ liệu vị trí</h2>" not in vi_trust.read_text(encoding="utf-8"):
     errors.append("Vietnamese Trust Center Safe Trip heading is not localized")
