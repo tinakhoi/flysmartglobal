@@ -37,6 +37,10 @@ test("category targets resolve to real homepage sections or existing destination
   assert.match(moneyPage, /Money Transfer & Cash Services/);
   assert.match(moneyPage, /Travel Payments & Financial Services/);
   assert.match(moneyPage, /Authorized data integration pending/);
+  assert.equal((moneyPage.match(/class="card-icon"/g) || []).length, 5);
+  assert.match(moneyPage, /aria-hidden="true">💱<\/span>/);
+  assert.match(moneyPage, /aria-hidden="true">🏧<\/span>/);
+  assert.equal((cryptoPage.match(/class="card-icon"/g) || []).length, 6);
 });
 
 test("each category has a truthful availability or information status", () => {
