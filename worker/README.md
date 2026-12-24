@@ -13,7 +13,7 @@ Cloudflare Worker API + D1 schema for authenticated accounts, cross-device trips
 
 ## Cloudflare Pages production binding (same-origin API)
 
-The repository includes `functions/api/[[path]].js`, which forwards same-origin `/api/*` requests to the Worker handler. For the website to use this bridge, configure the **Pages project** as well as D1:
+The repository includes `functions/api/[[path]].js`, which forwards same-origin `/api/*` requests to the Worker handler. The scheduled Worker must use the same D1 database and relevant secrets as the Pages API. For the website to use this bridge, configure the **Pages project** as well as D1:
 
 1. In Cloudflare Dashboard, open **Workers & Pages → flysmartglobal → Settings → Functions**.
 2. Add a D1 database binding named exactly `DB`, selecting the `flysmartglobal` database.
@@ -22,8 +22,11 @@ The repository includes `functions/api/[[path]].js`, which forwards same-origin 
    - `SESSION_SECRET` = a randomly generated secret with at least 32 random bytes (secret)
    - `ADMIN_BOOTSTRAP_SECRET` = a separate one-time random secret (secret; remove after bootstrap)
    - `AFFILIATE_INGEST_SECRET` = a separate secret only if partner postbacks are enabled
-   - `TRAVELPAYOUTS_API_TOKEN` = optional secret for the cached fare calendar
-4. Apply D1 migrations `0001` through `0009` to the same database before using account, Safe Trip, legal-source or affiliate analytics endpoints.
+   - `TRAVELPAYOUTS_API_TOKEN` = optional secret for cached fare calendar and scheduled flight-price checks
+   - `RESEND_API_KEY` = optional Resend API key for price-alert email delivery (secret)
+   - `FSG_ALERT_FROM_EMAIL` = verified sender address configured in Resend (variable)
+   - `PARTNER_POSTBACK_ROOT` = strong random secret for signed direct-partner postbacks (secret)
+4. Apply D1 migrations `0001` through `0011` to the same database before using account, Safe Trip, legal-source, affiliate analytics, Partner Hub or flight price-alert endpoints.
 5. Redeploy the Pages project after adding bindings and variables. Check `/api/health`; an `ok:true` response confirms the API handler is configured, but does not by itself prove every migration or feature works.
 
 The Pages bridge handles browser API requests. The separate Worker deployment described below is still required for the six-hour scheduled legal-source monitor. Configure its D1 binding and secrets to the same database and values, then deploy it. Do not expose any secret in browser JavaScript or send secrets in chat.
@@ -58,3 +61,14 @@ The Pages bridge handles browser API requests. The separate Worker deployment de
 - Partner reporting is real only after each affiliate network is configured to send verified postbacks/API imports. This endpoint does not fabricate bookings or commissions and is not a substitute for partner reconciliation.
 - Currency display must remain informational. Never rewrite supplier checkout amounts, provider prices, or affiliate deep-link parameters. Keep provider amount/currency as the source of truth.
 - Worker API is a separate deployment; this repository change alone does not create the D1 database, secrets, DNS route, or deploy the Worker.
+
+
+## Flight discovery and price alerts
+
+- `GET /api/flights/price-calendar` reads Travelpayouts Aviasales month-matrix data. The documented response shape is `data: [...]`; the API also tolerates a `prices: [...]` compatibility shape. Results are cached partner fares, not guaranteed live quotes.
+- `GET/POST /api/flights/price-alerts` and `DELETE /api/flights/price-alerts/:id` require a signed-in account and are scoped to that account.
+- Migration `0011_flight_price_alerts.sql` must be applied before using the alert endpoints.
+- The six-hour scheduled Worker checks alerts only when `TRAVELPAYOUTS_API_TOKEN` is configured. Email additionally requires `RESEND_API_KEY` and a verified `FSG_ALERT_FROM_EMAIL` sender in Resend.
+- Configure the same `TRAVELPAYOUTS_API_TOKEN` in both the Pages Functions environment (for the interactive calendar) and scheduled Worker environment (for alerts). Configure email secrets only on the scheduled Worker unless the Pages API needs to report readiness.
+- Never ask a user to paste API keys into chat. Add secrets in Cloudflare Dashboard → Workers & Pages → the relevant Pages/Worker project → Settings → Variables and Secrets.
+- Multi-city route builder currently organizes a multi-stop itinerary for the AI planner. It does not create a single multi-city ticket or booking.
