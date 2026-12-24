@@ -34,11 +34,11 @@
 
 Migration `0016_partner_dashboard.sql` adds `businesses.partner_application_id`, a unique partial index for application-to-business linkage, and an owner lookup index.
 
-Apply migrations `0001`–`0016` to a dedicated staging D1 database in numeric order. Do not apply to production during development. Validate account registration, owner isolation (including attempts to read or edit another partner's records), application approval, profile creation, profile resubmission, service submission and public listing moderation in staging. Also verify that an authenticated mutation without an `Origin` header is rejected, a disallowed `Origin` is rejected, an allowed same-origin mutation succeeds, and JSON payloads above 1 MiB are rejected.
+Apply migrations `0001`–`0017` to a dedicated staging D1 database in numeric order. Do not apply to production during development. Validate account registration, owner isolation (including attempts to read or edit another partner's records), application approval, profile creation, profile resubmission, service submission and public listing moderation in staging. Also verify that an authenticated mutation without an `Origin` header is rejected, a disallowed `Origin` is rejected, an allowed same-origin mutation succeeds, and JSON payloads above 1 MiB are rejected.
 
 ## Current account-security limitations
 
-Registration and sign-in currently use password hashing, secure session cookies and rate limits. Email verification, password reset, MFA, partner organization invitations, role-based multi-user partner teams, and secure license/document uploads are not implemented. Do not collect identity documents, bank details, payment credentials or passports in free-text fields. These limitations must be addressed before broad public onboarding.
+Registration and sign-in use PBKDF2 password hashing, secure session cookies, IP-scoped rate limits, email verification and password reset. MFA/passkeys, partner organization invitations, role-based multi-user partner teams, and secure license/document uploads are not implemented. Migration `0017_account_security_tokens.sql` adds hashed, single-use, expiring verification/reset tokens; existing pre-migration accounts remain verified. Configure `FSG_AUTH_FROM_EMAIL` and complete the staging email acceptance tests in [ACCOUNT_SECURITY_SETUP.md](ACCOUNT_SECURITY_SETUP.md) before opening public onboarding. Do not collect identity documents, bank details, payment credentials or passports in free-text fields. These limitations must be addressed before broad public onboarding.
 
 ## No fabricated listings or revenue
 
