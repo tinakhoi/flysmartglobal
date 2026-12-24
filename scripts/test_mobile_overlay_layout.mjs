@@ -6,6 +6,7 @@ const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
 const navCss = await readFile(new URL("../traveler-navigation.css", import.meta.url), "utf8");
 const mobileCss = await readFile(new URL("../mobile-first-home.css", import.meta.url), "utf8");
 const trips = await readFile(new URL("../my-trips.js", import.meta.url), "utf8");
+const accountWallet = await readFile(new URL("../account-wallet.js", import.meta.url), "utf8");
 
 test("five-item dock and AI launcher do not occupy the same mobile position", () => {
   assert.match(navCss, /\.fsg-traveler-nav__mobile-dock\{position:fixed;z-index:9990/);
@@ -37,13 +38,13 @@ test("opening My Trip or My World closes AI and locks background scrolling", () 
 });
 
 test("Account opens as an accessible modal and restores focus on close", () => {
-  assert.match(html, /panel\.setAttribute\("role","dialog"\)/);
-  assert.match(html, /panel\.setAttribute\("aria-modal","true"\)/);
-  assert.match(html, /panel\.setAttribute\("aria-hidden","true"\)/);
-  assert.match(html, /function openAccountPanel\([\s\S]*fsg-modal-open/);
-  assert.match(html, /function closeAccountPanel\([\s\S]*lastAccountFocus\.focus\(\)/);
-  assert.match(html, /event\.key==="Escape"[\s\S]*closeAccountPanel\(\)/);
-  assert.match(html, /event\.key==="Tab"[\s\S]*accountFocusable\(\)/);
+  assert.match(accountWallet, /panel\.setAttribute\("role","dialog"\)/);
+  assert.match(accountWallet, /panel\.setAttribute\("aria-modal","true"\)/);
+  assert.match(accountWallet, /panel\.setAttribute\("aria-hidden","true"\)/);
+  assert.match(accountWallet, /function openAccountPanel\([\s\S]*fsg-modal-open/);
+  assert.match(accountWallet, /function closeAccountPanel\([\s\S]*lastAccountFocus\.focus\(\)/);
+  assert.match(accountWallet, /event\.key==="Escape"[\s\S]*closeAccountPanel\(\)/);
+  assert.match(accountWallet, /event\.key==="Tab"[\s\S]*accountFocusable\(\)/);
 });
 
 test("mobile modal content remains scrollable and within the visible viewport", () => {
