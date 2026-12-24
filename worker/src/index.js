@@ -4,6 +4,7 @@
  * All monetary values are stored as provider-reported minor units and original currency.
  */
 import { runLegalMonitor, publicLegalSources, publicLegalUpdates, adminLegalChanges, adminLegalSources, reviewLegalChange } from "./legal-monitor.js";
+import { handleSupportRequest } from "./support-center.js";
 const SESSION_SECONDS = 60 *  60 * 24 * 14;
 
 const COOKIE = "__Host-fsg_session";
@@ -125,6 +126,9 @@ async function handle(request,env){
     try{await env.DB.prepare("INSERT INTO users(id,email,password_hash,password_salt,role) VALUES(?,?,?,?, 'super_admin')").bind(id,email,hash,salt).run();}catch{return fail("Could not create the administrator.",409);}
     await audit(env,id,"admin.bootstrap","user",id);return createSession(id,email,"super_admin",env,headers);
   }
+  const supportUser=await currentUser(request,env);
+  const supportResponse=await handleSupportRequest(request,env,supportUser,headers);
+  if(supportResponse)return supportResponse;
   if(path==="/api/partner/apply"&&method==="POST"){
     const b=await body(request);
     if(!b||typeof b.businessName!=="string"||!b.businessName.trim()||b.businessName.length>180||typeof b.countryCode!=="string"||!/^[A-Z]{2}$/.test(b.countryCode)||typeof b.city!=="string"||!b.city.trim()||b.city.length>120||typeof b.businessAddress!=="string"||!b.businessAddress.trim()||b.businessAddress.length>300||typeof b.contactPerson!=="string"||!b.contactPerson.trim()||b.contactPerson.length>160||!validEmail(b.contactEmail)||!b.termsAccepted)return fail("Complete the required business, location, contact and consent fields.");
