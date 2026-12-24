@@ -14,13 +14,13 @@ test("mobile traveler dock is present and uses safe-area-aware fixed positioning
 });
 
 test("mobile navigation has exactly five primary destinations in the requested order", () => {
-  assert.match(js, /dock\\.append\\(link\\("explore","#fsg-destination-discovery"/);
-  assert.match(js, /link\\("flights","#flights"\\)/);
-  assert.match(js, /button\\("trips"\\)/);
-  assert.match(js, /link\\("safety","\\/travel-safety\\/"\\)/);
-  assert.match(js, /button\\("account"\\)/);
-  assert.doesNotMatch(js, /dock\\.append\\([^;]*makeMore\\(true\\)/);
-  assert.doesNotMatch(js, /dock\\.append\\([^;]*button\\("world"\\)/);
+  assert.ok(js.includes('dock.append(link("explore","#fsg-destination-discovery"));');
+  assert.ok(js.includes('link("flights","#flights")'));
+  assert.ok(js.includes('button("trips")'));
+  assert.ok(js.includes('link("safety","/travel-safety/') );
+  assert.ok(js.includes('button("account")'));
+  assert.doesNotMatch(js, /dock\.append\([^;]*makeMore\(true\)/);
+  assert.doesNotMatch(js, /dock\.append\([^;]*button\("world"\)/);
   assert.match(js, /account:"fsg-account-button"/);
 });
 
