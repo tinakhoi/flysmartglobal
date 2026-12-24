@@ -24,7 +24,7 @@ class GeoNamesImportTests(unittest.TestCase):
         self.countries.write_text(
             "# ISO\tISO3\tISO-Numeric\tfips\tCountry\tCapital\tArea\tPopulation\tContinent\ttld\tCurrencyCode\tCurrencyName\tPhone\tPostalCodeFormat\tPostalCodeRegex\tLanguages\tgeonameid\n"
             + "MX\tMEX\t484\tMX\tMexico\tMexico City\t\t\tNA\t.mx\tMXN\tMexican peso\t52\t\t\tes\t3996063\n"
-            + "US\tUSA\t840\tUS\tUnited States\tWashington\t\t\tNA\t.us\tUSD\tUS dollar\t1\t\ten\t6252001\n",
+            + "US\tUSA\t840\tUS\tUnited States\tWashington\t\t\tNA\t.us\tUSD\tUS dollar\t1\t\t\ten\t6252001\n",
             encoding="utf-8",
         )
         self.cities.write_text(
