@@ -34,7 +34,7 @@ test("homepage search copy and language query parameter follow EN, ES and VI", (
 test("secondary crypto and contact links remain available outside the five-item dock", () => {
   assert.match(html, /id="fsg-crypto-nav"/);
   assert.match(html, /id="fsg-contact-nav"/);
-  assert.match(css, /header #fsg-crypto-nav,[\\s\\S]*header #fsg-contact-nav/);
+  assert.ok(css.includes("header #fsg-crypto-nav,") && css.includes("header #fsg-contact-nav {"));
   assert.ok(nav.includes('const menuOrder=["buddy","wallet","global","destinations","search","guide","emergency","partners","affiliate","trust"]'));
 });
 
