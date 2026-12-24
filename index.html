@@ -3950,6 +3950,7 @@ if(SpeechRecognitionAPI){
     <p id="fsg-partner-intro">
       Become a FLYSMARTGLOBAL travel partner.
     </p>
+    <p><a id="fsg-partner-dashboard-link" href="/partner-hub/" style="display:inline-block;margin:8px 0 16px;padding:10px 14px;border-radius:8px;background:#1264d8;color:#fff;text-decoration:none;font-weight:700">Open secure Partner Dashboard</a></p>
 
     <form id="fsg-partner-form">
       <label id="fsg-partner-company-label">Company name</label>
@@ -4017,7 +4018,8 @@ if(SpeechRecognitionAPI){
       website:"Website",
       message:"Partnership proposal",
       submit:"Save partnership request",
-      saved:"Request saved on this device. It has not been sent to FLYSMARTGLOBAL."
+      saved:"Request saved on this device. It has not been sent to FLYSMARTGLOBAL.",
+      dashboard:"Open secure Partner Dashboard"
     },
     es:{
       button:"Centro de socios",
@@ -4031,7 +4033,8 @@ if(SpeechRecognitionAPI){
       website:"Sitio web",
       message:"Propuesta de colaboración",
       submit:"Guardar solicitud",
-      saved:"Solicitud guardada en este dispositivo. Todavía no se ha enviado a FLYSMARTGLOBAL."
+      saved:"Solicitud guardada en este dispositivo. Todavía no se ha enviado a FLYSMARTGLOBAL.",
+      dashboard:"Abrir el panel seguro de socios"
     },
     vi:{
       button:"Đối tác",
@@ -4045,7 +4048,8 @@ if(SpeechRecognitionAPI){
       website:"Website",
       message:"Đề xuất hợp tác",
       submit:"Lưu yêu cầu hợp tác",
-      saved:"Yêu cầu đã lưu trên thiết bị này. Chưa được gửi đến FLYSMARTGLOBAL."
+      saved:"Yêu cầu đã lưu trên thiết bị này. Chưa được gửi đến FLYSMARTGLOBAL.",
+      dashboard:"Mở bảng điều khiển đối tác bảo mật"
     }
   };
 
@@ -4057,6 +4061,7 @@ if(SpeechRecognitionAPI){
   function render(){
     const t = words();
     button.textContent = t.button;
+    document.getElementById("fsg-partner-dashboard-link").textContent = t.dashboard;
     document.getElementById("fsg-partner-title").textContent = t.title;
     document.getElementById("fsg-partner-intro").textContent = t.intro;
     document.getElementById("fsg-partner-company-label").textContent = t.company;
@@ -4673,7 +4678,8 @@ if(SpeechRecognitionAPI){
 })();
 </script>
 <!-- END LIVE TRACKER GUIDE TRANSLATIONS -->
-<script src="/trip-planning.js?v=20261222-2" defer></script>
+<script src="/trip-planning.js?v=20261223-1" defer></script>
+<script src="/flight-planning-enhancements.js?v=20261223-2" defer></script>
 <script src="/safe-trip.js?v=20261223-6" defer></script>
 <script src="/emergency-help.js?v=20261223-nearby-emergency-heading-v2" defer></script>
 <script src="/safety-guidance.js?v=20261223-dedicated-page" defer></script>
@@ -4740,6 +4746,10 @@ if(SpeechRecognitionAPI){
 
 <section id="fsg-trust-links" aria-label="Trust and privacy" style="max-width:1100px;margin:20px auto 32px;padding:16px 20px;background:#fff;border:1px solid #dce5f0;border-radius:14px;display:flex;gap:14px;flex-wrap:wrap;align-items:center;justify-content:center">
   <a id="fsg-trust-link" href="/trust-safety/" style="font-weight:700">Trust, Safety &amp; Privacy Center</a>
+  <a href="/contact/">Contact &amp; Support</a>
+  <a href="/policies/">Terms &amp; Policies</a>
+  <a href="/policies/#privacy">Privacy Notice</a>
+  <a href="/policies/#affiliate">Affiliate Disclosure</a>
   <a href="/trust-safety/">English</a><a href="/es/trust-safety/">Español</a><a href="/vi/trust-safety/">Tiếng Việt</a>
 </section>
 <script>
