@@ -79,7 +79,7 @@ try {
   assert.equal(nearbyCalls, 1, "nearby services should load after the user selects a location");
   assert.equal(nearbyPayload.lang, "vi", "nearby lookup must receive the active Vietnamese locale");
   assert.match(await page.locator("#fsg-em-hotline").textContent(), /911/);
-  assert.match(await page.locator("#fsg-em-hotline a[href*=\"mexicocity.cdmx.gob.mx/e/emergency/?lang=vi\"]').count(), 1, "Mexico City official emergency resource must follow the selected Vietnamese language");
+  assert.equal(await page.locator('#fsg-em-hotline a[href*="mexicocity.cdmx.gob.mx/e/emergency/?lang=vi"]').count(), 1, "Mexico City official emergency resource must follow the selected Vietnamese language");
   assert.match(await page.locator("#fsg-em-hotline").textContent(), /Thông tin chính thức về khẩn cấp và hỗ trợ du lịch tại Thành phố Mexico/);
   assert.match(await page.locator("#fsg-em-hotline a").nth(1).getAttribute("href"), /lang=vi$/);
   assert.match(await page.locator("#fsg-em-results").textContent(), /Hospital de prueba/);
