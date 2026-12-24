@@ -173,7 +173,7 @@ test("empty coordinates, invalid coordinates and unsupported categories are reje
 test("emergency API rate limiting is bounded and does not persist precise coordinates",async t=>{
   const {env:e}=env();
   let calls=0;
-  t.mock.method(globalThis,"fetch",async()=>{calls++;return response({features:[]});});
+  t.mock.method(globalThis,"fetch",async()=>{calls++;return response({features:[feature("Tokyo",139.69,35.68,{country:"Japan",countrycode:"jp",city:"Tokyo"})]});});
   const res=await worker.fetch(request("/api/emergency/geocode",{q:"Tokyo"}),e);
   assert.equal(res.status,200);
   assert.equal(calls,1);
