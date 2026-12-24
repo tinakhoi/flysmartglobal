@@ -194,3 +194,13 @@ Working branch: `feat/destination-marketplace-seo-foundation`.
 - The destination country selector now returns the 249 ISO 3166-1 alpha-2 country/territory codes and localizes display names with the runtime `Intl.DisplayNames` API for EN/ES/VI.
 - Only selected starter cities and one neighbourhood are currently in D1. For countries without a city gazetteer entry, visitors can still select the country and manually enter a city, neighbourhood or address; search is constrained by country code and locality/address text.
 - A full city/region/address gazetteer and production geocoding provider remain a separate data-integration task.
+
+
+## 14. Partner application intake foundation
+
+- Replaced the old local-device-only Partner Hub draft form with a multilingual EN/ES/VI server-side application form.
+- Applications collect business name, ISO country code, city, full address, category, contact person, business email/phone, website, description, services and optional license/certification notes.
+- The applicant must explicitly consent to contact about the application. The API rate-limits repeated submissions and stores applications with `status='pending'`.
+- Applications are not public business listings. Admins can view the review queue and mark an application in review, approved or rejected, with a moderation note.
+- No partner user account, dashboard, document upload or public listing is automatically created. Secure private document upload and partner accounts remain future Phase C work.
+- The form explicitly warns applicants not to submit passports, bank details or sensitive identity documents because secure document upload is not enabled.
