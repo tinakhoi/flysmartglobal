@@ -185,3 +185,5 @@
     padding:15px;
   }
 }
+
+body.fsg-modal-open,body.fsg-ai-open{overflow:hidden!important;overscroll-behavior:none}
