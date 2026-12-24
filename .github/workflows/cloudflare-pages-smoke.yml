@@ -47,7 +47,7 @@ jobs:
         run: |
           set -euo pipefail
           BASE="https://flysmartglobal.pages.dev"
-          EXPECTED='traveler-navigation.js?v=20261224-grouped-service-nav'
+          EXPECTED='meta name="fsg-release" content="homepage-service-dedup-20261224"'
           READY=0
           for attempt in $(seq 1 30); do
             STATUS=$(curl -sS -L --max-time 20 -o /tmp/fsg-home.html -w '%{http_code}' "${BASE}/?fsg-smoke=${GITHUB_SHA}" || true)
@@ -191,6 +191,26 @@ jobs:
             grep -Fq "https://flysmartglobal.pages.dev/$route/" /tmp/fsg-sitemap.xml || { echo "::error::Sitemap is missing route: $route"; exit 1; }
           done
           echo "Published sitemap entries for all six Money/Crypto routes verified."
+
+      - name: Verify homepage service discovery is deduplicated
+        shell: bash
+        run: |
+          set -euo pipefail
+          grep -Fq 'meta name="fsg-release" content="homepage-service-dedup-20261224"' /tmp/fsg-home.html
+          grep -Fq 'id="fsg-service-discovery-title"' /tmp/fsg-home.html
+          if grep -Eq 'id="servicesTitle"|class="tabs"|id="stayTitle"|id="experienceTitle"' /tmp/fsg-home.html; then
+            echo "::error::Duplicate service navigation or misplaced hotel/experience card remains on the live homepage."
+            exit 1
+          fi
+          if [[ "$(grep -o 'class="fsg-service-tile"' /tmp/fsg-home.html | wc -l)" -lt 6 ]]; then
+            echo "::error::The main service discovery grid is incomplete."
+            exit 1
+          fi
+          if [[ "$(grep -bo 'id="toursTitle"' /tmp/fsg-home.html | cut -d: -f1)" -gt "$(grep -bo 'id="esimTitle"' /tmp/fsg-home.html | cut -d: -f1)" ]]; then
+            echo "::error::Tours section is misplaced after eSIM."
+            exit 1
+          fi
+          echo "Homepage service navigation is deduplicated; main service grid and Tours/eSIM order verified."
 
       - name: Verify published PWA service worker
         shell: bash
