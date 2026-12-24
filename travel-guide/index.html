@@ -212,7 +212,7 @@ function render(){
   const actions=document.createElement("div");actions.className="actions";const a=document.createElement("a");a.href=g.url;a.textContent=u.open;actions.append(a);card.append(actions);grid.append(card);
  });
 }
-langEl.addEventListener("change",render);search.addEventListener("input",render);filter.addEventListener("change",render);document.getElementById("year").textContent=new Date().getFullYear();render();
+langEl.addEventListener("change",render);search.addEventListener("input",render);filter.addEventListener("change",render);const guideParams=new URLSearchParams(location.search);if(guideParams.get("q"))search.value=guideParams.get("q").slice(0,100);document.getElementById("year").textContent=new Date().getFullYear();render();
 })();
 </script>
 </body></html>
