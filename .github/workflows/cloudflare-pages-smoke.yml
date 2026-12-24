@@ -157,12 +157,12 @@ jobs:
           if [[ "$STATUS" != "200" ]]; then echo "::error::Live geocoding failed with HTTP $STATUS"; cat /tmp/fsg-emergency-geocode.json; exit 1; fi
           read LAT LON < <(node -e 'const d=JSON.parse(require("fs").readFileSync("/tmp/fsg-emergency-geocode.json","utf8"));if(!d.ok||!Array.isArray(d.results)||!d.results.length)process.exit(1);const p=d.results[0];if(!Number.isFinite(p.lat)||!Number.isFinite(p.lon))process.exit(1);process.stdout.write(p.lat+" "+p.lon+"\n")')
           STATUS=$(curl -sS --max-time 35 -X POST -H 'Content-Type: application/json' --data "{\"lat\":$LAT,\"lon\":$LON,\"category\":\"hospital\"}" -o /tmp/fsg-emergency-nearby.json -w '%{http_code}' "$BASE/api/emergency/nearby")
+          if [[ "$STATUS" != "200" ]]; then echo "::error::Live nearby-service lookup failed with HTTP $STATUS"; cat /tmp/fsg-emergency-nearby.json; exit 1; fi
+          node -e 'const d=JSON.parse(require("fs").readFileSync("/tmp/fsg-emergency-nearby.json","utf8"));if(!d.ok||!Array.isArray(d.places))process.exit(1);console.log("Live emergency geocoding:",d.source||"Photon","; nearby response places:",d.places.length)'
           sleep 1.3
           STATUS=$(curl -sS --max-time 35 -X POST -H 'Content-Type: application/json' --data '{"lat":19.4326,"lon":-99.1332}' -o /tmp/fsg-emergency-reverse.json -w '%{http_code}' "$BASE/api/emergency/geocode")
           if [[ "$STATUS" != "200" ]]; then echo "::error::Live reverse GPS geocoding failed with HTTP $STATUS"; cat /tmp/fsg-emergency-reverse.json; exit 1; fi
           node -e 'const d=JSON.parse(require("fs").readFileSync("/tmp/fsg-emergency-reverse.json","utf8"));if(!d.ok||!Array.isArray(d.results)||!d.results.length||d.results[0].country_code!=="mx")process.exit(1);console.log("Live reverse GPS geocoding:",d.source||"Photon","; country:",d.results[0].country_code)'
-          if [[ "$STATUS" != "200" ]]; then echo "::error::Live nearby-service lookup failed with HTTP $STATUS"; cat /tmp/fsg-emergency-nearby.json; exit 1; fi
-          node -e 'const d=JSON.parse(require("fs").readFileSync("/tmp/fsg-emergency-nearby.json","utf8"));if(!d.ok||!Array.isArray(d.places))process.exit(1);console.log("Live emergency geocoding:",d.source||"Photon","; nearby response places:",d.places.length)'
           echo "Live primary/fallback geocoding and Overpass nearby-service response verified using a public city-center location; no personal GPS was requested or stored."
 
       - name: Verify published PWA service worker
