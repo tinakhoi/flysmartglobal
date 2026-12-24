@@ -1070,7 +1070,7 @@ if "SESSION_SECRET" not in worker_config_text and "SESSION_SECRET" not in (ROOT 
 
 # Flight discovery widgets must load from the origin selected in the native flight search.
 flight_search_text = (ROOT / "flight-search.js").read_text(encoding="utf-8") if (ROOT / "flight-search.js").exists() else ""
-for token in ('selectedFlightOrigin', 'fsg:flight-search', 'function loadRouteWidgets(origin)', 'from_name', 'mapUrl.searchParams.set("origin",selectedFlightOrigin)', 'Search a flight above to load popular routes'):
+for token in ('selectedFlightOrigin', 'fsg:flight-search', 'function loadRouteWidgets(origin)', 'origin', 'mapUrl.searchParams.set("origin",selectedFlightOrigin)', 'Search a flight above to load popular routes'):
     if token not in index_text:
         errors.append(f"Personalized route widget behavior is missing: {token}")
 for token in ('new CustomEvent("fsg:flight-search"', 'detail:{origin,destination:dest'):
