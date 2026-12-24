@@ -90,8 +90,9 @@ put("fsg-law-sources-title",d.official);put("fsg-law-check-title",d.checklist);p
 $("fsg-law-country").options[0].textContent=d.mexico;$("fsg-law-country").options[1].textContent=d.usa;
 [...$("fsg-law-status").options].forEach(o=>o.textContent=d[o.value]);
 [...$("fsg-law-topic").options].forEach(o=>o.textContent=d[o.value]);
-const cards=sections(country,d).filter(x=>(topic==="all"||x[0]===topic)&&((d[x[1]]+" "+d[x[2]]).toLowerCase().includes(query)));
-$("fsg-law-cards").innerHTML=cards.length?cards.map(x=>'<article class="fsg-law-card"><h3>'+d[x[1]]+'</h3><p>'+d[x[2]]+'</p>'+x[3].map(a=>'<a href="'+a[1]+'" target="_blank" rel="noopener noreferrer">'+d.open+': '+a[0]+' ↗</a>').join("")+'</article>').join(""):'<div class="fsg-law-empty">'+d.empty+'</div>';
+const cards=sections(country,d).filter(x=>(topic==="all"||x[0]===topic)&&((d[x.title]+" "+d[x.body]).toLowerCase().includes(query)));
+const grouped=[];for(const item of cards){const key=item[1]+"|"+item[2];const existing=grouped.find(group=>group.key===key);if(existing)existing.links.push(...item[3]);else grouped.push({key,title:item[1],body:item[2],links:[...item[3]]});}
+$("fsg-law-cards").innerHTML=grouped.length?grouped.map(x=>'<article class="fsg-law-card"><h3>'+d[x.title]+'</h3><p>'+d[x.body]+'</p>'+x.links.map(a=>'<a href="'+a[1]+'" target="_blank" rel="noopener noreferrer">'+d.open+': '+a[0]+' ↗</a>').join("")+'</article>').join(""):'<div class="fsg-law-empty">'+d.empty+'</div>';
 $("fsg-law-source-links").innerHTML=links[country].map(a=>'<a href="'+a[1]+'" target="_blank" rel="noopener noreferrer">'+a[0]+' ↗</a>').join("");
 $("fsg-law-checks").innerHTML=[d.check1,d.check2,d.check3,d.check4,d.check5].map(x=>"<li>"+x+"</li>").join("");
 if($("fsg-law-nav"))$("fsg-law-nav").textContent=d.nav;
