@@ -962,14 +962,16 @@ async function handle(request,env){
 
     if(path==="/api/admin/overview"&&method==="GET"){
     if(!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
-    const [users,trips,events,commissions,clicks,clicksByProvider]=await Promise.all([
+    const [users,trips,events,commissions,clicks,clicksByProvider,clicksByBusiness,clicksByService]=await Promise.all([
       env.DB.prepare("SELECT COUNT(*) n FROM users").first(),env.DB.prepare("SELECT COUNT(*) n FROM trips").first(),
       env.DB.prepare("SELECT COUNT(*) n FROM affiliate_events").first(),
       env.DB.prepare("SELECT currency,SUM(amount_minor) amount_minor,COUNT(*) events FROM affiliate_events WHERE status IN ('approved','confirmed','paid') GROUP BY currency").all(),
       env.DB.prepare("SELECT COUNT(*) n FROM affiliate_clicks").first(),
-      env.DB.prepare("SELECT provider,category,COUNT(*) clicks FROM affiliate_clicks GROUP BY provider,category ORDER BY clicks DESC,provider LIMIT 30").all()
+      env.DB.prepare("SELECT provider,category,COUNT(*) clicks FROM affiliate_clicks GROUP BY provider,category ORDER BY clicks DESC,provider LIMIT 30").all(),
+      env.DB.prepare("SELECT b.id,b.public_slug,COALESCE(bt.display_name,b.legal_name) AS business_name,COUNT(*) AS clicks FROM affiliate_clicks c JOIN businesses b ON b.id=c.business_id LEFT JOIN business_translations bt ON bt.business_id=b.id AND bt.language='en' WHERE c.business_id IS NOT NULL GROUP BY b.id ORDER BY clicks DESC LIMIT 50").all(),
+      env.DB.prepare("SELECT s.id,COALESCE(st.name,sc.slug) AS service_name,COUNT(*) AS clicks FROM affiliate_clicks c JOIN business_services s ON s.id=c.service_id JOIN service_categories sc ON sc.id=s.category_id LEFT JOIN business_service_translations st ON st.service_id=s.id AND st.language='en' WHERE c.service_id IS NOT NULL GROUP BY s.id ORDER BY clicks DESC LIMIT 50").all()
     ]);
-    return json({ok:true,users:users.n,trips:trips.n,affiliateEvents:events.n,affiliateClicks:clicks.n,clicksByProvider:clicksByProvider.results,confirmedCommissions:commissions.results},200,headers);
+    return json({ok:true,users:users.n,trips:trips.n,affiliateEvents:events.n,affiliateClicks:clicks.n,clicksByProvider:clicksByProvider.results,clicksByBusiness:clicksByBusiness.results,clicksByService:clicksByService.results,partnerReportedConfirmedAmounts:commissions.results},200,headers);
   }
   if(path==="/api/admin/users"&&method==="GET"){
     if(!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
