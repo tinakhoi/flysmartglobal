@@ -30,13 +30,17 @@ jobs:
           FSG_AUTH_FROM_EMAIL: ${{ vars.FSG_AUTH_FROM_EMAIL }}
           FSG_SUPPORT_FROM_EMAIL: ${{ vars.FSG_SUPPORT_FROM_EMAIL }}
           FSG_SUPPORT_ADMIN_EMAIL: ${{ vars.FSG_SUPPORT_ADMIN_EMAIL }}
+          SESSION_SECRET: ${{ secrets.STAGING_SESSION_SECRET }}
+          ADMIN_BOOTSTRAP_SECRET: ${{ secrets.STAGING_ADMIN_BOOTSTRAP_SECRET }}
+          AFFILIATE_INGEST_SECRET: ${{ secrets.STAGING_AFFILIATE_INGEST_SECRET }}
+          RESEND_API_KEY: ${{ secrets.STAGING_RESEND_API_KEY }}
         run: |
           set -euo pipefail
-          for name in CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID STAGING_D1_DATABASE_ID STAGING_SITE_ORIGIN STAGING_SITE_ORIGINS FSG_AUTH_FROM_EMAIL FSG_SUPPORT_FROM_EMAIL FSG_SUPPORT_ADMIN_EMAIL; do
+          for name in CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID STAGING_D1_DATABASE_ID STAGING_SITE_ORIGIN STAGING_SITE_ORIGINS FSG_AUTH_FROM_EMAIL FSG_SUPPORT_FROM_EMAIL FSG_SUPPORT_ADMIN_EMAIL SESSION_SECRET ADMIN_BOOTSTRAP_SECRET AFFILIATE_INGEST_SECRET RESEND_API_KEY; do
             if [ -z "${!name:-}" ]; then echo "Missing staging environment value: $name"; exit 1; fi
           done
-          if [ "$STAGING_D1_DATABASE_ID" = "a5a3b1a1-b988-4d65-a650-0ab36b9acec7" ]; then
-            echo "Refusing to use the production D1 database ID."; exit 1
+          if [ "$STAGING_D1_DATABASE_ID" != "21f27cc8-cd91-4b93-b1e2-80435735f410" ]; then
+            echo "Refusing to migrate: STAGING_D1_DATABASE_ID does not match the verified isolated staging database."; exit 1
           fi
           node --input-type=module <<'NODE'
           import { writeFileSync } from "node:fs";
@@ -94,7 +98,6 @@ jobs:
         run: |
           set -euo pipefail
           for name in SESSION_SECRET ADMIN_BOOTSTRAP_SECRET AFFILIATE_INGEST_SECRET RESEND_API_KEY; do
-            if [ -z "${!name:-}" ]; then echo "Missing staging-only secret: $name"; exit 1; fi
             printf '%s' "${!name}" | npx --yes wrangler@4 secret put "$name" --config wrangler.staging.generated.toml
           done
       - name: Deploy the staging Worker
