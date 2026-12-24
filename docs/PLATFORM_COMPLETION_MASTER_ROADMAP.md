@@ -63,9 +63,11 @@ This roadmap is the acceptance checklist for the Global All-in-One Smart Travel 
 - [x] ISO country/territory selector registry foundation (249 codes) exists.
 - [x] Six-country starter destination records exist as drafts; they are not a complete global directory.
 - [x] Source provenance and moderation rules are documented.
-- [ ] Select and contract an appropriate licensed POI/business data provider or official/open dataset with compatible commercial reuse terms.
-- [ ] Record provider, source URL, licence, attribution, permitted use, coverage, refresh cadence and last-checked time for every imported dataset.
-- [ ] Build repeatable import pipeline with validation, deduplication, geo-normalization, language mapping, provenance, moderation and rollback.
+- [x] Select GeoNames as the initial open populated-place dataset; its official terms state CC BY 4.0 and permit commercial use with attribution. This selection covers geographic destination names only, not businesses or POIs.
+- [x] Record GeoNames provider, source/download URLs, CC BY 4.0 licence, attribution, commercial-use permission, initial country coverage, daily upstream cadence, input checksums and checked date in the import manifest.
+- [ ] Complete the GeoNames import pipeline and release controls.
+  - [x] Build repeatable validation, deduplication by GeoNames ID, coordinate normalization, available ES/VI alternate-name mapping, source provenance and draft-only moderation.
+  - [ ] Add import batch rollback/reconciliation and automated freshness monitoring.
 - [ ] Import a reviewed initial destination pack for MX, US, JP, FR, ES and TH; expand country-by-country only after data QA.
 - [ ] Add scheduled freshness checks, stale listing expiry, source outage handling and import monitoring.
 - [ ] Never invent businesses, addresses, contact details, ratings, opening hours, offers, images, prices or availability. Omit unknown fields.
