@@ -35,6 +35,9 @@ This roadmap is the acceptance checklist for the Global All-in-One Smart Travel 
 - [x] Complete selected-destination local time and automatic currency selection for supported country codes; unknown currency is not guessed.
 - [ ] Expand automatic destination-currency coverage to the remaining countries and currencies.
 - [ ] Complete global search across flights, destinations, businesses, services, tours, travel guides and user-owned trips with correct access boundaries.
+  - [x] Add multilingual search across published destinations, verified businesses, published services/offers and only the signed-in user's own trip summaries; private trip notes are excluded.
+  - [x] Pass destination search context into the marketplace and pass guide keywords into the existing travel-guide search.
+  - [ ] Add provider-powered flight/tour results and a unified searchable travel-guide index.
 - [ ] Keep manual location search usable without GPS. GPS must be opt-in at the moment of use and coordinates must not be retained unnecessarily.
 - [ ] Add useful empty/error/loading states and verified source/freshness labels.
 - [ ] Verify every route, navigation item, CTA and language switch on narrow Android screens and large screens.
