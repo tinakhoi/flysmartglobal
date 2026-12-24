@@ -73,7 +73,7 @@ Partner application:
 - `POST /api/partner/businesses/:id/services` — submits a service for review; it is not published automatically.
 - `DELETE /api/partner/businesses/:id/services/:serviceId` — deletes only an owned, non-published service.
 
-The self-service UI is at `/partner/` (noindex). Partner writes are owner-scoped in the Worker; partners cannot set verification or publication states. A profile or service edit returns the business to pending review. Public visibility still requires a separate administrator action and valid source evidence.
+The self-service UI is at `/partner/` (noindex). Partner writes are owner-scoped in the Worker; partners cannot set verification or publication states. A profile or service edit returns the business to pending review. Public visibility still requires a separate administrator action and valid source evidence. See [PARTNER_PORTAL_SETUP.md](../docs/PARTNER_PORTAL_SETUP.md) for the partner journey, ownership controls, staging test plan and current account-security limitations.
 
 Administrator-only:
 - `GET/POST /api/admin/marketplace/businesses`
