@@ -71,7 +71,7 @@ try {
   const popularFrameResponses = [];
   const popularFrameFailures = [];
   const popularFrameConsole = [];
-  livePage.on("response", response => {
+  livePage.on("response", async response => {
     if (new URL(response.url()).hostname.endsWith("kiwi.com")) {
       popularFrameResponses.push({
         status: response.status(),
