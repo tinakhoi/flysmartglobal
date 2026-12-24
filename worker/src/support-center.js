@@ -143,7 +143,7 @@ export async function handleSupportRequest(request,env,user,headers={}){
     try{
       await env.DB.prepare("INSERT INTO support_ticket_messages(id,ticket_id,sender_type,sender_user_id,message,email_status) VALUES(?,?,'admin',?,?, 'pending')").bind(messageId,ticket.id,user.id,message).run();
     }catch{return bad("Could not save the reply. Please try again.",503);}
-    const status=await send(env,ticket.customer_email,"FLYSMARTGLOBAL Support – "+ticket.ticket_number,message+"\\n\\nReference: "+ticket.ticket_number);
+    const status=await send(env,ticket.customer_email,"FLYSMARTGLOBAL Support – "+ticket.ticket_number,message+"\n\nReference: "+ticket.ticket_number);
     try{
       await env.DB.batch([
         env.DB.prepare("UPDATE support_ticket_messages SET email_status=? WHERE id=? AND ticket_id=?").bind(status,messageId,ticket.id),
