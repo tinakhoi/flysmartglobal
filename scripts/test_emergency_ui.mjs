@@ -20,6 +20,8 @@ try {
   const page = await context.newPage();
   const pageErrors = [];
   let nearbyCalls = 0;
+  let geocodePayload = null;
+  let nearbyPayload = null;
   let geocodeRequestBody = null;
   page.on("pageerror", error => pageErrors.push(error.stack || error.message));
   await page.route("**/*", route => {
@@ -66,11 +68,13 @@ try {
   await page.waitForFunction(() => !document.getElementById("fsg-em-place-select").hidden);
   assert.equal(geocodeRequestBody.lang, "vi", "geocoder must receive the active Vietnamese locale");
   assert.equal(nearbyCalls, 0, "ambiguous geocoder results must not auto-select the first place");
+  assert.equal(geocodePayload.lang, "vi", "geocoder must receive the active Vietnamese locale");
   assert.match(await page.locator("#fsg-em-status").textContent(), /Có nhiều địa điểm trùng tên/);
   assert.equal(await page.locator("#fsg-em-place-select option").count(), 3, "country-level results must not be selectable as nearby-service locations");
   await page.selectOption("#fsg-em-place-select", "1");
   await page.waitForSelector("#fsg-em-results .fsg-em-place");
   assert.equal(nearbyCalls, 1, "nearby services should load after the user selects a location");
+  assert.equal(nearbyPayload.lang, "vi", "nearby lookup must receive the active Vietnamese locale");
   assert.match(await page.locator("#fsg-em-hotline").textContent(), /911/);
   assert.match(await page.locator("#fsg-em-results").textContent(), /Hospital de prueba/);
   assert.deepEqual(pageErrors, [], "Travel Safety page produced browser JavaScript errors");
