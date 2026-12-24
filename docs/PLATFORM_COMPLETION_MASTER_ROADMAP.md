@@ -32,13 +32,15 @@ This roadmap is the acceptance checklist for the Global All-in-One Smart Travel 
 - [x] Existing Travelpayouts/affiliate links and click-attribution foundations are present in the repository.
 - [x] Destination Marketplace schema, search APIs, service taxonomy, country registry and moderation foundations exist.
 - [ ] Finish destination discovery journeys for country → city → region/neighborhood → category → listing.
+  - [x] Add country/city/neighborhood selectors, category filters, one-time manual geocoding fallback and clear empty states when no curated cities/areas exist.
+  - [ ] Import and review the licensed destination seed pack before claiming full curated city/region coverage.
 - [x] Complete selected-destination local time and automatic currency selection for supported country codes; unknown currency is not guessed.
 - [ ] Expand automatic destination-currency coverage to the remaining countries and currencies.
 - [ ] Complete global search across flights, destinations, businesses, services, tours, travel guides and user-owned trips with correct access boundaries.
   - [x] Add multilingual search across published destinations, verified businesses, published services/offers and only the signed-in user's own trip summaries; private trip notes are excluded.
   - [x] Pass destination search context into the marketplace and pass guide keywords into the existing travel-guide search.
   - [ ] Add provider-powered flight/tour results and a unified searchable travel-guide index.
-- [ ] Keep manual location search usable without GPS. GPS must be opt-in at the moment of use and coordinates must not be retained unnecessarily.
+- [x] Keep manual location search usable without GPS. GPS is opt-in at the moment of use and precise coordinates are not retained in the directory.
 - [ ] Add useful empty/error/loading states and verified source/freshness labels.
 - [ ] Verify every route, navigation item, CTA and language switch on narrow Android screens and large screens.
 
