@@ -147,7 +147,7 @@ async function handle(request,env){
       // through an atomic D1 gate, keeping application-wide fallback traffic below 1 request/second.
       if(!await claimNominatimSlot(env))return fail("Location search is busy. Please wait a moment and try again.",429);
       const nominatimUrl=new URL(reverse?"https://nominatim.openstreetmap.org/reverse":"https://nominatim.openstreetmap.org/search");
-      nominatimUrl.search=new URLSearchParams(reverse?{lat:String(lat),lon:String(lon),format:"jsonv2",addressdetails:"1",zoom:"10"}:{q:query,format:"jsonv2",addressdetails:"1",limit:"5"}).toString();
+      nominatimUrl.search=new URLSearchParams(reverse?{lat:String(lat),lon:String(lon),format:"jsonv2",addressdetails:"1",zoom:"10"}:{q:query,format:"jsonv2",addressdetails:"1",limit:"5","accept-language":lang}).toString();
       try{
         const response=await fetch(nominatimUrl.toString(),{headers:{Accept:"application/json","Accept-Language":lang,"User-Agent":"FLYSMARTGLOBAL/1.0 (https://flysmartglobal.pages.dev)"},signal:AbortSignal.timeout(10000)});
         if(!response.ok)return fail("Location search is temporarily unavailable.",502);
@@ -160,7 +160,7 @@ async function handle(request,env){
         return json({ok:true,results:rankGeocodeResults(query,results),source:"OpenStreetMap Nominatim"},200,{...headers,"Cache-Control":"no-store"});
       }catch{return fail("Location search is temporarily unavailable.",502);}
     }
-    const lat=Number(requestBody.lat),lon=Number(requestBody.lon),category=String(requestBody.category||"hospital");
+    const lat=Number(requestBody.lat),lon=Number(requestBody.lon),category=String(requestBody.category||"hospital"),requestedLang=String(requestBody.lang||"en").toLowerCase().slice(0,2),lang=["en","es","vi"].includes(requestedLang)?requestedLang:"en",nameTag=lang==="vi"?"name:vi":lang==="es"?"name:es":"name:en";
     const selectors={hospital:'["amenity"~"hospital|clinic"]',police:'["amenity"="police"]',ambulance:'["emergency"~"ambulance_station|ambulance_service"]',fire:'["amenity"="fire_station"]',pharmacy:'["amenity"="pharmacy"]',embassy:'["office"~"diplomatic|embassy|consulate"]',tourist:'["tourism"="information"]',alerts:'["emergency"="phone"]'};
     if(!Number.isFinite(lat)||lat < -90||lat > 90||!Number.isFinite(lon)||lon < -180||lon > 180||!selectors[category])return fail("Invalid emergency search parameters.",400);
     const selector=selectors[category],query='[out:json][timeout:20];(node(around:10000,'+lat+','+lon+')'+selector+';way(around:10000,'+lat+','+lon+')'+selector+';relation(around:10000,'+lat+','+lon+')'+selector+';);out center tags 50;';
@@ -175,7 +175,7 @@ async function handle(request,env){
     if(data&&Array.isArray(data.elements)){
       places=data.elements.map(element=>{
         const tag=element.tags||{},pLat=Number(element.lat??element.center?.lat),pLon=Number(element.lon??element.center?.lon);
-        return {name:tag.name||tag["name:en"]||tag.operator||"Nearby service",lat:pLat,lon:pLon,addr:[tag["addr:housenumber"],tag["addr:street"],tag["addr:city"]||tag["addr:town"]].filter(Boolean).join(", "),phone:tag.phone||tag["contact:phone"]||"",website:tag.website||tag["contact:website"]||"",hours:tag.opening_hours||""};
+        return {name:tag[nameTag]||tag.name||tag["name:en"]||tag.operator||"Nearby service",lat:pLat,lon:pLon,addr:[tag["addr:housenumber"],tag["addr:street"],tag["addr:city"]||tag["addr:town"]].filter(Boolean).join(", "),phone:tag.phone||tag["contact:phone"]||"",website:tag.website||tag["contact:website"]||"",hours:tag.opening_hours||""};
       }).filter(place=>Number.isFinite(place.lat)&&Number.isFinite(place.lon)).slice(0,50);
     }
     if(!places.length){
