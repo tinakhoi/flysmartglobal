@@ -17,7 +17,7 @@ test("homepage service discovery contains exactly the twelve requested categorie
   const hrefs = [...section.matchAll(/<a class="fsg-service-tile[^"]*" href="([^"]+)"/g)].map(m => m[1]);
   assert.deepEqual(hrefs, [
     "#flights","#hotels","#cars","#transfers","#tours","#insurance",
-    "#esim","/crypto-travel/","#fsg-destination-discovery","#fsg-emergency-help",
+    "#esim","/money-payments/","#fsg-destination-discovery","#fsg-emergency-help",
     "#fsg-foreigner-law-center","/destinations/"
   ]);
   assert.equal(hrefs.length, 12);
@@ -30,7 +30,7 @@ test("category targets resolve to real homepage sections or existing destination
   assert.ok(emergency.includes('section.id="fsg-emergency-help"'));
   assert.ok(immigration.includes('root.id="fsg-foreigner-law-center"'));
   assert.match(destinationPage, /Destination Services & Local Travel Guide/);
-  assert.match(cryptoPage, /Crypto Travel/);
+  assert.match(cryptoPage, /Crypto Travel/);\n  const moneyPage = await readFile(new URL("../money-payments/index.html", import.meta.url), "utf8");\n  assert.match(moneyPage, /Money & Payments for Global Travel/);\n  assert.match(moneyPage, /Global ATM Locator/);\n  assert.match(moneyPage, /Money Transfer & Cash Services/);\n  assert.match(moneyPage, /Travel Payments & Financial Services/);\n  assert.match(moneyPage, /Authorized data integration pending/);
 });
 
 test("each category has a truthful availability or information status", () => {
@@ -48,9 +48,9 @@ test("all twelve category titles and states have English, Spanish and Vietnamese
     '["Flights","Search flight options worldwide","Available"]',
     '["Vuelos","Busca opciones de vuelos en todo el mundo","Disponible"]',
     '["Chuyến bay","Tìm lựa chọn chuyến bay trên toàn cầu","Đang hoạt động"]',
-    '["Money & Crypto Travel"',
-    '["Dinero y viajes cripto"',
-    '["Tiền tệ & Du lịch Crypto"',
+    '["Money & Payments"',
+    '["Dinero y pagos"',
+    '["Tiền tệ & Thanh toán"',
     '["Local Services & Marketplace"',
     '["Servicios locales y marketplace"',
     '["Dịch vụ địa phương & Marketplace"'
