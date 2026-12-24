@@ -70,15 +70,12 @@ async function embassy(){
  const q=n+" embassy consulate in "+place,officialQuery=n+" foreign ministry official consular directory in "+place+" emergency passport lost";
  out.textContent=t().embassySearching;
  try{
-  const endpoint="https://nominatim.openstreetmap.org/search?format=jsonv2&limit=8&addressdetails=1&extratags=1&q="+encodeURIComponent(q);
-  const response=await fetch(endpoint,{headers:{Accept:"application/json"}});if(!response.ok)throw new Error("Map search unavailable");
-  const results=await response.json();
-  const cards=(Array.isArray(results)?results:[]).map(item=>{
-   const tags=item.extratags||{},phone=tags.phone||tags["contact:phone"]||"",website=tags.website||tags["contact:website"]||"",lat=Number(item.lat),lon=Number(item.lon);
-   const tel=phone?'<a class="fsg-em-action" href="tel:'+esc(phone.replace(/[^0-9+]/g,""))+'">☎ '+esc(t().phone)+": "+esc(phone)+"</a>":"";
-   const web=website&&(website.startsWith("https://")||website.startsWith("http://"))?'<a class="fsg-em-action" target="_blank" rel="noopener noreferrer" href="'+esc(website)+'">'+esc(t().website)+"</a>":"";
+  const response=await fetch("/api/emergency/geocode?q="+encodeURIComponent(q),{headers:{Accept:"application/json"}});if(!response.ok)throw new Error("Map search unavailable");
+  const data=await response.json(),results=Array.isArray(data.results)?data.results:[];
+  const cards=results.map(item=>{
+   const lat=Number(item.lat),lon=Number(item.lon);
    const map=Number.isFinite(lat)&&Number.isFinite(lon)?'<a class="fsg-em-action" target="_blank" rel="noopener noreferrer" href="https://www.openstreetmap.org/?mlat='+lat+"&mlon="+lon+"#map=18/"+lat+"/"+lon+'">🧭 '+esc(t().directions)+"</a>":"";
-   return '<article class="fsg-em-place"><strong>'+esc(item.name||item.display_name||"Diplomatic office")+"</strong><p>"+esc(item.display_name||"")+"</p>"+tel+web+map+"</article>";
+   return '<article class="fsg-em-place"><strong>'+esc(item.name||item.display_name||"Diplomatic office")+"</strong><p>"+esc(item.display_name||"")+"</p>"+map+"</article>";
   }).join("");
   out.innerHTML=cards||"<p>"+esc(t().embassyNoResults)+"</p>";
   out.innerHTML+='<p class="fsg-em-muted">'+esc(t().embassySource)+new Date().toLocaleString(language())+"</p>";
