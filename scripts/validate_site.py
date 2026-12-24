@@ -598,7 +598,7 @@ else:
                   '@media(max-width:760px)', 'env(safe-area-inset-bottom)'):
         if token not in nav_css:
             errors.append(f"Traveler navigation responsive styling is missing: {token}")
-for token in ('/traveler-navigation.css?v=20261224-ai-panel-contact',
+for token in ('/traveler-navigation.css?v=20261224-grouped-nav-2',
               '/traveler-navigation.js?v=20261224-grouped-nav-2'):
     if token not in index_text:
         errors.append(f"Homepage is not loading the professional traveler navigation asset: {token}")
@@ -945,7 +945,7 @@ if 'document.addEventListener("fsg:open-global-search", openSearch)' not in inde
     errors.append("Global Search panel is not listening for the generated navigation open event")
 if 'new MutationObserver(()=>scan())' not in visual_text or 'observer.observe(document.body,{childList:true,subtree:true})' not in visual_text:
     errors.append("Module imagery does not retry when traveler panels are created dynamically")
-if '/traveler-navigation.js?v=20261223-guide' not in index_text or '/module-visuals.js?v=20261223-dynamic-panels' not in index_text:
+if '/traveler-navigation.js?v=20261224-grouped-nav-2' not in index_text or '/module-visuals.js?v=20261223-dynamic-panels' not in index_text:
     errors.append("Global Search or dynamic module imagery cache version was not refreshed")
 
 # Privacy-minimal affiliate click measurement.
@@ -1067,7 +1067,7 @@ if '".fsg-law-controls"' not in global_law_text or 'function syncLegacyGuide()' 
 expansion_file = ROOT / "global-jurisdiction-expansion.js"
 if not expansion_file.exists() or 'legacyPanel.hidden=baseCountry' not in expansion_file.read_text(encoding="utf-8"):
     errors.append("Curated country guide panel is not coordinated with the global country search")
-if '/traveler-navigation.css?v=20261224-ai-panel-contact' not in index_text:
+if '/traveler-navigation.css?v=20261224-grouped-nav-2' not in index_text:
     errors.append("Homepage does not load the mobile navigation overlap fix")
 if '/global-jurisdiction-expansion.js?v=20261223-passport-nationality' not in index_text:
     errors.append("Homepage does not load the synchronized country guide module")
@@ -1130,7 +1130,7 @@ else:
 for token in ('Deep links from the Traveler Guide', 'const actions={trips:"myTripsButton",world:"myWorldButton",wallet:"fsg-account-button",safe:"fsg-safe-trip-button",law:"fsg-country-button",immigration:"fsg-law-nav",buddy:"fsg-buddy-button",rescue:"fsg-rescue-button",ai:"fsg-ai-button",partners:"fsg-partner-button",affiliate:"fsg-affiliate-center-button",readiness:"fsg-readiness-launch"}', 'fsg:open-global-search'):
     if token not in index_text:
         errors.append(f"Traveler Guide deep-link launcher is missing: {token}")
-if '/traveler-navigation.js?v=20261223-guide' not in index_text:
+if '/traveler-navigation.js?v=20261224-grouped-nav-2' not in index_text:
     errors.append("Homepage does not load the Traveler Guide navigation update")
 if 'https://flysmartglobal.pages.dev/travel-guide/' not in (ROOT / "sitemap.xml").read_text(encoding="utf-8"):
     errors.append("Traveler Guide is missing from the sitemap")
