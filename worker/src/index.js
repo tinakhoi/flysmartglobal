@@ -12,6 +12,13 @@ const fail = (message,status=400) => json({ok:false,error:message},status);
 const b64 = bytes => btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
 const unb64 = value => Uint8Array.from(atob(value.replace(/-/g,"+").replace(/_/g,"/")+"===".slice((value.length+3)%4)),c=>c.charCodeAt(0));
 const randomId = () => crypto.randomUUID();
+async function claimNominatimSlot(env){
+  const gateKey=await sign("emergency-nominatim-global",env.SESSION_SECRET);
+  try{
+    const gate=await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) SELECT ?,? WHERE NOT EXISTS (SELECT 1 FROM auth_attempts WHERE attempt_key=? AND julianday(attempted_at)>julianday('now','-1.2 seconds'))").bind(randomId(),gateKey,gateKey).run();
+    return Number(gate?.meta?.changes||0)===1;
+  }catch{return false;}
+}
 const hex = bytes => [...new Uint8Array(bytes)].map(x=>x.toString(16).padStart(2,"0")).join("");
 async function sha(value){return hex(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(value)));}
 async function derive(password,salt){const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(password),"PBKDF2",false,["deriveBits"]);return b64(await crypto.subtle.deriveBits({name:"PBKDF2",salt:unb64(salt),iterations:210000,hash:"SHA-256"},key,256));}
@@ -70,12 +77,7 @@ async function handle(request,env){
       }catch{}
       // Photon may be unavailable. Fall back to the public Nominatim service only
       // through an atomic D1 gate, keeping application-wide fallback traffic below 1 request/second.
-      const gateKey=await sign("emergency-nominatim-global",env.SESSION_SECRET);
-      let gate;
-      try{
-        gate=await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) SELECT ?,? WHERE NOT EXISTS (SELECT 1 FROM auth_attempts WHERE attempt_key=? AND julianday(attempted_at)>julianday('now','-1.2 seconds'))").bind(randomId(),gateKey,gateKey).run();
-      }catch{return fail("Location search is temporarily unavailable.",503);}
-      if(Number(gate?.meta?.changes||0)!==1)return fail("Location search is busy. Please wait a moment and try again.",429);
+      if(!await claimNominatimSlot(env))return fail("Location search is busy. Please wait a moment and try again.",429);
       const nominatimUrl=new URL(reverse?"https://nominatim.openstreetmap.org/reverse":"https://nominatim.openstreetmap.org/search");
       nominatimUrl.search=new URLSearchParams(reverse?{lat:String(lat),lon:String(lon),format:"jsonv2",addressdetails:"1",zoom:"10"}:{q:query,format:"jsonv2",addressdetails:"1",limit:"5"}).toString();
       try{
