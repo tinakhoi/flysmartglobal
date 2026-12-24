@@ -15,6 +15,9 @@ test("homepage global search preserves the active language",()=>{
  for(const token of ['id="fsg-global-search-home-form"','action="/search/"','name="q"','name="lang"'])assert.ok(home.includes(token),token);
  assert.match(homeScript,/language\?\.value/);
 });
+test("global search handles loading, short queries, errors and stale responses safely",()=>{
+ for(const token of ['requestSequence=0','results.setAttribute("aria-busy","true")','submit.disabled=true','status.textContent=t.minimum','if(sequence!==requestSequence)return','results.replaceChildren();status.textContent=t.error','submit.disabled=false'])assert.ok(client.includes(token),token);
+});
 test("global search calls the access-scoped API and does not render private notes",()=>{
  for(const token of ['/api/global-search?q=','credentials:"same-origin"','r.myTrips','/#myTripsButton','safeInternal'])assert.ok(client.includes(token),token);
  assert.doesNotMatch(client,/x\\.notes|notes:\\s*x\\.notes/);
