@@ -1147,8 +1147,9 @@ else:
 # Public business profiles must remain responsive, source-transparent and safely noindex until dynamic SEO is server-rendered.
 business_page = ROOT / "business" / "index.html"
 business_profile_js = ROOT / "business-profile.js"
+business_edge_route = ROOT / "functions" / "business" / "[slug].js"
 marketplace_ui = ROOT / "destination-marketplace.js"
-if not business_page.exists() or not business_profile_js.exists() or not marketplace_ui.exists():
+if not business_page.exists() or not business_profile_js.exists() or not business_edge_route.exists() or not marketplace_ui.exists():
     errors.append("Public business profile page, renderer or marketplace entry point is missing")
 else:
     profile_html = business_page.read_text(encoding="utf-8")
@@ -1160,11 +1161,15 @@ else:
     for token in ('/api/marketplace/business/', 'credentials:"omit"', 'cache:"no-store"', 'safeSlug(', 'safeCoordinates(', 'source_checked_at', 'verification_status', 'alt_"+lang'):
         if token not in profile_js:
             errors.append(f"Business profile renderer is missing a source/security behavior: {token}")
-    for token in ('profile:"View profile"', 'profile:"Ver perfil"', 'profile:"Xem hồ sơ"', 'href="/business/?slug='):
+    for token in ('profile:"View profile"', 'profile:"Ver perfil"', 'profile:"Xem hồ sơ"', 'href="/business/'):
         if token not in marketplace_text:
             errors.append(f"Marketplace business cards are missing public profile navigation: {token}")
     if 'name="robots" content="index,follow"' in profile_html:
         errors.append("Query-string business profiles must not be indexed before unique server-rendered metadata exists")
+    edge_text = business_edge_route.read_text(encoding="utf-8")
+    for token in ('export async function onRequest(context)', 'api.fetch(new Request(apiUrl.href', 'name="robots" content="'+ '(index,follow)', 'property="og:title"', 'hreflang', 'verification_status==="verified"', '"@type":"LocalBusiness"', 'noindex,nofollow', 'cache-control'):
+        if token not in edge_text:
+            errors.append(f"Edge-rendered business profile SEO or trust control is missing: {token}")
     worker_text = (ROOT / "worker" / "src" / "index.js").read_text(encoding="utf-8")
     for token in ('/^\\/api\\/marketplace\\/business\\/([a-z0-9-]+)$/', "WHERE b.public_slug=? AND b.listing_status='published' AND b.verification_status IN ('verified','data_provider_listed')"):
         if token not in worker_text:
