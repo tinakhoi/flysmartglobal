@@ -2,7 +2,7 @@
 
 **Module:** MONEY-001  
 **Requested:** 2026-12-24  
-**Status:** Planning / architecture approved for staged implementation; no financial provider integration is live by virtue of this document.  
+**Status:** Phase 0 hub and navigation implemented on the release candidate; existing indicative currency converter is reused. ATM, remittance, crypto-location feeds and financial-provider APIs are not live; approved data rights and provider access remain required.  
 **Target:** Integrate into the existing FLYSMARTGLOBAL web app, account, Global Search, marketplace, maps, partner portal, AI assistant and admin—not a separate product.
 
 ## 1. Product boundary
