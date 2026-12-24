@@ -6,6 +6,8 @@
 })(typeof globalThis!=="undefined"?globalThis:this,function(){
   "use strict";
   function calculate(input){
+    const required=["amount","providerRate","referenceRate","percentFee","fixedFee","networkFeeAmount"];
+    if(!input||required.some(key=>input[key]===null||input[key]===undefined||input[key]===""))throw new TypeError("A required quote or fee field is missing; unknown fees must not be assumed to be zero.");
     const amount=Number(input.amount),providerRate=Number(input.providerRate),referenceRate=Number(input.referenceRate);
     const percentFee=Number(input.percentFee),fixedFee=Number(input.fixedFee),networkFeeAmount=Number(input.networkFeeAmount);
     const networkTokenRate=input.networkTokenRate===null||input.networkTokenRate===undefined||input.networkTokenRate===""?null:Number(input.networkTokenRate);
