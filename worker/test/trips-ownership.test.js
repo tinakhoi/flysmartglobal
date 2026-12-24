@@ -88,3 +88,48 @@ test("repeating a trip sync with the same client identifier updates the existing
   assert.match(update.sql, /WHERE id=\? AND user_id=\?/);
   assert.equal(update.params.at(-1), owner.id);
 });
+
+
+test("concurrent trip sync insert conflict recovers by updating the winning account row", async () => {
+  const calls = [];
+  let clientLookupCount = 0;
+  const existing = { id: "concurrent-winning-row" };
+  const DB = {
+    calls,
+    prepare(sql) {
+      const statement = { params: [], bind(...params) { this.params = params; return this; },
+        async first() {
+          if (sql.includes("JOIN users u ON u.id=s.user_id")) return owner;
+          if (sql.includes("SELECT id FROM trips WHERE user_id=? AND client_id=?")) {
+            clientLookupCount++;
+            return clientLookupCount === 1 ? null : existing;
+          }
+          return null;
+        },
+        async all() { return { results: [] }; },
+        async run() {
+          calls.push({ sql, params: this.params });
+          if (sql.startsWith("INSERT INTO trips")) throw new Error("unique client sync key conflict");
+          return { success: true, meta: { changes: 1 } };
+        }
+      };
+      return statement;
+    }
+  };
+  const response = await worker.fetch(new Request("https://flysmartglobal.pages.dev/api/trips", {
+    method: "POST",
+    headers: { Cookie: await sessionCookie(), Origin: "https://flysmartglobal.pages.dev", "Content-Type": "application/json" },
+    body: JSON.stringify({ clientId: "device-trip-race", origin: "Mexico City", destination: "Tokyo", start: "2027-02-01", end: "2027-02-09", notes: "Retry after concurrent sync" })
+  }), env(DB));
+  const result = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(result.ok, true);
+  assert.equal(result.id, existing.id);
+  assert.equal(result.updated, true);
+  assert.equal(clientLookupCount, 2);
+  assert.equal(calls.filter(call => call.sql.startsWith("INSERT INTO trips")).length, 1);
+  const update = calls.find(call => call.sql.startsWith("UPDATE trips SET"));
+  assert.ok(update);
+  assert.match(update.sql, /WHERE id=\\? AND user_id=\\?/);
+  assert.equal(update.params.at(-1), owner.id);
+});
