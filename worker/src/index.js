@@ -505,11 +505,11 @@ async function handle(request,env){
     const b=await body(request);
     if(!b||typeof b.provider!=="string"||typeof b.eventId!=="string"||typeof b.eventType!=="string")return fail("Missing provider event fields.");
     const provider=b.provider.trim(),eventId=b.eventId.trim(),eventType=b.eventType.trim();
-    if(!/^[A-Za-z0-9][A-Za-z0-9 .&'()-]{0,79}$/.test(provider)||!eventId||eventId.length>180||/[\\u0000-\\u001f\\u007f]/.test(eventId)||!/^[A-Za-z0-9][A-Za-z0-9_. -]{0,59}$/.test(eventType))return fail("Invalid partner event identifiers.");
+    if(!/^[A-Za-z0-9][A-Za-z0-9 .&'()-]{0,79}$/.test(provider)||!eventId||eventId.length>180||/[\u0000-\u001f\u007f]/.test(eventId)||!/^[A-Za-z0-9][A-Za-z0-9_. -]{0,59}$/.test(eventType))return fail("Invalid partner event identifiers.");
     const clickId=typeof b.clickId==="string"&&b.clickId.trim()?b.clickId.trim():null;
     if(clickId&&!/^[0-9a-f-]{36}$/i.test(clickId))return fail("Invalid affiliate click ID.");
     const subId=typeof b.subId==="string"&&b.subId.trim()?b.subId.trim():null;
-    if(subId&&(subId.length>180||/[\\u0000-\\u001f\\u007f]/.test(subId)))return fail("Invalid partner sub ID.");
+    if(subId&&(subId.length>180||/[\u0000-\u001f\u007f]/.test(subId)))return fail("Invalid partner sub ID.");
     const currency=typeof b.currency==="string"&&b.currency.trim()?b.currency.trim().toUpperCase():null;
     if(currency&&!/^[A-Z]{3}$/.test(currency))return fail("Invalid commission currency.");
     const amount=b.amountMinor===undefined||b.amountMinor===null?null:b.amountMinor;
