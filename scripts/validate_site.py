@@ -915,6 +915,15 @@ if "data-document-form" not in (ROOT / "partner-portal.js").read_text(encoding="
 if "clicksByProvider" not in worker_api_text or "affiliateClicks" not in worker_api_text:
     errors.append("Admin API does not return affiliate click totals and provider breakdown")
 
+business_profile_route = ROOT / "functions" / "business" / "[slug].js"
+if not business_profile_route.exists():
+    errors.append("Server-rendered public business profile route is missing")
+else:
+    profile_route_text = business_profile_route.read_text(encoding="utf-8")
+    for token in ("worker.fetch", "index,follow", "LocalBusiness", 'rel="canonical"', "hreflang", "source_checked_at"):
+        if token not in profile_route_text:
+            errors.append(f"Business profile SEO route is missing: {token}")
+
 # Global country-by-country immigration and driving law search.
 global_law = ROOT / "global-country-law-search.js"
 if not global_law.exists():
