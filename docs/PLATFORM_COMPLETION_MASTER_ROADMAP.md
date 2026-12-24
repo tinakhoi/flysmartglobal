@@ -65,7 +65,7 @@ This roadmap is the acceptance checklist for the Global All-in-One Smart Travel 
 - [x] Source provenance and moderation rules are documented.
 - [x] Select GeoNames as the initial open populated-place dataset; its official terms state CC BY 4.0 and permit commercial use with attribution. This selection covers geographic destination names only, not businesses or POIs.
 - [x] Record GeoNames provider, source/download URLs, CC BY 4.0 licence, attribution, commercial-use permission, initial country coverage, daily upstream cadence, input checksums and checked date in the import manifest.
-- [ ] Complete the GeoNames import pipeline and release controls.
+- [x] Complete the GeoNames import pipeline and release-control tooling (deterministic batches, provenance, guarded rollback, read-only reconciliation, post-rollback re-import protection and automated tests). Staging import remains a separate approval-gated operation.
   - [x] Build repeatable validation, deduplication by GeoNames ID, coordinate normalization, available ES/VI alternate-name mapping, source provenance and draft-only moderation.
   - [x] Add deterministic import batch tracking, guarded rollback/reconciliation SQL, and tests that refuse rollback when external references exist or re-import after rollback.
 - [ ] Import a reviewed initial destination pack for MX, US, JP, FR, ES and TH; expand country-by-country only after data QA.
