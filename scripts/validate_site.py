@@ -280,9 +280,9 @@ if ride_card and airport_card:
         errors.append("Ride services and airport transfers must use distinct images")
     if "photo-1768185595109-18aded979f9d" not in ride_card.group(1):
         errors.append("Ride services must use the approved city-taxi image asset")
-    if "photo-1771775751121-3091d79073d4" not in airport_card.group(1):
+    if "photo-1780296269675-169390638617" not in airport_card.group(1):
         errors.append("Airport transfers must use the approved premium limousine image asset")
-    if "v=fsg-20261224-ride-v2" not in ride_card.group(1) or "v=fsg-20261224-airport-premium-v1" not in airport_card.group(1):
+    if "v=fsg-20261224-ride-v2" not in ride_card.group(1) or "v=fsg-20261224-airport-premium-v2" not in airport_card.group(1):
         errors.append("Ride and airport-transfer images must have separate cache-busting versions")
 for card_id in ('id="rideStatus"', 'id="airportStatus"'):
     if card_id not in homepage:
