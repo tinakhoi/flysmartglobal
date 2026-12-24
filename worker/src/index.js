@@ -281,10 +281,10 @@ async function handle(request,env){
     const listingStatus=b?.listingStatus,verificationStatus=b?.verificationStatus;
     if(listingStatus&&!["draft","pending","published","suspended","removed"].includes(listingStatus))return fail("Invalid listing status.");
     if(verificationStatus&&!["unverified","pending_review","verified","data_provider_listed","rejected","expired"].includes(verificationStatus))return fail("Invalid verification status.");
-    const current=await env.DB.prepare("SELECT id,source_url FROM businesses WHERE id=?").bind(adminBusinessStatusMatch[1]).first();
+    const current=await env.DB.prepare("SELECT id,source_url,verification_status FROM businesses WHERE id=?").bind(adminBusinessStatusMatch[1]).first();
     if(!current)return fail("Business not found.",404);
     if(verificationStatus==="verified"&&(b.confirmed!==true||!current.source_url))return fail("Confirm source review and provide a source URL before marking verified.");
-    const nextVerification=verificationStatus||"unverified";
+    const nextVerification=verificationStatus||current.verification_status;
     if(listingStatus==="published"&&["pending_review","rejected","expired"].includes(nextVerification))return fail("A pending, rejected or expired business cannot be published.");
     if(listingStatus==="published"){
       const ready=await env.DB.prepare("SELECT (SELECT COUNT(*) FROM business_translations WHERE business_id=? AND language='en' AND display_name<>'') AS names,(SELECT COUNT(*) FROM business_locations WHERE business_id=?) AS locations").bind(current.id,current.id).first();
