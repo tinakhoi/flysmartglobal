@@ -27,7 +27,7 @@ const checks = [
     "STAGING_SESSION_SECRET", "STAGING_ADMIN_BOOTSTRAP_SECRET",
     "STAGING_AFFILIATE_INGEST_SECRET", "STAGING_RESEND_API_KEY"
   ].every(name => deploy.includes(`secrets.${name}`))],
-  ["staging secrets are not hard-coded as literal values", !/SESSION_SECRET:\\s*["'][^"'$]+["']/.test(deploy) && !/RESEND_API_KEY:\\s*["'][^"'$]+["']/.test(deploy)],
+  ["staging secrets are not hard-coded as literal values", !/(?:SESSION_SECRET|ADMIN_BOOTSTRAP_SECRET|AFFILIATE_INGEST_SECRET|RESEND_API_KEY):\s*["'][^"'$]+["']/.test(deploy)],
   ["staging migration runs before secret setup and Worker deploy", (() => {
     const migration = deploy.indexOf("Apply all D1 migrations to the staging database only");
     const secrets = deploy.indexOf("Configure staging-only Worker secrets");
