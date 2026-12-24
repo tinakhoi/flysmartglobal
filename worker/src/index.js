@@ -36,16 +36,23 @@ function hasSessionCookie(request){return (request.headers.get("Cookie")||"").sp
 function cors(request,env){const origin=request.headers.get("Origin");const h={...JSON_HEADERS,"Vary":"Origin"};if(origin&&allowedOrigins(env).has(origin)){h["Access-Control-Allow-Origin"]=origin;h["Access-Control-Allow-Credentials"]="true";h["Access-Control-Allow-Headers"]="Content-Type, X-FSG-CSRF, X-Partner-Secret";h["Access-Control-Allow-Methods"]="GET, POST, PUT, DELETE, OPTIONS";}return h;}
 function normalizePlaceText(value){return String(value||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();}
 function rankGeocodeResults(query,results){
-  const q=normalizePlaceText(query);
-  if(!q)return results;
+  const normalize=value=>String(value||"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
+  const q=normalize(query),tokens=[...new Set(q.split(" ").filter(Boolean))];
+  if(!tokens.length)return results;
   const score=place=>{
-    const name=normalizePlaceText(place.name),country=normalizePlaceText(place.country),display=normalizePlaceText(place.display_name);
-    if(country===q)return 120;
-    if(name===q)return 110;
-    if(name.startsWith(q+" "))return 90;
-    if(display.startsWith(q+" "))return 80;
-    if(display.includes(" "+q+" "))return 60;
-    return 0;
+    const name=normalize(place.name),country=normalize(place.country),display=normalize(place.display_name);
+    const all=[name,country,display,normalize(place.city),normalize(place.state)].join(" ");
+    const countryWords=new Set(country.split(" ")),nameWords=new Set(name.split(" ")),allWords=new Set(all.split(" "));
+    const countryMatches=tokens.filter(token=>countryWords.has(token)).length;
+    const nameMatches=tokens.filter(token=>nameWords.has(token)).length;
+    const allMatches=tokens.filter(token=>allWords.has(token)).length;
+    let value=countryMatches*100+nameMatches*50+allMatches*10;
+    if(country===q)value+=500;
+    if(name===q)value+=250;
+    if(display===q)value+=200;
+    if(name.startsWith(q+" ")||display.startsWith(q+" "))value+=100;
+    if(allMatches===tokens.length)value+=50;
+    return value;
   };
   return results.map((place,index)=>({place,index,score:score(place)})).sort((a,b)=>b.score-a.score||a.index-b.index).map(item=>item.place);
 }
