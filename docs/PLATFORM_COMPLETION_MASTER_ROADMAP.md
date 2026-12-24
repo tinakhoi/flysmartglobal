@@ -155,7 +155,10 @@ This roadmap is the acceptance checklist for the Global All-in-One Smart Travel 
 - [ ] Use official government sources only for legal rules; capture source URL, jurisdiction, checked date, effective date, change log and alert status.
 - [ ] Human-review legal changes; clearly separate official source text from AI explanation.
 - [ ] Never guarantee visa eligibility, border entry, driver's license recognition or legal outcomes.
-- [ ] Add emergency services and safety resources with local official sources and clear country context.
+- [x] Implement the Travel Safety emergency-service search foundation with EN/ES/VI UI, opt-in GPS, city/address geocoding, explicit selection for ambiguous matches, country-specific emergency-number references and OpenStreetMap/Photon/Nominatim nearby-service fallbacks. Automated Worker and Chromium regression tests pass on candidate SHA d11f4c7f4982d921ad3a6741b34360ffd91b9df8.
+- [x] Preserve the selected homepage locale when opening Safety; persist explicit ?lang=en|es|vi and synchronize page content, search locale and official-resource links.
+- [x] Rank accented and country-qualified place searches by country/name relevance; exclude country/state-only results from nearby-service selection. Show Mexico City C5 resources only when the selected/reverse-geocoded locality identifies CDMX, not for other Mexican cities.
+- [ ] Verify live staging Worker behavior against Photon, Overpass and Nominatim with representative city/address searches and confirm source coverage/freshness; staging deployment remains approval-gated. Empty third-party map results must remain an honest empty state, never fabricated.
 
 ## 11. Community, Travel Together and membership
 
@@ -189,6 +192,13 @@ This roadmap is the acceptance checklist for the Global All-in-One Smart Travel 
 **Status: In Development.** The Contact Center code-level acceptance gate has passed the full GitHub Actions validation suite on candidate SHA `07f91e28c599dc92da64a4993a16e857fbfe5a88`, including support email outcome UI tests. Actual staging Resend delivery remains unverified and is tracked separately under SUPPORT-001; staging secrets, D1 migration/deploy and real email tests require explicit approval. The mobile dock now has exactly five EN/ES/VI primary destinations and excludes Admin from public navigation. The broader mobile-first homepage and responsive acceptance work remains open.
 
 
+
+**Travel Safety acceptance checkpoint — 2026-12-24**
+- Corrected the homepage-to-Safety locale handoff: the five-item Safety destination carries the selected EN/ES/VI language, updates when the homepage language changes, and the Safety page persists explicit language overrides.
+- Corrected geocoder relevance for accented and country-qualified searches, filtered country/state-only results from nearby-place choices, and retained explicit selection when multiple cities match.
+- Localized the Mexico City official emergency resource link. National Mexico 911 remains distinct from CDMX C5; C5 links are shown only when the selected/reverse-geocoded locality identifies Ciudad de México/CDMX.
+- Added browser coverage for homepage navigation into Safety, URL and saved-language persistence, EN/ES/VI switching, ambiguous Mexico results, city-specific emergency resources, and nearby-service refresh. Worker tests cover country-aware geocoder ranking and Photon/Nominatim fallback.
+- Push and pull-request GitHub Actions validation both passed on d11f4c7f4982d921ad3a6741b34360ffd91b9df8. This is automated CI with mocked provider responses; live staging Worker/provider requests and physical-device testing remain Not Tested.
 
 **Implementation checkpoint — 2026-12-24**
 - Five-item EN/ES/VI dock implemented in `traveler-navigation.js`; mobile safe-area styling retained in `traveler-navigation.css`.
