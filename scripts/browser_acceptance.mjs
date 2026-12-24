@@ -184,6 +184,31 @@ try {
   console.log("LIVE TRAVELPAYOUTS RESPONSES", JSON.stringify(partnerResponses));
   console.log("LIVE TRAVELPAYOUTS REQUEST FAILURES", JSON.stringify(partnerFailures));
   console.log("LIVE TRAVELPAYOUTS RENDER DIAGNOSTIC", JSON.stringify(liveRender));
+
+  // Isolated candidate check: Travelpayouts' current catalogue lists Aviasales
+  // Popular Routes as widget 4044. Keep the live site config untouched while
+  // checking whether this provider-native option avoids the Kiwi iframe 403.
+  const alternativeWidget = await livePage.evaluate(() => {
+    const host = document.createElement("section");
+    host.id = "fsg-popular-aviasales-4044-test";
+    host.style.cssText = "width:100%;min-height:180px;margin-top:16px;background:#fff";
+    document.body.appendChild(host);
+    const script = document.createElement("script");
+    script.async = true;
+    script.charset = "utf-8";
+    script.src = "https://tpemb.com/content?currency=usd&trs=620597&shmarker=825546&locale=en&powered_by=true&limit=4&primary_color=00AE98&results_background_color=FFFFFF&form_background_color=FFFFFF&campaign_id=111&promo_id=4044&origin=MEX";
+    host.appendChild(script);
+    return script.src;
+  });
+  await livePage.waitForTimeout(12000);
+  const alternativeRender = await livePage.locator("#fsg-popular-aviasales-4044-test").evaluate(node => ({
+    html: node.innerHTML.slice(0, 1800),
+    text: (node.innerText || "").slice(0, 600),
+    rect: { width: Math.round(node.getBoundingClientRect().width), height: Math.round(node.getBoundingClientRect().height) },
+    iframes: [...node.querySelectorAll("iframe")].map(frame => ({ src: frame.src, rect: { width: Math.round(frame.getBoundingClientRect().width), height: Math.round(frame.getBoundingClientRect().height) } }))
+  }));
+  console.log("ALTERNATIVE AVIASALES POPULAR ROUTES 4044", JSON.stringify({ source: alternativeWidget, render: alternativeRender }));
+  await livePage.locator("#fsg-popular-aviasales-4044-test").screenshot({ path: "/tmp/fsg-popular-aviasales-4044-test.png" }).catch(() => {});
   await livePage.locator("#fsg-popular-widget").screenshot({ path: "/tmp/fsg-popular-widget.png" });
   await livePage.locator("#fsg-map-widget").screenshot({ path: "/tmp/fsg-map-widget.png" });
   await livePage.close();
