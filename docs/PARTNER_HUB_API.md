@@ -64,3 +64,5 @@ Tables: partners, partner_members, partner_listings, partner_clicks, partner_con
 ## Referral destination and commission reversal safeguards
 - Partner website and listing destinations must be HTTPS, must not contain embedded credentials, and reject localhost, local/internal hostnames and literal IP addresses before approval/redirect.
 - Cancellation and refund events append no more than one reversal entry per conversion. A unique partial D1 index protects the append-only commission ledger against duplicate reversal events; a later refund after cancellation must not reverse the same accrual a second time.
+
+- Public catalogue ordering first prefers exact and partial destination matches, then uses the sponsored flag as a labelled tie-breaker; commission rate never affects organic ranking.
