@@ -26,6 +26,10 @@ test("More disclosure exposes its controlled menu and expanded state", () => {
   assert.match(js, /aria-expanded/);
   assert.match(js, /aria-controls/);
   assert.match(js, /fsg-traveler-nav-more-menu-mobile/);
+  assert.match(js, /setAttribute\("role","group"\)/);
+  assert.match(js, /setAttribute\("aria-labelledby",trigger\.id\)/);
+  assert.match(js, /fsg-traveler-nav-more-trigger-mobile/);
+  assert.doesNotMatch(js, /setAttribute\("aria-haspopup","true"\)/);
   assert.match(js, /setAttribute\("aria-expanded",String\(open\)\)/);
   assert.match(js, /setAttribute\("aria-expanded","false"\)/);
 });
