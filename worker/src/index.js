@@ -6,6 +6,7 @@
 import { runLegalMonitor, publicLegalSources, publicLegalUpdates, adminLegalChanges, adminLegalSources, reviewLegalChange } from "./legal-monitor.js";
 import { handleSupportRequest } from "./support-center.js";
 import { sendFreeEmail } from "./email.js";
+import { handleAffiliateRedirect, handleAffiliateAdmin } from "./affiliate-links.js";
 const SESSION_SECONDS = 60 *  60 * 24 * 14;
 
 const COOKIE = "__Host-fsg_session";
@@ -83,6 +84,8 @@ async function handle(request,env){
   if(!originAllowed(request,env))return fail("Origin not allowed",403);
   if(["POST","PUT","PATCH","DELETE"].includes(method)&&hasSessionCookie(request)&&!request.headers.get("Origin"))return fail("Origin header required for authenticated changes.",403);
   const headers=cors(request,env);
+  const affiliateRedirect=await handleAffiliateRedirect(request,env,path,headers);
+  if(affiliateRedirect)return affiliateRedirect;
   if(path==="/api/health"&&method==="GET")return json({ok:true,service:"flysmartglobal-api",time:new Date().toISOString()},200,headers);
   
   // Public emergency location lookup. Coordinates are processed transiently and are never written to D1.
@@ -535,6 +538,8 @@ async function handle(request,env){
     return json({ok:true,reportId:id,status:"open"},201,headers);
   }
   const user=await currentUser(request,env);
+  const affiliateAdmin=await handleAffiliateAdmin(request,env,path,method,headers,user,audit);
+  if(affiliateAdmin)return affiliateAdmin;
   if(path==="/api/global-search"&&method==="GET"){
     const q=String(url.searchParams.get("q")||"").trim().slice(0,100);
     const lang=["en","es","vi"].includes(url.searchParams.get("lang"))?url.searchParams.get("lang"):"en";
