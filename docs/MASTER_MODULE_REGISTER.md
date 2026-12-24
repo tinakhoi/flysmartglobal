@@ -1,6 +1,6 @@
 # FLYSMARTGLOBAL — Master Module Register
 **Last reviewed:** 2026-12-24  
-**Candidate:** PR #67, Draft, SHA `6a7bbe2ebdef7a719aed98b582f46e4e5c9253f8`  
+**Candidate:** PR #67, Draft, SHA `e037977bb1430c59fa6620dc3503bf8558c62dd9`  
 **Owner:** Product owner / FLYSMARTGLOBAL. Developer role is implementation support; no unconfirmed employee assignment is implied.
 
 ## Status vocabulary
@@ -25,7 +25,7 @@ A separate blocker field records external dependencies. A feature is not Live un
 | SAFE-001 | Emergency and travel assistance | P1 | In Development | Verify official source, jurisdiction, freshness and real destination coverage |
 | PART-001 | Partner/business portal and marketplace | P1 | In Development | Existing applications/moderation; document security and partner roles remain |
 | API-001 | Central API/provider registry and health monitoring | P0 | Planning | Define provider inventory, credentials references, limits, cost, expiry and health alerts |
-| CONS-001 | Consent management and privacy preference center | P0 | Planning | Select lawful purposes/regions; suppress non-essential tags until consent |
+| CONS-001 | Consent management and privacy preference center | P0 | Testing | First EN/ES/VI preference manager added; consent tests pass CI; still needs region-aware rules, server-side consent audit, withdrawal evidence and browser/device acceptance |
 | MKT-001 | GA4/Search Console/ads conversion and UTM infrastructure | P1 | Not Started | Needs consent layer, property ownership, tag IDs and test evidence |
 | SEO-001 | Multilingual destination/service SEO | P1 | In Development | Existing SEO foundations; verify indexation, content quality, Search Console |
 | LAND-001 | 12 marketing landing pages | P1 | Planning | Build only with accurate service scope, CTA, disclosures and measurement |
