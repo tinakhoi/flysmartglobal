@@ -185,6 +185,10 @@ for token in ('CF-IPCountry', 'country_code,campaign,utm_source,utm_medium', 'cl
 if "affiliate-click-tracking.js" not in (ROOT / "index.html").read_text(encoding="utf-8"):
     errors.append("Homepage is missing the first-party affiliate click tracker")
 
+# Travelpayouts month-matrix documents the response list under data; preserve cached/actual safeguards.
+if "Array.isArray(data.data)?data.data" not in worker_api_text or "p.show_to_affiliates===true" not in worker_api_text or "p.actual===true" not in worker_api_text:
+    errors.append("Flight price calendar must parse Travelpayouts data[] and filter to partner-eligible, actual cached fares")
+
 # Admin affiliate reporting must expose real click dimensions and escape partner-supplied values.
 if 'clicksByCountry:clicksByCountry.results' not in worker_api_text or 'clicksByCampaign:clicksByCampaign.results' not in worker_api_text:
     errors.append("Admin affiliate overview is missing country or campaign click breakdowns")
