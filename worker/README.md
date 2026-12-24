@@ -22,6 +22,7 @@ The repository includes `functions/api/[[path]].js`, which forwards same-origin 
    - `SESSION_SECRET` = a randomly generated secret with at least 32 random bytes (secret)
    - `ADMIN_BOOTSTRAP_SECRET` = a separate one-time random secret (secret; remove after bootstrap)
    - `AFFILIATE_INGEST_SECRET` = a separate secret only if partner postbacks are enabled
+   - `AFFILIATE_ALLOWED_PROVIDERS` = comma-separated exact provider identifiers approved for ingestion; the endpoint fails closed when this allowlist is absent
    - `TRAVELPAYOUTS_API_TOKEN` = optional secret for the cached fare calendar
    - `METNO_USER_AGENT` = identifying application string with contact details required by MET Norway (secret/config value; do not leave blank if the weather proxy is enabled)
 4. Apply D1 migrations `0001` through `0010` to the same database before using account, Safe Trip, legal-source, affiliate attribution or campaign/country reporting endpoints.
@@ -52,7 +53,7 @@ The Pages bridge handles browser API requests. The separate Worker deployment de
 - `GET /api/safe-trip/contacts`, `POST /api/safe-trip/invite`, `POST /api/safe-trip/contacts/:id/accept`, `DELETE /api/safe-trip/contacts/:id`
 - `POST /api/safe-trip/share/start`, `POST /api/safe-trip/share/location`, `POST /api/safe-trip/share/stop`, `GET /api/safe-trip/shares`
 - `GET /api/admin/overview`, `GET /api/admin/users`, `POST /api/admin/users/role`
-- `POST /api/partner/postback` (server-to-server only)
+- `POST /api/partner/postback` (server-to-server only; requires a secret and an explicit provider allowlist; accepts only normalized event fields and known commission states)
 
 ## Important production notes
 - Safe Trip is opt-in and shares only with accepted contacts. The page must remain open and browser geolocation permission must remain available; browser GPS may pause in the background or when the screen is locked. It is not an emergency dispatch service.
