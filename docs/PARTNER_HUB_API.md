@@ -58,7 +58,7 @@ Partner agreements, tax documents, identity checks, privacy notices, and country
 - Apply D1 migration 0010 only after review and backup. Do not deploy until Worker secret, Pages route behavior, migration, and end-to-end tests are verified.
 
 ## Database
-Migration: worker/migrations/0010_partner_hub.sql.
+Migration: worker/migrations/0011_partner_hub.sql.
 Tables: partners, partner_members, partner_listings, partner_clicks, partner_conversions, partner_conversion_events, partner_commission_rules, partner_commission_ledger, partner_statements, partner_payments, partner_disputes, partner_api_nonces, partner_audit_logs.
 
 ## Referral destination and commission reversal safeguards
