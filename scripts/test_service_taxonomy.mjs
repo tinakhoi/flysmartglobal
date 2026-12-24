@@ -74,3 +74,20 @@ test("service category cards retain compact mobile layouts and readable status t
   assert.match(css, /\.fsg-service-state/);
   assert.match(css, /overflow-wrap:\s*anywhere/);
 });
+
+
+test("flight route and map widgets disclose third-party indicative pricing in all supported languages", () => {
+  for (const id of ["fsg-popular-source-status","fsg-map-source-status"]) {
+    assert.match(html, new RegExp('id="' + id + '" class="fsg-service-state is-info" role="status"'));
+  }
+  for (const phrase of [
+    "Third-party partner widget",
+    "Widget de un socio externo",
+    "Widget từ đối tác bên thứ ba",
+    "Third-party partner map",
+    "Mapa de un socio externo",
+    "Bản đồ từ đối tác bên thứ ba"
+  ]) assert.ok(html.includes(phrase), "Missing third-party pricing disclosure: " + phrase);
+  assert.match(html, /verify dates, availability, baggage and final price/i);
+  assert.match(html, /may not reflect live availability, taxes or final checkout totals/i);
+});
