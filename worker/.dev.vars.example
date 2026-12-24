@@ -4,6 +4,6 @@ ADMIN_BOOTSTRAP_SECRET=replace-with-a-long-one-time-random-secret
 AFFILIATE_INGEST_SECRET=replace-with-a-separate-long-random-secret
 RESEND_API_KEY=replace-with-a-staging-resend-api-key
 FSG_SUPPORT_ADMIN_EMAIL=replace-with-a-private-staging-inbox
-FSG_SUPPORT_FROM_EMAIL=FLYSMARTGLOBAL Support <support@example.com>
+FSG_SUPPORT_FROM_EMAIL="FLYSMARTGLOBAL Support <support@example.com>"
 # Optional; keep disabled until the affiliate provider approves API access.
 TRAVELPAYOUTS_API_TOKEN=
