@@ -809,7 +809,7 @@ priority = ['alerts:"Emergency numbers"', 'hospital:"Hospitals & ER"', 'police:"
 positions = [emergency_text.find(x) for x in priority]
 if any(p < 0 for p in positions) or positions != sorted(positions):
     errors.append("Emergency service categories are not in the required emergency-first order")
-for asset in ('/emergency-help.js?v=20261223-nearby-emergency-heading-v2',
+for asset in ('/emergency-help.js?v=20261224-language-location-fix-v1',
               '/safety-guidance.js?v=20261223-dedicated-page', '/legal-monitor-ui.js?v=20261223-safety-filter'):
     if asset not in index_text:
         errors.append(f"Homepage is not loading the updated travel safety module: {asset}")
