@@ -21,9 +21,22 @@
     padding: 8px 10px;
     font-size: 13px;
   }
-  header #currency,
+  header #currency { display: none !important; }
   header #fsg-crypto-nav,
-  header #fsg-contact-nav { display: none !important; }
+  header #fsg-contact-nav {
+    display: inline-flex !important;
+    min-height: 36px;
+    align-items: center;
+    justify-content: center;
+    padding: 7px 10px;
+    border: 1px solid rgba(255,255,255,.28);
+    border-radius: 9px;
+    background: rgba(255,255,255,.10);
+    color: #fff !important;
+    font-size: 12px;
+    line-height: 1.2;
+    text-align: center;
+  }
   .hero {
     margin: 27px auto 0;
     padding: 0 16px;
