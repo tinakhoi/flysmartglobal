@@ -200,7 +200,7 @@ for token in ('t.clicksByCountry', 't.clicksByCampaign', 'function escapeHtml(va
 # MET Norway requires an identifiable User-Agent; the browser must call the same-origin proxy.
 weather_worker_text = (ROOT / "worker" / "src" / "index.js").read_text(encoding="utf-8")
 for token in ('/api/weather/forecast', 'api.met.no/weatherapi/locationforecast/2.0/compact',
-              '"User-Agent":userAgent', 'METNO_USER_AGENT', 'caches.default',
+              '"User-Agent":userAgent', 'METNO_USER_AGENT', 'globalThis.caches?.default',
               'Cache-Control":"public, max-age=10800'):
     if token not in weather_worker_text:
         errors.append(f"MET Norway proxy is missing required provider identification, caching or routing: {token}")
