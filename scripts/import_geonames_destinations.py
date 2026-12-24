@@ -183,6 +183,22 @@ def build_import(cities_path: Path, country_info_path: Path, alternate_names_pat
 
 
 
+
+def build_reconciliation(batch_id: str) -> str:
+    if not re.fullmatch(r"geonames-[0-9a-f]{32}", batch_id):
+        raise ValueError("Invalid GeoNames batch ID.")
+    batch = sql(batch_id)
+    return (
+        "-- Read-only reconciliation for one exact GeoNames batch.\\n"
+        "SELECT b.id AS batch_id,b.status,b.checked_at, "
+        "CAST(json_extract(b.manifest_json,'$.country_count') AS INTEGER) + CAST(json_extract(b.manifest_json,'$.city_count') AS INTEGER) AS source_candidate_destinations, "
+        "(SELECT COUNT(*) FROM destinations d WHERE d.import_batch_id=b.id) AS inserted_destinations, "
+        "(SELECT COUNT(*) FROM destinations d WHERE d.import_batch_id=b.id AND d.status<>'draft') AS non_draft_destinations, "
+        "(SELECT COUNT(*) FROM destination_translations t WHERE t.import_batch_id=b.id) AS inserted_translations, "
+        "(SELECT COUNT(*) FROM destinations d WHERE d.import_batch_id=b.id AND (NOT EXISTS(SELECT 1 FROM destination_translations t WHERE t.destination_id=d.id AND t.language='en') OR NOT EXISTS(SELECT 1 FROM destination_translations t WHERE t.destination_id=d.id AND t.language='es') OR NOT EXISTS(SELECT 1 FROM destination_translations t WHERE t.destination_id=d.id AND t.language='vi'))) AS destinations_missing_languages "
+        f"FROM destination_import_batches b WHERE b.id={batch};\\n"
+    )
+
 def build_rollback(batch_id: str) -> str:
     if not re.fullmatch(r"geonames-[0-9a-f]{32}", batch_id):
         raise ValueError("Invalid GeoNames batch ID.")
@@ -222,6 +238,7 @@ def main() -> int:
     parser.add_argument("--output-sql", required=True, type=Path)
     parser.add_argument("--output-manifest", required=True, type=Path)
     parser.add_argument("--output-rollback-sql", type=Path, help="Optional guarded rollback SQL for this exact batch.")
+    parser.add_argument("--output-reconciliation-sql", type=Path, help="Optional read-only SQL to reconcile this exact batch after import.")
     args = parser.parse_args()
     codes = {item.strip().upper() for item in args.country_codes.split(",") if item.strip()}
     sql_text, manifest = build_import(args.cities, args.country_info, args.alternate_names, codes, args.min_population, args.checked_at)
@@ -232,6 +249,9 @@ def main() -> int:
     if args.output_rollback_sql:
         args.output_rollback_sql.parent.mkdir(parents=True, exist_ok=True)
         args.output_rollback_sql.write_text(build_rollback(str(manifest["batch_id"])), encoding="utf-8")
+    if args.output_reconciliation_sql:
+        args.output_reconciliation_sql.parent.mkdir(parents=True, exist_ok=True)
+        args.output_reconciliation_sql.write_text(build_reconciliation(str(manifest["batch_id"])), encoding="utf-8")
     print(f"Prepared {manifest['city_count']} draft cities for {manifest['country_count']} countries.")
     print("No database was modified. Review the generated SQL and manifest before applying to staging.")
     return 0
