@@ -26,7 +26,7 @@ python scripts/import_geonames_destinations.py \
   --country-codes MX,US,JP,FR,ES,TH \
   --min-population 15000 \
   --output-sql /tmp/geonames-destinations.sql \
-  --output-manifest /tmp/geonames-manifest.json \\
+  --output-manifest /tmp/geonames-manifest.json \
   --output-rollback-sql /tmp/geonames-rollback.sql
 ```
 
