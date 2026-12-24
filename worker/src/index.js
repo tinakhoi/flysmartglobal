@@ -259,6 +259,24 @@ async function handle(request,env){
   }
 
   const user=await currentUser(request,env);
+  if(path==="/api/admin/marketplace/partner-applications"&&method==="GET"){
+    if(!user||!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
+    const rows=await env.DB.prepare("SELECT id,business_name,country_code,city,category_id,contact_person,contact_email,contact_phone,website_url,application_json,document_reference_json,status,created_at FROM partner_applications ORDER BY created_at DESC LIMIT 200").all();
+    return json({ok:true,applications:rows.results},200,headers);
+  }
+  const partnerApplicationMatch=path.match(/^\/api\/admin\/marketplace\/partner-applications\/([A-Za-z0-9-]+)$/);
+  if(partnerApplicationMatch&&method==="PUT"){
+    if(!user||!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
+    const b=await body(request);
+    if(!b||!["in_review","approved","rejected"].includes(b.status))return fail("Invalid application review status.");
+    const current=await env.DB.prepare("SELECT id,status FROM partner_applications WHERE id=?").bind(partnerApplicationMatch[1]).first();
+    if(!current)return fail("Partner application not found.",404);
+    await env.DB.prepare("UPDATE partner_applications SET status=?,reviewed_by_user_id=?,reviewed_at=strftime('%Y-%m-%dT%H:%M:%fZ','now'),review_note=?,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=?").bind(b.status,user.id,String(b.note||"").slice(0,1000),current.id).run();
+    await env.DB.prepare("INSERT INTO marketplace_moderation_events(id,actor_user_id,entity_type,entity_id,action,note) VALUES(?,?,?,?,?,?)").bind(randomId(),user.id,"partner_application",current.id,"application_"+b.status,String(b.note||"").slice(0,500)).run();
+    await audit(env,user.id,"marketplace.partner_application.review","partner_application",current.id,{status:b.status});
+    return json({ok:true,id:current.id,status:b.status,publicListing:false},200,headers);
+  }
+
   // Admin-only directory and offer moderation. Public publication always requires an explicit admin action.
   if(path==="/api/admin/marketplace/businesses"&&method==="GET"){
     if(!user||!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
