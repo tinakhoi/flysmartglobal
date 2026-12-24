@@ -12,7 +12,7 @@
   const actionIds={trips:"myTripsButton",account:"fsg-account-button",partnerHub:"fsg-partner-button"};
   const groups=[
     ["explore", [["destinations","link","#fsg-destination-discovery"],["guides","link","/travel-guide/"],["things","link","/tours-tickets/"],["search","event"]]],
-    ["flights", [["flightSearch","link","#flights"],["tracker","disabled","external"],["flexible","disabled","progress"],["alerts","disabled","progress"]]],
+    ["flights", [["flightSearch","link","#flights"],["tracker","link-status","#live-flight-tracker","external"],["flexible","disabled","progress"],["alerts","disabled","progress"]]],
     ["stay", [["hotels","link","#hotels"],["accommodation","link","#hotels"]]],
     ["transport", [["cars","link","#cars"],["uber","disabled","soon"],["transfers","link","#transfers"]]],
     ["experiences", [["tours","link","#tours"],["tickets","link","/tours-tickets/"]]],
@@ -24,8 +24,9 @@
   function currentLang(){const el=document.getElementById("language");return el&&copy[el.value]?el.value:"en";}
   function label(key){return copy[currentLang()].items[key]||key;}
   function makeItem(def){
-    const [key,type,target]=def, t=copy[currentLang()];
+    const [key,type,target,status]=def, t=copy[currentLang()];
     if(type==="disabled"){const span=document.createElement("div");span.className="fsg-nav-menu-item is-disabled";span.dataset.navKey=key;span.setAttribute("aria-disabled","true");span.innerHTML='<span class="fsg-nav-menu-item__label"></span><small></small>';span.querySelector(".fsg-nav-menu-item__label").textContent=label(key);span.querySelector("small").textContent=t.states[target]||t.states.soon;return span;}
+    if(type==="link-status"){const a=document.createElement("a");a.className="fsg-nav-menu-item";a.dataset.navKey=key;a.href=target;a.innerHTML='<span class="fsg-nav-menu-item__label"></span><small></small>';a.querySelector(".fsg-nav-menu-item__label").textContent=label(key);a.querySelector("small").textContent=t.states[status]||t.states.external;return a;}
     if(type==="event"){const b=document.createElement("button");b.type="button";b.className="fsg-nav-menu-item";b.dataset.navKey=key;b.dataset.navEvent=key;b.textContent=label(key);return b;}
     if(type==="action"){const b=document.createElement("button");b.type="button";b.className="fsg-nav-menu-item";b.dataset.navKey=key;b.dataset.navAction=target;b.textContent=label(key);return b;}
     const a=document.createElement("a");a.className="fsg-nav-menu-item";a.dataset.navKey=key;a.href=target;a.textContent=label(key);return a;
