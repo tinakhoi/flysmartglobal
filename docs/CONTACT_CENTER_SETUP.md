@@ -27,7 +27,7 @@ The development branch adds:
 - `0015_email_send_quota.sql`
 - `0017_account_security_tokens.sql`
 
-Apply both migrations to a dedicated staging D1 database first, in numeric order. Do not apply them to production until the complete staging test passes and a separate production migration approval is given.
+Apply migrations `0014`–`0017` to a dedicated staging D1 database in numeric order, including the account-security token migration. Use a separate staging database; never apply these migrations to production during development. Do not apply them to production until the complete staging test passes and a separate production migration approval is given.
 
 ## End-to-end acceptance test
 
@@ -41,6 +41,6 @@ Apply both migrations to a dedicated staging D1 database first, in numeric order
 
 A provider response of `accepted` means accepted for delivery, not proof that the recipient's inbox received it. Verify actual receipt in the destination mailbox during staging.
 
-## Important limitation
+Account verification and password-reset messages use the separate `FSG_AUTH_FROM_EMAIL` sender setting. See [ACCOUNT_SECURITY_SETUP.md](ACCOUNT_SECURITY_SETUP.md) for the account security staging tests.\n\n## Important limitation
 
 Code and CI validation do not prove that Cloudflare secrets, Resend domain verification, D1 migrations, or mailbox delivery are configured. Those require access to the target Cloudflare and Resend accounts and must be tested in staging.
