@@ -20,20 +20,22 @@ try {
   const page = await context.newPage();
   const pageErrors = [];
   let nearbyCalls = 0;
+  let geocodeRequestBody = null;
   page.on("pageerror", error => pageErrors.push(error.stack || error.message));
   await page.route("**/*", route => {
     const url = new URL(route.request().url());
     if (url.hostname === "127.0.0.1" || url.hostname === "localhost") return route.continue();
     return route.abort();
   });
-  await page.route("**/api/emergency/geocode", route => route.fulfill({
-    status: 200, contentType: "application/json",
+  await page.route("**/api/emergency/geocode", route => {
+    geocodeRequestBody = route.request().postDataJSON();
+    return route.fulfill({ status: 200, contentType: "application/json",
     body: JSON.stringify({ ok: true, results: [
       { lat: 0, lon: 0, name: "Mexico", display_name: "Mexico", country: "Mexico", country_code: "mx", location_type: "country" },
       { lat: 38.9467, lon: -91.947, name: "Mexico", display_name: "Mexico, Missouri, United States", country: "United States", country_code: "us", location_type: "city" },
       { lat: 19.4326, lon: -99.1332, name: "Ciudad de México", display_name: "Ciudad de México, Mexico", country: "Mexico", country_code: "mx", location_type: "city" }
-    ] })
-  }));
+    ] });
+  });
   await page.route("**/api/emergency/nearby", route => {
     nearbyCalls++;
     return route.fulfill({
@@ -62,6 +64,7 @@ try {
   await page.locator("#fsg-em-query").fill("Mexico");
   await page.locator("#fsg-em-search").click();
   await page.waitForFunction(() => !document.getElementById("fsg-em-place-select").hidden);
+  assert.equal(geocodeRequestBody.lang, "vi", "geocoder must receive the active Vietnamese locale");
   assert.equal(nearbyCalls, 0, "ambiguous geocoder results must not auto-select the first place");
   assert.match(await page.locator("#fsg-em-status").textContent(), /Có nhiều địa điểm trùng tên/);
   assert.equal(await page.locator("#fsg-em-place-select option").count(), 3, "country-level results must not be selectable as nearby-service locations");
