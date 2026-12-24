@@ -635,11 +635,11 @@ header{
 @media(max-width:560px){.fsg-trip-fields{grid-template-columns:1fr}.fsg-trip-notes-field{grid-column:auto}.fsg-trips-box{padding:18px}}
 </style>
 
-<div id="fsg-my-trips">
+<div id="fsg-my-trips" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="fsg-trips-title">
   <div class="fsg-trips-box">
     <div class="fsg-trips-header">
       <h2 id="fsg-trips-title">My Trips</h2>
-      <button id="fsg-my-trips-close" type="button">✕</button>
+      <button id="fsg-my-trips-close" type="button" aria-label="Close My Trips">✕</button>
     </div>
 
     <p id="fsg-trips-description">
@@ -654,9 +654,10 @@ header{
           <label><span id="fsg-trip-destination-label">Destination *</span><input id="fsg-trip-destination" type="text" maxlength="120" required autocomplete="off"></label>
           <label><span id="fsg-trip-start-label">Departure date</span><input id="fsg-trip-start" type="date"></label>
           <label><span id="fsg-trip-end-label">Return date</span><input id="fsg-trip-end" type="date"></label>
+          <label class="fsg-trip-booking-field"><span id="fsg-trip-booking-label">Booking reference (optional; local only)</span><input id="fsg-trip-booking-reference" type="text" maxlength="80" autocomplete="off"></label>
           <label class="fsg-trip-notes-field"><span id="fsg-trip-notes-label">Trip notes (optional)</span><textarea id="fsg-trip-notes" rows="3" maxlength="1000"></textarea></label>
         </div>
-        <p class="fsg-trip-privacy" id="fsg-trip-notes-hint">Do not add passport details, payment information or booking passwords.</p>
+        <p class="fsg-trip-privacy" id="fsg-trip-notes-hint">Booking references stay on this device and are not included in account sync. Never add passport numbers, payment information or booking passwords.</p>
         <div class="fsg-trip-form-actions"><button id="fsg-trip-save" type="submit">Save trip</button><button id="fsg-trip-cancel" type="button" hidden>Cancel</button></div>
       </form>
     </section>
