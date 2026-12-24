@@ -90,7 +90,7 @@ async function search(){const q=$("fsg-em-query").value.trim(),select=$("fsg-em-
 async function embassy(){
  const n=$("fsg-em-nationality").value.trim(),place=$("fsg-em-destination-country").value.trim(),out=$("fsg-em-embassy-results");
  if(!n||!place){out.textContent=t().nationality+" · "+t().destinationCaption;return;}
- const normalize=value=>String(value||"").toLocaleLowerCase().normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").replace(/[.,]/g,"").trim();
+ const normalize=value=>String(value||"").toLocaleLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[.,]/g,"").trim();
  const nationality=normalize(n),destination=normalize(place);
  const directories=[
   {names:["united states","united states of america","usa","us","american","estados unidos"],url:"https://www.usembassy.gov/"},
