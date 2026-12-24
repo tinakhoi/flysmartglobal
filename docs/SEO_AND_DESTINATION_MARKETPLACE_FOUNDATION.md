@@ -139,3 +139,31 @@ Ranking must not be determined solely by commission. Paid placements must be lab
 - EN/ES/VI content reviewed.
 - Accessibility and responsive checks completed.
 - Production release remains a separate explicit approval.
+
+
+## 9. Implemented on the feature branch (not deployed)
+
+Working branch: `feat/destination-marketplace-seo-foundation`.
+
+- Added three destination marketplace landing pages: `/destinations/`, `/es/destinations/`, `/vi/destinations/`, each with localized title, description, H1, introduction, canonical, reciprocal hreflang including x-default, Open Graph, WebPage and BreadcrumbList JSON-LD.
+- Added destination search controls for country, city, neighbourhood, manual area/address text, service category and nearby radius.
+- Added public API routes for service categories, destination lookup, published business search, nearby search, active offers and public business profile details.
+- Nearby search requests browser GPS only after the visitor presses the location button. Coordinates are sent in a POST body for the request, are not written to D1, and are not placed in the URL. Hashed rate-limit keys use the existing auth-attempt table.
+- Added an interactive Leaflet map with markers for published businesses that have coordinates. It uses OpenStreetMap standard tiles for low-volume development only; production scale requires a tile provider with suitable commercial terms and capacity.
+- Added additive D1 migrations 0010–0012 for destination hierarchy/translations, service categories/translations, business directory/profile data, offers, affiliate-link metadata, partner applications and moderation history. Seeded 49 service categories in 3 languages and 16 starter destination records in 3 languages.
+- No fake businesses, ratings, opening hours, prices or offers have been seeded. Public API search returns only businesses whose listing status is published. Partner submissions remain pending by default.
+- Updated existing page metadata with missing canonicals and WebPage/BreadcrumbList JSON-LD. The legal page is explicitly noindex while its content remains a draft. Sitemap now includes the destination pages and reciprocal xhtml language alternates for translated page groups.
+- Added a static SEO audit to CI and extended migration validation to check marketplace tables, seed counts and public API route presence.
+
+## 10. Current validation and remaining release gates
+
+- GitHub Actions static site validation and the multilingual SEO audit have passed on the feature branch; latest confirmed SEO audit reported 25 HTML pages, 0 errors and 0 warnings.
+- The full SQLite migration chain including marketplace migrations 0010–0012 passed the existing migration test before the latest validator extension; the new validator now additionally asserts marketplace table and seed counts and is running again.
+- No Cloudflare D1 migration has been applied. No production deployment or merge has occurred.
+- No live Cloudflare Worker/D1 end-to-end test has been performed for the new API routes. The preview must have the new migrations applied in a separate staging D1 database before API testing.
+- The destination registry currently contains only a small starter set (Japan, Mexico, United States, France, Spain, Thailand and selected cities/neighbourhoods). It is not yet a complete global gazetteer.
+- No business/offer records exist yet; the marketplace must show an honest empty state until real records are sourced and reviewed.
+- Partner registration, document review, admin moderation UI, Partner Dashboard, offer-management UI and paid commercial placement are not yet implemented.
+- The map is interactive when approved location records exist, but no actual business pins can appear until real published records with coordinates are added.
+- Responsive behaviour has been authored with mobile breakpoints but has not yet been visually verified on real mobile/desktop browsers.
+- Before production: review map tile terms/provider, test API with staging D1 and secrets, test GPS consent and rate limits, validate source provenance and content moderation, complete EN/ES/VI content review, then request separate production release approval.
