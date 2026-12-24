@@ -231,7 +231,11 @@ async function handle(request,env){
   }
   const rejectMatch=path.match(/^\/api\/safe-trip\/contacts\/([\w-]+)$/);
   if(rejectMatch&&method==="DELETE"){
-    const r=await env.DB.prepare("DELETE FROM trusted_contacts WHERE id=? AND (owner_id=? OR contact_user_id=?)").bind(rejectMatch[1],user.id,user.id).run();
+    const contact=await env.DB.prepare("SELECT owner_id,contact_user_id FROM trusted_contacts WHERE id=? AND (owner_id=? OR contact_user_id=?)").bind(rejectMatch[1],user.id,user.id).first();
+    if(!contact)return json({ok:true,changed:false},200,headers);
+    // Accepted connections are represented in both directions; revocation must remove both grants.
+    const r=await env.DB.prepare("DELETE FROM trusted_contacts WHERE (owner_id=? AND contact_user_id=?) OR (owner_id=? AND contact_user_id=?)").bind(contact.owner_id,contact.contact_user_id,contact.contact_user_id,contact.owner_id).run();
+    await audit(env,user.id,"safe_trip.contact.revoke","user",contact.owner_id===user.id?contact.contact_user_id:contact.owner_id);
     return json({ok:true,changed:!!r.meta.changes},200,headers);
   }
   if(path==="/api/safe-trip/share/start"&&method==="POST"){
