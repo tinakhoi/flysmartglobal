@@ -1159,12 +1159,19 @@ else:
     staging_deploy_text = staging_deploy_file.read_text(encoding="utf-8")
     for token in ('workflow_dispatch:', 'environment: staging', 'flysmartglobal-api-staging',
                   'flysmartglobal-staging', 'STAGING_D1_DATABASE_ID',
-                  'a5a3b1a1-b988-4d65-a650-0ab36b9acec7',
+                  '21f27cc8-cd91-4b93-b1e2-80435735f410',
                   'wrangler@4 d1 migrations apply flysmartglobal-staging --remote',
                   'wrangler@4 deploy --config wrangler.staging.generated.toml',
-                  'STAGING_SESSION_SECRET', 'STAGING_RESEND_API_KEY'):
+                  'STAGING_SESSION_SECRET', 'STAGING_RESEND_API_KEY',
+                  'STAGING_ADMIN_BOOTSTRAP_SECRET', 'STAGING_AFFILIATE_INGEST_SECRET'):
         if token not in staging_deploy_text:
             errors.append(f"Staging deployment is missing a staging isolation guard or required step: {token}")
+    preflight_end = staging_deploy_text.find("Apply all D1 migrations to the staging database only")
+    for secret_name in ("SESSION_SECRET", "ADMIN_BOOTSTRAP_SECRET", "AFFILIATE_INGEST_SECRET", "RESEND_API_KEY"):
+        if staging_deploy_text.find(secret_name) < 0 or staging_deploy_text.find(secret_name) > preflight_end:
+            errors.append(f"Staging secret {secret_name} must be validated before any D1 migration")
+    if 'does not match the verified isolated staging database' not in staging_deploy_text:
+        errors.append("Staging deployment must enforce the exact approved staging D1 database ID")
     if 'push:' in staging_deploy_text or 'pull_request:' in staging_deploy_text:
         errors.append("Staging deployment must never run automatically on push or pull request")
     if 'flysmartglobal-api"' in staging_deploy_text or 'database_name = "flysmartglobal"' in staging_deploy_text:
