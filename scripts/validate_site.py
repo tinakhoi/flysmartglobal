@@ -946,6 +946,13 @@ if 'b.password.length>128' not in weather_worker_text or 'b.password.length<1' n
 if "function safeEqual(a,b)" not in weather_worker_text or 'u?.password_salt||"AAECAwQFBgcICQoLDA0ODw"' not in weather_worker_text:
     errors.append("Authentication must use timing-resistant secret comparison and a dummy password hash for unknown accounts")
 
+# Partner postbacks must fail closed, validate the provider/state, and store only a normalized payload.
+for token in ("AFFILIATE_ALLOWED_PROVIDERS", "allowedProviders.has(provider)", "statuses.includes(status)", "JSON.stringify(safeEvent)"):
+    if token not in weather_worker_text:
+        errors.append(f"Partner postback validation is missing: {token}")
+if "explicit approved-provider allowlist" not in (ROOT / "worker" / "README.md").read_text(encoding="utf-8"):
+    errors.append("Partner postback configuration must document its explicit provider allowlist")
+
 # Run every final law-search regression assertion before reporting success.
 if "verification_status===\"needs_recheck\"" not in global_law_text:
     errors.append("Global law search must not label a source Verified when its manual review status needs recheck")
