@@ -51,14 +51,15 @@ export async function onRequest({ request, env, params }) {
   }[lang];
   const contactHtml = contacts.map(item => {
     const value = String(item.contact_value || "");
-    if (item.contact_type === "website") return '<p><a rel="nofollow noopener" target="_blank" href="' + esc(safeUrl(value)) + '">' + esc(value) + '</a></p>';
+    if (item.contact_type === "website") return '<p>' + businessLink(value, value, null) + '</p>';
     if (item.contact_type === "email") return '<p><a href="mailto:' + esc(value) + '">' + esc(value) + '</a></p>';
     if (item.contact_type === "phone") return '<p><a href="tel:' + esc(value) + '">' + esc(value) + '</a></p>';
     return '<p>' + esc(item.contact_type) + ': ' + esc(value) + '</p>';
   }).join("");
+  const businessLink = (value, label, serviceId) => { const target = safeUrl(value); return target ? '<a data-fsg-provider="BusinessDirectory" data-fsg-category="other" data-fsg-business-id="' + esc(b.id) + '"' + (serviceId ? ' data-fsg-service-id="' + esc(serviceId) + '"' : "") + ' rel="nofollow noopener" target="_blank" href="' + esc(target) + '">' + esc(label) + '</a>' : ""; };
   const serviceHtml = services.map(item => '<li><strong>' + esc(item.name) + '</strong>' +
     (item.description ? '<p>' + esc(item.description) + '</p>' : '') +
-    (safeUrl(item.booking_url) ? '<a rel="nofollow sponsored noopener" target="_blank" href="' + esc(safeUrl(item.booking_url)) + '">Provider booking page</a>' : '') + '</li>').join("");
+    (safeUrl(item.booking_url) ? businessLink(item.booking_url, "Provider booking page", item.id) : '') + '</li>').join("");
   const hoursHtml = hours.map(item => '<li>' + esc(item.timezone || '') + ' ' + esc(item.hours_json || '') + '</li>').join("");
   const mapUrl = Number.isFinite(Number(loc.latitude)) && Number.isFinite(Number(loc.longitude))
     ? "https://www.openstreetmap.org/directions?to=" + encodeURIComponent(loc.latitude + "," + loc.longitude) : "";
@@ -86,7 +87,7 @@ export async function onRequest({ request, env, params }) {
     '<section class="section"><p class="muted">' + esc(labels.source) + ': ' + esc(b.source_name || b.source_type || "—") +
       (safeUrl(b.source_url) ? ' · <a rel="nofollow noopener" target="_blank" href="' + esc(safeUrl(b.source_url)) + '">Source evidence</a>' : '') +
       '</p><p class="muted">' + esc(labels.checked) + ': ' + esc(b.source_checked_at || "—") + '</p><p>' + esc(labels.disclaimer) + '</p></section>',
-    '</article></main><footer>FLYSMARTGLOBAL is an independent travel discovery and affiliate platform. Providers control bookings, payments, cancellations and refunds.</footer></body></html>'
+    '</article></main><footer>FLYSMARTGLOBAL is an independent travel discovery and affiliate platform. Providers control bookings, payments, cancellations and refunds.</footer><script src="/affiliate-click-tracking.js" defer></script></body></html>'
   ].join("");
   return new Response(html, { status: 200, headers: {
     "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=60, s-maxage=300",
