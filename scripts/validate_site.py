@@ -1203,12 +1203,20 @@ else:
 global_search_page = ROOT / "search" / "index.html"
 global_search_client = ROOT / "global-search.js"
 global_search_home = ROOT / "global-search-home.js"
-if not all(path.exists() for path in (global_search_page, global_search_client, global_search_home)):
+homepage_html = ROOT / "index.html"
+if not all(path.exists() for path in (global_search_page, global_search_client, global_search_home, homepage_html)):
     errors.append("Global search page, renderer or homepage entry point is missing")
 else:
     global_page_text = global_search_page.read_text(encoding="utf-8")
     global_client_text = global_search_client.read_text(encoding="utf-8")
     global_worker_text = (ROOT / "worker" / "src" / "index.js").read_text(encoding="utf-8")
+    homepage_text = homepage_html.read_text(encoding="utf-8")
+    home_script_text = global_search_home.read_text(encoding="utf-8")
+    for token in ('id="fsg-global-search-home-form"', 'action="/search/"', 'name="q"', 'name="lang"'):
+        if token not in homepage_text:
+            errors.append(f"Homepage global search form is missing: {token}")
+    if 'language?.value' not in home_script_text:
+        errors.append("Homepage global search language is not synchronized with the site language selector")
     for token in ('name="robots" content="noindex,nofollow"', 'id="fsg-global-search-form"', 'id="fsg-global-search-results"'):
         if token not in global_page_text:
             errors.append(f"Global search page is missing responsive/privacy markup: {token}")
