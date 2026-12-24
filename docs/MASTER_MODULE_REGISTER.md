@@ -31,7 +31,8 @@ A separate blocker field records external dependencies. A feature is not Live un
 | LAND-001 | 12 marketing landing pages | P1 | Planning | Build only with accurate service scope, CTA, disclosures and measurement |
 | MKT-002 | Marketing/admin performance dashboard | P1 | Not Started | Requires analytics events and partner-confirmed conversions/cost data |
 | AI-001 | Smart Trip Planner and AI travel assistant | P2 | In Development | Existing UI/foundations; live data and server-side integration acceptance remains |
-| MOBILE-001 | Responsive web and future native mobile apps | P1 | Testing | No physical Android/browser acceptance evidence in current checkpoint |
+| MOBILE-001 | Responsive web and future native mobile apps | P1 | Testing | Existing responsive foundations; no physical Android/browser acceptance evidence in current checkpoint |
+| MOBILE-002 | Mobile-First Homepage, five-item navigation, service taxonomy and responsive UX acceptance | P0 | Planning | Queued behind active Contact Center/email verification; requires implementation, automated viewport tests, browser/device screenshots and desktop regression evidence |
 | CRYPTO-001 | Crypto information/referral ecosystem | P1 | In Development | Information-only; custody, transfer, exchange, payment execution and token issuance remain disabled |
 
 ## Task record template
@@ -53,3 +54,35 @@ For every new task, add:
 - Do not move to Live without verified production deployment and real user-journey acceptance.
 - If any required test fails, set Requires Fix and stay on that module.
 - Do not claim mobile/device testing when only CI or source inspection has occurred.
+
+
+## MOBILE-002 — Mobile-First Experience & Responsive UX
+**Requested brief:** 2026-12-24. **Status:** Planning; implementation starts only after the active Contact Center/email module passes its current acceptance gate.
+
+### Scope
+- Mobile-first homepage hierarchy: FLYSMARTGLOBAL brand, prominent Global Search, primary service shortcuts, grouped service cards, concise value proposition and clear CTAs.
+- Exactly five primary mobile dock destinations: Explore, Flights, My Trip, Safety, Account. Secondary functions (including My World/Destination discovery, Travel Buddy, Wallet, Partner and Admin tools) belong in relevant pages/menus, not as extra primary dock items.
+- My Trip owns itinerary, saved booking references, destinations, checklist and essential trip information. My World becomes destination discovery/context; avoid duplicate lists or competing entry points.
+- Group service taxonomy: Flights; Hotels & Accommodation; Car Rental & Transportation; Airport Transfers; Tours & Activities; Travel Insurance; eSIM & Connectivity; Money & Crypto Travel; Destination Guides; Emergency & Travel Assistance; Immigration & Driving Information; Local Services & Marketplace.
+- Review every floating control, AI assistant, search overlay, dialog, menu and popup for collision, explicit open/close, Escape handling, focus management, scroll locking and safe-area placement.
+- Apply a coherent design system: typography, spacing, card geometry, icon/label consistency, accessible contrast, readable text and touch targets.
+- Verify service truth labels: Available, Partner Integration in Progress, Coming Soon. Audit Live Flight Tracker and Travel Rescue wording against actual data and operational state. Never imply a live feed or emergency response service without proof.
+- Keep Admin Dashboard inaccessible to ordinary visitors; navigation visibility is not a substitute for server-side authorization.
+
+### Required responsive matrix
+320, 360, 375, 390, 414, 430 CSS px; tablet portrait/landscape; desktop wide and narrow. Verify no horizontal overflow, overlap, clipped controls, broken content, unusable widgets or inaccessible overlays. Include EN/ES/VI and slow/blocked third-party-script states.
+
+### Acceptance evidence
+1. Before/after screenshots for homepage and core journeys at representative narrow phone, large phone, tablet and desktop sizes; use the same routes and viewport dimensions.
+2. Automated responsive/layout and navigation tests, plus browser-level interaction tests when a browser runner is available.
+3. Manual Android/iOS/browser checks only when an actual device/browser session is available; otherwise mark Not Tested and retain the blocker.
+4. Test Global Search, flight widget, My Trip, Safety, Account, language switching, More/secondary navigation, AI panel, search dialog and all close paths.
+5. Confirm five and only five primary mobile navigation destinations, correct active state, working destinations, keyboard/focus behavior and no admin link for ordinary users.
+6. Desktop functional regression evidence and a reviewed source diff showing no unrelated changes.
+7. Remaining-bug register with severity, reproducible steps, owner/dependency and status.
+
+### Non-goals / safeguards
+- Do not replace the existing Aviasales widget, attribution identifiers or verified working flows during visual refactoring.
+- Do not invent service availability, prices, tracking feeds, emergency dispatch, partner approvals or crypto payment capabilities.
+- Do not add unsolicited GPS, third-party analytics tags without consent, or admin-only links to public navigation.
+- No production merge/deploy without explicit owner approval.
