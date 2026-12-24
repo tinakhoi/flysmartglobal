@@ -26,7 +26,7 @@ try {
   for (const viewport of viewports) {
     const page = await browser.newPage({ viewport: { width: viewport.width, height: viewport.height } });
     const pageErrors = [];
-    page.on("pageerror", error => pageErrors.push(error.message));
+    page.on("pageerror", error => pageErrors.push(error.message + " | " + (error.stack || "no stack")));
     const response = await page.goto(base.origin, { waitUntil: "domcontentloaded", timeout: 45000 });
     if (!response || !response.ok()) failures.push(viewport.name + ": homepage returned HTTP " + (response?.status() || "no response"));
     const title = await page.title();
