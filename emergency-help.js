@@ -65,7 +65,7 @@ function hotline(){
 }
 function reverse(){
  const lookup=locationLookup,lat=point.lat,lon=point.lon;
- fetch("/api/emergency/geocode",{method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify({lat,lon})}).then(r=>r.ok?r.json():null).then(j=>{if(lookup!==locationLookup)return;const place=j?.results?.[0];if(place){countryCode=place.country_code||"";countryName=place.country||"";const dest=$("fsg-em-destination-country");if(dest)dest.value=countryName;}hotline();}).catch(()=>{if(lookup===locationLookup)hotline();});
+ fetch("/api/emergency/geocode",{method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify({lat,lon,lang:language()})}).then(r=>r.ok?r.json():null).then(j=>{if(lookup!==locationLookup)return;const place=j?.results?.[0];if(place){countryCode=place.country_code||"";countryName=place.country||"";const dest=$("fsg-em-destination-country");if(dest)dest.value=countryName;}hotline();}).catch(()=>{if(lookup===locationLookup)hotline();});
 }
 async function shareLocation(){if(!point)return;const url="https://www.google.com/maps?q="+point.lat+","+point.lon,text=t().title+" — "+url;try{if(navigator.share){await navigator.share({title:t().title,text,url});}else if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(text);status(t().shareCopied);}else{status(t().shareError);}}catch(error){if(error?.name!=="AbortError")status(t().shareError);}}
 function show(items,k){
