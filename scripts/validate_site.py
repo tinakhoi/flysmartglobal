@@ -1341,6 +1341,24 @@ else:
         if token not in worker_text:
             errors.append(f"Public business profile API is missing its published/source-verified guard: {token}")
 
+# Immigration & DMV: a static preview must degrade safely when the Cloudflare Worker API is absent.
+law_search_file = ROOT / "global-country-law-search.js"
+law_center_file = ROOT / "immigration-dmv-center.js"
+if not law_search_file.exists() or not law_center_file.exists():
+    errors.append("Immigration & DMV global search or guide module is missing")
+else:
+    law_search = law_search_file.read_text(encoding="utf-8")
+    law_center = law_center_file.read_text(encoding="utf-8")
+    for token in ('const staticSources=[', 'sources=staticSources;loadState="fallback"', 't.fallback', 'verification_status:"pending"', 'country_code:"MX"', 'country_code:"US"'):
+        if token not in law_search:
+            errors.append(f"Immigration & DMV preview fallback is missing a safety or coverage marker: {token}")
+    fallback_block = law_search.split("const staticSources=[", 1)[-1].split("];", 1)[0]
+    if 'verification_status:"verified"' in fallback_block or 'monitor_status:"checked"' in fallback_block:
+        errors.append("Static legal-source fallback must never claim live or manual verification")
+    for token in ("const grouped=[];for(const item of cards)", "grouped.map(x=>", "x.links.map(a=>"):
+        if token not in law_center:
+            errors.append(f"Immigration & DMV repeated guide cards are not grouped: {token}")
+
 print(f"Checked {checked_js} JavaScript files and {checked_html} HTML pages.")
 if errors:
     print("\n".join(f"ERROR: {item}" for item in errors))
