@@ -55,6 +55,19 @@ npx wrangler d1 migrations list flysmartglobal-staging --remote
 
 Do not use `--remote` with the production database name during staging setup. Never run a production migration as a substitute for missing staging resources.
 
+## Cloudflare Pages Preview binding (required for browser end-to-end tests)
+
+The repository's `functions/api/[[path]].js` runs the Worker handler inside Pages Functions. Therefore a deployed `workers.dev` API alone does not connect the Pages preview UI to staging D1.
+
+In the Cloudflare Pages project settings:
+1. Open **Settings → Functions → D1 database bindings**.
+2. Under the **Preview** environment only, bind variable name `DB` to the separate `flysmartglobal-staging` database.
+3. Under Preview environment variables/secrets, configure the same staging-only `SESSION_SECRET`, `ADMIN_BOOTSTRAP_SECRET`, `RESEND_API_KEY`, `FSG_AUTH_FROM_EMAIL`, support email settings and the exact preview `SITE_ORIGIN` / `SITE_ORIGINS`.
+4. Confirm the Production environment still points to the existing production D1 binding and production secrets; do not edit them as part of staging setup.
+5. Open the Pages preview URL for this branch and verify the API bridge health route before running account and browser journeys.
+
+Do not use the standalone staging Worker deployment as a substitute for the Pages Preview D1 binding. Both environments must point to the staging database, never the production database.
+
 ## Automated staging deployment and smoke workflows
 
 Provision a separate Cloudflare D1 database named `flysmartglobal-staging` and configure the protected GitHub `staging` environment. The manual-only **Deploy FLYSMARTGLOBAL API to staging** workflow expects:
