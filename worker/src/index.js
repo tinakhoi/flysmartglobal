@@ -167,9 +167,9 @@ async function handle(request,env){
     const params=[lang];
     if(countryCode){sql+=" AND b.country_code=?";params.push(countryCode);}
     if(destinationId){
-      const selectedDestination=await env.DB.prepare("SELECT id,kind FROM destinations WHERE id=?").bind(destinationId).first();
-      if(selectedDestination)sql+=" AND bl.destination_id IN (WITH RECURSIVE scope(id) AS (SELECT ? UNION ALL SELECT d.id FROM destinations d JOIN scope s ON d.parent_id=s.id) SELECT id FROM scope)";
-      if(selectedDestination)params.push(destinationId);
+      const selectedDestination=await env.DB.prepare("SELECT id,kind,parent_id FROM destinations WHERE id=?").bind(destinationId).first();
+      if(selectedDestination&&selectedDestination.kind==="neighborhood"&&selectedDestination.parent_id){sql+=" AND bl.destination_id IN (?,?)";params.push(selectedDestination.id,selectedDestination.parent_id);}
+      else if(selectedDestination){sql+=" AND bl.destination_id IN (WITH RECURSIVE scope(id) AS (SELECT ? UNION ALL SELECT d.id FROM destinations d JOIN scope s ON d.parent_id=s.id) SELECT id FROM scope)";params.push(destinationId);}
     }
     if(categorySlug){sql+=" AND EXISTS (SELECT 1 FROM business_services bs JOIN service_categories sc ON sc.id=bs.category_id WHERE bs.business_id=b.id AND bs.status='published' AND sc.slug=?)";params.push(categorySlug);}
     if(q){sql+=" AND (COALESCE(bt.display_name,bte.display_name,b.legal_name) LIKE ? OR COALESCE(bt.description,bte.description,'') LIKE ?)";params.push("%"+q+"%","%"+q+"%");}
