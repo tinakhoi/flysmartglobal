@@ -59,7 +59,7 @@ Support endpoints:
 - `POST /api/admin/support/tickets/:id/reply` — persist a reply and attempt email delivery.
 - `GET /api/admin/support/tickets/:id/attachments/:attachmentId` — administrator-only attachment retrieval.
 
-## Destination Marketplace endpoints
+## International data coverage\n\nSee [INTERNATIONAL_DATA_COVERAGE.md](../docs/INTERNATIONAL_DATA_COVERAGE.md) for the exact 249-code country registry, six-country draft destination seed, 49-category taxonomy, legal-source coverage limits and source/licensing requirements. A country selector entry is not evidence of a published destination or available local businesses.\n\n## Destination Marketplace endpoints
 
 Public:
 - `GET /api/marketplace/categories`
