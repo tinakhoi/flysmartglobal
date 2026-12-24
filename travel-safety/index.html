@@ -120,14 +120,12 @@ footer a{color:#145eb5}
   vi:{back:"Quay lại FLYSMARTGLOBAL",eyebrow:"FLYSMARTGLOBAL · HỆ SINH THÁI DU LỊCH TOÀN CẦU",title:"An toàn Du lịch Toàn cầu & Nguồn thông tin Chính thức",intro:"Tìm trợ giúp khẩn cấp tại địa phương, hỗ trợ lãnh sự và thông tin du lịch chính thức. Hướng dẫn phụ thuộc vào quốc gia cấp hộ chiếu, điểm đến, lộ trình và thẩm quyền địa phương.",notice:"FLYSMARTGLOBAL là nền tảng thông tin độc lập, không phải dịch vụ ứng cứu khẩn cấp hay cơ quan chính phủ. Nếu đang gặp nguy hiểm tức thời, hãy liên hệ trực tiếp dịch vụ khẩn cấp tại địa phương.",footer:"Thông tin chính thức có thể thay đổi. Hãy kiểm tra nguồn gốc từ chính phủ hoặc cơ quan công quyền trước khi hành động. Dữ liệu bản đồ có thể thiếu và không phải xác nhận chính thức. Hướng dẫn khẩn cấp cơ bản được cung cấp miễn phí; không đặt quảng cáo tiếp thị liên kết cạnh thông tin liên hệ khẩn cấp.",home:"Trang chủ FLYSMARTGLOBAL",trust:"Tin cậy & Quyền riêng tư",description:"Tìm số điện thoại khẩn cấp, bệnh viện và dịch vụ công gần nhất, thông tin đại sứ quán và lãnh sự quán cùng nguồn thông tin du lịch chính thức."}
  };
  const supported=["en","es","vi"];
- let lang="en";
- try{
-  const requested=new URLSearchParams(location.search).get("lang");
-  const saved=localStorage.getItem("fsg_language");
-  const browser=(navigator.languages||[navigator.language||"en"]).map(x=>String(x).toLowerCase().slice(0,2)).find(x=>supported.includes(x));
-  lang=supported.includes(requested)?requested:(supported.includes(saved)?saved:(browser||"en"));
-  if(supported.includes(requested)){try{localStorage.setItem("fsg_language",requested);}catch(e){}}
- }catch(e){}
+ const requested=new URLSearchParams(location.search).get("lang");
+ let saved="";
+ try{saved=localStorage.getItem("fsg_language")||"";}catch(e){}
+ const browser=(navigator.languages||[navigator.language||"en"]).map(x=>String(x).toLowerCase().slice(0,2)).find(x=>supported.includes(x))||"en";
+ let lang=supported.includes(requested)?requested:(supported.includes(saved)?saved:browser);
+ if(supported.includes(requested)){try{localStorage.setItem("fsg_language",requested);}catch(e){}}
  const select=document.getElementById("language");
  function apply(){
   const t=copy[lang]||copy.en;
