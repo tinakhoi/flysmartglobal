@@ -191,6 +191,11 @@ else:
         errors.append("Support dashboard must HTML-escape customer-controlled content before rendering")
     if 'FSG_SUPPORT_ADMIN_EMAIL' in admin_support_text or 'RESEND_API_KEY' in admin_support_text:
         errors.append("Private support email settings or Resend credentials must never appear in the browser dashboard")
+    consent_check = support_text.find('if(b.consent!==true)')
+    email_limit_check = support_text.find('if(await emailRateLimited(env,email))')
+    sensitive_check = support_text.find('containsSensitivePaymentData(message)')
+    if consent_check < 0 or email_limit_check < consent_check or sensitive_check < 0 or email_limit_check < sensitive_check:
+        errors.append("Support per-email throttling must run only after consent and sensitive-data validation")
     persist_reply = support_text.find('Persist the conversation before attempting email')
     send_reply = support_text.find('const status=await send(env,ticket.customer_email', persist_reply)
     if persist_reply < 0 or send_reply < 0 or send_reply < persist_reply:
