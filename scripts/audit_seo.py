@@ -25,6 +25,11 @@ class SEOParser(HTMLParser):
         self.hreflang = []
         self.og_title = ""
         self.og_description = ""
+        self.og_url = ""
+        self.twitter_card = ""
+        self.robots = ""
+        self.meta_counts = defaultdict(int)
+        self.canonical_count = 0
         self.schema_types = []
 
     def handle_starttag(self, tag, attrs):
@@ -35,15 +40,26 @@ class SEOParser(HTMLParser):
             self.in_h1 = True
             self.h1_text = ""
         elif tag == "meta":
+            if a.get("property"):
+                self.meta_counts["property:" + a.get("property").lower()] += 1
+            if a.get("name"):
+                self.meta_counts["name:" + a.get("name").lower()] += 1
+            if a.get("name", "").lower() == "robots":
+                self.robots = a.get("content", "").lower()
+            if a.get("name", "").lower() == "twitter:card":
+                self.twitter_card = a.get("content", "").strip()
             if a.get("name", "").lower() == "description":
                 self.description = a.get("content", "").strip()
             if a.get("property") == "og:title":
                 self.og_title = a.get("content", "").strip()
             if a.get("property") == "og:description":
                 self.og_description = a.get("content", "").strip()
+            if a.get("property") == "og:url":
+                self.og_url = a.get("content", "").strip()
         elif tag == "link":
             if a.get("rel", "").lower() == "canonical":
                 self.canonical = a.get("href", "").strip()
+                self.canonical_count += 1
             if a.get("rel", "").lower() == "alternate" and a.get("hreflang"):
                 self.hreflang.append((a["hreflang"].lower(), a.get("href", "").strip()))
         elif tag == "script" and a.get("type") == "application/ld+json":
@@ -73,14 +89,30 @@ for file in sorted(ROOT.rglob("index.html")):
     row = {"file": rel, "route": route, "title": parser.title.strip(),
            "description": parser.description, "canonical": parser.canonical,
            "hreflang": parser.hreflang, "h1": parser.h1,
-           "schema": bool(parser.schema_types)}
+           "schema": bool(parser.schema_types), "og_title": parser.og_title,
+           "og_description": parser.og_description, "og_url": parser.og_url,
+           "twitter_card": parser.twitter_card, "robots": parser.robots,
+           "meta_counts": dict(parser.meta_counts), "canonical_count": parser.canonical_count}
     pages.append(row)
     if not row["title"]:
         errors.append(f"{route}: missing title")
     if not row["description"]:
         errors.append(f"{route}: missing meta description")
-    if not row["canonical"]:
-        warnings.append(f"{route}: missing canonical")
+    if route == "/legal/":
+        if "noindex" not in row["robots"]:
+            errors.append(f"{route}: legal draft must remain noindex until reviewed")
+    else:
+        expected_url = BASE + route
+        if not row["canonical"]:
+            errors.append(f"{route}: missing canonical")
+        elif row["canonical"] != expected_url or row["canonical_count"] != 1:
+            errors.append(f"{route}: canonical must be unique and match {expected_url}")
+        for key in ("property:og:title", "property:og:description", "property:og:url", "name:twitter:card"):
+            if row["meta_counts"].get(key, 0) != 1:
+                errors.append(f"{route}: expected exactly one {key}")
+        if row["og_url"] != expected_url:
+            errors.append(f"{route}: Open Graph URL does not match canonical")
+
     if len(row["h1"]) != 1:
         warnings.append(f"{route}: expected one H1, found {len(row['h1'])}")
     if not row["schema"] and route != "/legal/":
