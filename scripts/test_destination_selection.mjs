@@ -13,7 +13,7 @@ test("destination dashboard uses selected coordinates for local weather and loca
  for(const token of ["detail.latitude","detail.longitude","loadWeather(latitude,longitude,destination)","data.timezone","timeZone:timezone","fsg-ddash-local-time"])assert.ok(dashboard.includes(token),token);
 });
 test("destination currency uses country-code mapping before city-name fallback",()=>{
- for(const token of ["const countryCurrency=","countryCurrency[code]","detectCurrency(detail.destination,detail.countryCode)","DK:"DKK"","CN:"CNY"","PH:"PHP"","IL:"ILS"","PL:"PLN""])assert.ok(currency.includes(token),token);
+ for(const token of ['const countryCurrency=', 'countryCurrency[code]', 'detectCurrency(detail.destination,detail.countryCode)', 'DK:"DKK"', 'CN:"CNY"', 'PH:"PHP"', 'IL:"ILS"', 'PL:"PLN"'])assert.ok(currency.includes(token),token);
 });
 test("currency selectors include the expanded supported destination currencies",()=>{
  for(const code of ["DKK","NOK","SEK","PLN","CZK","HUF","ISK","RON","ILS","CNY","HKD","MYR","PHP"]){
