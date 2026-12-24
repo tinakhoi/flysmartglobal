@@ -14,7 +14,7 @@ const env = () => {
         prepare(sql){
           const statement={sql,params:[],bind(...params){this.params=params;return this;},
             async first(){statements.push({sql,params:this.params});return {n:0};},
-            async run(){statements.push({sql,params:this.params});return {success:true};}
+            async run(){statements.push({sql,params:this.params});return {success:true,meta:{changes:1}};}
           };
           return statement;
         }
@@ -39,6 +39,55 @@ test("manual city/address search geocodes and returns selectable place data",asy
   assert.equal(data.results.length,2);
   assert.equal(data.results[0].country_code,"mx");
   assert.equal(data.results[0].lat,19.4326);
+});
+
+test("manual geocoding falls back to Nominatim when Photon is unavailable",async t=>{
+  const {env:e}=env(),calls=[];
+  t.mock.method(globalThis,"fetch",async(url,options)=>{
+    calls.push({url:String(url),headers:options?.headers||{}});
+    if(calls.length===1)return response({error:"Photon unavailable"},502);
+    return response([{lat:"19.4326",lon:"-99.1332",name:"Mexico City",display_name:"Mexico City, Mexico",address:{country:"Mexico",country_code:"mx"}}]);
+  });
+  const res=await worker.fetch(request("/api/emergency/geocode",{q:"Mexico City"}),e);
+  const data=await res.json();
+  assert.equal(res.status,200);
+  assert.equal(data.source,"OpenStreetMap Nominatim");
+  assert.equal(data.results[0].country_code,"mx");
+  assert.match(calls[1].url,/nominatim\.openstreetmap\.org\/search/);
+  assert.match(calls[1].headers["User-Agent"],/FLYSMARTGLOBAL/);
+  assert.ok(e.DB.statements.some(x=>x.sql.includes("INSERT INTO auth_attempts(id,attempt_key) SELECT ?,? WHERE NOT EXISTS")));
+  assert.equal(e.DB.statements.some(x=>JSON.stringify(x.params).includes("Mexico City")),false);
+});
+
+test("GPS reverse geocoding falls back to Nominatim without persisting coordinates",async t=>{
+  const {env:e}=env(),calls=[];
+  t.mock.method(globalThis,"fetch",async url=>{
+    calls.push(String(url));
+    if(calls.length===1)return response({error:"Photon unavailable"},502);
+    return response({lat:"19.4326",lon:"-99.1332",name:"Mexico City",display_name:"Mexico City, Mexico",address:{country:"Mexico",country_code:"mx"}});
+  });
+  const res=await worker.fetch(request("/api/emergency/geocode",{lat:19.4326,lon:-99.1332}),e);
+  const data=await res.json();
+  assert.equal(res.status,200);
+  assert.equal(data.results[0].country_code,"mx");
+  assert.match(calls[1],/nominatim\.openstreetmap\.org\/reverse/);
+  assert.equal(e.DB.statements.some(x=>/INSERT INTO emergency|UPDATE emergency/i.test(x.sql)),false);
+});
+
+test("Nominatim fallback obeys the global one-request-per-1.2-second gate",async t=>{
+  const statements=[],calls=[];
+  const e={
+    SITE_ORIGIN:"https://flysmartglobal.pages.dev",
+    SESSION_SECRET:"emergency-test-secret-for-hmac-signing",
+    DB:{statements,prepare(sql){const st={sql,params:[],bind(...p){this.params=p;return this;},async first(){return {n:0};},async run(){statements.push({sql,params:this.params});return {success:true,meta:{changes:sql.includes("SELECT ?,?")?0:1}};}};return st;}}
+  };
+  t.mock.method(globalThis,"fetch",async url=>{calls.push(String(url));return response({error:"Photon unavailable"},502);});
+  const res=await worker.fetch(request("/api/emergency/geocode",{q:"Mexico City"}),e);
+  const data=await res.json();
+  assert.equal(res.status,429);
+  assert.equal(data.ok,false);
+  assert.equal(calls.length,1);
+  assert.ok(statements.some(x=>x.sql.includes("SELECT ?,? WHERE NOT EXISTS")));
 });
 
 test("opt-in GPS reverse lookup resolves a location without storing coordinates",async t=>{
@@ -124,7 +173,7 @@ test("empty coordinates, invalid coordinates and unsupported categories are reje
 test("emergency API rate limiting is bounded and does not persist precise coordinates",async t=>{
   const {env:e}=env();
   let calls=0;
-  t.mock.method(globalThis,"fetch",async()=>{calls++;return response({features:[]});});
+  t.mock.method(globalThis,"fetch",async()=>{calls++;return response({features:[feature("Tokyo",139.69,35.68,{country:"Japan",countrycode:"jp",city:"Tokyo"})]});});
   const res=await worker.fetch(request("/api/emergency/geocode",{q:"Tokyo"}),e);
   assert.equal(res.status,200);
   assert.equal(calls,1);

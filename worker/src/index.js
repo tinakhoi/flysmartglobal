@@ -49,22 +49,45 @@ async function handle(request,env){
       const query=String(requestBody.q||"").trim().slice(0,160),rawLat=requestBody.lat,rawLon=requestBody.lon;
       const hasCoordinates=(typeof rawLat==="number"||typeof rawLat==="string"&&rawLat.trim()!=="")&&(typeof rawLon==="number"||typeof rawLon==="string"&&rawLon.trim()!=="");
       if(query.length<2&&!hasCoordinates)return fail("Enter a city/address or share your location.",400);
-      let endpoint;
+      let endpoint,reverse=false,lat=NaN,lon=NaN;
       if(query.length>=2)endpoint="https://photon.komoot.io/api/?"+new URLSearchParams({q:query,limit:"5"}).toString();
       else{
-        const lat=Number(rawLat),lon=Number(rawLon);
-        if(lat < -90||lat > 90||lon < -180||lon > 180)return fail("Invalid location coordinates.",400);
+        reverse=true;lat=Number(rawLat);lon=Number(rawLon);
+        if(!Number.isFinite(lat)||lat < -90||lat > 90||!Number.isFinite(lon)||lon < -180||lon > 180)return fail("Invalid location coordinates.",400);
         endpoint="https://photon.komoot.io/reverse?"+new URLSearchParams({lat:String(lat),lon:String(lon)}).toString();
       }
+      let photonResults=null;
       try{
         const response=await fetch(endpoint,{headers:{Accept:"application/json","User-Agent":userAgent},signal:AbortSignal.timeout(10000)});
+        if(response.ok){
+          const data=await response.json(),features=Array.isArray(data.features)?data.features:[];
+          photonResults=features.map(feature=>{
+            const p=feature.properties||{},coords=feature.geometry?.coordinates||[];
+            return {lat:Number(coords[1]),lon:Number(coords[0]),name:p.name||p.city||p.county||p.state||p.country||"",display_name:[p.name,p.street,p.housenumber,p.city||p.town||p.village,p.state,p.country].filter(Boolean).join(", "),country:p.country||"",country_code:String(p.countrycode||"").toLowerCase()};
+          }).filter(x=>Number.isFinite(x.lat)&&Number.isFinite(x.lon));
+          if(photonResults.length)return json({ok:true,results:photonResults,source:"Photon / Komoot"},200,{...headers,"Cache-Control":"no-store"});
+        }
+      }catch{}
+      // Photon may be unavailable. Fall back to the public Nominatim service only
+      // through an atomic D1 gate, keeping application-wide fallback traffic below 1 request/second.
+      const gateKey=await sign("emergency-nominatim-global",env.SESSION_SECRET);
+      let gate;
+      try{
+        gate=await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) SELECT ?,? WHERE NOT EXISTS (SELECT 1 FROM auth_attempts WHERE attempt_key=? AND julianday(attempted_at)>julianday('now','-1.2 seconds'))").bind(randomId(),gateKey,gateKey).run();
+      }catch{return fail("Location search is temporarily unavailable.",503);}
+      if(Number(gate?.meta?.changes||0)!==1)return fail("Location search is busy. Please wait a moment and try again.",429);
+      const nominatimUrl=new URL(reverse?"https://nominatim.openstreetmap.org/reverse":"https://nominatim.openstreetmap.org/search");
+      nominatimUrl.search=new URLSearchParams(reverse?{lat:String(lat),lon:String(lon),format:"jsonv2",addressdetails:"1",zoom:"10"}:{q:query,format:"jsonv2",addressdetails:"1",limit:"5"}).toString();
+      try{
+        const response=await fetch(nominatimUrl.toString(),{headers:{Accept:"application/json","User-Agent":"FLYSMARTGLOBAL/1.0 (https://flysmartglobal.pages.dev)"},signal:AbortSignal.timeout(10000)});
         if(!response.ok)return fail("Location search is temporarily unavailable.",502);
-        const data=await response.json(),features=Array.isArray(data.features)?data.features:[];
-        const results=features.map(feature=>{
-          const p=feature.properties||{},coords=feature.geometry?.coordinates||[];
-          return {lat:Number(coords[1]),lon:Number(coords[0]),name:p.name||p.city||p.county||p.state||p.country||"",display_name:[p.name,p.street,p.housenumber,p.city||p.town||p.village,p.state,p.country].filter(Boolean).join(", "),country:p.country||"",country_code:String(p.countrycode||"").toLowerCase()};
+        const payload=await response.json(),items=Array.isArray(payload)?payload:(payload?[payload]:[]);
+        const results=items.map(item=>{
+          const address=item.address||{};
+          return {lat:Number(item.lat),lon:Number(item.lon),name:item.name||String(item.display_name||"").split(",")[0],display_name:item.display_name||item.name||"",country:address.country||"",country_code:String(address.country_code||"").toLowerCase()};
         }).filter(x=>Number.isFinite(x.lat)&&Number.isFinite(x.lon));
-        return json({ok:true,results},200,{...headers,"Cache-Control":"no-store"});
+        if(!results.length)return fail("No matching location was found. Try a nearby city or a more specific address.",404);
+        return json({ok:true,results,source:"OpenStreetMap Nominatim"},200,{...headers,"Cache-Control":"no-store"});
       }catch{return fail("Location search is temporarily unavailable.",502);}
     }
     const lat=Number(requestBody.lat),lon=Number(requestBody.lon),category=String(requestBody.category||"hospital");

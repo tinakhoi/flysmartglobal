@@ -43,6 +43,8 @@ route = worker[start:end] if start >= 0 and end > start else ""
 for token in (
     "/api/emergency/geocode", "/api/emergency/nearby",
     "photon.komoot.io/api/", "photon.komoot.io/reverse",
+    "nominatim.openstreetmap.org/search", "nominatim.openstreetmap.org/reverse",
+    "emergency-nominatim-global", "-1.2 seconds",
     "overpass-api.de/api/interpreter", "overpass.kumi.systems/api/interpreter",
     "overpass.private.coffee/api/interpreter", "hasCoordinates", "around:10000",
 ):
