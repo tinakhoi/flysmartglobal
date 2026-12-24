@@ -1,6 +1,6 @@
 # FLYSMARTGLOBAL — Master Module Register
 **Last reviewed:** 2026-12-24  
-**Candidate:** PR #67, Draft, SHA `e037977bb1430c59fa6620dc3503bf8558c62dd9`  
+**Candidate:** PR #67, Draft, SHA `02e9c3739ae16ae67b90ed2c8eef6833e33407b4`  
 **Owner:** Product owner / FLYSMARTGLOBAL. Developer role is implementation support; no unconfirmed employee assignment is implied.
 
 ## Status vocabulary
@@ -26,13 +26,14 @@ A separate blocker field records external dependencies. A feature is not Live un
 | PART-001 | Partner/business portal and marketplace | P1 | In Development | Existing applications/moderation; document security and partner roles remain |
 | API-001 | Central API/provider registry and health monitoring | P0 | Planning | Define provider inventory, credentials references, limits, cost, expiry and health alerts |
 | CONS-001 | Consent management and privacy preference center | P0 | Testing | First EN/ES/VI preference manager added; consent tests pass CI; still needs region-aware rules, server-side consent audit, withdrawal evidence and browser/device acceptance |
+| SUPPORT-001 | Contact Center, support ticket handling and email outcome reporting | P0 | Testing | Static/API regression suites pass CI; staging Resend sender/domain, secrets, attachment handling and real email delivery remain unverified pending explicit staging approval |
 | MKT-001 | GA4/Search Console/ads conversion and UTM infrastructure | P1 | Not Started | Needs consent layer, property ownership, tag IDs and test evidence |
 | SEO-001 | Multilingual destination/service SEO | P1 | In Development | Existing SEO foundations; verify indexation, content quality, Search Console |
 | LAND-001 | 12 marketing landing pages | P1 | Planning | Build only with accurate service scope, CTA, disclosures and measurement |
 | MKT-002 | Marketing/admin performance dashboard | P1 | Not Started | Requires analytics events and partner-confirmed conversions/cost data |
 | AI-001 | Smart Trip Planner and AI travel assistant | P2 | In Development | Existing UI/foundations; live data and server-side integration acceptance remains |
 | MOBILE-001 | Responsive web and future native mobile apps | P1 | Testing | Existing responsive foundations; no physical Android/browser acceptance evidence in current checkpoint |
-| MOBILE-002 | Mobile-First Homepage, five-item navigation, service taxonomy and responsive UX acceptance | P0 | Planning | Queued behind active Contact Center/email verification; requires implementation, automated viewport tests, browser/device screenshots and desktop regression evidence |
+| MOBILE-002 | Mobile-First Homepage, five-item navigation, service taxonomy and responsive UX acceptance | P0 | In Development | Five-item EN/ES/VI dock and public-nav Admin exclusion implemented; CI navigation tests pass. Homepage hierarchy, taxonomy, My Trip/My World, overlays and responsive viewport/browser/device acceptance remain |
 | CRYPTO-001 | Crypto information/referral ecosystem | P1 | In Development | Information-only; custody, transfer, exchange, payment execution and token issuance remain disabled |
 
 ## Task record template
