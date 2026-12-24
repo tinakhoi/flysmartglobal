@@ -842,6 +842,10 @@ for token in ('id="fgGlobalSearchButton"', 'id="fgGlobalSearchPanel"', 'document
 nav_file = ROOT / "traveler-navigation.js"
 if not nav_file.exists() or 'new CustomEvent("fsg:open-global-search")' not in nav_file.read_text(encoding="utf-8"):
     errors.append("Traveler navigation Global Search action is not connected to the search panel")
+nav_text = nav_file.read_text(encoding="utf-8") if nav_file.exists() else ""
+for token in ('money:"Money & Payments"', 'money:"Dinero y pagos"', 'money:"Tiền tệ & Thanh toán"', 'crypto:"Crypto Travel"', 'crypto:"Viajes cripto"', 'crypto:"Du lịch Crypto"', 'link(key,"/money-payments/")', 'link(key,"/crypto-travel/")'):
+    if token not in nav_text:
+        errors.append(f"Traveler navigation is missing localized Money/Crypto discovery: {token}")
 
 # My Trips must support local save/edit/delete and explicit account sync.
 my_trips_file = ROOT / "my-trips.js"
