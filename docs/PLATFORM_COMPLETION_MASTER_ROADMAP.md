@@ -182,11 +182,20 @@ This roadmap is the acceptance checklist for the Global All-in-One Smart Travel 
 ## 14. Responsive design and accessibility
 
 ### MOBILE-002 — Mobile-First Experience & Responsive UX (new owner-requested work package)
-**Status: Planning.** This work package is queued behind the active Contact Center/email verification task. It is not considered complete because a mobile dock already exists; that implementation currently does not match the requested five-item information architecture.
+**Status: In Development.** The Contact Center code-level acceptance gate has passed the full GitHub Actions validation suite on candidate SHA `02e9c3739ae16ae67b90ed2c8eef6833e33407b4`, including support email outcome UI tests. Actual staging Resend delivery remains unverified and is tracked separately under SUPPORT-001; staging secrets, D1 migration/deploy and real email tests require explicit approval. The mobile dock now has exactly five EN/ES/VI primary destinations and excludes Admin from public navigation. The broader mobile-first homepage and responsive acceptance work remains open.
+
+
+
+**Implementation checkpoint — 2026-12-24**
+- Five-item dock implemented in `traveler-navigation.js`; responsive styling retained in `traveler-navigation.css`.
+- Admin removed from public More-menu order; legacy admin trigger hidden from public navigation. Admin API authorization remains separately enforced.
+- GitHub Actions push validation run `51619480820` passed on commit `02e9c3739ae16ae67b90ed2c8eef6833e33407b4`. The workflow passed static site validation, mobile navigation regression, Contact Center email outcome UI tests, My Trips, privacy, business, destination, global search, Worker security, isolated SQLite migration/integrity checks and SEO audit.
+- Browser/device screenshots and physical viewport checks remain **Not Tested** because no browser/device runner is available in this work session.
 
 **Mobile-first product structure**
 - [ ] Redesign homepage hierarchy for phone use: clear brand/value proposition, prominent Global Search, essential travel service shortcuts, grouped two-column service cards where appropriate, concise sections and explicit CTAs.
-- [ ] Replace the current mobile primary navigation with exactly five destinations: Explore, Flights, My Trip, Safety, Account. Put secondary tools in contextual menus/pages. Admin Dashboard must not appear to ordinary visitors and must remain protected by server-side role checks.
+- [x] Replace the current mobile primary navigation with exactly five destinations: Explore, Flights, My Trip, Safety, Account. Automated regression tests confirm order, destinations and EN/ES/VI labels. Admin Dashboard is excluded from public navigation; server-side role checks remain in place.
+- [ ] Complete secondary navigation placement, account-flow usability and full keyboard/touch/browser acceptance.
 - [ ] Separate My Trip (itinerary, saved booking references, destinations, checklist, essential trip information) from My World (destination discovery/context) and remove duplicate content/competing entry points.
 - [ ] Group the twelve service categories: Flights; Hotels & Accommodation; Car Rental & Transportation; Airport Transfers; Tours & Activities; Travel Insurance; eSIM & Connectivity; Money & Crypto Travel; Destination Guides; Emergency & Travel Assistance; Immigration & Driving Information; Local Services & Marketplace.
 - [ ] Review all floating buttons, AI/chat panels, search windows, menus, dialogs and popups. Ensure no unexpected opening, collision, explicit close paths, Escape behavior, focus restoration, safe-area spacing and scroll behavior.
