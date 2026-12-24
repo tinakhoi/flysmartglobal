@@ -22,10 +22,12 @@ test("EN, ES and VI sync consent explain local-only deletion and cloud retention
 });
 
 test("the delete control and confirmation explicitly say device-only in EN, ES and VI", () => {
-  assert.match(source, /deleteButton: "Delete on this device"/);
-  assert.match(source, /Delete this trip from this device only\? Its account copy will remain\./);
-  assert.match(source, /deleteButton: "Eliminar de este dispositivo"/);
-  assert.match(source, /eliminar este viaje solo de este dispositivo\? La copia de la cuenta permanecerá\./);
-  assert.match(source, /deleteButton: "Xóa khỏi thiết bị này"/);
-  assert.match(source, /Chỉ xóa chuyến đi khỏi thiết bị này\? Bản trong tài khoản vẫn được giữ\./);
+  for (const phrase of [
+    'deleteButton: "Delete on this device"',
+    'Delete this trip from this device only? Its account copy will remain.',
+    'deleteButton: "Eliminar de este dispositivo"',
+    'eliminar este viaje solo de este dispositivo? La copia de la cuenta permanecerá.',
+    'deleteButton: "Xóa khỏi thiết bị này"',
+    'Chỉ xóa chuyến đi khỏi thiết bị này? Bản trong tài khoản vẫn được giữ.'
+  ]) assert.ok(source.includes(phrase), 'Missing explicit device-only copy: ' + phrase);
 });
