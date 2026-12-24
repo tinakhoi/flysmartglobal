@@ -125,5 +125,13 @@ async function reloadMarketplaceLanguage(){
 const languageSelector=document.getElementById("language");
 languageSelector?.addEventListener("change",reloadMarketplaceLanguage);
 window.addEventListener("fsg:language-changed",reloadMarketplaceLanguage);
-(async()=>{message(status,t.loading);try{await Promise.all([loadCategories(),loadCountries()]);message(status,t.manual);}catch{message(status,t.loadError,"error");}})();
+(async()=>{message(status,t.loading);try{
+ await Promise.all([loadCategories(),loadCountries()]);
+ const params=new URLSearchParams(location.search),destination=params.get("destination")||"",searchTerm=params.get("q")||"",countryCode=(params.get("countryCode")||"").toUpperCase(),categorySlug=params.get("category")||"";
+ if(countryCode){const match=countries.find(x=>x.country_code===countryCode);if(match){country.value=match.id;await loadChildren(match.id,city,"city",t.city);}}
+ if(destination&&areaText)areaText.value=destination;
+ if(searchTerm)query.value=searchTerm;
+ if(categorySlug)category.value=categorySlug;
+ if(destination||searchTerm||categorySlug)await search();else message(status,t.manual);
+ }catch{message(status,t.loadError,"error");}})();
 })();
