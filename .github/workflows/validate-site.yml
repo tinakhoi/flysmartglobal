@@ -26,5 +26,9 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.x"
-      - name: Validate JavaScript, HTML references and sitemap
-        run: python scripts/validate_site.py
+      - name: Validate JavaScript, HTML references, sitemap and Emergency Assistance
+        run: |
+          python scripts/validate_site.py
+          python scripts/validate_emergency.py
+          node --check worker/src/index.js
+          npm test --prefix worker

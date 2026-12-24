@@ -40,6 +40,8 @@ jobs:
         run: |
           node --check src/index.js
           node --check src/legal-monitor.js
+          npm test
+          python ../scripts/validate_emergency.py
 
       - name: Validate browser account and budget scripts
         run: |
