@@ -155,6 +155,8 @@ try {
   console.log("LIVE TRAVELPAYOUTS RESPONSES", JSON.stringify(partnerResponses));
   console.log("LIVE TRAVELPAYOUTS REQUEST FAILURES", JSON.stringify(partnerFailures));
   console.log("LIVE TRAVELPAYOUTS RENDER DIAGNOSTIC", JSON.stringify(liveRender));
+  await livePage.locator("#fsg-popular-widget").screenshot({ path: "/tmp/fsg-popular-widget.png" });
+  await livePage.locator("#fsg-map-widget").screenshot({ path: "/tmp/fsg-map-widget.png" });
   await livePage.close();
 
   // Exercise the real native flight-search form and verify both partner
