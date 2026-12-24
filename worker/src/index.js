@@ -154,6 +154,7 @@ async function handle(request,env){
     const destinationId=String(url.searchParams.get("destinationId")||"").trim().slice(0,100);
     const categorySlug=String(url.searchParams.get("category")||"").trim().slice(0,100);
     const q=String(url.searchParams.get("q")||"").trim().slice(0,100);
+    const area=String(url.searchParams.get("area")||"").trim().slice(0,100);
     if(countryCode&&!/^[A-Z]{2}$/.test(countryCode))return fail("Invalid country code.");
     let sql="SELECT DISTINCT b.id,b.public_slug,b.country_code,b.source_type,b.source_name,b.source_url,b.source_checked_at,b.verification_status,bt.display_name,bt.short_description,bl.address_line,bl.locality,bl.region,bl.latitude,bl.longitude,(SELECT contact_value FROM business_contacts WHERE business_id=b.id AND is_public=1 AND contact_type='phone' LIMIT 1) AS phone,(SELECT contact_value FROM business_contacts WHERE business_id=b.id AND is_public=1 AND contact_type='email' LIMIT 1) AS email,(SELECT contact_value FROM business_contacts WHERE business_id=b.id AND is_public=1 AND contact_type='website' LIMIT 1) AS website FROM businesses b LEFT JOIN business_translations bt ON bt.business_id=b.id AND bt.language=? LEFT JOIN business_translations bte ON bte.business_id=b.id AND bte.language='en' LEFT JOIN business_locations bl ON bl.business_id=b.id AND bl.is_primary=1 WHERE b.listing_status='published'";
     const params=[lang];
@@ -161,6 +162,7 @@ async function handle(request,env){
     if(destinationId){sql+=" AND bl.destination_id IN (WITH RECURSIVE scope(id) AS (SELECT ? UNION ALL SELECT d.id FROM destinations d JOIN scope s ON d.parent_id=s.id) SELECT id FROM scope)";params.push(destinationId);}
     if(categorySlug){sql+=" AND EXISTS (SELECT 1 FROM business_services bs JOIN service_categories sc ON sc.id=bs.category_id WHERE bs.business_id=b.id AND bs.status='published' AND sc.slug=?)";params.push(categorySlug);}
     if(q){sql+=" AND (COALESCE(bt.display_name,bte.display_name,b.legal_name) LIKE ? OR COALESCE(bt.description,bte.description,'') LIKE ?)";params.push("%"+q+"%","%"+q+"%");}
+    if(area){sql+=" AND (bl.locality LIKE ? OR bl.region LIKE ? OR bl.address_line LIKE ?)";params.push("%"+area+"%","%"+area+"%","%"+area+"%");}
     sql+=" ORDER BY CASE b.verification_status WHEN 'verified' THEN 0 WHEN 'data_provider_listed' THEN 1 ELSE 2 END, COALESCE(bt.display_name,bte.display_name,b.legal_name) LIMIT 50";
     const rows=await env.DB.prepare(sql).bind(...params).all();
     return json({ok:true,language:lang,results:rows.results,count:rows.results.length,hasMore:false},200,headers);
