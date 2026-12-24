@@ -1,6 +1,6 @@
 # FLYSMARTGLOBAL — Master Module Register
 **Last reviewed:** 2026-12-24  
-**Candidate:** PR #67, Draft, SHA `2545824bbc960d98e26a5eba8434b8153f2ff8da`  
+**Candidate:** PR #67, Draft, SHA `d11f4c7f4982d921ad3a6741b34360ffd91b9df8`  
 **Owner:** Product owner / FLYSMARTGLOBAL. Developer role is implementation support; no unconfirmed employee assignment is implied.
 
 ## Status vocabulary
@@ -22,7 +22,7 @@ A separate blocker field records external dependencies. A feature is not Live un
 | SEARCH-001 | Global Search across travel/service categories | P0 | Testing | Existing search foundations; cross-category coverage, result contracts, error states and device QA remain |
 | DEST-001 | Global Destination Hubs | P0 | In Development | Existing destination/dashboard foundations; complete sourced coverage and page acceptance |
 | TRIP-001 | My Trip multi-destination management | P1 | In Development | Existing trip foundations; validate persistence, ownership, sharing, reminders and mobile flows |
-| SAFE-001 | Emergency and travel assistance | P1 | In Development | Verify official source, jurisdiction, freshness and real destination coverage |
+| SAFE-001 | Emergency and travel assistance | P1 | Testing | EN/ES/VI route persistence, accented/country-qualified geocoding, ambiguous-location selection, nearby-service fallback and Mexico City-only C5 resources pass CI on `d11f4c7f4982d921ad3a6741b34360ffd91b9df8`; staging Worker/live provider and real destination-coverage verification remain blocked pending staging approval |
 | PART-001 | Partner/business portal and marketplace | P1 | In Development | Existing applications/moderation; document security and partner roles remain |
 | BIZ-002 | International business registration, verification and self-service dashboard | P1 | Planning | Extend PART-001; secure documents, organization roles/invitations, complete application lifecycle and tenant-isolation acceptance required |
 | SPON-001 | Sponsored listings, configurable packages and destination/category targeting | P1 | Planning | Requires approved listings, campaign inventory, visible Sponsored labels, payment provider, billing terms and sandbox tests |
