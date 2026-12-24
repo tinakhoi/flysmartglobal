@@ -116,7 +116,20 @@ try {
       }));
       return {
         descendants: elements.length,
-        iframes: root.querySelectorAll("iframe").length,
+        iframes: [...root.querySelectorAll("iframe")].map(frame => ({
+          src: frame.getAttribute("src"),
+          widthAttribute: frame.getAttribute("width"),
+          heightAttribute: frame.getAttribute("height"),
+          rect: {
+            width: Math.round(frame.getBoundingClientRect().width),
+            height: Math.round(frame.getBoundingClientRect().height)
+          },
+          computed: {
+            width: getComputedStyle(frame).width,
+            height: getComputedStyle(frame).height,
+            display: getComputedStyle(frame).display
+          }
+        })),
         canvases: root.querySelectorAll("canvas").length,
         svgs: root.querySelectorAll("svg").length,
         shadowDetails
