@@ -128,6 +128,8 @@ async function handle(request,env){
   if(path==="/api/partner/apply"&&method==="POST"){
     const b=await body(request);
     if(!b||typeof b.businessName!=="string"||!b.businessName.trim()||b.businessName.length>180||typeof b.countryCode!=="string"||!/^[A-Z]{2}$/.test(b.countryCode)||typeof b.city!=="string"||!b.city.trim()||b.city.length>120||typeof b.businessAddress!=="string"||!b.businessAddress.trim()||b.businessAddress.length>300||typeof b.contactPerson!=="string"||!b.contactPerson.trim()||b.contactPerson.length>160||!validEmail(b.contactEmail)||!b.termsAccepted)return fail("Complete the required business, location, contact and consent fields.");
+    const validCountry=await env.DB.prepare("SELECT country_code FROM country_registry WHERE country_code=? AND status='active'").bind(b.countryCode).first();
+    if(!validCountry)return fail("Choose a valid ISO country code.");
     const category=await env.DB.prepare("SELECT id FROM service_categories WHERE id=? AND status='active'").bind(String(b.categoryId||"")).first();
     if(!category)return fail("Choose a valid business category.");
     const website=String(b.websiteUrl||"").trim();
@@ -321,6 +323,8 @@ async function handle(request,env){
     if(!user||!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
     const b=await body(request);
     if(!b||typeof b.publicSlug!=="string"||!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(b.publicSlug)||b.publicSlug.length>100||typeof b.countryCode!=="string"||!/^[A-Z]{2}$/.test(b.countryCode)||!["partner","data_provider","editorial"].includes(b.sourceType))return fail("Invalid business identity or source details.");
+    const validCountry=await env.DB.prepare("SELECT country_code FROM country_registry WHERE country_code=? AND status='active'").bind(b.countryCode).first();
+    if(!validCountry)return fail("Choose a valid ISO country code.");
     const translations=b.translations&&typeof b.translations==="object"?b.translations:{};
     if(!translations.en||typeof translations.en.name!=="string"||!translations.en.name.trim()||translations.en.name.length>180)return fail("An English business name is required.");
     const location=b.location&&typeof b.location==="object"?b.location:null;
