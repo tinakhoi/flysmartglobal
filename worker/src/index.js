@@ -74,7 +74,7 @@ async function handle(request,env){
     let data=null;
     for(const endpoint of ["https://overpass-api.de/api/interpreter","https://overpass.kumi.systems/api/interpreter","https://overpass.private.coffee/api/interpreter"]){
       try{
-        const response=await fetch(endpoint,{method:"POST",headers:{Accept:"application/json","Content-Type":"application/x-www-form-urlencoded;charset=UTF-8","User-Agent":userAgent},body:"data="+encodeURIComponent(query),signal:AbortSignal.timeout(15000)});
+        const response=await fetch(endpoint,{method:"POST",headers:{Accept:"application/json","Content-Type":"application/x-www-form-urlencoded;charset=UTF-8","User-Agent":userAgent},body:"data="+encodeURIComponent(query),signal:AbortSignal.timeout(8000)});
         if(response.ok){data=await response.json();if(Array.isArray(data?.elements))break;}
       }catch{}
     }
