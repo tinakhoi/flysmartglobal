@@ -61,6 +61,14 @@ migration = (ROOT / "worker" / "migrations" / "0001_initial.sql").read_text(enco
 if "CREATE TABLE IF NOT EXISTS auth_attempts" not in migration:
     errors.append("Existing D1 auth_attempts rate-limit table is required for emergency API")
 
+if "fsg_language" not in (ROOT / "travel-safety" / "index.html").read_text(encoding="utf-8") or "FSG_TRAVEL_SAFETY_LANGUAGE" not in (ROOT / "travel-safety" / "index.html").read_text(encoding="utf-8"):
+    errors.append("Travel Safety page must inherit and persist the shared EN/ES/VI language preference")
+for token in ("chooseLocationHint:", "select.hidden=false", "select.focus();return;"):
+    if token not in ui:
+        errors.append(f"Emergency location disambiguation is missing: {token}")
+if "if(!places.length){" not in worker:
+    errors.append("Nearby search must fall back to Photon/Nominatim when Overpass returns a valid but empty result set")
+
 if errors:
     print("\n".join("ERROR: " + item for item in errors))
     raise SystemExit(1)
