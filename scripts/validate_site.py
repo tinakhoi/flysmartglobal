@@ -908,6 +908,8 @@ if 'searchParams.get("market")' in worker_api_text or 'month,market,currency' in
     errors.append("Month-matrix requests must not send the unsupported market parameter")
 if 'COALESCE(a.last_checked_at' not in price_alerts_text or 'LIMIT 40' not in price_alerts_text:
     errors.append("Scheduled price alerts must rotate a bounded batch by last-checked time")
+if "idx_flight_price_alerts_active_route" not in (ROOT / "worker" / "migrations" / "0011_flight_price_alerts.sql").read_text(encoding="utf-8") or "up to 20 active flight price alerts" not in worker_api_text:
+    errors.append("Flight price alerts must enforce duplicate-route and per-account limits")
 # Backend setup details are maintained in the worker operations documentation.
 
 # Flight discovery widgets must not load a fixed MEX origin. They should wait for a traveler search and use that route.
