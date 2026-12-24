@@ -903,7 +903,7 @@ if '.filter(x=>!String(x.topic||"").startsWith("travel_safety_"))' not in legal_
 travel_safety_page = ROOT / "travel-safety/index.html"
 travel_safety_page_text = travel_safety_page.read_text(encoding="utf-8") if travel_safety_page.exists() else ""
 for token in ('Global Travel Safety & Official Resources', 'id="language"',
-              '/emergency-help.js?v=20261223-nearby-emergency-heading-v2',
+              '/emergency-help.js?v=20261224-language-location-fix-v1',
               '/safety-guidance.js?v=20261223-dedicated-page'):
     if token not in travel_safety_page_text:
         errors.append(f"Dedicated Global Travel Safety page is missing: {token}")
