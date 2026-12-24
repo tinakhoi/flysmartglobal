@@ -35,8 +35,9 @@ test("storage failure fails closed and never grants optional consent", () => {
   const blocked = { getItem() { throw Error("blocked"); }, setItem() { throw Error("blocked"); } };
   assert.equal(readConsent(blocked), null);
   const value = saveConsent(blocked, { analytics: true, advertising: true });
-  assert.equal(value.analytics, true);
-  assert.equal(hasConsent(null, "analytics"), false);
+  assert.equal(value.analytics, false);
+  assert.equal(value.advertising, false);
+  assert.equal(hasConsent(value, "analytics"), false);
 });
 
 test("purpose checks always allow essential storage and require explicit opt-in for optional purposes", () => {
