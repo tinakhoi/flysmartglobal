@@ -39,13 +39,13 @@ Never put secrets or the private support address in browser JavaScript, public H
 
 Migrations are ordered from `0001` through `0017` in `worker/migrations/`. The later migrations add legal-source monitoring, Destination Marketplace and its country registry, Support Center tables, the email-send quota, partner-owned business profile linkage, and single-use email verification/password-reset tokens.
 
-**Do not apply migrations to the production D1 database as part of ordinary development.** Create a dedicated staging D1 database and staging Pages/Worker bindings first. Apply migrations `0001`–`0016` to staging in numeric order, then run the staging API and UI acceptance tests. Production migration and deployment require a separate explicit approval.
+**Do not apply migrations to the production D1 database as part of ordinary development.** Create a dedicated staging D1 database and staging Pages/Worker bindings first. Apply all migrations `0001`–`0017` to staging in numeric order, then run the staging API and UI acceptance tests. Production migration and deployment require a separate explicit approval.
 
 The checked-in `worker/wrangler.toml` contains an environment database identifier. Do not repoint or run remote migration commands against it unless the target environment has been positively confirmed and production approval has been given.
 
 ## Account security setup
 
-See [ACCOUNT_SECURITY_SETUP.md](../docs/ACCOUNT_SECURITY_SETUP.md) for staging-only email verification and password-reset configuration, token lifetimes, and acceptance tests.
+See [STAGING_RELEASE_RUNBOOK.md](../docs/STAGING_RELEASE_RUNBOOK.md) for isolated environment provisioning and the read-only staging smoke workflow.\n\nSee [ACCOUNT_SECURITY_SETUP.md](../docs/ACCOUNT_SECURITY_SETUP.md) for staging-only email verification and password-reset configuration, token lifetimes, and acceptance tests.
 
 ## Support Center setup
 
