@@ -40,7 +40,7 @@ Returns source/retrieval metadata and community-mapped places. Phone, website an
 - GPS is requested only after an explicit click; no background or continuous location tracking is used.
 - The Worker accepts only valid coordinates and allowlisted service categories.
 - External website links are accepted only when their URL scheme is HTTP or HTTPS.
-- Photon is the primary geocoder. Nominatim is a fallback only, guarded by an atomic D1 throttle of at most one request per 1.2 seconds across the application. If both geocoders are unavailable or the fallback throttle is occupied, the UI reports a temporary/busy state rather than inventing a location.\n- Photon/Nominatim geocoding and Overpass/OSM community data can be incomplete, rate-limited or temporarily unavailable. Emergency numbers and consular contacts must be verified against official government sources. FLYSMARTGLOBAL is not an emergency dispatch service.
+- Photon is the primary geocoder. Nominatim is a fallback only, guarded by an atomic D1 throttle of at most one request per 1.2 seconds across the application. If both geocoders are unavailable or the fallback throttle is occupied, the UI reports a temporary/busy state rather than inventing a location.\n- Photon/Nominatim geocoding and Overpass uses four independent global mirrors (FOSSGIS, VK Maps, OpenStreetMap.ru and Private.coffee) before reporting an upstream outage. OSM community data can still be incomplete, rate-limited or temporarily unavailable. Emergency numbers and consular contacts must be verified against official government sources. FLYSMARTGLOBAL is not an emergency dispatch service.
 
 ## Validation
 
