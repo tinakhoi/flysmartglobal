@@ -3692,6 +3692,14 @@ if(SpeechRecognitionAPI){
   document.addEventListener("keydown",function(event){
     if(event.key==="Escape"&&panel.classList.contains("fsg-rescue-open"))closeSafetyPlanner();
   });
+  panel.addEventListener("keydown",function(event){
+    if(event.key!=="Tab")return;
+    const focusable=Array.from(panel.querySelectorAll('button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),a[href],[tabindex]:not([tabindex="-1"])')).filter(el=>el.offsetParent!==null);
+    if(!focusable.length)return;
+    const first=focusable[0],last=focusable[focusable.length-1];
+    if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus();}
+    else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus();}
+  });
   save.addEventListener("click", function(){
     const data = {
       name: name.value.trim().slice(0,100),
