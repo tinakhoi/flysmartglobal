@@ -50,7 +50,7 @@ for token in (
         errors.append(f"Production Worker missing emergency API behavior: {token}")
 if not route:
     errors.append("Production Worker emergency routes were not found before affiliate routes")
-if re.search(r"(?:INSERT INTO|UPDATE)\\s+emergency", route, re.I):
+if re.search(r"(?:INSERT INTO|UPDATE)\s+emergency", route, re.I):
     errors.append("Precise emergency coordinates must not be persisted")
 
 migration = (ROOT / "worker" / "migrations" / "0001_initial.sql").read_text(encoding="utf-8")
@@ -58,6 +58,6 @@ if "CREATE TABLE IF NOT EXISTS auth_attempts" not in migration:
     errors.append("Existing D1 auth_attempts rate-limit table is required for emergency API")
 
 if errors:
-    print("\\n".join("ERROR: " + item for item in errors))
+    print("\n".join("ERROR: " + item for item in errors))
     raise SystemExit(1)
 print("Emergency Assistance production integration checks passed (EN/ES/VI, manual search, opt-in GPS, OSM map, Worker API and D1 rate-limit schema).")
