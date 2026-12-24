@@ -35,7 +35,7 @@ test("secondary crypto and contact links remain available outside the five-item 
   assert.match(html, /id="fsg-crypto-nav"/);
   assert.match(html, /id="fsg-contact-nav"/);
   assert.ok(css.includes("header #fsg-crypto-nav,") && css.includes("header #fsg-contact-nav {"));
-  assert.ok(nav.includes('const menuOrder=["buddy","wallet","global","destinations","search","guide","emergency","partners","affiliate","trust"]'));
+  assert.ok(nav.includes('const menuOrder=["buddy","wallet","global","destinations","search","guide","crypto","contact","emergency","partners","affiliate","trust"]'));
 });
 
 test("service discovery stays in a compact two-column layout on phones", () => {
