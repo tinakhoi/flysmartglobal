@@ -4,6 +4,8 @@
  * All monetary values are stored as provider-reported minor units and original currency.
  */
 import { runLegalMonitor, publicLegalSources, publicLegalUpdates, adminLegalChanges, adminLegalSources, reviewLegalChange } from "./legal-monitor.js";
+import { checkFlightPriceAlerts } from "./price-alerts.js";
+import { handleSupportRequest } from "./support-center.js";
 const SESSION_SECONDS = 60 *  60 * 24 * 14;
 const COOKIE = "__Host-fsg_session";
 const JSON_HEADERS = {"content-type":"application/json; charset=utf-8","cache-control":"no-store"};
@@ -135,7 +137,7 @@ async function handle(request,env){
   }
   if(path==="/api/auth/register"&&method==="POST"){
     await env.DB.prepare("DELETE FROM auth_attempts WHERE attempted_at<datetime('now','-1 day')").run();
-    const registrationKey=await sign("register|"+(request.headers.get("CF-Connecting-IP")||"unknown"),env.SESSION_SECRET);
+    const registrationKey=await sha("register|"+(request.headers.get("CF-Connecting-IP")||"unknown"));
     const registrationAttempts=await env.DB.prepare("SELECT COUNT(*) AS n FROM auth_attempts WHERE attempt_key=? AND attempted_at>datetime('now','-15 minutes')").bind(registrationKey).first();
     if(registrationAttempts.n>=5)return fail("Too many registration attempts. Try again later.",429);
     await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) VALUES(?,?)").bind(randomId(),registrationKey).run();
@@ -170,6 +172,34 @@ async function handle(request,env){
     await audit(env,id,"admin.bootstrap","user",id);return createSession(id,email,"super_admin",env,headers);
   }
   const user=await currentUser(request,env);
+  const supportResponse=await handleSupportRequest(request,env,user,headers);
+  if(supportResponse)return supportResponse;
+
+  // Private flight-price alerts. Each record is scoped to the authenticated account.
+  if(path.startsWith("/api/flights/price-alerts")&&!user)return fail("Authentication required.",401);
+  if(path==="/api/flights/price-alerts"&&method==="GET"){
+    const rows=await env.DB.prepare("SELECT id,origin,destination,travel_month AS travelMonth,currency,target_price_minor AS targetPriceMinor,active,last_checked_at AS lastCheckedAt,last_price_minor AS lastPriceMinor,last_notified_price_minor AS lastNotifiedPriceMinor,last_error AS lastError,created_at AS createdAt FROM flight_price_alerts WHERE user_id=? ORDER BY created_at DESC LIMIT 50").bind(user.id).all();
+    return json({ok:true,alerts:rows.results,fareSourceConfigured:!!env.TRAVELPAYOUTS_API_TOKEN,emailConfigured:!!(env.RESEND_API_KEY&&env.FSG_ALERT_FROM_EMAIL)},200,headers);
+  }
+  if(path==="/api/flights/price-alerts"&&method==="POST"){
+    const b=await body(request),origin=String(b?.origin||"").toUpperCase(),destination=String(b?.destination||"").toUpperCase(),month=String(b?.month||""),currency=String(b?.currency||"USD").toUpperCase(),target=Number(b?.targetPrice);
+    if(!/^[A-Z]{3}$/.test(origin)||!/^[A-Z]{3}$/.test(destination)||origin===destination||!/^[0-9]{4}-(0[1-9]|1[0-2])$/.test(month)||month<new Date().toISOString().slice(0,7)||!["USD","MXN","EUR","VND"].includes(currency)||!Number.isFinite(target)||target<=0||target>10000000)return fail("Enter a valid route, future/current month, currency and target price.");
+    const existing=await env.DB.prepare("SELECT id FROM flight_price_alerts WHERE user_id=? AND origin=? AND destination=? AND travel_month=? AND currency=? AND active=1").bind(user.id,origin,destination,month,currency).first();
+    if(existing)return json({ok:true,id:existing.id,existing:true},200,headers);
+    const activeCount=await env.DB.prepare("SELECT COUNT(*) AS n FROM flight_price_alerts WHERE user_id=? AND active=1").bind(user.id).first();
+    if(Number(activeCount?.n||0)>=20)return fail("You can have up to 20 active flight price alerts.",429);
+    const id=randomId(),minor=Math.round(target*(currency==="VND"?1:100));
+    try{await env.DB.prepare("INSERT INTO flight_price_alerts(id,user_id,origin,destination,travel_month,currency,target_price_minor) VALUES(?,?,?,?,?,?,?)").bind(id,user.id,origin,destination,month,currency,minor).run();}
+    catch(error){const duplicate=await env.DB.prepare("SELECT id FROM flight_price_alerts WHERE user_id=? AND origin=? AND destination=? AND travel_month=? AND currency=? AND active=1").bind(user.id,origin,destination,month,currency).first();if(duplicate)return json({ok:true,id:duplicate.id,existing:true},200,headers);throw error;}
+    await audit(env,user.id,"flight.price_alert.created","flight_price_alert",id,{origin,destination,month,currency,targetPriceMinor:minor});
+    return json({ok:true,id,fareSourceConfigured:!!env.TRAVELPAYOUTS_API_TOKEN,emailConfigured:!!(env.RESEND_API_KEY&&env.FSG_ALERT_FROM_EMAIL)},201,headers);
+  }
+  const priceAlertMatch=path.match(/^\/api\/flights\/price-alerts\/([0-9a-f-]{36})$/i);
+  if(priceAlertMatch&&method==="DELETE"){
+    const result=await env.DB.prepare("UPDATE flight_price_alerts SET active=0,updated_at=? WHERE id=? AND user_id=? AND active=1").bind(new Date().toISOString(),priceAlertMatch[1],user.id).run();
+    if(result.meta.changes)await audit(env,user.id,"flight.price_alert.disabled","flight_price_alert",priceAlertMatch[1]);
+    return json({ok:true,changed:!!result.meta.changes},200,headers);
+  }
 
   // Non-custodial wallet account directory: informational fiat ledgers only.
   // No deposits, withdrawals, payments, FX execution, crypto or token transfers.
@@ -398,4 +428,4 @@ async function handle(request,env){
   return fail("Not found.",404);
 }
 async function createSession(userId,email,role,env,headers){const sid=randomId(),token=sid+"."+await sign(sid,env.SESSION_SECRET),expires=new Date(Date.now()+SESSION_SECONDS*1000).toISOString();await env.DB.prepare("INSERT INTO sessions(id,user_id,token_hash,expires_at) VALUES(?,?,?,?)").bind(sid,userId,await sha(token),expires).run();return json({ok:true,user:{id:userId,email,role}},200,{...headers,"Set-Cookie":setCookie(token,SESSION_SECONDS)});}
-export default {async fetch(request,env){try{return await handle(request,env);}catch(e){return json({ok:false,error:"Internal server error."},500,JSON_HEADERS);}},async scheduled(controller,env,ctx){ctx.waitUntil(runLegalMonitor(env));}};
+export default {async fetch(request,env){try{return await handle(request,env);}catch(e){return json({ok:false,error:"Internal server error."},500,JSON_HEADERS);}},async scheduled(controller,env,ctx){ctx.waitUntil(runLegalMonitor(env));ctx.waitUntil(checkFlightPriceAlerts(env));}};
