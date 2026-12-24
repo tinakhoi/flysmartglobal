@@ -45,8 +45,8 @@ for token in (
     "photon.komoot.io/api/", "photon.komoot.io/reverse",
     "nominatim.openstreetmap.org/search", "nominatim.openstreetmap.org/reverse",
     "emergency-nominatim-global", "-1.2 seconds",
-    "overpass-api.de/api/interpreter", "overpass.kumi.systems/api/interpreter",
-    "overpass.private.coffee/api/interpreter", "hasCoordinates", "around:10000",
+    "overpass-api.de/api/interpreter", "maps.mail.ru/osm/tools/overpass/api/interpreter",
+    "overpass.openstreetmap.ru/api/interpreter", "overpass.private.coffee/api/interpreter", "hasCoordinates", "around:10000",
 ):
     if token not in route:
         errors.append(f"Production Worker missing emergency API behavior: {token}")
