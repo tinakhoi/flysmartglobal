@@ -131,9 +131,7 @@ if affiliate_file.exists():
         "GetYourGuide", "Viator",
     )
     for provider in requested_programmes:
-        start = affiliate.find('name:"' + provider + '"')
-        end = affiliate.find("},", start) if start >= 0 else -1
-        record = affiliate[start:end] if start >= 0 and end >= 0 else ""
+        record = next((line for line in affiliate.splitlines() if 'name:"' + provider + '"' in line), "")
         if 'kind:"apply"' not in record:
             errors.append(f"Affiliate registry must keep {provider} application-only until FSG tracking approval")
     for token in (
