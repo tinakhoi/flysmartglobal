@@ -677,9 +677,11 @@ for token in ('title:"Find Emergency Services Near You"', 'title:"Encuentra serv
               'https://mexicocity.cdmx.gob.mx/e/emergency/?lang=en', 'https://lanhsuvietnam.gov.vn/'):
     if token not in emergency_text:
         errors.append(f"Emergency-first travel assistance is missing: {token}")
-for token in ('/api/emergency/geocode?q=', '/api/emergency/nearby?lat=', 'export/embed.html', 'fsg-em-map-wrap', 'async function shareLocation()', 'navigator.share', 'e.key==="Enter"'):
+for token in ('fetch("/api/emergency/geocode"', 'fetch("/api/emergency/nearby"', 'export/embed.html', 'fsg-em-map-wrap', 'async function shareLocation()', 'navigator.share', 'e.key==="Enter"'):
     if token not in emergency_text:
         errors.append(f"Emergency map location, input or one-time sharing is missing: {token}")
+if 'method:"POST"' not in emergency_text or 'body:JSON.stringify({lat,lon})' not in emergency_text:
+    errors.append("Emergency coordinates must be submitted in transient POST bodies, not query strings")
 if 'https://nominatim.openstreetmap.org/search' in emergency_text or 'https://overpass-api.de/api/interpreter' in emergency_text:
     errors.append("Emergency map lookup must use the same-origin API proxy, not fragile direct browser requests")
 if 'navigator.geolocation.watchPosition' in emergency_text or 'localStorage' in emergency_text:
