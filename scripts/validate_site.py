@@ -1146,3 +1146,15 @@ if errors:
     print("\n".join(f"ERROR: {item}" for item in errors))
     raise SystemExit(1)
 print("All static site checks passed.")
+
+
+# Manual staging browser acceptance must remain isolated from production.
+browser_acceptance = ROOT / "scripts" / "browser_acceptance.mjs"
+browser_workflow = ROOT / ".github" / "workflows" / "staging-browser-acceptance.yml"
+if not browser_acceptance.exists() or not browser_workflow.exists():
+    errors.append("Manual staging browser acceptance script/workflow is missing")
+else:
+    browser_workflow_text = browser_workflow.read_text(encoding="utf-8")
+    for token in ("workflow_dispatch", "STAGING_BASE_URL", "playwright install", "browser_acceptance.mjs"):
+        if token not in browser_workflow_text:
+            errors.append(f"Staging browser workflow is missing: {token}")
