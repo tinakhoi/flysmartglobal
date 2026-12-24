@@ -8,7 +8,8 @@
 .fsg-traveler-nav__icon{font-size:17px;line-height:1}
 .fsg-traveler-nav__more{position:relative;margin-left:auto}
 .fsg-traveler-nav__more-trigger{width:100%}
-.fsg-traveler-nav__menu{position:absolute;top:calc(100% + 9px);right:0;display:none;min-width:245px;padding:8px;border:1px solid var(--fsg-nav-line);border-radius:14px;background:#fff;box-shadow:0 18px 45px rgba(5,22,45,.22)}
+.fsg-traveler-nav__menu{position:absolute;top:calc(100% + 9px);right:0;display:none;min-width:255px;max-width:min(340px,calc(100vw - 28px));max-height:min(70vh,560px);overflow:auto;padding:8px;border:1px solid var(--fsg-nav-line);border-radius:14px;background:#fff;box-shadow:0 18px 45px rgba(5,22,45,.22)}
+.fsg-traveler-nav__group-label{padding:10px 12px 4px;color:#64748b;font:800 10px/1.2 Arial,Helvetica,sans-serif;letter-spacing:.09em;text-transform:uppercase}.fsg-traveler-nav__group-label:not(:first-child){margin-top:4px;border-top:1px solid #edf1f7;padding-top:12px}
 .fsg-traveler-nav__more.is-open .fsg-traveler-nav__menu{display:grid;gap:3px}
 .fsg-traveler-nav__menu button,.fsg-traveler-nav__menu a{display:flex;align-items:center;gap:10px;width:100%;padding:11px 12px;border:0;border-radius:9px;background:#fff;color:var(--fsg-nav-ink);font:600 13px Arial,Helvetica,sans-serif;text-align:left;text-decoration:none;cursor:pointer}
 .fsg-traveler-nav__menu button:hover,.fsg-traveler-nav__menu a:hover{background:#f0f6ff}
@@ -23,7 +24,7 @@
 .fsg-legacy-nav-action{display:none!important}
 header nav #currency{display:none!important}
 body{scroll-padding-top:18px}
-#flights,#fsg-emergency-help,#fsg-trust-links{scroll-margin-top:22px}
+#flights,#live-flight-tracker,#hotels,#cars,#transfers,#tours,#insurance,#fsg-destination-currency,#fsg-destination-discovery,#fsg-tp-planner,#fsg-foreigner-law-center,#fsg-emergency-help,#fsg-trust-links{scroll-margin-top:22px}
 @media(max-width:760px){
  .fsg-traveler-nav{padding:0 12px 14px}
  .fsg-traveler-nav__bar{display:none}
