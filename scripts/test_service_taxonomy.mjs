@@ -134,9 +134,9 @@ test("homepage accommodation and airport transfer cards show accurate visual and
 });
 
 test("homepage service discovery uses twelve consistent inline SVG icons", () => {
-  const icons = [...section.matchAll(/<span class="fsg-service-icon(?: fsg-emergency-icon)?" aria-hidden="true">([\\s\\S]*?)<\\/span>/g)].map(m => m[1]);
+  const icons = [...section.matchAll(/<span class="fsg-service-icon(?: fsg-emergency-icon)?" aria-hidden="true">([\s\S]*?)<\/span>/g)].map(m => m[1]);
   assert.equal(icons.length, 12);
   for (const icon of icons) assert.match(icon, /^<svg viewBox="0 0 24 24" role="img" aria-hidden="true">/);
-  assert.match(visualCSS, /\\.fsg-service-icon svg\\s*\\{/);
-  assert.match(visualCSS, /\\.fsg-emergency-icon svg/);
+  assert.match(visualCSS, /\.fsg-service-icon svg\s*\{/);
+  assert.match(visualCSS, /\.fsg-emergency-icon svg/);
 });
