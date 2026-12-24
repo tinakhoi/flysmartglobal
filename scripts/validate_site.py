@@ -196,6 +196,20 @@ else:
     if persist_reply < 0 or send_reply < 0 or send_reply < persist_reply:
         errors.append("Admin replies must be persisted before outbound email is attempted")
 
+# Marketplace publication and public discovery must enforce source verification consistently.
+if worker_file.exists():
+    marketplace_api = worker_file.read_text(encoding="utf-8")
+    for token in ("verification_status IN ('verified','data_provider_listed')",
+                  "Only source-verified or approved data-provider businesses can be published.",
+                  "A published business needs a source URL and a valid source-check date.",
+                  "source_checked_at,verification_status"):
+        if token not in marketplace_api:
+            errors.append(f"Marketplace public listing trust gate is missing: {token}")
+    for token in ("WHERE b.listing_status='published' AND b.verification_status IN ('verified','data_provider_listed')",
+                  "WHERE b.public_slug=? AND b.listing_status='published' AND b.verification_status IN ('verified','data_provider_listed')"):
+        if token not in marketplace_api:
+            errors.append(f"Marketplace public search/profile does not enforce source verification: {token}")
+
 # Destination weather dashboard must be localized, opt-in for location, and clearly sourced.
 weather_file = ROOT / "destination-dashboard.js"
 if not weather_file.exists():
