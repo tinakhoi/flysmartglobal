@@ -5,7 +5,7 @@ The production click endpoint records only the outbound click ID, partner, servi
 
 ## Commercial-core development branch
 Migration `0010_affiliate_click_attribution.sql` adds:
-- `country_code`: two-letter coarse country from Cloudflare `CF-IPCountry`; the IP address itself is not stored.
+- `country_code`: two-letter coarse country from Cloudflare `CF-IPCountry`; Raw IP addresses are not persisted. For abuse throttling, the Worker derives a secret-keyed HMAC from Cloudflare's connecting-IP header and temporarily stores that pseudonymous rate-limit token in `auth_attempts`; cleanup removes entries older than one day when these API routes receive traffic. Treat this as pseudonymous online-identifier processing, not as proof that no IP-derived data is processed.
 - `campaign`, `utm_source`, `utm_medium`: sanitized, allowlisted-format campaign labels read from the current page URL.
 - indexes for campaign and country reporting.
 
@@ -23,7 +23,7 @@ The generated FSG click ID is an internal event ID. It is **not** a partner-appr
 Never infer a conversion or commission from a click. Partner-reported values remain pending until reconciled with the partner dashboard/export.
 
 ## Privacy and operational notes
-Country is a coarse network-derived attribute and may be wrong when a visitor uses a VPN, proxy or mobile carrier gateway. The public privacy notice must disclose this processing and the retention period before production activation. No raw IP address is persisted. Review retention and consent obligations with counsel for the markets served.
+Country is a coarse network-derived attribute and may be wrong when a visitor uses a VPN, proxy or mobile carrier gateway. The public privacy notice must disclose this processing and the retention period before production activation. Raw IP addresses are not persisted. For abuse throttling, the Worker derives a secret-keyed HMAC from Cloudflare's connecting-IP header and temporarily stores that pseudonymous rate-limit token in `auth_attempts`; cleanup removes entries older than one day when these API routes receive traffic. Treat this as pseudonymous online-identifier processing, not as proof that no IP-derived data is processed. Review retention and consent obligations with counsel for the markets served.
 
 ## Admin reporting
 The commercial-core branch extends the admin overview with real click counts grouped by partner/service, coarse country code and sanitized campaign/source/medium labels. The UI escapes values before rendering. These are click metrics only; conversion and commission totals remain separate partner-reported event/settlement data.
