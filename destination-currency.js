@@ -44,7 +44,13 @@ const destinationCurrencies={
  ZAR:["south africa","sudafrica","south africa","cape town","johannesburg"]
 };
 function normalizeDestination(value){return String(value||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9\s]/g," ").replace(/\s+/g," ").trim();}
-function detectCurrency(destination){
+const countryCurrency={
+ US:"USD",MX:"MXN",VN:"VND",JP:"JPY",KR:"KRW",TH:"THB",SG:"SGD",AU:"AUD",NZ:"NZD",CH:"CHF",IN:"INR",BR:"BRL",CO:"COP",AR:"ARS",ID:"IDR",AE:"AED",TR:"TRY",ZA:"ZAR",GB:"GBP",CA:"CAD",
+ AT:"EUR",BE:"EUR",BG:"EUR",CY:"EUR",DE:"EUR",EE:"EUR",ES:"EUR",FI:"EUR",FR:"EUR",GR:"EUR",HR:"EUR",IE:"EUR",IT:"EUR",LT:"EUR",LU:"EUR",LV:"EUR",MC:"EUR",MT:"EUR",NL:"EUR",PT:"EUR",SI:"EUR",SK:"EUR"
+};
+function detectCurrency(destination,countryCode){
+ const code=String(countryCode||"").trim().toUpperCase();
+ if(countryCurrency[code]&&supportedCurrencies.includes(countryCurrency[code]))return countryCurrency[code];
  const normalized=normalizeDestination(destination);
  if(!normalized)return "";
  for(const [currency,aliases] of Object.entries(destinationCurrencies)){
@@ -82,7 +88,7 @@ button.addEventListener("click",convert);
 if(fromSelect)fromSelect.addEventListener("change",()=>{result.textContent=text[language()].choose;});
 if(lang)lang.addEventListener("change",setCopy);
 target.addEventListener("change",()=>{target.dataset.manual="1";});
-window.addEventListener("fsg:destination-selected",event=>{const detected=detectCurrency(event.detail&&event.detail.destination);if(detected){target.value=detected;delete target.dataset.manual;result.textContent=text[language()].choose;}else{target.value="";delete target.dataset.manual;result.textContent=text[language()].choose;}});
+window.addEventListener("fsg:destination-selected",event=>{const detail=event.detail||{},detected=detectCurrency(detail.destination,detail.countryCode);if(detected){target.value=detected;delete target.dataset.manual;result.textContent=text[language()].choose;}else{target.value="";delete target.dataset.manual;result.textContent=text[language()].choose;}});
 const sharedDestination=new URLSearchParams(location.search).get("destination");if(sharedDestination){const detected=detectCurrency(sharedDestination);if(detected)target.value=detected;}
 setCopy();
 })();
