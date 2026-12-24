@@ -227,7 +227,7 @@ else:
 
 # Authenticated browser mutations must enforce origin checks, and shared JSON parsing must cap request size.
 worker_security_text = (ROOT / "worker" / "src" / "index.js").read_text(encoding="utf-8")
-for token in ("function hasSessionCookie(request)", "Origin header required for authenticated changes.", "declared>1_048_576", "byteLength>1_048_576"):
+for token in ("function hasSessionCookie(request)", "Origin header required for authenticated changes.", "MAX_JSON_BODY_BYTES = 1_048_576", "size+=value.byteLength", "reader.cancel"):
     if token not in worker_security_text:
         errors.append(f"Worker request security guard is missing: {token}")
 
