@@ -10,7 +10,7 @@
   };
   const icon={explore:"⌕",trips:"✈",world:"◎",buddy:"♧",rescue:"✚",more:"☰",wallet:"▣",global:"🌐",emergency:"🚨",partners:"🤝",affiliate:"📊",trust:"🔐",search:"⌕",safeTrip:"🛡",destinations:"🧭",admin:"⚙️",guide:"❔"};
   const actionIds={trips:"myTripsButton",world:"myWorldButton",buddy:"fsg-buddy-button",wallet:"fsg-account-button",partners:"fsg-partner-button",affiliate:"fsg-affiliate-center-button",search:"fgGlobalSearchButton",safeTrip:"fsg-safe-trip-button",admin:"fsg-admin-button"};
-  const menuOrder=["buddy","wallet","global","destinations","search","guide","emergency","partners","affiliate","trust","admin"];
+  const menuOrder=["buddy","wallet","global","destinations","search","guide","emergency","partners","affiliate","trust"];
   function lang(){const el=document.getElementById("language");return el&&copy[el.value]?el.value:"en";}
   function button(key){const b=document.createElement("button");b.type="button";b.className="fsg-traveler-nav__item";b.dataset.navAction=key;b.innerHTML='<span class="fsg-traveler-nav__icon" aria-hidden="true">'+icon[key]+'</span><span data-nav-label="'+key+'"></span>';return b;}
   function link(key,href,extra){const a=document.createElement("a");a.className="fsg-traveler-nav__item"+(extra||"");a.href=href;a.innerHTML='<span class="fsg-traveler-nav__icon" aria-hidden="true">'+icon[key]+'</span><span data-nav-label="'+key+'"></span>';return a;}
