@@ -43,4 +43,17 @@ if violations:
     print("Foreign-key violations:", violations[:10])
     raise SystemExit(1)
 
-print(f"Applied {len(files)} D1 migrations successfully; required tables, uniqueness indexes and foreign keys are valid.")
+# The shared transactional-email quota must atomically stop at 70 attempts per UTC day.
+quota_sql = "INSERT INTO email_send_usage(send_date,send_count) VALUES(?,1) ON CONFLICT(send_date) DO UPDATE SET send_count=send_count+1,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE send_count < ? RETURNING send_count"
+for _ in range(70):
+    row = db.execute(quota_sql, ("2026-12-23", 70)).fetchone()
+    if row is None:
+        print("Email quota stopped before the configured daily cap.")
+        raise SystemExit(1)
+blocked = db.execute(quota_sql, ("2026-12-23", 70)).fetchone()
+count = db.execute("SELECT send_count FROM email_send_usage WHERE send_date=?", ("2026-12-23",)).fetchone()[0]
+if blocked is not None or count != 70:
+    print("Email quota did not enforce the 70-attempt daily cap.")
+    raise SystemExit(1)
+
+print(f"Applied {len(files)} D1 migrations successfully; required tables, uniqueness indexes, foreign keys and email quota are valid.")
