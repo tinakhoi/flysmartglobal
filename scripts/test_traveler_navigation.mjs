@@ -14,14 +14,14 @@ test("mobile traveler dock is present and uses safe-area-aware fixed positioning
 });
 
 test("mobile navigation has exactly five primary destinations in the requested order", () => {
-  assert.ok(js.includes('dock.append(link("explore","#fsg-destination-discovery"'));');
+  const dock = js.match(/dock\\.append\\(([\\s\\S]*?)\\);/);
+  assert.ok(dock, "mobile dock append must exist");
+  const destinations = [...dock[1].matchAll(/(?:link|button)\\("([^"]+)"/g)].map(match => match[1]);
+  assert.deepEqual(destinations, ["explore", "flights", "trips", "safety", "account"]);
+  assert.ok(js.includes('link("explore","#fsg-destination-discovery"'));
   assert.ok(js.includes('link("flights","#flights")'));
-  assert.ok(js.includes('button("trips")'));
   assert.ok(js.includes('link("safety","/travel-safety/")'));
-  assert.ok(js.includes('button("account")'));
-  assert.doesNotMatch(js, /dock\.append\([^;]*makeMore\(true\)/);
-  assert.doesNotMatch(js, /dock\.append\([^;]*button\("world"\)/);
-  assert.match(js, /account:"fsg-account-button"/);
+  assert.ok(js.includes('account:"fsg-account-button"'));
 });
 
 test("More disclosure exposes its controlled menu and expanded state", () => {
