@@ -117,12 +117,20 @@ try {
   await page.locator("#fsg-open-my-world-discovery").click();
   assert.equal(await page.locator("#fsg-my-world").getAttribute("aria-hidden"), "false");
   assert.ok(await page.locator("body").evaluate(el => el.classList.contains("fsg-modal-open")));
+  await page.locator("#fsg-my-world-close").focus();
+  const lastWorldControl = await page.locator('#fsg-my-world button:visible, #fsg-my-world input:visible, #fsg-my-world select:visible, #fsg-my-world textarea:visible, #fsg-my-world a[href]:visible').last().getAttribute("id");
+  await page.keyboard.press("Shift+Tab");
+  assert.equal(await page.evaluate(() => document.activeElement?.id), lastWorldControl, "My World must contain Shift+Tab within the dialog");
   await page.locator("#fsg-my-world-close").click();
   assert.equal(await page.locator("#fsg-my-world").getAttribute("aria-hidden"), "true");
   assert.ok(!(await page.locator("body").evaluate(el => el.classList.contains("fsg-modal-open"))));
 
   await page.locator('.fsg-traveler-nav__mobile-dock [data-nav-action="trips"]').click();
   assert.equal(await page.locator("#fsg-my-trips").getAttribute("aria-hidden"), "false");
+  await page.locator("#fsg-my-trips-close").focus();
+  const lastTripControl = await page.locator('#fsg-my-trips button:visible, #fsg-my-trips input:visible, #fsg-my-trips select:visible, #fsg-my-trips textarea:visible, #fsg-my-trips a[href]:visible').last().getAttribute("id");
+  await page.keyboard.press("Shift+Tab");
+  assert.equal(await page.evaluate(() => document.activeElement?.id), lastTripControl, "My Trip must contain Shift+Tab within the dialog");
   await page.locator("#fsg-trip-origin").fill("Mexico City");
   await page.locator("#fsg-trip-destination").fill("Paris");
   await page.locator("#fsg-trip-booking-reference").fill("FSG-TEST-123");
@@ -133,6 +141,10 @@ try {
 
   await page.locator("#fsg-ai-button").click();
   assert.equal(await page.locator("#fsg-ai-panel").getAttribute("aria-hidden"), "false");
+  await page.locator("#fsg-ai-close").focus();
+  const lastAiControl = await page.locator('#fsg-ai-panel button:visible, #fsg-ai-panel input:visible, #fsg-ai-panel select:visible, #fsg-ai-panel textarea:visible, #fsg-ai-panel a[href]:visible').last().getAttribute("id");
+  await page.keyboard.press("Shift+Tab");
+  assert.equal(await page.evaluate(() => document.activeElement?.id), lastAiControl, "AI Assistant must contain Shift+Tab within the dialog");
   await page.locator("#fsg-ai-close").click();
   assert.equal(await page.locator("#fsg-ai-panel").getAttribute("aria-hidden"), "true");
 
