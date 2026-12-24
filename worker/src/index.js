@@ -139,7 +139,7 @@ async function handle(request,env){
     if(!/^[A-Z]{3}$/.test(origin)||!/^[A-Z]{3}$/.test(destination)||origin===destination||!/^[0-9]{4}-(0[1-9]|1[0-2])$/.test(month)||month<new Date().toISOString().slice(0,7)||!["USD","MXN","EUR","VND"].includes(currency)||!Number.isFinite(target)||target<=0||target>10000000)return fail("Enter a valid route, future/current month, currency and target price.");
     const existing=await env.DB.prepare("SELECT id FROM flight_price_alerts WHERE user_id=? AND origin=? AND destination=? AND travel_month=? AND currency=? AND active=1").bind(user.id,origin,destination,month,currency).first();
     if(existing)return json({ok:true,id:existing.id,existing:true},200,headers);
-    const id=randomId(),minor=Math.round(target*100);
+    const id=randomId(),minor=Math.round(target*(currency==="VND"?1:100));
     await env.DB.prepare("INSERT INTO flight_price_alerts(id,user_id,origin,destination,travel_month,currency,target_price_minor) VALUES(?,?,?,?,?,?,?)").bind(id,user.id,origin,destination,month,currency,minor).run();
     await audit(env,user.id,"flight.price_alert.created","flight_price_alert",id,{origin,destination,month,currency,targetPriceMinor:minor});
     return json({ok:true,id,monitoringConfigured:!!env.TRAVELPAYOUTS_API_TOKEN,notificationsConfigured:!!(env.RESEND_API_KEY&&env.FSG_ALERT_FROM_EMAIL)},201,headers);
