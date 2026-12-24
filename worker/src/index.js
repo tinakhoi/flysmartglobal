@@ -4,6 +4,8 @@
  * All monetary values are stored as provider-reported minor units and original currency.
  */
 import { runLegalMonitor, publicLegalSources, publicLegalUpdates, adminLegalChanges, adminLegalSources, reviewLegalChange } from "./legal-monitor.js";
+import { checkFlightPriceAlerts } from "./price-alerts.js";
+import { handleSupportRequest } from "./support-center.js";
 const SESSION_SECONDS = 60 *  60 * 24 * 14;
 const COOKIE = "__Host-fsg_session";
 const JSON_HEADERS = {"content-type":"application/json; charset=utf-8","cache-control":"no-store"};
@@ -16,14 +18,15 @@ const hex = bytes => [...new Uint8Array(bytes)].map(x=>x.toString(16).padStart(2
 async function sha(value){return hex(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(value)));}
 async function derive(password,salt){const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(password),"PBKDF2",false,["deriveBits"]);return b64(await crypto.subtle.deriveBits({name:"PBKDF2",salt:unb64(salt),iterations:210000,hash:"SHA-256"},key,256));}
 async function sign(payload,secret){const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(secret),{name:"HMAC",hash:"SHA-256"},false,["sign"]);return b64(await crypto.subtle.sign("HMAC",key,new TextEncoder().encode(payload)));}
+function safeEqual(a,b){if(typeof a!=="string"||typeof b!=="string")return false;let diff=a.length^b.length;const n=Math.max(a.length,b.length);for(let i=0;i<n;i++)diff|=(a.charCodeAt(i)||0)^(b.charCodeAt(i)||0);return diff===0;}
 function cookieValue(request){const raw=request.headers.get("Cookie")||"";const part=raw.split(";").map(x=>x.trim()).find(x=>x.startsWith(COOKIE+"="));return part?decodeURIComponent(part.slice(COOKIE.length+1)):"";}
 function setCookie(token,maxAge){return COOKIE+"="+encodeURIComponent(token)+"; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age="+maxAge;}
 function clearCookie(){return COOKIE+"=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0";}
 function allowedOrigins(env){return new Set([env.SITE_ORIGIN,...String(env.SITE_ORIGINS||"").split(",")].map(x=>x.trim()).filter(Boolean));}
 function originAllowed(request,env){const origin=request.headers.get("Origin");return !origin || allowedOrigins(env).has(origin);}
 function cors(request,env){const origin=request.headers.get("Origin");const h={...JSON_HEADERS,"Vary":"Origin"};if(origin&&allowedOrigins(env).has(origin)){h["Access-Control-Allow-Origin"]=origin;h["Access-Control-Allow-Credentials"]="true";h["Access-Control-Allow-Headers"]="Content-Type, X-FSG-CSRF, X-Partner-Secret";h["Access-Control-Allow-Methods"]="GET, POST, PUT, DELETE, OPTIONS";}return h;}
-async function body(request){try{return await request.json();}catch{return null;}}
-async function currentUser(request,env){const token=cookieValue(request);if(!token)return null;const [sid,signature]=token.split(".");if(!sid||!signature)return null;const expected=await sign(sid,env.SESSION_SECRET);if(signature!==expected)return null;const row=await env.DB.prepare("SELECT u.id,u.email,u.role,u.status,s.id AS session_id FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.id=? AND s.token_hash=? AND s.expires_at>?").bind(sid,await sha(token),new Date().toISOString()).first();return row&&row.status==="active"?row:null;}
+async function body(request){try{const length=Number(request.headers.get("content-length")||0);if(length>65536)return null;const raw=await request.text();if(raw.length>65536)return null;return JSON.parse(raw);}catch{return null;}}
+async function currentUser(request,env){const token=cookieValue(request);if(!token)return null;const [sid,signature]=token.split(".");if(!sid||!signature)return null;const expected=await sign(sid,env.SESSION_SECRET);if(!safeEqual(signature,expected))return null;const row=await env.DB.prepare("SELECT u.id,u.email,u.role,u.status,s.id AS session_id FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.id=? AND s.token_hash=? AND s.expires_at>?").bind(sid,await sha(token),new Date().toISOString()).first();return row&&row.status==="active"?row:null;}
 async function audit(env,actor,action,targetType=null,targetId=null,details={}){await env.DB.prepare("INSERT INTO audit_logs(id,actor_user_id,action,target_type,target_id,details_json) VALUES(?,?,?,?,?,?)").bind(randomId(),actor||null,action,targetType,targetId,JSON.stringify(details)).run();}
 function validEmail(s){return typeof s==="string"&&s.length<=254&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);}
 function validDate(s){if(!s)return true;if(typeof s!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(s))return false;const [y,m,d]=s.split("-").map(Number);const date=new Date(Date.UTC(y,m-1,d));return date.getUTCFullYear()===y&&date.getUTCMonth()===m-1&&date.getUTCDate()===d;}
@@ -34,21 +37,114 @@ async function handle(request,env){
   if(!originAllowed(request,env))return fail("Origin not allowed",403);
   const headers=cors(request,env);
   if(path==="/api/health"&&method==="GET")return json({ok:true,service:"flysmartglobal-api",time:new Date().toISOString()},200,headers);
-  
-  // Privacy-minimal outbound affiliate click measurement. No IP, email or booking data is stored.
+    // Public emergency location lookup. Coordinates are processed transiently and are never written to D1.
+  // Public emergency location lookup. Request coordinates are transient and are never written to D1.
+  if((path==="/api/emergency/geocode"||path==="/api/emergency/nearby")&&method==="POST"){
+    const requestBody=await body(request);
+    if(!requestBody||typeof requestBody!=="object")return fail("Invalid location search request.",400);
+    const rateKey=await sign("emergency-location|"+(request.headers.get("CF-Connecting-IP")||"unknown"),env.SESSION_SECRET);
+    const attempts=await env.DB.prepare("SELECT COUNT(*) AS n FROM auth_attempts WHERE attempt_key=? AND attempted_at>datetime('now','-1 minute')").bind(rateKey).first();
+    if(Number(attempts?.n||0)>=40)return fail("Emergency location search rate limit reached. Please wait a moment.",429);
+    await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) VALUES(?,?)").bind(randomId(),rateKey).run();
+    const userAgent=String(env.METNO_USER_AGENT||"FLYSMARTGLOBAL/1.0 (https://flysmartglobal.pages.dev)").slice(0,200);
+    if(path==="/api/emergency/geocode"){
+      const query=String(requestBody.q||"").trim().slice(0,160),rawLat=requestBody.lat,rawLon=requestBody.lon;
+      const hasCoordinates=(typeof rawLat==="number"||typeof rawLat==="string"&&rawLat.trim()!=="")&&(typeof rawLon==="number"||typeof rawLon==="string"&&rawLon.trim()!=="");
+      if(query.length<2&&!hasCoordinates)return fail("Enter a city/address or share your location.",400);
+      let endpoint;
+      if(query.length>=2)endpoint="https://photon.komoot.io/api/?"+new URLSearchParams({q:query,limit:"5"}).toString();
+      else{
+        const lat=Number(rawLat),lon=Number(rawLon);
+        if(lat < -90||lat > 90||lon < -180||lon > 180)return fail("Invalid location coordinates.",400);
+        endpoint="https://photon.komoot.io/reverse?"+new URLSearchParams({lat:String(lat),lon:String(lon)}).toString();
+      }
+      try{
+        const response=await fetch(endpoint,{headers:{Accept:"application/json","User-Agent":userAgent},signal:AbortSignal.timeout(10000)});
+        if(!response.ok)return fail("Location search is temporarily unavailable.",502);
+        const data=await response.json(),features=Array.isArray(data.features)?data.features:[];
+        const results=features.map(feature=>{
+          const p=feature.properties||{},coords=feature.geometry?.coordinates||[];
+          return {lat:Number(coords[1]),lon:Number(coords[0]),name:p.name||p.city||p.county||p.state||p.country||"",display_name:[p.name,p.street,p.housenumber,p.city||p.town||p.village,p.state,p.country].filter(Boolean).join(", "),country:p.country||"",country_code:String(p.countrycode||"").toLowerCase()};
+        }).filter(x=>Number.isFinite(x.lat)&&Number.isFinite(x.lon));
+        return json({ok:true,results},200,{...headers,"Cache-Control":"no-store"});
+      }catch{return fail("Location search is temporarily unavailable.",502);}
+    }
+    const lat=Number(requestBody.lat),lon=Number(requestBody.lon),category=String(requestBody.category||"hospital");
+    const selectors={hospital:'["amenity"~"hospital|clinic"]',police:'["amenity"="police"]',ambulance:'["emergency"~"ambulance_station|ambulance_service"]',fire:'["amenity"="fire_station"]',pharmacy:'["amenity"="pharmacy"]',embassy:'["office"~"diplomatic|embassy|consulate"]',tourist:'["tourism"="information"]',alerts:'["emergency"="phone"]'};
+    if(!Number.isFinite(lat)||lat < -90||lat > 90||!Number.isFinite(lon)||lon < -180||lon > 180||!selectors[category])return fail("Invalid emergency search parameters.",400);
+    const selector=selectors[category],query='[out:json][timeout:20];(node(around:10000,'+lat+','+lon+')'+selector+';way(around:10000,'+lat+','+lon+')'+selector+';relation(around:10000,'+lat+','+lon+')'+selector+';);out center tags 50;';
+    let data=null;
+    for(const endpoint of ["https://overpass-api.de/api/interpreter","https://overpass.kumi.systems/api/interpreter","https://overpass.private.coffee/api/interpreter"]){
+      try{
+        const response=await fetch(endpoint,{method:"POST",headers:{Accept:"application/json","Content-Type":"application/x-www-form-urlencoded;charset=UTF-8","User-Agent":userAgent},body:"data="+encodeURIComponent(query),signal:AbortSignal.timeout(15000)});
+        if(response.ok){data=await response.json();if(Array.isArray(data?.elements))break;}
+      }catch{}
+    }
+    if(!data||!Array.isArray(data.elements))return fail("Nearby map data is temporarily unavailable. Try the map search link.",502);
+    const places=data.elements.map(element=>{
+      const tag=element.tags||{},pLat=Number(element.lat??element.center?.lat),pLon=Number(element.lon??element.center?.lon);
+      return {name:tag.name||tag["name:en"]||tag.operator||"Nearby service",lat:pLat,lon:pLon,addr:[tag["addr:housenumber"],tag["addr:street"],tag["addr:city"]||tag["addr:town"]].filter(Boolean).join(", "),phone:tag.phone||tag["contact:phone"]||"",website:tag.website||tag["contact:website"]||"",hours:tag.opening_hours||""};
+    }).filter(place=>Number.isFinite(place.lat)&&Number.isFinite(place.lon)).slice(0,50);
+    return json({ok:true,source:"OpenStreetMap / Overpass community data",retrievedAt:new Date().toISOString(),places},200,{...headers,"Cache-Control":"no-store"});
+  }
+
+  if(path==="/api/weather/forecast"&&method==="GET"){
+    const rawLat=url.searchParams.get("lat"),rawLon=url.searchParams.get("lon");
+    if(rawLat===null||rawLon===null||rawLat.trim()===""||rawLon.trim()==="")return fail("Enter valid weather coordinates.",400);
+    const lat=Number(rawLat),lon=Number(rawLon);
+    if(!Number.isFinite(lat)||!Number.isFinite(lon)||lat < -90||lat > 90||lon < -180||lon > 180)return fail("Enter valid weather coordinates.",400);
+    const roundedLat=Number(lat.toFixed(2)),roundedLon=Number(lon.toFixed(2));
+    const cacheUrl=new URL("/api/weather/forecast?lat="+roundedLat+"&lon="+roundedLon,env.SITE_ORIGIN);
+    const cacheKey=new Request(cacheUrl.toString(),{method:"GET"});
+    const edgeCache=globalThis.caches?.default;
+    if(edgeCache){
+      try{const cached=await edgeCache.match(cacheKey);if(cached)return new Response(cached.body,cached);}catch{}
+    }
+    const rateKey=await sign("weather-forecast|"+(request.headers.get("CF-Connecting-IP")||"unknown"),env.SESSION_SECRET);
+    const attempts=await env.DB.prepare("SELECT COUNT(*) AS n FROM auth_attempts WHERE attempt_key=? AND attempted_at>datetime('now','-1 minute')").bind(rateKey).first();
+    if(Number(attempts?.n||0)>=20)return fail("Weather lookup rate limit reached. Please wait before trying again.",429);
+    await env.DB.prepare("DELETE FROM auth_attempts WHERE attempted_at<datetime('now','-1 day')").run();
+    await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) VALUES(?,?)").bind(randomId(),rateKey).run();
+    const userAgent=String(env.METNO_USER_AGENT||"").trim();
+    if(userAgent.length<12||userAgent.length>200)return fail("Weather provider identification is not configured.",503);
+    const upstreamUrl=new URL("https://api.met.no/weatherapi/locationforecast/2.0/compact");
+    upstreamUrl.search=new URLSearchParams({lat:String(roundedLat),lon:String(roundedLon)}).toString();
+    let upstream;
+    try{upstream=await fetch(upstreamUrl.toString(),{headers:{Accept:"application/json","User-Agent":userAgent},signal:AbortSignal.timeout(12000)});}
+    catch{return fail("Weather provider is temporarily unavailable.",502);}
+    if(!upstream.ok)return fail("Weather provider did not return a usable forecast.",502);
+    let forecast;try{forecast=await upstream.json();}catch{return fail("Weather provider returned invalid data.",502);}
+    if(!Array.isArray(forecast?.properties?.timeseries)||!forecast.properties.timeseries.length||!forecast?.properties?.meta?.updated_at)return fail("Weather provider returned incomplete forecast data.",502);
+    const response=json({ok:true,source:"MET Norway Locationforecast 2.0",license:"CC BY 4.0",updatedAt:forecast.properties.meta.updated_at,forecast},200,{...headers,"Cache-Control":"public, max-age=10800"});
+    if(edgeCache){try{await edgeCache.put(cacheKey,response.clone());}catch{}}
+    return response;
+  }
+
+  // Privacy-minimal outbound affiliate click measurement. Raw IP, email and booking data are not stored; a secret-keyed HMAC rate-limit token derived from the network IP is stored temporarily in auth_attempts.
   if(path==="/api/affiliate/click"&&method==="POST"){
     const b=await body(request);
-    if(!b||typeof b.clickId!=="string"||!/^[0-9a-f-]{36}$/i.test(b.clickId)||typeof b.provider!=="string"||typeof b.category!=="string"||typeof b.language!=="string"||typeof b.sourcePath!=="string")return fail("Invalid affiliate click event.");
+    if(!b||typeof b.clickId!=="string"||!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(b.clickId)||typeof b.provider!=="string"||typeof b.category!=="string"||typeof b.language!=="string"||typeof b.sourcePath!=="string")return fail("Invalid affiliate click event.");
     const providers=["Aviasales","Airalo","Airalo eSIM","KKday","Klook","Tiqets","Localrent","Kiwitaxi","Agoda","Booking.com","Hotels.com","Trip.com","VisitorsCoverage","SafetyWing","InsureMyTrip"];
     const categories=["flights","hotels","cars","transfers","tours","esim","insurance","other"];
-    if(!providers.includes(b.provider)||!categories.includes(b.category)||!["en","es","vi"].includes(b.language)||!b.sourcePath.startsWith("/")||b.sourcePath.startsWith("//")||b.sourcePath.length>180)return fail("Unsupported affiliate click event.");
-    const rateKey=await sha("affiliate-click|"+(request.headers.get("CF-Connecting-IP")||"unknown"));
+    const providerCategory={Aviasales:"flights",Airalo:"esim","Airalo eSIM":"esim",KKday:"tours",Klook:"tours",Tiqets:"tours",Localrent:"cars",Kiwitaxi:"transfers",Agoda:"hotels","Booking.com":"hotels","Hotels.com":"hotels","Trip.com":"hotels",VisitorsCoverage:"insurance",SafetyWing:"insurance",InsureMyTrip:"insurance"};
+    if(!providers.includes(b.provider)||!categories.includes(b.category)||providerCategory[b.provider]!==b.category||!["en","es","vi"].includes(b.language)||!b.sourcePath.startsWith("/")||b.sourcePath.startsWith("//")||b.sourcePath.length>180)return fail("Unsupported affiliate click event.");
+    const rateKey=await sign("affiliate-click|"+(request.headers.get("CF-Connecting-IP")||"unknown"),env.SESSION_SECRET);
     const attempts=await env.DB.prepare("SELECT COUNT(*) AS n FROM auth_attempts WHERE attempt_key=? AND attempted_at>datetime('now','-1 minute')").bind(rateKey).first();
     if(Number(attempts?.n||0)>=60)return fail("Click event rate limit reached.",429);
     await env.DB.prepare("DELETE FROM auth_attempts WHERE attempted_at<datetime('now','-1 day')").run();
     await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) VALUES(?,?)").bind(randomId(),rateKey).run();
-    try{await env.DB.prepare("INSERT INTO affiliate_clicks(click_id,provider,category,language,source_path) VALUES(?,?,?,?,?)").bind(b.clickId,b.provider,b.category,b.language,b.sourcePath).run();}
-    catch{return json({ok:true,accepted:false,duplicate:true},200,headers);}
+    const cleanAttribution=value=>typeof value==="string"?value.normalize("NFKC").replace(/[^A-Za-z0-9._-]/g,"").slice(0,80)||null:null;
+    const rawCountry=String(request.headers.get("CF-IPCountry")||"").toUpperCase();
+    const countryCode=/^[A-Z]{2}$/.test(rawCountry)&&rawCountry!=="XX"?rawCountry:null;
+    const campaign=cleanAttribution(b.campaign);
+    const utmSource=cleanAttribution(b.utmSource);
+    const utmMedium=cleanAttribution(b.utmMedium);
+    try{await env.DB.prepare("INSERT INTO affiliate_clicks(click_id,provider,category,language,source_path,country_code,campaign,utm_source,utm_medium) VALUES(?,?,?,?,?,?,?,?,?)").bind(b.clickId,b.provider,b.category,b.language,b.sourcePath,countryCode,campaign,utmSource,utmMedium).run();}
+    catch{
+      const existing=await env.DB.prepare("SELECT click_id FROM affiliate_clicks WHERE click_id=?").bind(b.clickId).first().catch(()=>null);
+      if(existing)return json({ok:true,accepted:false,duplicate:true},200,headers);
+      return fail("Affiliate click storage is not ready. Please retry later.",503);
+    }
     return json({ok:true,accepted:true},202,headers);
   }
 
@@ -77,16 +173,18 @@ async function handle(request,env){
     const destination=String(url.searchParams.get("destination")||"").toUpperCase();
     const month=String(url.searchParams.get("month")||"");
     const currency=String(url.searchParams.get("currency")||"USD").toUpperCase();
-    const market=String(url.searchParams.get("market")||"MX").toUpperCase();
-    if(!/^[A-Z]{3}$/.test(origin)||!/^[A-Z]{3}$/.test(destination)||origin===destination||!/^[0-9]{4}-(0[1-9]|1[0-2])$/.test(month)||!["USD","MXN","EUR","VND"].includes(currency)||!["US","MX","ES","VN"].includes(market))return json({ok:false,error:"Enter valid airport/city codes, month, currency and market."},400,headers);
+    if(!/^[A-Z]{3}$/.test(origin)||!/^[A-Z]{3}$/.test(destination)||origin===destination||!/^[0-9]{4}-(0[1-9]|1[0-2])$/.test(month)||!["USD","MXN","EUR","VND"].includes(currency))return json({ok:false,error:"Enter valid airport/city codes, month and currency."},400,headers);
     const endpoint=new URL("https://api.travelpayouts.com/v2/prices/month-matrix");
-    endpoint.search=new URLSearchParams({origin,destination,month:month+"-01",currency,market,show_to_affiliates:"true",token:env.TRAVELPAYOUTS_API_TOKEN}).toString();
+    endpoint.search=new URLSearchParams({origin,destination,month:month+"-01",currency,show_to_affiliates:"true"}).toString();
     let upstream;
-    try{upstream=await fetch(endpoint.toString(),{headers:{Accept:"application/json"},signal:AbortSignal.timeout(12000)});}catch{return json({ok:false,error:"Flight price source is temporarily unavailable."},502,headers);}
+    try{upstream=await fetch(endpoint.toString(),{headers:{Accept:"application/json","x-access-token":env.TRAVELPAYOUTS_API_TOKEN},signal:AbortSignal.timeout(12000)});}catch{return json({ok:false,error:"Flight price source is temporarily unavailable."},502,headers);}
     if(!upstream.ok)return json({ok:false,error:"Flight price source did not return a usable response."},502,headers);
     let data;try{data=await upstream.json();}catch{return json({ok:false,error:"Flight price source returned invalid data."},502,headers);}
-    if(data.success===false||!Array.isArray(data.prices))return json({ok:true,source:"Travelpayouts Aviasales Data API",cachedData:true,prices:[],message:"No matching cached fare data was returned for this route and month."},200,{...headers,"Cache-Control":"public, max-age=900"});
-    const prices=data.prices.filter(p=>p&&p.show_to_affiliates===true&&p.actual===true&&Number.isFinite(Number(p.value))&&p.depart_date&&p.origin===origin&&p.destination===destination).slice(0,31).map(p=>({price:Number(p.value),currency,departureDate:String(p.depart_date),returnDate:p.return_date?String(p.return_date):null,stops:Number.isFinite(Number(p.number_of_changes))?Number(p.number_of_changes):null,foundAt:p.found_at?String(p.found_at):null,actual:p.actual===true}));
+    if(data?.success===false)return json({ok:false,error:"Flight price source rejected the request."},502,headers);
+    if(!Array.isArray(data.data)&&!Array.isArray(data.prices))return json({ok:false,error:"Flight price source returned an unexpected response."},502,headers);
+    const providerPrices=Array.isArray(data.data)?data.data:data.prices;
+    if(!providerPrices.length)return json({ok:true,source:"Travelpayouts Aviasales Data API",cachedData:true,prices:[],message:"No matching cached fare data was returned for this route and month."},200,{...headers,"Cache-Control":"public, max-age=900"});
+    const prices=providerPrices.filter(p=>p&&p.show_to_affiliates===true&&p.actual===true&&Number.isFinite(Number(p.value))&&Number(p.value)>0&&p.depart_date&&p.origin===origin&&p.destination===destination).slice(0,31).map(p=>({price:Number(p.value),currency,departureDate:String(p.depart_date),returnDate:p.return_date?String(p.return_date):null,stops:Number.isFinite(Number(p.number_of_changes))?Number(p.number_of_changes):null,foundAt:p.found_at?String(p.found_at):null,actual:p.actual===true}));
     return json({ok:true,source:"Travelpayouts Aviasales Data API",cachedData:true,prices},200,{...headers,"Cache-Control":"public, max-age=900"});
   }
   if(path==="/api/auth/register"&&method==="POST"){
@@ -101,13 +199,14 @@ async function handle(request,env){
     return createSession(id,email,"user",env,headers);
   }
   if(path==="/api/auth/login"&&method==="POST"){
-    const b=await body(request);if(!b||!validEmail(b.email)||typeof b.password!=="string")return fail("Invalid email or password.",400);
+    const b=await body(request);if(!b||!validEmail(b.email)||typeof b.password!=="string"||b.password.length<1||b.password.length>128)return fail("Invalid email or password.",400);
     await env.DB.prepare("DELETE FROM auth_attempts WHERE attempted_at<datetime('now','-1 day')").run();
-    const attemptKey=await sha((request.headers.get("CF-Connecting-IP")||"unknown")+"|"+b.email.trim().toLowerCase());
+    const attemptKey=await sign((request.headers.get("CF-Connecting-IP")||"unknown")+"|"+b.email.trim().toLowerCase(),env.SESSION_SECRET);
     const attempts=await env.DB.prepare("SELECT COUNT(*) AS n FROM auth_attempts WHERE attempt_key=? AND attempted_at>datetime('now','-15 minutes')").bind(attemptKey).first();
     if(attempts.n>=8)return fail("Too many login attempts. Try again in 15 minutes.",429);
     const u=await env.DB.prepare("SELECT id,email,password_hash,password_salt,role,status FROM users WHERE email=?").bind(b.email.trim().toLowerCase()).first();
-    if(!u||u.status!=="active"||await derive(b.password,u.password_salt)!==u.password_hash){
+    const candidateHash=await derive(b.password,u?.password_salt||"AAECAwQFBgcICQoLDA0ODw");
+    if(!u||u.status!=="active"||!safeEqual(candidateHash,u.password_hash)){
       await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) VALUES(?,?)").bind(randomId(),attemptKey).run();
       return fail("Invalid email or password.",401);
     }
@@ -116,7 +215,7 @@ async function handle(request,env){
   if(path==="/api/auth/logout"&&method==="POST"){const user=await currentUser(request,env);if(user)await env.DB.prepare("DELETE FROM sessions WHERE id=?").bind(user.session_id).run();return json({ok:true},200,{...headers,"Set-Cookie":clearCookie()});}
   if(path==="/api/auth/me"&&method==="GET"){const u=await currentUser(request,env);return json({ok:true,user:u?{id:u.id,email:u.email,role:u.role}:null},200,headers);}
   if(path==="/api/admin/bootstrap"&&method==="POST"){
-    if(!env.ADMIN_BOOTSTRAP_SECRET||request.headers.get("X-FSG-CSRF")!==env.ADMIN_BOOTSTRAP_SECRET)return fail("Bootstrap authorization failed.",403);
+    if(!env.ADMIN_BOOTSTRAP_SECRET||!safeEqual(request.headers.get("X-FSG-CSRF")||"",env.ADMIN_BOOTSTRAP_SECRET))return fail("Bootstrap authorization failed.",403);
     const count=await env.DB.prepare("SELECT COUNT(*) AS n FROM users WHERE role IN ('admin','super_admin')").first();
     if(count.n>0)return fail("An administrator has already been initialized.",409);
     const b=await body(request);if(!b||!validEmail(b.email)||typeof b.password!=="string"||b.password.length<16)return fail("Provide an email and a password of at least 16 characters.");
@@ -125,6 +224,34 @@ async function handle(request,env){
     await audit(env,id,"admin.bootstrap","user",id);return createSession(id,email,"super_admin",env,headers);
   }
   const user=await currentUser(request,env);
+  const supportResponse=await handleSupportRequest(request,env,user,headers);
+  if(supportResponse)return supportResponse;
+
+  // Private flight-price alerts. Each record is scoped to the authenticated account.
+  if(path.startsWith("/api/flights/price-alerts")&&!user)return fail("Authentication required.",401);
+  if(path==="/api/flights/price-alerts"&&method==="GET"){
+    const rows=await env.DB.prepare("SELECT id,origin,destination,travel_month AS travelMonth,currency,target_price_minor AS targetPriceMinor,active,last_checked_at AS lastCheckedAt,last_price_minor AS lastPriceMinor,last_notified_price_minor AS lastNotifiedPriceMinor,last_error AS lastError,created_at AS createdAt FROM flight_price_alerts WHERE user_id=? ORDER BY created_at DESC LIMIT 50").bind(user.id).all();
+    return json({ok:true,alerts:rows.results,fareSourceConfigured:!!env.TRAVELPAYOUTS_API_TOKEN,emailConfigured:!!(env.RESEND_API_KEY&&env.FSG_ALERT_FROM_EMAIL)},200,headers);
+  }
+  if(path==="/api/flights/price-alerts"&&method==="POST"){
+    const b=await body(request),origin=String(b?.origin||"").toUpperCase(),destination=String(b?.destination||"").toUpperCase(),month=String(b?.month||""),currency=String(b?.currency||"USD").toUpperCase(),target=Number(b?.targetPrice);
+    if(!/^[A-Z]{3}$/.test(origin)||!/^[A-Z]{3}$/.test(destination)||origin===destination||!/^[0-9]{4}-(0[1-9]|1[0-2])$/.test(month)||month<new Date().toISOString().slice(0,7)||!["USD","MXN","EUR","VND"].includes(currency)||!Number.isFinite(target)||target<=0||target>10000000)return fail("Enter a valid route, future/current month, currency and target price.");
+    const existing=await env.DB.prepare("SELECT id FROM flight_price_alerts WHERE user_id=? AND origin=? AND destination=? AND travel_month=? AND currency=? AND active=1").bind(user.id,origin,destination,month,currency).first();
+    if(existing)return json({ok:true,id:existing.id,existing:true},200,headers);
+    const activeCount=await env.DB.prepare("SELECT COUNT(*) AS n FROM flight_price_alerts WHERE user_id=? AND active=1").bind(user.id).first();
+    if(Number(activeCount?.n||0)>=20)return fail("You can have up to 20 active flight price alerts.",429);
+    const id=randomId(),minor=Math.round(target*(currency==="VND"?1:100));
+    try{await env.DB.prepare("INSERT INTO flight_price_alerts(id,user_id,origin,destination,travel_month,currency,target_price_minor) VALUES(?,?,?,?,?,?,?)").bind(id,user.id,origin,destination,month,currency,minor).run();}
+    catch(error){const duplicate=await env.DB.prepare("SELECT id FROM flight_price_alerts WHERE user_id=? AND origin=? AND destination=? AND travel_month=? AND currency=? AND active=1").bind(user.id,origin,destination,month,currency).first();if(duplicate)return json({ok:true,id:duplicate.id,existing:true},200,headers);throw error;}
+    await audit(env,user.id,"flight.price_alert.created","flight_price_alert",id,{origin,destination,month,currency,targetPriceMinor:minor});
+    return json({ok:true,id,fareSourceConfigured:!!env.TRAVELPAYOUTS_API_TOKEN,emailConfigured:!!(env.RESEND_API_KEY&&env.FSG_ALERT_FROM_EMAIL)},201,headers);
+  }
+  const priceAlertMatch=path.match(/^\/api\/flights\/price-alerts\/([0-9a-f-]{36})$/i);
+  if(priceAlertMatch&&method==="DELETE"){
+    const result=await env.DB.prepare("UPDATE flight_price_alerts SET active=0,updated_at=? WHERE id=? AND user_id=? AND active=1").bind(new Date().toISOString(),priceAlertMatch[1],user.id).run();
+    if(result.meta.changes)await audit(env,user.id,"flight.price_alert.disabled","flight_price_alert",priceAlertMatch[1]);
+    return json({ok:true,changed:!!result.meta.changes},200,headers);
+  }
 
   // Non-custodial wallet account directory: informational fiat ledgers only.
   // No deposits, withdrawals, payments, FX execution, crypto or token transfers.
@@ -188,7 +315,11 @@ async function handle(request,env){
   }
   const rejectMatch=path.match(/^\/api\/safe-trip\/contacts\/([\w-]+)$/);
   if(rejectMatch&&method==="DELETE"){
-    const r=await env.DB.prepare("DELETE FROM trusted_contacts WHERE id=? AND (owner_id=? OR contact_user_id=?)").bind(rejectMatch[1],user.id,user.id).run();
+    const contact=await env.DB.prepare("SELECT owner_id,contact_user_id FROM trusted_contacts WHERE id=? AND (owner_id=? OR contact_user_id=?)").bind(rejectMatch[1],user.id,user.id).first();
+    if(!contact)return json({ok:true,changed:false},200,headers);
+    // Accepted connections are represented in both directions; revocation must remove both grants.
+    const r=await env.DB.prepare("DELETE FROM trusted_contacts WHERE (owner_id=? AND contact_user_id=?) OR (owner_id=? AND contact_user_id=?)").bind(contact.owner_id,contact.contact_user_id,contact.contact_user_id,contact.owner_id).run();
+    await audit(env,user.id,"safe_trip.contact.revoke","user",contact.owner_id===user.id?contact.contact_user_id:contact.owner_id);
     return json({ok:true,changed:!!r.meta.changes},200,headers);
   }
   if(path==="/api/safe-trip/share/start"&&method==="POST"){
@@ -301,14 +432,16 @@ async function handle(request,env){
 
     if(path==="/api/admin/overview"&&method==="GET"){
     if(!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
-    const [users,trips,events,commissions,clicks,clicksByProvider]=await Promise.all([
+    const [users,trips,events,commissions,clicks,clicksByProvider,clicksByCountry,clicksByCampaign]=await Promise.all([
       env.DB.prepare("SELECT COUNT(*) n FROM users").first(),env.DB.prepare("SELECT COUNT(*) n FROM trips").first(),
       env.DB.prepare("SELECT COUNT(*) n FROM affiliate_events").first(),
       env.DB.prepare("SELECT currency,SUM(amount_minor) amount_minor,COUNT(*) events FROM affiliate_events WHERE status IN ('approved','confirmed','paid') GROUP BY currency").all(),
       env.DB.prepare("SELECT COUNT(*) n FROM affiliate_clicks").first(),
-      env.DB.prepare("SELECT provider,category,COUNT(*) clicks FROM affiliate_clicks GROUP BY provider,category ORDER BY clicks DESC,provider LIMIT 30").all()
+      env.DB.prepare("SELECT provider,category,COUNT(*) clicks FROM affiliate_clicks GROUP BY provider,category ORDER BY clicks DESC,provider LIMIT 30").all(),
+      env.DB.prepare("SELECT country_code,COUNT(*) clicks FROM affiliate_clicks WHERE country_code IS NOT NULL GROUP BY country_code ORDER BY clicks DESC,country_code LIMIT 30").all(),
+      env.DB.prepare("SELECT campaign,utm_source,utm_medium,COUNT(*) clicks FROM affiliate_clicks WHERE campaign IS NOT NULL OR utm_source IS NOT NULL OR utm_medium IS NOT NULL GROUP BY campaign,utm_source,utm_medium ORDER BY clicks DESC LIMIT 30").all()
     ]);
-    return json({ok:true,users:users.n,trips:trips.n,affiliateEvents:events.n,affiliateClicks:clicks.n,clicksByProvider:clicksByProvider.results,confirmedCommissions:commissions.results},200,headers);
+    return json({ok:true,users:users.n,trips:trips.n,affiliateEvents:events.n,affiliateClicks:clicks.n,clicksByProvider:clicksByProvider.results,clicksByCountry:clicksByCountry.results,clicksByCampaign:clicksByCampaign.results,confirmedCommissions:commissions.results},200,headers);
   }
   if(path==="/api/admin/users"&&method==="GET"){
     if(!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
@@ -320,13 +453,31 @@ async function handle(request,env){
     await env.DB.prepare("UPDATE users SET role=?,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=?").bind(b.role,b.userId).run();await audit(env,user.id,"user.role.change","user",b.userId,{role:b.role});return json({ok:true},200,headers);
   }
   if(path==="/api/partner/postback"&&method==="POST"){
-    if(!env.AFFILIATE_INGEST_SECRET||request.headers.get("X-Partner-Secret")!==env.AFFILIATE_INGEST_SECRET)return fail("Partner authorization failed.",403);
-    const b=await body(request);if(!b||typeof b.provider!=="string"||typeof b.eventId!=="string"||typeof b.eventType!=="string")return fail("Missing provider event fields.");
-    const amount=Number.isSafeInteger(b.amountMinor)?b.amountMinor:null;const id=randomId();
-    try{await env.DB.prepare("INSERT INTO affiliate_events(id,provider,event_type,provider_event_id,click_id,sub_id,currency,amount_minor,status,occurred_at,raw_json) VALUES(?,?,?,?,?,?,?,?,?,?,?)").bind(id,b.provider.slice(0,80),b.eventType.slice(0,60),b.eventId.slice(0,180),String(b.clickId||"").slice(0,180)||null,String(b.subId||"").slice(0,180)||null,String(b.currency||"").slice(0,3)||null,amount,String(b.status||"pending").slice(0,40),String(b.occurredAt||"").slice(0,40)||null,JSON.stringify(b).slice(0,10000)).run();}catch{return fail("Duplicate or invalid partner event.",409);}
+    if(!env.AFFILIATE_INGEST_SECRET||!env.AFFILIATE_ALLOWED_PROVIDERS)return fail("Partner event ingestion is not configured.",503);
+    if(!safeEqual(request.headers.get("X-Partner-Secret")||"",env.AFFILIATE_INGEST_SECRET))return fail("Partner authorization failed.",403);
+    const b=await body(request);
+    const provider=typeof b?.provider==="string"?b.provider.trim():"";
+    const eventId=typeof b?.eventId==="string"?b.eventId.trim():"";
+    const eventType=typeof b?.eventType==="string"?b.eventType.trim():"";
+    const allowedProviders=new Set(String(env.AFFILIATE_ALLOWED_PROVIDERS).split(",").map(x=>x.trim()).filter(Boolean));
+    const statuses=["pending","approved","confirmed","rejected","reversed","cancelled"];
+    const status=b?.status==null?"pending":b.status;
+    const amount=b?.amountMinor==null?null:b.amountMinor;
+    const currency=b?.currency==null?null:(typeof b.currency==="string"?b.currency.toUpperCase():"");
+    const clickId=b?.clickId==null?null:(typeof b.clickId==="string"?b.clickId.trim():"");
+    const subId=b?.subId==null?null:(typeof b.subId==="string"?b.subId.trim():"");
+    const occurredAt=b?.occurredAt==null?null:(typeof b.occurredAt==="string"?b.occurredAt.trim():"");
+    if(!provider||provider.length>80||!allowedProviders.has(provider)||!eventId||eventId.length>180||!eventType||eventType.length>60||!/^[A-Za-z0-9._-]+$/.test(eventType)||!statuses.includes(status))return fail("Invalid or unapproved partner event.",400);
+    if(amount!==null&&(!Number.isSafeInteger(amount)||amount<0||amount>1000000000000||!currency||!/^[A-Z]{3}$/.test(currency)))return fail("Partner commission amount and currency are invalid.",400);
+    if(currency!==null&&!/^[A-Z]{3}$/.test(currency))return fail("Partner currency must be a three-letter ISO code.",400);
+    if(clickId!==null&&(!clickId||clickId.length>180)||subId!==null&&(!subId||subId.length>180))return fail("Partner attribution identifiers are invalid.",400);
+    if(occurredAt!==null&&(!occurredAt||occurredAt.length>40||!Number.isFinite(Date.parse(occurredAt))))return fail("Partner event timestamp is invalid.",400);
+    const safeEvent={provider,eventId,eventType,clickId,subId,currency,amountMinor:amount,status,occurredAt};
+    const id=randomId();
+    try{await env.DB.prepare("INSERT INTO affiliate_events(id,provider,event_type,provider_event_id,click_id,sub_id,currency,amount_minor,status,occurred_at,raw_json) VALUES(?,?,?,?,?,?,?,?,?,?,?)").bind(id,provider,eventType,eventId,clickId,subId,currency,amount,status,occurredAt,JSON.stringify(safeEvent)).run();}catch{return fail("Duplicate or invalid partner event.",409);}
     return json({ok:true,accepted:true},201,headers);
   }
   return fail("Not found.",404);
 }
 async function createSession(userId,email,role,env,headers){const sid=randomId(),token=sid+"."+await sign(sid,env.SESSION_SECRET),expires=new Date(Date.now()+SESSION_SECONDS*1000).toISOString();await env.DB.prepare("INSERT INTO sessions(id,user_id,token_hash,expires_at) VALUES(?,?,?,?)").bind(sid,userId,await sha(token),expires).run();return json({ok:true,user:{id:userId,email,role}},200,{...headers,"Set-Cookie":setCookie(token,SESSION_SECONDS)});}
-export default {async fetch(request,env){try{return await handle(request,env);}catch(e){return json({ok:false,error:"Internal server error."},500,JSON_HEADERS);}},async scheduled(controller,env,ctx){ctx.waitUntil(runLegalMonitor(env));}};
+export default {async fetch(request,env){try{return await handle(request,env);}catch(e){return json({ok:false,error:"Internal server error."},500,JSON_HEADERS);}},async scheduled(controller,env,ctx){ctx.waitUntil(runLegalMonitor(env));ctx.waitUntil(checkFlightPriceAlerts(env));}};

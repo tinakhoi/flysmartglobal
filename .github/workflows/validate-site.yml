@@ -5,7 +5,7 @@ on:
   pull_request:
     types: [opened, synchronize, reopened]
   push:
-    branches: [main, feature/smart-trip-planner-total-cost, feature/global-travel-companion-foundation]
+    branches: [main, feature/smart-trip-planner-total-cost, feature/global-travel-companion-foundation, feature/partner-hub-foundation, feature/commercial-core-stabilization, integration/partner-hub-commercial-core, fix/emergency-map-location]
   workflow_dispatch:
 
 permissions:
@@ -27,4 +27,16 @@ jobs:
         with:
           python-version: "3.x"
       - name: Validate JavaScript, HTML references and sitemap
-        run: python scripts/validate_site.py
+        run: |
+          python scripts/validate_site.py
+          python scripts/validate_migrations.py
+          node --check worker/src/index.js
+          node --check worker/src/email.js
+          node --check worker/src/legal-monitor.js
+          node --check worker/src/price-alerts.js
+          node --check worker/src/partner-hub.js
+          node --check worker/src/support-center.js
+          npm test --prefix worker
+          node --check trip-planning.js
+          node --check flight-planning-enhancements.js
+          node --check partner-hub/app.js

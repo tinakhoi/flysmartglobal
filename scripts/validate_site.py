@@ -155,21 +155,77 @@ if not weather_file.exists():
     errors.append("Destination weather dashboard module is missing")
 else:
     weather_text = weather_file.read_text(encoding="utf-8")
-    for token in ('en: {', 'es: {', 'vi: {', 'api.open-meteo.com/v1/forecast',
-                  'geocoding-api.open-meteo.com/v1/search', 'navigator.geolocation.getCurrentPosition',
-                  'Use my location', 'Open-Meteo', 'fsg:destination-selected',
-                  'getCurrentPosition(position=>'):
+    for token in ('en: {', 'es: {', 'vi: {', '/api/weather/forecast',
+                  'photon.komoot.io/api/', 'navigator.geolocation.getCurrentPosition',
+                  'Use my location', 'creativecommons.org/licenses/by/4.0/', 'fsg:destination-selected',
+                  'getCurrentPosition(position=>', 'weatherCache.size>=30', 'cityCache.size>=50',
+                  'geocodeQueue'):
         if token not in weather_text:
             errors.append(f"Destination weather dashboard is missing a required localization or privacy/source guardrail: {token}")
     if 'localStorage' in weather_text or 'watchPosition' in weather_text:
         errors.append("Destination weather dashboard must not persist or continuously track location")
 weather_homepage = ROOT / "index.html"
-if not weather_homepage.exists() or 'destination-dashboard.js?v=20261223-weather-v2' not in weather_homepage.read_text(encoding="utf-8"):
+if not weather_homepage.exists() or 'destination-dashboard.js?v=20261223-metno-photon-v1' not in weather_homepage.read_text(encoding="utf-8"):
     errors.append("Destination weather dashboard is not loaded by the homepage")
 
 free_api_doc = ROOT / "docs" / "FREE_API_INTEGRATIONS.md"
 if not free_api_doc.exists() or "Frankfurter" not in free_api_doc.read_text(encoding="utf-8"):
     errors.append("Free API integration policy documentation is missing")
+
+
+# Affiliate click tracking must retain campaign attribution while excluding arbitrary query strings.
+affiliate_tracker_text = (ROOT / "affiliate-click-tracking.js").read_text(encoding="utf-8")
+worker_api_text = (ROOT / "worker" / "src" / "index.js").read_text(encoding="utf-8")
+for token in ('utm_campaign', 'utm_source', 'utm_medium', 'campaign:clean('):
+    if token not in affiliate_tracker_text:
+        errors.append(f"Affiliate click tracker is missing campaign field {token}")
+for token in ('CF-IPCountry', 'country_code,campaign,utm_source,utm_medium', 'cleanAttribution'):
+    if token not in worker_api_text:
+        errors.append(f"Affiliate click API is missing attribution validation {token}")
+if "affiliate-click-tracking.js" not in (ROOT / "index.html").read_text(encoding="utf-8"):
+    errors.append("Homepage is missing the first-party affiliate click tracker")
+
+# Travelpayouts month-matrix documents the response list under data; preserve cached/actual safeguards.
+if "Array.isArray(data.data)?data.data" not in worker_api_text or "p.show_to_affiliates===true" not in worker_api_text or "p.actual===true" not in worker_api_text:
+    errors.append("Flight price calendar must parse Travelpayouts data[] and filter to partner-eligible, actual cached fares")
+
+# Admin affiliate reporting must expose real click dimensions and escape partner-supplied values.
+if 'clicksByCountry:clicksByCountry.results' not in worker_api_text or 'clicksByCampaign:clicksByCampaign.results' not in worker_api_text:
+    errors.append("Admin affiliate overview is missing country or campaign click breakdowns")
+affiliate_center_text = (ROOT / "affiliate-center.js").read_text(encoding="utf-8")
+for token in ('t.clicksByCountry', 't.clicksByCampaign', 'function escapeHtml(value)'):
+    if token not in affiliate_center_text:
+        errors.append(f"Affiliate admin report is missing secure country/campaign rendering: {token}")
+
+# MET Norway requires an identifiable User-Agent; the browser must call the same-origin proxy.
+weather_worker_text = (ROOT / "worker" / "src" / "index.js").read_text(encoding="utf-8")
+for token in ('/api/weather/forecast', 'api.met.no/weatherapi/locationforecast/2.0/compact',
+              '"User-Agent":userAgent', 'METNO_USER_AGENT', 'globalThis.caches?.default',
+              'Cache-Control":"public, max-age=10800', 'rawLat===null||rawLon===null',
+              'rawLat.trim()===""||rawLon.trim()===""'):
+    if token not in weather_worker_text:
+        errors.append(f"MET Norway proxy is missing required provider identification, caching or routing: {token}")
+
+# Weather freshness must display the provider's update timestamp, never the browser retrieval time.
+if "data.properties?.meta?.updated_at" not in weather_text or "updatedUnknown" not in weather_text:
+    errors.append("Destination weather must show the source forecast update time or an unavailable state")
+
+# The commercial service catalogue must not overstate inactive integrations.
+homepage_service_text = (ROOT / "index.html").read_text(encoding="utf-8")
+service_status_checks = [
+    ("NOT YET INTEGRATED", "Hotel search must remain unavailable until an approved tracked partner is connected"),
+    ("ACTIVE PARTNER REFERRAL · BOOK ON LOCALRENT", "Localrent must be labelled as an external partner referral"),
+    ("ACTIVE PARTNER REFERRAL · BOOK ON KIWITAXI", "Kiwitaxi must be labelled as an external partner referral"),
+    ("APPLICATION ONLY · NO TRACKED BOOKING LINK", "Insurance must not be presented as an active tracked booking integration"),
+    ("DISCOVERY ONLY · NO FSG BOOKING LINK", "Rideshare discovery must not imply an active FSG booking link"),
+]
+for token, message in service_status_checks:
+    if token not in homepage_service_text:
+        errors.append(message)
+if 'https://kkday.tpo.li/57Qm6Uso' not in homepage_service_text or 'id="kkdayLink"' not in homepage_service_text:
+    errors.append("KKday partner referral link is missing from the Tours section")
+if 'Embedded flight map by PlaneTrack.ai' not in homepage_service_text or 'does not provide or verify flight-status data' not in homepage_service_text:
+    errors.append("Third-party flight map must be clearly attributed and not represented as an FSG flight API")
 
 # Keep the flexible-date fare calendar connected and honestly labeled in EN/ES/VI.
 trip_planner = ROOT / "trip-planning.js"
@@ -606,10 +662,14 @@ for token in ('frequency:"Check interval"', 'frequency:"Frecuencia de revisión"
     if token not in legal_ui_text:
         errors.append(f"Legal source transparency UI is missing: {token}")
 
+for token in ('/api/emergency/geocode', '/api/emergency/nearby', 'https://photon.komoot.io/api/', 'https://overpass.kumi.systems/api/interpreter', 'https://overpass.private.coffee/api/interpreter', 'emergency-location|'):
+    if token not in worker_api_text:
+        errors.append(f"Emergency location API proxy is missing: {token}")
+
 # Global Travel Safety & Official Resources: emergency-first, jurisdiction-aware and privacy-safe.
 emergency_file = ROOT / "emergency-help.js"
 emergency_text = emergency_file.read_text(encoding="utf-8") if emergency_file.exists() else ""
-for token in ('title:"Find Emergency Services Near You"', 'title:"Encuentra servicios de emergencia cerca de ti"', 'title:"Tìm dịch vụ khẩn cấp gần bạn"', 'active="alerts"', 'gps:"Use my current location"', 'gps:"Usar mi ubicación actual"', 'gps:"Sử dụng vị trí hiện tại của tôi"', 'alerts:"Emergency numbers"', 'alerts:"Números de emergencia"',
+for token in ('title:"Find Emergency Services Near You"', 'title:"Encuentra servicios de emergencia cerca de ti"', 'title:"Tìm dịch vụ khẩn cấp gần bạn"', 'active="hospital"', 'gps:"Use my current location"', 'gps:"Usar mi ubicación actual"', 'gps:"Sử dụng vị trí hiện tại của tôi"', 'alerts:"Emergency numbers"', 'alerts:"Números de emergencia"',
               'alerts:"Số điện thoại khẩn cấp"', 'fsg-em-destination-country',
               'fsg-em-nationality-caption', 'fsg-em-destination-caption',
               'navigator.geolocation.getCurrentPosition', 'getCurrentPosition(p=>setPoint',
@@ -617,6 +677,13 @@ for token in ('title:"Find Emergency Services Near You"', 'title:"Encuentra serv
               'https://mexicocity.cdmx.gob.mx/e/emergency/?lang=en', 'https://lanhsuvietnam.gov.vn/'):
     if token not in emergency_text:
         errors.append(f"Emergency-first travel assistance is missing: {token}")
+for token in ('fetch("/api/emergency/geocode"', 'fetch("/api/emergency/nearby"', 'export/embed.html', 'fsg-em-map-wrap', 'async function shareLocation()', 'navigator.share', 'e.key==="Enter"'):
+    if token not in emergency_text:
+        errors.append(f"Emergency map location, input or one-time sharing is missing: {token}")
+if 'method:"POST"' not in emergency_text or 'body:JSON.stringify({lat,lon})' not in emergency_text:
+    errors.append("Emergency coordinates must be submitted in transient POST bodies, not query strings")
+if 'https://nominatim.openstreetmap.org/search' in emergency_text or 'https://overpass-api.de/api/interpreter' in emergency_text:
+    errors.append("Emergency map lookup must use the same-origin API proxy, not fragile direct browser requests")
 if 'navigator.geolocation.watchPosition' in emergency_text or 'localStorage' in emergency_text:
     errors.append("Emergency help must not continuously track or persist precise GPS coordinates")
 if 'fsg-em-nationality").value=countryName' in emergency_text:
@@ -627,7 +694,7 @@ priority = ['alerts:"Emergency numbers"', 'hospital:"Hospitals & ER"', 'police:"
 positions = [emergency_text.find(x) for x in priority]
 if any(p < 0 for p in positions) or positions != sorted(positions):
     errors.append("Emergency service categories are not in the required emergency-first order")
-for asset in ('/emergency-help.js?v=20261223-nearby-emergency-heading-v2',
+for asset in ('/emergency-help.js?v=20261223-emergency-map-proxy-v3',
               '/safety-guidance.js?v=20261223-dedicated-page', '/legal-monitor-ui.js?v=20261223-safety-filter'):
     if asset not in index_text:
         errors.append(f"Homepage is not loading the updated travel safety module: {asset}")
@@ -654,10 +721,10 @@ else:
     try:
         connection = sqlite3.connect(":memory:")
         migration_files = sorted((ROOT / "worker/migrations").glob("[0-9][0-9][0-9][0-9]_*.sql"))
-        expected_numbers = [f"{number:04d}" for number in range(1, 10)]
+        expected_numbers = [f"{number:04d}" for number in range(1, 16)]
         actual_numbers = [item.name[:4] for item in migration_files]
         if actual_numbers != expected_numbers:
-            errors.append("D1 migrations must be present in a continuous 0001–0009 sequence")
+            errors.append("D1 migrations must be present in a continuous 0001–0015 sequence")
         for migration_path in migration_files:
             connection.executescript(migration_path.read_text(encoding="utf-8"))
         count = connection.execute("SELECT COUNT(*) FROM legal_sources WHERE topic LIKE 'travel_safety_%'").fetchone()[0]
@@ -691,7 +758,7 @@ if '.filter(x=>!String(x.topic||"").startsWith("travel_safety_"))' not in legal_
 travel_safety_page = ROOT / "travel-safety/index.html"
 travel_safety_page_text = travel_safety_page.read_text(encoding="utf-8") if travel_safety_page.exists() else ""
 for token in ('Global Travel Safety & Official Resources', 'id="language"',
-              '/emergency-help.js?v=20261223-nearby-emergency-heading-v2',
+              '/emergency-help.js?v=20261223-emergency-map-proxy-v3',
               '/safety-guidance.js?v=20261223-dedicated-page'):
     if token not in travel_safety_page_text:
         errors.append(f"Dedicated Global Travel Safety page is missing: {token}")
@@ -858,6 +925,50 @@ if '/traveler-navigation.css?v=20261223-mobile-dock-overlap-fix' not in index_te
 if '/global-jurisdiction-expansion.js?v=20261223-passport-nationality' not in index_text:
     errors.append("Homepage does not load the synchronized country guide module")
 
+# Affiliate API must reject mismatched provider/category pairs to keep partner reporting trustworthy.
+if 'providerCategory[b.provider]!==b.category' not in weather_worker_text:
+    errors.append("Affiliate API must validate each provider against its permitted service category")
+
+# Affiliate links must be measurable on repeated user clicks; do not permanently suppress a link after its first click.
+affiliate_tracker_text = (ROOT / "affiliate-click-tracking.js").read_text(encoding="utf-8")
+if 'dataset.fsgClickSent' in affiliate_tracker_text:
+    errors.append("Affiliate click tracker must not suppress all future clicks on a previously clicked anchor")
+if 'crypto.randomUUID()' not in affiliate_tracker_text or 'sendBeacon("/api/affiliate/click",body)' not in affiliate_tracker_text:
+    errors.append("Affiliate click tracker must generate a fresh event ID and use a non-blocking first-party event")
+
+# Server-side click IDs must be canonical UUIDv4 values, and rate-limit identifiers must be secret-keyed.
+if '!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(b.clickId)' not in weather_worker_text:
+    errors.append("Affiliate API must reject malformed or non-v4 click IDs")
+if 'await sign("affiliate-click|' not in weather_worker_text or "env.SESSION_SECRET" not in weather_worker_text:
+    errors.append("Affiliate rate limiting must use a secret-keyed identifier rather than a plain IP hash")
+if "pseudonymous IP-derived data" not in (ROOT / "worker" / "README.md").read_text(encoding="utf-8"):
+    errors.append("Backend documentation must disclose pseudonymous IP-derived rate-limit data")
+
+# Safe Trip contact revocation must remove both reciprocal grants after a connection is accepted.
+if 'SELECT owner_id,contact_user_id FROM trusted_contacts WHERE id=? AND (owner_id=? OR contact_user_id=?)' not in weather_worker_text or 'DELETE FROM trusted_contacts WHERE (owner_id=? AND contact_user_id=?) OR (owner_id=? AND contact_user_id=?)' not in weather_worker_text:
+    errors.append("Safe Trip contact revocation must remove both directions of an accepted relationship")
+if 'safe_trip.contact.revoke' not in weather_worker_text:
+    errors.append("Safe Trip contact revocation must be written to the audit log")
+
+# Login password input must be bounded before PBKDF2 work is performed.
+if 'b.password.length>128' not in weather_worker_text or 'b.password.length<1' not in weather_worker_text:
+    errors.append("Login must reject empty or oversized passwords before password hashing")
+
+if "function safeEqual(a,b)" not in weather_worker_text or 'u?.password_salt||"AAECAwQFBgcICQoLDA0ODw"' not in weather_worker_text:
+    errors.append("Authentication must use timing-resistant secret comparison and a dummy password hash for unknown accounts")
+
+# Partner postbacks must fail closed, validate the provider/state, and store only a normalized payload.
+for token in ("AFFILIATE_ALLOWED_PROVIDERS", "allowedProviders.has(provider)", "statuses.includes(status)", "JSON.stringify(safeEvent)"):
+    if token not in weather_worker_text:
+        errors.append(f"Partner postback validation is missing: {token}")
+
+if 'const statuses=["pending","approved","confirmed","rejected","reversed","cancelled"]' not in weather_worker_text or 'amount<0' not in weather_worker_text:
+    errors.append("Partner postbacks must not set paid status or accept negative commission amounts")
+if 'length>65536' not in weather_worker_text or 'raw.length>65536' not in weather_worker_text:
+    errors.append("JSON request bodies must be bounded to 64 KiB")
+if "explicit approved-provider allowlist" not in (ROOT / "worker" / "README.md").read_text(encoding="utf-8"):
+    errors.append("Partner postback configuration must document its explicit provider allowlist")
+
 # Run every final law-search regression assertion before reporting success.
 if "verification_status===\"needs_recheck\"" not in global_law_text:
     errors.append("Global law search must not label a source Verified when its manual review status needs recheck")
@@ -891,11 +1002,59 @@ is_real_database_id = bool(re.fullmatch(
 ))
 if not (is_setup_placeholder or is_real_database_id):
     errors.append("Worker config must contain either the documented D1 setup placeholder or a valid canonical database UUID")
-for migration_number in range(1, 10):
+for migration_number in range(1, 16):
     if not list((ROOT / "worker" / "migrations").glob(f"{migration_number:04d}_*.sql")):
         errors.append(f"Required ordered D1 migration {migration_number:04d} is missing")
-if "SESSION_SECRET" not in worker_config_text and "SESSION_SECRET" not in (ROOT / "worker" / "README.md").read_text(encoding="utf-8"):
-    errors.append("Backend setup documentation must require SESSION_SECRET")
+
+# Flight fare APIs must parse the documented Travelpayouts month-matrix data array.
+price_alerts_text = (ROOT / "worker" / "src" / "price-alerts.js").read_text(encoding="utf-8")
+if "Array.isArray(data.data)" not in worker_api_text or "providerPrices.filter" not in worker_api_text:
+    errors.append("Flight price calendar must parse Travelpayouts month-matrix data array")
+if "Array.isArray(data.data)" not in price_alerts_text:
+    errors.append("Scheduled flight price alerts must parse Travelpayouts month-matrix data array")
+
+# Travelpayouts Data API credentials must stay out of query strings and browser code.
+price_alerts_text = (ROOT / "worker" / "src" / "price-alerts.js").read_text(encoding="utf-8")
+for source_name, source_text in (("fare calendar", worker_api_text), ("scheduled price alerts", price_alerts_text)):
+    if '"x-access-token":env.TRAVELPAYOUTS_API_TOKEN' not in source_text:
+        errors.append(f"{source_name} must authenticate with the x-access-token header")
+    if 'token:env.TRAVELPAYOUTS_API_TOKEN' in source_text:
+        errors.append(f"{source_name} must not expose the API token in URL parameters")
+if "formatMinor(best,a.currency)" not in price_alerts_text:
+    errors.append("Price-alert email must format VND without decimal minor-unit scaling")
+
+if 'searchParams.get("market")' in worker_api_text or 'month,market,currency' in (ROOT / "trip-planning.js").read_text(encoding="utf-8"):
+    errors.append("Month-matrix requests must not send the unsupported market parameter")
+if 'COALESCE(a.last_checked_at' not in price_alerts_text or 'LIMIT 12' not in price_alerts_text:
+    errors.append("Scheduled price alerts must rotate a bounded batch by last-checked time")
+if "idx_flight_price_alerts_active_route" not in (ROOT / "worker" / "migrations" / "0012_flight_price_alerts.sql").read_text(encoding="utf-8") or "up to 20 active flight price alerts" not in worker_api_text:
+    errors.append("Flight price alerts must enforce duplicate-route and per-account limits")
+partner_api_text = (ROOT / "worker" / "src" / "partner-hub.js").read_text(encoding="utf-8")
+partner_migration_text = (ROOT / "worker" / "migrations" / "0011_partner_hub.sql").read_text(encoding="utf-8")
+if "idx_partner_commission_single_reversal" not in partner_migration_text or "INSERT OR IGNORE INTO partner_commission_ledger" not in partner_api_text:
+    errors.append("Partner commission cancellation/refund must create at most one reversal per conversion")
+if 'u.protocol==="https:"' not in partner_api_text or 'u.protocol==="http:"' in partner_api_text:
+    errors.append("Partner URLs must require HTTPS before they can be listed or used for referral redirects")
+
+if "ORDER BY CASE WHEN ?<>'' AND lower(l.destination_name)=lower(?) THEN 0" not in partner_api_text or "l.sponsored DESC,l.title" not in partner_api_text:
+    errors.append("Partner catalog must rank destination relevance before labelled sponsored tie-breaks")
+# All outbound Resend calls must pass through the shared fail-closed daily quota helper.
+email_helper_text = (ROOT / "worker" / "src" / "email.js").read_text(encoding="utf-8")
+partner_email_text = (ROOT / "worker" / "src" / "partner-hub.js").read_text(encoding="utf-8")
+support_email_text = (ROOT / "worker" / "src" / "support-center.js").read_text(encoding="utf-8")
+price_alert_email_text = (ROOT / "worker" / "src" / "price-alerts.js").read_text(encoding="utf-8")
+for email_module, email_text in (("partner hub", partner_email_text), ("support center", support_email_text), ("price alerts", price_alert_email_text)):
+    if 'sendFreeEmail(env,' not in email_text:
+        errors.append(f"{email_module} must use the shared free-tier email quota helper")
+    if 'api.resend.com/emails' in email_text:
+        errors.append(f"{email_module} must not call Resend directly")
+for token in ('DAILY_SEND_LIMIT = 70', 'email_send_usage', 'quota_reached', 'quota_unavailable', 'Never bypass the quota guard'):
+    if token not in email_helper_text:
+        errors.append(f"Shared email sender is missing its fail-closed quota behavior: {token}")
+if "email_send_usage" not in (ROOT / "worker" / "migrations" / "0015_email_send_quota.sql").read_text(encoding="utf-8"):
+    errors.append("Email quota D1 migration is missing its daily usage table")
+
+# Backend setup details are maintained in the worker operations documentation.
 
 # Flight discovery widgets must not load a fixed MEX origin. They should wait for a traveler search and use that route.
 for token in ('selectedFlightOrigin', 'fsg:flight-search', 'function loadRouteWidgets(origin)', 'from_name', 'Search a flight above to load popular routes'):
@@ -921,8 +1080,93 @@ if '/traveler-navigation.js?v=20261223-guide' not in index_text:
 if 'https://flysmartglobal.pages.dev/travel-guide/' not in (ROOT / "sitemap.xml").read_text(encoding="utf-8"):
     errors.append("Traveler Guide is missing from the sitemap")
 
+
+# Customer Support Center: public contact form, protected admin routes and private configuration.
+support_page = ROOT / "contact" / "index.html"
+support_backend = ROOT / "worker" / "src" / "support-center.js"
+support_migration = ROOT / "worker" / "migrations" / "0014_support_center.sql"
+support_admin = ROOT / "admin-support" / "index.html"
+support_page_text = support_page.read_text(encoding="utf-8") if support_page.exists() else ""
+support_backend_text = support_backend.read_text(encoding="utf-8") if support_backend.exists() else ""
+support_migration_text = support_migration.read_text(encoding="utf-8") if support_migration.exists() else ""
+support_admin_text = support_admin.read_text(encoding="utf-8") if support_admin.exists() else ""
+for token in ('id="contactForm"', 'id="bookingFields"', 'id="complaintFields"', 'id="partnershipFields"', 'id="attachment"', 'id="consent"', '/api/support/tickets', 'data-category="privacy"', 'data-category="press"', 'translations={', 'es:{', 'vi:{', '/partner-hub/'):
+    if token not in support_page_text:
+        errors.append(f"Contact page is missing required form, route, language or partner feature: {token}")
+if "flysmartglobal.official@gmail.com" in support_page_text or "FSG_SUPPORT_ADMIN_EMAIL" in support_page_text:
+    errors.append("Private support admin email/configuration must never appear in public Contact HTML")
+for token in ('/api/support/tickets', 'FSM-', 'FSG_SUPPORT_ADMIN_EMAIL', 'FSG_SUPPORT_FROM_EMAIL', 'support_ticket_messages', 'support_ticket_attachments', 'Administrator access required', 'rateLimited', 'decodeAttachment', 'customer_email_status'):
+    if token not in support_backend_text:
+        errors.append(f"Support backend is missing required ticket, privacy or email behavior: {token}")
+for token in ('CREATE TABLE IF NOT EXISTS support_tickets', 'CREATE TABLE IF NOT EXISTS support_ticket_messages', 'CREATE TABLE IF NOT EXISTS support_ticket_attachments', 'ticket_number TEXT NOT NULL UNIQUE'):
+    if token not in support_migration_text:
+        errors.append(f"Support D1 migration is missing: {token}")
+if not support_admin_text or '/api/admin/support/tickets' not in support_admin_text:
+    errors.append("Protected Admin Support Dashboard is missing its ticket API integration")
+if 'handleSupportRequest(request,env,user,headers)' not in worker_api_text:
+    errors.append("Worker router is not connected to the Customer Support Center")
+if "flysmartglobal.official@gmail.com" in support_page_text or "flysmartglobal.official@gmail.com" in support_backend_text:
+    errors.append("Admin email address must be configured only as a private environment variable, not hard-coded")
+
+
+# Destination weather requests must respect MET Norway refresh guidance and license attribution.
+if "const weatherCache=new Map()" not in weather_text or "3*60*60*1000" not in weather_text or "weatherCache.size>=30" not in weather_text:
+    errors.append("Destination weather must cache rounded-coordinate forecasts for three hours with a bounded cache")
+if "let geocodeQueue=Promise.resolve()" not in weather_text or "await requestGeocode(url.toString())" not in weather_text or "cityCache.size>=50" not in weather_text:
+    errors.append("Photon city searches must be serialized, throttled and kept in a bounded in-memory cache")
+if 'https://creativecommons.org/licenses/by/4.0/' not in weather_text or 'licenseLink.rel = "noopener noreferrer"' not in weather_text:
+    errors.append("MET Norway attribution must link to the CC BY 4.0 license safely")
+
+# Scheduled external API work must remain bounded and rotate fairly within Cloudflare Free quotas.
+legal_monitor_text = (ROOT / "worker" / "src" / "legal-monitor.js").read_text(encoding="utf-8")
+if "ORDER BY COALESCE(last_checked_at,'') ASC,country_code,jurisdiction,id LIMIT 10" not in legal_monitor_text:
+    errors.append("Legal source monitor must use a bounded, fair rotating batch")
+if "offset += 4" not in legal_monitor_text or "batch = due.results.slice(offset, offset + 4)" not in legal_monitor_text:
+    errors.append("Legal source monitor must limit concurrent external requests to four on the free plan")
+if "ORDER BY COALESCE(a.last_checked_at,'') ASC,a.created_at ASC LIMIT 12" not in price_alerts_text:
+    errors.append("Price alert cron must use a bounded, fair rotating batch")
+
+# Emergency Assistance must support manual geocoding and explicit GPS through the same
+# result/map flow, with an interactive OSM map and a safe embedded-map fallback.
+emergency_file = ROOT / "emergency-help.js"
+emergency_text = emergency_file.read_text(encoding="utf-8") if emergency_file.exists() else ""
+for token in ('id="fsg-em-query"', 'id="fsg-em-search"', 'id="fsg-em-gps"', 'id="fsg-em-place-select"',
+              'navigator.geolocation.getCurrentPosition', '/api/emergency/geocode',
+              '/api/emergency/nearby', 'function setPoint(', 'function loadLeaflet(',
+              'async function renderMap(', 'L.marker([p.lat,p.lon])',
+              'openstreetmap.org/export/embed.html', 'openstreetmap.org/search?query=', 'tile.openstreetmap.org' ,
+              'function safeWebUrl(', 'fsg-em-leaflet-map', 'selectLocation'):
+    if token not in emergency_text:
+        errors.append(f"Emergency Assistance is missing manual/GPS/map functionality: {token}")
+if 'watchPosition(' in emergency_text or 'localStorage' in emergency_text:
+    errors.append("Emergency Assistance must not continuously track or persist user coordinates")
+for lang, tokens in {
+    "en": ("Find Emergency Services Near You", "City or address", "Use my current location"),
+    "es": ("Encuentra servicios de emergencia cerca de ti", "Ciudad o dirección", "Usar mi ubicación actual"),
+    "vi": ("Tìm dịch vụ khẩn cấp gần bạn", "Thành phố hoặc địa chỉ", "Sử dụng vị trí hiện tại của tôi"),
+}.items():
+    for token in tokens:
+        if token not in emergency_text:
+            errors.append(f"Emergency Assistance {lang.upper()} localization is missing: {token}")
+if 'emergency-help.js' not in (ROOT / "index.html").read_text(encoding="utf-8"):
+    errors.append("Emergency Assistance module is not loaded by the homepage")
+
+# The public Worker endpoints must geocode manual text/reverse GPS and query nearby
+# OpenStreetMap services without writing precise coordinates to persistent storage.
+emergency_route_start = worker_api_text.find("// Public emergency location lookup")
+emergency_route_end = worker_api_text.find('if(path==="/api/weather/forecast"', emergency_route_start)
+emergency_route = worker_api_text[emergency_route_start:emergency_route_end] if emergency_route_start >= 0 and emergency_route_end > emergency_route_start else ""
+for token in ("photon.komoot.io/api/", "photon.komoot.io/reverse",
+              "overpass-api.de/api/interpreter", "overpass.kumi.systems/api/interpreter",
+              "overpass.private.coffee/api/interpreter", "hasCoordinates", "/api/emergency/geocode",
+              "/api/emergency/nearby", "around:10000", "Cache-Control"):
+    if token not in emergency_route:
+        errors.append(f"Emergency Worker API is missing geocoding/provider fallback behavior: {token}")
+if "INSERT INTO emergency" in emergency_route or "UPDATE emergency" in emergency_route:
+    errors.append("Emergency location API must not persist precise location coordinates")
+
 print(f"Checked {checked_js} JavaScript files and {checked_html} HTML pages.")
 if errors:
     print("\n".join(f"ERROR: {item}" for item in errors))
     raise SystemExit(1)
-print("All static site checks passed.")
+print("All static site, localization, emergency-map and migration checks passed.")

@@ -1,7 +1,7 @@
 /* FLYSMARTGLOBAL Destination Dashboard
- * City search + opt-in current-location weather using Open-Meteo.
+ * City search + opt-in current-location weather using MET Norway.
  * Location is requested only after the traveler presses the location button.
- * Coordinates are sent to Open-Meteo for the forecast and are not stored by FSG.
+ * Coordinates are sent to MET Norway for the forecast and are not stored by FSG.
  */
 (function () {
   "use strict";
@@ -17,7 +17,7 @@
       geoUnavailable:"Your device could not provide a location. Search for a city instead.", geoUnsupported:"Location is not available in this browser.",
       error:"Weather is temporarily unavailable. Please try again later.", current:"Current weather", feels:"Feels like",
       humidity:"Humidity", wind:"Wind", today:"Today", forecast:"5-day forecast", high:"High", low:"Low",
-      updated:"Weather data retrieved", nearby:"Your current area", attribution:"Weather data by Open-Meteo. Forecasts are estimates and can change; check local official alerts for severe weather.",
+      updated:"Forecast source updated", updatedUnknown:"Provider update time is unavailable", nearby:"Your current area", attribution:"Weather data by MET Norway (CC BY 4.0). Forecasts are estimates and can change; check local official alerts for severe weather.",
       clear:"Clear sky", mainly:"Mainly clear", partly:"Partly cloudy", overcast:"Overcast", fog:"Fog", drizzle:"Drizzle",
       rain:"Rain", snow:"Snow", showers:"Showers", snowShowers:"Snow showers", thunder:"Thunderstorm",
       choose:"Choose a city to see its weather.", locationPrivacy:"Your location is requested only when you tap “Use my location”. It is used for this weather lookup and is not saved by FLYSMARTGLOBAL."
@@ -30,7 +30,7 @@
       geoUnavailable:"Tu dispositivo no pudo proporcionar la ubicación. Busca una ciudad.", geoUnsupported:"La ubicación no está disponible en este navegador.",
       error:"El tiempo no está disponible temporalmente. Inténtalo más tarde.", current:"Tiempo actual", feels:"Sensación térmica",
       humidity:"Humedad", wind:"Viento", today:"Hoy", forecast:"Pronóstico de 5 días", high:"Máxima", low:"Mínima",
-      updated:"Datos meteorológicos consultados", nearby:"Tu zona actual", attribution:"Datos meteorológicos de Open-Meteo. Los pronósticos son estimaciones y pueden cambiar; consulta las alertas oficiales locales ante tiempo severo.",
+      updated:"Actualización de la fuente del pronóstico", updatedUnknown:"No hay una hora de actualización disponible", nearby:"Tu zona actual", attribution:"Datos meteorológicos de MET Norway (CC BY 4.0). Los pronósticos son estimaciones y pueden cambiar; consulta las alertas oficiales locales ante tiempo severo.",
       clear:"Despejado", mainly:"Mayormente despejado", partly:"Parcialmente nuboso", overcast:"Nublado", fog:"Niebla", drizzle:"Llovizna",
       rain:"Lluvia", snow:"Nieve", showers:"Chubascos", snowShowers:"Chubascos de nieve", thunder:"Tormenta",
       choose:"Elige una ciudad para consultar el tiempo.", locationPrivacy:"Tu ubicación solo se solicita al pulsar «Usar mi ubicación». Se utiliza para esta consulta meteorológica y FLYSMARTGLOBAL no la guarda."
@@ -43,7 +43,7 @@
       geoUnavailable:"Thiết bị không cung cấp được vị trí. Hãy tìm thành phố.", geoUnsupported:"Trình duyệt này không hỗ trợ vị trí.",
       error:"Thời tiết tạm thời chưa khả dụng. Vui lòng thử lại sau.", current:"Thời tiết hiện tại", feels:"Cảm giác như",
       humidity:"Độ ẩm", wind:"Gió", today:"Hôm nay", forecast:"Dự báo 5 ngày", high:"Cao nhất", low:"Thấp nhất",
-      updated:"Dữ liệu thời tiết được truy xuất", nearby:"Khu vực hiện tại của bạn", attribution:"Dữ liệu thời tiết từ Open-Meteo. Dự báo chỉ mang tính ước tính và có thể thay đổi; hãy kiểm tra cảnh báo chính thức tại địa phương khi có thời tiết nguy hiểm.",
+      updated:"Nguồn dự báo cập nhật lúc", updatedUnknown:"Không có thời điểm cập nhật từ nhà cung cấp", nearby:"Khu vực hiện tại của bạn", attribution:"Dữ liệu thời tiết từ MET Norway (CC BY 4.0). Dự báo chỉ mang tính ước tính và có thể thay đổi; hãy kiểm tra cảnh báo chính thức tại địa phương khi có thời tiết nguy hiểm.",
       clear:"Trời quang", mainly:"Ít mây", partly:"Có mây rải rác", overcast:"Nhiều mây", fog:"Sương mù", drizzle:"Mưa phùn",
       rain:"Mưa", snow:"Tuyết", showers:"Mưa rào", snowShowers:"Mưa tuyết", thunder:"Dông",
       choose:"Chọn thành phố để xem thời tiết.", locationPrivacy:"Vị trí chỉ được yêu cầu khi bạn nhấn “Dùng vị trí của tôi”. Vị trí chỉ dùng cho lần tra cứu thời tiết này và FLYSMARTGLOBAL không lưu lại."
@@ -107,22 +107,31 @@
   document.head.appendChild(style);
   let requestSequence = 0;
   let selectedCity = null;
-  const weatherText = code => {
-    const x = t();
-    if (code === 0) return x.clear;
-    if (code === 1) return x.mainly;
-    if (code === 2) return x.partly;
-    if (code === 3) return x.overcast;
-    if (code === 45 || code === 48) return x.fog;
-    if (code >= 51 && code <= 57) return x.drizzle;
-    if (code >= 61 && code <= 67) return x.rain;
-    if (code >= 71 && code <= 77) return x.snow;
-    if (code >= 80 && code <= 82) return x.showers;
-    if (code >= 85 && code <= 86) return x.snowShowers;
-    if (code >= 95) return x.thunder;
+  const weatherText = symbol => {
+    const s=String(symbol||"").toLowerCase(),x=t();
+    if(s.startsWith("clearsky"))return x.clear;
+    if(s.startsWith("fair"))return x.mainly;
+    if(s.startsWith("partlycloudy"))return x.partly;
+    if(s.startsWith("cloudy"))return x.overcast;
+    if(s.startsWith("fog"))return x.fog;
+    if(s.includes("drizzle"))return x.drizzle;
+    if(s.includes("rain"))return x.rain;
+    if(s.includes("snow")||s.includes("sleet"))return x.snow;
+    if(s.includes("shower"))return x.showers;
+    if(s.includes("thunder"))return x.thunder;
     return x.overcast;
   };
-  const iconFor = code => !Number.isFinite(code) ? "🌤️" : code === 0 ? "☀️" : code <= 2 ? "🌤️" : code === 3 ? "☁️" : code <= 48 ? "🌫️" : code <= 67 ? "🌧️" : code <= 77 ? "❄️" : code <= 82 ? "🌦️" : code <= 86 ? "🌨️" : "⛈️";
+  const iconFor = symbol => {
+    const s=String(symbol||"").toLowerCase();
+    if(s.startsWith("clearsky"))return "☀️";
+    if(s.startsWith("fair")||s.startsWith("partlycloudy"))return "🌤️";
+    if(s.startsWith("cloudy"))return "☁️";
+    if(s.startsWith("fog"))return "🌫️";
+    if(s.includes("snow")||s.includes("sleet"))return "❄️";
+    if(s.includes("thunder"))return "⛈️";
+    if(s.includes("rain")||s.includes("drizzle")||s.includes("shower"))return "🌧️";
+    return "🌤️";
+  };
   function setStatus(message, error) {
     $("fsg-ddash-status").textContent = message || "";
     $("fsg-ddash-status").style.color = error ? "#b42318" : "#52657d";
@@ -136,7 +145,22 @@
     $("fsg-ddash-search").textContent = x.search;
     $("fsg-ddash-location").textContent = x.useLocation;
     $("fsg-ddash-privacy").textContent = x.locationPrivacy;
-    $("fsg-ddash-attribution").textContent = x.attribution;
+    const attribution = $("fsg-ddash-attribution");
+    const licenseText = "CC BY 4.0";
+    const licenseIndex = x.attribution.indexOf(licenseText);
+    attribution.replaceChildren();
+    if (licenseIndex >= 0) {
+      attribution.appendChild(document.createTextNode(x.attribution.slice(0, licenseIndex)));
+      const licenseLink = document.createElement("a");
+      licenseLink.href = "https://creativecommons.org/licenses/by/4.0/";
+      licenseLink.target = "_blank";
+      licenseLink.rel = "noopener noreferrer";
+      licenseLink.textContent = licenseText;
+      attribution.appendChild(licenseLink);
+      attribution.appendChild(document.createTextNode(x.attribution.slice(licenseIndex + licenseText.length)));
+    } else {
+      attribution.textContent = x.attribution;
+    }
     if (selectedCity) renderWeather(selectedCity.data, selectedCity.name);
   }
   function appendMetric(container, value, label) {
@@ -150,99 +174,100 @@
     container.appendChild(card);
   }
   function renderWeather(data, cityName) {
-    const result = $("fsg-ddash-results");
-    result.replaceChildren();
-    const current = data.current || {};
-    const daily = data.daily || {};
-    const name = document.createElement("div");
-    name.className = "fsg-ddash-city";
-    name.textContent = cityName + " · " + weatherText(current.weather_code);
-    result.appendChild(name);
-    const metrics = document.createElement("div");
-    metrics.className = "fsg-ddash-conditions";
-    const locale = language && language.value === "vi" ? "vi-VN" : language && language.value === "es" ? "es-MX" : "en-US";
-    const temperature = Number.isFinite(current.temperature_2m) ? Math.round(current.temperature_2m) + "°C" : "—";
-    const feels = Number.isFinite(current.apparent_temperature) ? Math.round(current.apparent_temperature) + "°C" : "—";
-    const humidity = Number.isFinite(current.relative_humidity_2m) ? Math.round(current.relative_humidity_2m) + "%" : "—";
-    const wind = Number.isFinite(current.wind_speed_10m) ? Math.round(current.wind_speed_10m) + " km/h" : "—";
-    appendMetric(metrics, iconFor(current.weather_code) + " " + temperature, t().current);
-    appendMetric(metrics, feels, t().feels);
-    appendMetric(metrics, humidity, t().humidity);
-    appendMetric(metrics, wind, t().wind);
-    result.appendChild(metrics);
-    const title = document.createElement("div");
-    title.className = "fsg-ddash-city";
-    title.textContent = t().forecast;
-    result.appendChild(title);
-    const forecast = document.createElement("div");
-    forecast.className = "fsg-ddash-forecast";
-    (daily.time || []).slice(0,5).forEach((day,index) => {
-      const card = document.createElement("div");
-      card.className = "fsg-ddash-day";
-      const date = new Date(day + "T12:00:00");
-      const dateText = new Intl.DateTimeFormat(locale,{weekday:"short",day:"numeric",month:"short"}).format(date);
-      const heading = document.createElement("strong");
-      heading.textContent = dateText;
-      const desc = document.createElement("span");
-      const code = daily.weather_code && daily.weather_code[index];
-      const high = daily.temperature_2m_max && daily.temperature_2m_max[index];
-      const low = daily.temperature_2m_min && daily.temperature_2m_min[index];
-      desc.textContent = iconFor(code) + " " + weatherText(code) + " · " + t().high + " " + (Number.isFinite(high)?Math.round(high):"—") + "° · " + t().low + " " + (Number.isFinite(low)?Math.round(low):"—") + "°";
-      card.append(heading,desc);
-      forecast.appendChild(card);
+    const result=$("fsg-ddash-results");result.replaceChildren();
+    const series=Array.isArray(data.properties?.timeseries)?data.properties.timeseries:[];
+    if(!series.length)throw new Error("No forecast timeseries");
+    const current=series[0]?.data?.instant?.details||{};
+    const currentSymbol=series[0]?.data?.next_1_hours?.summary?.symbol_code||series[0]?.data?.next_6_hours?.summary?.symbol_code||"";
+    const name=document.createElement("div");name.className="fsg-ddash-city";name.textContent=cityName+" · "+weatherText(currentSymbol);result.appendChild(name);
+    const metrics=document.createElement("div");metrics.className="fsg-ddash-conditions";
+    const temperature=Number.isFinite(current.air_temperature)?Math.round(current.air_temperature)+"°C":"—";
+    const feels=Number.isFinite(current.apparent_temperature)?Math.round(current.apparent_temperature)+"°C":temperature;
+    const humidity=Number.isFinite(current.relative_humidity)?Math.round(current.relative_humidity)+"%":"—";
+    const wind=Number.isFinite(current.wind_speed)?Math.round(current.wind_speed)+" m/s":"—";
+    appendMetric(metrics,iconFor(currentSymbol)+" "+temperature,t().current);appendMetric(metrics,feels,t().feels);appendMetric(metrics,humidity,t().humidity);appendMetric(metrics,wind,t().wind);result.appendChild(metrics);
+    const daily=new Map();
+    for(const item of series){
+      const date=String(item.time||"").slice(0,10),details=item.data?.instant?.details||{};
+      if(!date||!Number.isFinite(details.air_temperature))continue;
+      const row=daily.get(date)||{high:-Infinity,low:Infinity,symbol:"",symbolHour:99};
+      row.high=Math.max(row.high,details.air_temperature);row.low=Math.min(row.low,details.air_temperature);
+      const hour=Number(String(item.time).slice(11,13));
+      if(Math.abs(hour-12)<Math.abs(row.symbolHour-12)){row.symbol=item.data?.next_6_hours?.summary?.symbol_code||item.data?.next_1_hours?.summary?.symbol_code||"";row.symbolHour=hour;}
+      daily.set(date,row);
+    }
+    const title=document.createElement("div");title.className="fsg-ddash-city";title.textContent=t().forecast;result.appendChild(title);
+    const forecast=document.createElement("div");forecast.className="fsg-ddash-forecast";
+    const locale=language&&language.value==="vi"?"vi-VN":language&&language.value==="es"?"es-MX":"en-US";
+    [...daily.entries()].slice(0,5).forEach(([day,values])=>{
+      const card=document.createElement("div");card.className="fsg-ddash-day";
+      const heading=document.createElement("strong");heading.textContent=new Intl.DateTimeFormat(locale,{weekday:"short",day:"numeric",month:"short"}).format(new Date(day+"T12:00:00Z"));
+      const desc=document.createElement("span");desc.textContent=iconFor(values.symbol)+" "+weatherText(values.symbol)+" · "+t().high+" "+Math.round(values.high)+"° · "+t().low+" "+Math.round(values.low)+"°";
+      card.append(heading,desc);forecast.appendChild(card);
     });
     result.appendChild(forecast);
-    const updated = document.createElement("div");
-    updated.className = "fsg-ddash-privacy";
-    updated.textContent = t().updated + ": " + new Intl.DateTimeFormat(locale,{dateStyle:"medium",timeStyle:"short"}).format(new Date());
+    const updated=document.createElement("div");updated.className="fsg-ddash-privacy";
+    const sourceUpdated=Date.parse(data.properties?.meta?.updated_at||"");
+    updated.textContent=t().updated+": "+(Number.isFinite(sourceUpdated)&&sourceUpdated<=Date.now()+5*60*1000?new Intl.DateTimeFormat(locale,{dateStyle:"medium",timeStyle:"short",timeZone:Intl.DateTimeFormat().resolvedOptions().timeZone}).format(new Date(sourceUpdated)):t().updatedUnknown);
     result.appendChild(updated);
   }
-  async function loadWeather(latitude, longitude, cityName) {
-    const seq = ++requestSequence;
-    setStatus(t().loading);
-    $("fsg-ddash-results").replaceChildren();
-    try {
-      const url = new URL("https://api.open-meteo.com/v1/forecast");
-      url.search = new URLSearchParams({
-        latitude:String(latitude),longitude:String(longitude),
-        current:"temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m",
-        daily:"weather_code,temperature_2m_max,temperature_2m_min",
-        timezone:"auto",forecast_days:"5"
-      }).toString();
-      const response = await fetch(url.toString(),{headers:{Accept:"application/json"}});
-      if (!response.ok) throw new Error("Weather request failed");
-      const data = await response.json();
-      if (seq !== requestSequence) return;
-      if (!data.current || !data.daily) throw new Error("Incomplete weather response");
-      selectedCity = {data,name:cityName};
-      renderWeather(data,cityName);
-      setStatus("");
-    } catch (_) {
-      if (seq === requestSequence) setStatus(t().error,true);
-    }
+  async function loadWeather(latitude,longitude,cityName){
+    const seq=++requestSequence;setStatus(t().loading);$("fsg-ddash-results").replaceChildren();
+    try{
+      // MET Norway refresh intervals vary by region; reuse rounded-coordinate forecasts
+      // for three hours to respect its non-Nordic cache guidance and avoid repeat requests.
+      const lat=Number(Number(latitude).toFixed(2)),lon=Number(Number(longitude).toFixed(2));
+      if(!Number.isFinite(lat)||!Number.isFinite(lon)||lat < -90||lat > 90||lon < -180||lon > 180)throw new Error("Invalid coordinates");
+      const cacheKey=lat+","+lon;
+      let data=weatherCache.get(cacheKey);
+      if(!data||data.expiresAt<=Date.now()){
+        const url=new URL("/api/weather/forecast",location.origin);url.search=new URLSearchParams({lat:String(lat),lon:String(lon)}).toString();
+        const response=await fetch(url.toString(),{credentials:"same-origin",cache:"no-store",headers:{Accept:"application/json"}});
+        if(!response.ok)throw new Error("Weather request failed");
+        const envelope=await response.json();
+        const fresh=envelope?.ok===true?envelope.forecast:null;
+        if(!Array.isArray(fresh?.properties?.timeseries)||!fresh.properties.timeseries.length||!fresh?.properties?.meta?.updated_at)throw new Error("Incomplete weather response");
+        data=fresh;
+        if(weatherCache.size>=30)weatherCache.delete(weatherCache.keys().next().value);
+        weatherCache.set(cacheKey,{...data,expiresAt:Date.now()+3*60*60*1000});
+      } else {
+        const {expiresAt,...cachedData}=data;data=cachedData;
+      }
+      if(seq!==requestSequence)return;
+      selectedCity={data,name:cityName};renderWeather(data,cityName);setStatus("");
+    }catch(_){if(seq===requestSequence)setStatus(t().error,true);}
   }
-  async function searchCity(query) {
-    const seq = ++requestSequence;
-    setStatus(t().searching);
-    $("fsg-ddash-results").replaceChildren();
-    try {
-      const url = new URL("https://geocoding-api.open-meteo.com/v1/search");
-      const parts = query.split(",").map(part=>part.trim()).filter(Boolean);
-      const cityQuery = parts[0] || query;
-      const qualifier = parts.slice(1).join(" ").toLocaleLowerCase();
-      url.search = new URLSearchParams({name:cityQuery,count:"10",language:language&&language.value==="vi"?"vi":language&&language.value==="es"?"es":"en",format:"json"}).toString();
-      const response = await fetch(url.toString(),{headers:{Accept:"application/json"}});
-      if (!response.ok) throw new Error("Geocoding request failed");
-      const data = await response.json();
-      if (seq !== requestSequence) return;
-      const matches = Array.isArray(data.results) ? data.results : [];
-      const place = qualifier ? (matches.find(item=>[item.country,item.admin1].filter(Boolean).join(" ").toLocaleLowerCase().includes(qualifier)) || matches[0]) : matches[0];
-      if (!place) {setStatus(t().noResults,true);return;}
-      const name = [place.name,place.admin1,place.country].filter(Boolean).join(", ");
-      await loadWeather(place.latitude,place.longitude,name);
-    } catch (_) {
-      if (seq === requestSequence) setStatus(t().error,true);
-    }
+  const cityCache=new Map();const weatherCache=new Map();let lastGeocodeAt=0;let geocodeQueue=Promise.resolve();
+  async function requestGeocode(url){
+    const task=geocodeQueue.then(async()=>{
+      const wait=Math.max(0,1100-(Date.now()-lastGeocodeAt));
+      if(wait)await new Promise(resolve=>setTimeout(resolve,wait));
+      lastGeocodeAt=Date.now();
+      const response=await fetch(url,{headers:{Accept:"application/json"}});
+      if(!response.ok)throw new Error("Geocoding request failed");
+      return response.json();
+    });
+    geocodeQueue=task.catch(()=>null);
+    return task;
+  }
+  async function searchCity(query){
+    const seq=++requestSequence;setStatus(t().searching);$("fsg-ddash-results").replaceChildren();
+    try{
+      const key=query.toLocaleLowerCase()+"|"+(language?.value||"en");let place=cityCache.get(key);
+      if(!place){
+        const url=new URL("https://photon.komoot.io/api/");url.search=new URLSearchParams({q:query,limit:"8",lang:language?.value||"en"}).toString();
+        const data=await requestGeocode(url.toString());if(seq!==requestSequence)return;
+        const matches=Array.isArray(data.features)?data.features:[];
+        const feature=matches.find(item=>["city","town"].includes(item.properties?.osm_value)||["city","town"].includes(item.properties?.type))||matches[0];
+        if(!feature?.geometry?.coordinates){setStatus(t().noResults,true);return;}
+        const p=feature.properties||{},coordinates=feature.geometry.coordinates;
+        place={latitude:Number(coordinates[1]),longitude:Number(coordinates[0]),name:[p.name,p.state,p.country].filter(Boolean).join(", ")};
+        if(!Number.isFinite(place.latitude)||!Number.isFinite(place.longitude))throw new Error("Invalid geocoding result");
+        if(cityCache.size>=50)cityCache.delete(cityCache.keys().next().value);
+        cityCache.set(key,place);
+      }
+      if(seq!==requestSequence)return;await loadWeather(place.latitude,place.longitude,place.name);
+    }catch(_){if(seq===requestSequence)setStatus(t().error,true);}
   }
   $("fsg-ddash-form").addEventListener("submit",event=>{
     event.preventDefault();

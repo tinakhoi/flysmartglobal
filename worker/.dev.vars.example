@@ -2,3 +2,15 @@
 SESSION_SECRET=replace-with-at-least-32-random-bytes
 ADMIN_BOOTSTRAP_SECRET=replace-with-a-long-one-time-random-secret
 AFFILIATE_INGEST_SECRET=replace-with-a-separate-long-random-secret
+
+# Contact Center — configure only as Cloudflare secrets, not in browser code
+FSG_SUPPORT_ADMIN_EMAIL=replace-with-private-support-recipient
+RESEND_API_KEY=replace-with-resend-api-key
+FSG_SUPPORT_FROM_EMAIL=replace-with-verified-sender
+
+# Optional provider/API settings; keep real values in Cloudflare Secrets only
+TRAVELPAYOUTS_API_TOKEN=replace-with-private-travelpayouts-token
+METNO_USER_AGENT=FLYSMARTGLOBAL/1.0 (contact: support@example.invalid)
+FSG_ALERT_FROM_EMAIL=replace-with-verified-sender
+PARTNER_POSTBACK_ROOT=replace-with-strong-random-secret
+AFFILIATE_ALLOWED_PROVIDERS=Aviasales,Airalo,KKday,Klook,Tiqets,Localrent,Kiwitaxi,Agoda,Booking.com,Hotels.com,Trip.com,VisitorsCoverage,SafetyWing,InsureMyTrip

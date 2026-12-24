@@ -1,5 +1,6 @@
 -- Privacy-minimal outbound affiliate click events.
--- No IP address, user identity, booking reference or payment data is stored.
+-- This table stores no IP address, user identity, booking reference or payment data.
+-- The Worker separately uses a secret-keyed, pseudonymous rate-limit token in auth_attempts.
 CREATE TABLE IF NOT EXISTS affiliate_clicks (
   click_id TEXT PRIMARY KEY,
   provider TEXT NOT NULL,
