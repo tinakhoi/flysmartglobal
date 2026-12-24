@@ -23,7 +23,7 @@ const translations={
 
 test("legal update publication rejects impossible publication and effective dates",async()=>{
   const db=createDb();
-  const result=await reviewLegalChange(db,{id:"admin-1"},{changeId:"change-1",decision:"publish",...translations,publishedAt:"2026-02-31"});
+  const result=await reviewLegalChange({DB:db},{id:"admin-1"},{changeId:"change-1",decision:"publish",...translations,publishedAt:"2026-02-31"});
   assert.equal(result.ok,false);
   assert.equal(result.status,400);
   assert.equal(db.writes.length,0);
