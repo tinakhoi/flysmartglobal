@@ -58,7 +58,7 @@ test("registration creates an unverified account without creating a session when
   const data = await response.json();
   assert.equal(response.status, 202);
   assert.equal(data.verificationRequired, true);
-  assert.equal(data.emailDelivery, "not_configured");
+  assert.match(data.message, /check your inbox/i);
   assert.ok(insertedUser, "user record should be created");
   assert.ok(db.statements.some(x => x.sql.includes("INSERT INTO account_action_tokens")));
   assert.equal(db.statements.some(x => x.sql.includes("INSERT INTO sessions")), false);
