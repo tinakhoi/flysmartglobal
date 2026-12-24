@@ -570,7 +570,7 @@ else:
     nav_css = nav_css_file.read_text(encoding="utf-8")
     for token in (
         'en:{explore:"Explore"', 'es:{explore:"Explorar"', 'vi:{explore:"Khám phá"',
-        'trips:"My Trips"', 'trips:"Mis viajes"', 'trips:"Chuyến đi của tôi"',
+        'trips:"My Trip"', 'trips:"Mi viaje"', 'trips:"Chuyến đi"',
         'world:"My World"', 'world:"Mi mundo"', 'world:"Thế giới của tôi"',
         'buddy:"Travel Buddy"', 'buddy:"Compañero de viaje"', 'buddy:"Bạn đồng hành"',
         'rescue:"Travel Rescue"', 'rescue:"Rescate de viaje"', 'rescue:"Cứu hộ du lịch"',
