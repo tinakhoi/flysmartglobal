@@ -173,6 +173,18 @@ if not free_api_doc.exists() or "Frankfurter" not in free_api_doc.read_text(enco
     errors.append("Free API integration policy documentation is missing")
 
 
+# Affiliate click tracking must retain campaign attribution while excluding arbitrary query strings.
+affiliate_tracker_text = (ROOT / "affiliate-click-tracking.js").read_text(encoding="utf-8")
+worker_api_text = (ROOT / "worker" / "src" / "index.js").read_text(encoding="utf-8")
+for token in ('utm_campaign', 'utm_source', 'utm_medium', 'campaign:clean('):
+    if token not in affiliate_tracker_text:
+        errors.append(f"Affiliate click tracker is missing campaign field {token}")
+for token in ('CF-IPCountry', 'country_code,campaign,utm_source,utm_medium', 'cleanAttribution'):
+    if token not in worker_api_text:
+        errors.append(f"Affiliate click API is missing attribution validation {token}")
+if "affiliate-click-tracking.js" not in index_text:
+    errors.append("Homepage is missing the first-party affiliate click tracker")
+
 # The commercial service catalogue must not overstate inactive integrations.
 homepage_service_text = (ROOT / "index.html").read_text(encoding="utf-8")
 service_status_checks = [
