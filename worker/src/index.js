@@ -527,6 +527,84 @@ async function handle(request,env){
 
   const user=await currentUser(request,env);
 
+  // Private partner verification documents. Uploads are accepted only after a clean verdict from the configured scanner.
+  const partnerDocumentsMatch=path.match(/^\\/api\\/partner\\/businesses\\/([A-Za-z0-9-]+)\\/verification-documents$/);
+  if(partnerDocumentsMatch&&method==="GET"){
+    if(!user)return fail("Authentication required.",401);
+    const business=await env.DB.prepare("SELECT id FROM businesses WHERE id=? AND created_by_user_id=?").bind(partnerDocumentsMatch[1],user.id).first();
+    if(!business)return fail("Business profile not found.",404);
+    const rows=await env.DB.prepare("SELECT id,document_type,original_filename,mime_type,size_bytes,scan_status,review_status,review_note,created_at,reviewed_at FROM partner_verification_documents WHERE business_id=? ORDER BY created_at DESC LIMIT 50").bind(business.id).all();
+    return json({ok:true,documents:rows.results},200,headers);
+  }
+  if(partnerDocumentsMatch&&method==="POST"){
+    if(!user)return fail("Authentication required.",401);
+    if(!env.PARTNER_DOCUMENTS||typeof env.PARTNER_DOCUMENTS.put!=="function"||!env.DOCUMENT_SCANNER||typeof env.DOCUMENT_SCANNER.fetch!=="function")return fail("Secure document storage and malware scanning are not configured for this environment.",503);
+    const business=await env.DB.prepare("SELECT id FROM businesses WHERE id=? AND created_by_user_id=?").bind(partnerDocumentsMatch[1],user.id).first();
+    if(!business)return fail("Business profile not found.",404);
+    let form;try{form=await request.formData();}catch{return fail("Upload a valid multipart document form.");}
+    const file=form.get("file"),documentType=String(form.get("documentType")||"");
+    const allowedTypes=["business_registration","operating_license","insurance_certificate","tax_registration"];
+    const allowedMimes=["application/pdf","image/jpeg","image/png","image/webp"];
+    if(!allowedTypes.includes(documentType)||!file||typeof file.arrayBuffer!=="function")return fail("Choose a supported verification document.");
+    if(file.size<1||file.size>8388608)return fail("Verification documents must be 8 MB or smaller.");
+    if(!allowedMimes.includes(file.type))return fail("Only PDF, JPEG, PNG and WebP documents are accepted.");
+    const bytes=await file.arrayBuffer(),view=new Uint8Array(bytes);
+    const isPdf=file.type==="application/pdf"&&String.fromCharCode(...view.slice(0,5))==="%PDF-";
+    const isJpeg=file.type==="image/jpeg"&&view[0]===0xff&&view[1]===0xd8&&view[2]===0xff;
+    const isPng=file.type==="image/png"&&view[0]===0x89&&String.fromCharCode(...view.slice(1,4))==="PNG";
+    const isWebp=file.type==="image/webp"&&String.fromCharCode(...view.slice(0,4))==="RIFF"&&String.fromCharCode(...view.slice(8,12))==="WEBP";
+    if(!(isPdf||isJpeg||isPng||isWebp))return fail("File contents do not match the declared document type.");
+    const digest=await crypto.subtle.digest("SHA-256",bytes);
+    const sha256=Array.from(new Uint8Array(digest),x=>x.toString(16).padStart(2,"0")).join("");
+    let scan;try{
+      const response=await env.DOCUMENT_SCANNER.fetch("https://document-scanner.internal/scan",{method:"POST",headers:{"Content-Type":file.type,"X-Content-SHA256":sha256},body:bytes});
+      if(!response.ok)return fail("Document scanner is temporarily unavailable.",503);
+      scan=await response.json();
+    }catch{return fail("Document scanner is temporarily unavailable.",503);}
+    if(scan?.clean!==true||scan?.sha256!==sha256)return fail("The document did not pass malware scanning and was not stored.",422);
+    const id=randomId(),extension=file.type==="application/pdf"?"pdf":file.type==="image/jpeg"?"jpg":file.type==="image/png"?"png":"webp";
+    const objectKey="partner-verification/"+business.id+"/"+id+"."+extension;
+    const originalFilename=String(file.name||"verification-document").replace(/[^a-zA-Z0-9._-]/g,"_").slice(0,120)||"verification-document";
+    try{
+      await env.PARTNER_DOCUMENTS.put(objectKey,bytes,{httpMetadata:{contentType:file.type},customMetadata:{documentId:id,businessId:business.id,sha256}});
+      await env.DB.prepare("INSERT INTO partner_verification_documents(id,business_id,uploaded_by_user_id,document_type,original_filename,object_key,mime_type,size_bytes,sha256,scan_status,review_status) VALUES(?,?,?,?,?,?,?,?,?,'clean','pending')").bind(id,business.id,user.id,documentType,originalFilename,objectKey,file.type,file.size,sha256).run();
+    }catch{
+      try{await env.PARTNER_DOCUMENTS.delete(objectKey);}catch{}
+      return fail("Could not securely save the verification document.",503);
+    }
+    await audit(env,user.id,"partner.verification_document.upload","partner_verification_document",id,{business_id:business.id,document_type:documentType,scan_status:"clean"});
+    return json({ok:true,document:{id,documentType,originalFilename,scanStatus:"clean",reviewStatus:"pending"}},201,headers);
+  }
+
+  const adminDocumentMatch=path.match(/^\\/api\\/admin\\/partner-verification-documents\\/([A-Za-z0-9-]+)(?:\\/file|\\/review)?$/);
+  if(adminDocumentMatch){
+    if(!user||!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
+    const suffix=path.slice(("/api/admin/partner-verification-documents/"+adminDocumentMatch[1]).length);
+    if(suffix==="/file"&&method==="GET"){
+      if(!env.PARTNER_DOCUMENTS)return fail("Private document storage is not configured.",503);
+      const doc=await env.DB.prepare("SELECT object_key,mime_type,original_filename,scan_status FROM partner_verification_documents WHERE id=?").bind(adminDocumentMatch[1]).first();
+      if(!doc||doc.scan_status!=="clean")return fail("Scanned document not found.",404);
+      const object=await env.PARTNER_DOCUMENTS.get(doc.object_key);if(!object)return fail("Document file not found.",404);
+      return new Response(object.body,{status:200,headers:{...headers,"Content-Type":doc.mime_type,"Content-Disposition":"attachment; filename="+JSON.stringify(doc.original_filename),"Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff"}});
+    }
+    if(suffix==="/review"&&method==="POST"){
+      const b=await body(request),decision=b?.decision;
+      if(!["approved","rejected"].includes(decision))return fail("Choose approved or rejected.");
+      const doc=await env.DB.prepare("SELECT id,scan_status FROM partner_verification_documents WHERE id=?").bind(adminDocumentMatch[1]).first();
+      if(!doc||doc.scan_status!=="clean")return fail("A clean scanned document is required before review.",404);
+      const note=String(b.note||"").trim().slice(0,500);
+      await env.DB.prepare("UPDATE partner_verification_documents SET review_status=?,review_note=?,reviewed_by_user_id=?,reviewed_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=?").bind(decision,note||null,user.id,doc.id).run();
+      await audit(env,user.id,"partner.verification_document.review","partner_verification_document",doc.id,{decision});
+      return json({ok:true,id:doc.id,reviewStatus:decision},200,headers);
+    }
+    return fail("Not found.",404);
+  }
+  if(path==="/api/admin/partner-verification-documents"&&method==="GET"){
+    if(!user||!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
+    const rows=await env.DB.prepare("SELECT d.id,d.business_id,d.document_type,d.original_filename,d.mime_type,d.size_bytes,d.scan_status,d.review_status,d.review_note,d.created_at,d.reviewed_at,b.public_slug,COALESCE(bt.display_name,b.legal_name) AS business_name FROM partner_verification_documents d JOIN businesses b ON b.id=d.business_id LEFT JOIN business_translations bt ON bt.business_id=b.id AND bt.language='en' ORDER BY CASE d.review_status WHEN 'pending' THEN 0 ELSE 1 END,d.created_at DESC LIMIT 100").all();
+    return json({ok:true,documents:rows.results},200,headers);
+  }
+
   // User-owned session management. Only session identifiers and timestamps are exposed; token hashes remain private.
   if(path==="/api/account/sessions"&&method==="GET"){
     if(!user)return fail("Authentication required.",401);
