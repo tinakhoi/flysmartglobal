@@ -48,6 +48,24 @@ try {
       ] })
     });
   });
+  const homePage = await context.newPage();
+  await homePage.route("**/*", route => {
+    const url = new URL(route.request().url());
+    if (url.hostname === "127.0.0.1" || url.hostname === "localhost") return route.continue();
+    return route.abort();
+  });
+  await homePage.goto("http://127.0.0.1:4174/", { waitUntil: "domcontentloaded" });
+  await homePage.waitForSelector("#language");
+  await homePage.selectOption("#language", "vi");
+  await homePage.waitForSelector('#fsg-traveler-nav a[href^="/travel-safety/"]');
+  assert.equal(await homePage.locator('#fsg-traveler-nav a[href^="/travel-safety/"]').getAttribute("href"), "/travel-safety/?lang=vi", "homepage Safety navigation must carry the selected Vietnamese locale");
+  await Promise.all([
+    homePage.waitForURL("**/travel-safety/?lang=vi"),
+    homePage.locator('#fsg-traveler-nav a[href^="/travel-safety/"]').click()
+  ]);
+  assert.equal(await homePage.locator("html").getAttribute("lang"), "vi", "opening Safety from the Vietnamese homepage must keep Vietnamese");
+  await homePage.close();
+
   await page.goto("http://127.0.0.1:4174/travel-safety/?lang=vi", { waitUntil: "domcontentloaded" });
   await page.waitForSelector("#fsg-em-title");
   assert.equal(await page.locator("html").getAttribute("lang"), "vi");
