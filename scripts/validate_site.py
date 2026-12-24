@@ -796,7 +796,7 @@ for token in ('title:"Find Emergency Services Near You"', 'title:"Encuentra serv
               'fsg-em-nationality-caption', 'fsg-em-destination-caption',
               'navigator.geolocation.getCurrentPosition', 'getCurrentPosition(p=>setPoint',
               'async function embassy()','embassySearching','embassyNoResults','embassyVerify','locationLookup','async function embassy()','officialDirectory','https://www.gob.mx/911/',
-              'https://mexicocity.cdmx.gob.mx/e/emergency/?lang=en', 'https://lanhsuvietnam.gov.vn/'):
+              'https://mexicocity.cdmx.gob.mx/e/emergency/?lang=', 'cdmxLang=language()==="vi"?"vi":language()==="es"?"es":"en"', 'cdmxOfficial:', 'https://lanhsuvietnam.gov.vn/'):
     if token not in emergency_text:
         errors.append(f"Emergency-first travel assistance is missing: {token}")
 if 'navigator.geolocation.watchPosition' in emergency_text or 'localStorage' in emergency_text:
