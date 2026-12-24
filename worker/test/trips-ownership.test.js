@@ -52,3 +52,39 @@ test("trip deletion is scoped to the authenticated owner and reports an absent f
   assert.match(deletion.sql, /WHERE id=\? AND user_id=\?/);
   assert.deepEqual(deletion.params, ["another-users-trip", owner.id]);
 });
+
+
+test("repeating a trip sync with the same client identifier updates the existing account row", async () => {
+  const calls = [];
+  const existing = { id: "existing-trip-row" };
+  const DB = {
+    calls,
+    prepare(sql) {
+      const statement = { params: [], bind(...params) { this.params = params; return this; },
+        async first() {
+          if (sql.includes("JOIN users u ON u.id=s.user_id")) return owner;
+          if (sql.includes("SELECT id FROM trips WHERE user_id=? AND client_id=?")) return existing;
+          return null;
+        },
+        async all() { return { results: [] }; },
+        async run() { calls.push({ sql, params: this.params }); return { success: true, meta: { changes: 1 } }; }
+      };
+      return statement;
+    }
+  };
+  const response = await worker.fetch(new Request("https://flysmartglobal.pages.dev/api/trips", {
+    method: "POST",
+    headers: { Cookie: await sessionCookie(), Origin: "https://flysmartglobal.pages.dev", "Content-Type": "application/json" },
+    body: JSON.stringify({ clientId: "device-trip-123", origin: "Mexico City", destination: "Paris", start: "2027-01-10", end: "2027-01-18", notes: "Updated locally" })
+  }), env(DB));
+  const result = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(result.ok, true);
+  assert.equal(result.id, existing.id);
+  assert.equal(result.updated, true);
+  assert.equal(calls.some(call => call.sql.startsWith("INSERT INTO trips")), false);
+  const update = calls.find(call => call.sql.startsWith("UPDATE trips SET"));
+  assert.ok(update);
+  assert.match(update.sql, /WHERE id=\? AND user_id=\?/);
+  assert.equal(update.params.at(-1), owner.id);
+});
