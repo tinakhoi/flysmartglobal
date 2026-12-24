@@ -47,6 +47,7 @@ def main() -> int:
             "account_action_tokens",
             "business_listing_reports",
             "business_claim_requests",
+            "business_listing_history",
         }
         actual_tables = {
             row[0]
