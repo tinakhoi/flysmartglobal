@@ -245,7 +245,7 @@ if marketplace_worker_file.exists():
                   "source_checked_at,verification_status",
                   "source_checked_at,verification_status,listing_status,created_by_user_id",
                   "const sourceUrl=b.sourceUrl!==undefined?String(b.sourceUrl||\"\").trim():String(current.source_url||\"\")",
-                  "UPDATE businesses SET source_url=?,source_checked_at=?",
+                  "UPDATE businesses SET source_url=?,source_checked_at=?",\n                  "!sourceUrl||!sourceCheckedAt||!validDate(sourceCheckedAt.slice(0,10))",\n                  "Booking URL must use HTTP or HTTPS.",
                   "sourceCheckedAt=String(b.sourceCheckedAt||\"\").slice(0,40)||null",
                   "if(sourceCheckedAt&&!validDate(sourceCheckedAt.slice(0,10)))",
                   "listing_status=CASE WHEN ? IN ('unverified','pending_review','rejected','expired') THEN 'suspended'"):
