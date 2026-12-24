@@ -216,6 +216,11 @@ This roadmap is the acceptance checklist for the Global All-in-One Smart Travel 
 - Browser/device screenshots and physical viewport checks remain **Not Tested** because no browser/device runner is available in this work session.
 
 **Mobile Account and navigation acceptance checkpoint — 2026-12-24**
+- Corrected Live Aircraft Map labels and guide localization: the EN/ES/VI guide now reads the language selector directly instead of comparing stale translated title strings. Labels clearly identify a third-party map, and fallback copy directs users to official airline/airport status.
+- Removed the misleading Travel Rescue/Rescate/Cứu hộ navigation wording in all three languages. The personal Safety Planner explicitly states that it stores information on this device only and does not contact emergency services, dispatch rescue or send live alerts.
+- Added keyboard focus containment to the Safety Planner dialog, preserving Escape/outside-click close behavior, scroll lock and focus restoration. Chromium tests verify Shift+Tab wraps to the actual last visible control and Escape returns focus to the planner trigger.
+- Full GitHub Actions pull-request validation passed on code SHA `c1a20f875c4e03316f1661fc3c08e15b26ef8ad0` (run `51662106709`), including mobile viewport interactions, overlay controls, Safety Planner and Travel Safety localization tests. Physical Android/iOS testing remains Not Tested.
+
 - Corrected desktop Explore so it opens Destination Discovery rather than the Flights section; mobile Explore remains pointed at Destination Discovery.
 - Converted the dynamically created Account panel into an accessible modal dialog with `role=dialog`, `aria-modal`, truthful `aria-hidden` state, background scroll lock, initial focus, Tab/Shift+Tab focus containment, Escape/outside-click/close-button dismissal, and focus restoration to the invoking control.
 - Added static regression tests and a Chromium interaction test that opens Account from the five-item mobile dock, verifies dialog semantics and scroll lock, closes with Escape, and confirms focus returns to the Account dock item.
@@ -230,7 +235,7 @@ This roadmap is the acceptance checklist for the Global All-in-One Smart Travel 
 - [x] Add the twelve requested service categories with EN/ES/VI labels, working section destinations and explicit service-state/information disclaimers.
 - [x] Verify mobile AI launcher/dock spacing, AI dialog close/Escape, My Trip/My World scroll lock and close behavior, and Account dialog close/Escape/focus restoration. Remaining non-primary popups and manual screen-reader checks stay open.
 - [ ] Standardize typography, color tokens, whitespace, card geometry, iconography, contrast, readable font sizes and touch targets; avoid unnecessary motion and dense mobile content.
-- [ ] Audit service-state labels (Available, Partner Integration in Progress, Coming Soon) against implementation and partner evidence. Specifically review Live Flight Tracker and Travel Rescue claims; do not present an informational page as live tracking or emergency dispatch.
+- [x] Audit service-state labels against implementation and partner evidence. The flight display is labelled a third-party live aircraft map and explicitly not airline-confirmed; its guide follows EN/ES/VI directly. The former Travel Rescue wording is replaced with Emergency Resources; Personal Safety Planner is device-only and explicitly does not dispatch rescue or send live alerts. Partner-dependent service tiles remain in progress/coming soon until independently verified.
 
 **Responsive verification matrix**
 - [x] Run automated viewport checks at 320, 360, 375, 390, 414, 430, 768, 820, 1024, 1280 and 1440 CSS px. Tablet orientation and physical devices remain Not Tested.
