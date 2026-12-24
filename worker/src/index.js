@@ -49,8 +49,8 @@ async function handle(request,env){
     if(Number(attempts?.n||0)>=20)return fail("Weather lookup rate limit reached. Please wait before trying again.",429);
     await env.DB.prepare("DELETE FROM auth_attempts WHERE attempted_at<datetime('now','-1 day')").run();
     await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) VALUES(?,?)").bind(randomId(),rateKey).run();
-    const contact=String(env.METNO_CONTACT_EMAIL||env.FSG_SUPPORT_ADMIN_EMAIL||"").trim();
-    const userAgent=String(env.METNO_USER_AGENT||("FLYSMARTGLOBAL/1.0 (+https://flysmartglobal.pages.dev/#contact"+(contact?"; contact:"+contact:"")+")"));
+    const userAgent=String(env.METNO_USER_AGENT||"").trim();
+    if(userAgent.length<12||userAgent.length>200)return fail("Weather provider identification is not configured.",503);
     const upstreamUrl=new URL("https://api.met.no/weatherapi/locationforecast/2.0/compact");
     upstreamUrl.search=new URLSearchParams({lat:String(roundedLat),lon:String(roundedLon)}).toString();
     let upstream;
