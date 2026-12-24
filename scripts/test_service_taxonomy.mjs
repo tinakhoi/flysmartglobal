@@ -8,6 +8,7 @@ const emergency = await readFile(new URL("../emergency-help.js", import.meta.url
 const immigration = await readFile(new URL("../immigration-dmv-center.js", import.meta.url), "utf8");
 const destinationPage = await readFile(new URL("../destinations/index.html", import.meta.url), "utf8");
 const cryptoPage = await readFile(new URL("../crypto-travel/index.html", import.meta.url), "utf8");
+const moneyPage = await readFile(new URL("../money-payments/index.html", import.meta.url), "utf8");
 
 const start = html.indexOf('<section class="fsg-service-discovery"');
 const end = html.indexOf("</section>", start);
@@ -31,7 +32,6 @@ test("category targets resolve to real homepage sections or existing destination
   assert.ok(immigration.includes('root.id="fsg-foreigner-law-center"'));
   assert.match(destinationPage, /Destination Services & Local Travel Guide/);
   assert.match(cryptoPage, /Crypto Travel/);
-  const moneyPage = await readFile(new URL("../money-payments/index.html", import.meta.url), "utf8");
   assert.match(moneyPage, /Money & Payments for Global Travel/);
   assert.match(moneyPage, /Global ATM Locator/);
   assert.match(moneyPage, /Money Transfer & Cash Services/);
