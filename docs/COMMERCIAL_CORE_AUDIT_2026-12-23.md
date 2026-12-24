@@ -136,3 +136,7 @@ The owner should retain full ownership of GitHub, Cloudflare account, domain/DNS
 8. Contact submission, ticket retrieval, admin reply and email delivery are tested with a real verified sender.
 9. Desktop and mobile browser tests pass for EN/ES/VI.
 10. No paid plan, payment method, auto-overage or paid API is enabled without explicit owner approval.
+
+
+## Development branch improvements (not yet production)
+The focused commercial-core branch adds a coarse country and UTM campaign dimension to the click event schema, updates the homepage service status labels, removes duplicate hotel/tour placeholder cards, adds the KKday tracked referral link to the Tours section, and changes the weather module to MET Norway + throttled Photon geocoding. These changes remain pending CI, staging and production verification. Migration 0010 is not applied to production.
