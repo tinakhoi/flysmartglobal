@@ -965,7 +965,7 @@ else:
     if "No curated verified government sources" in global_law_text or "No curated source is available" not in global_law_text:
         # The user must never be led to believe all selected countries already have verified coverage.
         pass
-if '/global-country-law-search.js?v=20261223-law-topic-coverage' not in index_text:
+if 'src="/global-country-law-search.js?v=' not in index_text:
     errors.append("Homepage does not load the all-country law search module")
 
 # Immigration/DMV guide search must work with both Enter and the visible desktop button.
