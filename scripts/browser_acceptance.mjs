@@ -95,7 +95,7 @@ try {
     await flightPage.waitForFunction(() => {
       const p = document.querySelector("#fsg-popular-widget script[src]");
       const m = document.querySelector("#fsg-map-widget script[src]");
-      return !!p && !!m && new URL(p.src).searchParams.get("from_name") === "MEX" &&
+      return !!p && !!m && new URL(p.src).searchParams.get("origin") === "MEX" &&
         new URL(m.src).searchParams.get("origin") === "MEX";
     }, null, { timeout: 15000 }).catch(() => {
       failures.push("flight widgets: Popular Routes or Price Map did not load from MEX in " + languageCode.toUpperCase());
