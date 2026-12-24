@@ -17,7 +17,7 @@
       geoUnavailable:"Your device could not provide a location. Search for a city instead.", geoUnsupported:"Location is not available in this browser.",
       error:"Weather is temporarily unavailable. Please try again later.", current:"Current weather", feels:"Feels like",
       humidity:"Humidity", wind:"Wind", today:"Today", forecast:"5-day forecast", high:"High", low:"Low",
-      updated:"Weather data retrieved", nearby:"Your current area", attribution:"Weather data by Open-Meteo. Forecasts are estimates and can change; check local official alerts for severe weather.",
+      updated:"Weather data retrieved", localTime:"Destination local time", timezone:"Time zone", nearby:"Your current area", attribution:"Weather data by Open-Meteo. Forecasts are estimates and can change; check local official alerts for severe weather.",
       clear:"Clear sky", mainly:"Mainly clear", partly:"Partly cloudy", overcast:"Overcast", fog:"Fog", drizzle:"Drizzle",
       rain:"Rain", snow:"Snow", showers:"Showers", snowShowers:"Snow showers", thunder:"Thunderstorm",
       choose:"Choose a city to see its weather.", locationPrivacy:"Your location is requested only when you tap “Use my location”. It is used for this weather lookup and is not saved by FLYSMARTGLOBAL."
@@ -30,7 +30,7 @@
       geoUnavailable:"Tu dispositivo no pudo proporcionar la ubicación. Busca una ciudad.", geoUnsupported:"La ubicación no está disponible en este navegador.",
       error:"El tiempo no está disponible temporalmente. Inténtalo más tarde.", current:"Tiempo actual", feels:"Sensación térmica",
       humidity:"Humedad", wind:"Viento", today:"Hoy", forecast:"Pronóstico de 5 días", high:"Máxima", low:"Mínima",
-      updated:"Datos meteorológicos consultados", nearby:"Tu zona actual", attribution:"Datos meteorológicos de Open-Meteo. Los pronósticos son estimaciones y pueden cambiar; consulta las alertas oficiales locales ante tiempo severo.",
+      updated:"Datos meteorológicos consultados", localTime:"Hora local del destino", timezone:"Zona horaria", nearby:"Tu zona actual", attribution:"Datos meteorológicos de Open-Meteo. Los pronósticos son estimaciones y pueden cambiar; consulta las alertas oficiales locales ante tiempo severo.",
       clear:"Despejado", mainly:"Mayormente despejado", partly:"Parcialmente nuboso", overcast:"Nublado", fog:"Niebla", drizzle:"Llovizna",
       rain:"Lluvia", snow:"Nieve", showers:"Chubascos", snowShowers:"Chubascos de nieve", thunder:"Tormenta",
       choose:"Elige una ciudad para consultar el tiempo.", locationPrivacy:"Tu ubicación solo se solicita al pulsar «Usar mi ubicación». Se utiliza para esta consulta meteorológica y FLYSMARTGLOBAL no la guarda."
@@ -43,7 +43,7 @@
       geoUnavailable:"Thiết bị không cung cấp được vị trí. Hãy tìm thành phố.", geoUnsupported:"Trình duyệt này không hỗ trợ vị trí.",
       error:"Thời tiết tạm thời chưa khả dụng. Vui lòng thử lại sau.", current:"Thời tiết hiện tại", feels:"Cảm giác như",
       humidity:"Độ ẩm", wind:"Gió", today:"Hôm nay", forecast:"Dự báo 5 ngày", high:"Cao nhất", low:"Thấp nhất",
-      updated:"Dữ liệu thời tiết được truy xuất", nearby:"Khu vực hiện tại của bạn", attribution:"Dữ liệu thời tiết từ Open-Meteo. Dự báo chỉ mang tính ước tính và có thể thay đổi; hãy kiểm tra cảnh báo chính thức tại địa phương khi có thời tiết nguy hiểm.",
+      updated:"Dữ liệu thời tiết được truy xuất", localTime:"Giờ địa phương tại điểm đến", timezone:"Múi giờ", nearby:"Khu vực hiện tại của bạn", attribution:"Dữ liệu thời tiết từ Open-Meteo. Dự báo chỉ mang tính ước tính và có thể thay đổi; hãy kiểm tra cảnh báo chính thức tại địa phương khi có thời tiết nguy hiểm.",
       clear:"Trời quang", mainly:"Ít mây", partly:"Có mây rải rác", overcast:"Nhiều mây", fog:"Sương mù", drizzle:"Mưa phùn",
       rain:"Mưa", snow:"Tuyết", showers:"Mưa rào", snowShowers:"Mưa tuyết", thunder:"Dông",
       choose:"Chọn thành phố để xem thời tiết.", locationPrivacy:"Vị trí chỉ được yêu cầu khi bạn nhấn “Dùng vị trí của tôi”. Vị trí chỉ dùng cho lần tra cứu thời tiết này và FLYSMARTGLOBAL không lưu lại."
@@ -92,7 +92,7 @@
     .fsg-ddash-results:empty{display:none}
     .fsg-ddash-results{display:grid;gap:12px;margin-top:12px}
     .fsg-ddash-city{font-size:14px;font-weight:800;color:#10233f}
-    .fsg-ddash-conditions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+    .fsg-ddash-conditions{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
     .fsg-ddash-condition{padding:12px;border:1px solid #e0e9f3;border-radius:11px;background:#fff}
     .fsg-ddash-condition strong{display:block;color:#10233f;font-size:20px}
     .fsg-ddash-condition span{display:block;margin-top:3px;color:#637187;font-size:11px}
@@ -107,6 +107,7 @@
   document.head.appendChild(style);
   let requestSequence = 0;
   let selectedCity = null;
+  let localClockTimer = null;
   const weatherText = code => {
     const x = t();
     if (code === 0) return x.clear;
@@ -149,6 +150,27 @@
     card.append(strong, caption);
     container.appendChild(card);
   }
+  function localTimeValue(timezone, locale) {
+    if (!timezone) return "—";
+    try { return new Intl.DateTimeFormat(locale,{hour:"2-digit",minute:"2-digit",hourCycle:"h23",timeZone:timezone}).format(new Date()); }
+    catch (_) { return "—"; }
+  }
+  function appendLocalClock(container, timezone, locale) {
+    const card=document.createElement("div");
+    card.className="fsg-ddash-condition";
+    card.title=timezone||"";
+    const strong=document.createElement("strong");
+    strong.id="fsg-ddash-local-time";
+    strong.textContent=localTimeValue(timezone,locale);
+    const caption=document.createElement("span");
+    caption.textContent=t().localTime;
+    const zone=document.createElement("span");
+    zone.textContent=timezone||t().timezone;
+    card.append(strong,caption,zone);
+    container.appendChild(card);
+    if(localClockTimer)clearInterval(localClockTimer);
+    localClockTimer=setInterval(()=>{const el=$("fsg-ddash-local-time");if(el)el.textContent=localTimeValue(timezone,locale);},60000);
+  }
   function renderWeather(data, cityName) {
     const result = $("fsg-ddash-results");
     result.replaceChildren();
@@ -166,6 +188,7 @@
     const humidity = Number.isFinite(current.relative_humidity_2m) ? Math.round(current.relative_humidity_2m) + "%" : "—";
     const wind = Number.isFinite(current.wind_speed_10m) ? Math.round(current.wind_speed_10m) + " km/h" : "—";
     appendMetric(metrics, iconFor(current.weather_code) + " " + temperature, t().current);
+    appendLocalClock(metrics,data.timezone,locale);
     appendMetric(metrics, feels, t().feels);
     appendMetric(metrics, humidity, t().humidity);
     appendMetric(metrics, wind, t().wind);
