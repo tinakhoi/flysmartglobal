@@ -54,7 +54,11 @@ async function handle(request,env){
     const utmSource=cleanAttribution(b.utmSource);
     const utmMedium=cleanAttribution(b.utmMedium);
     try{await env.DB.prepare("INSERT INTO affiliate_clicks(click_id,provider,category,language,source_path,country_code,campaign,utm_source,utm_medium) VALUES(?,?,?,?,?,?,?,?,?)").bind(b.clickId,b.provider,b.category,b.language,b.sourcePath,countryCode,campaign,utmSource,utmMedium).run();}
-    catch{return json({ok:true,accepted:false,duplicate:true},200,headers);}
+    catch{
+      const existing=await env.DB.prepare("SELECT click_id FROM affiliate_clicks WHERE click_id=?").bind(b.clickId).first().catch(()=>null);
+      if(existing)return json({ok:true,accepted:false,duplicate:true},200,headers);
+      return fail("Affiliate click storage is not ready. Please retry later.",503);
+    }
     return json({ok:true,accepted:true},202,headers);
   }
 
