@@ -150,7 +150,7 @@ if destination_file.exists() and "fsg:destination-selected" not in destination_f
     errors.append("Destination Discovery does not notify the local-currency module")
 
 # Homepage service discovery must have one visual category grid; avoid a second tab bar and misplaced duplicate cards.
-if 'id="fsg-service-discovery-title"' not in homepage_source or homepage_source.count('class="fsg-service-tile') < 12:
+if 'id="fsg-service-discovery-title"' not in homepage_source or homepage_source.count('class="fsg-service-tile') < 13:
     errors.append("Homepage must keep all 12 visual service-discovery destinations")
 for token in ('href="/money-payments/"', 'href="/crypto-travel/"', 'id="fsg-service-money-title"',
               'id="fsg-service-money-text"', 'id="fsg-service-crypto-title"', 'id="fsg-service-crypto-text"',
@@ -159,7 +159,7 @@ for token in ('href="/money-payments/"', 'href="/crypto-travel/"', 'id="fsg-serv
               '["Tiền tệ & Thanh toán","Tỷ giá tham khảo · công cụ tìm điểm chuyển tiền chính thức"]',
               'href="#fsg-my-trips"', 'data-open-my-trips', 'href="#fsg-tp-planner"',
               'id="fsg-service-myTrips-title"', 'id="fsg-service-myTrips-text"',
-              'id="fsg-service-tripPlanner-title"', 'id="fsg-service-tripPlanner-text"',
+              'id="fsg-service-tripPlanner-title"', 'id="fsg-service-tripPlanner-text"', 'data-open-partner-hub', 'id="fsg-service-partnerHub-title"', 'id="fsg-service-partnerHub-text"', 'document.getElementById("fsg-partner-panel")?.classList.add("open")',
               'id="fsg-service-emergency-title"', 'id="fsg-service-emergency-text"',
               '["My Trips","Save and organize trips on this device; account sync is not yet available"]',
               '["Mis viajes","Guarda y organiza viajes en este dispositivo; la sincronización de cuenta aún no está disponible"]',
