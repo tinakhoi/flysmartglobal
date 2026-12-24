@@ -30,7 +30,7 @@ test("manual city/address search geocodes and returns selectable place data",asy
   const {env:e}=env();
   t.mock.method(globalThis,"fetch",async url=>{
     assert.match(String(url),/photon\.komoot\.io\/api\//);
-    return response({features:[feature("Centro", -99.1332,19.4326),feature("Roma Norte",-99.16,19.42)]});
+    return response({features:[feature("Centro", -99.1332,19.4326,{osm_value:"city"}),feature("Roma Norte",-99.16,19.42,{osm_value:"suburb"})]});
   });
   const res=await worker.fetch(request("/api/emergency/geocode",{q:"Mexico City"}),e);
   const data=await res.json();
