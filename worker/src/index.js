@@ -380,7 +380,7 @@ async function handle(request,env){
     await audit(env,user.id,"marketplace.partner.service.create","business_service",id,{business_id:business.id,status:"pending"});
     return json({ok:true,id,status:"pending",reviewRequired:true},201,headers);
   }
-  const partnerServiceDelete=path.match(/^\/api\/partner\/businesses\/([A-Za-z0-9-]+)\\/services\/([A-Za-z0-9-]+)$/);
+  const partnerServiceDelete=path.match(/^\/api\/partner\/businesses\/([A-Za-z0-9-]+)\/services\/([A-Za-z0-9-]+)$/);
   if(partnerServiceDelete&&method==="DELETE"){
     if(!user)return fail("Authentication required.",401);
     const service=await env.DB.prepare("SELECT bs.id,bs.status FROM business_services bs JOIN businesses b ON b.id=bs.business_id WHERE bs.id=? AND b.id=? AND b.created_by_user_id=?").bind(partnerServiceDelete[2],partnerServiceDelete[1],user.id).first();
