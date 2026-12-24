@@ -72,3 +72,7 @@ Tables: partners, partner_members, partner_listings, partner_clicks, partner_con
 - Admin approval is blocked until partner contact email has a verified timestamp and agreement evidence is present.
 - Registration receipt email uses Resend only when RESEND_API_KEY and FSG_PARTNER_FROM_EMAIL are configured. The UI reports whether the provider accepted the send request; this is not proof of inbox delivery.
 - Email verification tokens, AI-assisted review and legal-entity/document verification remain separate capabilities and are not represented as active by this change.
+
+- Partner email verification uses a cryptographically random, single-use token stored only as a SHA-256 digest, expiring after 24 hours. A successful verification records email_verified_at; approval remains a separate manual action.
+- Registration sends a verification link and receipt through Resend when configured. Admin approval notification is also attempted after approval. Provider acceptance is not proof of delivery.
+- Automated screening uses basic deterministic flags and, only when a Cloudflare Workers AI binding is present, an AI-assisted summary. It is advisory only; it cannot approve/reject a partner or certify legal identity. Missing AI binding or model errors are visibly treated as manual-review-required.
