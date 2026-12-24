@@ -5,7 +5,7 @@ on:
   pull_request:
     types: [opened, synchronize, reopened]
   push:
-    branches: [main, feature/smart-trip-planner-total-cost, feature/global-travel-companion-foundation]
+    branches: [main, feature/smart-trip-planner-total-cost, feature/global-travel-companion-foundation, feat/destination-marketplace-seo-foundation]
   workflow_dispatch:
 
 permissions:
@@ -28,3 +28,5 @@ jobs:
           python-version: "3.x"
       - name: Validate JavaScript, HTML references and sitemap
         run: python scripts/validate_site.py
+      - name: Audit multilingual SEO metadata and sitemap coverage
+        run: python scripts/audit_seo.py
