@@ -548,16 +548,28 @@ if destination_copy_file.exists():
         if token not in destination_copy:
             errors.append(f"Destination Discovery Vietnamese partner copy is missing: {token}")
 
-# Seven-category service discovery must stay localized and linked to real sections.
-for token in ('fsg-service-discovery', 'fsg-service-hotel-title', 'fsg-service-car-title',
-              'fsg-service-ride-title', 'fsg-service-transfer-title',
-              'fsg-service-insurance-title', 'fsg-service-tours-title',
-              'fsg-service-trust-title', 'es:{', 'vi:{'):
+# Twelve-category service discovery must stay localized, truthful and linked to real destinations.
+for token in (
+    'fsg-service-discovery', 'fsg-service-flights-title', 'fsg-service-hotel-title',
+    'fsg-service-car-title', 'fsg-service-transfer-title', 'fsg-service-tours-title',
+    'fsg-service-insurance-title', 'fsg-service-esim-title', 'fsg-service-money-title',
+    'fsg-service-guides-title', 'fsg-service-emergency-title', 'fsg-service-law-title',
+    'fsg-service-marketplace-title', 'es:{', 'vi:{',
+    'Partner integration in progress', 'Coming soon', 'no FSG payment processing',
+    'no dispatch service'
+):
     if token not in index_text:
-        errors.append(f"Seven-category service discovery is missing required trilingual content: {token}")
-for target in ('#hotels', '#cars', '#transfers', '#insurance', '#tours', '#fsg-trust-links'):
+        errors.append(f"Twelve-category service discovery is missing required trilingual content or status: {token}")
+for target in ('#flights', '#hotels', '#cars', '#transfers', '#tours', '#insurance',
+               '#esim', '#fsg-destination-discovery', '/crypto-travel/', '/destinations/'):
     if f'href="{target}"' not in index_text:
-        errors.append(f"Seven-category service discovery is missing section link: {target}")
+        errors.append(f"Twelve-category service discovery is missing destination link: {target}")
+emergency_help_file = ROOT / "emergency-help.js"
+if not emergency_help_file.exists() or 'section.id="fsg-emergency-help"' not in emergency_help_file.read_text(encoding="utf-8"):
+    errors.append("Emergency & Travel Assistance category does not resolve to its generated section")
+immigration_file = ROOT / "immigration-dmv-center.js"
+if not immigration_file.exists() or 'root.id="fsg-foreigner-law-center"' not in immigration_file.read_text(encoding="utf-8"):
+    errors.append("Immigration & Driving Information category does not resolve to its generated section")
 
 
 # Professional traveler navigation must remain responsive and fully trilingual.
