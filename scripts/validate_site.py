@@ -1038,7 +1038,7 @@ is_real_database_id = bool(re.fullmatch(
 ))
 if not (is_setup_placeholder or is_real_database_id):
     errors.append("Worker config must contain either the documented D1 setup placeholder or a valid canonical database UUID")
-for migration_number in range(1, 10):
+for migration_number in range(1, 18):
     if not list((ROOT / "worker" / "migrations").glob(f"{migration_number:04d}_*.sql")):
         errors.append(f"Required ordered D1 migration {migration_number:04d} is missing")
 if "SESSION_SECRET" not in worker_config_text and "SESSION_SECRET" not in (ROOT / "worker" / "README.md").read_text(encoding="utf-8"):
@@ -1077,6 +1077,26 @@ else:
     for token in ("images_without_alt", "internal_links", "og_image", "twitter_description", "title length", "meta description length"):
         if token not in seo_audit_text:
             errors.append(f"SEO audit is missing a required quality check: {token}")
+
+# Staging smoke must be manual-only, read-only, EN/ES/VI-aware and reject production hosts.
+staging_smoke_file = ROOT / "scripts" / "staging_smoke.mjs"
+staging_workflow_file = ROOT / ".github" / "workflows" / "staging-smoke.yml"
+if not staging_smoke_file.exists() or not staging_workflow_file.exists():
+    errors.append("Read-only staging smoke script or manual workflow is missing")
+else:
+    staging_smoke_text = staging_smoke_file.read_text(encoding="utf-8")
+    staging_workflow_text = staging_workflow_file.read_text(encoding="utf-8")
+    result = subprocess.run(["node", "--check", str(staging_smoke_file)], capture_output=True, text=True)
+    if result.returncode:
+        errors.append("Staging smoke JavaScript syntax error: " + result.stderr.strip())
+    for token in ('flysmartglobal.pages.dev', 'smartglobal.pages.dev', 'STAGING_BASE_URL', 'https:', '"en", "es", "vi"', '/api/marketplace/categories', '/api/marketplace/destinations', '/api/marketplace/search', '/api/marketplace/offers', '/api/admin/overview'):
+        if token not in staging_smoke_text:
+            errors.append(f"Staging smoke is missing a required production guard or API check: {token}")
+    if 'workflow_dispatch:' not in staging_workflow_text or 'push:' in staging_workflow_text or 'pull_request:' in staging_workflow_text:
+        errors.append("Staging smoke workflow must be manually dispatched only")
+    for token in ('environment: staging', 'STAGING_BASE_URL:', 'node scripts/staging_smoke.mjs'):
+        if token not in staging_workflow_text:
+            errors.append(f"Staging smoke workflow is missing a required environment or execution setting: {token}")
 
 print(f"Checked {checked_js} JavaScript files and {checked_html} HTML pages.")
 if errors:

@@ -42,4 +42,4 @@ Apply `0017_account_security_tokens.sql` after migrations `0001`–`0016` to a d
 - CAPTCHA or managed bot challenge; rate limits are not a complete bot defense.
 - Production email delivery, because staging sender-domain verification and mailbox receipt must be completed by the account owner.
 
-A successful GitHub CI run validates code and schema only. It does not prove Resend configuration, D1 deployment, or actual email delivery.
+See [STAGING_RELEASE_RUNBOOK.md](STAGING_RELEASE_RUNBOOK.md) for environment separation, provisioning sequence, read-only API smoke checks and end-to-end release gates.\n\nA successful GitHub CI run validates code and schema only. It does not prove Resend configuration, D1 deployment, or actual email delivery.
