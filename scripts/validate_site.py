@@ -654,10 +654,10 @@ else:
     try:
         connection = sqlite3.connect(":memory:")
         migration_files = sorted((ROOT / "worker/migrations").glob("[0-9][0-9][0-9][0-9]_*.sql"))
-        expected_numbers = [f"{number:04d}" for number in range(1, 13)]
+        expected_numbers = [f"{number:04d}" for number in range(1, 14)]
         actual_numbers = [item.name[:4] for item in migration_files]
         if actual_numbers != expected_numbers:
-            errors.append("D1 migrations must be present in a continuous 0001–0012 sequence")
+            errors.append("D1 migrations must be present in a continuous 0001–0013 sequence")
         for migration_path in migration_files:
             connection.executescript(migration_path.read_text(encoding="utf-8"))
         count = connection.execute("SELECT COUNT(*) FROM legal_sources WHERE topic LIKE 'travel_safety_%'").fetchone()[0]
@@ -668,7 +668,7 @@ else:
                       "legal_sources", "legal_source_changes", "legal_updates", "destinations", "destination_translations",
                       "service_categories", "service_category_translations", "businesses", "business_locations",
                       "business_contacts", "business_services", "marketplace_offers", "partner_applications",
-                      "marketplace_moderation_events"):
+                      "marketplace_moderation_events", "country_registry"):
             exists = connection.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (table,)).fetchone()
             if not exists:
                 errors.append(f"Full D1 migration chain did not create required table: {table}")
@@ -678,10 +678,13 @@ else:
         category_count = connection.execute("SELECT COUNT(*) FROM service_categories").fetchone()[0]
         category_translation_count = connection.execute("SELECT COUNT(*) FROM service_category_translations").fetchone()[0]
         destination_count = connection.execute("SELECT COUNT(*) FROM destinations").fetchone()[0]
+        country_count = connection.execute("SELECT COUNT(*) FROM country_registry WHERE status='active'").fetchone()[0]
         if category_count < 49 or category_translation_count < 147:
             errors.append("Marketplace service category seed must include all 49 categories in EN/ES/VI")
         if destination_count < 16:
             errors.append("Marketplace starter destination registry is incomplete")
+        if country_count != 249:
+            errors.append("Global ISO country registry must contain 249 active codes")
         safety_columns = {row[1] for row in connection.execute("PRAGMA table_info(legal_sources)")}
         for column in ("audience", "last_verified_at", "verification_status"):
             if column not in safety_columns:
