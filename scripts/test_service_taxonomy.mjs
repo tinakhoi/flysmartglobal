@@ -1,0 +1,66 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
+const css = await readFile(new URL("../mobile-first-home.css", import.meta.url), "utf8");
+const emergency = await readFile(new URL("../emergency-help.js", import.meta.url), "utf8");
+const immigration = await readFile(new URL("../immigration-dmv-center.js", import.meta.url), "utf8");
+const destinationPage = await readFile(new URL("../destinations/index.html", import.meta.url), "utf8");
+const cryptoPage = await readFile(new URL("../crypto-travel/index.html", import.meta.url), "utf8");
+
+const start = html.indexOf('<section class="fsg-service-discovery"');
+const end = html.indexOf("</section>", start);
+const section = html.slice(start, end);
+
+test("homepage service discovery contains exactly the twelve requested categories", () => {
+  const hrefs = [...section.matchAll(/<a class="fsg-service-tile[^"]*" href="([^"]+)"/g)].map(m => m[1]);
+  assert.deepEqual(hrefs, [
+    "#flights","#hotels","#cars","#transfers","#tours","#insurance",
+    "#esim","/crypto-travel/","#fsg-destination-discovery","#fsg-emergency-help",
+    "#fsg-foreigner-law-center","/destinations/"
+  ]);
+  assert.equal(hrefs.length, 12);
+});
+
+test("category targets resolve to real homepage sections or existing destination pages", () => {
+  for (const id of ["flights","hotels","cars","transfers","tours","insurance","esim","fsg-destination-discovery"]) {
+    assert.ok(html.includes('id="' + id + '"'), "Missing homepage anchor: " + id);
+  }
+  assert.ok(emergency.includes('section.id="fsg-emergency-help"'));
+  assert.ok(immigration.includes('root.id="fsg-foreigner-law-center"'));
+  assert.match(destinationPage, /Destination Services & Local Travel Guide/);
+  assert.match(cryptoPage, /Crypto Travel/);
+});
+
+test("each category has a truthful availability or information status", () => {
+  assert.equal((section.match(/class="fsg-service-state /g) || []).length, 12);
+  assert.match(section, /is-available/);
+  assert.match(section, /is-progress/);
+  assert.match(section, /is-coming/);
+  assert.match(section, /is-info/);
+  assert.match(section, /no FSG payment processing/);
+  assert.match(section, /no dispatch service/);
+});
+
+test("all twelve category titles and states have English, Spanish and Vietnamese copy", () => {
+  const expected = [
+    '["Flights","Search flight options worldwide","Available"]',
+    '["Vuelos","Busca opciones de vuelos en todo el mundo","Disponible"]',
+    '["Chuyến bay","Tìm lựa chọn chuyến bay trên toàn cầu","Đang hoạt động"]',
+    '["Money & Crypto Travel"',
+    '["Dinero y viajes cripto"',
+    '["Tiền tệ & Du lịch Crypto"',
+    '["Local Services & Marketplace"',
+    '["Servicios locales y marketplace"',
+    '["Dịch vụ địa phương & Marketplace"'
+  ];
+  for (const phrase of expected) assert.ok(html.includes(phrase), "Missing category localization: " + phrase);
+  assert.ok(html.includes('const ids=["flights","hotel","car","transfer","tours","insurance","esim","money","guides","emergency","law","marketplace"]'));
+});
+
+test("service category cards retain compact mobile layouts and readable status text", () => {
+  assert.match(css, /\.fsg-service-discovery-grid\s*\{[^}]*grid-template-columns:\s*repeat\(2,/s);
+  assert.match(css, /\.fsg-service-state/);
+  assert.match(css, /overflow-wrap:\s*anywhere/);
+});
