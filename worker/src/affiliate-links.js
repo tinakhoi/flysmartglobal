@@ -1,4 +1,4 @@
-const CATEGORIES = new Set(["flights","hotels","cars","transfers","tours","esim","insurance","other"]);
+const CATEGORIES = new Set(["flights","hotels","cars","transfers","tours","esim","insurance","money","atm","remittance","crypto","financial","other"]);
 const STATUSES = new Set(["pending","verified","paused"]);
 
 export function validateAffiliateDestination(value) {
