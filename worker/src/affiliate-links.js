@@ -30,7 +30,7 @@ const json = (data, status = 200, headers = {}) => new Response(JSON.stringify(d
 const fail = (message, status = 400, headers = {}) => json({ ok: false, error: message }, status, headers);
 
 export async function handleAffiliateRedirect(request, env, path, headers = {}) {
-  const match = path.match(/^\\/go\\/([a-z0-9-]{3,60})$/);
+  const match = path.match(/^\/go\/([a-z0-9-]{3,60})$/);
   if (!match || request.method !== "GET") return null;
   const slug = match[1];
   let link;
