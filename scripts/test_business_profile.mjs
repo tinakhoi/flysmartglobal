@@ -73,7 +73,7 @@ test("Pages edge route renders unique localized SEO and verified LocalBusiness f
  assert.match(html,/Exterior del hotel/);
  assert.match(html,/Informar de una corrección/);
  assert.match(html,/Sample current offer/);
- assert.match(html,/View provider offer/);
+ assert.match(html,/Ver oferta del proveedor/);
  assert.match(html,/2027-01-31/);
  assert.match(html,/name="robots" content="index,follow"/);
 });
