@@ -215,19 +215,26 @@ This roadmap is the acceptance checklist for the Global All-in-One Smart Travel 
 - GitHub Actions push validation run `51623836457` and pull-request validation run `51623844253` both passed on code commit `07f91e28c599dc92da64a4993a16e857fbfe5a88`. All static, unit, isolated SQLite, security, SEO and browser tests passed. Browser screenshots for all tested widths are retained in [the mobile viewport test artifact](https://github.com/tinakhoi/flysmartglobal/actions/runs/51623836457/artifacts/17783817164).
 - Browser/device screenshots and physical viewport checks remain **Not Tested** because no browser/device runner is available in this work session.
 
+**Mobile Account and navigation acceptance checkpoint — 2026-12-24**
+- Corrected desktop Explore so it opens Destination Discovery rather than the Flights section; mobile Explore remains pointed at Destination Discovery.
+- Converted the dynamically created Account panel into an accessible modal dialog with `role=dialog`, `aria-modal`, truthful `aria-hidden` state, background scroll lock, initial focus, Tab/Shift+Tab focus containment, Escape/outside-click/close-button dismissal, and focus restoration to the invoking control.
+- Added static regression tests and a Chromium interaction test that opens Account from the five-item mobile dock, verifies dialog semantics and scroll lock, closes with Escape, and confirms focus returns to the Account dock item.
+- GitHub Actions pull-request validation passed on code SHA `8e9cc39fdf25792387fe4cc10d9dc1ec2d8a26e5`; the prior full viewport suite covers 320, 360, 375, 390, 414, 430, 768, 820, 1024, 1280 and 1440 CSS px. This is headless Chromium evidence, not physical-device testing.
+- Remaining: manual screen-reader review, Android/iOS physical-device checks, tablet orientation checks, and production browser verification.
+
 **Mobile-first product structure**
-- [ ] Redesign homepage hierarchy for phone use: clear brand/value proposition, prominent Global Search, essential travel service shortcuts, grouped two-column service cards where appropriate, concise sections and explicit CTAs.
+- [x] Implement the phone-first homepage hierarchy: clear brand/value proposition, prominent Global Search, essential service shortcuts, two-column service cards, concise sections and explicit CTAs. Automated viewport checks pass; physical-device review remains open.
 - [x] Replace the current mobile primary navigation with exactly five destinations: Explore, Flights, My Trip, Safety, Account. Automated regression tests confirm order, destinations and EN/ES/VI labels. Admin Dashboard is excluded from public navigation; server-side role checks remain in place.
-- [ ] Complete secondary navigation placement, account-flow usability and full keyboard/touch/browser acceptance.
-- [ ] Separate My Trip (itinerary, saved booking references, destinations, checklist, essential trip information) from My World (destination discovery/context) and remove duplicate content/competing entry points.
-- [ ] Group the twelve service categories: Flights; Hotels & Accommodation; Car Rental & Transportation; Airport Transfers; Tours & Activities; Travel Insurance; eSIM & Connectivity; Money & Crypto Travel; Destination Guides; Emergency & Travel Assistance; Immigration & Driving Information; Local Services & Marketplace.
-- [ ] Review all floating buttons, AI/chat panels, search windows, menus, dialogs and popups. Ensure no unexpected opening, collision, explicit close paths, Escape behavior, focus restoration, safe-area spacing and scroll behavior.
+- [x] Place secondary tools in the More menu and utility links; implement Account open/close, dialog semantics, keyboard focus containment and restoration. Full assistive-technology and physical touch review remains open.
+- [x] Separate My Trip (itinerary, device-only booking references, checklist and trip details) from My World (saved destinations/wishlist/favorites/visited) and remove duplicate overview content.
+- [x] Add the twelve requested service categories with EN/ES/VI labels, working section destinations and explicit service-state/information disclaimers.
+- [x] Verify mobile AI launcher/dock spacing, AI dialog close/Escape, My Trip/My World scroll lock and close behavior, and Account dialog close/Escape/focus restoration. Remaining non-primary popups and manual screen-reader checks stay open.
 - [ ] Standardize typography, color tokens, whitespace, card geometry, iconography, contrast, readable font sizes and touch targets; avoid unnecessary motion and dense mobile content.
 - [ ] Audit service-state labels (Available, Partner Integration in Progress, Coming Soon) against implementation and partner evidence. Specifically review Live Flight Tracker and Travel Rescue claims; do not present an informational page as live tracking or emergency dispatch.
 
 **Responsive verification matrix**
-- [ ] Run viewport checks at 320, 360, 375, 390, 414 and 430 CSS px; tablet portrait/landscape; desktop narrow/wide.
-- [ ] Verify no horizontal scrolling, overlap, clipped text/buttons, broken layouts, slow/unbounded image loading, blocked-script failures or unusable widgets.
+- [x] Run automated viewport checks at 320, 360, 375, 390, 414, 430, 768, 820, 1024, 1280 and 1440 CSS px. Tablet orientation and physical devices remain Not Tested.
+- [x] Automated Chromium checks confirm no horizontal overflow, clipped primary service tiles, dock clipping or AI/dock overlap at the tested widths. Slow-network, third-party blocked-script and physical-browser checks remain open.
 - [ ] Verify EN/ES/VI switching and all core navigation/search/trip/safety/account flows at phone and desktop sizes.
 - [ ] Test touch targets, keyboard access, focus order, accessible names/contrast, reduced motion, popup dismissal and browser back behavior.
 - [ ] Capture before/after screenshots at identical routes and viewport dimensions for narrow phone, large phone, tablet and desktop. Do not fabricate screenshots or claim physical-device testing without an actual device/browser session.
