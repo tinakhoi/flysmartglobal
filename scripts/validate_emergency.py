@@ -17,7 +17,7 @@ for token in (
     'id="fsg-em-place-select"', 'navigator.geolocation.getCurrentPosition',
     '/api/emergency/geocode', '/api/emergency/nearby',
     'async function renderMap(', 'L.marker([p.lat,p.lon])',
-    'openstreetmap.org/export/embed.html', 'tile.openstreetmap.org',
+    'openstreetmap.org/export/embed.html', 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>',
     'openstreetmap.org/search?query=', 'function safeWebUrl(', 'selectLocation',
 ):
     if token not in ui:
