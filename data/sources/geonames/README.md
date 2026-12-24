@@ -27,7 +27,7 @@ python scripts/import_geonames_destinations.py \
   --min-population 15000 \
   --output-sql /tmp/geonames-destinations.sql \
   --output-manifest /tmp/geonames-manifest.json \
-  --output-rollback-sql /tmp/geonames-rollback.sql \\
+  --output-rollback-sql /tmp/geonames-rollback.sql \
   --output-reconciliation-sql /tmp/geonames-reconciliation.sql
 ```
 
