@@ -891,10 +891,10 @@ is_real_database_id = bool(re.fullmatch(
 ))
 if not (is_setup_placeholder or is_real_database_id):
     errors.append("Worker config must contain either the documented D1 setup placeholder or a valid canonical database UUID")
-for migration_number in range(1, 11):
+for migration_number in range(1, 12):
     if not list((ROOT / "worker" / "migrations").glob(f"{migration_number:04d}_*.sql")):
         errors.append(f"Required ordered D1 migration {migration_number:04d} is missing")
-if "SESSION_SECRET" not in worker_config_text and "SESSION_SECRET" not in (ROOT / "worker" / "README.md").read_text(encoding="utf-8"):
+# Flight fare APIs must parse the documented Travelpayouts month-matrix `data` array.\nif "Array.isArray(data.data)" not in worker_api_text or "providerPrices.filter" not in worker_api_text:\n    errors.append("Flight price calendar must parse Travelpayouts month-matrix data array")\nif "Array.isArray(data.data)" not in (ROOT / "worker" / "src" / "price-alerts.js").read_text(encoding="utf-8"):\n    errors.append("Scheduled flight price alerts must parse Travelpayouts month-matrix data array")\nif "range(1, 12)" not in Path(__file__).read_text(encoding="utf-8"):\n    errors.append("D1 migration validator must include migration 0011")\n\nif "SESSION_SECRET" not in worker_config_text and "SESSION_SECRET" not in (ROOT / "worker" / "README.md").read_text(encoding="utf-8"):
     errors.append("Backend setup documentation must require SESSION_SECRET")
 
 # Flight discovery widgets must not load a fixed MEX origin. They should wait for a traveler search and use that route.
