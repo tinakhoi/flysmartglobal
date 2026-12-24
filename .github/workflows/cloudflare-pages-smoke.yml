@@ -165,6 +165,29 @@ jobs:
           node -e 'const d=JSON.parse(require("fs").readFileSync("/tmp/fsg-emergency-reverse.json","utf8"));if(!d.ok||!Array.isArray(d.results)||!d.results.length||d.results[0].country_code!=="mx")process.exit(1);console.log("Live reverse GPS geocoding:",d.source||"Photon","; country:",d.results[0].country_code)'
           echo "Live primary/fallback geocoding and Overpass nearby-service response verified using a public city-center location; no personal GPS was requested or stored."
 
+      - name: Verify published Money and Crypto navigation and localized routes
+        shell: bash
+        run: |
+          set -euo pipefail
+          BASE="https://flysmartglobal.pages.dev"
+          grep -Fq 'traveler-navigation.js?v=20261224-money-crypto-nav' /tmp/fsg-home.html
+          curl -fsSL --max-time 30 "$BASE/traveler-navigation.js?v=20261224-money-crypto-nav&fsg-smoke=${GITHUB_SHA}" -o /tmp/fsg-traveler-nav.js
+          for token in 'money:"Money & Payments"' 'money:"Dinero y pagos"' 'money:"Tiền tệ & Thanh toán"' 'crypto:"Crypto Travel"' 'crypto:"Viajes cripto"' 'crypto:"Du lịch Crypto"' 'link(key,"/money-payments/")' 'link(key,"/crypto-travel/")'; do
+            grep -Fq "$token" /tmp/fsg-traveler-nav.js || { echo "::error::Published traveler navigation is missing: $token"; exit 1; }
+          done
+          for route in money-payments crypto-travel es/money-payments vi/money-payments es/crypto-travel vi/crypto-travel; do
+            curl -fsSL --max-time 30 "$BASE/$route/" -o "/tmp/fsg-${route//\//-}.html"
+            grep -Fq '<link rel="canonical"' "/tmp/fsg-${route//\//-}.html"
+            grep -Fq 'hreflang="en"' "/tmp/fsg-${route//\//-}.html"
+            grep -Fq 'hreflang="es"' "/tmp/fsg-${route//\//-}.html"
+            grep -Fq 'hreflang="vi"' "/tmp/fsg-${route//\//-}.html"
+          done
+          curl -fsSL --max-time 30 "$BASE/sitemap.xml?fsg-smoke=${GITHUB_SHA}" -o /tmp/fsg-sitemap.xml
+          for route in money-payments crypto-travel es/money-payments vi/money-payments es/crypto-travel vi/crypto-travel; do
+            grep -Fq "https://flysmartglobal.pages.dev/$route/" /tmp/fsg-sitemap.xml
+          done
+          echo "Published desktop/mobile navigation labels, all six language routes, hreflang and sitemap entries verified."
+
       - name: Verify published PWA service worker
         shell: bash
         run: |
