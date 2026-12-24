@@ -1016,10 +1016,10 @@ if 'searchParams.get("market")' in worker_api_text or 'month,market,currency' in
     errors.append("Month-matrix requests must not send the unsupported market parameter")
 if 'COALESCE(a.last_checked_at' not in price_alerts_text or 'LIMIT 12' not in price_alerts_text:
     errors.append("Scheduled price alerts must rotate a bounded batch by last-checked time")
-if "idx_flight_price_alerts_active_route" not in (ROOT / "worker" / "migrations" / "0011_flight_price_alerts.sql").read_text(encoding="utf-8") or "up to 20 active flight price alerts" not in worker_api_text:
+if "idx_flight_price_alerts_active_route" not in (ROOT / "worker" / "migrations" / "0012_flight_price_alerts.sql").read_text(encoding="utf-8") or "up to 20 active flight price alerts" not in worker_api_text:
     errors.append("Flight price alerts must enforce duplicate-route and per-account limits")
 partner_api_text = (ROOT / "worker" / "src" / "partner-hub.js").read_text(encoding="utf-8")
-partner_migration_text = (ROOT / "worker" / "migrations" / "0010_partner_hub.sql").read_text(encoding="utf-8")
+partner_migration_text = (ROOT / "worker" / "migrations" / "0011_partner_hub.sql").read_text(encoding="utf-8")
 if "idx_partner_commission_single_reversal" not in partner_migration_text or "INSERT OR IGNORE INTO partner_commission_ledger" not in partner_api_text:
     errors.append("Partner commission cancellation/refund must create at most one reversal per conversion")
 if 'u.protocol==="https:"' not in partner_api_text or 'u.protocol==="http:"' in partner_api_text:
@@ -1040,7 +1040,7 @@ for email_module, email_text in (("partner hub", partner_email_text), ("support 
 for token in ('DAILY_SEND_LIMIT = 70', 'email_send_usage', 'quota_reached', 'quota_unavailable', 'Never bypass the quota guard'):
     if token not in email_helper_text:
         errors.append(f"Shared email sender is missing its fail-closed quota behavior: {token}")
-if "email_send_usage" not in (ROOT / "worker" / "migrations" / "0014_email_send_quota.sql").read_text(encoding="utf-8"):
+if "email_send_usage" not in (ROOT / "worker" / "migrations" / "0015_email_send_quota.sql").read_text(encoding="utf-8"):
     errors.append("Email quota D1 migration is missing its daily usage table")
 
 # Backend setup details are maintained in the worker operations documentation.
@@ -1073,7 +1073,7 @@ if 'https://flysmartglobal.pages.dev/travel-guide/' not in (ROOT / "sitemap.xml"
 # Customer Support Center: public contact form, protected admin routes and private configuration.
 support_page = ROOT / "contact" / "index.html"
 support_backend = ROOT / "worker" / "src" / "support-center.js"
-support_migration = ROOT / "worker" / "migrations" / "0013_support_center.sql"
+support_migration = ROOT / "worker" / "migrations" / "0014_support_center.sql"
 support_admin = ROOT / "admin-support" / "index.html"
 support_page_text = support_page.read_text(encoding="utf-8") if support_page.exists() else ""
 support_backend_text = support_backend.read_text(encoding="utf-8") if support_backend.exists() else ""
