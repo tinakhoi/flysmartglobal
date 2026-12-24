@@ -943,6 +943,9 @@ if 'safe_trip.contact.revoke' not in weather_worker_text:
 if 'b.password.length>128' not in weather_worker_text or 'b.password.length<1' not in weather_worker_text:
     errors.append("Login must reject empty or oversized passwords before password hashing")
 
+if "function safeEqual(a,b)" not in weather_worker_text or 'u?.password_salt||"AAECAwQFBgcICQoLDA0ODw"' not in weather_worker_text:
+    errors.append("Authentication must use timing-resistant secret comparison and a dummy password hash for unknown accounts")
+
 # Run every final law-search regression assertion before reporting success.
 if "verification_status===\"needs_recheck\"" not in global_law_text:
     errors.append("Global law search must not label a source Verified when its manual review status needs recheck")
