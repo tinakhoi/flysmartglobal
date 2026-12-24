@@ -917,8 +917,9 @@ header{
     Live Flight Tracker
   </h2>
   <p class="sub" id="liveTrackerDescription">
-    Track aircraft around the world in real time.
+    Explore an embedded third-party aircraft map. Coverage and update frequency are controlled by the provider and may differ from airline flight status.
   </p>
+  <p id="liveTrackerStatus" class="fsg-service-state is-info">Third-party data · not an airline-confirmed status feed.</p>
 
   <div style="width:100%;overflow:hidden;border-radius:12px;">
     <iframe
@@ -927,9 +928,10 @@ header{
       height="600"
       style="border:0;border-radius:12px;max-width:100%"
       loading="lazy"
-      title="Live flights by PlaneTrack.ai">
+      title="Third-party aircraft map by PlaneTrack.ai">
     </iframe>
   </div>
+  <p id="liveTrackerFallback" class="sub">For confirmed departure, arrival, gate, delay or cancellation information, check your airline or airport's official flight status.</p>
 </section>
 <!-- PREMIUM LIVE FLIGHT TRACKER END -->
   <!-- LIVE TRACKER GUIDE -->
@@ -4477,30 +4479,39 @@ if(SpeechRecognitionAPI){
   const language = document.getElementById("language");
   const title = document.getElementById("liveTrackerTitle");
   const description = document.getElementById("liveTrackerDescription");
+  const trackerStatus = document.getElementById("liveTrackerStatus");
+  const fallback = document.getElementById("liveTrackerFallback");
 
-  if (!title || !description) return;
+  if (!title || !description || !trackerStatus || !fallback) return;
 
   const translations = {
     en: {
-      title: "Live Flight Tracker",
-      description: "Track aircraft around the world in real time."
+      title:"Live Flight Tracker (Third-Party Map)",
+      description:"Explore an embedded third-party aircraft map. Coverage and update frequency are controlled by the provider and may differ from airline flight status.",
+      status:"Third-party data · not an airline-confirmed status feed.",
+      fallback:"For confirmed departure, arrival, gate, delay or cancellation information, check your airline or airport's official flight status."
     },
     es: {
-      title: "Seguimiento de Vuelos en Vivo",
-      description: "Sigue aviones de todo el mundo en tiempo real."
+      title:"Mapa de vuelos en vivo (proveedor externo)",
+      description:"Explora un mapa de aeronaves integrado de un proveedor externo. La cobertura y frecuencia de actualización dependen del proveedor y pueden diferir del estado oficial de la aerolínea.",
+      status:"Datos de terceros · no es un estado confirmado por la aerolínea.",
+      fallback:"Para confirmar salidas, llegadas, puertas, retrasos o cancelaciones, consulta el estado oficial de tu aerolínea o aeropuerto."
     },
     vi: {
-      title: "Theo Dõi Chuyến Bay Trực Tiếp",
-      description: "Theo dõi máy bay trên toàn thế giới theo thời gian thực."
+      title:"Bản đồ chuyến bay trực tiếp (bên thứ ba)",
+      description:"Khám phá bản đồ máy bay được nhúng từ nhà cung cấp bên thứ ba. Phạm vi dữ liệu và tần suất cập nhật do nhà cung cấp quyết định và có thể khác trạng thái chính thức của hãng bay.",
+      status:"Dữ liệu bên thứ ba · không phải trạng thái được hãng bay xác nhận.",
+      fallback:"Để xác nhận giờ khởi hành, đến, cửa lên máy bay, chậm hoặc hủy chuyến, hãy kiểm tra trạng thái chính thức từ hãng bay hoặc sân bay."
     }
   };
 
   function updateLanguage(){
     const lang = language ? language.value : "en";
     const t = translations[lang] || translations.en;
-
-    title.textContent = t.title;
-    description.textContent = t.description;
+    title.textContent=t.title;
+    description.textContent=t.description;
+    trackerStatus.textContent=t.status;
+    fallback.textContent=t.fallback;
   }
 
   if (language) {
