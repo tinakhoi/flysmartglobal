@@ -950,6 +950,11 @@ if "function safeEqual(a,b)" not in weather_worker_text or 'u?.password_salt||"A
 for token in ("AFFILIATE_ALLOWED_PROVIDERS", "allowedProviders.has(provider)", "statuses.includes(status)", "JSON.stringify(safeEvent)"):
     if token not in weather_worker_text:
         errors.append(f"Partner postback validation is missing: {token}")
+
+if 'const statuses=["pending","approved","confirmed","rejected","reversed","cancelled"]' not in weather_worker_text or 'amount<0' not in weather_worker_text:
+    errors.append("Partner postbacks must not set paid status or accept negative commission amounts")
+if 'length>65536' not in weather_worker_text or 'raw.length>65536' not in weather_worker_text:
+    errors.append("JSON request bodies must be bounded to 64 KiB")
 if "explicit approved-provider allowlist" not in (ROOT / "worker" / "README.md").read_text(encoding="utf-8"):
     errors.append("Partner postback configuration must document its explicit provider allowlist")
 
