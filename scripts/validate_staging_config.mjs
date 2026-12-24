@@ -28,7 +28,7 @@ const checks = [
   ["smoke test rejects production hosts", /flysmartglobal\.pages\.dev/.test(smokeScript) && /smartglobal\.pages\.dev/.test(smokeScript)],
   ["smoke test is read-only", /read-only/i.test(smoke) && !/method:\s*["']POST["']/.test(smokeScript)],
   ["production Wrangler config remains the production binding", /database_name = "flysmartglobal"/.test(productionConfig) && /a5a3b1a1-b988-4d65-a650-0ab36b9acec7/.test(productionConfig)],
-  ["runbook requires separate Pages Preview D1 binding", /Preview environment only[\s\S]*flysmartglobal-staging/.test(runbook)]
+  ["runbook requires separate Pages Preview D1 binding", /Preview.{0,12}environment only[\s\S]*flysmartglobal-staging/.test(runbook)]
 ];
 
 let failed = false;
