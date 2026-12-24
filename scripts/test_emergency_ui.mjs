@@ -57,9 +57,9 @@ try {
   await homePage.setViewportSize({ width: 390, height: 844 });
   await homePage.goto("http://127.0.0.1:4174/", { waitUntil: "domcontentloaded" });
   await homePage.waitForSelector("#language");
-  await homePage.waitForFunction(() => document.querySelector('#fsg-traveler-nav .fsg-traveler-nav__mobile-dock a[data-nav-label="safety"]') !== null);
+  await homePage.waitForFunction(() => document.querySelector('#fsg-traveler-nav .fsg-traveler-nav__mobile-dock a[data-nav-safety-link]') !== null);
   await homePage.selectOption("#language", "vi");
-  await homePage.waitForFunction(() => document.querySelector('#fsg-traveler-nav .fsg-traveler-nav__mobile-dock a[data-nav-label="safety"]')?.getAttribute("href") === "/travel-safety/?lang=vi");
+  await homePage.waitForFunction(() => document.querySelector('#fsg-traveler-nav .fsg-traveler-nav__mobile-dock a[data-nav-safety-link]')?.getAttribute("href") === "/travel-safety/?lang=vi");
   await homePage.locator("#fsg-consent-accept").click();
   await homePage.waitForSelector('#fsg-traveler-nav a[href^="/travel-safety/"]');
   assert.equal(await homePage.locator('#fsg-traveler-nav a[href^="/travel-safety/"]').getAttribute("href"), "/travel-safety/?lang=vi", "homepage Safety navigation must carry the selected Vietnamese locale");
