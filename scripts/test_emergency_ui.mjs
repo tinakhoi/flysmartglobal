@@ -21,6 +21,11 @@ try {
   const pageErrors = [];
   let nearbyCalls = 0;
   page.on("pageerror", error => pageErrors.push(error.message));
+  await page.route("**/*", route => {
+    const url = new URL(route.request().url());
+    if (url.hostname === "127.0.0.1" || url.hostname === "localhost") return route.continue();
+    return route.abort();
+  });
   await page.route("**/api/emergency/geocode", route => route.fulfill({
     status: 200, contentType: "application/json",
     body: JSON.stringify({ ok: true, results: [
@@ -36,11 +41,6 @@ try {
         { name: "Hospital de prueba", lat: 19.433, lon: -99.134, addr: "Centro, Ciudad de México", phone: "911", website: "", hours: "" }
       ] })
     });
-  });
-  await page.route("**/*", route => {
-    const url = new URL(route.request().url());
-    if (url.hostname === "127.0.0.1" || url.hostname === "localhost" || url.pathname.startsWith("/api/emergency/")) return route.continue();
-    return route.abort();
   });
   await page.goto("http://127.0.0.1:4174/travel-safety/", { waitUntil: "domcontentloaded" });
   await page.waitForSelector("#fsg-em-title");
