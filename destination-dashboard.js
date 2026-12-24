@@ -214,8 +214,8 @@
   async function loadWeather(latitude,longitude,cityName){
     const seq=++requestSequence;setStatus(t().loading);$("fsg-ddash-results").replaceChildren();
     try{
-      // MET Norway updates forecasts globally every six hours; reuse a rounded-coordinate
-      // response for three hours to avoid repeated requests for tiny GPS movements.
+      // MET Norway refresh intervals vary by region; reuse rounded-coordinate forecasts
+      // for three hours to respect its non-Nordic cache guidance and avoid repeat requests.
       const lat=Number(Number(latitude).toFixed(2)),lon=Number(Number(longitude).toFixed(2));
       if(!Number.isFinite(lat)||!Number.isFinite(lon)||lat < -90||lat > 90||lon < -180||lon > 180)throw new Error("Invalid coordinates");
       const cacheKey=lat+","+lon;
