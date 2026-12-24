@@ -186,6 +186,7 @@ def build_rollback(batch_id: str) -> str:
         "PRAGMA foreign_keys = ON;",
         "BEGIN IMMEDIATE;",
         "CREATE TEMP TABLE _fsg_geonames_rollback_guard (ok INTEGER NOT NULL CHECK(ok = 1));",
+        "CREATE TEMP TRIGGER _fsg_geonames_rollback_abort BEFORE INSERT ON _fsg_geonames_rollback_guard WHEN NEW.ok <> 1 BEGIN SELECT RAISE(ROLLBACK, 'GeoNames rollback blocked: batch missing, already rolled back, or externally referenced.'); END;",
         f"INSERT INTO _fsg_geonames_rollback_guard(ok) SELECT CASE WHEN EXISTS(SELECT 1 FROM destination_import_batches WHERE id={batch} AND provider='GeoNames' AND status='applied') THEN 1 ELSE 0 END;",
         f"INSERT INTO _fsg_geonames_rollback_guard(ok) SELECT CASE WHEN EXISTS(SELECT 1 FROM destinations child JOIN destinations parent ON child.parent_id=parent.id WHERE parent.import_batch_id={batch} AND (child.import_batch_id IS NULL OR child.import_batch_id<>{batch})) THEN 0 ELSE 1 END;",
     ]
@@ -196,10 +197,11 @@ def build_rollback(batch_id: str) -> str:
         f"DELETE FROM destinations WHERE import_batch_id={batch} AND kind<>'country';",
         f"DELETE FROM destinations WHERE import_batch_id={batch} AND kind='country';",
         f"UPDATE destination_import_batches SET status='rolled_back',rolled_back_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id={batch} AND status='applied';",
+        "DROP TRIGGER _fsg_geonames_rollback_abort;",
         "DROP TABLE _fsg_geonames_rollback_guard;",
         "COMMIT;",
     ])
-    return "\\n".join(statements) + "\\n"
+    return "\n".join(statements) + "\n"
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
