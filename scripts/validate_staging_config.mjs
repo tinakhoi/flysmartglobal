@@ -22,7 +22,18 @@ const checks = [
   ["production D1 ID is explicitly rejected", /STAGING_D1_DATABASE_ID.*a5a3b1a1-b988-4d65-a650-0ab36b9acec7/.test(deploy)],
   ["staging origin must be HTTPS and reject production hosts", /requiredHttps[\s\S]*flysmartglobal\.pages\.dev[\s\S]*smartglobal\.pages\.dev/.test(deploy)],
   ["migrations target staging D1 only", /d1 migrations apply flysmartglobal-staging --remote --config wrangler\.staging\.generated\.toml/.test(deploy)],
-  ["staging secrets are isolated", /STAGING_SESSION_SECRET/.test(deploy) && /STAGING_RESEND_API_KEY/.test(deploy)],
+  ["all staging credentials come from protected staging secrets", [
+    "CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ACCOUNT_ID", "STAGING_D1_DATABASE_ID",
+    "STAGING_SESSION_SECRET", "STAGING_ADMIN_BOOTSTRAP_SECRET",
+    "STAGING_AFFILIATE_INGEST_SECRET", "STAGING_RESEND_API_KEY"
+  ].every(name => deploy.includes(`secrets.${name}`))],
+  ["staging secrets are not hard-coded as literal values", !/SESSION_SECRET:\\s*["'][^"'$]+["']/.test(deploy) && !/RESEND_API_KEY:\\s*["'][^"'$]+["']/.test(deploy)],
+  ["staging migration runs before secret setup and Worker deploy", (() => {
+    const migration = deploy.indexOf("Apply all D1 migrations to the staging database only");
+    const secrets = deploy.indexOf("Configure staging-only Worker secrets");
+    const publish = deploy.indexOf("Deploy the staging Worker");
+    return migration >= 0 && secrets > migration && publish > secrets;
+  })()],
   ["temporary generated config is removed", /if: always\(\)[\s\S]*rm -f worker\/wrangler\.staging\.generated\.toml/.test(deploy)],
   ["smoke test is manual-only and uses protected staging URL", /workflow_dispatch/.test(smoke) && /STAGING_API_BASE_URL:\s*\$\{\{\s*secrets\.STAGING_API_BASE_URL\s*\}\}/.test(smoke)],
   ["smoke test rejects production hosts", /flysmartglobal\.pages\.dev/.test(smokeScript) && /smartglobal\.pages\.dev/.test(smokeScript)],
