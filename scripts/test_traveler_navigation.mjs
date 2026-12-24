@@ -30,7 +30,8 @@ test("unverified services are explicitly non-interactive and flight tracker disc
   assert.match(js, /\["alerts","disabled","progress"\]/);
   assert.match(js, /\["uber","disabled","soon"\]/);
   assert.match(js, /\["wallet","action","wallet"\]/);
-  assert.match(js, /\["business","disabled","soon"\]/);
+  assert.match(js, /\["business","link","\/partner\/"\]/);
+  assert.match(js, /\["partnerHub","link","\/partner\/"\]/);
   assert.match(js, /\["sponsored","disabled","soon"\]/);
   assert.match(js, /\["tracker","link-status","#live-flight-tracker","external"\]/);
   assert.match(js, /aria-disabled/);
