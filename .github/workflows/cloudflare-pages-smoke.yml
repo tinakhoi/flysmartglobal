@@ -47,7 +47,7 @@ jobs:
         run: |
           set -euo pipefail
           BASE="https://flysmartglobal.pages.dev"
-          EXPECTED='meta name="fsg-release" content="homepage-money-crypto-tiles-20261224"'
+          EXPECTED='meta name="fsg-release" content="homepage-my-trip-tools-20261224"'
           READY=0
           for attempt in $(seq 1 30); do
             STATUS=$(curl -sS -L --max-time 20 -o /tmp/fsg-home.html -w '%{http_code}' "${BASE}/?fsg-smoke=${GITHUB_SHA}" || true)
@@ -223,7 +223,7 @@ jobs:
             echo "::error::Duplicate service navigation or misplaced hotel/experience card remains on the live homepage."
             exit 1
           fi
-          if [[ "$(grep -o 'class="fsg-service-tile"' /tmp/fsg-home.html | wc -l)" -lt 6 ]]; then
+          if [[ "$(grep -o 'class="fsg-service-tile' /tmp/fsg-home.html | wc -l)" -lt 6 ]]; then
             echo "::error::The main service discovery grid is incomplete."
             exit 1
           fi
@@ -236,6 +236,11 @@ jobs:
             grep -Fq "$token" /tmp/fsg-home.html || { echo "::error::Homepage Money/Crypto discovery tile is missing: $token"; exit 1; }
           done
           echo "Homepage Money & Payments and Crypto Travel discovery tiles verified."
+          for token in 'href="#fsg-my-trips"' 'data-open-my-trips' 'href="#fsg-tp-planner"' 'id="fsg-service-myTrips-title"' 'id="fsg-service-tripPlanner-title"' 'id="fsg-service-emergency-title"' 'id="fsg-service-emergency-text"' '["My Trips","Save and organize trips on this device; account sync is not yet available"]' '["Mis viajes","Guarda y organiza viajes en este dispositivo; la sincronización de cuenta aún no está disponible"]' '["Chuyến đi của tôi","Lưu và sắp xếp chuyến đi trên thiết bị này; đồng bộ tài khoản chưa khả dụng"]' 'document.getElementById("myTripsButton")?.click()'; do
+            grep -Fq "$token" /tmp/fsg-home.html || { echo "::error::Homepage My Trips/Planner discovery is missing: $token"; exit 1; }
+          done
+          echo "Homepage My Trips and Trip Planner discovery verified."
+
 
           for token in 'id="flightStatus"' 'id="fxStatus"' 'id="trackerStatus"' 'id="carStatus"' 'id="airportStatus"' 'id="toursStatus"' 'id="esimStatus"' 'id="statusGuideTitle"' 'id="statusGuideText"'; do
             grep -Fq "$token" /tmp/fsg-home.html || { echo "::error::Live homepage is missing status marker: $token"; exit 1; }
