@@ -140,6 +140,19 @@ jobs:
             fi
           done
           echo "Published multilingual guides, Aviasales partner IDs, click tracking, API health, auth session and protected trip/wallet/Safe Trip routes verified."
+          curl -fsSL --max-time 30 "$BASE/emergency-help.js?fsg-smoke=${GITHUB_SHA}" -o /tmp/fsg-emergency.js
+          for token in 'id="fsg-em-query"' 'id="fsg-em-place-select"' 'navigator.geolocation.getCurrentPosition' 'async function renderMap(' 'L.marker([p.lat,p.lon])' 'tile.openstreetmap.org' 'Tìm dịch vụ khẩn cấp gần bạn' 'Encuentra servicios de emergencia cerca de ti'; do
+            grep -Fq "$token" /tmp/fsg-emergency.js || { echo "::error::Published Emergency Assistance asset is missing: $token"; exit 1; }
+          done
+          for endpoint in /api/emergency/geocode /api/emergency/nearby; do
+            STATUS=$(curl -sS --max-time 30 -X POST -H 'Content-Type: application/json' --data-binary '{' -o /tmp/fsg-emergency-api.json -w '%{http_code}' "$BASE$endpoint")
+            if [[ "$STATUS" != "400" ]] || ! grep -Fq 'Invalid location search request.' /tmp/fsg-emergency-api.json; then
+              echo "::error::Emergency API route $endpoint did not respond with the expected safe validation response (HTTP $STATUS)."
+              cat /tmp/fsg-emergency-api.json
+              exit 1
+            fi
+          done
+          echo "Published Emergency Assistance UI and both same-origin API routes verified without invoking geocoding providers or storing coordinates."
 
       - name: Verify published PWA service worker
         shell: bash
