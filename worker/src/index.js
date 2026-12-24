@@ -165,6 +165,29 @@ async function handle(request,env){
     const rows=await env.DB.prepare(sql).bind(...params).all();
     return json({ok:true,language:lang,results:rows.results,count:rows.results.length,hasMore:false},200,headers);
   }
+  if(path==="/api/marketplace/nearby"&&method==="POST"){
+    const b=await body(request);
+    const lat=Number(b?.latitude),lon=Number(b?.longitude),radius=Number(b?.radiusKm||25);
+    const lang=["en","es","vi"].includes(b?.lang)?b.lang:"en";
+    const categorySlug=typeof b?.category==="string"?b.category.slice(0,100):"";
+    if(!Number.isFinite(lat)||lat < -90||lat > 90||!Number.isFinite(lon)||lon < -180||lon > 180||!Number.isFinite(radius)||radius<1||radius>100)return fail("Invalid nearby search coordinates or radius.");
+    const rateKey=await sha("marketplace-nearby|"+(request.headers.get("CF-Connecting-IP")||"unknown"));
+    const attempts=await env.DB.prepare("SELECT COUNT(*) AS n FROM auth_attempts WHERE attempt_key=? AND attempted_at>datetime('now','-1 minute')").bind(rateKey).first();
+    if(Number(attempts?.n||0)>=30)return fail("Nearby search rate limit reached.",429);
+    await env.DB.prepare("DELETE FROM auth_attempts WHERE attempted_at<datetime('now','-1 day')").run();
+    await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) VALUES(?,?)").bind(randomId(),rateKey).run();
+    const latDelta=radius/110.574;
+    const cos=Math.max(0.15,Math.abs(Math.cos(lat*Math.PI/180)));
+    const lonDelta=radius/(111.320*cos);
+    const sql="SELECT DISTINCT b.id,b.public_slug,b.country_code,b.source_type,b.source_name,b.source_url,b.source_checked_at,b.verification_status,COALESCE(bt.display_name,bte.display_name,b.legal_name) AS display_name,COALESCE(bt.short_description,bte.short_description,'') AS short_description,bl.address_line,bl.locality,bl.region,bl.latitude,bl.longitude,(SELECT contact_value FROM business_contacts WHERE business_id=b.id AND is_public=1 AND contact_type='phone' LIMIT 1) AS phone,(SELECT contact_value FROM business_contacts WHERE business_id=b.id AND is_public=1 AND contact_type='email' LIMIT 1) AS email,(SELECT contact_value FROM business_contacts WHERE business_id=b.id AND is_public=1 AND contact_type='website' LIMIT 1) AS website FROM businesses b JOIN business_locations bl ON bl.business_id=b.id LEFT JOIN business_translations bt ON bt.business_id=b.id AND bt.language=? LEFT JOIN business_translations bte ON bte.business_id=b.id AND bte.language='en' WHERE b.listing_status='published' AND bl.latitude BETWEEN ? AND ? AND bl.longitude BETWEEN ? AND ?";
+    const params=[lang,lat-latDelta,lat+latDelta,lon-lonDelta,lon+lonDelta];
+    let query=sql;
+    if(categorySlug)query+=" AND EXISTS (SELECT 1 FROM business_services bs JOIN service_categories sc ON sc.id=bs.category_id WHERE bs.business_id=b.id AND bs.status='published' AND sc.slug=?)";
+    const rows=await env.DB.prepare(query).bind(...(categorySlug?[...params,categorySlug]:params)).all();
+    const radians=x=>x*Math.PI/180;
+    const nearby=rows.results.map(row=>({...row,distanceKm:6371*2*Math.asin(Math.sqrt(Math.sin(radians(row.latitude-lat)/2)**2+Math.cos(radians(lat))*Math.cos(radians(row.latitude))*Math.sin(radians(row.longitude-lon)/2)**2))})).filter(row=>row.distanceKm<=radius).sort((a,b)=>a.distanceKm-b.distanceKm).slice(0,50);
+    return json({ok:true,language:lang,radiusKm:radius,results:nearby,count:nearby.length,locationStored:false},200,headers);
+  }
   if(path==="/api/marketplace/offers"&&method==="GET"){
     const lang=["en","es","vi"].includes(url.searchParams.get("lang"))?url.searchParams.get("lang"):"en";
     const countryCode=String(url.searchParams.get("countryCode")||"").trim().toUpperCase();
