@@ -30,5 +30,7 @@ jobs:
         run: python scripts/validate_site.py
       - name: Run Worker security regression tests
         run: npm --prefix worker run check
+      - name: Apply all D1 migrations to isolated SQLite and check schema integrity
+        run: python scripts/validate_migrations.py
       - name: Audit multilingual SEO metadata and sitemap coverage
         run: python scripts/audit_seo.py
