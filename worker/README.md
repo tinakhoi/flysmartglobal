@@ -37,7 +37,7 @@ Never put secrets or the private support address in browser JavaScript, public H
 
 ## Database migrations and environment safety
 
-Migrations are ordered from `0001` through `0017` in `worker/migrations/. The later migrations add legal-source monitoring, Destination Marketplace and its country registry, Support Center tables, the email-send quota, partner-owned business profile linkage, and single-use email verification/password-reset tokens.
+Migrations are ordered from `0001` through `0017` in `worker/migrations/`. The later migrations add legal-source monitoring, Destination Marketplace and its country registry, Support Center tables, the email-send quota, partner-owned business profile linkage, and single-use email verification/password-reset tokens.
 
 **Do not apply migrations to the production D1 database as part of ordinary development.** Create a dedicated staging D1 database and staging Pages/Worker bindings first. Apply migrations `0001`–`0016` to staging in numeric order, then run the staging API and UI acceptance tests. Production migration and deployment require a separate explicit approval.
 
