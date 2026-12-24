@@ -12,7 +12,7 @@ permissions:
 jobs:
   browser:
     name: Responsive Chromium acceptance on Cloudflare branch preview
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
     env:
       STAGING_BASE_URL: https://feat-staging-browser-accepta.flysmartglobal.pages.dev
