@@ -5,7 +5,7 @@ on:
   pull_request:
     types: [opened, synchronize, reopened]
   push:
-    branches: [main, feature/smart-trip-planner-total-cost, feature/global-travel-companion-foundation, feature/partner-hub-foundation, feature/commercial-core-stabilization, integration/partner-hub-commercial-core]
+    branches: [main, feature/smart-trip-planner-total-cost, feature/global-travel-companion-foundation, feature/partner-hub-foundation, feature/commercial-core-stabilization, integration/partner-hub-commercial-core, fix/emergency-map-location]
   workflow_dispatch:
 
 permissions:
