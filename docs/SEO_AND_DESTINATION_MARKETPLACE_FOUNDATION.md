@@ -204,3 +204,11 @@ Working branch: `feat/destination-marketplace-seo-foundation`.
 - Applications are not public business listings. Admins can view the review queue and mark an application in review, approved or rejected, with a moderation note.
 - No partner user account, dashboard, document upload or public listing is automatically created. Secure private document upload and partner accounts remain future Phase C work.
 - The form explicitly warns applicants not to submit passports, bank details or sensitive identity documents because secure document upload is not enabled.
+
+
+## 15. Global manual geocoding
+
+- Added a same-origin `POST /api/marketplace/geocode` proxy using Photon / OpenStreetMap to resolve typed city, neighbourhood and address searches.
+- The destination page uses the geocoded point for a nearby business search, while country selection constrains results when available.
+- GPS remains a separate explicit user action. Both typed-address geocoding and GPS nearby search send location data in POST bodies; the application does not write those coordinates to D1.
+- Geocoding and nearby requests use hashed-IP rate-limit keys. Photon and public OpenStreetMap infrastructure are best-effort public services, not a production SLA; commercial-scale rollout needs a contracted provider or a self-hosted service.
