@@ -30,9 +30,10 @@ test("manual city/address search geocodes and returns selectable place data",asy
   const {env:e}=env();
   t.mock.method(globalThis,"fetch",async url=>{
     assert.match(String(url),/photon\.komoot\.io\/api\//);
+    assert.equal(new URL(String(url)).searchParams.get("lang"),"vi");
     return response({features:[feature("Centro", -99.1332,19.4326,{osm_value:"city"}),feature("Roma Norte",-99.16,19.42,{osm_value:"suburb"})]});
   });
-  const res=await worker.fetch(request("/api/emergency/geocode",{q:"Mexico City"}),e);
+  const res=await worker.fetch(request("/api/emergency/geocode",{q:"Mexico City",lang:"vi"}),e);
   const data=await res.json();
   assert.equal(res.status,200);
   assert.equal(data.ok,true);
@@ -64,13 +65,14 @@ test("manual geocoding falls back to Nominatim when Photon is unavailable",async
     if(calls.length===1)return response({error:"Photon unavailable"},502);
     return response([{lat:"19.4326",lon:"-99.1332",name:"Mexico City",display_name:"Mexico City, Mexico",address:{country:"Mexico",country_code:"mx"}}]);
   });
-  const res=await worker.fetch(request("/api/emergency/geocode",{q:"Mexico City"}),e);
+  const res=await worker.fetch(request("/api/emergency/geocode",{q:"Mexico City",lang:"vi"}),e);
   const data=await res.json();
   assert.equal(res.status,200);
   assert.equal(data.source,"OpenStreetMap Nominatim");
   assert.equal(data.results[0].country_code,"mx");
   assert.match(calls[1].url,/nominatim\.openstreetmap\.org\/search/);
   assert.match(calls[1].headers["User-Agent"],/FLYSMARTGLOBAL/);
+  assert.equal(calls[1].headers["Accept-Language"],"vi");
   assert.ok(e.DB.statements.some(x=>x.sql.includes("INSERT INTO auth_attempts(id,attempt_key) SELECT ?,? WHERE NOT EXISTS")));
   assert.equal(e.DB.statements.some(x=>JSON.stringify(x.params).includes("Mexico City")),false);
 });
@@ -130,7 +132,7 @@ test("nearby services retry a second Overpass provider and return mapped service
       {type:"way",center:{lat:19.44,lon:-99.14},tags:{name:"Clinic North",amenity:"clinic",opening_hours:"24/7"}}
     ]});
   });
-  const res=await worker.fetch(request("/api/emergency/nearby",{lat:19.4326,lon:-99.1332,category:"hospital"}),e);
+  const res=await worker.fetch(request("/api/emergency/nearby",{lat:19.4326,lon:-99.1332,category:"hospital",lang:"vi"}),e);
   const data=await res.json();
   assert.equal(res.status,200);
   assert.equal(data.ok,true);
@@ -201,6 +203,7 @@ test("nearby services use Photon POI search before Nominatim when Overpass mirro
   assert.equal(data.places.length,1);
   assert.equal(data.places[0].name,"Hospital Photon");
   assert.match(calls[4].url,/photon\.komoot\.io\/api/);
+  assert.equal(new URL(calls[4].url).searchParams.get("lang"),"vi");
   assert.equal(calls.length,5);
   assert.equal(e.DB.statements.some(x=>x.sql.includes("emergency-nominatim-global")),false);
 });
