@@ -13,6 +13,10 @@ test("mobile traveler dock is present and uses safe-area-aware fixed positioning
   assert.match(css, /body\s*\{padding-bottom:/);
 });
 
+test("desktop Explore opens destination discovery instead of the flight-search section", () => {
+  assert.ok(js.includes('bar.append(link("explore","#fsg-destination-discovery"'));
+});
+
 test("mobile navigation has exactly five primary destinations in the requested order", () => {
   const start = js.indexOf("dock.append(");
   const end = js.indexOf(");", start);
