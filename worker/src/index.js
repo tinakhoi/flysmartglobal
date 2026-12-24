@@ -5,6 +5,7 @@
  */
 import { runLegalMonitor, publicLegalSources, publicLegalUpdates, adminLegalChanges, adminLegalSources, reviewLegalChange } from "./legal-monitor.js";
 import { checkFlightPriceAlerts } from "./price-alerts.js";
+import { handleSupportRequest } from "./support-center.js";
 const SESSION_SECONDS = 60 *  60 * 24 * 14;
 const COOKIE = "__Host-fsg_session";
 const JSON_HEADERS = {"content-type":"application/json; charset=utf-8","cache-control":"no-store"};
@@ -128,6 +129,8 @@ async function handle(request,env){
     await audit(env,id,"admin.bootstrap","user",id);return createSession(id,email,"super_admin",env,headers);
   }
   const user=await currentUser(request,env);
+  const supportResponse=await handleSupportRequest(request,env,user,headers);
+  if(supportResponse)return supportResponse;
 
   // Private flight-price alerts. Each record is scoped to the authenticated account.
   if(path.startsWith("/api/flights/price-alerts")&&!user)return fail("Authentication required.",401);
