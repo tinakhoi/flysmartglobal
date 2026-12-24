@@ -986,3 +986,9 @@ if errors:
     print("\n".join(f"ERROR: {item}" for item in errors))
     raise SystemExit(1)
 print("All static site checks passed.")
+
+# Destination weather requests must respect MET Norway refresh guidance and license attribution.
+if "const weatherCache=new Map()" not in weather_text or "3*60*60*1000" not in weather_text:
+    errors.append("Destination weather must cache rounded-coordinate forecasts for at least three hours")
+if 'https://creativecommons.org/licenses/by/4.0/' not in weather_text or 'licenseLink.rel = "noopener noreferrer"' not in weather_text:
+    errors.append("MET Norway attribution must link to the CC BY 4.0 license safely")
