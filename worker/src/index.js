@@ -338,6 +338,8 @@ async function handle(request,env){
     if((lat!==null&&(!Number.isFinite(lat)||lat < -90||lat > 90))||(lon!==null&&(!Number.isFinite(lon)||lon < -180||lon > 180)))return fail("Invalid business coordinates.");
     const sourceUrl=typeof b.sourceUrl==="string"?b.sourceUrl.trim():"";
     if(sourceUrl){try{const u=new URL(sourceUrl);if(!["http:","https:"].includes(u.protocol))return fail("Invalid source URL.");}catch{return fail("Invalid source URL.");}}
+    const sourceCheckedAt=String(b.sourceCheckedAt||"").slice(0,40)||null;
+    if(sourceCheckedAt&&!validDate(sourceCheckedAt.slice(0,10)))return fail("Source check date must be a valid YYYY-MM-DD date.");
     const id=randomId();
     const verification=b.sourceType==="partner"?"pending_review":"unverified";
     try{
@@ -348,7 +350,7 @@ async function handle(request,env){
           await env.DB.prepare("INSERT INTO business_translations(business_id,language,display_name,short_description,description) VALUES(?,?,?,?,?)").bind(id,language,item.name.trim().slice(0,180),String(item.shortDescription||"").slice(0,300),String(item.description||"").slice(0,4000)).run();
         }
       }
-      await env.DB.prepare("INSERT INTO business_locations(id,business_id,destination_id,address_line,locality,region,country_code,latitude,longitude,service_area_json,is_primary,source_url,source_checked_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)").bind(randomId(),id,location.destinationId||null,location.addressLine.slice(0,240),location.locality.slice(0,120),String(location.region||"").slice(0,120),b.countryCode,lat,lon,JSON.stringify(Array.isArray(location.serviceAreas)?location.serviceAreas.slice(0,20):[]),1,sourceUrl||null,String(b.sourceCheckedAt||"").slice(0,40)||null).run();
+      await env.DB.prepare("INSERT INTO business_locations(id,business_id,destination_id,address_line,locality,region,country_code,latitude,longitude,service_area_json,is_primary,source_url,source_checked_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)").bind(randomId(),id,location.destinationId||null,location.addressLine.slice(0,240),location.locality.slice(0,120),String(location.region||"").slice(0,120),b.countryCode,lat,lon,JSON.stringify(Array.isArray(location.serviceAreas)?location.serviceAreas.slice(0,20):[]),1,sourceUrl||null,sourceCheckedAt).run();
       if(Array.isArray(b.contacts)){
         for(const item of b.contacts.slice(0,10)){
           if(!item||!["phone","email","website","whatsapp","booking_url","social"].includes(item.type)||typeof item.value!=="string"||!item.value.trim()||item.value.length>500)continue;
@@ -388,7 +390,7 @@ async function handle(request,env){
       const ready=await env.DB.prepare("SELECT (SELECT COUNT(*) FROM business_translations WHERE business_id=? AND language='en' AND display_name<>'') AS names,(SELECT COUNT(*) FROM business_locations WHERE business_id=?) AS locations").bind(current.id,current.id).first();
       if(!ready.names||!ready.locations)return fail("A published business needs an English display name and a location.");
     }
-    await env.DB.prepare("UPDATE businesses SET listing_status=COALESCE(?,listing_status),verification_status=COALESCE(?,verification_status),approved_by_user_id=CASE WHEN ?='published' THEN ? ELSE approved_by_user_id END,approved_at=CASE WHEN ?='published' THEN strftime('%Y-%m-%dT%H:%M:%fZ','now') ELSE approved_at END,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=?").bind(listingStatus||null,verificationStatus||null,listingStatus||"",user.id,listingStatus||"",current.id).run();
+    await env.DB.prepare("UPDATE businesses SET listing_status=CASE WHEN ? IN ('unverified','pending_review','rejected','expired') THEN 'suspended' ELSE COALESCE(?,listing_status) END,verification_status=COALESCE(?,verification_status),approved_by_user_id=CASE WHEN ?='published' THEN ? ELSE approved_by_user_id END,approved_at=CASE WHEN ?='published' THEN strftime('%Y-%m-%dT%H:%M:%fZ','now') ELSE approved_at END,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=?").bind(verificationStatus||"",listingStatus||null,verificationStatus||null,listingStatus||"",user.id,listingStatus||"",current.id).run();
     if(listingStatus==="published")await env.DB.prepare("UPDATE business_services SET status='published',updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE business_id=? AND status IN ('draft','pending')").bind(current.id).run();
     if(listingStatus==="suspended"||listingStatus==="removed")await env.DB.prepare("UPDATE business_services SET status='suspended',updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE business_id=? AND status='published'").bind(current.id).run();
     await env.DB.prepare("INSERT INTO marketplace_moderation_events(id,actor_user_id,entity_type,entity_id,action,note,details_json) VALUES(?,?,?,?,?,?,?)").bind(randomId(),user.id,"business",current.id,"status_updated",String(b.note||"").slice(0,500),JSON.stringify({listingStatus:listingStatus||null,verificationStatus:verificationStatus||null})).run();
