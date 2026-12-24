@@ -528,7 +528,7 @@ async function handle(request,env){
   const user=await currentUser(request,env);
 
   // Private partner verification documents. Uploads are accepted only after a clean verdict from the configured scanner.
-  const partnerDocumentsMatch=path.match(/^\/api\/partner\/businesses\/([A-Za-z0-9-]+)\\/verification-documents$/);
+  const partnerDocumentsMatch=path.match(/^\/api\/partner\/businesses\/([A-Za-z0-9-]+)\/verification-documents$/);
   if(partnerDocumentsMatch&&method==="GET"){
     if(!user)return fail("Authentication required.",401);
     const business=await env.DB.prepare("SELECT id FROM businesses WHERE id=? AND created_by_user_id=?").bind(partnerDocumentsMatch[1],user.id).first();
@@ -576,7 +576,7 @@ async function handle(request,env){
     return json({ok:true,document:{id,documentType,originalFilename,scanStatus:"clean",reviewStatus:"pending"}},201,headers);
   }
 
-  const adminDocumentMatch=path.match(/^\/api\/admin\/partner-verification-documents\/([A-Za-z0-9-]+)(?:\\/file|\\/review)?$/);
+  const adminDocumentMatch=path.match(/^\/api\/admin\/partner-verification-documents\/([A-Za-z0-9-]+)(?:\/file|\/review)?$/);
   if(adminDocumentMatch){
     if(!user||!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
     const suffix=path.slice(("/api/admin/partner-verification-documents/"+adminDocumentMatch[1]).length);
