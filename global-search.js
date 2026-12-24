@@ -20,7 +20,7 @@ function section(title,items){if(!items.length)return"";return '<section class="
 function render(data){
  const r=data.results||{};
  const blocks=[];
- blocks.push(section(t.destinations,(r.destinations||[]).map(x=>card(x.title,x.description,x.kind,x.kind==="country"?"/destinations/":"/destinations/?destination="+encodeURIComponent(x.title),x.country_code))));
+ blocks.push(section(t.destinations,(r.destinations||[]).map(x=>card(x.title,x.description,x.kind,"/destinations/?destination="+encodeURIComponent(x.title)+"&countryCode="+encodeURIComponent(x.country_code||""),x.country_code))));
  blocks.push(section(t.businesses,(r.businesses||[]).map(x=>card(x.title,x.description,x.verification_status==="verified"?t.verified:t.provider,"/business/"+encodeURIComponent(x.public_slug)+"/?lang="+lang,[x.locality,x.region,x.country_code].filter(Boolean).join(", ")))));
  blocks.push(section(t.services,(r.services||[]).map(x=>card(x.title,x.description,x.category,"/business/"+encodeURIComponent(x.public_slug)+"/?lang="+lang,t.serviceAt+" "+x.business_name))));
  blocks.push(section(t.offers,(r.offers||[]).map(x=>card(x.title,x.description,t.offerAt+" "+x.provider_name,"/business/"+encodeURIComponent(x.public_slug)+"/?lang="+lang,x.valid_until? t.to+": "+x.valid_until:x.business_name))));
