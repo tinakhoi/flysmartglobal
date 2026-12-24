@@ -122,6 +122,7 @@ CREATE TABLE IF NOT EXISTS partner_commission_ledger (
   created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
 );
 CREATE INDEX IF NOT EXISTS idx_partner_commission_ledger_partner ON partner_commission_ledger(partner_id,created_at DESC);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_partner_commission_single_reversal ON partner_commission_ledger(conversion_id) WHERE entry_type='reversal';
 CREATE TRIGGER IF NOT EXISTS trg_partner_ledger_no_update BEFORE UPDATE ON partner_commission_ledger BEGIN SELECT RAISE(ABORT,'Commission ledger is append-only'); END;
 CREATE TRIGGER IF NOT EXISTS trg_partner_ledger_no_delete BEFORE DELETE ON partner_commission_ledger BEGIN SELECT RAISE(ABORT,'Commission ledger is append-only'); END;
 
