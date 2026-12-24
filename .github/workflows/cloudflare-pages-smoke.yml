@@ -47,7 +47,7 @@ jobs:
         run: |
           set -euo pipefail
           BASE="https://flysmartglobal.pages.dev"
-          EXPECTED='platform-features.js?v=20261223-my-trips-owner-fix-2'
+          EXPECTED='traveler-navigation.js?v=20261224-money-crypto-nav'
           READY=0
           for attempt in $(seq 1 30); do
             STATUS=$(curl -sS -L --max-time 20 -o /tmp/fsg-home.html -w '%{http_code}' "${BASE}/?fsg-smoke=${GITHUB_SHA}" || true)
@@ -171,6 +171,7 @@ jobs:
           set -euo pipefail
           BASE="https://flysmartglobal.pages.dev"
           grep -Fq 'traveler-navigation.js?v=20261224-money-crypto-nav' /tmp/fsg-home.html
+echo "Homepage is serving the cache-busted Money/Crypto navigation release."
           curl -fsSL --max-time 30 "$BASE/traveler-navigation.js?v=20261224-money-crypto-nav&fsg-smoke=${GITHUB_SHA}" -o /tmp/fsg-traveler-nav.js
           for token in 'money:"Money & Payments"' 'money:"Dinero y pagos"' 'money:"Tiền tệ & Thanh toán"' 'crypto:"Crypto Travel"' 'crypto:"Viajes cripto"' 'crypto:"Du lịch Crypto"' 'link(key,"/money-payments/")' 'link(key,"/crypto-travel/")'; do
             grep -Fq "$token" /tmp/fsg-traveler-nav.js || { echo "::error::Published traveler navigation is missing: $token"; exit 1; }
