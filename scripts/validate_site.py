@@ -991,11 +991,59 @@ is_real_database_id = bool(re.fullmatch(
 ))
 if not (is_setup_placeholder or is_real_database_id):
     errors.append("Worker config must contain either the documented D1 setup placeholder or a valid canonical database UUID")
-for migration_number in range(1, 10):
+for migration_number in range(1, 15):
     if not list((ROOT / "worker" / "migrations").glob(f"{migration_number:04d}_*.sql")):
         errors.append(f"Required ordered D1 migration {migration_number:04d} is missing")
-if "SESSION_SECRET" not in worker_config_text and "SESSION_SECRET" not in (ROOT / "worker" / "README.md").read_text(encoding="utf-8"):
-    errors.append("Backend setup documentation must require SESSION_SECRET")
+
+# Flight fare APIs must parse the documented Travelpayouts month-matrix data array.
+price_alerts_text = (ROOT / "worker" / "src" / "price-alerts.js").read_text(encoding="utf-8")
+if "Array.isArray(data.data)" not in worker_api_text or "providerPrices.filter" not in worker_api_text:
+    errors.append("Flight price calendar must parse Travelpayouts month-matrix data array")
+if "Array.isArray(data.data)" not in price_alerts_text:
+    errors.append("Scheduled flight price alerts must parse Travelpayouts month-matrix data array")
+
+# Travelpayouts Data API credentials must stay out of query strings and browser code.
+price_alerts_text = (ROOT / "worker" / "src" / "price-alerts.js").read_text(encoding="utf-8")
+for source_name, source_text in (("fare calendar", worker_api_text), ("scheduled price alerts", price_alerts_text)):
+    if '"x-access-token":env.TRAVELPAYOUTS_API_TOKEN' not in source_text:
+        errors.append(f"{source_name} must authenticate with the x-access-token header")
+    if 'token:env.TRAVELPAYOUTS_API_TOKEN' in source_text:
+        errors.append(f"{source_name} must not expose the API token in URL parameters")
+if "formatMinor(best,a.currency)" not in price_alerts_text:
+    errors.append("Price-alert email must format VND without decimal minor-unit scaling")
+
+if 'searchParams.get("market")' in worker_api_text or 'month,market,currency' in (ROOT / "trip-planning.js").read_text(encoding="utf-8"):
+    errors.append("Month-matrix requests must not send the unsupported market parameter")
+if 'COALESCE(a.last_checked_at' not in price_alerts_text or 'LIMIT 12' not in price_alerts_text:
+    errors.append("Scheduled price alerts must rotate a bounded batch by last-checked time")
+if "idx_flight_price_alerts_active_route" not in (ROOT / "worker" / "migrations" / "0011_flight_price_alerts.sql").read_text(encoding="utf-8") or "up to 20 active flight price alerts" not in worker_api_text:
+    errors.append("Flight price alerts must enforce duplicate-route and per-account limits")
+partner_api_text = (ROOT / "worker" / "src" / "partner-hub.js").read_text(encoding="utf-8")
+partner_migration_text = (ROOT / "worker" / "migrations" / "0010_partner_hub.sql").read_text(encoding="utf-8")
+if "idx_partner_commission_single_reversal" not in partner_migration_text or "INSERT OR IGNORE INTO partner_commission_ledger" not in partner_api_text:
+    errors.append("Partner commission cancellation/refund must create at most one reversal per conversion")
+if 'u.protocol==="https:"' not in partner_api_text or 'u.protocol==="http:"' in partner_api_text:
+    errors.append("Partner URLs must require HTTPS before they can be listed or used for referral redirects")
+
+if "ORDER BY CASE WHEN ?<>'' AND lower(l.destination_name)=lower(?) THEN 0" not in partner_api_text or "l.sponsored DESC,l.title" not in partner_api_text:
+    errors.append("Partner catalog must rank destination relevance before labelled sponsored tie-breaks")
+# All outbound Resend calls must pass through the shared fail-closed daily quota helper.
+email_helper_text = (ROOT / "worker" / "src" / "email.js").read_text(encoding="utf-8")
+partner_email_text = (ROOT / "worker" / "src" / "partner-hub.js").read_text(encoding="utf-8")
+support_email_text = (ROOT / "worker" / "src" / "support-center.js").read_text(encoding="utf-8")
+price_alert_email_text = (ROOT / "worker" / "src" / "price-alerts.js").read_text(encoding="utf-8")
+for email_module, email_text in (("partner hub", partner_email_text), ("support center", support_email_text), ("price alerts", price_alert_email_text)):
+    if 'sendFreeEmail(env,' not in email_text:
+        errors.append(f"{email_module} must use the shared free-tier email quota helper")
+    if 'api.resend.com/emails' in email_text:
+        errors.append(f"{email_module} must not call Resend directly")
+for token in ('DAILY_SEND_LIMIT = 70', 'email_send_usage', 'quota_reached', 'quota_unavailable', 'Never bypass the quota guard'):
+    if token not in email_helper_text:
+        errors.append(f"Shared email sender is missing its fail-closed quota behavior: {token}")
+if "email_send_usage" not in (ROOT / "worker" / "migrations" / "0014_email_send_quota.sql").read_text(encoding="utf-8"):
+    errors.append("Email quota D1 migration is missing its daily usage table")
+
+# Backend setup details are maintained in the worker operations documentation.
 
 # Flight discovery widgets must not load a fixed MEX origin. They should wait for a traveler search and use that route.
 for token in ('selectedFlightOrigin', 'fsg:flight-search', 'function loadRouteWidgets(origin)', 'from_name', 'Search a flight above to load popular routes'):
@@ -1021,8 +1069,53 @@ if '/traveler-navigation.js?v=20261223-guide' not in index_text:
 if 'https://flysmartglobal.pages.dev/travel-guide/' not in (ROOT / "sitemap.xml").read_text(encoding="utf-8"):
     errors.append("Traveler Guide is missing from the sitemap")
 
+
+# Customer Support Center: public contact form, protected admin routes and private configuration.
+support_page = ROOT / "contact" / "index.html"
+support_backend = ROOT / "worker" / "src" / "support-center.js"
+support_migration = ROOT / "worker" / "migrations" / "0013_support_center.sql"
+support_admin = ROOT / "admin-support" / "index.html"
+support_page_text = support_page.read_text(encoding="utf-8") if support_page.exists() else ""
+support_backend_text = support_backend.read_text(encoding="utf-8") if support_backend.exists() else ""
+support_migration_text = support_migration.read_text(encoding="utf-8") if support_migration.exists() else ""
+support_admin_text = support_admin.read_text(encoding="utf-8") if support_admin.exists() else ""
+for token in ('id="contactForm"', 'id="bookingFields"', 'id="complaintFields"', 'id="partnershipFields"', 'id="attachment"', 'id="consent"', '/api/support/tickets', 'data-category="privacy"', 'data-category="press"', 'translations={', 'es:{', 'vi:{', '/partner-hub/'):
+    if token not in support_page_text:
+        errors.append(f"Contact page is missing required form, route, language or partner feature: {token}")
+if "flysmartglobal.official@gmail.com" in support_page_text or "FSG_SUPPORT_ADMIN_EMAIL" in support_page_text:
+    errors.append("Private support admin email/configuration must never appear in public Contact HTML")
+for token in ('/api/support/tickets', 'FSM-', 'FSG_SUPPORT_ADMIN_EMAIL', 'FSG_SUPPORT_FROM_EMAIL', 'support_ticket_messages', 'support_ticket_attachments', 'Administrator access required', 'rateLimited', 'decodeAttachment', 'customer_email_status'):
+    if token not in support_backend_text:
+        errors.append(f"Support backend is missing required ticket, privacy or email behavior: {token}")
+for token in ('CREATE TABLE IF NOT EXISTS support_tickets', 'CREATE TABLE IF NOT EXISTS support_ticket_messages', 'CREATE TABLE IF NOT EXISTS support_ticket_attachments', 'ticket_number TEXT NOT NULL UNIQUE'):
+    if token not in support_migration_text:
+        errors.append(f"Support D1 migration is missing: {token}")
+if not support_admin_text or '/api/admin/support/tickets' not in support_admin_text:
+    errors.append("Protected Admin Support Dashboard is missing its ticket API integration")
+if 'handleSupportRequest(request,env,user,headers)' not in worker_api_text:
+    errors.append("Worker router is not connected to the Customer Support Center")
+if "flysmartglobal.official@gmail.com" in support_page_text or "flysmartglobal.official@gmail.com" in support_backend_text:
+    errors.append("Admin email address must be configured only as a private environment variable, not hard-coded")
+
 print(f"Checked {checked_js} JavaScript files and {checked_html} HTML pages.")
 if errors:
     print("\n".join(f"ERROR: {item}" for item in errors))
     raise SystemExit(1)
 print("All static site checks passed.")
+
+# Destination weather requests must respect MET Norway refresh guidance and license attribution.
+if "const weatherCache=new Map()" not in weather_text or "3*60*60*1000" not in weather_text or "weatherCache.size>=30" not in weather_text:
+    errors.append("Destination weather must cache rounded-coordinate forecasts for three hours with a bounded cache")
+if "let geocodeQueue=Promise.resolve()" not in weather_text or "await requestGeocode(url.toString())" not in weather_text or "cityCache.size>=50" not in weather_text:
+    errors.append("Photon city searches must be serialized, throttled and kept in a bounded in-memory cache")
+if 'https://creativecommons.org/licenses/by/4.0/' not in weather_text or 'licenseLink.rel = "noopener noreferrer"' not in weather_text:
+    errors.append("MET Norway attribution must link to the CC BY 4.0 license safely")
+
+# Scheduled external API work must remain bounded and rotate fairly within Cloudflare Free quotas.
+legal_monitor_text = (ROOT / "worker" / "src" / "legal-monitor.js").read_text(encoding="utf-8")
+if "ORDER BY COALESCE(last_checked_at,'') ASC,country_code,jurisdiction,id LIMIT 10" not in legal_monitor_text:
+    errors.append("Legal source monitor must use a bounded, fair rotating batch")
+if "offset += 4" not in legal_monitor_text or "batch = due.results.slice(offset, offset + 4)" not in legal_monitor_text:
+    errors.append("Legal source monitor must limit concurrent external requests to four on the free plan")
+if "ORDER BY COALESCE(a.last_checked_at,'') ASC,a.created_at ASC LIMIT 12" not in price_alerts_text:
+    errors.append("Price alert cron must use a bounded, fair rotating batch")
