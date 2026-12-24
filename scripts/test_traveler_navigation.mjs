@@ -13,13 +13,15 @@ test("mobile traveler dock is present and uses safe-area-aware fixed positioning
   assert.match(css, /body\s*\{padding-bottom:/);
 });
 
-test("mobile navigation keeps the primary travel actions available", () => {
-  assert.match(js, /dock\.append\(link\("explore"/);
-  assert.match(js, /button\("trips"\)/);
-  assert.match(js, /button\("world"\)/);
-  assert.match(js, /link\("rescue"/);
-  assert.match(js, /button\("safeTrip"\)/);
-  assert.match(js, /makeMore\(true\)/);
+test("mobile navigation has exactly five primary destinations in the requested order", () => {
+  assert.match(js, /dock\\.append\\(link\\("explore","#fsg-destination-discovery"/);
+  assert.match(js, /link\\("flights","#flights"\\)/);
+  assert.match(js, /button\\("trips"\\)/);
+  assert.match(js, /link\\("safety","\\/travel-safety\\/"\\)/);
+  assert.match(js, /button\\("account"\\)/);
+  assert.doesNotMatch(js, /dock\\.append\\([^;]*makeMore\\(true\\)/);
+  assert.doesNotMatch(js, /dock\\.append\\([^;]*button\\("world"\\)/);
+  assert.match(js, /account:"fsg-account-button"/);
 });
 
 test("More disclosure exposes its controlled menu and expanded state", () => {
@@ -54,4 +56,13 @@ test("Trust & Privacy opens the localized public safety center instead of an unb
 test("Admin Dashboard is never rendered in public traveler navigation", () => {
   assert.doesNotMatch(js, /const menuOrder=\[[^;]*\"admin\"/);
   assert.match(js, /function hideLegacy\(\)[\s\S]*fsg-admin-button/);
+});
+
+
+test("five primary destinations have English, Spanish and Vietnamese labels", () => {
+  for (const key of ["explore", "flights", "trips", "safety", "account"]) {
+    assert.match(js, new RegExp("en:[\\s\\S]*?"+key+":"));
+    assert.match(js, new RegExp("es:[\\s\\S]*?"+key+":"));
+    assert.match(js, new RegExp("vi:[\\s\\S]*?"+key+":"));
+  }
 });
