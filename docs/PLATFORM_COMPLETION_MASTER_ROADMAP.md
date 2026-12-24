@@ -67,9 +67,9 @@ This roadmap is the acceptance checklist for the Global All-in-One Smart Travel 
 - [x] Record GeoNames provider, source/download URLs, CC BY 4.0 licence, attribution, commercial-use permission, initial country coverage, daily upstream cadence, input checksums and checked date in the import manifest.
 - [ ] Complete the GeoNames import pipeline and release controls.
   - [x] Build repeatable validation, deduplication by GeoNames ID, coordinate normalization, available ES/VI alternate-name mapping, source provenance and draft-only moderation.
-  - [ ] Add import batch rollback/reconciliation and automated freshness monitoring.
+  - [x] Add deterministic import batch tracking, guarded rollback/reconciliation SQL, and tests that refuse rollback when external references exist or re-import after rollback.
 - [ ] Import a reviewed initial destination pack for MX, US, JP, FR, ES and TH; expand country-by-country only after data QA.
-- [ ] Add scheduled freshness checks, stale listing expiry, source outage handling and import monitoring.
+- [x] Implement a daily GeoNames HTTP-metadata freshness monitor with 72-hour stale detection, HEAD/Range fallback, JSON/Markdown report artifacts, and mocked tests; the schedule becomes active after this workflow reaches the default branch.\n- [ ] Add stale listing expiry, source outage handling and automated import monitoring; the freshness job currently reports upstream metadata only and never writes to D1.
 - [ ] Never invent businesses, addresses, contact details, ratings, opening hours, offers, images, prices or availability. Omit unknown fields.
 - [ ] Add human editorial review for localized destination descriptions and translations before indexing.
 
