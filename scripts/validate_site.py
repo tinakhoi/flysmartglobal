@@ -754,6 +754,19 @@ for token in ('path==="/api/partner/applications"', 'path==="/api/admin/partner-
               'partner.application.created', 'partner.application.reviewed'):
     if token not in worker_api_text:
         errors.append(f"Partner application API is missing required access control or audit behavior: {token}")
+for token in ('JSON.stringify(safeRaw)', 'Invalid partner event identifiers.', 'Invalid commission currency.',
+              'affiliate-click|', 'INSERT INTO affiliate_clicks'):
+    if token not in worker_api_text:
+        errors.append(f"Affiliate reporting API is missing validation/privacy control: {token}")
+affiliate_center_file = ROOT / "affiliate-center.js"
+affiliate_center_text = affiliate_center_file.read_text(encoding="utf-8") if affiliate_center_file.exists() else ""
+for token in ('const escapeHtml=', 'escapeHtml(x.provider||"")', 'escapeHtml(x.category||"")', 'escapeHtml(x.currency||"")'):
+    if token not in affiliate_center_text:
+        errors.append(f"Affiliate admin report is missing output escaping: {token}")
+if '/affiliate-center.js?v=20261224-safe-reporting' not in index_text:
+    errors.append("Homepage must load the cache-busted safe affiliate report renderer")
+
+
 partner_migration = ROOT / "worker/migrations/0010_partner_applications.sql"
 if not partner_migration.exists():
     errors.append("Partner application D1 migration 0010 is missing")

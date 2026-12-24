@@ -49,7 +49,7 @@ jobs:
         run: |
           set -euo pipefail
           BASE="https://flysmartglobal.pages.dev"
-          EXPECTED='meta name="fsg-release" content="homepage-partner-hub-20261224"'
+          EXPECTED='meta name="fsg-release" content="affiliate-reporting-security-20261224"'
           READY=0
           for attempt in $(seq 1 30); do
             STATUS=$(curl -sS -L --max-time 20 -o /tmp/fsg-home.html -w '%{http_code}' "${BASE}/?fsg-smoke=${GITHUB_SHA}" || true)
@@ -91,6 +91,11 @@ jobs:
           [[ "$INVALID_STATUS" == "400" ]] || { echo "::error::Partner application endpoint expected HTTP 400 for an invalid test payload, received $INVALID_STATUS"; cat /tmp/fsg-partner-invalid.json; exit 1; }
           ADMIN_STATUS=$(curl -sS -o /tmp/fsg-partner-admin.json -w '%{http_code}' --max-time 20 "$BASE/api/admin/partner-applications")
           [[ "$ADMIN_STATUS" == "401" ]] || { echo "::error::Unauthenticated partner application admin access expected HTTP 401, received $ADMIN_STATUS"; cat /tmp/fsg-partner-admin.json; exit 1; }
+          AFFILIATE_STATUS=$(curl -sS -o /tmp/fsg-affiliate-invalid.json -w '%{http_code}' --max-time 20 -X POST "$BASE/api/affiliate/click" -H 'Content-Type: application/json' -H "Origin: $BASE" --data '{"clickId":"00000000-0000-4000-8000-000000000001","provider":"<img src=x>","category":"flights","language":"en","sourcePath":"/"}')
+          [[ "$AFFILIATE_STATUS" == "400" ]] || { echo "::error::Unauthenticated affiliate click endpoint expected HTTP 400 for invalid provider, received $AFFILIATE_STATUS"; cat /tmp/fsg-affiliate-invalid.json; exit 1; }
+          curl -fsSL --max-time 30 "$BASE/affiliate-center.js?v=20261224-safe-reporting" -o /tmp/fsg-affiliate-center.js
+          grep -Fq 'escapeHtml(x.provider||"")' /tmp/fsg-affiliate-center.js
+          grep -Fq 'escapeHtml(x.currency||"")' /tmp/fsg-affiliate-center.js
           curl -fsSL --max-time 30 "$BASE/admin-partner-applications.js?v=20261224-1" -o /tmp/fsg-admin-partners.js
           grep -Fq '/api/admin/partner-applications' /tmp/fsg-admin-partners.js
           grep -Fq 'credentials:"same-origin"' /tmp/fsg-admin-partners.js

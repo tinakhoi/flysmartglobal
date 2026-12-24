@@ -502,9 +502,28 @@ async function handle(request,env){
   }
   if(path==="/api/partner/postback"&&method==="POST"){
     if(!env.AFFILIATE_INGEST_SECRET||request.headers.get("X-Partner-Secret")!==env.AFFILIATE_INGEST_SECRET)return fail("Partner authorization failed.",403);
-    const b=await body(request);if(!b||typeof b.provider!=="string"||typeof b.eventId!=="string"||typeof b.eventType!=="string")return fail("Missing provider event fields.");
-    const amount=Number.isSafeInteger(b.amountMinor)?b.amountMinor:null;const id=randomId();
-    try{await env.DB.prepare("INSERT INTO affiliate_events(id,provider,event_type,provider_event_id,click_id,sub_id,currency,amount_minor,status,occurred_at,raw_json) VALUES(?,?,?,?,?,?,?,?,?,?,?)").bind(id,b.provider.slice(0,80),b.eventType.slice(0,60),b.eventId.slice(0,180),String(b.clickId||"").slice(0,180)||null,String(b.subId||"").slice(0,180)||null,String(b.currency||"").slice(0,3)||null,amount,String(b.status||"pending").slice(0,40),String(b.occurredAt||"").slice(0,40)||null,JSON.stringify(b).slice(0,10000)).run();}catch{return fail("Duplicate or invalid partner event.",409);}
+    const b=await body(request);
+    if(!b||typeof b.provider!=="string"||typeof b.eventId!=="string"||typeof b.eventType!=="string")return fail("Missing provider event fields.");
+    const provider=b.provider.trim(),eventId=b.eventId.trim(),eventType=b.eventType.trim();
+    if(!/^[A-Za-z0-9][A-Za-z0-9 .&'()-]{0,79}$/.test(provider)||!eventId||eventId.length>180||/[\u0000-\u001f\u007f]/.test(eventId)||!/^[A-Za-z0-9][A-Za-z0-9_. -]{0,59}$/.test(eventType))return fail("Invalid partner event identifiers.");
+    const clickId=typeof b.clickId==="string"&&b.clickId.trim()?b.clickId.trim():null;
+    if(clickId&&!/^[0-9a-f-]{36}$/i.test(clickId))return fail("Invalid affiliate click ID.");
+    const subId=typeof b.subId==="string"&&b.subId.trim()?b.subId.trim():null;
+    if(subId&&(subId.length>180||/[\u0000-\u001f\u007f]/.test(subId)))return fail("Invalid partner sub ID.");
+    const currency=typeof b.currency==="string"&&b.currency.trim()?b.currency.trim().toUpperCase():null;
+    if(currency&&!/^[A-Z]{3}$/.test(currency))return fail("Invalid commission currency.");
+    const amount=b.amountMinor===undefined||b.amountMinor===null?null:b.amountMinor;
+    if(amount!==null&&!Number.isSafeInteger(amount))return fail("Invalid commission amount.");
+    const status=typeof b.status==="string"?b.status.trim().toLowerCase():"pending";
+    if(!["pending","approved","confirmed","paid","rejected","cancelled","refunded","void"].includes(status))return fail("Invalid partner event status.");
+    let occurredAt=null;
+    if(b.occurredAt!==undefined&&b.occurredAt!==null&&b.occurredAt!==""){
+      if(typeof b.occurredAt!=="string"||b.occurredAt.length>40||!Number.isFinite(Date.parse(b.occurredAt)))return fail("Invalid partner event timestamp.");
+      occurredAt=new Date(b.occurredAt).toISOString();
+    }
+    const safeRaw={provider,eventType,eventId,clickId,subId,currency,amountMinor:amount,status,occurredAt};
+    const id=randomId();
+    try{await env.DB.prepare("INSERT INTO affiliate_events(id,provider,event_type,provider_event_id,click_id,sub_id,currency,amount_minor,status,occurred_at,raw_json) VALUES(?,?,?,?,?,?,?,?,?,?,?)").bind(id,provider,eventType,eventId,clickId,subId,currency,amount,status,occurredAt,JSON.stringify(safeRaw)).run();}catch{return fail("Duplicate or invalid partner event.",409);}
     return json({ok:true,accepted:true},201,headers);
   }
   return fail("Not found.",404);
