@@ -108,10 +108,18 @@ def build_import(cities_path: Path, country_info_path: Path, alternate_names_pat
     input_hashes = {"cities": sha256(cities_path), "country_info": sha256(country_info_path), "alternate_names": sha256(alternate_names_path)}
     batch_seed = json.dumps({"provider":"GeoNames","input_sha256":input_hashes,"country_codes":sorted(country_codes),"minimum_population":min_population,"checked_at":checked_at}, sort_keys=True, separators=(",", ":"))
     batch_id = "geonames-" + hashlib.sha256(batch_seed.encode("utf-8")).hexdigest()[:32]
+    preflight = [
+        "CREATE TEMP TABLE _fsg_geonames_import_guard (ok INTEGER NOT NULL CHECK(ok = 1));",
+        "CREATE TEMP TRIGGER _fsg_geonames_import_abort BEFORE INSERT ON _fsg_geonames_import_guard WHEN NEW.ok <> 1 BEGIN SELECT RAISE(ROLLBACK, 'GeoNames import blocked: this batch was previously rolled back or is not applicable.'); END;",
+        f"INSERT INTO _fsg_geonames_import_guard(ok) SELECT CASE WHEN NOT EXISTS(SELECT 1 FROM destination_import_batches WHERE id={sql(batch_id)}) OR EXISTS(SELECT 1 FROM destination_import_batches WHERE id={sql(batch_id)} AND provider='GeoNames' AND status='applied') THEN 1 ELSE 0 END;",
+        "DROP TRIGGER _fsg_geonames_import_abort;",
+        "DROP TABLE _fsg_geonames_import_guard;",
+    ]
     lines = [
         "-- GeoNames destination import. CC BY 4.0 attribution is required.",
         "-- All imported records remain DRAFT until human review; no records are auto-published.",
         "BEGIN TRANSACTION;",
+        *preflight,
     ]
     for code, country in sorted(countries.items()):
         country_id = "geonames-country-" + code.lower()
@@ -170,7 +178,7 @@ def build_import(cities_path: Path, country_info_path: Path, alternate_names_pat
     }
     batch_record = ("INSERT OR IGNORE INTO destination_import_batches(id,provider,source_url,license,attribution_text,checked_at,country_codes_json,manifest_json,status) "
         f"VALUES({sql(batch_id)},{sql('GeoNames')},{sql(DATA_URL)},{sql(LICENSE)},{sql(manifest['attribution_text'])},{sql(checked_at)},{sql(json.dumps(sorted(country_codes)))},{sql(json.dumps(manifest, ensure_ascii=False, sort_keys=True))},'applied');")
-    lines.insert(3, batch_record)
+    lines.insert(3 + len(preflight), batch_record)
     return "\n".join(lines) + "\n", manifest
 
 
