@@ -1089,14 +1089,33 @@ else:
     result = subprocess.run(["node", "--check", str(staging_smoke_file)], capture_output=True, text=True)
     if result.returncode:
         errors.append("Staging smoke JavaScript syntax error: " + result.stderr.strip())
-    for token in ('flysmartglobal.pages.dev', 'smartglobal.pages.dev', 'STAGING_BASE_URL', 'https:', '"en", "es", "vi"', '/api/marketplace/categories', '/api/marketplace/destinations', '/api/marketplace/search', '/api/marketplace/offers', '/api/admin/overview'):
+    for token in ('flysmartglobal.pages.dev', 'smartglobal.pages.dev', 'STAGING_API_BASE_URL', 'https:', '"en", "es", "vi"', '/api/marketplace/categories', '/api/marketplace/destinations', '/api/marketplace/search', '/api/marketplace/offers', '/api/admin/overview'):
         if token not in staging_smoke_text:
             errors.append(f"Staging smoke is missing a required production guard or API check: {token}")
     if 'workflow_dispatch:' not in staging_workflow_text or 'push:' in staging_workflow_text or 'pull_request:' in staging_workflow_text:
         errors.append("Staging smoke workflow must be manually dispatched only")
-    for token in ('environment: staging', 'STAGING_BASE_URL:', 'node scripts/staging_smoke.mjs'):
+    for token in ('environment: staging', 'STAGING_API_BASE_URL:', 'node scripts/staging_smoke.mjs'):
         if token not in staging_workflow_text:
             errors.append(f"Staging smoke workflow is missing a required environment or execution setting: {token}")
+
+# Staging deployment must be manually dispatched and hard-bound to a separate D1 database/Worker.
+staging_deploy_file = ROOT / ".github" / "workflows" / "deploy-staging-api.yml"
+if not staging_deploy_file.exists():
+    errors.append("Isolated staging deployment workflow is missing")
+else:
+    staging_deploy_text = staging_deploy_file.read_text(encoding="utf-8")
+    for token in ('workflow_dispatch:', 'environment: staging', 'flysmartglobal-api-staging',
+                  'flysmartglobal-staging', 'STAGING_D1_DATABASE_ID',
+                  'a5a3b1a1-b988-4d65-a650-0ab36b9acec7',
+                  'wrangler@4 d1 migrations apply flysmartglobal-staging --remote',
+                  'wrangler@4 deploy --config wrangler.staging.generated.toml',
+                  'STAGING_SESSION_SECRET', 'STAGING_RESEND_API_KEY'):
+        if token not in staging_deploy_text:
+            errors.append(f"Staging deployment is missing a staging isolation guard or required step: {token}")
+    if 'push:' in staging_deploy_text or 'pull_request:' in staging_deploy_text:
+        errors.append("Staging deployment must never run automatically on push or pull request")
+    if 'flysmartglobal-api"' in staging_deploy_text or 'database_name = "flysmartglobal"' in staging_deploy_text:
+        errors.append("Staging deployment must not target the production Worker or D1 database")
 
 print(f"Checked {checked_js} JavaScript files and {checked_html} HTML pages.")
 if errors:
