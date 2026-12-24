@@ -1068,6 +1068,16 @@ if '/traveler-navigation.js?v=20261223-guide' not in index_text:
 if 'https://flysmartglobal.pages.dev/travel-guide/' not in (ROOT / "sitemap.xml").read_text(encoding="utf-8"):
     errors.append("Traveler Guide is missing from the sitemap")
 
+# SEO audit must keep checking crawlability, image accessibility and social metadata.
+seo_audit_file = ROOT / "scripts" / "audit_seo.py"
+if not seo_audit_file.exists():
+    errors.append("Multilingual SEO audit script is missing")
+else:
+    seo_audit_text = seo_audit_file.read_text(encoding="utf-8")
+    for token in ("images_without_alt", "internal_links", "og_image", "twitter_description", "title length", "meta description length"):
+        if token not in seo_audit_text:
+            errors.append(f"SEO audit is missing a required quality check: {token}")
+
 print(f"Checked {checked_js} JavaScript files and {checked_html} HTML pages.")
 if errors:
     print("\n".join(f"ERROR: {item}" for item in errors))
