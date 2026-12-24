@@ -114,16 +114,16 @@ def build_import(cities_path: Path, country_info_path: Path, alternate_names_pat
         country_id = "geonames-country-" + code.lower()
         country_slug = code.lower()
         lines.append(
-            "INSERT INTO destinations(id,parent_id,kind,country_code,slug,source_name,source_url,source_checked_at,status) "
-            f"SELECT {sql(country_id)},NULL,'country',{sql(code)},{sql(country_slug)},{sql(SOURCE_NAME)},{sql(GEONAMES_HOME)},{sql(checked_at)},'draft' "
+            "INSERT INTO destinations(id,parent_id,kind,country_code,slug,source_name,source_url,source_checked_at,status,import_batch_id) "
+            f"SELECT {sql(country_id)},NULL,'country',{sql(code)},{sql(country_slug)},{sql(SOURCE_NAME)},{sql(GEONAMES_HOME)},{sql(checked_at)},'draft',{sql(batch_id)} "
             f"WHERE NOT EXISTS(SELECT 1 FROM destinations WHERE kind='country' AND country_code={sql(code)});"
         )
         names = {"en": country["name"], **alternate.get(country["geonameid"], {})}
         for lang in SUPPORTED_LANGUAGES:
             name = names.get(lang, country["name"])
             lines.append(
-                "INSERT OR IGNORE INTO destination_translations(destination_id,language,name,intro,seo_title,meta_description,content_json,reviewed_at) "
-                f"SELECT id,{sql(lang)},{sql(name)},'','','','{{}}',NULL FROM destinations WHERE kind='country' AND country_code={sql(code)} LIMIT 1;"
+                "INSERT OR IGNORE INTO destination_translations(destination_id,language,name,intro,seo_title,meta_description,content_json,reviewed_at,import_batch_id) "
+                f"SELECT id,{sql(lang)},{sql(name)},'','','','{{}}',NULL,{sql(batch_id)} FROM destinations WHERE kind='country' AND country_code={sql(code)} LIMIT 1;"
             )
     for city in cities:
         geo_id = str(city["geonameid"])
@@ -133,18 +133,22 @@ def build_import(cities_path: Path, country_info_path: Path, alternate_names_pat
         city_slug = slugify(str(city["ascii_name"])) + "-" + geo_id
         source_url = GEONAMES_HOME + "/" + geo_id + "/"
         lines.append(
-            "INSERT OR IGNORE INTO destinations(id,parent_id,kind,country_code,slug,latitude,longitude,source_name,source_url,source_checked_at,status) "
-            f"VALUES({sql(city_id)},(SELECT id FROM destinations WHERE kind='country' AND country_code={sql(code)} LIMIT 1),'city',{sql(code)},{sql(city_slug)},{float(city['latitude']):.6f},{float(city['longitude']):.6f},{sql(SOURCE_NAME)},{sql(source_url)},{sql(checked_at)},'draft');"
+            "INSERT OR IGNORE INTO destinations(id,parent_id,kind,country_code,slug,latitude,longitude,source_name,source_url,source_checked_at,status,import_batch_id) "
+            f"VALUES({sql(city_id)},(SELECT id FROM destinations WHERE kind='country' AND country_code={sql(code)} LIMIT 1),'city',{sql(code)},{sql(city_slug)},{float(city['latitude']):.6f},{float(city['longitude']):.6f},{sql(SOURCE_NAME)},{sql(source_url)},{sql(checked_at)},'draft',{sql(batch_id)});" 
         )
         names = {"en": name, **alternate.get(geo_id, {})}
         for lang in SUPPORTED_LANGUAGES:
             translated_name = names.get(lang, name)
             lines.append(
-                "INSERT OR IGNORE INTO destination_translations(destination_id,language,name,intro,seo_title,meta_description,content_json,reviewed_at) "
-                f"VALUES({sql(city_id)},{sql(lang)},{sql(translated_name)},'','','','{{}}',NULL);"
+                "INSERT OR IGNORE INTO destination_translations(destination_id,language,name,intro,seo_title,meta_description,content_json,reviewed_at,import_batch_id) "
+                f"VALUES({sql(city_id)},{sql(lang)},{sql(translated_name)},'','','','{{}}',NULL,{sql(batch_id)});"
             )
     lines.append("COMMIT;")
+    input_hashes = {"cities": sha256(cities_path), "country_info": sha256(country_info_path), "alternate_names": sha256(alternate_names_path)}
+    batch_seed = json.dumps({"provider":"GeoNames","input_sha256":input_hashes,"country_codes":sorted(country_codes),"minimum_population":min_population,"checked_at":checked_at}, sort_keys=True, separators=(",", ":"))
+    batch_id = "geonames-" + hashlib.sha256(batch_seed.encode("utf-8")).hexdigest()[:32]
     manifest = {
+        "batch_id": batch_id,
         "provider": "GeoNames",
         "source_url": DATA_URL,
         "license": LICENSE,
@@ -160,14 +164,13 @@ def build_import(cities_path: Path, country_info_path: Path, alternate_names_pat
         "minimum_population": min_population,
         "city_count": len(cities),
         "country_count": len(countries),
-        "input_sha256": {
-            "cities": sha256(cities_path),
-            "country_info": sha256(country_info_path),
-            "alternate_names": sha256(alternate_names_path),
-        },
+        "input_sha256": input_hashes,
         "alternate_names_available": alternate_names_path is not None,
         "published_automatically": False,
     }
+    batch_record = ("INSERT OR IGNORE INTO destination_import_batches(id,provider,source_url,license,attribution_text,checked_at,country_codes_json,manifest_json,status) "
+        f"VALUES({sql(batch_id)},{sql('GeoNames')},{sql(DATA_URL)},{sql(LICENSE)},{sql(manifest['attribution_text'])},{sql(checked_at)},{sql(json.dumps(sorted(country_codes)))},{sql(json.dumps(manifest, ensure_ascii=False, sort_keys=True))},'applied');")
+    lines.insert(3, batch_record)
     return "\n".join(lines) + "\n", manifest
 
 
