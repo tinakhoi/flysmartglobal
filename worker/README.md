@@ -1,6 +1,6 @@
 # FLYSMARTGLOBAL backend
 
-Cloudflare Worker API + D1 schema for authenticated accounts, cross-device trips, admin controls and partner-postback ingestion.
+Cloudflare Worker API + D1 schema for authenticated accounts, cross-device trips, admin controls, server-side partner applications and partner-postback ingestion.
 
 ## Included
 - Password-based account registration/login (PBKDF2-SHA-256, 210,000 iterations); HttpOnly Secure SameSite=Lax session cookie.
@@ -8,6 +8,7 @@ Cloudflare Worker API + D1 schema for authenticated accounts, cross-device trips
 - Safe Trip: registered-account invitations, mutual trusted contacts, explicit GPS opt-in, live location updates, and immediate stop/revocation.
 - First-admin bootstrap guarded by a one-time secret; role promotion is Super Admin only.
 - Admin overview based on records actually received by the API.
+- Partner applications stored in D1 with consent, rate limiting, duplicate-email protection, honeypot handling and admin-only review states.
 - Idempotency protection for partner event IDs (provider + event ID).
 - Audit records for bootstrap and role changes.
 
@@ -23,10 +24,10 @@ The repository includes `functions/api/[[path]].js`, which forwards same-origin 
    - `ADMIN_BOOTSTRAP_SECRET` = a separate one-time random secret (secret; remove after bootstrap)
    - `AFFILIATE_INGEST_SECRET` = a separate secret only if partner postbacks are enabled
    - `TRAVELPAYOUTS_API_TOKEN` = optional secret for the cached fare calendar
-4. Apply D1 migrations `0001` through `0009` to the same database before using account, Safe Trip, legal-source or affiliate analytics endpoints.
+4. Apply D1 migrations `0001` through `0010` to the same database before using account, Safe Trip, legal-source or affiliate analytics endpoints.
 5. Redeploy the Pages project after adding bindings and variables. Check `/api/health`; an `ok:true` response confirms the API handler is configured, but does not by itself prove every migration or feature works.
 
-The Pages bridge handles browser API requests. The separate Worker deployment described below is still required for the six-hour scheduled legal-source monitor. Configure its D1 binding and secrets to the same database and values, then deploy it. Do not expose any secret in browser JavaScript or send secrets in chat.
+The Pages bridge handles browser API requests. The separate Worker deployment described below is still required for the six-hour scheduled legal-source monitor and server-side API. Backend changes under `worker/**` trigger the GitHub Actions workflow to apply pending D1 migrations and deploy the Worker on `main`; it requires repository Actions secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. Configure its D1 binding and secrets to the same database and values, then deploy it. Do not expose any secret in browser JavaScript or send secrets in chat.
 
 ## Required setup before deployment
 1. Create a Cloudflare D1 database named `flysmartglobal`.
@@ -49,12 +50,15 @@ The Pages bridge handles browser API requests. The separate Worker deployment de
 - `GET /api/safe-trip/contacts`, `POST /api/safe-trip/invite`, `POST /api/safe-trip/contacts/:id/accept`, `DELETE /api/safe-trip/contacts/:id`
 - `POST /api/safe-trip/share/start`, `POST /api/safe-trip/share/location`, `POST /api/safe-trip/share/stop`, `GET /api/safe-trip/shares`
 - `GET /api/admin/overview`, `GET /api/admin/users`, `POST /api/admin/users/role`
+- `POST /api/partner/applications` (public intake; consent required; rate limited; stores a pending application in D1)
+- `GET /api/admin/partner-applications` and `POST /api/admin/partner-applications/:id/review` (administrator-only)
 - `POST /api/partner/postback` (server-to-server only)
 
 ## Important production notes
 - Safe Trip is opt-in and shares only with accepted contacts. The page must remain open and browser geolocation permission must remain available; browser GPS may pause in the background or when the screen is locked. It is not an emergency dispatch service.
 - Registration currently creates ordinary `user` accounts. There is no email verification, password reset or MFA yet; add an email delivery provider and abuse controls before opening public registration broadly.
 - Restrict bootstrap to initial setup, then delete the bootstrap secret.
+- Partner applications are not partnership approvals. The public intake stores business/contact details for manual review; do not submit passwords, passport details or payment-card data. Admin review endpoints require an authenticated `admin` or `super_admin` account.
 - Partner reporting is real only after each affiliate network is configured to send verified postbacks/API imports. This endpoint does not fabricate bookings or commissions and is not a substitute for partner reconciliation.
 - Currency display must remain informational. Never rewrite supplier checkout amounts, provider prices, or affiliate deep-link parameters. Keep provider amount/currency as the source of truth.
 - Worker API is a separate deployment; this repository change alone does not create the D1 database, secrets, DNS route, or deploy the Worker.
