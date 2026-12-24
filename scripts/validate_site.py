@@ -914,6 +914,10 @@ if '/traveler-navigation.css?v=20261223-mobile-dock-overlap-fix' not in index_te
 if '/global-jurisdiction-expansion.js?v=20261223-passport-nationality' not in index_text:
     errors.append("Homepage does not load the synchronized country guide module")
 
+# Affiliate API must reject mismatched provider/category pairs to keep partner reporting trustworthy.
+if 'providerCategory[b.provider]!==b.category' not in weather_worker_text:
+    errors.append("Affiliate API must validate each provider against its permitted service category")
+
 # Affiliate links must be measurable on repeated user clicks; do not permanently suppress a link after its first click.
 affiliate_tracker_text = (ROOT / "affiliate-click-tracking.js").read_text(encoding="utf-8")
 if 'dataset.fsgClickSent' in affiliate_tracker_text:
