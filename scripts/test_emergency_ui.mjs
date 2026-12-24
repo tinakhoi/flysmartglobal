@@ -56,6 +56,7 @@ try {
   });
   await homePage.goto("http://127.0.0.1:4174/", { waitUntil: "domcontentloaded" });
   await homePage.waitForSelector("#language");
+  await homePage.waitForSelector("#fsg-traveler-nav .fsg-traveler-nav__mobile-dock a[data-nav-label=" + "'safety'" + "]");
   await homePage.selectOption("#language", "vi");
   await homePage.locator("#fsg-consent-accept").click();
   await homePage.waitForSelector('#fsg-traveler-nav a[href^="/travel-safety/"]');
