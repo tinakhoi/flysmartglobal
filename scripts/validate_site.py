@@ -585,7 +585,7 @@ else:
         'trips:"My Trip"', 'trips:"Mi viaje"', 'trips:"Chuyến đi"',
         'world:"My World"', 'world:"Mi mundo"', 'world:"Thế giới của tôi"',
         'buddy:"Travel Buddy"', 'buddy:"Compañero de viaje"', 'buddy:"Bạn đồng hành"',
-        'rescue:"Travel Rescue"', 'rescue:"Rescate de viaje"', 'rescue:"Cứu hộ du lịch"',
+        'rescue:"Emergency Resources"', 'rescue:"Recursos de emergencia"', 'rescue:"Nguồn lực khẩn cấp"',
         'wallet:"Travel Wallet"', 'global:"Global Travel"', 'search:"Global Search"', 'search:"Búsqueda global"', 'search:"Tìm kiếm toàn cầu"', 'search:"fgGlobalSearchButton"', 'emergency:"Emergency Help Center"',
         'partners:"Partner Hub"', 'affiliate:"Affiliate Center"', 'affiliate:"Centro de afiliados"', 'affiliate:"Trung tâm liên kết"', 'partners:"fsg-partner-button"', 'affiliate:"fsg-affiliate-center-button"', 'trust:"Trust & Privacy"',
         'fsg-admin-button', 'key==="trust"?link(key,lang()==="es"?"/es/trust-safety/":lang()==="vi"?"/vi/trust-safety/":"/trust-safety/")', 'const menuOrder=[', '"affiliate"', '"search"', '"destinations"', 'fsg-legacy-nav-action'
