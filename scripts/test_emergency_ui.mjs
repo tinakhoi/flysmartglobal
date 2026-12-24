@@ -16,7 +16,7 @@ try {
   assert.ok(ready, "local static test server did not start");
   browser = await chromium.launch({ headless: true });
   const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
-  await context.addInitScript(() => localStorage.setItem("fsg_language", "vi"));
+  await context.addInitScript(() => { try { if (location.origin !== "null") localStorage.setItem("fsg_language", "vi"); } catch {} });
   const page = await context.newPage();
   const pageErrors = [];
   let nearbyCalls = 0;
