@@ -182,14 +182,16 @@ This roadmap is the acceptance checklist for the Global All-in-One Smart Travel 
 ## 14. Responsive design and accessibility
 
 ### MOBILE-002 — Mobile-First Experience & Responsive UX (new owner-requested work package)
-**Status: In Development.** The Contact Center code-level acceptance gate has passed the full GitHub Actions validation suite on candidate SHA `02e9c3739ae16ae67b90ed2c8eef6833e33407b4`, including support email outcome UI tests. Actual staging Resend delivery remains unverified and is tracked separately under SUPPORT-001; staging secrets, D1 migration/deploy and real email tests require explicit approval. The mobile dock now has exactly five EN/ES/VI primary destinations and excludes Admin from public navigation. The broader mobile-first homepage and responsive acceptance work remains open.
+**Status: In Development.** The Contact Center code-level acceptance gate has passed the full GitHub Actions validation suite on candidate SHA `5a692378616368292e411845ea1b10eec0c46e96`, including support email outcome UI tests. Actual staging Resend delivery remains unverified and is tracked separately under SUPPORT-001; staging secrets, D1 migration/deploy and real email tests require explicit approval. The mobile dock now has exactly five EN/ES/VI primary destinations and excludes Admin from public navigation. The broader mobile-first homepage and responsive acceptance work remains open.
 
 
 
 **Implementation checkpoint — 2026-12-24**
-- Five-item dock implemented in `traveler-navigation.js`; responsive styling retained in `traveler-navigation.css`.
+- Five-item EN/ES/VI dock implemented in `traveler-navigation.js`; mobile safe-area styling retained in `traveler-navigation.css`.
 - Admin removed from public More-menu order; legacy admin trigger hidden from public navigation. Admin API authorization remains separately enforced.
-- GitHub Actions push validation run `51619480820` passed on commit `02e9c3739ae16ae67b90ed2c8eef6833e33407b4`. The workflow passed static site validation, mobile navigation regression, Contact Center email outcome UI tests, My Trips, privacy, business, destination, global search, Worker security, isolated SQLite migration/integrity checks and SEO audit.
+- Added `mobile-first-home.css`: compact mobile header/hero, prominent touch-friendly Global Search, responsive service tiles, narrow-screen typography and reduced-motion handling. Crypto Travel and Contact Us remain secondary utility links rather than additional primary tabs.
+- Homepage Global Search copy and `lang` query parameter now follow EN/ES/VI selection.
+- GitHub Actions push validation run `51619951579` passed on commit `5a692378616368292e411845ea1b10eec0c46e96`. The workflow passed static site validation, mobile navigation and homepage layout regression tests, Contact Center email outcome UI tests, My Trips, privacy, business, destination, global search, Worker security, isolated SQLite migration/integrity checks and SEO audit.
 - Browser/device screenshots and physical viewport checks remain **Not Tested** because no browser/device runner is available in this work session.
 
 **Mobile-first product structure**
