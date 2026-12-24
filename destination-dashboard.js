@@ -285,8 +285,13 @@
   });
   language?.addEventListener("change",renderCopy);
   window.addEventListener("fsg:destination-selected",event=>{
-    const destination=String(event.detail&&event.detail.destination||"").trim();
-    if(destination) $("fsg-ddash-query").value=destination;
+    const detail=event.detail||{},destination=String(detail.destination||"").trim();
+    if(!destination)return;
+    $("fsg-ddash-query").value=destination;
+    const latitude=Number(detail.latitude),longitude=Number(detail.longitude);
+    if(Number.isFinite(latitude)&&latitude>=-90&&latitude<=90&&Number.isFinite(longitude)&&longitude>=-180&&longitude<=180){
+      loadWeather(latitude,longitude,destination);
+    }
   });
   renderCopy();
 })();
