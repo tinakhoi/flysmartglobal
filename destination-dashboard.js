@@ -223,7 +223,9 @@
         if(!response.ok)throw new Error("Weather request failed");
         const fresh=await response.json();
         if(!Array.isArray(fresh.properties?.timeseries)||!fresh.properties.timeseries.length)throw new Error("Incomplete weather response");
-        data=fresh;weatherCache.set(cacheKey,{...data,expiresAt:Date.now()+3*60*60*1000});
+        data=fresh;
+        if(weatherCache.size>=30)weatherCache.delete(weatherCache.keys().next().value);
+        weatherCache.set(cacheKey,{...data,expiresAt:Date.now()+3*60*60*1000});
       } else {
         const {expiresAt,...cachedData}=data;data=cachedData;
       }
@@ -231,23 +233,33 @@
       selectedCity={data,name:cityName};renderWeather(data,cityName);setStatus("");
     }catch(_){if(seq===requestSequence)setStatus(t().error,true);}
   }
-  const cityCache=new Map();const weatherCache=new Map();let lastGeocodeAt=0;
+  const cityCache=new Map();const weatherCache=new Map();let lastGeocodeAt=0;let geocodeQueue=Promise.resolve();
+  async function requestGeocode(url){
+    const task=geocodeQueue.then(async()=>{
+      const wait=Math.max(0,1100-(Date.now()-lastGeocodeAt));
+      if(wait)await new Promise(resolve=>setTimeout(resolve,wait));
+      lastGeocodeAt=Date.now();
+      const response=await fetch(url,{headers:{Accept:"application/json"}});
+      if(!response.ok)throw new Error("Geocoding request failed");
+      return response.json();
+    });
+    geocodeQueue=task.catch(()=>null);
+    return task;
+  }
   async function searchCity(query){
     const seq=++requestSequence;setStatus(t().searching);$("fsg-ddash-results").replaceChildren();
     try{
       const key=query.toLocaleLowerCase()+"|"+(language?.value||"en");let place=cityCache.get(key);
       if(!place){
-        const wait=Math.max(0,1100-(Date.now()-lastGeocodeAt));if(wait)await new Promise(resolve=>setTimeout(resolve,wait));
         const url=new URL("https://photon.komoot.io/api/");url.search=new URLSearchParams({q:query,limit:"8",lang:language?.value||"en"}).toString();
-        lastGeocodeAt=Date.now();const response=await fetch(url.toString(),{headers:{Accept:"application/json"}});
-        if(!response.ok)throw new Error("Geocoding request failed");
-        const data=await response.json();if(seq!==requestSequence)return;
+        const data=await requestGeocode(url.toString());if(seq!==requestSequence)return;
         const matches=Array.isArray(data.features)?data.features:[];
         const feature=matches.find(item=>["city","town"].includes(item.properties?.osm_value)||["city","town"].includes(item.properties?.type))||matches[0];
         if(!feature?.geometry?.coordinates){setStatus(t().noResults,true);return;}
         const p=feature.properties||{},coordinates=feature.geometry.coordinates;
         place={latitude:Number(coordinates[1]),longitude:Number(coordinates[0]),name:[p.name,p.state,p.country].filter(Boolean).join(", ")};
         if(!Number.isFinite(place.latitude)||!Number.isFinite(place.longitude))throw new Error("Invalid geocoding result");
+        if(cityCache.size>=50)cityCache.delete(cityCache.keys().next().value);
         cityCache.set(key,place);
       }
       if(seq!==requestSequence)return;await loadWeather(place.latitude,place.longitude,place.name);
