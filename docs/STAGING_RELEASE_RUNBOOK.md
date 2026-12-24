@@ -1,0 +1,129 @@
+# FLYSMARTGLOBAL — Staging release runbook
+
+Status: preparation only. This document does not create Cloudflare resources, apply migrations, deploy a Worker, send email, or modify production.
+
+## Environment separation (mandatory)
+
+Use a separate Cloudflare D1 database named `flysmartglobal-staging`, a separate Pages preview/staging origin, and a separate Worker name. Never point staging at the production D1 database ID from `worker/wrangler.toml`.
+
+Required staging-only configuration:
+
+| Setting | Staging value |
+|---|---|
+| Pages origin | A dedicated Cloudflare Pages preview/custom staging domain |
+| D1 database | `flysmartglobal-staging` |
+| D1 binding | `DB` |
+| Worker | `flysmartglobal-api-staging` |
+| `SITE_ORIGIN` | Exact staging origin, no trailing slash |
+| `SITE_ORIGINS` | Exact approved staging origins only |
+| `SESSION_SECRET` | New random secret, at least 32 bytes |
+| `ADMIN_BOOTSTRAP_SECRET` | Separate one-time random secret |
+| `RESEND_API_KEY` | Restricted staging key |
+| `FSG_AUTH_FROM_EMAIL` | Sender on a domain verified by Resend |
+| `FSG_SUPPORT_FROM_EMAIL` | Approved support sender |
+| `FSG_SUPPORT_ADMIN_EMAIL` | Test mailbox only |
+| `AFFILIATE_INGEST_SECRET` | Separate staging-only secret if callbacks are tested |
+
+Do not copy production session, admin, Resend or affiliate secrets into staging. Never put secrets in Git, source files, workflow logs, screenshots or chat.
+
+## Provisioning sequence (Cloudflare account owner)
+
+1. Create a dedicated Pages staging project or use a protected Pages preview deployment with an explicit staging hostname.
+2. Create D1 database `flysmartglobal-staging` and record its database ID in the Cloudflare dashboard/secret manager. Confirm it is not the production database ID.
+3. Create a dedicated staging Worker and bind `DB` to the staging database.
+4. Configure the staging variables and secrets listed above in both the Pages Functions environment and standalone Worker environment if both are used.
+5. Restrict CORS to the staging origin. Do not include production domains in the staging allowlist unless a separately reviewed cross-origin use case exists.
+6. Verify Resend sender-domain ownership and use a test mailbox. Restrict staging email destinations if the Resend account supports it.
+7. Create the staging database migration history and apply migrations in numeric order, `0001` through `0017`, only to the staging database.
+8. Verify `wrangler d1 migrations list flysmartglobal-staging --remote` reports all migrations applied. Run SQLite integrity checks and the complete GitHub CI suite before UI acceptance.
+9. Bootstrap one staging administrator using a trusted API client and the one-time bootstrap secret. Sign in, verify admin access, then remove the bootstrap secret from the staging environment.
+10. Run the staging-only smoke workflow in GitHub Actions after setting the protected `STAGING_BASE_URL` secret to the exact staging origin.
+
+Example commands (run only after the Cloudflare account owner has confirmed the target database name and ID):
+
+```bash
+# Authenticate to the intended Cloudflare account.
+npx wrangler login
+
+# Create a NEW staging database; record the returned ID securely.
+npx wrangler d1 create flysmartglobal-staging
+
+# From worker/ after confirming the staging config points only to that ID:
+npx wrangler d1 migrations apply flysmartglobal-staging --remote
+npx wrangler d1 migrations list flysmartglobal-staging --remote
+```
+
+Do not use `--remote` with the production database name during staging setup. Never run a production migration as a substitute for missing staging resources.
+
+## Automated staging smoke workflow
+
+Run **Actions → Staging API smoke test → Run workflow**. It is manual-only and read-only. It requires the repository/environment secret `STAGING_BASE_URL`. It verifies:
+- API health and unauthenticated account state.
+- Public destination, category, search and offer endpoints return valid JSON.
+- Private trips, wallet, Safe Trip contacts and admin endpoints reject unauthenticated access.
+- CORS does not reflect an arbitrary attacker origin.
+
+It does not create accounts, send emails, write to D1, modify content or deploy anything. A passing smoke run is necessary but not sufficient for release.
+
+## Account security acceptance (test identities only)
+
+Follow [ACCOUNT_SECURITY_SETUP.md](ACCOUNT_SECURITY_SETUP.md) and record evidence for:
+- New registration creates no session until email verification.
+- Verification mail arrives in the intended staging mailbox; link is single-use and expires.
+- Unverified login is rejected.
+- Resend throttling and account-enumeration-safe response work.
+- Password-reset requests have identical public responses for known/unknown email addresses.
+- Reset link expires, is single-use, updates the password and revokes all sessions.
+- Session list is owner-scoped; one-session and all-session revocation work.
+- Quota exhaustion and unavailable quota storage fail closed.
+- EN/ES/VI controls and recovery messages are clear.
+- Test admin vs ordinary user permissions for every admin API and page.
+
+MFA/passkeys are not implemented in this release candidate. Do not claim MFA protection or treat email verification as MFA. A launch decision must either defer public registration until a separately reviewed MFA/identity-provider implementation is complete, or explicitly accept the residual risk with compensating controls and written owner approval.
+
+## International data acceptance
+
+- Country selector registry is an ISO country/territory code foundation, not proof that every country has verified destination content or local listings.
+- Destination seeds are limited curated starter records. Starter records are drafts until editorial review and publication.
+- Immigration/DMV coverage is limited to explicitly listed jurisdictions and official sources. Do not infer countrywide/statewide coverage from a country code.
+- Public business results require source provenance and an approved verification/listing status. Never fabricate contact details, ratings, hours, offers, prices or business images.
+- Record provider, source URL, source checked time, permitted use/attribution, language and geographic coverage for every imported dataset.
+- Respect provider terms, rate limits, attribution and privacy. Do not bulk-scrape services that prohibit it.
+- No provider API key or data license is presumed available merely because a public endpoint responds.
+
+## End-to-end acceptance matrix
+
+| Journey | Expected evidence |
+|---|---|
+| Visitor opens homepage | EN/ES/VI navigation, no broken assets, responsive layout |
+| Search a country/city | Only published destinations; correct translated label; no draft leakage |
+| Search services manually | Location filters work without GPS permission |
+| Use current location | Browser permission prompt is user-initiated; deny path remains usable |
+| View map and directions | Correct pins, attribution, safe external map link |
+| Open business profile | Provenance and verification status visible; no invented fields |
+| Apply as partner | Authenticated application is pending; no immediate public listing |
+| Partner edits profile | Owner-only changes return to moderation |
+| Admin moderates | Ordinary user gets 403; action is audited |
+| Register and verify | No session before verified email |
+| Recover password | Single-use link, expiry and all-session revocation |
+| Manage sessions | Owner-only session list and revocation |
+| My Trips / Safe Trip | User-scoped data; sharing only after explicit opt-in and accepted contact |
+| Affiliate referral | Approved partner link and click attribution; no invented conversion/commission |
+| Legal guidance | Official source, jurisdiction, last checked/effective dates, human review |
+| Mobile/desktop | Android/iOS-sized viewport and desktop keyboard/responsive pass |
+
+Record browser, viewport, build SHA, test identity, test time and pass/fail. Do not put personal information or tokens in evidence.
+
+## Release gate
+
+Release candidate may be considered only after:
+1. CI and staging smoke pass on the exact candidate SHA.
+2. All 17 migrations are applied to staging and schema integrity passes.
+3. Resend email receipt is verified by a human using a staging mailbox.
+4. All end-to-end journeys above pass; no critical/high security issue remains.
+5. Cloudflare Pages and Worker bindings/secrets are verified in staging.
+6. Data rights, source provenance, privacy and jurisdictional legal content are reviewed.
+7. Production backup/restore and rollback plan is documented.
+8. Owner explicitly approves production migration, merge and deployment.
+
+Until then PR #59 remains a draft, production remains unchanged, and no staging resource is considered provisioned merely because this runbook exists.
