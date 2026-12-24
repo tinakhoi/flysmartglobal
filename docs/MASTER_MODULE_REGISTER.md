@@ -41,6 +41,10 @@ A separate blocker field records external dependencies. A feature is not Live un
 | MOBILE-001 | Responsive web and future native mobile apps | P1 | Testing | Existing responsive foundations; no physical Android/browser acceptance evidence in current checkpoint |
 | MOBILE-002 | Mobile-First Homepage, five-item navigation, service taxonomy and responsive UX acceptance | P0 | Testing | Twelve EN/ES/VI service categories; five-item dock, desktop/mobile Explore targets, Account/Safety Planner/My Trip/My World/AI dialog focus handling, and third-party aircraft-map localization pass GitHub Actions PR validation on `fb130df5d60193021391735ec3e8f1277718afab` (run `51664191814`), including Chromium viewport/interactions at 11 widths from 320–1440px. Geocoder numeric-address ranking and exact-country prioritization pass Worker regression tests in the same run. Physical Android/iOS acceptance and manual assistive-technology review remain open |
 | CRYPTO-001 | Crypto information/referral ecosystem | P1 | In Development | Information-only; custody, transfer, exchange, payment execution and token issuance remain disabled |
+| MONEY-001 | Money & Payments: currency, ATM, remittance, crypto places and travel finance | P1 | Planning | Architecture documented; Phase 0 implementation not started. Requires approved data licences/provider access; no locations/rates/capabilities may be fabricated |
+
+## Money & Payments
+See [Money & Payments Architecture](MONEY_AND_PAYMENTS_ARCHITECTURE.md) for the shared provider/location/map architecture, data-source assessment, verification states, category behavior, compliance boundaries, effort and budget scenarios.
 
 ## Commercial ecosystem blueprint\nSee [Integrated Commercial Ecosystem Blueprint](INTEGRATED_COMMERCIAL_ECOSYSTEM_BLUEPRINT.md) for the unified traveler/partner/admin architecture, verified-vs-pending affiliate inventory, flight comparison criteria, coupon/offer governance, Sponsored listings, Premium membership, payment controls, phased effort estimates and release gates.\n\n## Task record template
 For every new task, add:
