@@ -56,7 +56,7 @@ The Pages bridge handles browser API requests. The separate Worker deployment de
 - `POST /api/partner/postback` (server-to-server only; requires a secret and an explicit provider allowlist; accepts only normalized event fields and known commission states)
 
 ## Important production notes
-- Safe Trip is opt-in and shares only with accepted contacts. The page must remain open and browser geolocation permission must remain available; browser GPS may pause in the background or when the screen is locked. It is not an emergency dispatch service.
+- Safe Trip is opt-in and shares only with accepted contacts. The page must remain open and browser geolocation permission must remain available; browser GPS may pause in the background or when the screen is locked. It is not an emergency dispatch service. Removing a trusted contact revokes both reciprocal connection records, so that contact loses access to active location shares.
 - Registration currently creates ordinary `user` accounts. There is no email verification, password reset or MFA yet; add an email delivery provider and abuse controls before opening public registration broadly.
 - Restrict bootstrap to initial setup, then delete the bootstrap secret.
 - Partner reporting is real only after each affiliate network is configured to send verified postbacks/API imports. This endpoint does not fabricate bookings or commissions and is not a substitute for partner reconciliation.
