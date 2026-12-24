@@ -62,6 +62,44 @@ try {
     else console.log("PASS", path, response.status());
   }
 
+  // Live provider diagnostic: do not stub Travelpayouts here. This records
+  // the actual partner script responses and rendered descendants on the isolated
+  // Cloudflare preview. It is diagnostic until real provider output is confirmed.
+  const livePage = await browser.newPage({ viewport: { width: 412, height: 915 } });
+  const partnerResponses = [];
+  const partnerFailures = [];
+  livePage.on("response", response => {
+    if (response.url().startsWith("https://tpemb.com/content?")) {
+      partnerResponses.push({ status: response.status(), url: response.url() });
+    }
+  });
+  livePage.on("requestfailed", request => {
+    if (request.url().startsWith("https://tpemb.com/")) {
+      partnerFailures.push({ url: request.url(), error: request.failure()?.errorText || "unknown" });
+    }
+  });
+  const liveResponse = await livePage.goto(base.origin, { waitUntil: "domcontentloaded", timeout: 45000 });
+  if (!liveResponse?.ok()) failures.push("live Travelpayouts diagnostic: staging homepage did not load");
+  await livePage.evaluate(() => window.dispatchEvent(new CustomEvent("fsg:flight-search", {
+    detail: { origin: "MEX", destination: "JFK", departure: "2030-01-01", returnDate: "" }
+  })));
+  await livePage.waitForTimeout(15000);
+  const liveRender = await livePage.evaluate(() => Object.fromEntries(
+    ["#fsg-popular-widget", "#fsg-map-widget"].map(selector => {
+      const node = document.querySelector(selector);
+      return [selector, {
+        childElements: node?.children.length || 0,
+        iframes: node?.querySelectorAll("iframe").length || 0,
+        text: (node?.innerText || "").trim().slice(0, 240),
+        html: (node?.innerHTML || "").slice(0, 700)
+      }];
+    })
+  ));
+  console.log("LIVE TRAVELPAYOUTS RESPONSES", JSON.stringify(partnerResponses));
+  console.log("LIVE TRAVELPAYOUTS REQUEST FAILURES", JSON.stringify(partnerFailures));
+  console.log("LIVE TRAVELPAYOUTS RENDER DIAGNOSTIC", JSON.stringify(liveRender));
+  await livePage.close();
+
   // Exercise the real native flight-search form and verify both partner
   // widget scripts receive the selected departure airport in every site language.
   const flightPage = await browser.newPage({ viewport: { width: 412, height: 915 } });
