@@ -225,6 +225,16 @@ else:
         if token not in (ROOT / "worker/src/index.js").read_text(encoding="utf-8"):
             errors.append(f"Partner API is missing owner isolation or moderation gate: {token}")
 
+# Administrator must be able to attach source evidence to partner-submitted business records before approval.
+admin_marketplace_file = ROOT / "admin-marketplace-manager.js"
+if not admin_marketplace_file.exists():
+    errors.append("Marketplace administrator dashboard module is missing")
+else:
+    admin_marketplace_text = admin_marketplace_file.read_text(encoding="utf-8")
+    for token in ("data-business-source-url", "data-business-source-date", "sourceUrl,sourceCheckedAt,confirmed"):
+        if token not in admin_marketplace_text:
+            errors.append(f"Marketplace admin cannot record source evidence: {token}")
+
 # Marketplace publication and public discovery must enforce source verification consistently.
 marketplace_worker_file = ROOT / "worker" / "src" / "index.js"
 if marketplace_worker_file.exists():
@@ -234,6 +244,8 @@ if marketplace_worker_file.exists():
                   "A published business needs a source URL and a valid source-check date.",
                   "source_checked_at,verification_status",
                   "source_checked_at,verification_status,listing_status,created_by_user_id",
+                  "const sourceUrl=b.sourceUrl!==undefined?String(b.sourceUrl||\"\").trim():String(current.source_url||\"\")",
+                  "UPDATE businesses SET source_url=?,source_checked_at=?",
                   "sourceCheckedAt=String(b.sourceCheckedAt||\"\").slice(0,40)||null",
                   "if(sourceCheckedAt&&!validDate(sourceCheckedAt.slice(0,10)))",
                   "listing_status=CASE WHEN ? IN ('unverified','pending_review','rejected','expired') THEN 'suspended'"):
