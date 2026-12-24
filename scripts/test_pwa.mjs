@@ -64,7 +64,7 @@ test("offline navigation returns the cached offline page when network fetch fail
   const h = harness({ fetchImpl: async () => { throw new Error("offline"); } });
   let responsePromise;
   h.listeners.get("fetch")({
-    request: new Request("https://flysmartglobal.pages.dev/travel-guide/", { mode: "navigate" }),
+    request: { url: "https://flysmartglobal.pages.dev/travel-guide/", method: "GET", mode: "navigate" },
     respondWith(promise) { responsePromise = promise; }
   });
   const response = await responsePromise;
@@ -75,11 +75,11 @@ test("CSS and JavaScript assets use fresh-first fetch and cache successful same-
   let fetches = 0;
   const h = harness({ fetchImpl: async () => {
     fetches++;
-    return new Response("fresh asset", { status: 200 });
+    return { ok: true, type: "basic", clone() { return this; }, async text() { return "fresh asset"; } };
   }});
   let responsePromise;
   h.listeners.get("fetch")({
-    request: new Request("https://flysmartglobal.pages.dev/app.js"),
+    request: { url: "https://flysmartglobal.pages.dev/app.js", method: "GET", mode: "same-origin" },
     respondWith(promise) { responsePromise = promise; }
   });
   const response = await responsePromise;
