@@ -49,7 +49,7 @@ This roadmap is the acceptance checklist for the Global All-in-One Smart Travel 
 - [x] Partner applications, business ownership linkage and service submission foundations exist.
 - [x] Build a dedicated public profile page for every business, using a stable slug and server-fetched record; include name, verified status, source/provenance, location/map/directions, categories, services, contact links, hours, languages, images and currently published offers only when supported by trusted data.
 - [x] Add profile-level SEO: unique EN/ES/VI title/description, canonical URL, hreflang, breadcrumbs, internal links, Open Graph and LocalBusiness structured data only for verified facts.
-- [ ] Add profile change history, source checked date, listing freshness and visible distinction between FLYSMARTGLOBAL-verified partner and third-party data-provider listing.
+- [x] Add public profile change history via privacy-minimal database triggers, source checked date, listing freshness and visible distinction between FLYSMARTGLOBAL-verified partner and third-party data-provider listing (migration 0020).
 - [x] Add authenticated business claim flow with approved-partner eligibility, public HTTPS evidence, daily limits, duplicate-claim protection and admin approval; approval assigns only unowned listings and sends them back to review (migration 0019).
 - [x] Add public listing correction/safety reports with per-IP rate limits, published-listing checks, EN/ES/VI form, and admin-only moderation queue (migration 0018).
 - [x] Add report listing / correction request and admin review queue (migration 0018; public rate-limited submission; admin-only review queue).
@@ -191,7 +191,7 @@ This roadmap is the acceptance checklist for the Global All-in-One Smart Travel 
 A production release is blocked until all applicable gates pass:
 
 1. Isolated staging D1 and Pages/Worker environments are provisioned and verified.
-2. Migrations 0001–0019 pass on staging; integrity and rollback plan are documented.
+2. Migrations 0001–0020 pass on staging; integrity and rollback plan are documented.
 3. API smoke and authenticated end-to-end tests pass, including owner isolation and admin permissions.
 4. Email verification/reset and support email are received in real test inboxes.
 5. Public business profile, data import, partner dashboard and secure document handling pass staging acceptance.
