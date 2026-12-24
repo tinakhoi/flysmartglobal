@@ -68,7 +68,7 @@ async function search(){
  const areaTerm=(areaText?.value||"").trim()||(area.value?area.options[area.selectedIndex]?.textContent||"":"");if(areaTerm)params.set("area",areaTerm);
  message(status,t.searching);
  results.innerHTML="";
- try{const offerParams=new URLSearchParams(params);const [d,o]=await Promise.all([api("/api/marketplace/search?"+params.toString()),api("/api/marketplace/offers?"+offerParams.toString())]);renderCards(d.results||[]);renderOffers(o.offers||[]);message(status,(d.count||0)+" "+t.count);}
+ try{const d=await api("/api/marketplace/search?"+params.toString());renderCards(d.results||[]);message(status,(d.count||0)+" "+t.count);const offerParams=new URLSearchParams(params);try{const o=await api("/api/marketplace/offers?"+offerParams.toString());renderOffers(o.offers||[]);}catch{renderOffers([]);}}
  catch{message(status,t.loadError,"error");results.innerHTML='<p class="fsg-marketplace-empty">'+esc(t.noData)+'</p>';renderOffers([]);}
 }
 form.addEventListener("submit",e=>{e.preventDefault();search();});
