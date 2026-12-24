@@ -34,7 +34,36 @@ async function handle(request,env){
   if(!originAllowed(request,env))return fail("Origin not allowed",403);
   const headers=cors(request,env);
   if(path==="/api/health"&&method==="GET")return json({ok:true,service:"flysmartglobal-api",time:new Date().toISOString()},200,headers);
-  
+    if(path==="/api/weather/forecast"&&method==="GET"){
+    const lat=Number(url.searchParams.get("lat")),lon=Number(url.searchParams.get("lon"));
+    if(!Number.isFinite(lat)||!Number.isFinite(lon)||lat < -90||lat > 90||lon < -180||lon > 180)return fail("Enter valid weather coordinates.",400);
+    const roundedLat=Number(lat.toFixed(2)),roundedLon=Number(lon.toFixed(2));
+    const cacheUrl=new URL("/api/weather/forecast?lat="+roundedLat+"&lon="+roundedLon,env.SITE_ORIGIN);
+    const cacheKey=new Request(cacheUrl.toString(),{method:"GET"});
+    const edgeCache=globalThis.caches?.default;
+    if(edgeCache){
+      try{const cached=await edgeCache.match(cacheKey);if(cached)return new Response(cached.body,cached);}catch{}
+    }
+    const rateKey=await sha("weather-forecast|"+(request.headers.get("CF-Connecting-IP")||"unknown"));
+    const attempts=await env.DB.prepare("SELECT COUNT(*) AS n FROM auth_attempts WHERE attempt_key=? AND attempted_at>datetime('now','-1 minute')").bind(rateKey).first();
+    if(Number(attempts?.n||0)>=20)return fail("Weather lookup rate limit reached. Please wait before trying again.",429);
+    await env.DB.prepare("DELETE FROM auth_attempts WHERE attempted_at<datetime('now','-1 day')").run();
+    await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) VALUES(?,?)").bind(randomId(),rateKey).run();
+    const contact=String(env.METNO_CONTACT_EMAIL||env.FSG_SUPPORT_ADMIN_EMAIL||"").trim();
+    const userAgent=String(env.METNO_USER_AGENT||("FLYSMARTGLOBAL/1.0 (+https://flysmartglobal.pages.dev/#contact"+(contact?"; contact:"+contact:"")+")"));
+    const upstreamUrl=new URL("https://api.met.no/weatherapi/locationforecast/2.0/compact");
+    upstreamUrl.search=new URLSearchParams({lat:String(roundedLat),lon:String(roundedLon)}).toString();
+    let upstream;
+    try{upstream=await fetch(upstreamUrl.toString(),{headers:{Accept:"application/json","User-Agent":userAgent},signal:AbortSignal.timeout(12000)});}
+    catch{return fail("Weather provider is temporarily unavailable.",502);}
+    if(!upstream.ok)return fail("Weather provider did not return a usable forecast.",502);
+    let forecast;try{forecast=await upstream.json();}catch{return fail("Weather provider returned invalid data.",502);}
+    if(!Array.isArray(forecast?.properties?.timeseries)||!forecast.properties.timeseries.length||!forecast?.properties?.meta?.updated_at)return fail("Weather provider returned incomplete forecast data.",502);
+    const response=json({ok:true,source:"MET Norway Locationforecast 2.0",license:"CC BY 4.0",updatedAt:forecast.properties.meta.updated_at,forecast},200,{...headers,"Cache-Control":"public, max-age=10800"});
+    if(edgeCache){try{await edgeCache.put(cacheKey,response.clone());}catch{}}
+    return response;
+  }
+
   // Privacy-minimal outbound affiliate click measurement. No IP, email or booking data is stored.
   if(path==="/api/affiliate/click"&&method==="POST"){
     const b=await body(request);
