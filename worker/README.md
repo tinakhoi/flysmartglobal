@@ -23,7 +23,8 @@ The repository includes `functions/api/[[path]].js`, which forwards same-origin 
    - `ADMIN_BOOTSTRAP_SECRET` = a separate one-time random secret (secret; remove after bootstrap)
    - `AFFILIATE_INGEST_SECRET` = a separate secret only if partner postbacks are enabled
    - `TRAVELPAYOUTS_API_TOKEN` = optional secret for the cached fare calendar
-4. Apply D1 migrations `0001` through `0009` to the same database before using account, Safe Trip, legal-source or affiliate analytics endpoints.
+   - `METNO_USER_AGENT` = identifying application string with contact details required by MET Norway (secret/config value; do not leave blank if the weather proxy is enabled)
+4. Apply D1 migrations `0001` through `0010` to the same database before using account, Safe Trip, legal-source, affiliate attribution or campaign/country reporting endpoints.
 5. Redeploy the Pages project after adding bindings and variables. Check `/api/health`; an `ok:true` response confirms the API handler is configured, but does not by itself prove every migration or feature works.
 
 The Pages bridge handles browser API requests. The separate Worker deployment described below is still required for the six-hour scheduled legal-source monitor. Configure its D1 binding and secrets to the same database and values, then deploy it. Do not expose any secret in browser JavaScript or send secrets in chat.
@@ -44,6 +45,8 @@ The Pages bridge handles browser API requests. The separate Worker deployment de
 
 ## Endpoints
 - `GET /api/health`
+- `GET /api/weather/forecast?lat=...&lon=...` (public, rate-limited, edge-cached MET Norway proxy; requires `METNO_USER_AGENT`)
+- `POST /api/affiliate/click` (privacy-minimal click event; migration 0010 adds coarse country and UTM campaign fields)
 - `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me`
 - `GET/POST /api/trips`, `PUT/DELETE /api/trips/:id`
 - `GET /api/safe-trip/contacts`, `POST /api/safe-trip/invite`, `POST /api/safe-trip/contacts/:id/accept`, `DELETE /api/safe-trip/contacts/:id`
@@ -58,3 +61,9 @@ The Pages bridge handles browser API requests. The separate Worker deployment de
 - Partner reporting is real only after each affiliate network is configured to send verified postbacks/API imports. This endpoint does not fabricate bookings or commissions and is not a substitute for partner reconciliation.
 - Currency display must remain informational. Never rewrite supplier checkout amounts, provider prices, or affiliate deep-link parameters. Keep provider amount/currency as the source of truth.
 - Worker API is a separate deployment; this repository change alone does not create the D1 database, secrets, DNS route, or deploy the Worker.
+
+
+## Commercial-core migration 0010 and weather proxy
+Migration `0010_affiliate_click_attribution.sql` adds sanitized campaign/source/medium labels and a coarse Cloudflare country code to affiliate click events. It does not store raw IP addresses. The FSG-generated click ID remains internal and is not a partner SubID. Apply the migration before deploying the matching Worker/Pages code; otherwise the click endpoint returns a storage-not-ready error instead of silently treating the failure as a duplicate.
+
+The MET Norway weather endpoint is proxied through `/api/weather/forecast` so the server can send the required identifying `User-Agent`. Configure `METNO_USER_AGENT` with the FLYSMARTGLOBAL app name and a monitored contact detail in Cloudflare. The endpoint rate-limits cache misses and caches the forecast for three hours. If provider identification is missing or the upstream fails, the API returns an unavailable error; it never invents forecast data.
