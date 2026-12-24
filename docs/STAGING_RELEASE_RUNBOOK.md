@@ -147,3 +147,14 @@ Release candidate may be considered only after:
 8. Owner explicitly approves production migration, merge and deployment.
 
 Until then PR #59 remains a draft, production remains unchanged, and no staging resource is considered provisioned merely because this runbook exists.
+
+
+## Private partner verification documents (migration 0019)
+
+The Partner Portal document API requires both staging-only Cloudflare bindings before upload can work:
+- R2 binding `PARTNER_DOCUMENTS` to a dedicated private bucket such as `flysmartglobal-partner-documents-staging`; public bucket access must remain disabled.
+- Service binding `DOCUMENT_SCANNER` to an internal malware scanner. The scanner must accept the file bytes and SHA-256 header and return `{ "clean": true, "sha256": "<same digest>" }` only after a successful scan.
+
+The Worker accepts only PDF/JPEG/PNG/WebP business registration, operating licence, insurance certificate or tax registration documents, up to 8 MiB. It checks file signatures and SHA-256, fails closed if the scanner or R2 binding is absent, stores objects privately, and exposes downloads only to administrators after a clean scan. Admin review decisions are audited. No passport, identity, bank or payment documents are accepted.
+
+Before running document tests, provision the private R2 bucket and scanner in the staging environment only. Verify clean, infected, malformed, oversized, owner-isolation, admin-only download, review, and object cleanup cases. Production R2 bindings and document migrations must remain untouched until a separate release approval.
