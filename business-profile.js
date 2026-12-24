@@ -7,7 +7,7 @@
 const esc=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const safeSlug=value=>typeof value==="string"&&/^[a-z0-9](?:[a-z0-9-]{0,98}[a-z0-9])?$/.test(value)?value:"";
 const safeUrl=(value,base)=>{try{const raw=String(value||"").trim();if(!raw||raw.startsWith("//"))return "";const u=new URL(raw,base||"https://flysmartglobal.pages.dev");return ["http:","https:"].includes(u.protocol)?u.href:"";}catch{return "";}};
-const safeCoordinates=(lat,lon)=>Number.isFinite(Number(lat))&&Number.isFinite(Number(lon))&&Math.abs(Number(lat))<=90&&Math.abs(Number(lon))<=180;
+const safeCoordinates=(lat,lon)=>lat!==null&&lat!==undefined&&lat!==""&&lon!==null&&lon!==undefined&&lon!==""&&Number.isFinite(Number(lat))&&Number.isFinite(Number(lon))&&Math.abs(Number(lat))<=90&&Math.abs(Number(lon))<=180;
 const directionsUrl=(lat,lon,address)=>safeCoordinates(lat,lon)?"https://www.google.com/maps/dir/?api=1&destination="+encodeURIComponent(Number(lat)+","+Number(lon)):"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(String(address||"").trim());
 const formatHours=value=>{try{const data=typeof value==="string"?JSON.parse(value):value;if(!data||typeof data!=="object"||Array.isArray(data))return [];return Object.entries(data).map(([day,hours])=>[String(day).slice(0,30),typeof hours==="string"?hours:JSON.stringify(hours)]).filter(([day,hours])=>day&&hours).slice(0,14);}catch{return [];}};
 if(typeof window!=="undefined")window.FSGProfileUtils={escapeHTML:esc,safeSlug,safeUrl,safeCoordinates,directionsUrl,formatHours};
