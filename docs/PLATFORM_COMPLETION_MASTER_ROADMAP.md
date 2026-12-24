@@ -176,6 +176,37 @@ This roadmap is the acceptance checklist for the Global All-in-One Smart Travel 
 
 ## 14. Responsive design and accessibility
 
+### MOBILE-002 — Mobile-First Experience & Responsive UX (new owner-requested work package)
+**Status: Planning.** This work package is queued behind the active Contact Center/email verification task. It is not considered complete because a mobile dock already exists; that implementation currently does not match the requested five-item information architecture.
+
+**Mobile-first product structure**
+- [ ] Redesign homepage hierarchy for phone use: clear brand/value proposition, prominent Global Search, essential travel service shortcuts, grouped two-column service cards where appropriate, concise sections and explicit CTAs.
+- [ ] Replace the current mobile primary navigation with exactly five destinations: Explore, Flights, My Trip, Safety, Account. Put secondary tools in contextual menus/pages. Admin Dashboard must not appear to ordinary visitors and must remain protected by server-side role checks.
+- [ ] Separate My Trip (itinerary, saved booking references, destinations, checklist, essential trip information) from My World (destination discovery/context) and remove duplicate content/competing entry points.
+- [ ] Group the twelve service categories: Flights; Hotels & Accommodation; Car Rental & Transportation; Airport Transfers; Tours & Activities; Travel Insurance; eSIM & Connectivity; Money & Crypto Travel; Destination Guides; Emergency & Travel Assistance; Immigration & Driving Information; Local Services & Marketplace.
+- [ ] Review all floating buttons, AI/chat panels, search windows, menus, dialogs and popups. Ensure no unexpected opening, collision, explicit close paths, Escape behavior, focus restoration, safe-area spacing and scroll behavior.
+- [ ] Standardize typography, color tokens, whitespace, card geometry, iconography, contrast, readable font sizes and touch targets; avoid unnecessary motion and dense mobile content.
+- [ ] Audit service-state labels (Available, Partner Integration in Progress, Coming Soon) against implementation and partner evidence. Specifically review Live Flight Tracker and Travel Rescue claims; do not present an informational page as live tracking or emergency dispatch.
+
+**Responsive verification matrix**
+- [ ] Run viewport checks at 320, 360, 375, 390, 414 and 430 CSS px; tablet portrait/landscape; desktop narrow/wide.
+- [ ] Verify no horizontal scrolling, overlap, clipped text/buttons, broken layouts, slow/unbounded image loading, blocked-script failures or unusable widgets.
+- [ ] Verify EN/ES/VI switching and all core navigation/search/trip/safety/account flows at phone and desktop sizes.
+- [ ] Test touch targets, keyboard access, focus order, accessible names/contrast, reduced motion, popup dismissal and browser back behavior.
+- [ ] Capture before/after screenshots at identical routes and viewport dimensions for narrow phone, large phone, tablet and desktop. Do not fabricate screenshots or claim physical-device testing without an actual device/browser session.
+- [ ] Record remaining bugs with severity, reproducible steps and status; confirm desktop regression tests and review the complete diff.
+
+**Acceptance gate**
+1. Five and only five primary mobile navigation destinations are present and correctly route to Explore, Flights, My Trip, Safety and Account.
+2. My Trip and My World have distinct roles with no duplicated core content.
+3. All twelve categories are findable through grouped, uncluttered navigation; service status text is truthful.
+4. AI/search/popups never block primary actions and all overlays can be closed.
+5. Automated responsive tests pass at all listed viewport widths and desktop regression checks pass.
+6. Browser/device screenshot evidence and manual checks are attached where available; unavailable checks are explicitly Not Tested.
+7. No Admin Dashboard exposure to ordinary visitors; backend authorization remains enforced.
+8. Owner review before production merge/deploy.
+
+
 - [ ] Test real Android phone sizes, iPhone sizes, tablet portrait/landscape and desktop breakpoints.
 - [ ] Check navigation, language picker, search forms, maps, widgets, cards, tables, dialogs, keyboard, touch targets and safe-area insets.
 - [ ] Verify no horizontal overflow, overlapping floating controls, clipped text, inaccessible contrast or keyboard traps.
