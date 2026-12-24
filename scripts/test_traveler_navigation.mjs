@@ -46,6 +46,6 @@ test("mobile navigation and More menu avoid the floating AI assistant", () => {
 });
 
 test("Trust & Privacy opens the localized public safety center instead of an unbound button", () => {
-  assert.match(js, /key===\"trust\"\?link\(key,lang\(\)===\"es\"\?\"\\/es\\/trust-safety\\/\":lang\(\)===\"vi\"\?\"\\/vi\\/trust-safety\\/\":\"\\/trust-safety\\/\"\)/);
+  assert.ok(js.includes('key==="trust"?link(key,lang()==="es"?"/es/trust-safety/":lang()==="vi"?"/vi/trust-safety/":"/trust-safety/")'));
   assert.doesNotMatch(js, /trust:\"fsg-trust-button\"/);
 });
