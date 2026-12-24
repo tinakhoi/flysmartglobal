@@ -174,6 +174,33 @@ def build_import(cities_path: Path, country_info_path: Path, alternate_names_pat
     return "\n".join(lines) + "\n", manifest
 
 
+
+def build_rollback(batch_id: str) -> str:
+    if not re.fullmatch(r"geonames-[0-9a-f]{32}", batch_id):
+        raise ValueError("Invalid GeoNames batch ID.")
+    batch = sql(batch_id)
+    statements = [
+        "-- Review this rollback SQL before running it against the same isolated database.",
+        "-- Deletes only translations and destinations explicitly tagged with this batch.",
+        "-- Refuses to proceed when external child/business references exist.",
+        "PRAGMA foreign_keys = ON;",
+        "BEGIN IMMEDIATE;",
+        "CREATE TEMP TABLE _fsg_geonames_rollback_guard (ok INTEGER NOT NULL CHECK(ok = 1));",
+        f"INSERT INTO _fsg_geonames_rollback_guard(ok) SELECT CASE WHEN EXISTS(SELECT 1 FROM destination_import_batches WHERE id={batch} AND provider='GeoNames' AND status='applied') THEN 1 ELSE 0 END;",
+        f"INSERT INTO _fsg_geonames_rollback_guard(ok) SELECT CASE WHEN EXISTS(SELECT 1 FROM destinations child JOIN destinations parent ON child.parent_id=parent.id WHERE parent.import_batch_id={batch} AND (child.import_batch_id IS NULL OR child.import_batch_id<>{batch})) THEN 0 ELSE 1 END;",
+    ]
+    for table, column in (("businesses", "primary_destination_id"), ("business_locations", "destination_id"), ("business_services", "destination_id"), ("marketplace_offers", "destination_id")):
+        statements.append(f"INSERT INTO _fsg_geonames_rollback_guard(ok) SELECT CASE WHEN EXISTS(SELECT 1 FROM {table} entity JOIN destinations d ON entity.{column}=d.id WHERE d.import_batch_id={batch}) THEN 0 ELSE 1 END;")
+    statements.extend([
+        f"DELETE FROM destination_translations WHERE import_batch_id={batch};",
+        f"DELETE FROM destinations WHERE import_batch_id={batch} AND kind<>'country';",
+        f"DELETE FROM destinations WHERE import_batch_id={batch} AND kind='country';",
+        f"UPDATE destination_import_batches SET status='rolled_back',rolled_back_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id={batch} AND status='applied';",
+        "DROP TABLE _fsg_geonames_rollback_guard;",
+        "COMMIT;",
+    ])
+    return "\\n".join(statements) + "\\n"
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--cities", required=True, type=Path, help="Extracted GeoNames cities15000.txt")
@@ -184,6 +211,7 @@ def main() -> int:
     parser.add_argument("--checked-at", default=datetime.now(timezone.utc).date().isoformat())
     parser.add_argument("--output-sql", required=True, type=Path)
     parser.add_argument("--output-manifest", required=True, type=Path)
+    parser.add_argument("--output-rollback-sql", type=Path, help="Optional guarded rollback SQL for this exact batch.")
     args = parser.parse_args()
     codes = {item.strip().upper() for item in args.country_codes.split(",") if item.strip()}
     sql_text, manifest = build_import(args.cities, args.country_info, args.alternate_names, codes, args.min_population, args.checked_at)
@@ -191,6 +219,9 @@ def main() -> int:
     args.output_manifest.parent.mkdir(parents=True, exist_ok=True)
     args.output_sql.write_text(sql_text, encoding="utf-8")
     args.output_manifest.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    if args.output_rollback_sql:
+        args.output_rollback_sql.parent.mkdir(parents=True, exist_ok=True)
+        args.output_rollback_sql.write_text(build_rollback(str(manifest["batch_id"])), encoding="utf-8")
     print(f"Prepared {manifest['city_count']} draft cities for {manifest['country_count']} countries.")
     print("No database was modified. Review the generated SQL and manifest before applying to staging.")
     return 0
