@@ -229,6 +229,22 @@ for token in ('walletCurrencyByLanguage={en:"USD",es:"MXN",vi:"VND"}', 'id="fsg-
         errors.append(f"Travel Wallet language-based currency default is missing: {token}")
 
 
+# Ride and airport-transfer cards must remain visible and use distinct editorial images.
+ride_card = re.search(r'<article class="card">\\s*<img class="fsg-service-card-photo" src="([^"]+)" alt="([^"]+)"[^>]*>\\s*<div class="kind" id="rideKind">RIDES</div>\\s*<h3 id="rideTitle">Uber and ride services</h3>', homepage)
+airport_card = re.search(r'<article class="card">\\s*<img class="fsg-service-card-photo" src="([^"]+)" alt="([^"]+)"[^>]*>\\s*<div class="kind" id="airportKind">AIRPORT TRANSFERS</div>\\s*<h3 id="airportTitle">Airport pickup and transfers</h3>', homepage)
+for label, match in (("ride services", ride_card), ("airport transfers", airport_card)):
+    if not match:
+        errors.append(f"Homepage {label} card, image or heading is missing")
+    elif not match.group(1).startswith("https://images.unsplash.com/") or not match.group(2).strip():
+        errors.append(f"Homepage {label} image must use a secure source and descriptive alt text")
+if ride_card and airport_card and ride_card.group(1) == airport_card.group(1):
+    errors.append("Ride services and airport transfers must use distinct images")
+for card_id in ('id="rideStatus"', 'id="airportStatus"'):
+    if card_id not in homepage:
+        errors.append(f"Homepage service status element is missing: {card_id}")
+if ".fsg-service-card-photo{display:block;width:100%" not in homepage:
+    errors.append("Core travel-service card images must remain explicitly visible and responsive")
+
 # Premium travel imagery and trilingual visual system.
 visual_css = ROOT / "travel-visual-system.css"
 destination_js = ROOT / "destination-discovery.js"
