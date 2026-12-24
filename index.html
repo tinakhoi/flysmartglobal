@@ -1086,49 +1086,21 @@ document.querySelector('#fsg-popular .route-label').textContent=titles[lang][2];
   <div class="fsg-service-discovery-heading">
     <span class="fsg-service-kicker" id="fsg-service-kicker">TRAVEL SERVICES, MADE SIMPLE</span>
     <h2 id="fsg-service-discovery-title">Explore services for every part of your journey</h2>
-    <p id="fsg-service-discovery-intro">Choose what you need and explore trusted travel options around the world.</p>
+    <p id="fsg-service-discovery-intro">Choose what you need and explore travel information and provider options around the world.</p>
   </div>
   <div class="fsg-service-discovery-grid">
-    <a class="fsg-service-tile" href="#hotels">
-      <span class="fsg-service-icon" aria-hidden="true">🏨</span>
-      <span class="fsg-service-copy"><strong id="fsg-service-hotel-title">Hotel &amp; Accommodation</strong><span id="fsg-service-hotel-text">Worldwide hotel search · Compare your stay</span></span>
-      <span class="fsg-service-arrow" aria-hidden="true">↗</span>
-    </a>
-    <a class="fsg-service-tile" href="#cars">
-      <span class="fsg-service-icon" aria-hidden="true">🚗</span>
-      <span class="fsg-service-copy"><strong id="fsg-service-car-title">Worldwide Car Rental</strong><span id="fsg-service-car-text">Compare rental cars at your destination</span></span>
-      <span class="fsg-service-arrow" aria-hidden="true">↗</span>
-    </a>
-    <a class="fsg-service-tile" href="#transfers">
-      <span class="fsg-service-icon" aria-hidden="true">🚕</span>
-      <span class="fsg-service-copy"><strong id="fsg-service-ride-title">Uber &amp; Ride Services</strong><span id="fsg-service-ride-text">Explore ride-hailing and local transport</span></span>
-      <span class="fsg-service-arrow" aria-hidden="true">↗</span>
-    </a>
-    <a class="fsg-service-tile" href="#transfers">
-      <span class="fsg-service-icon" aria-hidden="true">🧳</span>
-      <span class="fsg-service-copy"><strong id="fsg-service-transfer-title">Airport Pickup &amp; Transfers</strong><span id="fsg-service-transfer-text">Private transfers · Shared shuttles · Pickup</span></span>
-      <span class="fsg-service-arrow" aria-hidden="true">↗</span>
-    </a>
-    <a class="fsg-service-tile" href="#insurance">
-      <span class="fsg-service-icon" aria-hidden="true">🛡️</span>
-      <span class="fsg-service-copy"><strong id="fsg-service-insurance-title">Travel Insurance</strong><span id="fsg-service-insurance-text">Explore travel protection options</span></span>
-      <span class="fsg-service-arrow" aria-hidden="true">↗</span>
-    </a>
-    <a class="fsg-service-tile" href="#tours">
-      <span class="fsg-service-icon" aria-hidden="true">🗺️</span>
-      <span class="fsg-service-copy"><strong id="fsg-service-tours-title">Tours &amp; Activities</strong><span id="fsg-service-tours-text">Discover local experiences and attractions</span></span>
-      <span class="fsg-service-arrow" aria-hidden="true">↗</span>
-    </a>
-    <a class="fsg-service-tile" href="#fsg-trust-links">
-      <span class="fsg-service-icon" aria-hidden="true">🤝</span>
-      <span class="fsg-service-copy"><strong id="fsg-service-trust-title">Trust &amp; Travel Safety</strong><span id="fsg-service-trust-text">Partner transparency · Privacy · Safety</span></span>
-      <span class="fsg-service-arrow" aria-hidden="true">↗</span>
-    </a>
-    <a class="fsg-service-tile fsg-emergency-service-tile" href="#fsg-emergency-help">
-      <span class="fsg-service-icon fsg-emergency-icon" aria-hidden="true">🚨</span>
-      <span class="fsg-service-copy"><strong id="fsg-service-emergency-title">Emergency Help &amp; Embassy Support</strong><span id="fsg-service-emergency-text">Find nearby police, hospitals, ambulance, rescue and your embassy</span></span>
-      <span class="fsg-service-arrow" aria-hidden="true">↗</span>
-    </a>
+    <a class="fsg-service-tile" href="#flights"><span class="fsg-service-icon" aria-hidden="true">✈️</span><span class="fsg-service-copy"><strong id="fsg-service-flights-title">Flights</strong><span id="fsg-service-flights-text">Search flight options worldwide</span><small id="fsg-service-flights-state" class="fsg-service-state is-available">Available</small></span><span class="fsg-service-arrow" aria-hidden="true">↗</span></a>
+    <a class="fsg-service-tile" href="#hotels"><span class="fsg-service-icon" aria-hidden="true">🏨</span><span class="fsg-service-copy"><strong id="fsg-service-hotel-title">Hotels &amp; Accommodation</strong><span id="fsg-service-hotel-text">Compare places to stay</span><small id="fsg-service-hotel-state" class="fsg-service-state is-coming">Coming soon</small></span><span class="fsg-service-arrow" aria-hidden="true">↗</span></a>
+    <a class="fsg-service-tile" href="#cars"><span class="fsg-service-icon" aria-hidden="true">🚗</span><span class="fsg-service-copy"><strong id="fsg-service-car-title">Car Rental &amp; Transportation</strong><span id="fsg-service-car-text">Car rental and local transport options</span><small id="fsg-service-car-state" class="fsg-service-state is-progress">Partner integration in progress</small></span><span class="fsg-service-arrow" aria-hidden="true">↗</span></a>
+    <a class="fsg-service-tile" href="#transfers"><span class="fsg-service-icon" aria-hidden="true">🚕</span><span class="fsg-service-copy"><strong id="fsg-service-transfer-title">Airport Transfers</strong><span id="fsg-service-transfer-text">Airport pickup and ground transfers</span><small id="fsg-service-transfer-state" class="fsg-service-state is-progress">Partner integration in progress</small></span><span class="fsg-service-arrow" aria-hidden="true">↗</span></a>
+    <a class="fsg-service-tile" href="#tours"><span class="fsg-service-icon" aria-hidden="true">🗺️</span><span class="fsg-service-copy"><strong id="fsg-service-tours-title">Tours &amp; Activities</strong><span id="fsg-service-tours-text">Local tours, tickets and experiences</span><small id="fsg-service-tours-state" class="fsg-service-state is-progress">Partner integration in progress</small></span><span class="fsg-service-arrow" aria-hidden="true">↗</span></a>
+    <a class="fsg-service-tile" href="#insurance"><span class="fsg-service-icon" aria-hidden="true">🛡️</span><span class="fsg-service-copy"><strong id="fsg-service-insurance-title">Travel Insurance</strong><span id="fsg-service-insurance-text">Travel protection options</span><small id="fsg-service-insurance-state" class="fsg-service-state is-coming">Coming soon</small></span><span class="fsg-service-arrow" aria-hidden="true">↗</span></a>
+    <a class="fsg-service-tile" href="#esim"><span class="fsg-service-icon" aria-hidden="true">📱</span><span class="fsg-service-copy"><strong id="fsg-service-esim-title">eSIM &amp; Connectivity</strong><span id="fsg-service-esim-text">Mobile data and connectivity options</span><small id="fsg-service-esim-state" class="fsg-service-state is-progress">Partner integration in progress</small></span><span class="fsg-service-arrow" aria-hidden="true">↗</span></a>
+    <a class="fsg-service-tile" href="/crypto-travel/"><span class="fsg-service-icon" aria-hidden="true">💱</span><span class="fsg-service-copy"><strong id="fsg-service-money-title">Money &amp; Crypto Travel</strong><span id="fsg-service-money-text">Currency planning and crypto travel information</span><small id="fsg-service-money-state" class="fsg-service-state is-info">Information hub · no FSG payment processing</small></span><span class="fsg-service-arrow" aria-hidden="true">↗</span></a>
+    <a class="fsg-service-tile" href="#fsg-destination-discovery"><span class="fsg-service-icon" aria-hidden="true">📍</span><span class="fsg-service-copy"><strong id="fsg-service-guides-title">Destination Guides</strong><span id="fsg-service-guides-text">Explore destinations, local tips and travel tools</span><small id="fsg-service-guides-state" class="fsg-service-state is-available">Available</small></span><span class="fsg-service-arrow" aria-hidden="true">↗</span></a>
+    <a class="fsg-service-tile fsg-emergency-service-tile" href="#fsg-emergency-help"><span class="fsg-service-icon fsg-emergency-icon" aria-hidden="true">🚨</span><span class="fsg-service-copy"><strong id="fsg-service-emergency-title">Emergency &amp; Travel Assistance</strong><span id="fsg-service-emergency-text">Find local emergency and embassy resources</span><small id="fsg-service-emergency-state" class="fsg-service-state is-info">Resource directory · no dispatch service</small></span><span class="fsg-service-arrow" aria-hidden="true">↗</span></a>
+    <a class="fsg-service-tile" href="#fsg-foreigner-law-center"><span class="fsg-service-icon" aria-hidden="true">🛂</span><span class="fsg-service-copy"><strong id="fsg-service-law-title">Immigration &amp; Driving Information</strong><span id="fsg-service-law-text">Official-source entry and driving guidance</span><small id="fsg-service-law-state" class="fsg-service-state is-info">Official information hub</small></span><span class="fsg-service-arrow" aria-hidden="true">↗</span></a>
+    <a class="fsg-service-tile" href="/destinations/"><span class="fsg-service-icon" aria-hidden="true">🏪</span><span class="fsg-service-copy"><strong id="fsg-service-marketplace-title">Local Services &amp; Marketplace</strong><span id="fsg-service-marketplace-text">Explore published local businesses and services</span><small id="fsg-service-marketplace-state" class="fsg-service-state is-info">Listings vary by destination</small></span><span class="fsg-service-arrow" aria-hidden="true">↗</span></a>
   </div>
 </section>
 
@@ -1137,70 +1109,69 @@ document.querySelector('#fsg-popular .route-label').textContent=titles[lang][2];
   const language=document.getElementById("language");
   const copy={
     en:{
-      kicker:"TRAVEL SERVICES, MADE SIMPLE",
-      title:"Explore services for every part of your journey",
-      intro:"Choose what you need and explore trusted travel options around the world.",
+      kicker:"TRAVEL SERVICES, MADE SIMPLE",title:"Explore services for every part of your journey",intro:"Choose what you need and explore travel information and provider options around the world.",
       items:[
-        ["Hotel & Accommodation","Worldwide hotel search · Compare your stay"],
-        ["Worldwide Car Rental","Compare rental cars at your destination"],
-        ["Uber & Ride Services","Explore ride-hailing and local transport"],
-        ["Airport Pickup & Transfers","Private transfers · Shared shuttles · Pickup"],
-        ["Travel Insurance","Explore travel protection options"],
-        ["Tours & Activities","Discover local experiences and attractions"],
-        ["Trust & Travel Safety","Partner transparency · Privacy · Safety"],
-        ["Emergency Help & Embassy Support","Nearby police · Hospitals · Ambulance · Embassy"]
+        ["Flights","Search flight options worldwide","Available"],
+        ["Hotels & Accommodation","Compare places to stay","Coming soon"],
+        ["Car Rental & Transportation","Car rental and local transport options","Partner integration in progress"],
+        ["Airport Transfers","Airport pickup and ground transfers","Partner integration in progress"],
+        ["Tours & Activities","Local tours, tickets and experiences","Partner integration in progress"],
+        ["Travel Insurance","Travel protection options","Coming soon"],
+        ["eSIM & Connectivity","Mobile data and connectivity options","Partner integration in progress"],
+        ["Money & Crypto Travel","Currency planning and crypto travel information","Information hub · no FSG payment processing"],
+        ["Destination Guides","Explore destinations, local tips and travel tools","Available"],
+        ["Emergency & Travel Assistance","Find local emergency and embassy resources","Resource directory · no dispatch service"],
+        ["Immigration & Driving Information","Official-source entry and driving guidance","Official information hub"],
+        ["Local Services & Marketplace","Explore published local businesses and services","Listings vary by destination"]
       ]
     },
     es:{
-      kicker:"SERVICIOS DE VIAJE, MÁS FÁCILES",
-      title:"Explora servicios para cada parte de tu viaje",
-      intro:"Elige lo que necesitas y descubre opciones de viaje confiables en todo el mundo.",
+      kicker:"SERVICIOS DE VIAJE, MÁS FÁCILES",title:"Explora servicios para cada parte de tu viaje",intro:"Elige lo que necesitas y consulta información de viaje y opciones de proveedores en todo el mundo.",
       items:[
-        ["Hoteles y alojamiento","Búsqueda mundial de hoteles · Compara tu estancia"],
-        ["Alquiler de autos en todo el mundo","Compara autos de alquiler en tu destino"],
-        ["Uber y servicios de transporte","Explora viajes por app y transporte local"],
-        ["Recogida y traslados al aeropuerto","Traslados privados · Transporte compartido · Recogida"],
-        ["Seguro de viaje","Explora opciones de protección para tu viaje"],
-        ["Tours y actividades","Descubre experiencias locales y atracciones"],
-        ["Confianza y seguridad al viajar","Transparencia de socios · Privacidad · Seguridad"],
-        ["Ayuda de emergencia y embajadas","Policía · Hospitales · Ambulancias · Embajadas"]
+        ["Vuelos","Busca opciones de vuelos en todo el mundo","Disponible"],
+        ["Hoteles y alojamiento","Compara lugares donde hospedarte","Próximamente"],
+        ["Alquiler de autos y transporte","Opciones de alquiler de autos y transporte local","Integración de socios en curso"],
+        ["Traslados al aeropuerto","Recogida en aeropuerto y traslados terrestres","Integración de socios en curso"],
+        ["Tours y actividades","Tours locales, entradas y experiencias","Integración de socios en curso"],
+        ["Seguro de viaje","Opciones de protección para tu viaje","Próximamente"],
+        ["eSIM y conectividad","Opciones de datos móviles y conectividad","Integración de socios en curso"],
+        ["Dinero y viajes cripto","Planificación de divisas e información sobre viajes cripto","Centro informativo · FSG no procesa pagos"],
+        ["Guías de destino","Explora destinos, consejos locales y herramientas","Disponible"],
+        ["Emergencias y asistencia al viajero","Encuentra recursos locales de emergencia y embajadas","Directorio de recursos · sin despacho de emergencias"],
+        ["Inmigración e información para conducir","Orientación migratoria y de conducción con fuentes oficiales","Centro de información oficial"],
+        ["Servicios locales y marketplace","Explora negocios y servicios locales publicados","Los anuncios varían según el destino"]
       ]
     },
     vi:{
-      kicker:"DỊCH VỤ DU LỊCH, ĐƠN GIẢN HƠN",
-      title:"Khám phá dịch vụ cho mọi chặng hành trình",
-      intro:"Chọn dịch vụ bạn cần và khám phá các lựa chọn du lịch đáng tin cậy trên toàn thế giới.",
+      kicker:"DỊCH VỤ DU LỊCH, ĐƠN GIẢN HƠN",title:"Khám phá dịch vụ cho mọi chặng hành trình",intro:"Chọn nhu cầu và xem thông tin du lịch cùng các lựa chọn nhà cung cấp trên toàn thế giới.",
       items:[
-        ["Khách sạn & Chỗ lưu trú","Tìm khách sạn toàn cầu · So sánh nơi lưu trú"],
-        ["Thuê xe toàn cầu","So sánh xe thuê tại điểm đến"],
-        ["Uber & Dịch vụ xe công nghệ","Khám phá dịch vụ gọi xe và phương tiện địa phương"],
-        ["Đón sân bay & Đưa đón","Đưa đón riêng · Xe chung · Đón tại sân bay"],
-        ["Bảo hiểm du lịch","Khám phá các lựa chọn bảo vệ chuyến đi"],
-        ["Tour & Hoạt động trải nghiệm","Khám phá trải nghiệm và điểm tham quan địa phương"],
-        ["Tin cậy & An toàn du lịch","Minh bạch đối tác · Quyền riêng tư · An toàn"],
-        ["Hỗ trợ khẩn cấp & Đại sứ quán","Cảnh sát · Bệnh viện · Cứu thương · Lãnh sự"]
+        ["Chuyến bay","Tìm lựa chọn chuyến bay trên toàn cầu","Đang hoạt động"],
+        ["Khách sạn & Chỗ lưu trú","So sánh nơi lưu trú","Sắp ra mắt"],
+        ["Thuê xe & Di chuyển","Lựa chọn thuê xe và phương tiện địa phương","Đang tích hợp đối tác"],
+        ["Đưa đón sân bay","Đón tại sân bay và phương tiện mặt đất","Đang tích hợp đối tác"],
+        ["Tour & Hoạt động","Tour địa phương, vé tham quan và trải nghiệm","Đang tích hợp đối tác"],
+        ["Bảo hiểm du lịch","Các lựa chọn bảo vệ chuyến đi","Sắp ra mắt"],
+        ["eSIM & Kết nối","Lựa chọn dữ liệu di động và kết nối","Đang tích hợp đối tác"],
+        ["Tiền tệ & Du lịch Crypto","Lập kế hoạch tiền tệ và thông tin du lịch crypto","Trung tâm thông tin · FSG không xử lý thanh toán"],
+        ["Cẩm nang điểm đến","Khám phá điểm đến, mẹo địa phương và công cụ du lịch","Đang hoạt động"],
+        ["Khẩn cấp & Hỗ trợ du lịch","Tìm nguồn hỗ trợ khẩn cấp và đại sứ quán tại địa phương","Danh mục thông tin · không điều phối cứu hộ"],
+        ["Nhập cảnh & Thông tin lái xe","Hướng dẫn nhập cảnh và lái xe từ nguồn chính thức","Trung tâm thông tin chính thức"],
+        ["Dịch vụ địa phương & Marketplace","Khám phá doanh nghiệp và dịch vụ địa phương đã công bố","Danh sách tùy điểm đến"]
       ]
     }
   };
   function render(){
-    const lang=language && copy[language.value] ? language.value : "en";
-    const t=copy[lang];
+    const lang=language&&copy[language.value]?language.value:"en",t=copy[lang];
     const set=(id,value)=>{const el=document.getElementById(id);if(el)el.textContent=value;};
-    set("fsg-service-kicker",t.kicker);
-    set("fsg-service-discovery-title",t.title);
-    set("fsg-service-discovery-intro",t.intro);
-    const ids=["hotel","car","ride","transfer","insurance","tours","trust","emergency"];
-    t.items.forEach((item,i)=>{
-      set("fsg-service-"+ids[i]+"-title",item[0]);
-      set("fsg-service-"+ids[i]+"-text",item[1]);
-    });
+    set("fsg-service-kicker",t.kicker);set("fsg-service-discovery-title",t.title);set("fsg-service-discovery-intro",t.intro);
+    const ids=["flights","hotel","car","transfer","tours","insurance","esim","money","guides","emergency","law","marketplace"];
+    t.items.forEach((item,i)=>{set("fsg-service-"+ids[i]+"-title",item[0]);set("fsg-service-"+ids[i]+"-text",item[1]);set("fsg-service-"+ids[i]+"-state",item[2]);});
   }
-  if(language) language.addEventListener("change",render);
+  if(language)language.addEventListener("change",render);
   window.addEventListener("fsg:language-changed",render);
   render();
 })();
 </script>
-
 
 <div class="section" id="hotels">
 <h2 id="hotelTitle">Hotels & Accommodation</h2>
