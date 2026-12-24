@@ -541,7 +541,7 @@ async function handle(request,env){
     if(!env.PARTNER_DOCUMENTS||typeof env.PARTNER_DOCUMENTS.put!=="function"||!env.DOCUMENT_SCANNER||typeof env.DOCUMENT_SCANNER.fetch!=="function")return fail("Secure document storage and malware scanning are not configured for this environment.",503);
     const business=await env.DB.prepare("SELECT id FROM businesses WHERE id=? AND created_by_user_id=?").bind(partnerDocumentsMatch[1],user.id).first();
     if(!business)return fail("Business profile not found.",404);
-    let form;try{form=await request.formData();}catch{return fail("Upload a valid multipart document form.");}
+    const declaredLength=Number(request.headers.get("Content-Length")||0);if(declaredLength>9500000)return fail("Verification document request is too large.");\n    let form;try{form=await request.formData();}catch{return fail("Upload a valid multipart document form.");}
     const file=form.get("file"),documentType=String(form.get("documentType")||"");
     const allowedTypes=["business_registration","operating_license","insurance_certificate","tax_registration"];
     const allowedMimes=["application/pdf","image/jpeg","image/png","image/webp"];
