@@ -32,6 +32,8 @@ jobs:
           python scripts/validate_emergency.py
       - name: Run PWA offline and privacy regression tests
         run: node --test scripts/test_pwa.mjs
+      - name: Run My Trips local data and deletion regression tests
+        run: node --test scripts/test_my_trips.mjs
       - name: Run Worker security regression tests
         run: npm --prefix worker run check
       - name: Apply all D1 migrations to isolated SQLite and check schema integrity
