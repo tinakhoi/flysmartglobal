@@ -34,7 +34,7 @@
 
 Migration `0016_partner_dashboard.sql` adds `businesses.partner_application_id`, a unique partial index for application-to-business linkage, and an owner lookup index.
 
-Apply migrations `0001`–`0017` to a dedicated staging D1 database in numeric order. Do not apply to production during development. Validate account registration, owner isolation (including attempts to read or edit another partner's records), application approval, profile creation, profile resubmission, service submission and public listing moderation in staging. Also verify that an authenticated mutation without an `Origin` header is rejected, a disallowed `Origin` is rejected, an allowed same-origin mutation succeeds, and JSON payloads above 1 MiB are rejected.
+Apply migrations `0001`–`0019` to a dedicated staging D1 database in numeric order. Do not apply to production during development. Validate account registration, owner isolation (including attempts to read or edit another partner's records), application approval, profile creation, profile resubmission, service submission and public listing moderation in staging. Also verify that an authenticated mutation without an `Origin` header is rejected, a disallowed `Origin` is rejected, an allowed same-origin mutation succeeds, and JSON payloads above 1 MiB are rejected.
 
 ## Current account-security limitations
 
@@ -43,3 +43,16 @@ Registration and sign-in use PBKDF2 password hashing, secure session cookies, IP
 ## No fabricated listings or revenue
 
 Partner applications and profiles are not proof that a business is licensed, verified, a contracted affiliate partner, or commercially active. Do not display partner revenue, bookings, commissions, ratings, prices or availability unless they come from verified provider data or recorded approved affiliate events.
+
+
+## Private verification document center (migration 0019)
+
+The Partner Dashboard supports business registration, operating licence, insurance certificate and tax registration document submissions. Passport, personal identity, bank account and payment documents are not accepted.
+
+Required environment bindings:
+- `PARTNER_DOCUMENTS`: a private R2 bucket with public access disabled. Never expose the bucket's object URLs.
+- `DOCUMENT_SCANNER`: an internal Cloudflare service binding to a malware-scanning service. The scanner receives the file bytes, MIME type and SHA-256 header and must return JSON with `clean: true` and the exact same `sha256` before the Worker stores the file.
+
+The Worker enforces an 8 MiB file limit, a strict document-type allowlist, MIME/magic-byte matching, SHA-256 integrity, owner-scoped access and private R2 object keys. A file that does not pass scanning is not stored. Partner users see only their own document metadata; only administrators can retrieve clean files and approve/reject them. Downloads are attachment-only, no-store and nosniff.
+
+If either binding is missing, upload fails closed with HTTP 503. Do not enable document upload in production until the private bucket policy, scanner service, retention/deletion policy, staging malware test files, administrator review journey and access-control tests are verified. Do not log file contents or store public document URLs.
