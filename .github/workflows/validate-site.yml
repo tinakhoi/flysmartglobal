@@ -28,5 +28,7 @@ jobs:
           python-version: "3.x"
       - name: Validate JavaScript, HTML references and sitemap
         run: python scripts/validate_site.py
+      - name: Run Worker security regression tests
+        run: npm --prefix worker run check
       - name: Audit multilingual SEO metadata and sitemap coverage
         run: python scripts/audit_seo.py
