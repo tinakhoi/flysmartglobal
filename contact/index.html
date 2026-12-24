@@ -48,6 +48,16 @@ vi:{
 "Your request has been received successfully. A confirmation email has been accepted for delivery. Our support team has also been notified.":"Hemos recibido tu solicitud. El proveedor de correo aceptó el envío de la confirmación y nuestro equipo de soporte también ha sido notificado.",
 "Your request was saved and our support team was notified, but the confirmation email could not be sent. Please keep your Ticket ID.":"Tu solicitud se guardó y nuestro equipo fue notificado, pero no se pudo enviar el correo de confirmación. Conserva tu número de ticket."
 }};
+Object.assign(translations.es,{
+"Your request was saved, but our internal email notification is not fully configured. Please keep your Ticket ID.":"Tu solicitud se guardó, pero las notificaciones internas por correo aún no están configuradas. Conserva tu número de ticket.",
+"Your request has been received successfully. A confirmation email has been accepted for delivery. Our support team has also been notified.":"Hemos recibido tu solicitud. El proveedor de correo aceptó el envío de la confirmación y nuestro equipo de soporte también ha sido notificado.",
+"Your request was saved and our support team was notified, but the confirmation email could not be sent. Please keep your Ticket ID.":"Tu solicitud se guardó y nuestro equipo fue notificado, pero no se pudo enviar el correo de confirmación. Conserva tu número de ticket."
+});
+Object.assign(translations.vi,{
+"Your request was saved, but our internal email notification is not fully configured. Please keep your Ticket ID.":"Yêu cầu đã được lưu, nhưng thông báo email nội bộ chưa được cấu hình đầy đủ. Vui lòng giữ lại mã ticket.",
+"Your request has been received successfully. A confirmation email has been accepted for delivery. Our support team has also been notified.":"Yêu cầu đã được tiếp nhận. Nhà cung cấp email đã chấp nhận gửi thư xác nhận và đội ngũ hỗ trợ cũng đã được thông báo.",
+"Your request was saved and our support team was notified, but the confirmation email could not be sent. Please keep your Ticket ID.":"Yêu cầu đã được lưu và đội ngũ hỗ trợ đã được thông báo, nhưng email xác nhận chưa gửi được. Vui lòng giữ lại mã ticket."
+});
 const englishText=new Map();
 function applyLanguage(code){const dict=translations[code]||{};document.documentElement.lang=code;document.title=code==="en"?"Contact FLYSMARTGLOBAL | Customer Support Center":code==="es"?"Contacto FLYSMARTGLOBAL | Centro de Atención":"Liên hệ FLYSMARTGLOBAL | Trung tâm hỗ trợ";const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);while(walker.nextNode()){const n=walker.currentNode;const original=englishText.get(n)||n.nodeValue; if(!englishText.has(n))englishText.set(n,original);const key=original.trim();if(!key)continue;const translated=dict[key]||key;const lead=original.match(/^\s*/)?.[0]||"",tail=original.match(/\s*$/)?.[0]||"";n.nodeValue=lead+translated+tail;}document.querySelectorAll("input[placeholder],textarea[placeholder]").forEach(el=>{if(!el.dataset.originalPlaceholder)el.dataset.originalPlaceholder=el.placeholder;el.placeholder=dict[el.dataset.originalPlaceholder]||el.dataset.originalPlaceholder;});}
 lang.addEventListener("change",()=>{pref.value=lang.value;applyLanguage(lang.value);});
