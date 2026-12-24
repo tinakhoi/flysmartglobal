@@ -1,6 +1,6 @@
 # FLYSMARTGLOBAL — Master Module Register
 **Last reviewed:** 2026-12-24  
-**Candidate:** PR #67, Draft, SHA `07f91e28c599dc92da64a4993a16e857fbfe5a88`  
+**Candidate:** PR #67, Draft, SHA `2545824bbc960d98e26a5eba8434b8153f2ff8da`  
 **Owner:** Product owner / FLYSMARTGLOBAL. Developer role is implementation support; no unconfirmed employee assignment is implied.
 
 ## Status vocabulary
@@ -24,6 +24,12 @@ A separate blocker field records external dependencies. A feature is not Live un
 | TRIP-001 | My Trip multi-destination management | P1 | In Development | Existing trip foundations; validate persistence, ownership, sharing, reminders and mobile flows |
 | SAFE-001 | Emergency and travel assistance | P1 | In Development | Verify official source, jurisdiction, freshness and real destination coverage |
 | PART-001 | Partner/business portal and marketplace | P1 | In Development | Existing applications/moderation; document security and partner roles remain |
+| BIZ-002 | International business registration, verification and self-service dashboard | P1 | Planning | Extend PART-001; secure documents, organization roles/invitations, complete application lifecycle and tenant-isolation acceptance required |
+| SPON-001 | Sponsored listings, configurable packages and destination/category targeting | P1 | Planning | Requires approved listings, campaign inventory, visible Sponsored labels, payment provider, billing terms and sandbox tests |
+| OFFERS-001 | Coupon, promotion and offer registry | P1 | Planning | Provider-issued evidence, destination/market eligibility, expiry, terms, affiliate policy and moderation required |
+| PREMIUM-001 | Traveler Free/Premium membership and entitlements | P1 | Planning | No paid benefits advertised until server-side entitlements, PSP webhook lifecycle, cancellation and refund tests pass |
+| PAY-001 | Secure checkout, business billing, subscriptions and payment ledger | P0 | Planning | PSP not selected; requires merchant-country eligibility, hosted checkout, signed webhooks, idempotency, refunds and tax review |
+| REV-001 | Affiliate, sponsored, business subscription and Premium revenue reconciliation | P0 | Planning | Requires provider conversion/postback evidence and separate gross/net/refund/fee/commission ledgers |
 | API-001 | Central API/provider registry and health monitoring | P0 | Planning | Define provider inventory, credentials references, limits, cost, expiry and health alerts |
 | CONS-001 | Consent management and privacy preference center | P0 | Testing | First EN/ES/VI preference manager added; consent tests pass CI; still needs region-aware rules, server-side consent audit, withdrawal evidence and browser/device acceptance |
 | SUPPORT-001 | Contact Center, support ticket handling and email outcome reporting | P0 | Testing | Static/API regression suites pass CI; staging Resend sender/domain, secrets, attachment handling and real email delivery remain unverified pending explicit staging approval |
@@ -36,7 +42,7 @@ A separate blocker field records external dependencies. A feature is not Live un
 | MOBILE-002 | Mobile-First Homepage, five-item navigation, service taxonomy and responsive UX acceptance | P0 | In Development | Exactly twelve EN/ES/VI service categories; five-item dock, mobile-first search, My World and My Trip pass CI. Chromium viewport/interaction tests pass at 320–1440px across 11 sizes; physical-device acceptance and remaining accessibility review stay open |
 | CRYPTO-001 | Crypto information/referral ecosystem | P1 | In Development | Information-only; custody, transfer, exchange, payment execution and token issuance remain disabled |
 
-## Task record template
+## Commercial ecosystem blueprint\nSee [Integrated Commercial Ecosystem Blueprint](INTEGRATED_COMMERCIAL_ECOSYSTEM_BLUEPRINT.md) for the unified traveler/partner/admin architecture, verified-vs-pending affiliate inventory, flight comparison criteria, coupon/offer governance, Sponsored listings, Premium membership, payment controls, phased effort estimates and release gates.\n\n## Task record template
 For every new task, add:
 - Task ID / title / purpose / scope / acceptance criteria.
 - Priority and accountable role.
