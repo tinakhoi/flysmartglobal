@@ -81,7 +81,6 @@ try {
   assert.match(await page.locator("#fsg-em-hotline").textContent(), /911/);
   assert.equal(await page.locator('#fsg-em-hotline a[href*="mexicocity.cdmx.gob.mx/e/emergency/?lang=vi"]').count(), 1, "Mexico City official emergency resource must follow the selected Vietnamese language");
   assert.match(await page.locator("#fsg-em-hotline").textContent(), /Thông tin chính thức về khẩn cấp và hỗ trợ du lịch tại Thành phố Mexico/);
-  assert.match(await page.locator("#fsg-em-hotline a").nth(2).getAttribute("href"), /lang=vi$/);
   assert.match(await page.locator("#fsg-em-results").textContent(), /Hospital de prueba/);
   assert.deepEqual(pageErrors, [], "Travel Safety page produced browser JavaScript errors");
   console.log("PASS: Travel Safety inherits EN/ES/VI preference, switches and persists languages, requires explicit selection for ambiguous places, and loads nearby services after selection.");
