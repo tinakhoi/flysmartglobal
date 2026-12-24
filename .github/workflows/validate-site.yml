@@ -32,4 +32,6 @@ jobs:
           python scripts/validate_emergency.py
           node --check worker/src/index.js
           node --check admin-partner-applications.js
+          node --check affiliate-center.js
+          node --check affiliate-tracking.js
           npm test --prefix worker
