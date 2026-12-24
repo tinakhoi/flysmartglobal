@@ -7,9 +7,10 @@ const el=document.getElementById("fsg-marketplace-map");
 if(!el||!window.L)return;
 let map=null,markers=null;
 window.FSGMarketplaceMap=function(items){
+ const section=el.closest(".fsg-section");
  const located=(items||[]).filter(x=>Number.isFinite(Number(x.latitude))&&Number.isFinite(Number(x.longitude)));
- if(!located.length){el.hidden=true;return;}
- el.hidden=false;
+ if(!located.length){el.hidden=true;if(section)section.hidden=true;return;}
+ el.hidden=false;if(section)section.hidden=false;
  if(!map){
   map=L.map(el,{scrollWheelZoom:false});
   L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"&copy; OpenStreetMap contributors"}).addTo(map);
