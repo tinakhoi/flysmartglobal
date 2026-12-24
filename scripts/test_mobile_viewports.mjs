@@ -74,6 +74,28 @@ try {
     await page.screenshot({ path: resolve(artifactDir, "services-" + width + ".png") });
   }
 
+  for (const width of [768, 820, 1024, 1280, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.waitForTimeout(100);
+    const metrics = await page.evaluate(() => ({
+      viewport:window.innerWidth,
+      documentWidth:document.documentElement.scrollWidth,
+      bodyWidth:document.body.scrollWidth,
+      mobileDockDisplay:getComputedStyle(document.querySelector(".fsg-traveler-nav__mobile-dock")).display,
+      desktopNavDisplay:getComputedStyle(document.querySelector(".fsg-traveler-nav__bar")).display,
+      globalSearchButtonDisplay:getComputedStyle(document.getElementById("fgGlobalSearchButton")).display,
+      serviceTiles:document.querySelectorAll(".fsg-service-tile").length
+    }));
+    assert.equal(metrics.viewport,width);
+    assert.ok(metrics.documentWidth<=width+1,width+"px desktop/tablet document overflow: "+metrics.documentWidth);
+    assert.ok(metrics.bodyWidth<=width+1,width+"px desktop/tablet body overflow: "+metrics.bodyWidth);
+    assert.equal(metrics.mobileDockDisplay,"none",width+"px should use desktop/tablet navigation, not the mobile dock");
+    assert.notEqual(metrics.desktopNavDisplay,"none",width+"px desktop navigation should remain visible");
+    assert.notEqual(metrics.globalSearchButtonDisplay,"none",width+"px global search launcher should remain available");
+    assert.equal(metrics.serviceTiles,12);
+    await page.screenshot({path:resolve(artifactDir,"desktop-"+width+".png")});
+  }
+
   await page.selectOption("#language", "es");
   assert.equal((await page.locator("#fsg-service-flights-title").textContent()).trim(), "Vuelos");
   assert.equal(await page.locator("#fsg-global-search-home-lang").inputValue(), "es");
@@ -105,7 +127,7 @@ try {
   assert.equal(await page.locator("#fsg-ai-panel").getAttribute("aria-hidden"), "true");
 
   assert.deepEqual(pageErrors.filter(message => /fsg-world|fsg-trip|fsg-ai/.test(message)), [], "mobile interactions produced module errors");
-  console.log("PASS: responsive browser checks at 320, 360, 375, 390, 414 and 430px; My World, My Trip, booking reference, language switching and AI dialog interactions.");
+  console.log("PASS: responsive browser checks at 320, 360, 375, 390, 414, 430, 768, 820, 1024, 1280 and 1440px; My World, My Trip, booking reference, language switching and AI dialog interactions.");
 } finally {
   if (browser) await browser.close();
   server.kill("SIGTERM");
