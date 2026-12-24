@@ -8,6 +8,17 @@ const enc=new TextEncoder();
 const hash=async value=>Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",enc.encode(value)))).map(x=>x.toString(16).padStart(2,"0")).join("");
 const emailOk=s=>typeof s==="string"&&s.length<=254&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
 const clean=(s,n)=>String(s??"").trim().slice(0,n);
+function validDate(value){
+  if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(value))return false;
+  const [year,month,day]=value.split("-").map(Number);
+  const date=new Date(Date.UTC(year,month-1,day));
+  return date.getUTCFullYear()===year&&date.getUTCMonth()===month-1&&date.getUTCDate()===day;
+}
+function containsSensitivePaymentData(value){
+  const text=String(value||"");
+  return /(password|passcode|\\bCVV\\b|security code|card number|credit card|debit card|bank account number|bank password)/i.test(text)
+    || /(?:^|\\D)(?:\\d[ -]?){13,19}(?:$|\\D)/.test(text);
+}
 async function send(env,to,subject,text){
   if(!env.RESEND_API_KEY||!env.FSG_SUPPORT_FROM_EMAIL)return"not_configured";
   try{const r=await fetch("https://api.resend.com/emails",{method:"POST",headers:{"Authorization":"Bearer "+env.RESEND_API_KEY,"Content-Type":"application/json"},body:JSON.stringify({from:env.FSG_SUPPORT_FROM_EMAIL,to:[to],subject:clean(subject,180),text})});return r.ok?"accepted":"failed";}catch{return"failed";}
