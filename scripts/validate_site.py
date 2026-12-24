@@ -988,7 +988,9 @@ if errors:
 print("All static site checks passed.")
 
 # Destination weather requests must respect MET Norway refresh guidance and license attribution.
-if "const weatherCache=new Map()" not in weather_text or "3*60*60*1000" not in weather_text:
-    errors.append("Destination weather must cache rounded-coordinate forecasts for at least three hours")
+if "const weatherCache=new Map()" not in weather_text or "3*60*60*1000" not in weather_text or "weatherCache.size>=30" not in weather_text:
+    errors.append("Destination weather must cache rounded-coordinate forecasts for three hours with a bounded cache")
+if "let geocodeQueue=Promise.resolve()" not in weather_text or "await requestGeocode(url.toString())" not in weather_text or "cityCache.size>=50" not in weather_text:
+    errors.append("Photon city searches must be serialized, throttled and kept in a bounded in-memory cache")
 if 'https://creativecommons.org/licenses/by/4.0/' not in weather_text or 'licenseLink.rel = "noopener noreferrer"' not in weather_text:
     errors.append("MET Norway attribution must link to the CC BY 4.0 license safely")
