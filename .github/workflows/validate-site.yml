@@ -50,6 +50,8 @@ jobs:
           npx playwright install --with-deps chromium
       - name: Run real mobile viewport and interaction checks
         run: node scripts/test_mobile_viewports.mjs
+      - name: Run Travel Safety localization and emergency location UI tests
+        run: node scripts/test_emergency_ui.mjs
       - name: Upload mobile viewport screenshots
         if: always()
         uses: actions/upload-artifact@v4
