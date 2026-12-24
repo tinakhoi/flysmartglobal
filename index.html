@@ -2618,6 +2618,14 @@ if(SpeechRecognitionAPI){
   worldPanel.addEventListener("click", function(event){
     if (event.target === worldPanel) closeWorld();
   });
+  worldPanel.addEventListener("keydown",function(event){
+    if(event.key!=="Tab")return;
+    const focusable=Array.from(worldPanel.querySelectorAll('button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),a[href],[tabindex]:not([tabindex="-1"])')).filter(el=>el.offsetParent!==null);
+    if(!focusable.length)return;
+    const first=focusable[0],last=focusable[focusable.length-1];
+    if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus();}
+    else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus();}
+  });
   document.getElementById("fsg-world-explore-destinations")?.addEventListener("click",closeWorld);
   document.getElementById("fsg-world-open-trips")?.addEventListener("click",function(){
     closeWorld();
