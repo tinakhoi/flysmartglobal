@@ -914,6 +914,13 @@ if '/traveler-navigation.css?v=20261223-mobile-dock-overlap-fix' not in index_te
 if '/global-jurisdiction-expansion.js?v=20261223-passport-nationality' not in index_text:
     errors.append("Homepage does not load the synchronized country guide module")
 
+# Affiliate links must be measurable on repeated user clicks; do not permanently suppress a link after its first click.
+affiliate_tracker_text = (ROOT / "affiliate-click-tracking.js").read_text(encoding="utf-8")
+if 'dataset.fsgClickSent' in affiliate_tracker_text:
+    errors.append("Affiliate click tracker must not suppress all future clicks on a previously clicked anchor")
+if 'crypto.randomUUID()' not in affiliate_tracker_text or 'sendBeacon("/api/affiliate/click",body)' not in affiliate_tracker_text:
+    errors.append("Affiliate click tracker must generate a fresh event ID and use a non-blocking first-party event")
+
 # Run every final law-search regression assertion before reporting success.
 if "verification_status===\"needs_recheck\"" not in global_law_text:
     errors.append("Global law search must not label a source Verified when its manual review status needs recheck")
