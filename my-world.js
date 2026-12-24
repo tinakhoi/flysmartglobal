@@ -8,13 +8,13 @@
 
   const words = {
     en: {
-      title:"My Travel Collection", intro:"Save places you love, places you want to visit and places you have explored.",
+      title:"My World destinations", intro:"Keep destinations you want to visit, favorite places and places you have already explored.",
       place:"Destination or place *", country:"Country or region", status:"Collection", wishlist:"Want to visit", favorite:"Favorite", visited:"Visited",
       add:"Add place", update:"Save changes", cancel:"Cancel", search:"Search your places…", all:"All places",
       countPlaces:"Saved places", countCountries:"Countries visited", countWishlist:"Want to visit", countFavorites:"Favorites",
       empty:"No places in this list yet. Add your first destination above.", edit:"Edit", remove:"Delete",
       saved:"Place saved on this device.", updated:"Changes saved.", deleted:"Place deleted.",
-      duplicate:"This place is already in your collection.", invalid:"Enter a destination name.",
+      duplicate:"This place is already in your collection.", savedFromDiscovery:"Destination added to your My World collection.", invalid:"Enter a destination name.",
       storage:"Could not save data in this browser. Check storage settings and try again.",
       privacy:"Your collection stays in this browser on this device. It is not synced or backed up. Do not add passport, payment or other sensitive information.",
       deleteConfirm:"Delete this place from your collection?", filter:"Show",
@@ -23,13 +23,13 @@
       exportEmpty:"There is no collection to export."
     },
     es: {
-      title:"Mi colección de viajes", intro:"Guarda lugares que te encantan, destinos que quieres visitar y sitios que ya has explorado.",
+      title:"Destinos de Mi mundo", intro:"Guarda destinos que quieres visitar, lugares favoritos y sitios que ya has explorado.",
       place:"Destino o lugar *", country:"País o región", status:"Colección", wishlist:"Quiero visitar", favorite:"Favorito", visited:"Visitado",
       add:"Añadir lugar", update:"Guardar cambios", cancel:"Cancelar", search:"Buscar en tus lugares…", all:"Todos",
       countPlaces:"Lugares guardados", countCountries:"Países visitados", countWishlist:"Quiero visitar", countFavorites:"Favoritos",
       empty:"Todavía no hay lugares en esta lista. Añade tu primer destino arriba.", edit:"Editar", remove:"Eliminar",
       saved:"Lugar guardado en este dispositivo.", updated:"Cambios guardados.", deleted:"Lugar eliminado.",
-      duplicate:"Este lugar ya está en tu colección.", invalid:"Introduce el nombre de un destino.",
+      duplicate:"Este lugar ya está en tu colección.", savedFromDiscovery:"Destino añadido a tu colección de Mi mundo.", invalid:"Introduce el nombre de un destino.",
       storage:"No se pudo guardar en este navegador. Revisa el almacenamiento e inténtalo de nuevo.",
       privacy:"Tu colección permanece en este navegador y dispositivo. No se sincroniza ni tiene copia de seguridad. No añadas datos de pasaporte, pago ni otra información sensible.",
       deleteConfirm:"¿Eliminar este lugar de tu colección?", filter:"Mostrar",
@@ -38,13 +38,13 @@
       exportEmpty:"No hay colección para exportar."
     },
     vi: {
-      title:"Bộ sưu tập du lịch của tôi", intro:"Lưu những nơi yêu thích, điểm đến muốn ghé thăm và những nơi bạn đã khám phá.",
+      title:"Điểm đến trong Thế giới của tôi", intro:"Lưu điểm đến muốn ghé thăm, nơi yêu thích và địa điểm bạn đã khám phá.",
       place:"Điểm đến hoặc địa điểm *", country:"Quốc gia hoặc khu vực", status:"Phân loại", wishlist:"Muốn ghé thăm", favorite:"Yêu thích", visited:"Đã ghé thăm",
       add:"Thêm địa điểm", update:"Lưu thay đổi", cancel:"Hủy", search:"Tìm trong danh sách…", all:"Tất cả",
       countPlaces:"Địa điểm đã lưu", countCountries:"Quốc gia đã ghé thăm", countWishlist:"Muốn ghé thăm", countFavorites:"Yêu thích",
       empty:"Chưa có địa điểm nào. Hãy thêm điểm đến đầu tiên ở phía trên.", edit:"Sửa", remove:"Xóa",
       saved:"Đã lưu địa điểm trên thiết bị này.", updated:"Đã lưu thay đổi.", deleted:"Đã xóa địa điểm.",
-      duplicate:"Địa điểm này đã có trong bộ sưu tập.", invalid:"Hãy nhập tên điểm đến.",
+      duplicate:"Địa điểm này đã có trong bộ sưu tập.", savedFromDiscovery:"Đã thêm điểm đến vào Thế giới của tôi.", invalid:"Hãy nhập tên điểm đến.",
       storage:"Không thể lưu dữ liệu trong trình duyệt. Hãy kiểm tra bộ nhớ rồi thử lại.",
       privacy:"Bộ sưu tập chỉ nằm trong trình duyệt trên thiết bị này, chưa đồng bộ hoặc sao lưu. Không nhập thông tin hộ chiếu, thanh toán hay dữ liệu nhạy cảm.",
       deleteConfirm:"Bạn có muốn xóa địa điểm này khỏi bộ sưu tập không?", filter:"Hiển thị",
@@ -251,6 +251,22 @@
     renderStats();
     renderList();
   }
+
+  document.addEventListener("fsg:save-destination-to-world",event=>{
+    const place=String(event.detail?.destination||"").trim().slice(0,120);
+    const country=String(event.detail?.country||"").trim().slice(0,100);
+    const respond=detail=>document.dispatchEvent(new CustomEvent("fsg:destination-saved-to-world",{detail:{destination:place,...detail}}));
+    if(!place){status(t().invalid,true);respond({ok:false});return;}
+    const duplicate=entries.some(x=>x.place.toLocaleLowerCase()===place.toLocaleLowerCase()&&x.country.toLocaleLowerCase()===country.toLocaleLowerCase());
+    if(duplicate){status(t().duplicate,true);respond({ok:false,duplicate:true});return;}
+    if(entries.length>=300){status(t().storage,true);respond({ok:false});return;}
+    const previous=entries;
+    entries.push({id:window.crypto?.randomUUID?window.crypto.randomUUID():String(Date.now())+Math.random().toString(16).slice(2),place,country,status:"wishlist",createdAt:new Date().toISOString()});
+    if(!persist()){entries=previous;respond({ok:false});return;}
+    render();
+    status(t().savedFromDiscovery);
+    respond({ok:true});
+  });
 
   $("fsg-world-form").addEventListener("submit",event=>{
     event.preventDefault();
