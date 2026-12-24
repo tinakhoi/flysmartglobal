@@ -36,9 +36,9 @@ Never put secrets or the private support address in browser JavaScript, public H
 
 ## Database migrations and environment safety
 
-Migrations are ordered from `0001` through `0015` in `worker/migrations/`. The later migrations add legal-source monitoring, Destination Marketplace and its country registry, Support Center tables, and the email-send quota.
+Migrations are ordered from `0001` through `0016` in `worker/migrations/`. The later migrations add legal-source monitoring, Destination Marketplace and its country registry, Support Center tables, the email-send quota, and partner-owned business profile linkage.
 
-**Do not apply migrations to the production D1 database as part of ordinary development.** Create a dedicated staging D1 database and staging Pages/Worker bindings first. Apply migrations `0001`–`0015` to staging in numeric order, then run the staging API and UI acceptance tests. Production migration and deployment require a separate explicit approval.
+**Do not apply migrations to the production D1 database as part of ordinary development.** Create a dedicated staging D1 database and staging Pages/Worker bindings first. Apply migrations `0001`–`0016` to staging in numeric order, then run the staging API and UI acceptance tests. Production migration and deployment require a separate explicit approval.
 
 The checked-in `worker/wrangler.toml` contains an environment database identifier. Do not repoint or run remote migration commands against it unless the target environment has been positively confirmed and production approval has been given.
 
@@ -66,7 +66,14 @@ Public:
 - `GET /api/marketplace/business/:slug`
 
 Partner application:
-- `POST /api/partner/apply` — creates a pending application; does not publish a business listing.
+- `POST /api/partner/apply` — authenticated account required; creates a pending application linked to that account.
+- `GET /api/partner/dashboard` — returns only the signed-in partner's applications and owned business profiles.
+- `POST /api/partner/businesses` — creates one profile from an approved application; starts as pending / pending verification.
+- `PUT /api/partner/businesses/:id` — edits an owned profile and automatically returns it to administrator review.
+- `POST /api/partner/businesses/:id/services` — submits a service for review; it is not published automatically.
+- `DELETE /api/partner/businesses/:id/services/:serviceId` — deletes only an owned, non-published service.
+
+The self-service UI is at `/partner/` (noindex). Partner writes are owner-scoped in the Worker; partners cannot set verification or publication states. A profile or service edit returns the business to pending review. Public visibility still requires a separate administrator action and valid source evidence.
 
 Administrator-only:
 - `GET/POST /api/admin/marketplace/businesses`
