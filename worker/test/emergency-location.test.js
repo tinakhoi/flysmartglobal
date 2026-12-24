@@ -1,0 +1,100 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { mock } from "node:test";
+import worker from "../src/index.js";
+
+const env = () => {
+  const statements=[];
+  return {
+    env:{
+      SITE_ORIGIN:"https://flysmartglobal.pages.dev",
+      SESSION_SECRET:"emergency-test-secret-for-hmac-signing",
+      DB:{
+        statements,
+        prepare(sql){
+          const statement={sql,params:[],bind(...params){this.params=params;return this;},
+            async first(){statements.push({sql,params:this.params});return {n:0};},
+            async run(){statements.push({sql,params:this.params});return {success:true};}
+          };
+          return statement;
+        }
+      }
+    }
+  };
+};
+const response=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{"content-type":"application/json"}});
+const feature=(name,lon,lat,props={})=>({type:"Feature",geometry:{type:"Point",coordinates:[lon,lat]},properties:{name,country:"Mexico",countrycode:"mx",city:"Mexico City",...props}});
+const request=(path,body)=>new Request("https://flysmartglobal.pages.dev"+path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+
+test("manual city/address search geocodes and returns selectable place data",async t=>{
+  const {env:e}=env();
+  t.mock.method(globalThis,"fetch",async url=>{
+    assert.match(String(url),/photon\.komoot\.io\/api\//);
+    return response({features:[feature("Centro", -99.1332,19.4326),feature("Roma Norte",-99.16,19.42)]});
+  });
+  const res=await worker.fetch(request("/api/emergency/geocode",{q:"Mexico City"}),e);
+  const data=await res.json();
+  assert.equal(res.status,200);
+  assert.equal(data.ok,true);
+  assert.equal(data.results.length,2);
+  assert.equal(data.results[0].country_code,"mx");
+  assert.equal(data.results[0].lat,19.4326);
+});
+
+test("opt-in GPS reverse lookup resolves a location without storing coordinates",async t=>{
+  const {env:e}=env();
+  t.mock.method(globalThis,"fetch",async url=>{
+    assert.match(String(url),/photon\.komoot\.io\/reverse/);
+    return response({features:[feature("Mexico City",-99.1332,19.4326)]});
+  });
+  const res=await worker.fetch(request("/api/emergency/geocode",{lat:19.4326,lon:-99.1332}),e);
+  const data=await res.json();
+  assert.equal(res.status,200);
+  assert.equal(data.results[0].country_code,"mx");
+  assert.equal(e.DB.statements.some(x=>/INSERT INTO emergency|UPDATE emergency/i.test(x.sql)),false);
+});
+
+test("nearby services retry a second Overpass provider and return mapped service details",async t=>{
+  const {env:e}=env();
+  const calls=[];
+  t.mock.method(globalThis,"fetch",async (url,options)=>{
+    calls.push(String(url));
+    if(calls.length===1)return response({error:"provider busy"},503);
+    return response({elements:[
+      {type:"node",lat:19.431,lon:-99.132,tags:{name:"Hospital Centro",phone:"+52 55 0000 0000",amenity:"hospital"}},
+      {type:"way",center:{lat:19.44,lon:-99.14},tags:{name:"Clinic North",amenity:"clinic",opening_hours:"24/7"}}
+    ]});
+  });
+  const res=await worker.fetch(request("/api/emergency/nearby",{lat:19.4326,lon:-99.1332,category:"hospital"}),e);
+  const data=await res.json();
+  assert.equal(res.status,200);
+  assert.equal(data.ok,true);
+  assert.equal(data.places.length,2);
+  assert.equal(data.places[0].phone,"+52 55 0000 0000");
+  assert.equal(data.places[1].hours,"24/7");
+  assert.ok(calls[0].includes("overpass-api.de"));
+  assert.ok(calls[1].includes("overpass.kumi.systems"));
+});
+
+test("empty coordinates, invalid coordinates and unsupported categories are rejected",async()=>{
+  const {env:e}=env();
+  const empty=await worker.fetch(request("/api/emergency/geocode",{lat:"",lon:""}),e);
+  assert.equal(empty.status,400);
+  const invalid=await worker.fetch(request("/api/emergency/nearby",{lat:120,lon:0,category:"hospital"}),e);
+  assert.equal(invalid.status,400);
+  const category=await worker.fetch(request("/api/emergency/nearby",{lat:19,lon:-99,category:"unknown"}),e);
+  assert.equal(category.status,400);
+});
+
+test("emergency API rate limiting is bounded and does not persist precise coordinates",async t=>{
+  const {env:e}=env();
+  let calls=0;
+  t.mock.method(globalThis,"fetch",async()=>{calls++;return response({features:[]});});
+  const res=await worker.fetch(request("/api/emergency/geocode",{q:"Tokyo"}),e);
+  assert.equal(res.status,200);
+  assert.equal(calls,1);
+  const writes=e.DB.statements.filter(x=>/^INSERT|^UPDATE/i.test(x.sql));
+  assert.ok(writes.length>0);
+  assert.ok(writes.every(x=>x.sql.includes("auth_attempts")));
+  assert.equal(writes.some(x=>JSON.stringify(x.params).includes("Tokyo")),false);
+});
