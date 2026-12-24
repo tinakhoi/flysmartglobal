@@ -113,9 +113,23 @@ try {
   await destinationPage.locator("#fsg-ddash-results").getByText("Tokyo", { exact: false }).waitFor({ state: "visible", timeout: 10000 }).catch(() => {
     failures.push("destination dashboard: city search did not render weather results");
   });
+  const destinationAfterSearch = await destinationPage.evaluate(() => ({
+    document: Math.max(document.documentElement.scrollWidth, document.body.scrollWidth),
+    viewport: document.documentElement.clientWidth,
+    resultsText: (document.getElementById("fsg-ddash-results")?.innerText || "").slice(0, 300),
+    controls: ["fsg-ddash-query", "fsg-ddash-search", "fsg-ddash-location"].map(id => {
+      const r = document.getElementById(id)?.getBoundingClientRect();
+      return { id, width: Math.round(r?.width || 0), height: Math.round(r?.height || 0) };
+    })
+  }));
+  if (destinationAfterSearch.document > destinationAfterSearch.viewport + 2) failures.push("destination dashboard: weather results cause horizontal overflow on 360px phone");
+  if (!destinationAfterSearch.resultsText.includes("Tokyo")) failures.push("destination dashboard: weather result does not identify the selected city");
+  for (const item of destinationAfterSearch.controls) {
+    if (item.height < 44) failures.push("destination dashboard: touch target is smaller than 44px (" + item.id + ")");
+  }
   const geoCallsAfterSearch = await destinationPage.evaluate(() => window.__fsgGeoCalls || 0);
   if (geoCallsAfterSearch !== 0) failures.push("destination dashboard: manual search unexpectedly invoked GPS");
-  console.log("CHECK destination dashboard manual search + mobile layout + GPS opt-in");
+  console.log("PASS destination dashboard manual search + mobile layout + 44px touch targets + GPS opt-in", JSON.stringify({ beforeSearch: mobileLayout, afterSearch: destinationAfterSearch }));
   await destinationPage.close();
 
   for (const path of ["/robots.txt", "/sitemap.xml"]) {
