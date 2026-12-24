@@ -939,6 +939,10 @@ if 'SELECT owner_id,contact_user_id FROM trusted_contacts WHERE id=? AND (owner_
 if 'safe_trip.contact.revoke' not in weather_worker_text:
     errors.append("Safe Trip contact revocation must be written to the audit log")
 
+# Login password input must be bounded before PBKDF2 work is performed.
+if 'b.password.length>128' not in weather_worker_text or 'b.password.length<1' not in weather_worker_text:
+    errors.append("Login must reject empty or oversized passwords before password hashing")
+
 # Run every final law-search regression assertion before reporting success.
 if "verification_status===\"needs_recheck\"" not in global_law_text:
     errors.append("Global law search must not label a source Verified when its manual review status needs recheck")
