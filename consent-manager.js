@@ -124,7 +124,7 @@ export function initConsentManager(doc = globalThis.document, storage = globalTh
   settings.id = "fsg-privacy-settings";
   settings.type = "button";
   settings.hidden = !consent;
-  settings.addEventListener("click", () => { expanded = true; panel.hidden = false; options.hidden = false; updateText(); save.focus(); });
+  settings.addEventListener("click", () => { analytics.input.checked = Boolean(consent?.analytics); advertising.input.checked = Boolean(consent?.advertising); expanded = true; panel.hidden = false; options.hidden = false; updateText(); save.focus(); });
   doc.body?.appendChild(settings);
 
   function updateText() {
