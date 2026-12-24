@@ -2,6 +2,7 @@
    Educational navigation only. Official agencies control law, eligibility, fees and decisions.
    EN/ES/VI. No personal immigration documents are collected by this module.
 */
+/* FSG_SOURCE_AUDIT_RELEASE=20261224-v2 */
 (function(){
 "use strict";
 if(window.__FSG_FOREIGNER_LAW_CENTER__) return;
