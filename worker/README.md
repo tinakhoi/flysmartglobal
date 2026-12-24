@@ -43,6 +43,10 @@ Migrations are ordered from `0001` through `0017` in `worker/migrations/`. The l
 
 The checked-in `worker/wrangler.toml` contains an environment database identifier. Do not repoint or run remote migration commands against it unless the target environment has been positively confirmed and production approval has been given.
 
+## Account security setup
+
+See [ACCOUNT_SECURITY_SETUP.md](../docs/ACCOUNT_SECURITY_SETUP.md) for staging-only email verification and password-reset configuration, token lifetimes, and acceptance tests.
+
 ## Support Center setup
 
 See [CONTACT_CENTER_SETUP.md](../docs/CONTACT_CENTER_SETUP.md) for the staging-only Resend configuration and acceptance test. The sender domain must be verified by Resend. A provider response of `accepted` is not proof of inbox delivery; verify receipt in the destination mailbox.
