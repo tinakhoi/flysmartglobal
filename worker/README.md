@@ -26,7 +26,7 @@ The repository includes `functions/api/[[path]].js`, which forwards same-origin 
    - `RESEND_API_KEY` = optional Resend API key for price-alert email delivery (secret)
    - `FSG_ALERT_FROM_EMAIL` = verified sender address configured in Resend (variable)
    - `PARTNER_POSTBACK_ROOT` = strong random secret for signed direct-partner postbacks (secret)
-4. Apply D1 migrations `0001` through `0011` to the same database before using account, Safe Trip, legal-source, affiliate analytics, Partner Hub or flight price-alert endpoints.
+4. Apply D1 migrations `0001` through `0013` to the same database before using account, Safe Trip, legal-source, affiliate analytics, Partner Hub or flight price-alert endpoints.
 5. Redeploy the Pages project after adding bindings and variables. Check `/api/health`; an `ok:true` response confirms the API handler is configured, but does not by itself prove every migration or feature works.
 
 The Pages bridge handles browser API requests. The separate Worker deployment described below is still required for the six-hour scheduled legal-source monitor. Configure its D1 binding and secrets to the same database and values, then deploy it. Do not expose any secret in browser JavaScript or send secrets in chat.
