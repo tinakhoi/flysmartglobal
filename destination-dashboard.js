@@ -145,7 +145,22 @@
     $("fsg-ddash-search").textContent = x.search;
     $("fsg-ddash-location").textContent = x.useLocation;
     $("fsg-ddash-privacy").textContent = x.locationPrivacy;
-    $("fsg-ddash-attribution").textContent = x.attribution;
+    const attribution = $("fsg-ddash-attribution");
+    const licenseText = "CC BY 4.0";
+    const licenseIndex = x.attribution.indexOf(licenseText);
+    attribution.replaceChildren();
+    if (licenseIndex >= 0) {
+      attribution.appendChild(document.createTextNode(x.attribution.slice(0, licenseIndex)));
+      const licenseLink = document.createElement("a");
+      licenseLink.href = "https://creativecommons.org/licenses/by/4.0/";
+      licenseLink.target = "_blank";
+      licenseLink.rel = "noopener noreferrer";
+      licenseLink.textContent = licenseText;
+      attribution.appendChild(licenseLink);
+      attribution.appendChild(document.createTextNode(x.attribution.slice(licenseIndex + licenseText.length)));
+    } else {
+      attribution.textContent = x.attribution;
+    }
     if (selectedCity) renderWeather(selectedCity.data, selectedCity.name);
   }
   function appendMetric(container, value, label) {
@@ -196,15 +211,27 @@
   async function loadWeather(latitude,longitude,cityName){
     const seq=++requestSequence;setStatus(t().loading);$("fsg-ddash-results").replaceChildren();
     try{
-      const url=new URL("https://api.met.no/weatherapi/locationforecast/2.0/compact");url.search=new URLSearchParams({lat:String(latitude),lon:String(longitude)}).toString();
-      const response=await fetch(url.toString(),{headers:{Accept:"application/json"}});
-      if(!response.ok)throw new Error("Weather request failed");
-      const data=await response.json();if(seq!==requestSequence)return;
-      if(!Array.isArray(data.properties?.timeseries)||!data.properties.timeseries.length)throw new Error("Incomplete weather response");
+      // MET Norway updates forecasts globally every six hours; reuse a rounded-coordinate
+      // response for three hours to avoid repeated requests for tiny GPS movements.
+      const lat=Number(Number(latitude).toFixed(2)),lon=Number(Number(longitude).toFixed(2));
+      if(!Number.isFinite(lat)||!Number.isFinite(lon)||lat < -90||lat > 90||lon < -180||lon > 180)throw new Error("Invalid coordinates");
+      const cacheKey=lat+","+lon;
+      let data=weatherCache.get(cacheKey);
+      if(!data||data.expiresAt<=Date.now()){
+        const url=new URL("https://api.met.no/weatherapi/locationforecast/2.0/compact");url.search=new URLSearchParams({lat:String(lat),lon:String(lon)}).toString();
+        const response=await fetch(url.toString(),{headers:{Accept:"application/json"}});
+        if(!response.ok)throw new Error("Weather request failed");
+        const fresh=await response.json();
+        if(!Array.isArray(fresh.properties?.timeseries)||!fresh.properties.timeseries.length)throw new Error("Incomplete weather response");
+        data=fresh;weatherCache.set(cacheKey,{...data,expiresAt:Date.now()+3*60*60*1000});
+      } else {
+        const {expiresAt,...cachedData}=data;data=cachedData;
+      }
+      if(seq!==requestSequence)return;
       selectedCity={data,name:cityName};renderWeather(data,cityName);setStatus("");
     }catch(_){if(seq===requestSequence)setStatus(t().error,true);}
   }
-  const cityCache=new Map();let lastGeocodeAt=0;
+  const cityCache=new Map();const weatherCache=new Map();let lastGeocodeAt=0;
   async function searchCity(query){
     const seq=++requestSequence;setStatus(t().searching);$("fsg-ddash-results").replaceChildren();
     try{
