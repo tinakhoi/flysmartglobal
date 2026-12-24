@@ -43,7 +43,7 @@
     translate();
   }
   function closeMenus(root){root.querySelectorAll(".fsg-traveler-nav__more.is-open").forEach(w=>{w.classList.remove("is-open");w.querySelector(".fsg-traveler-nav__more-trigger").setAttribute("aria-expanded","false");});}
-  function translate(){const t=copy[lang()];document.querySelectorAll("[data-nav-label]").forEach(el=>{const key=el.dataset.navLabel;if(t[key])el.textContent=t[key];});document.querySelectorAll("[data-nav-action]").forEach(el=>{const key=el.dataset.navAction;el.setAttribute("aria-label",t[key]||key);});}
+  function translate(){const t=copy[lang()];document.querySelectorAll("[data-nav-label]").forEach(el=>{const key=el.dataset.navLabel;if(t[key])el.textContent=t[key];});document.querySelectorAll("[data-nav-action]").forEach(el=>{const key=el.dataset.navAction;el.setAttribute("aria-label",t[key]||key);});document.querySelectorAll(".fsg-traveler-nav__menu").forEach(menu=>menu.setAttribute("aria-label",t.menu));}
   function hideLegacy(){Object.values(actionIds).concat(["fsg-admin-button"]).forEach(id=>{const el=document.getElementById(id);if(el){el.classList.add("fsg-legacy-nav-action");el.setAttribute("aria-hidden","true");}});}
   function start(){build();hideLegacy();const observer=new MutationObserver(()=>hideLegacy());observer.observe(document.querySelector("header nav")||document.body,{childList:true,subtree:true});const language=document.getElementById("language");if(language)language.addEventListener("change",translate);document.addEventListener("fsg:language-changed",translate);}
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start,{once:true});else start();
