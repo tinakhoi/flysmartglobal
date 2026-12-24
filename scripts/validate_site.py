@@ -149,6 +149,15 @@ destination_file = ROOT / "destination-discovery.js"
 if destination_file.exists() and "fsg:destination-selected" not in destination_file.read_text(encoding="utf-8"):
     errors.append("Destination Discovery does not notify the local-currency module")
 
+# Homepage service discovery must have one visual category grid; avoid a second tab bar and misplaced duplicate cards.
+if 'id="fsg-service-discovery-title"' not in homepage_source or homepage_source.count('class="fsg-service-tile"') < 6:
+    errors.append("Homepage must keep the single visual service-discovery grid with its service destinations")
+for obsolete_id in ('id="servicesTitle"', 'class="tabs"', 'id="stayTitle"', 'id="experienceTitle"'):
+    if obsolete_id in homepage_source:
+        errors.append(f"Homepage contains duplicate or misplaced service-discovery markup: {obsolete_id}")
+if homepage_source.find('id="toursTitle"') > homepage_source.find('id="esimTitle"'):
+    errors.append("Homepage Tours section must appear before eSIM, not be nested under the eSIM area")
+
 # Destination weather dashboard must be localized, opt-in for location, and clearly sourced.
 weather_file = ROOT / "destination-dashboard.js"
 if not weather_file.exists():
@@ -509,7 +518,7 @@ for token in ("function searchFallbackImage(", "fg-search-result__image", "image
     if token not in index_text:
         errors.append(f"Global Search image/accessibility behavior is missing: {token}")
 for token in ('id="hotelKind"', 'id="carKind"', 'id="rideKind"', 'id="airportKind"',
-              'id="insuranceKind"', 'id="experienceKind"'):
+              'id="insuranceKind"'):
     position = index_text.find(token)
     if position < 0 or '<img class="fsg-service-card-photo"' not in index_text[max(0, position-500):position]:
         errors.append(f"Travel service card is missing its photo: {token}")
