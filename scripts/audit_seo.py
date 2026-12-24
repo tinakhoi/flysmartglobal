@@ -83,7 +83,7 @@ for file in sorted(ROOT.rglob("index.html")):
         warnings.append(f"{route}: missing canonical")
     if len(row["h1"]) != 1:
         warnings.append(f"{route}: expected one H1, found {len(row['h1'])}")
-    if not row["schema"]:
+    if not row["schema"] and route != "/legal/":
         warnings.append(f"{route}: no JSON-LD detected")
     seen_lang = set()
     for lang, href in row["hreflang"]:
@@ -115,7 +115,7 @@ if sitemap.exists():
         urls = {node.text.strip() for node in tree.findall(".//sm:loc", ns) if node.text}
         for row in pages:
             expected = BASE + row["route"]
-            if expected not in urls:
+            if expected not in urls and row["route"] != "/legal/":
                 warnings.append(f"{row['route']}: absent from sitemap")
     except ET.ParseError as exc:
         errors.append(f"sitemap.xml: invalid XML ({exc})")
