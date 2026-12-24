@@ -910,6 +910,13 @@ if 'COALESCE(a.last_checked_at' not in price_alerts_text or 'LIMIT 40' not in pr
     errors.append("Scheduled price alerts must rotate a bounded batch by last-checked time")
 if "idx_flight_price_alerts_active_route" not in (ROOT / "worker" / "migrations" / "0011_flight_price_alerts.sql").read_text(encoding="utf-8") or "up to 20 active flight price alerts" not in worker_api_text:
     errors.append("Flight price alerts must enforce duplicate-route and per-account limits")
+partner_api_text = (ROOT / "worker" / "src" / "partner-hub.js").read_text(encoding="utf-8")
+partner_migration_text = (ROOT / "worker" / "migrations" / "0010_partner_hub.sql").read_text(encoding="utf-8")
+if "idx_partner_commission_single_reversal" not in partner_migration_text or "INSERT OR IGNORE INTO partner_commission_ledger" not in partner_api_text:
+    errors.append("Partner commission cancellation/refund must create at most one reversal per conversion")
+if 'u.protocol==="https:"' not in partner_api_text or 'u.protocol==="http:"' in partner_api_text:
+    errors.append("Partner URLs must require HTTPS before they can be listed or used for referral redirects")
+
 # Backend setup details are maintained in the worker operations documentation.
 
 # Flight discovery widgets must not load a fixed MEX origin. They should wait for a traveler search and use that route.
