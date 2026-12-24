@@ -126,6 +126,25 @@ async function handle(request,env){
     try{await env.DB.prepare("INSERT INTO users(id,email,password_hash,password_salt,role) VALUES(?,?,?,?, 'super_admin')").bind(id,email,hash,salt).run();}catch{return fail("Could not create the administrator.",409);}
     await audit(env,id,"admin.bootstrap","user",id);return createSession(id,email,"super_admin",env,headers);
   }
+  if(path==="/api/partner/apply"&&method==="POST"){
+    const b=await body(request);
+    if(!b||typeof b.businessName!=="string"||!b.businessName.trim()||b.businessName.length>180||typeof b.countryCode!=="string"||!/^[A-Z]{2}$/.test(b.countryCode)||typeof b.city!=="string"||!b.city.trim()||b.city.length>120||typeof b.businessAddress!=="string"||!b.businessAddress.trim()||b.businessAddress.length>300||typeof b.contactPerson!=="string"||!b.contactPerson.trim()||b.contactPerson.length>160||!validEmail(b.contactEmail)||!b.termsAccepted)return fail("Complete the required business, location, contact and consent fields.");
+    const category=await env.DB.prepare("SELECT id FROM service_categories WHERE id=? AND status='active'").bind(String(b.categoryId||"")).first();
+    if(!category)return fail("Choose a valid business category.");
+    const website=String(b.websiteUrl||"").trim();
+    if(website){try{const u=new URL(website);if(!["http:","https:"].includes(u.protocol))return fail("Website must use HTTP or HTTPS.");}catch{return fail("Enter a valid website URL.");}}
+    const rateKey=await sha("partner-application|"+(request.headers.get("CF-Connecting-IP")||"unknown"));
+    const attempts=await env.DB.prepare("SELECT COUNT(*) AS n FROM auth_attempts WHERE attempt_key=? AND attempted_at>datetime('now','-15 minutes')").bind(rateKey).first();
+    if(Number(attempts?.n||0)>=5)return fail("Too many applications from this connection. Try again later.",429);
+    await env.DB.prepare("DELETE FROM auth_attempts WHERE attempted_at<datetime('now','-1 day')").run();
+    await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) VALUES(?,?)").bind(randomId(),rateKey).run();
+    const applicant=await currentUser(request,env);
+    const id=randomId();
+    const details={businessAddress:b.businessAddress.trim(),description:String(b.description||"").slice(0,4000),services:Array.isArray(b.services)?b.services.slice(0,30).map(x=>String(x).slice(0,180)):[],licenseNotes:String(b.licenseNotes||"").slice(0,1000)};
+    await env.DB.prepare("INSERT INTO partner_applications(id,applicant_user_id,business_name,country_code,city,category_id,contact_person,contact_email,contact_phone,website_url,application_json,document_reference_json,status) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)").bind(id,applicant?.id||null,b.businessName.trim(),b.countryCode,b.city.trim(),category.id,b.contactPerson.trim(),b.contactEmail.trim().toLowerCase(),String(b.contactPhone||"").slice(0,40)||null,website||null,JSON.stringify(details),"[]","pending").run();
+    await audit(env,applicant?.id||null,"marketplace.partner_application.submit","partner_application",id,{status:"pending",country_code:b.countryCode,category_id:category.id});
+    return json({ok:true,applicationId:id,status:"pending",publicListing:false},201,headers);
+  }
   // Public, read-only Destination Marketplace discovery endpoints.
   if(path==="/api/marketplace/categories"&&method==="GET"){
     const lang=["en","es","vi"].includes(url.searchParams.get("lang"))?url.searchParams.get("lang"):"en";
