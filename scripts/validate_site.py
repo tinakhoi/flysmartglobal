@@ -156,16 +156,17 @@ for token in ('href="/money-payments/"', 'href="/crypto-travel/"', 'id="fsg-serv
               'id="fsg-service-money-text"', 'id="fsg-service-crypto-title"', 'id="fsg-service-crypto-text"',
               '["Money & Payments","Currency reference · official transfer locators"]',
               '["Dinero y pagos","Divisas · localizadores oficiales de transferencias"]',
-              '["Tiền tệ & Thanh toán","Tỷ giá tham khảo · công cụ tìm điểm chuyển tiền chính thức"]'):
-for token in ('href="#fsg-my-trips"', 'data-open-my-trips', 'href="#fsg-tp-planner"',
+              '["Tiền tệ & Thanh toán","Tỷ giá tham khảo · công cụ tìm điểm chuyển tiền chính thức"]',
+              'href="#fsg-my-trips"', 'data-open-my-trips', 'href="#fsg-tp-planner"',
               'id="fsg-service-myTrips-title"', 'id="fsg-service-myTrips-text"',
-              'id="fsg-service-tripPlanner-title"', 'id="fsg-service-tripPlanner-text"', 'id="fsg-service-emergency-title"', 'id="fsg-service-emergency-text"',
+              'id="fsg-service-tripPlanner-title"', 'id="fsg-service-tripPlanner-text"',
+              'id="fsg-service-emergency-title"', 'id="fsg-service-emergency-text"',
               '["My Trips","Save and organize trips on this device; account sync is not yet available"]',
               '["Mis viajes","Guarda y organiza viajes en este dispositivo; la sincronización de cuenta aún no está disponible"]',
               '["Chuyến đi của tôi","Lưu và sắp xếp chuyến đi trên thiết bị này; đồng bộ tài khoản chưa khả dụng"]',
               'document.getElementById("myTripsButton")?.click()'):
     if token not in homepage_source:
-        errors.append(f"Homepage service discovery is missing Money/Crypto route or localization: {token}")
+        errors.append(f"Homepage service discovery is missing a route, action or localization: {token}")
 for obsolete_id in ('id="servicesTitle"', 'class="tabs"', 'id="stayTitle"', 'id="experienceTitle"'):
     if obsolete_id in homepage_source:
         errors.append(f"Homepage contains duplicate or misplaced service-discovery markup: {obsolete_id}")
