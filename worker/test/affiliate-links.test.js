@@ -14,7 +14,7 @@ test("affiliate link input validates slug, provider, category and actual destina
   assert.equal(good.ok, true);
   assert.equal(good.value.slug, "travala-mx");
   assert.equal(validateAffiliateLink({ slug: "Bad Slug", provider: "Travala", category: "hotels", destinationUrl: "https://partner.example" }).ok, false);
-  assert.equal(validateAffiliateLink({ slug: "travala-mx", provider: "Travala", category: "unknown", destinationUrl: "https://partner.example" }).ok, false);
+  assert.equal(validateAffiliateLink({ slug: "travala-mx", provider: "Travala", category: "unknown", destinationUrl: "https://partner.example" }).ok, false);\n  for (const category of ["money", "atm", "remittance", "crypto", "financial"]) {\n    assert.equal(validateAffiliateLink({ slug: "provider-link", provider: "Provider", category, destinationUrl: "https://partner.example/track" }).ok, true, category);\n  }
 });
 
 test("only verified registry entries redirect and click attribution is privacy-minimal", async () => {
