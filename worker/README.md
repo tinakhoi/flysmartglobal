@@ -53,7 +53,7 @@ The Pages bridge handles browser API requests. The separate Worker deployment de
 - `GET /api/safe-trip/contacts`, `POST /api/safe-trip/invite`, `POST /api/safe-trip/contacts/:id/accept`, `DELETE /api/safe-trip/contacts/:id`
 - `POST /api/safe-trip/share/start`, `POST /api/safe-trip/share/location`, `POST /api/safe-trip/share/stop`, `GET /api/safe-trip/shares`
 - `GET /api/admin/overview`, `GET /api/admin/users`, `POST /api/admin/users/role`
-- `POST /api/partner/postback` (server-to-server only; requires a secret and an explicit provider allowlist; accepts only normalized event fields and known commission states)
+- `POST /api/partner/postback` (server-to-server only; requires a secret and an explicit approved-provider allowlist; accepts only normalized event fields and known commission states)
 
 ## Important production notes
 - Safe Trip is opt-in and shares only with accepted contacts. The page must remain open and browser geolocation permission must remain available; browser GPS may pause in the background or when the screen is locked. It is not an emergency dispatch service. Removing a trusted contact revokes both reciprocal connection records, so that contact loses access to active location shares.
