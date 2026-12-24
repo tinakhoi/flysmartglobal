@@ -1108,11 +1108,6 @@ if 'handleSupportRequest(request,env,user,headers)' not in worker_api_text:
 if "flysmartglobal.official@gmail.com" in support_page_text or "flysmartglobal.official@gmail.com" in support_backend_text:
     errors.append("Admin email address must be configured only as a private environment variable, not hard-coded")
 
-print(f"Checked {checked_js} JavaScript files and {checked_html} HTML pages.")
-if errors:
-    print("\n".join(f"ERROR: {item}" for item in errors))
-    raise SystemExit(1)
-print("All static site checks passed.")
 
 # Destination weather requests must respect MET Norway refresh guidance and license attribution.
 if "const weatherCache=new Map()" not in weather_text or "3*60*60*1000" not in weather_text or "weatherCache.size>=30" not in weather_text:
@@ -1130,3 +1125,48 @@ if "offset += 4" not in legal_monitor_text or "batch = due.results.slice(offset,
     errors.append("Legal source monitor must limit concurrent external requests to four on the free plan")
 if "ORDER BY COALESCE(a.last_checked_at,'') ASC,a.created_at ASC LIMIT 12" not in price_alerts_text:
     errors.append("Price alert cron must use a bounded, fair rotating batch")
+
+# Emergency Assistance must support manual geocoding and explicit GPS through the same
+# result/map flow, with an interactive OSM map and a safe embedded-map fallback.
+emergency_file = ROOT / "emergency-help.js"
+emergency_text = emergency_file.read_text(encoding="utf-8") if emergency_file.exists() else ""
+for token in ('id="fsg-em-query"', 'id="fsg-em-search"', 'id="fsg-em-gps"',
+              'navigator.geolocation.getCurrentPosition', '/api/emergency/geocode',
+              '/api/emergency/nearby', 'function setPoint(', 'function loadLeaflet(',
+              'async function renderMap(', 'L.marker([p.lat,p.lon])',
+              'openstreetmap.org/export/embed.html', 'openstreetmap.org/search?query=',
+              'function safeWebUrl(', 'fsg-em-leaflet-map'):
+    if token not in emergency_text:
+        errors.append(f"Emergency Assistance is missing manual/GPS/map functionality: {token}")
+if 'watchPosition(' in emergency_text or 'localStorage' in emergency_text:
+    errors.append("Emergency Assistance must not continuously track or persist user coordinates")
+for lang, tokens in {
+    "en": ("Find Emergency Services Near You", "City or address", "Use my current location"),
+    "es": ("Encuentra servicios de emergencia cerca de ti", "Ciudad o dirección", "Usar mi ubicación actual"),
+    "vi": ("Tìm dịch vụ khẩn cấp gần bạn", "Thành phố hoặc địa chỉ", "Sử dụng vị trí hiện tại của tôi"),
+}.items():
+    for token in tokens:
+        if token not in emergency_text:
+            errors.append(f"Emergency Assistance {lang.upper()} localization is missing: {token}")
+if 'emergency-help.js' not in (ROOT / "index.html").read_text(encoding="utf-8"):
+    errors.append("Emergency Assistance module is not loaded by the homepage")
+
+# The public Worker endpoints must geocode manual text/reverse GPS and query nearby
+# OpenStreetMap services without writing precise coordinates to persistent storage.
+emergency_route_start = worker_api_text.find("// Public emergency location lookup")
+emergency_route_end = worker_api_text.find('if(path==="/api/weather/forecast"', emergency_route_start)
+emergency_route = worker_api_text[emergency_route_start:emergency_route_end] if emergency_route_start >= 0 and emergency_route_end > emergency_route_start else ""
+for token in ("photon.komoot.io/api/", "photon.komoot.io/reverse",
+              "overpass-api.de/api/interpreter", "overpass.kumi.systems/api/interpreter",
+              "overpass.private.coffee/api/interpreter", "/api/emergency/geocode",
+              "/api/emergency/nearby", "around:10000", "Cache-Control"):
+    if token not in emergency_route:
+        errors.append(f"Emergency Worker API is missing geocoding/provider fallback behavior: {token}")
+if "INSERT INTO emergency" in emergency_route or "UPDATE emergency" in emergency_route:
+    errors.append("Emergency location API must not persist precise location coordinates")
+
+print(f"Checked {checked_js} JavaScript files and {checked_html} HTML pages.")
+if errors:
+    print("\\n".join(f"ERROR: {item}" for item in errors))
+    raise SystemExit(1)
+print("All static site, localization, emergency-map and migration checks passed.")
