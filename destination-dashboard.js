@@ -221,11 +221,12 @@
       const cacheKey=lat+","+lon;
       let data=weatherCache.get(cacheKey);
       if(!data||data.expiresAt<=Date.now()){
-        const url=new URL("https://api.met.no/weatherapi/locationforecast/2.0/compact");url.search=new URLSearchParams({lat:String(lat),lon:String(lon)}).toString();
-        const response=await fetch(url.toString(),{headers:{Accept:"application/json"}});
+        const url=new URL("/api/weather/forecast",location.origin);url.search=new URLSearchParams({lat:String(lat),lon:String(lon)}).toString();
+        const response=await fetch(url.toString(),{credentials:"same-origin",cache:"no-store",headers:{Accept:"application/json"}});
         if(!response.ok)throw new Error("Weather request failed");
-        const fresh=await response.json();
-        if(!Array.isArray(fresh.properties?.timeseries)||!fresh.properties.timeseries.length)throw new Error("Incomplete weather response");
+        const envelope=await response.json();
+        const fresh=envelope?.ok===true?envelope.forecast:null;
+        if(!Array.isArray(fresh?.properties?.timeseries)||!fresh.properties.timeseries.length||!fresh?.properties?.meta?.updated_at)throw new Error("Incomplete weather response");
         data=fresh;
         if(weatherCache.size>=30)weatherCache.delete(weatherCache.keys().next().value);
         weatherCache.set(cacheKey,{...data,expiresAt:Date.now()+3*60*60*1000});
