@@ -1,0 +1,80 @@
+import importlib.util
+import tempfile
+import unittest
+from pathlib import Path
+
+MODULE_PATH = Path(__file__).with_name("import_geonames_destinations.py")
+SPEC = importlib.util.spec_from_file_location("geonames_import", MODULE_PATH)
+MODULE = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(MODULE)
+
+
+def city_row(geo_id, name, ascii_name, country, population, feature="P"):
+    values = [str(geo_id), name, ascii_name, "", "19.4", "-99.1", feature, "PPL", country, "", "09", "", "", "", str(population), "", "2200", "America/Mexico_City", "2026-12-20"]
+    return "\t".join(values)
+
+
+class GeoNamesImportTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.root = Path(self.temp.name)
+        self.cities = self.root / "cities15000.txt"
+        self.countries = self.root / "countryInfo.txt"
+        self.alternates = self.root / "alternateNamesV2.txt"
+        self.countries.write_text(
+            "# ISO\tISO3\tISO-Numeric\tfips\tCountry\tCapital\tArea\tPopulation\tContinent\ttld\tCurrencyCode\tCurrencyName\tPhone\tPostalCodeFormat\tPostalCodeRegex\tLanguages\tgeonameid\n"
+            + "MX\tMEX\t484\tMX\tMexico\tMexico City\t\t\tNA\t.mx\tMXN\tMexican peso\t52\t\t\tes\t3996063\n"
+            + "US\tUSA\t840\tUS\tUnited States\tWashington\t\t\tNA\t.us\tUSD\tUS dollar\t1\t\ten\t6252001\n",
+            encoding="utf-8",
+        )
+        self.cities.write_text(
+            city_row(123, "Ciudad de México", "Mexico City", "MX", 9000000) + "\n"
+            + city_row(456, "San Francisco", "San Francisco", "US", 800000) + "\n"
+            + city_row(789, "Small Town", "Small Town", "MX", 1200) + "\n"
+            + city_row(999, "Non populated feature", "Non populated feature", "MX", 500000, feature="A") + "\n",
+            encoding="utf-8",
+        )
+        self.alternates.write_text(
+            "1\t123\tes\tCiudad de México\t1\t0\t0\t0\n"
+            + "2\t123\tvi\tThành phố Mexico\t1\t0\t0\t0\n"
+            + "3\t3996063\tes\tMéxico\t1\t0\t0\t0\n",
+            encoding="utf-8",
+        )
+
+    def tearDown(self):
+        self.temp.cleanup()
+
+    def test_filters_population_feature_class_and_country(self):
+        sql_text, manifest = MODULE.build_import(self.cities, self.countries, self.alternates, {"MX", "US"}, 15000, "2026-12-24")
+        self.assertEqual(manifest["city_count"], 2)
+        self.assertEqual(manifest["country_count"], 2)
+        self.assertIn("geonames-city-123", sql_text)
+        self.assertIn("geonames-city-456", sql_text)
+        self.assertNotIn("geonames-city-789", sql_text)
+        self.assertNotIn("geonames-city-999", sql_text)
+
+    def test_uses_source_alternates_without_fabricating_translations(self):
+        sql_text, _ = MODULE.build_import(self.cities, self.countries, self.alternates, {"MX", "US"}, 15000, "2026-12-24")
+        self.assertIn("'es','Ciudad de México'", sql_text)
+        self.assertIn("'vi','Thành phố Mexico'", sql_text)
+        self.assertIn("'es','San Francisco'", sql_text)
+        self.assertIn("'vi','San Francisco'", sql_text)
+
+    def test_all_records_are_draft_and_provenance_is_recorded(self):
+        sql_text, manifest = MODULE.build_import(self.cities, self.countries, self.alternates, {"MX", "US"}, 15000, "2026-12-24")
+        self.assertIn("'draft'", sql_text)
+        self.assertIn("GeoNames (CC BY 4.0)", sql_text)
+        self.assertIn("https://www.geonames.org/", sql_text)
+        self.assertEqual(manifest["license"], "Creative Commons Attribution 4.0 International (CC BY 4.0)")
+        self.assertTrue(manifest["commercial_use_allowed"])
+        self.assertTrue(manifest["attribution_required"])
+        self.assertFalse(manifest["published_automatically"])
+        self.assertEqual(len(manifest["input_sha256"]["cities"]), 64)
+
+    def test_missing_country_data_fails_closed(self):
+        with self.assertRaises(ValueError):
+            MODULE.build_import(self.cities, self.countries, None, {"MX", "JP"}, 15000, "2026-12-24")
+
+
+if __name__ == "__main__":
+    unittest.main()
