@@ -20,7 +20,7 @@
       updated:"Weather data retrieved", nearby:"Your current area", attribution:"Weather data by MET Norway (CC BY 4.0). Forecasts are estimates and can change; check local official alerts for severe weather.",
       clear:"Clear sky", mainly:"Mainly clear", partly:"Partly cloudy", overcast:"Overcast", fog:"Fog", drizzle:"Drizzle",
       rain:"Rain", snow:"Snow", showers:"Showers", snowShowers:"Snow showers", thunder:"Thunderstorm",
-      choose:"Choose a city to see its weather.", locationPrivacy:"Your location is requested only when you tap “Use my location”. It is used for this weather lookup and is not saved by FLYSMARTGLOBAL."
+      choose:"Choose a city to see its weather.", locationPrivacy:"Your location is requested only when you tap “Use my location”. It is used for this weather lookup and is not saved by FLYSMARTGLOBAL.", fxTitle:"Reference currency converter", fxIntro:"Indicative reference rates from Frankfurter. Not a cash, card or bank quote.", fxAmount:"Amount", fxFrom:"From", fxTo:"To", fxConvert:"Convert", fxLoading:"Checking reference rate…", fxError:"This currency pair is unavailable right now.", fxRate:"Reference rate", fxUpdated:"Rate date"
     },
     es: {
       title:"Panel del destino", intro:"Consulta el tiempo local antes de viajar. Busca una ciudad o elige compartir tu ubicación actual.",
@@ -33,7 +33,7 @@
       updated:"Datos meteorológicos consultados", nearby:"Tu zona actual", attribution:"Datos meteorológicos de MET Norway (CC BY 4.0). Los pronósticos son estimaciones y pueden cambiar; consulta las alertas oficiales locales ante tiempo severo.",
       clear:"Despejado", mainly:"Mayormente despejado", partly:"Parcialmente nuboso", overcast:"Nublado", fog:"Niebla", drizzle:"Llovizna",
       rain:"Lluvia", snow:"Nieve", showers:"Chubascos", snowShowers:"Chubascos de nieve", thunder:"Tormenta",
-      choose:"Elige una ciudad para consultar el tiempo.", locationPrivacy:"Tu ubicación solo se solicita al pulsar «Usar mi ubicación». Se utiliza para esta consulta meteorológica y FLYSMARTGLOBAL no la guarda."
+      choose:"Elige una ciudad para consultar el tiempo.", locationPrivacy:"Tu ubicación solo se solicita al pulsar «Usar mi ubicación». Se utiliza para esta consulta meteorológica y FLYSMARTGLOBAL no la guarda.", fxTitle:"Conversor de divisas de referencia", fxIntro:"Tipos de referencia orientativos de Frankfurter. No son cotizaciones bancarias, de tarjeta ni de efectivo.", fxAmount:"Importe", fxFrom:"De", fxTo:"A", fxConvert:"Convertir", fxLoading:"Consultando el tipo de referencia…", fxError:"Este par de divisas no está disponible ahora.", fxRate:"Tipo de referencia", fxUpdated:"Fecha del tipo"
     },
     vi: {
       title:"Bảng thông tin điểm đến", intro:"Kiểm tra thời tiết địa phương trước chuyến đi. Tìm thành phố hoặc chủ động chia sẻ vị trí hiện tại.",
@@ -46,7 +46,7 @@
       updated:"Dữ liệu thời tiết được truy xuất", nearby:"Khu vực hiện tại của bạn", attribution:"Dữ liệu thời tiết từ MET Norway (CC BY 4.0). Dự báo chỉ mang tính ước tính và có thể thay đổi; hãy kiểm tra cảnh báo chính thức tại địa phương khi có thời tiết nguy hiểm.",
       clear:"Trời quang", mainly:"Ít mây", partly:"Có mây rải rác", overcast:"Nhiều mây", fog:"Sương mù", drizzle:"Mưa phùn",
       rain:"Mưa", snow:"Tuyết", showers:"Mưa rào", snowShowers:"Mưa tuyết", thunder:"Dông",
-      choose:"Chọn thành phố để xem thời tiết.", locationPrivacy:"Vị trí chỉ được yêu cầu khi bạn nhấn “Dùng vị trí của tôi”. Vị trí chỉ dùng cho lần tra cứu thời tiết này và FLYSMARTGLOBAL không lưu lại."
+      choose:"Chọn thành phố để xem thời tiết.", locationPrivacy:"Vị trí chỉ được yêu cầu khi bạn nhấn “Dùng vị trí của tôi”. Vị trí chỉ dùng cho lần tra cứu thời tiết này và FLYSMARTGLOBAL không lưu lại.", fxTitle:"Công cụ quy đổi tỷ giá tham khảo", fxIntro:"Tỷ giá tham khảo từ Frankfurter. Không phải tỷ giá tiền mặt, thẻ hoặc ngân hàng.", fxAmount:"Số tiền", fxFrom:"Từ", fxTo:"Sang", fxConvert:"Quy đổi", fxLoading:"Đang kiểm tra tỷ giá tham khảo…", fxError:"Hiện chưa có dữ liệu cho cặp tiền tệ này.", fxRate:"Tỷ giá tham khảo", fxUpdated:"Ngày tỷ giá"
     }
   };
   const t = () => copy[language && copy[language.value] ? language.value : "en"];
@@ -73,9 +73,22 @@
     <p id="fsg-ddash-attribution" class="fsg-ddash-attribution"></p>
   `;
   root.appendChild(panel);
+  const fx=document.createElement("section");
+  fx.className="fsg-ddash-fx";
+  fx.innerHTML='<h4 id="fsg-fx-title"></h4><p id="fsg-fx-intro"></p><div class="fsg-fx-controls"><label><span id="fsg-fx-amount-label"></span><input id="fsg-fx-amount" type="number" min="0.01" max="1000000000" step="any" value="100"></label><label><span id="fsg-fx-from-label"></span><select id="fsg-fx-from"><option>USD</option><option>MXN</option><option>EUR</option><option>VND</option></select></label><label><span id="fsg-fx-to-label"></span><select id="fsg-fx-to"><option>MXN</option><option>USD</option><option>EUR</option><option>VND</option></select></label><button id="fsg-fx-convert" type="button"></button></div><p id="fsg-fx-status" role="status" aria-live="polite"></p><p id="fsg-fx-result"></p>';
+  panel.appendChild(fx);
   const $ = id => document.getElementById(id);
   const style = document.createElement("style");
   style.textContent = `
+    .fsg-ddash-fx{margin-top:16px;padding:15px;border:1px solid #dce6f1;border-radius:13px;background:#fff}
+    .fsg-ddash-fx h4{margin:0 0 5px;color:#10233f;font-size:15px}
+    .fsg-ddash-fx p{margin:5px 0;color:#637187;font-size:12px;line-height:1.5}
+    .fsg-fx-controls{display:grid;grid-template-columns:1.2fr 1fr 1fr auto;gap:8px;align-items:end}
+    .fsg-fx-controls label{display:grid;gap:5px;color:#33445d;font-size:11px;font-weight:700}
+    .fsg-fx-controls input,.fsg-fx-controls select{min-width:0;width:100%;height:40px;padding:8px;border:1px solid #cbd8e8;border-radius:8px;background:#fff;color:#17243a}
+    .fsg-fx-controls button{height:40px;padding:8px 12px;border:0;border-radius:8px;background:#1769e0;color:#fff;font-weight:700;cursor:pointer}
+    #fsg-fx-status{min-height:16px}
+    #fsg-fx-result{font-weight:750;color:#10233f}
     #fsg-destination-dashboard{margin:20px 0 0;padding:20px;border:1px solid #dce6f1;border-radius:17px;background:linear-gradient(145deg,#f7fbff,#fff);box-shadow:0 8px 24px rgba(16,35,63,.05)}
     .fsg-ddash-heading{display:flex;justify-content:space-between;align-items:center;gap:14px}
     .fsg-ddash-heading h3{margin:3px 0 7px;color:#10233f;font-size:21px}
@@ -102,7 +115,7 @@
     .fsg-ddash-day strong{font-size:12px;color:#10233f}
     .fsg-ddash-day span{margin-top:5px;color:#52657d;font-size:11px;line-height:1.4}
     .fsg-ddash-privacy,.fsg-ddash-attribution{margin:10px 0 0;color:#718096;font-size:11px;line-height:1.55}
-    @media(max-width:640px){#fsg-destination-dashboard{padding:15px}.fsg-ddash-controls{grid-template-columns:1fr 1fr}.fsg-ddash-controls input{grid-column:1/-1}.fsg-ddash-controls button{width:100%}.fsg-ddash-conditions{grid-template-columns:repeat(2,minmax(0,1fr))}.fsg-ddash-forecast{grid-template-columns:repeat(2,minmax(0,1fr))}}
+    @media(max-width:640px){#fsg-destination-dashboard{padding:15px}.fsg-ddash-controls{grid-template-columns:1fr 1fr}.fsg-ddash-controls input{grid-column:1/-1}.fsg-ddash-controls button{width:100%}.fsg-ddash-conditions{grid-template-columns:repeat(2,minmax(0,1fr))}.fsg-ddash-forecast{grid-template-columns:repeat(2,minmax(0,1fr))}}\n    @media(max-width:640px){.fsg-fx-controls{grid-template-columns:1fr 1fr}.fsg-fx-controls label:first-child{grid-column:1/-1}.fsg-fx-controls button{grid-column:1/-1}}
   `;
   document.head.appendChild(style);
   let requestSequence = 0;
@@ -146,6 +159,9 @@
     $("fsg-ddash-location").textContent = x.useLocation;
     $("fsg-ddash-privacy").textContent = x.locationPrivacy;
     $("fsg-ddash-attribution").textContent = x.attribution;
+    $("fsg-fx-title").textContent=x.fxTitle;$("fsg-fx-intro").textContent=x.fxIntro;
+    $("fsg-fx-amount-label").textContent=x.fxAmount;$("fsg-fx-from-label").textContent=x.fxFrom;
+    $("fsg-fx-to-label").textContent=x.fxTo;$("fsg-fx-convert").textContent=x.fxConvert;
     if (selectedCity) renderWeather(selectedCity.data, selectedCity.name);
   }
   function appendMetric(container, value, label) {
@@ -241,6 +257,23 @@
       const x=t();
       setStatus(error && error.code===1?x.geoDenied:x.geoUnavailable,true);
     },{enableHighAccuracy:false,timeout:10000,maximumAge:300000});
+  });
+  const fxCache=new Map();
+  $("fsg-fx-convert").addEventListener("click",async()=>{
+    const amount=Number($("fsg-fx-amount").value),from=$("fsg-fx-from").value,to=$("fsg-fx-to").value;
+    const status=$("fsg-fx-status"),result=$("fsg-fx-result");
+    result.textContent="";
+    if(!Number.isFinite(amount)||amount<=0||amount>1000000000){status.textContent=t().fxError;return;}
+    if(from===to){status.textContent="";result.textContent=new Intl.NumberFormat(language?.value==="vi"?"vi-VN":language?.value==="es"?"es-MX":"en-US",{style:"currency",currency:to,maximumFractionDigits:2}).format(amount);return;}
+    status.textContent=t().fxLoading;
+    try{
+      const key=from+"/"+to;let rate=fxCache.get(key);
+      if(!rate){const response=await fetch("https://api.frankfurter.dev/v2/rate/"+encodeURIComponent(from)+"/"+encodeURIComponent(to),{headers:{Accept:"application/json"}});
+        if(!response.ok)throw new Error("Rate unavailable");rate=await response.json();if(!Number.isFinite(Number(rate.rate)))throw new Error("Invalid rate");fxCache.set(key,rate);}
+      const locale=language?.value==="vi"?"vi-VN":language?.value==="es"?"es-MX":"en-US";
+      result.textContent=new Intl.NumberFormat(locale,{style:"currency",currency:to,maximumFractionDigits:to==="VND"?0:2}).format(amount*Number(rate.rate))+" · "+t().fxRate+": 1 "+from+" = "+Number(rate.rate).toLocaleString(locale,{maximumFractionDigits:6})+" "+to+" · "+t().fxUpdated+": "+rate.date;
+      status.textContent="";
+    }catch(_){status.textContent=t().fxError;}
   });
   language?.addEventListener("change",renderCopy);
   window.addEventListener("fsg:destination-selected",event=>{
