@@ -27,7 +27,7 @@
     const headerNav=document.querySelector("header nav");if(!headerNav||document.getElementById("fsg-traveler-nav"))return;
     const shell=document.createElement("div");shell.id="fsg-traveler-nav";shell.className="fsg-traveler-nav";
     const bar=document.createElement("div");bar.className="fsg-traveler-nav__bar";bar.setAttribute("aria-label","Traveler navigation");
-    bar.append(link("explore","#flights"," fsg-traveler-nav__item--active"),button("trips"),button("world"),link("destinations","#fsg-destination-discovery"),button("buddy"),link("rescue","#fsg-emergency-help"),button("safeTrip"),button("wallet"),makeMore(false));
+    bar.append(link("explore","#fsg-destination-discovery"," fsg-traveler-nav__item--active"),button("trips"),button("world"),link("destinations","#fsg-destination-discovery"),button("buddy"),link("rescue","#fsg-emergency-help"),button("safeTrip"),button("wallet"),makeMore(false));
     const dock=document.createElement("div");dock.className="fsg-traveler-nav__mobile-dock";dock.setAttribute("role","navigation");dock.setAttribute("aria-label","Primary mobile navigation");
     dock.append(link("explore","#fsg-destination-discovery"," fsg-traveler-nav__item--active"),link("flights","#flights"),button("trips"),link("safety",safetyHref()),button("account"));
     const safetyLink=dock.querySelector('a[href^="/travel-safety/"]');
