@@ -65,6 +65,28 @@ test("registration creates an unverified account without creating a session when
   assert.equal(response.headers.get("Set-Cookie"), null);
 });
 
+test("registration response does not reveal whether an email is already registered", async () => {
+  const newDb = createDb({ first: sql => sql.includes("SELECT COUNT(*) AS n FROM auth_attempts") ? { n: 0 } : null });
+  const newResponse = await worker.fetch(post("/api/auth/register", { email: "same@example.test", password: "a-long-test-password-123" }), envFor(newDb));
+  const duplicateDb = createDb({ first: sql => sql.includes("SELECT COUNT(*) AS n FROM auth_attempts") ? { n: 0 }
+    : sql.includes("SELECT id,email,email_verified_at FROM users") ? { id: "existing-user", email: "same@example.test", email_verified_at: null } : null });
+  const originalPrepare = duplicateDb.prepare.bind(duplicateDb);
+  duplicateDb.prepare = sql => {
+    const statement = originalPrepare(sql);
+    const originalRun = statement.run.bind(statement);
+    statement.run = async () => {
+      if (sql.includes("INSERT INTO users")) throw new Error("UNIQUE constraint failed: users.email");
+      return originalRun();
+    };
+    return statement;
+  };
+  const duplicateResponse = await worker.fetch(post("/api/auth/register", { email: "same@example.test", password: "a-long-test-password-123" }), envFor(duplicateDb));
+  assert.equal(newResponse.status, 202);
+  assert.equal(duplicateResponse.status, 202);
+  assert.deepEqual(await newResponse.json(), await duplicateResponse.json());
+  assert.ok(duplicateDb.statements.some(x => x.sql.includes("INSERT INTO account_action_tokens")));
+});
+
 test("email verification rejects malformed and expired tokens without changing the account", async () => {
   const db = createDb();
   const env = envFor(db);
