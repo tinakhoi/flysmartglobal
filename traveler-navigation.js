@@ -50,7 +50,7 @@
     const trips=document.createElement("button");trips.type="button";trips.className="fsg-traveler-nav__item";trips.dataset.navAction="trips";trips.innerHTML='<span class="fsg-traveler-nav__icon" aria-hidden="true">🧳</span><span data-nav-label="trips"></span>';
     bar.append(explore,flights,trips,makeMore(false));
     const dock=document.createElement("div");dock.className="fsg-traveler-nav__mobile-dock";dock.setAttribute("role","navigation");dock.setAttribute("aria-label","Primary mobile navigation");
-    const safety=document.createElement("a");safety.className="fsg-traveler-nav__item";safety.href=safetyHref();safety.innerHTML='<span class="fsg-traveler-nav__icon" aria-hidden="true">🛡️</span><span data-nav-label="safety"></span>';
+    const safety=document.createElement("a");safety.dataset.navSafetyLink="true";safety.className="fsg-traveler-nav__item";safety.href=safetyHref();safety.innerHTML='<span class="fsg-traveler-nav__icon" aria-hidden="true">🛡️</span><span data-nav-label="safety"></span>';
     const account=document.createElement("button");account.type="button";account.className="fsg-traveler-nav__item";account.dataset.navAction="account";account.innerHTML='<span class="fsg-traveler-nav__icon" aria-hidden="true">👤</span><span data-nav-label="account"></span>';
     dock.append(makeMore(true),flights.cloneNode(true),trips.cloneNode(true),safety,account);
     shell.append(bar,dock);headerNav.insertAdjacentElement("afterend",shell);
@@ -72,7 +72,7 @@
     document.querySelectorAll(".fsg-traveler-nav__more .fsg-nav-menu-item").forEach(el=>{const key=el.dataset.navKey;if(key&&t.items[key])el.querySelector(".fsg-nav-menu-item__label")?(el.querySelector(".fsg-nav-menu-item__label").textContent=t.items[key]):(el.textContent=t.items[key]);const status=el.dataset.navStatus,small=el.querySelector("small");if(status&&small)small.textContent=t.states[status]||t.states.soon;});
   }
   function hideLegacy(){Object.values(actionIds).concat(["fsg-admin-button"]).forEach(id=>{const el=document.getElementById(id);if(el){el.classList.add("fsg-legacy-nav-action");el.setAttribute("aria-hidden","true");}});}
-  function syncSafetyHref(){const safetyLink=document.querySelector("#fsg-traveler-nav .fsg-traveler-nav__mobile-dock a[data-nav-label='safety']");if(safetyLink)safetyLink.href=safetyHref();}
+  function syncSafetyHref(){const safetyLink=document.querySelector("#fsg-traveler-nav .fsg-traveler-nav__mobile-dock a[data-nav-safety-link]");if(safetyLink)safetyLink.href=safetyHref();}
   function start(){build();hideLegacy();const header=document.querySelector("header nav");if(header)new MutationObserver(hideLegacy).observe(header,{childList:true,subtree:true});document.getElementById("language")?.addEventListener("change",()=>{document.querySelectorAll(".fsg-traveler-nav__more").forEach(w=>{const mobile=w.classList.contains("fsg-traveler-nav__mobile-more"),wasOpen=w.classList.contains("is-open");const replacement=makeMore(mobile);if(wasOpen){replacement.classList.add("is-open");replacement.querySelector(".fsg-traveler-nav__more-trigger").setAttribute("aria-expanded","true");}w.replaceWith(replacement);});syncSafetyHref();document.body.classList.toggle("fsg-more-menu-open",!!document.querySelector(".fsg-traveler-nav__more.is-open"));translate();});document.addEventListener("fsg:language-changed",()=>{syncSafetyHref();translate();});}
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start,{once:true});else start();
 })();
