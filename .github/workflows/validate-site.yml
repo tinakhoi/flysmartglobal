@@ -35,6 +35,7 @@ jobs:
           node --check flight-price-alerts.js
           node --check pre-booking-visa-check.js
           node --check visa-immigration.js
+          node --check worker/test/production-visa-smoke.mjs
           node --check my-trips.js
           node --check worker/src/price-alerts.js
           node --check worker/src/legal-monitor.js
