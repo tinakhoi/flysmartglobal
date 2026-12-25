@@ -21,6 +21,17 @@ await page.route("**/api/legal/sources",route=>route.fulfill({status:200,content
 await page.route("**/api/legal/updates",route=>route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,updates:[{id:"u1",country_code:"MX",jurisdiction:"MX-FEDERAL",title_en:"Mexico official immigration update",title_es:"Actualización migratoria de México",title_vi:"Cập nhật di trú Mexico",summary_en:"Reviewed summary.",summary_es:"Resumen revisado.",summary_vi:"Tóm tắt đã rà soát.",source_url:"https://www.gob.mx/inm/",published_at:"2026-12-24"}]})}));
 await page.route("**/api/visa/check",route=>route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,stored:false,visaEligibility:{status:"NOT_YET_VERIFIED",message:"No exact rule matches.",matches:[]},transitReadiness:{status:"NOT_PROVIDED",legs:[]},airlineBoardingReadiness:{status:"NOT_CHECKED",message:"No carrier code.",matches:[]},borderEntryReadiness:{status:"NOT_YET_VERIFIED",message:"No border rule.",matches:[]}})}));
 await page.route("**/api/visa/assistant",route=>route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,status:"ADVISORY_SOURCE_GROUNDED",answer:"Use the current official government source.",sources:[{title:"Official source",sourceUrl:"https://www.gov.uk/"}]})}));
+await page.route("**/api/visa/coverage",route=>route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,verifiedRuleCount:0,coverageStatus:"NO_VERIFIED_VISA_RULES_YET"})}));
+await page.route("**/api/visa/applications**",async route=>{
+ const url=new URL(route.request().url());
+ assert.equal(url.searchParams.get("passportNationality"),"VN");
+ assert.equal(url.searchParams.get("passportType"),"ordinary");
+ assert.equal(url.searchParams.get("destinationCountry"),"GB");
+ await route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,status:"VERIFIED_APPLICATION_ROUTE_FOUND",message:"Verified route for this profile.",routes:[{
+ id:"route-1",visa_category:"Standard Visitor",application_method:"online_application",authority_name:"UK Visas and Immigration",application_url:"https://www.gov.uk/standard-visitor/apply-standard-visitor-visa",appointment_url:"https://www.gov.uk/find-a-visa-application-centre",terms_url:"https://www.gov.uk/standard-visitor",authority_url:"https://www.gov.uk/government/organisations/uk-visas-and-immigration",third_country_applications_allowed:"conditional",third_country_conditions:"Must be legally resident in the country where applying.",interview_requirement:"conditional",biometrics_requirement:"required",passport_submission:"in_person",decision_delivery:"passport_pickup",fee_amount:null,fee_currency:null,processing_min_days:15,processing_max_days:30,processing_notes:"Published service standard; not a guarantee.",last_verified_at:"2026-12-24",source_url:"https://www.gov.uk/standard-visitor/apply-standard-visitor-visa",requirements:[{name:"Valid passport",requirementType:"required",description:"Current travel document.",sourceUrl:"https://www.gov.uk/standard-visitor/apply-standard-visitor-visa"}],office:{name:"UK Visa Application Centre",address:"Verified address",city:"Mexico City",hostCountry:"MX",jurisdiction:"Mexico residents only"}
+ }]})});
+});
+
 let savedReportPayload=null;
 await page.route("**/api/trips",route=>route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,trips:[{id:"trip-1",destination:"London",start:"2027-04-10",end:"2027-04-20"}]})}));
 await page.route("**/api/visa/reports",async route=>{
@@ -42,6 +53,11 @@ await page.locator("#visaForm button[type=submit]").click();
 await page.waitForSelector("#visaResults .result-card");
 assert.equal(await page.locator("#visaResults .result-card").count(),4);
 assert.equal(await page.locator("#saveVisaReport").isVisible(),true);
+await page.waitForFunction(()=>document.querySelector("#applicationCards")?.textContent.includes("Standard Visitor"));
+assert.ok((await page.locator("#applicationCards").textContent()).includes("Mexico City"));
+assert.ok((await page.locator("#applicationCards").textContent()).includes("Required"));
+assert.equal(await page.locator('#applicationCards a[href="https://www.gov.uk/standard-visitor/apply-standard-visitor-visa"]').count(),2);
+
 await page.locator("#loadMyTrips").click();
 await page.locator("#saveTripSelect").selectOption("trip-1");
 await page.locator("#saveConsent").check();
@@ -67,4 +83,4 @@ for(const width of [320,360,390,768,1365]){
 }
 assert.deepEqual(errors,[]);
 await browser.close();
-console.log("Visa & Immigration hub smoke tests passed (source directory, fees, updates, rule check, AI assistant, EN/ES/VI and responsive widths).");
+console.log("Visa & Immigration hub smoke tests passed (source directory, fees, updates, rule check, application route and checklist, AI assistant, EN/ES/VI and responsive widths).");
