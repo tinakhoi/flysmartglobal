@@ -105,7 +105,6 @@ try {
   await syncedLocal.getByRole("button", { name: "Remove on this device" }).click();
   assert.equal(deletedRemoteIds.length, 0, "Removing a local copy must not delete the account copy");
   await page.waitForFunction(() => !JSON.parse(localStorage.getItem("fsg_my_trips_v1") || "[]").some(item => item.destination === "Kyoto"), null, { timeout: 5000 });
-  await page.waitForFunction(() => !JSON.parse(localStorage.getItem("fsg_my_trips_v1") || "[]").some(item => item.destination === "Kyoto"), null, { timeout: 5000 });
   assert.equal(JSON.parse(await page.evaluate(() => localStorage.getItem("fsg_my_trips_v1"))).some(item => item.destination === "Kyoto"), false);
   await page.locator("#fsg-trip-sync").click();
   await page.locator(".fsg-trip-card").filter({ hasText: "Kyoto" }).waitFor({ state: "visible" });
@@ -114,7 +113,11 @@ try {
 
   // Account deletion is a separate, explicit action.
   const accountCopy = page.locator(".fsg-trip-card").filter({ hasText: "Kyoto" });
+  const deleteResponse = page.waitForResponse(response => response.request().method() === "DELETE" && response.url().includes("/api/trips/cloud-local-1"));
   await accountCopy.getByRole("button", { name: "Delete from account and this device" }).click();
+  const deleted = await deleteResponse;
+  assert.equal(deleted.status(), 200, "Explicit account deletion must receive a successful API response");
+  await page.waitForFunction(() => !JSON.parse(localStorage.getItem("fsg_my_trips_v1") || "[]").some(item => item.destination === "Kyoto"), null, { timeout: 5000 });
   assert.deepEqual(deletedRemoteIds, ["cloud-local-1"]);
   assert.equal(remoteTrips.some(item => item.id === "cloud-local-1"), false);
   assert.equal(JSON.parse(await page.evaluate(() => localStorage.getItem("fsg_my_trips_v1"))).some(item => item.destination === "Kyoto"), false);
