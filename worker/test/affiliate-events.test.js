@@ -95,3 +95,25 @@ test("A8 partner postback acknowledges duplicate deliveries idempotently",async(
   assert.equal(data.duplicate,true);
   assert.equal(writes.length,1);
 });
+
+test("A8 never books leads, signups or bookings as confirmed commission by event classification",()=>{
+  for(const eventType of ["click","lead","signup","booking","adjustment","status_update"]){
+    const event=validateAffiliateEvent({...base,eventId:"non-revenue-"+eventType,eventType,status:"confirmed"});
+    assert.ok(event,"Non-revenue operational events may be stored");
+    assert.notEqual(event.eventType,"conversion");
+    assert.notEqual(event.eventType,"commission");
+  }
+});
+
+test("A8 rejects confirmed refunds as positive revenue and rejects reversals without refund semantics",()=>{
+  assert.equal(validateAffiliateEvent({...base,eventId:"refund-wrong-sign",eventType:"refund",status:"confirmed"}),null);
+  assert.equal(validateAffiliateEvent({...base,eventId:"conversion-reversed",eventType:"conversion",status:"reversed"}),null);
+  assert.equal(validateAffiliateEvent({...base,eventId:"refund-zero",eventType:"refund",status:"reversed",amountMinor:0}),null);
+  const refund=validateAffiliateEvent({...base,eventId:"refund-final",eventType:"refund",status:"reversed"});
+  assert.equal(refund.status,"reversed");
+  assert.equal(refund.eventType,"refund");
+});
+
+test("A8 rejects zero-value confirmed commission entries",()=>{
+  assert.equal(validateAffiliateEvent({...base,eventId:"zero-commission",eventType:"commission",status:"approved",amountMinor:0}),null);
+});
