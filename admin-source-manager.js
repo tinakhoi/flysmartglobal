@@ -75,7 +75,8 @@ function renderChanges(rows){
   if(analysis){
    card.append(node("p","",t().aiSummary+": "+(analysis.headline||"")+(analysis.summary?" — "+analysis.summary:"")));
    card.append(node("p","",t().aiConfidence+": "+(analysis.confidence||"low")+" · "+t().aiEffective+": "+(analysis.effective_date||"—")));
-   (analysis.evidence_quotes||[]).slice(0,3).forEach(q=>card.append(node("blockquote","",String(q).slice(0,240))));\n   card.append(node("p","",t().aiCaution));
+   (analysis.evidence_quotes||[]).slice(0,3).forEach(q=>card.append(node("blockquote","",String(q).slice(0,240))));
+   card.append(node("p","",t().aiCaution));
   }else card.append(node("p","",t().aiNotReady));
   aiList.append(card);
  });
