@@ -1,0 +1,58 @@
+import { chromium } from "playwright";
+import assert from "node:assert/strict";
+
+const baseURL = process.env.RESPONSIVE_BASE_URL || "http://127.0.0.1:4173/";
+const viewports = [
+  { name: "small-phone", width: 320, height: 740 },
+  { name: "phone", width: 360, height: 800 },
+  { name: "large-phone", width: 390, height: 844 },
+  { name: "tablet", width: 768, height: 1024 },
+  { name: "desktop", width: 1365, height: 900 },
+];
+
+const browser = await chromium.launch({ headless: true });
+const failures = [];
+try {
+  for (const viewport of viewports) {
+    const page = await browser.newPage({ viewport });
+    const pageErrors = [];
+    page.on("pageerror", error => pageErrors.push(error.message));
+    const response = await page.goto(baseURL, { waitUntil: "domcontentloaded", timeout: 45000 });
+    assert.ok(response && response.ok(), `HTTP response failed at ${viewport.name}`);
+    await page.waitForTimeout(1800);
+
+    const layout = await page.evaluate(() => {
+      const root = document.documentElement;
+      const body = document.body;
+      const offenders = [...document.querySelectorAll("body *")]
+        .filter(el => {
+          const r = el.getBoundingClientRect();
+          const style = getComputedStyle(el);
+          return r.width > 0 && r.right > innerWidth + 2 &&
+            style.position !== "fixed" && style.position !== "absolute" &&
+            style.visibility !== "hidden";
+        })
+        .slice(0, 8)
+        .map(el => ({ tag: el.tagName, id: el.id, className: String(el.className).slice(0, 90),
+          right: Math.round(el.getBoundingClientRect().right) }));
+      return {
+        viewport: innerWidth,
+        documentWidth: root.scrollWidth,
+        bodyWidth: body.scrollWidth,
+        offenders,
+        hasMain: Boolean(document.querySelector("main")),
+        hasLanguage: Boolean(document.querySelector("#language")),
+      };
+    });
+    if (layout.documentWidth > viewport.width + 1 || layout.bodyWidth > viewport.width + 1) {
+      failures.push(`${viewport.name}: horizontal overflow ${JSON.stringify(layout)}`);
+    }
+    if (!layout.hasMain || !layout.hasLanguage) failures.push(`${viewport.name}: core page controls missing`);
+    if (pageErrors.length) failures.push(`${viewport.name}: browser errors ${pageErrors.join(" | ")}`);
+    console.log(JSON.stringify({ name: viewport.name, ...layout, pageErrors }));
+    await page.close();
+  }
+} finally {
+  await browser.close();
+}
+assert.deepEqual(failures, [], failures.join("\n"));
