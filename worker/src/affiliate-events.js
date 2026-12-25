@@ -2,6 +2,8 @@ const PROVIDERS = new Set(["Aviasales","Airalo","Airalo eSIM","KKday","Klook","T
 const STATUSES = new Set(["pending","approved","confirmed","paid","reversed","rejected"]);
 const CURRENCIES = new Set(["USD","MXN","EUR","VND","GBP","CAD"]);
 const EVENT_TYPES = new Set(["click","lead","signup","booking","conversion","commission","adjustment","refund","reversal","chargeback","status_update"]);
+const REVERSAL_TYPES = new Set(["refund","reversal","chargeback"]);
+const COMMISSION_TYPES = new Set(["conversion","commission"]);
 const validDate = value => {
   if (typeof value !== "string" || value.length > 40) return false;
   const time = Date.parse(value);
@@ -23,7 +25,10 @@ export function validateAffiliateEvent(input) {
       (clickId !== null && clickId.length > 180) || (subId !== null && subId.length > 180)) return null;
   if (amountMinor !== null && (!Number.isSafeInteger(amountMinor) || amountMinor < 0 || amountMinor > 1000000000000)) return null;
   if (amountMinor !== null && !CURRENCIES.has(currency)) return null;
-  if (["approved","confirmed","paid","reversed"].includes(status) && (amountMinor === null || !CURRENCIES.has(currency))) return null;
+  if (["approved","confirmed","paid","reversed"].includes(status) && (amountMinor === null || amountMinor <= 0 || !CURRENCIES.has(currency))) return null;
+  if (REVERSAL_TYPES.has(eventType) && ["approved","confirmed","paid"].includes(status)) return null;
+  if (status === "reversed" && !REVERSAL_TYPES.has(eventType)) return null;
+  if (COMMISSION_TYPES.has(eventType) && ["approved","confirmed","paid"].includes(status) && amountMinor === null) return null;
   if (occurredAt !== null && !validDate(occurredAt)) return null;
   return {provider,eventId,eventType,status,currency:currency || null,amountMinor,clickId,subId,occurredAt};
 }
