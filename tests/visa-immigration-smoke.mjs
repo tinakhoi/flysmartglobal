@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 const baseURL=process.env.BASE_URL||"http://127.0.0.1:4173";
 const browser=await chromium.launch({headless:true});
 const page=await browser.newPage({viewport:{width:390,height:844}});
-const errors=[];
+const errors=[];\nlet checkPayload=null;\nawait page.route("https://raw.githubusercontent.com/davidmegginson/ourairports-data/main/airports.csv",route=>route.fulfill({status:200,contentType:"text/csv",body:"type,name,iso_country,iata_code,municipality\\nlarge_airport,London Heathrow Airport,GB,LHR,London\\n"}));
 page.on("pageerror",e=>errors.push(e.message));
 await page.route("**/api/legal/sources",route=>route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,sources:[
  {id:"mx-dir",country_code:"MX",topic:"consular_directory",agency:"SRE",title:"Mexico embassy directory",url:"https://portales.sre.gob.mx/directorio/embajadas-de-mexico-en-el-exterior",last_checked_at:"2026-12-25",last_verified_at:null},
@@ -19,7 +19,7 @@ await page.route("**/api/legal/sources",route=>route.fulfill({status:200,content
  {id:"gb-time",country_code:"GB",topic:"processing_times",agency:"UKVI",title:"UK processing times",url:"https://www.gov.uk/guidance/visa-processing-times-applications-outside-the-uk"}
 ]})}));
 await page.route("**/api/legal/updates",route=>route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,updates:[{id:"u1",country_code:"MX",jurisdiction:"MX-FEDERAL",title_en:"Mexico official immigration update",title_es:"Actualización migratoria de México",title_vi:"Cập nhật di trú Mexico",summary_en:"Reviewed summary.",summary_es:"Resumen revisado.",summary_vi:"Tóm tắt đã rà soát.",source_url:"https://www.gob.mx/inm/",published_at:"2026-12-24"}]})}));
-await page.route("**/api/visa/check",route=>route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,stored:false,visaEligibility:{status:"VERIFIED_RULE_REFERENCE_FOUND",entryOutcome:"visa_required",message:"Verified visa-required rule.",matches:[]},transitReadiness:{status:"NOT_PROVIDED",legs:[]},airlineBoardingReadiness:{status:"NOT_CHECKED",message:"No carrier code.",matches:[]},borderEntryReadiness:{status:"NOT_YET_VERIFIED",message:"No border rule.",matches:[]}})}));
+await page.route("**/api/visa/check",route=>{checkPayload=route.request().postDataJSON();return route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,stored:false,visaEligibility:{status:"VERIFIED_RULE_REFERENCE_FOUND",entryOutcome:"visa_required",message:"Verified visa-required rule.",matches:[]},transitReadiness:{status:"NOT_PROVIDED",legs:[]},airlineBoardingReadiness:{status:"NOT_CHECKED",message:"No carrier code.",matches:[]},borderEntryReadiness:{status:"NOT_YET_VERIFIED",message:"No border rule.",matches:[]}})});});
 await page.route("**/api/visa/assistant",route=>route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,status:"ADVISORY_SOURCE_GROUNDED",answer:"Use the current official government source.",sources:[{title:"Official source",sourceUrl:"https://www.gov.uk/"}]})}));
 await page.route("**/api/visa/coverage",route=>route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,verifiedRuleCount:0,coverageStatus:"NO_VERIFIED_VISA_RULES_YET"})}));
 let includeVerifiedApplicationRoute=true;
@@ -48,13 +48,13 @@ assert.match(await page.title(),/Global Visa/);
 await page.waitForFunction(()=>document.querySelectorAll("#directoryCards .source-card").length>=6);
 await page.waitForFunction(()=>document.querySelectorAll("#feeCards .source-card").length>=3);
 await page.waitForFunction(()=>document.querySelectorAll("#updateCards .update-card").length>=1);
-await page.locator('select[name="passportNationality"]').selectOption("VN");
-await page.locator('select[name="destinationCountry"]').selectOption("GB");
+await page.locator('select[name="passportNationality"]').selectOption("VN");\nawait page.locator('select[name="additionalNationality"]').selectOption("CA");
+await page.locator('select[name="destinationCountry"]').selectOption("GB");\nawait page.locator('select[name="destinationAirportCode"]').selectOption("LHR",{timeout:15000});
 await page.locator('input[name="departureDate"]').fill("2027-04-10");
 await page.locator('input[name="stayDays"]').fill("14");
-await page.locator('input[name="transitRoute"]').fill("US:JFK,CA:YYZ");
+await page.locator('input[name="transitRoute"]').fill("US:JFK,CA:YYZ");\nawait page.locator('select[name="issuerCountry"]').selectOption("US");\nawait page.locator('select[name="visaCategory"]').selectOption("tourism");\nawait page.locator('input[name="documentIssueDate"]').fill("2025-01-01");\nawait page.locator('input[name="documentExpiry"]').fill("2028-12-31");\nawait page.locator('select[name="documentStatus"]').selectOption("valid");
 await page.locator("#visaForm button[type=submit]").click();
-await page.waitForSelector("#visaResults .result-card");
+await page.waitForSelector("#visaResults .result-card");\nassert.equal(checkPayload.additionalNationality,"CA");\nassert.equal(checkPayload.destinationAirportCode,"LHR");\nassert.equal(checkPayload.documents[0].issuedOn,"2025-01-01");\nassert.equal(checkPayload.documents[0].documentStatus,"valid");
 assert.equal(await page.locator("#visaResults .result-card").count(),4);
 assert.equal(await page.locator("#saveVisaReport").isVisible(),true);
 assert.ok((await page.locator("#visaResults").textContent()).includes("Visa required"));
