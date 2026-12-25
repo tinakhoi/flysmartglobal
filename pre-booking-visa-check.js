@@ -60,6 +60,21 @@ function open(){render();dialog.classList.add("open");document.body.style.overfl
 function close(){dialog.classList.remove("open");document.body.style.overflow="";$("fsg-pv-open").focus();}
 $("fsg-pv-open").addEventListener("click",open);dialog.querySelectorAll("[data-close]").forEach(b=>b.addEventListener("click",close));dialog.addEventListener("click",e=>{if(e.target===dialog)close();});document.addEventListener("keydown",e=>{if(e.key==="Escape"&&dialog.classList.contains("open"))close();});
 $("pv-edit").addEventListener("click",()=>{$("pv-result").hidden=true;$("fsg-pv-form").scrollIntoView({behavior:"smooth",block:"start"});});
+$("pv-ai-ask").addEventListener("click",async()=>{
+ const question=$("pv-ai-question").value.trim();
+ if(question.length<8){$("pv-ai-answer").textContent=d.aiNoEvidence;return;}
+ const destination=toCountryCode($("fsg-pv-form").elements.destination.value),nationality=toCountryCode($("fsg-pv-form").elements.nationality.value);
+ $("pv-ai-answer").textContent=d.aiLoading;
+ try{
+  const response=await fetch("/api/visa/assistant",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({question,countryCode:destination,nationality}),cache:"no-store"});
+  const data=await response.json().catch(()=>null);
+  if(!response.ok||!data?.ok)throw new Error(data?.error||"Assistant unavailable.");
+  const output=document.createElement("div"),answer=document.createElement("p");answer.textContent=data.answer||d.aiNoEvidence;output.append(answer);
+  (data.sources||[]).forEach(source=>{const link=document.createElement("a");link.href=source.sourceUrl;link.target="_blank";link.rel="noopener noreferrer";link.textContent=source.title||source.sourceUrl;output.append(link,document.createElement("br"));});
+  $("pv-ai-answer").replaceChildren(output);
+ }catch(error){$("pv-ai-answer").textContent=error?.message||d.aiNoEvidence;}
+});
+
 $("fsg-pv-form").addEventListener("submit",async e=>{
 e.preventDefault();const form=e.currentTarget;if(!form.reportValidity())return;const d=t();
 const nationality=toCountryCode(form.elements.nationality.value),destination=toCountryCode(form.elements.destination.value),residence=form.elements.residence.value.trim()?toCountryCode(form.elements.residence.value):"";
