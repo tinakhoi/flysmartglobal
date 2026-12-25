@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 
 const base = process.env.PREVIEW_URL;
 if (!base) throw new Error("PREVIEW_URL is required");
-const origin = new URL(base).origin;
+const origin = process.env.TEST_ORIGIN || new URL(base).origin;
 const email = `a2-preview-${randomUUID()}@example.com`;
 const password = `A2-preview-${randomUUID()}-StrongPass`;
 
