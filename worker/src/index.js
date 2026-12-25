@@ -52,7 +52,7 @@ async function handle(request,env){
   if(path==="/api/health"&&method==="GET"){
     let partnerApplications=false;
     try{await env.DB.prepare("SELECT COUNT(*) AS n FROM partner_applications").first();partnerApplications=true;}catch{}
-    return json({ok:true,service:"flysmartglobal-api",time:new Date().toISOString(),capabilities:{partnerApplications},...(env.ENVIRONMENT==="staging"?{environment:"staging"}:{})},200,headers);
+    return json({ok:true,service:"flysmartglobal-api",time:new Date().toISOString(),capabilities:{partnerApplications,flightPriceAlerts:Boolean(env.TRAVELPAYOUTS_API_TOKEN&&env.RESEND_API_KEY&&env.RESEND_FROM)},...(env.ENVIRONMENT==="staging"?{environment:"staging"}:{})},200,headers);
   }
   
   // Public emergency location lookup. Coordinates are processed transiently and are never written to D1.
@@ -338,6 +338,8 @@ async function handle(request,env){
     if(!valid)return fail("Enter a valid route, travel month, currency, target price and explicitly accept email notifications.",400);
     const active=await env.DB.prepare("SELECT COUNT(*) AS n FROM flight_price_alerts WHERE user_id=? AND status='active'").bind(user.id).first();
     if(Number(active?.n||0)>=10)return fail("You can have up to 10 active flight alerts.",429);
+    const daily=await env.DB.prepare("SELECT COUNT(*) AS n FROM flight_price_alerts WHERE user_id=? AND julianday(created_at)>julianday('now','-1 day')").bind(user.id).first();
+    if(Number(daily?.n||0)>=20)return fail("You can create up to 20 flight alerts per day.",429);
     const id=randomId();
     const expiresAt=new Date(Date.now()+30*24*60*60*1000).toISOString();
     await env.DB.prepare("INSERT INTO flight_price_alerts(id,user_id,origin,destination,travel_month,currency,market,target_price_minor,consent_at,consent_version,expires_at) VALUES(?,?,?,?,?,?,?,?,strftime('%Y-%m-%dT%H:%M:%fZ','now'),'2026-12-24',?)")
