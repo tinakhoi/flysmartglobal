@@ -30,13 +30,27 @@ await page.route("https://geocoding-api.open-meteo.com/v1/search**", async route
   } catch { /* The browser may have aborted a deliberately stale request. */ }
 });
 await page.route("https://api.open-meteo.com/v1/forecast**", async route => {
-  await route.fulfill({
-    status: 200, contentType: "application/json",
-    body: JSON.stringify({
-      current: { temperature_2m: 18, apparent_temperature: 17, relative_humidity_2m: 60, wind_speed_10m: 8, weather_code: 1 },
-      daily: { time: ["2026-12-24","2026-12-25","2026-12-26","2026-12-27","2026-12-28"], weather_code: [1,2,3,0,1], temperature_2m_max: [20,21,19,18,20], temperature_2m_min: [12,13,11,10,12] }
-    })
-  });
+  const params = new URL(route.request().url()).searchParams;
+  const latitude = Number(params.get("latitude"));
+  if (latitude === 99) {
+    await route.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ error: "temporary failure" }) });
+    return;
+  }
+  if (latitude === 35.0116) await new Promise(resolve => setTimeout(resolve, 700));
+  const temperature = latitude === 36.0652 ? 22 : 18;
+  try {
+    await route.fulfill({
+      status: 200, contentType: "application/json",
+      body: JSON.stringify({
+        timezone: "Asia/Tokyo",
+        current: { time: "2026-12-24T10:00", temperature_2m: temperature, apparent_temperature: temperature - 1, relative_humidity_2m: 60, wind_speed_10m: 8, weather_code: 1 },
+        daily: { time: ["2026-12-24","2026-12-25","2026-12-26","2026-12-27","2026-12-28"], weather_code: [1,2,3,0,1], temperature_2m_max: [20,21,19,18,20], temperature_2m_min: [12,13,11,10,12] }
+      })
+    });
+  } catch { /* A superseded weather request may be aborted intentionally. */ }
+});
+await page.route("https://api.frankfurter.dev/v2/rate/**", async route => {
+  await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ date: "2026-12-24", base: "USD", quote: "JPY", rate: 150.5 }) });
 });
 
 try {
@@ -61,6 +75,38 @@ try {
   await page.waitForFunction(() => document.querySelector("#fsg-destination-dashboard")?.textContent.includes("Kyoto, Kyoto Prefecture, Japan"));
   await page.waitForFunction(() => document.querySelector("#fsg-destination-local-time")?.textContent.includes("Asia/Tokyo"));
   assert.equal(await mainInput.inputValue(), "Kyoto, Kyoto Prefecture, Japan");
+
+  // Destination Hub must show the provider's observation timestamp and timezone, not the visitor's device clock.
+  await page.locator("#fsg-ddash-results").getByText(/Observation time: 2026-12-24T10:00/).waitFor({ state: "visible" });
+  assert.match(await page.locator("#fsg-ddash-results").textContent(), /Source: Open-Meteo.*Asia\/Tokyo/);
+  assert.equal(await page.locator("#fsg-fx-target").inputValue(), "JPY", "Destination currency must follow the selected destination");
+  assert.equal(await page.locator(".fsg-dd-card").count(), 4, "Destination service groups must remain available");
+  assert.match(await page.locator("#fsg-dd-disclosure").textContent(), /commission/i);
+  await page.locator("#fsg-fx-convert").click();
+  await page.locator("#fsg-fx-result").filter({ hasText: "2026-12-24" }).waitFor({ state: "visible" });
+
+  // A later destination selection must win even when an earlier weather response arrives last.
+  await page.evaluate(() => {
+    window.dispatchEvent(new CustomEvent("fsg:destination-selected", { detail: { destination: "Slow City, Japan", latitude: 35.0116, longitude: 135.7681, timezone: "Asia/Tokyo" } }));
+    setTimeout(() => window.dispatchEvent(new CustomEvent("fsg:destination-selected", { detail: { destination: "Fresh City, Japan", latitude: 36.0652, longitude: 136.2216, timezone: "Asia/Tokyo" } })), 50);
+  });
+  await page.locator("#fsg-ddash-results").getByText("Fresh City, Japan").waitFor({ state: "visible", timeout: 10000 });
+  await page.locator("#fsg-ddash-results").getByText("22°C").waitFor({ state: "visible" });
+  await page.waitForTimeout(800);
+  assert.match(await page.locator("#fsg-ddash-results").textContent(), /Fresh City, Japan/);
+  assert.doesNotMatch(await page.locator("#fsg-ddash-results").textContent(), /Slow City/);
+
+  // Provider failure must not leave the previous destination's weather on screen.
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent("fsg:destination-selected", { detail: { destination: "Unavailable City", latitude: 99, longitude: 0 } })));
+  await page.locator("#fsg-ddash-status").filter({ hasText: "temporarily unavailable" }).waitFor({ state: "visible", timeout: 10000 });
+  assert.equal(await page.locator("#fsg-ddash-results").count(), 0, "Failed weather lookup must not show stale results");
+
+  // Destination selection clears stale weather while the next city is being chosen.
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent("fsg:destination-selected", { detail: { destination: "Kyoto, Kyoto Prefecture, Japan", latitude: 35.0116, longitude: 135.7681, timezone: "Asia/Tokyo" } })));
+  await page.waitForFunction(() => document.querySelector("#fsg-ddash-results")?.textContent.includes("Kyoto"));
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent("fsg:destination-cleared")));
+  assert.equal(await page.locator("#fsg-ddash-results").count(), 0);
+  assert.match(await page.locator("#fsg-ddash-status").textContent(), /Choose a city/);
 
   // Dashboard search must disambiguate duplicate city names and preserve the exact selected result.
   const dashboardInput = page.locator("#fsg-ddash-query");
