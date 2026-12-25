@@ -31,10 +31,10 @@ for (let attempt = 0; attempt < 24; attempt++) {
   } catch {}
   await delay(10000);
 }
-assert.equal(ready, true, "Preview account API did not become ready");
+assert.equal(ready, true, "Staging account API did not become ready");
 
-// The preview shares the production-grade per-IP registration throttle. Do not
-// weaken or bypass it for CI; wait for its 15-minute window to expire instead.
+// Staging enforces the same per-IP registration throttle as production, using
+// its isolated D1 database. Do not weaken or bypass it for CI; wait for expiry.
 let registration;
 const registrationDeadline = Date.now() + 16 * 60 * 1000;
 do {
