@@ -47,6 +47,7 @@ jobs:
         run: |
           node --check src/index.js
           node --check src/legal-monitor.js
+          node --check src/price-alerts.js
           npm test
           python ../scripts/validate_emergency.py
 
@@ -54,6 +55,7 @@ jobs:
         run: |
           node --check ../account-wallet.js
           node --check ../wallet-budget.js
+          node --check ../flight-price-alerts.js
 
       - name: Validate D1 configuration
         run: |
