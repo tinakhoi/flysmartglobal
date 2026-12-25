@@ -1,0 +1,68 @@
+/* A3 responsive layout safeguards — keep shared page modules inside the viewport. */
+html {
+  max-width: 100%;
+  overflow-x: clip;
+  -webkit-text-size-adjust: 100%;
+  scroll-padding-top: 16px;
+}
+body {
+  width: 100%;
+  min-width: 320px;
+  max-width: 100%;
+  overflow-x: clip;
+}
+*, *::before, *::after { box-sizing: border-box; }
+img, picture, video, canvas, svg, iframe {
+  max-width: 100%;
+}
+img, video, iframe { height: auto; }
+button, input, select, textarea {
+  max-width: 100%;
+  min-width: 0;
+  font: inherit;
+}
+main, section, article, aside, nav, form, fieldset,
+.panel, .card, .info, .tabs, .cards, .widget-area {
+  min-width: 0;
+}
+p, h1, h2, h3, a, button, label, small {
+  overflow-wrap: anywhere;
+}
+pre, code { max-width: 100%; }
+pre { overflow-x: auto; }
+table { max-width: 100%; }
+@media (max-width: 760px) {
+  header { min-width: 0; }
+  header nav {
+    width: 100%;
+    min-width: 0;
+    flex-wrap: wrap;
+  }
+  header nav > * { min-width: 0; }
+  main {
+    width: 100%;
+    padding-left: clamp(12px, 4vw, 18px);
+    padding-right: clamp(12px, 4vw, 18px);
+  }
+  .panel { padding: clamp(14px, 4vw, 20px); }
+  .fsg-traveler-nav__mobile-dock {
+    padding-bottom: max(5px, env(safe-area-inset-bottom));
+  }
+  body:has(.fsg-traveler-nav__mobile-dock) {
+    padding-bottom: calc(88px + env(safe-area-inset-bottom));
+  }
+  input, select, textarea { font-size: 16px; }
+}
+@media (max-width: 360px) {
+  .logo, header .logo { font-size: 18px; letter-spacing: .2px; }
+  .tabs { gap: 8px; }
+  .tabs .tab { padding: 11px 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
