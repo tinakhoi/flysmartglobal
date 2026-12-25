@@ -344,7 +344,7 @@ async function handle(request,env){
   }
   if(path==="/api/visa/alerts"&&method==="GET"){
     if(!user)return fail("Authentication required.",401);
-    const rows=await env.DB.prepare("SELECT a.id,a.country_code,a.topic,a.source_url,a.message,a.created_at,a.read_at,t.destination AS trip_destination,r.destination_country,r.departure_date FROM visa_change_alerts a JOIN visa_readiness_reports r ON r.id=a.report_id JOIN trips t ON t.id=a.trip_id WHERE a.user_id=? ORDER BY a.created_at DESC LIMIT 100").bind(user.id).all();
+    const rows=await env.DB.prepare("SELECT a.id,a.country_code,a.topic,a.source_url,a.message,a.message_es,a.message_vi,a.created_at,a.read_at,t.destination AS trip_destination,r.destination_country,r.departure_date FROM visa_change_alerts a JOIN visa_readiness_reports r ON r.id=a.report_id JOIN trips t ON t.id=a.trip_id WHERE a.user_id=? ORDER BY a.created_at DESC LIMIT 100").bind(user.id).all();
     return json({ok:true,alerts:rows.results},200,headers);
   }
   const visaAlertRead=path.match(/^\/api\/visa\/alerts\/([0-9a-fA-F-]{36})\/read$/);
