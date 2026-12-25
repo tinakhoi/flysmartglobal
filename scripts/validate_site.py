@@ -118,6 +118,22 @@ else:
     elif not local_remove:
         errors.append("My Trips device-only removal handler could not be verified")
 
+# Global visa source discovery must remain review-gated and secret-backed.
+discovery_file = ROOT / "worker/src/source-discovery.js"
+worker_index_file = ROOT / "worker/src/index.js"
+if not discovery_file.exists():
+    errors.append("Global official-source discovery module is missing")
+else:
+    discovery = discovery_file.read_text(encoding="utf-8")
+    for token in ("BRAVE_SEARCH_API_KEY", "X-Subscription-Token", "legal_source_discovery_candidates", "reviewLegalSourceCandidate", "six-hour discovery cooldown"):
+        if token not in discovery:
+            errors.append(f"Global source discovery is missing a required safeguard: {token}")
+if worker_index_file.exists():
+    worker_index = worker_index_file.read_text(encoding="utf-8")
+    for token in ("runGlobalSourceDiscovery(env)", "/api/admin/legal/source-candidates", "/api/admin/legal/source-candidates/review", "globalSourceDiscovery:Boolean(env.BRAVE_SEARCH_API_KEY)"):
+        if token not in worker_index:
+            errors.append(f"Worker global source discovery integration is missing: {token}")
+
 # Keep critical EN/ES/VI feature labels localized and prevent this regression.
 safe_trip_file = ROOT / "safe-trip.js"
 if safe_trip_file.exists():
@@ -701,7 +717,7 @@ worker_config_text = worker_config_file.read_text(encoding="utf-8") if worker_co
 for token in ('[triggers]', 'crons = ["0 */6 * * *"]'):
     if token not in worker_config_text:
         errors.append(f"Automatic legal-source monitoring schedule is missing: {token}")
-for token in ('async scheduled(controller,env,ctx)', 'ctx.waitUntil(Promise.allSettled([runLegalMonitor(env),runFlightPriceAlerts(env),syncTravelpayoutsFinance(env)]))',
+for token in ('async scheduled(controller,env,ctx)', 'ctx.waitUntil(Promise.allSettled([runLegalMonitor(env),runGlobalSourceDiscovery(env),runFlightPriceAlerts(env),syncTravelpayoutsFinance(env)]))',
               'needs_review', 'Human review is required'):
     if token not in worker_api_text and token not in (ROOT / "worker/src/legal-monitor.js").read_text(encoding="utf-8"):
         errors.append(f"Legal monitoring safety or scheduled execution is missing: {token}")
@@ -760,18 +776,39 @@ else:
     try:
         connection = sqlite3.connect(":memory:")
         migration_files = sorted((ROOT / "worker/migrations").glob("[0-9][0-9][0-9][0-9]_*.sql"))
-        expected_numbers = [f"{number:04d}" for number in range(1, 15)]
+        expected_numbers = [f"{number:04d}" for number in range(1, len(migration_files) + 1)]
         actual_numbers = [item.name[:4] for item in migration_files]
         if actual_numbers != expected_numbers:
-            errors.append("D1 migrations must be present in a continuous 0001–0014 sequence")
+            errors.append(f"D1 migrations must be present in a continuous 0001–{len(migration_files):04d} sequence")
         for migration_path in migration_files:
             connection.executescript(migration_path.read_text(encoding="utf-8"))
         count = connection.execute("SELECT COUNT(*) FROM legal_sources WHERE topic LIKE 'travel_safety_%'").fetchone()[0]
+        consular_count = connection.execute("SELECT COUNT(*) FROM legal_sources WHERE topic='consular_directory'").fetchone()[0]
+        processing_count = connection.execute("SELECT COUNT(*) FROM legal_sources WHERE topic='processing_times'").fetchone()[0]
+        if consular_count < 6 or processing_count < 3:
+            errors.append("Immigration directory migration did not seed the expected official consular and processing-time source links")
+        global_visa_countries = connection.execute("SELECT COUNT(DISTINCT country_code) FROM legal_sources WHERE topic IN ('visa','immigration','immigration_policy','border_entry','consular_directory','processing_times')").fetchone()[0]
+        if global_visa_countries < 44:
+            errors.append("Official immigration source catalogue must cover at least 44 destination jurisdictions before Step 5.1 source monitoring can pass")
+        global_source_ids = ["in-evisa", "my-evisa", "ke-eta", "lk-eta", "eg-evisa", "ma-evisa", "om-evisa", "ge-evisa", "uz-evisa", "kh-evisa", "th-evisa", "ph-evisa", "kw-evisa", "kg-evisa", "la-evisa", "et-evisa", "am-evisa", "az-evisa", "bh-evisa", "ao-evisa", "bj-evisa", "kg-visa-mfa", "nz-visa-waiver", "sg-entry-requirements", "au-home-affairs-visitor-visa", "jp-mofa-visa-information", "sg-ica-visa-guidelines", "th-evisa-tourist-visa", "my-immigration-visa-requirements", "nz-immigration-visitor-visa", "za-government-visitor-visa", "tr-mfa-visa-information", "br-gov-foreign-visa-service", "id-immigration-evisa-portal", "in-indianvisaonline", "ph-evisa-policy", "ae-uae-government-visa", "sa-visa-official-tourism", "kr-korea-visa-portal-info", "fr-france-diplomatie-visa", "it-esteri-visa-entry", "co-cancilleria-visa", "cl-chile-abroad-visas", "saudi-national-portal-visas"]
+        source_rows = connection.execute("SELECT id,url FROM legal_sources WHERE id IN (" + ",".join("?" for _ in global_source_ids) + ")", global_source_ids).fetchall()
+        source_urls = {row[0]: row[1] for row in source_rows}
+        for source_id in global_source_ids:
+            if source_id not in source_urls or not source_urls[source_id].startswith("https://"):
+                errors.append(f"Global official visa source is missing or not HTTPS: {source_id}")
+        route_columns = {row[1] for row in connection.execute("PRAGMA table_info(visa_application_routes)")}
+        for column in ("forms_json","fee_items_json","payment_methods_json","originals_copies_json","application_steps_json","appointment_wait_min_days","appointment_wait_max_days","form_language","form_version","passport_return_notes","processing_source_url"):
+            if column not in route_columns:
+                errors.append(f"Structured visa application evidence schema is missing: {column}")
+        candidate_columns = {row[1] for row in connection.execute("PRAGMA table_info(legal_source_discovery_candidates)")}
+        for column in ("ai_status","ai_analysis_json","review_status","verification_source_url"):
+            if column not in candidate_columns:
+                errors.append(f"AI global source discovery schema is missing: {column}")
         if count < 10:
             errors.append("Official travel safety migration did not seed the expected country-scoped source records")
         for table in ("users", "sessions", "trips", "trusted_contacts", "live_shares",
                       "live_locations", "wallet_assets", "ledger_transactions", "affiliate_clicks",
-                      "legal_sources", "legal_source_changes", "legal_source_snapshots", "legal_updates", "partner_applications", "flight_price_alerts"):
+                      "legal_sources", "legal_source_changes", "legal_source_snapshots", "legal_updates", "partner_applications", "flight_price_alerts", "visa_rules", "visa_rule_versions", "visa_readiness_reports", "visa_change_alerts", "visa_application_offices", "visa_application_routes", "visa_application_route_versions", "visa_application_office_versions"):
             exists = connection.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (table,)).fetchone()
             if not exists:
                 errors.append(f"Full D1 migration chain did not create required table: {table}")
@@ -785,6 +822,24 @@ else:
         for column in ("audience", "last_verified_at", "verification_status"):
             if column not in safety_columns:
                 errors.append(f"Full D1 migration chain did not add legal_sources.{column}")
+        visa_rule_columns = {row[1] for row in connection.execute("PRAGMA table_info(visa_rules)")}
+        if "entry_outcome" not in visa_rule_columns:
+            errors.append("Visa rule registry is missing the explicit entry_outcome classification")
+        visa_report_columns = {row[1] for row in connection.execute("PRAGMA table_info(visa_readiness_reports)")}
+        visa_route_columns = {row[1] for row in connection.execute("PRAGMA table_info(visa_application_routes)")}
+        for column in ("destination_country", "passport_nationality", "residence_country", "minimum_stay_days", "maximum_stay_days", "application_method", "interview_requirement", "biometrics_requirement", "requirements_json", "source_url", "last_verified_at", "status"):
+            if column not in visa_route_columns:
+                errors.append(f"Visa application route migration is missing visa_application_routes.{column}")
+        visa_office_columns = {row[1] for row in connection.execute("PRAGMA table_info(visa_application_offices)")}
+        for column in ("office_name", "address", "host_country", "jurisdiction_description", "accepted_residence_countries_json", "third_country_applicants", "source_url", "last_verified_at", "status"):
+            if column not in visa_office_columns:
+                errors.append(f"Visa consular office migration is missing visa_application_offices.{column}")
+        for column in ("user_id", "trip_id", "passport_nationality", "destination_country", "departure_date", "stay_days", "result_summary_json", "alerts_enabled"):
+            if column not in visa_report_columns:
+                errors.append(f"Visa readiness reports migration is missing visa_readiness_reports.{column}")
+        for column in ("rule_type", "status", "passport_nationality", "destination_country", "recognition_basis", "effective_from", "source_url", "last_verified_at", "minimum_passport_validity_days"):
+            if column not in visa_rule_columns:
+                errors.append(f"Visa rule engine migration is missing visa_rules.{column}")
         legal_change_columns = {row[1] for row in connection.execute("PRAGMA table_info(legal_source_changes)")}
         for column in ("ai_status", "ai_model", "ai_analyzed_at", "ai_analysis_json"):
             if column not in legal_change_columns:
@@ -819,6 +874,75 @@ legal_ui_file = ROOT / "legal-monitor-ui.js"
 legal_ui_text = legal_ui_file.read_text(encoding="utf-8") if legal_ui_file.exists() else ""
 if '.filter(x=>!String(x.topic||"").startsWith("travel_safety_"))' not in legal_ui_text:
     errors.append("Immigration / DMV legal monitor is mixing in travel safety source records")
+
+# My Trips opt-in visa reports and human-published update alerts.
+my_trips_file = ROOT / "my-trips.js"
+my_trips_text = my_trips_file.read_text(encoding="utf-8") if my_trips_file.exists() else ""
+legal_monitor_file = ROOT / "worker/src/legal-monitor.js"
+legal_monitor_text = legal_monitor_file.read_text(encoding="utf-8") if legal_monitor_file.exists() else ""
+for token in ("/api/visa/reports", "/api/visa/alerts", "visaReportsTitle", "visaAlertsTitle"):
+    if token not in my_trips_text:
+        errors.append(f"My Trips is missing visa readiness / alert integration: {token}")
+for token in ("visa_change_alerts", "alerts_enabled=1", "input.decision===\"publish\""):
+    if token not in legal_monitor_text:
+        errors.append(f"Legal monitor is missing human-published visa alert behavior: {token}")
+for token in ('path==="/api/visa/reports"', 'path==="/api/visa/alerts"', "saveConsent!==true"):
+    if token not in worker_api_text:
+        errors.append(f"Visa report API is missing opt-in or account controls: {token}")
+
+# Dedicated multilingual Visa & Immigration Intelligence hub.
+visa_hub_html = ROOT / "visa-immigration/index.html"
+visa_hub_js = ROOT / "visa-immigration.js"
+visa_hub_html_text = visa_hub_html.read_text(encoding="utf-8") if visa_hub_html.exists() else ""
+visa_hub_js_text = visa_hub_js.read_text(encoding="utf-8") if visa_hub_js.exists() else ""
+if not visa_hub_html.exists() or not visa_hub_js.exists():
+    errors.append("Global Visa & Immigration Intelligence hub page or script is missing")
+for token in ('id="visaForm"', 'id="assistant"', 'id="directory"', 'id="fees"', 'id="updates"', '/visa-immigration.js'):
+    if token not in visa_hub_html_text:
+        errors.append(f"Visa intelligence hub is missing required section: {token}")
+for token in ('/api/visa/check', '/api/visa/assistant', '/api/legal/sources', '/api/legal/updates', 'NOT YET VERIFIED'):
+    if token not in visa_hub_js_text:
+        errors.append(f"Visa intelligence hub is missing source-first integration: {token}")
+for token in ('id="application-guidance"', 'id="applicationCards"', 'id="findApplicationRoute"'):
+    if token not in visa_hub_html_text:
+        errors.append(f"Visa application guidance UI is missing: {token}")
+for token in ('/api/visa/applications?', 'appNoRoute', 'interview_requirement', 'third_country_applications_allowed', 'processing_min_days', 'minimum_stay_days', 'maximum_stay_days', 'appStayRange', 'appChecklist'):
+    if token not in visa_hub_js_text:
+        errors.append(f"Visa application guidance UI is missing: {token}")
+for token in ('/api/visa/applications', '/api/visa/application-offices', 'visa_application_routes', 'visa_application_offices', 'third_country_applications_allowed', 'interview_requirement', 'biometrics_requirement'):
+    if token not in worker_api_text:
+        errors.append(f"Visa application intelligence API is missing: {token}")
+if 'https://flysmartglobal.pages.dev/visa-immigration/' not in (ROOT / 'sitemap.xml').read_text(encoding='utf-8'):
+    errors.append("Visa intelligence hub is missing from sitemap")
+
+# Step 5.1 visa engine, pre-booking integration and admin rule review.
+visa_engine_file = ROOT / "worker/src/visa-engine.js"
+visa_engine_text = visa_engine_file.read_text(encoding="utf-8") if visa_engine_file.exists() else ""
+visa_check_file = ROOT / "pre-booking-visa-check.js"
+visa_check_text = visa_check_file.read_text(encoding="utf-8") if visa_check_file.exists() else ""
+admin_visa_file = ROOT / "admin-visa-rules.js"
+admin_visa_text = admin_visa_file.read_text(encoding="utf-8") if admin_visa_file.exists() else ""
+for token in ("checkVisaReadiness", "getVisaRuleCoverage", "answerVisaQuestion", "NOT_YET_VERIFIED", "VERIFIED_RULE_REFERENCE_FOUND"):
+    if token not in visa_engine_text:
+        errors.append(f"Visa engine is missing fail-closed behavior: {token}")
+for token in ('fetch("/api/visa/check"', 'fetch("/api/visa/assistant"', 'passportExpiry', 'routeLegs', 'not saved'):
+    if token not in visa_check_text:
+        errors.append(f"Pre-booking visa check is not connected or privacy-safe: {token}")
+for token in ('/api/admin/visa/rules', 'sourceReviewed', 'verificationNote', 'Create draft rule', 'entryOutcome', 'visa_required'):
+    if token not in admin_visa_text:
+        errors.append(f"Admin visa rule manager is missing review controls: {token}")
+if '/admin-visa-rules.js?v=5.1.1' not in index_text:
+    errors.append("Homepage does not load the admin visa rule manager")
+admin_visa_app_file = ROOT / "admin-visa-applications.js"
+admin_visa_app_text = admin_visa_app_file.read_text(encoding="utf-8") if admin_visa_app_file.exists() else ""
+for token in ("/api/admin/visa/application-offices", "/api/admin/visa/application-routes", "sourceReviewed", "verificationNote", "thirdCountryApplicants", "acceptedResidenceCountries"):
+    if token not in admin_visa_app_text:
+        errors.append(f"Admin visa application procedure manager is missing: {token}")
+if '/admin-visa-applications.js?v=5.1.2' not in index_text:
+    errors.append("Homepage does not load the admin visa application procedure manager")
+for token in ('path==="/api/visa/check"', 'path==="/api/visa/assistant"', 'path==="/api/admin/visa/rules"', 'visa_rule_versions'):
+    if token not in worker_api_text:
+        errors.append(f"Visa rule API is missing required behavior: {token}")
 
 # Dedicated Global Travel Safety page and homepage entry point.
 travel_safety_page = ROOT / "travel-safety/index.html"

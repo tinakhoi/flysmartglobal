@@ -1,0 +1,143 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { validateVisaCheckInput, checkVisaReadiness, getVisaRuleCoverage } from "../src/visa-engine.js";
+
+const validInput = {
+  passportNationality:"VN",
+  passportType:"ordinary",
+  residenceCountry:"MX",
+  destinationCountry:"GB",
+  purpose:"tourism",
+  departureDate:"2027-04-10",
+  stayDays:10,
+  documents:[{issuerCountry:"US",documentType:"visa",visaCategory:"visitor",issuedOn:"2026-01-01",documentStatus:"valid",validUntil:"2027-12-31",entryCount:"multiple",used:true}],
+  routeLegs:[{countryCode:"US",airportCode:"JFK",transitMode:"airside",separateTicket:true,selfTransfer:false,baggageRecheck:false,airportChange:false,overnight:false}],
+  airlineCode:"AA"
+};
+function emptyDb() {
+  return {prepare(sql){const result={all:async()=>({results:[]}),first:async()=>({n:0}),run:async()=>({meta:{changes:0}})};return {all:result.all,first:result.first,run:result.run,bind(){return result;}};}};
+}
+test("visa check validates required nationality, passport, destination and departure date",()=>{
+  assert.equal(validateVisaCheckInput(validInput).ok,true);
+  assert.equal(validateVisaCheckInput({...validInput,passportNationality:"Vietnam"}).ok,false);
+  assert.equal(validateVisaCheckInput({...validInput,passportType:"unknown"}).ok,false);
+  assert.equal(validateVisaCheckInput({...validInput,departureDate:"2027-02-31"}).ok,false);
+  assert.equal(validateVisaCheckInput({...validInput,passportExpiry:"2027-04-09"}).ok,false,"passport expiry before departure must fail closed");
+});
+test("visa check returns independent unverified states when no verified rules exist",async()=>{
+  const result=await checkVisaReadiness({DB:emptyDb()},validInput);
+  assert.equal(result.ok,true);
+  assert.equal(result.stored,false);
+  assert.equal(result.visaEligibility.status,"NOT_YET_VERIFIED");
+  assert.equal(result.transitReadiness.status,"NOT_YET_VERIFIED");
+  assert.equal(result.airlineBoardingReadiness.status,"NOT_YET_VERIFIED");
+  assert.equal(result.borderEntryReadiness.status,"NOT_YET_VERIFIED");
+  assert.equal(result.visaEligibility.matches.length,0);
+});
+test("visa check never turns a source catalogue or empty result into visa-free status",async()=>{
+  const result=await checkVisaReadiness({DB:emptyDb()},{...validInput,routeLegs:[],documents:[]});
+  assert.equal(result.visaEligibility.status,"NOT_YET_VERIFIED");
+  assert.equal(result.transitReadiness.status,"NOT_PROVIDED");
+  assert.equal(result.warnings.length>=3,true);
+});
+test("only a currently verified matching rule is returned as a reference, never as approval",async()=>{
+  const row={id:"rule-1",rule_version:2,rule_type:"entry",entry_outcome:"visa_required",passport_nationality:"VN",passport_type:"ordinary",residence_country:"MX",destination_country:"GB",purpose:"tourism",recognition_basis:"nationality",effective_from:"2027-01-01",effective_to:null,source_url:"https://www.gov.uk/visit-uk",source_published_at:"2027-01-01",last_verified_at:"2027-02-01T00:00:00Z",summary:"Official rule reference",maximum_stay_days:90};
+  const db={prepare(sql){return {bind(type){return {all:async()=>({results:type==="entry"?[row]:[]})}}};}};
+  const result=await checkVisaReadiness({DB:db},validInput);
+  assert.equal(result.visaEligibility.status,"VERIFIED_RULE_REFERENCE_FOUND");
+  assert.equal(result.visaEligibility.decision,"REVIEW_REQUIRED");
+  assert.equal(result.visaEligibility.entryOutcome,"visa_required");
+  assert.equal(result.visaEligibility.matches[0].ruleId,"rule-1");
+});
+test("coverage reports no global visa coverage when no verified rules exist",async()=>{
+  const result=await getVisaRuleCoverage({DB:emptyDb()});
+  assert.equal(result.verifiedRuleCount,0);
+  assert.equal(result.coverageStatus,"NO_VERIFIED_VISA_RULES_YET");
+});
+
+test("third-country visa recognition requires a matching issuer, document type and category",async()=>{
+  const row={id:"recognition-1",rule_version:1,rule_type:"third_country_recognition",passport_nationality:"VN",passport_type:"ordinary",residence_country:"MX",destination_country:"GB",purpose:"tourism",recognition_basis:"third_country_visa",recognized_issuer:"US",recognized_document_type:"visa",visa_category:"visitor",minimum_remaining_validity_days:30,entry_count_condition:"multiple",must_be_used:1,effective_from:"2027-01-01",effective_to:null,source_url:"https://www.gov.uk/visit-uk",last_verified_at:"2027-02-01T00:00:00Z",summary:"Reviewed third-country document rule"};
+  const db={prepare(sql){return {bind(type){return {all:async()=>({results:type==="third_country_recognition"?[row]:[]})}}};}};
+  const matched=await checkVisaReadiness({DB:db},validInput);
+  assert.equal(matched.visaEligibility.status,"VERIFIED_RULE_REFERENCE_FOUND");
+  row.visa_category="Standard Visitor visa (6 months)";
+  const broadCategory=await checkVisaReadiness({DB:db},{...validInput,documents:[{...validInput.documents[0],visaCategory:"tourism"}]});
+  row.visa_category="visitor";
+  assert.equal(broadCategory.visaEligibility.status,"VERIFIED_RULE_REFERENCE_FOUND","broad tourism category should match an official visitor rule label");
+  const wrongIssuer=await checkVisaReadiness({DB:db},{...validInput,documents:[{...validInput.documents[0],issuerCountry:"CA"}]});
+  assert.equal(wrongIssuer.visaEligibility.status,"NOT_YET_VERIFIED");
+  const insufficientValidity=await checkVisaReadiness({DB:db},{...validInput,documents:[{...validInput.documents[0],validUntil:"2027-04-20"}]});
+  assert.equal(insufficientValidity.visaEligibility.status,"NOT_YET_VERIFIED");
+});
+test("immigration assistant refuses to invent answers without reviewed evidence",async()=>{
+  let called=false;
+  const result=await (await import("../src/visa-engine.js")).answerVisaQuestion({DB:emptyDb(),AI:{async run(){called=true;return {response:"invented answer"};}}},{question:"Can I enter this country?",countryCode:"GB",nationality:"VN"});
+  assert.equal(called,false);
+  assert.equal(result.status,"NO_VERIFIED_EVIDENCE");
+  assert.equal(result.stored,false);
+});
+
+test("coverage exposes verified application route and consular office counts",async()=>{
+  const db={prepare(sql){const result={all:async()=>({results:[]}),first:async()=>sql.includes("visa_application_routes")?{count:4,countries:2,last_verified_at:"2026-12-24T00:00:00Z"}:sql.includes("visa_application_offices")?{count:3,countries:2}:{n:0}};return {...result,bind(){return result;}};}};
+  const result=await getVisaRuleCoverage({DB:db});
+  assert.equal(result.verifiedApplicationRouteCount,4);
+  assert.equal(result.applicationRouteCountries,2);
+  assert.equal(result.verifiedConsularOfficeCount,3);
+  assert.equal(result.consularOfficeCountries,2);
+});
+test("immigration AI uses only matching human-verified visa application procedures",async()=>{
+  let prompt="";
+  const route={id:"route-1",office_id:"office-1",accepted_residence_countries_json:JSON.stringify(["MX"]),destination_country:"GB",minimum_stay_days:1,maximum_stay_days:90,passport_nationality:"VN",passport_type:"ordinary",residence_country:"MX",purpose:"tourism",visa_category:"Standard Visitor",application_method:"online_application",authority_name:"UK Visas and Immigration",application_url:"https://www.gov.uk/standard-visitor/apply-standard-visitor-visa",appointment_url:"https://www.gov.uk/find-a-visa-application-centre",terms_url:"https://www.gov.uk/standard-visitor",authority_url:"https://www.gov.uk",third_country_applications_allowed:"conditional",third_country_conditions:"Legal residence required in filing jurisdiction.",interview_requirement:"conditional",biometrics_requirement:"required",passport_submission:"in_person",decision_delivery:"passport_pickup",requirements_json:JSON.stringify([{name:"Valid passport",requirementType:"required",description:"Current passport."}]),forms_json:JSON.stringify([{name:"Official visitor form",code:"VAF-1",version:"2026-12",language:"en",instructions:"Complete every required field."}]),fee_items_json:JSON.stringify([{name:"Government visa fee",amount:120,currency:"GBP",feeType:"government_fee"}]),payment_methods_json:JSON.stringify([{method:"online_card"}]),originals_copies_json:JSON.stringify([{document:"Passport",originals:1,copies:1}]),application_steps_json:JSON.stringify([{step:1,title:"Submit online"}]),appointment_wait_min_days:8,appointment_wait_max_days:15,appointment_wait_notes:"Published local wait estimate.",form_language:"en",form_version:"2026-12",passport_return_notes:"Courier or pickup as instructed.",processing_source_url:"https://www.gov.uk/visa-processing-times",fee_amount:120,fee_currency:"GBP",fee_notes:null,processing_min_days:15,processing_max_days:30,processing_notes:"Published service standard.",source_url:"https://www.gov.uk/standard-visitor/apply-standard-visitor-visa",last_verified_at:"2026-12-24T00:00:00Z",office_name:"UK Visa Application Centre",address:"Verified address",city:"Mexico City",host_country:"MX",jurisdiction_description:"Mexico residents"};
+  const db={prepare(sql){return {bind(){return {all:async()=>({results:sql.includes("visa_application_routes")?[route]:[]})}}};}};
+  const result=await (await import("../src/visa-engine.js")).answerVisaQuestion({DB:db,AI:{async run(model,options){prompt=options.messages[1].content;return {response:"Apply online, then attend biometrics at the verified centre. See official links."};}}},{question:"How do I apply for a UK visitor visa?",countryCode:"GB",nationality:"VN",passportType:"ordinary",residenceCountry:"MX",purpose:"tourism",stayDays:14});
+  assert.equal(result.status,"ADVISORY_SOURCE_GROUNDED");
+  assert.match(prompt,/UK Visa Application Centre/);
+  assert.match(prompt,/Legal residence required/);
+  assert.match(prompt,/Valid passport/);
+  assert.match(prompt,/120/);
+  assert.match(prompt,/15/);
+  assert.match(prompt,/appointmentUrl/);
+  assert.match(prompt,/14/);
+  assert.match(prompt,/Official visitor form/);
+  assert.match(prompt,/Government visa fee/);
+  assert.match(prompt,/online_card/);
+  assert.match(prompt,/appointmentWait/);
+  assert.match(prompt,/Published local wait estimate/);
+  assert.match(prompt,/processingSourceUrl/);
+  let mismatchedAiCalled=false;
+  const mismatch=await (await import("../src/visa-engine.js")).answerVisaQuestion({DB:db,AI:{async run(){mismatchedAiCalled=true;return {response:"not allowed"};}}},{question:"How do I apply for a UK visitor visa?",countryCode:"GB",nationality:"VN",passportType:"ordinary",residenceCountry:"CA",purpose:"tourism",stayDays:14});
+  assert.equal(mismatch.status,"NO_VERIFIED_EVIDENCE");
+  assert.equal(mismatchedAiCalled,false,"AI must not show a filing office outside its accepted residence jurisdiction");
+});
+
+test("dual nationality is validated and evaluated as a separate passport rather than merged",async()=>{
+  const input={...validInput,additionalNationality:"MX"};
+  const validated=validateVisaCheckInput(input);
+  assert.equal(validated.ok,true);
+  assert.equal(validated.value.additionalNationality,"MX");
+  const result=await checkVisaReadiness({DB:emptyDb()},input);
+  assert.equal(result.additionalNationalityAssessment.passportNationality,"MX");
+  assert.equal(result.additionalNationalityAssessment.visaEligibility.status,"NOT_YET_VERIFIED");
+  assert.equal(result.additionalNationalityAssessment.transitReadiness.status,"NOT_YET_VERIFIED");
+  assert.equal(result.additionalNationalityAssessment.airlineBoardingReadiness.status,"NOT_YET_VERIFIED");
+  assert.equal(result.additionalNationalityAssessment.borderEntryReadiness.status,"NOT_YET_VERIFIED");
+  assert.match(result.additionalNationalityAssessment.notice,/separate assessment/i);
+  assert.equal(validateVisaCheckInput({...input,additionalNationality:"Mexico"}).ok,false);
+});
+test("destination airport IATA code and visa issue date are validated",()=>{
+  assert.equal(validateVisaCheckInput({...validInput,destinationAirportCode:"LHR"}).ok,true);
+  assert.equal(validateVisaCheckInput({...validInput,destinationAirportCode:"London"}).ok,false);
+  assert.equal(validateVisaCheckInput({...validInput,documents:[{...validInput.documents[0],issuedOn:"2027-04-11"}]}).ok,false);
+  assert.equal(validateVisaCheckInput({...validInput,documents:[{...validInput.documents[0],issuedOn:"2027-03-01"}]}).ok,true);
+  assert.equal(validateVisaCheckInput({...validInput,documents:[{...validInput.documents[0],issuedOn:"2027-12-31",validUntil:"2027-04-01"}]}).ok,false);
+});
+test("expired, pending or revoked third-country documents cannot satisfy recognition rules",async()=>{
+  const row={id:"recognition-status",rule_version:1,rule_type:"third_country_recognition",passport_nationality:"VN",passport_type:"ordinary",residence_country:"MX",destination_country:"GB",purpose:"tourism",recognition_basis:"third_country_visa",recognized_issuer:"US",recognized_document_type:"visa",visa_category:"visitor",minimum_remaining_validity_days:30,entry_count_condition:"multiple",must_be_used:1,effective_from:"2027-01-01",effective_to:null,source_url:"https://www.gov.uk/visit-uk",last_verified_at:"2027-02-01T00:00:00Z",summary:"Reviewed third-country document rule"};
+  const db={prepare(sql){return {bind(type){return {all:async()=>({results:type==="third_country_recognition"?[row]:[]})}}};}};
+  for(const documentStatus of ["unknown","expired","pending","revoked"]){
+    const result=await checkVisaReadiness({DB:db},{...validInput,documents:[{...validInput.documents[0],documentStatus}]});
+    assert.equal(result.visaEligibility.status,"NOT_YET_VERIFIED",documentStatus);
+  }
+  const valid=await checkVisaReadiness({DB:db},{...validInput,documents:[{...validInput.documents[0],documentStatus:"valid"}]});
+  assert.equal(valid.visaEligibility.status,"VERIFIED_RULE_REFERENCE_FOUND");
+});

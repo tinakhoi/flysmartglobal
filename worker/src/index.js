@@ -4,6 +4,8 @@
  * All monetary values are stored as provider-reported minor units and original currency.
  */
 import { runLegalMonitor, publicLegalSources, publicLegalUpdates, adminLegalChanges, adminLegalSources, reviewLegalChange } from "./legal-monitor.js";
+import { runGlobalSourceDiscovery, adminLegalSourceCandidates, reviewLegalSourceCandidate } from "./source-discovery.js";
+import { checkVisaReadiness, getVisaRuleCoverage, answerVisaQuestion } from "./visa-engine.js";
 import { runFlightPriceAlerts, validateAlertInput } from "./price-alerts.js";
 import { validateAffiliateEvent } from "./affiliate-events.js";
 import { syncTravelpayoutsFinance } from "./travelpayouts-finance.js";
@@ -52,9 +54,12 @@ async function handle(request,env){
   if(!originAllowed(request,env))return fail("Origin not allowed",403);
   const headers=cors(request,env);
   if(path==="/api/health"&&method==="GET"){
-    let partnerApplications=false;
+    let partnerApplications=false,visaRuleEngine=false,visaReadinessReports=false,visaApplicationIntelligence=false,visaApplicationEvidence=false;
     try{await env.DB.prepare("SELECT COUNT(*) AS n FROM partner_applications").first();partnerApplications=true;}catch{}
-    return json({ok:true,service:"flysmartglobal-api",time:new Date().toISOString(),capabilities:{partnerApplications,flightPriceAlerts:Boolean(env.TRAVELPAYOUTS_API_TOKEN&&env.RESEND_API_KEY&&env.RESEND_FROM),affiliateFinanceSync:Boolean(env.TRAVELPAYOUTS_API_TOKEN),affiliatePostbacks:Boolean(env.AFFILIATE_INGEST_SECRET),legalAiMonitoring:Boolean(env.AI&&typeof env.AI.run==="function")},...(env.ENVIRONMENT==="staging"?{environment:"staging"}:{})},200,headers);
+    try{await env.DB.prepare("SELECT COUNT(*) AS n FROM visa_rules").first();visaRuleEngine=true;}catch{}
+    try{await env.DB.prepare("SELECT COUNT(*) AS n FROM visa_readiness_reports").first();visaReadinessReports=true;}catch{}
+    try{await env.DB.prepare("SELECT COUNT(*) AS n FROM visa_application_routes").first();await env.DB.prepare("SELECT COUNT(*) AS n FROM visa_application_offices").first();visaApplicationIntelligence=true;await env.DB.prepare("SELECT forms_json,fee_items_json,payment_methods_json,originals_copies_json,application_steps_json,appointment_wait_min_days,appointment_wait_max_days FROM visa_application_routes LIMIT 1").first();visaApplicationEvidence=true;}catch{}
+    return json({ok:true,service:"flysmartglobal-api",time:new Date().toISOString(),capabilities:{partnerApplications,flightPriceAlerts:Boolean(env.TRAVELPAYOUTS_API_TOKEN&&env.RESEND_API_KEY&&env.RESEND_FROM),affiliateFinanceSync:Boolean(env.TRAVELPAYOUTS_API_TOKEN),affiliatePostbacks:Boolean(env.AFFILIATE_INGEST_SECRET),legalAiMonitoring:Boolean(env.AI&&typeof env.AI.run==="function"),globalSourceDiscovery:Boolean(env.BRAVE_SEARCH_API_KEY),visaRuleEngine,visaReadinessReports,visaApplicationIntelligence,visaApplicationEvidence},...(env.ENVIRONMENT==="staging"?{environment:"staging"}:{})},200,headers);
   }
   
   // Public emergency location lookup. Coordinates are processed transiently and are never written to D1.
@@ -198,6 +203,131 @@ async function handle(request,env){
     try{return json(await publicLegalUpdates(env),200,{...headers,"Cache-Control":"public, max-age=300"});}catch{return fail("Legal updates are not configured yet.",503);}
   }
 
+  // Destination-specific visa application routes, consular jurisdiction and official filing channels.
+  const safeVisaHttps=value=>{if(!value)return null;try{const parsed=new URL(value);return parsed.protocol==="https:"?parsed.toString():null;}catch{return null;}};
+  if(path==="/api/visa/applications"&&method==="GET"){
+    const destination=String(url.searchParams.get("destinationCountry")||"").toUpperCase();
+    const nationality=String(url.searchParams.get("passportNationality")||"").toUpperCase();
+    const residence=String(url.searchParams.get("residenceCountry")||"").toUpperCase();
+    const passportType=String(url.searchParams.get("passportType")||"ordinary").toLowerCase();
+    const purpose=String(url.searchParams.get("purpose")||"").toLowerCase();
+    const stayRaw=url.searchParams.get("stayDays"),stayDays=stayRaw===null||stayRaw===""?null:Number(stayRaw);
+    const on=String(url.searchParams.get("departureDate")||new Date().toISOString().slice(0,10));
+    if(!/^[A-Z]{2}$/.test(destination)||!(/^[A-Z]{2}$/.test(nationality)||nationality==="*")||!(residence===""||/^[A-Z]{2}$/.test(residence))||!["ordinary","diplomatic","official","refugee","other"].includes(passportType)||!/^\d{4}-\d{2}-\d{2}$/.test(on))return fail("Provide destination, passport nationality, optional residence and a valid travel date.",400);
+    if(stayDays!==null&&(!Number.isInteger(stayDays)||stayDays<1||stayDays>3650))return fail("Provide a valid intended stay length in days.",400);
+    const rows=await env.DB.prepare("SELECT r.id,r.route_version,r.destination_country,r.passport_nationality,r.passport_type,r.residence_country,r.purpose,r.minimum_stay_days,r.maximum_stay_days,r.visa_category,r.application_method,r.authority_name,r.office_id,r.application_url,r.appointment_url,r.terms_url,r.authority_url,r.third_country_applications_allowed,r.third_country_conditions,r.interview_requirement,r.biometrics_requirement,r.passport_submission,r.decision_delivery,r.requirements_json,r.forms_json,r.fee_items_json,r.payment_methods_json,r.originals_copies_json,r.application_steps_json,r.appointment_wait_min_days,r.appointment_wait_max_days,r.appointment_wait_notes,r.form_language,r.form_version,r.passport_return_notes,r.processing_source_url,r.fee_amount,r.fee_currency,r.fee_notes,r.processing_min_days,r.processing_max_days,r.processing_notes,r.effective_from,r.effective_to,r.source_url,r.source_published_at,r.last_verified_at,o.office_name,o.office_type,o.address,o.city,o.host_country,o.phone,o.email,o.website_url,o.appointment_url AS office_appointment_url,o.jurisdiction_description,o.accepted_residence_countries_json,o.third_country_applicants,o.submission_modes_json,o.last_verified_at AS office_last_verified_at FROM visa_application_routes r LEFT JOIN visa_application_offices o ON o.id=r.office_id AND o.status='verified' WHERE r.status='verified' AND r.destination_country=? AND r.passport_nationality IN (?, '*') AND r.passport_type IN (?, '*') AND r.residence_country IN (?, '*') AND r.purpose IN (?, '*') AND ((? IS NULL AND r.minimum_stay_days IS NULL AND r.maximum_stay_days IS NULL) OR (? IS NOT NULL AND (r.minimum_stay_days IS NULL OR r.minimum_stay_days<=?) AND (r.maximum_stay_days IS NULL OR r.maximum_stay_days>=?))) AND r.effective_from<=? AND (r.effective_to IS NULL OR r.effective_to>=?) ORDER BY CASE WHEN r.passport_nationality=? THEN 0 ELSE 1 END,CASE WHEN r.residence_country=? THEN 0 ELSE 1 END,r.last_verified_at DESC LIMIT 30").bind(destination,nationality,passportType,residence||"*",purpose||"*",stayDays,stayDays,stayDays,stayDays,on,on,nationality,residence||"*").all();
+    const parseArray=value=>{try{const parsed=JSON.parse(value||"[]");return Array.isArray(parsed)?parsed:[]}catch{return []}};const routes=(rows.results||[]).map(row=>({...row,requirements:parseArray(row.requirements_json),forms:parseArray(row.forms_json),feeItems:parseArray(row.fee_items_json),paymentMethods:parseArray(row.payment_methods_json),originalsCopies:parseArray(row.originals_copies_json),applicationSteps:parseArray(row.application_steps_json),appointmentWait:{minDays:row.appointment_wait_min_days,maxDays:row.appointment_wait_max_days,notes:row.appointment_wait_notes},formLanguage:row.form_language,formVersion:row.form_version,passportReturnNotes:row.passport_return_notes,processingSourceUrl:row.processing_source_url,office:row.office_id?{id:row.office_id,name:row.office_name,type:row.office_type,address:row.address,city:row.city,hostCountry:row.host_country,phone:row.phone,email:row.email,websiteUrl:row.website_url,appointmentUrl:row.office_appointment_url,jurisdiction:row.jurisdiction_description,acceptedResidenceCountries:(()=>{try{return JSON.parse(row.accepted_residence_countries_json||"[]")}catch{return []}})(),thirdCountryApplicants:row.third_country_applicants,submissionModes:(()=>{try{return JSON.parse(row.submission_modes_json||"[]")}catch{return []}})(),lastVerifiedAt:row.office_last_verified_at}:null})).filter(route=>!route.office_id||Boolean(route.office&&(route.office.acceptedResidenceCountries.includes("*")||(Boolean(residence)&&route.office.acceptedResidenceCountries.includes(residence)))));
+    return json({ok:true,status:routes.length?"VERIFIED_APPLICATION_ROUTE_FOUND":"NO_VERIFIED_APPLICATION_ROUTE",routes,query:{destinationCountry:destination,passportNationality:nationality,passportType,residenceCountry:residence||null,purpose:purpose||null,departureDate:on,stayDays},message:routes.length?"Only human-verified routes matching this profile and date are shown.":"No verified application route matches this exact profile. Do not assume online filing, local consular acceptance or visa-free entry; check the official authority directory."},200,{...headers,"Cache-Control":"no-store"});
+  }
+  if(path==="/api/visa/application-offices"&&method==="GET"){
+    const destination=String(url.searchParams.get("destinationCountry")||"").toUpperCase();
+    const residence=String(url.searchParams.get("residenceCountry")||"").toUpperCase();
+    if(!/^[A-Z]{2}$/.test(destination)||!(residence===""||/^[A-Z]{2}$/.test(residence)))return fail("Provide a valid destination and optional residence country.",400);
+    const rows=await env.DB.prepare("SELECT id,destination_country,office_name,office_type,address,city,host_country,phone,email,website_url,appointment_url,jurisdiction_description,accepted_residence_countries_json,third_country_applicants,submission_modes_json,source_url,last_verified_at,effective_from,effective_to FROM visa_application_offices WHERE status='verified' AND destination_country=? AND effective_from<=date('now') AND (effective_to IS NULL OR effective_to>=date('now')) ORDER BY host_country,city,office_name").bind(destination).all();
+    const offices=(rows.results||[]).filter(x=>{let accepted=[];try{accepted=JSON.parse(x.accepted_residence_countries_json||"[]")}catch{}return !residence||accepted.includes("*")||accepted.includes(residence)}).map(x=>({...x,acceptedResidenceCountries:(()=>{try{return JSON.parse(x.accepted_residence_countries_json||"[]")}catch{return []}})(),submissionModes:(()=>{try{return JSON.parse(x.submission_modes_json||"[]")}catch{return []}})()}));
+    return json({ok:true,offices,status:offices.length?"VERIFIED_OFFICES_FOUND":"NO_VERIFIED_OFFICE_FOUND",message:offices.length?"Office jurisdiction is based on the verified record. Confirm current appointment availability with the authority.":"No verified office record matches this residence. Do not assume a third-country mission will accept the application; contact the destination authority."},200,{...headers,"Cache-Control":"no-store"});
+  }
+  if(path==="/api/admin/visa/application-offices"&&method==="GET"){
+    if(!user||!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
+    const rows=await env.DB.prepare("SELECT * FROM visa_application_offices ORDER BY updated_at DESC LIMIT 300").all();
+    return json({ok:true,offices:rows.results},200,headers);
+  }
+  if(path==="/api/admin/visa/application-routes"&&method==="GET"){
+    if(!user||!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
+    const rows=await env.DB.prepare("SELECT * FROM visa_application_routes ORDER BY updated_at DESC LIMIT 500").all();
+    return json({ok:true,routes:(rows.results||[]).map(x=>({...x,requirements:(()=>{try{return JSON.parse(x.requirements_json||"[]")}catch{return []}})()}))},200,headers);
+  }
+  if(path==="/api/admin/visa/application-offices"&&method==="POST"){
+    if(!user||!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
+    const b=await body(request),code=v=>typeof v==="string"&&/^[A-Z]{2}$/.test(v),modes=["online","in_person","mail","authorized_center","diplomatic_channel"];
+    if(!b||!code(b.destinationCountry)||typeof b.officeName!=="string"||!b.officeName.trim()||b.officeName.length>180||!["embassy","consulate","high_commission","visa_application_centre","immigration_authority","online_portal","representing_mission","other"].includes(b.officeType)||typeof b.jurisdictionDescription!=="string"||b.jurisdictionDescription.trim().length<10||!Array.isArray(b.submissionModes)||b.submissionModes.some(x=>!modes.includes(x))||!Array.isArray(b.acceptedResidenceCountries)||b.acceptedResidenceCountries.some(x=>x!=="*"&&!code(x))||!safeVisaHttps(b.sourceUrl)||!validDate(b.effectiveFrom))return fail("Provide the official office name/type, jurisdiction, accepted residence countries, submission modes, HTTPS source and effective date.",400);
+    const id=randomId();
+    await env.DB.prepare("INSERT INTO visa_application_offices(id,destination_country,office_name,office_type,address,city,host_country,phone,email,website_url,appointment_url,jurisdiction_description,accepted_residence_countries_json,third_country_applicants,submission_modes_json,source_url,effective_from) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)").bind(id,b.destinationCountry,b.officeName.trim(),b.officeType,String(b.address||"").slice(0,400)||null,String(b.city||"").slice(0,120)||null,code(b.hostCountry)?b.hostCountry:null,String(b.phone||"").slice(0,80)||null,String(b.email||"").slice(0,180)||null,safeVisaHttps(b.websiteUrl),safeVisaHttps(b.appointmentUrl),b.jurisdictionDescription.trim().slice(0,1000),JSON.stringify(b.acceptedResidenceCountries),["yes","no","conditional","unknown"].includes(b.thirdCountryApplicants)?b.thirdCountryApplicants:"unknown",JSON.stringify(b.submissionModes),b.sourceUrl,b.effectiveFrom).run();
+    const row=await env.DB.prepare("SELECT * FROM visa_application_offices WHERE id=?").bind(id).first();
+    await env.DB.prepare("INSERT INTO visa_application_office_versions(id,office_id,office_version,snapshot_json,changed_by,change_reason) VALUES(?,?,?,?,?,?)").bind(randomId(),id,1,JSON.stringify(row),user.id,"Draft created").run();
+    return json({ok:true,id,status:"draft"},201,headers);
+  }
+  if(path==="/api/admin/visa/application-routes"&&method==="POST"){
+    if(!user||!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
+    const b=await body(request),code=v=>typeof v==="string"&&/^[A-Z]{2}$/.test(v);
+    const methods=["visa_free","electronic_authorization","evisa","online_application","in_person","mail","authorized_center","visa_on_arrival","diplomatic_channel","unknown"];
+    const requirements=Array.isArray(b?.requirements)?b.requirements:[],forms=Array.isArray(b?.forms)?b.forms:[],feeItems=Array.isArray(b?.feeItems)?b.feeItems:[],paymentMethods=Array.isArray(b?.paymentMethods)?b.paymentMethods:[],originalsCopies=Array.isArray(b?.originalsCopies)?b.originalsCopies:[],applicationSteps=Array.isArray(b?.applicationSteps)?b.applicationSteps:[];
+    const interviewValues=["required","not_required","conditional","unknown"],passportSubmissionValues=["in_person","mail","after_decision","electronic_only","not_required","unknown"],decisionValues=["passport_pickup","courier","online_account","email","on_arrival","unknown"],thirdCountryValues=["yes","no","conditional","unknown"];
+    if(!b||!code(b.destinationCountry)||!(b.passportNationality==="*"||code(b.passportNationality))||!(b.residenceCountry==="*"||code(b.residenceCountry))||!["*","ordinary","diplomatic","official","refugee","other"].includes(b.passportType||"*")||typeof b.purpose!=="string"||!["*","tourism","business","study","work","transit","other"].includes(b.purpose)||typeof b.visaCategory!=="string"||!b.visaCategory.trim()||!methods.includes(b.applicationMethod)||(b.minimumStayDays!=null&&(!Number.isInteger(b.minimumStayDays)||b.minimumStayDays<1||b.minimumStayDays>3650))||(b.maximumStayDays!=null&&(!Number.isInteger(b.maximumStayDays)||b.maximumStayDays<1||b.maximumStayDays>3650))||(b.minimumStayDays!=null&&b.maximumStayDays!=null&&b.maximumStayDays<b.minimumStayDays)||typeof b.authorityName!=="string"||!b.authorityName.trim()||!safeVisaHttps(b.authorityUrl)||!safeVisaHttps(b.sourceUrl)||!interviewValues.includes(b.interviewRequirement||"unknown")||!interviewValues.includes(b.biometricsRequirement||"unknown")||!passportSubmissionValues.includes(b.passportSubmission||"unknown")||!decisionValues.includes(b.decisionDelivery||"unknown")||!thirdCountryValues.includes(b.thirdCountryApplicationsAllowed||"unknown")||!validDate(b.effectiveFrom)||requirements.length>40||requirements.some(x=>!x||typeof x.name!=="string"||!x.name.trim()||x.name.length>180||!["required","conditional","optional","unknown"].includes(x.requirementType)||typeof x.description!=="string"||x.description.length>600)||[forms,feeItems,paymentMethods,originalsCopies,applicationSteps].some(items=>items.length>20||items.some(item=>!item||typeof item!=="object"||Array.isArray(item)))||JSON.stringify([forms,feeItems,paymentMethods,originalsCopies,applicationSteps]).length>20000||forms.some(item=>typeof item.name!=="string"||!item.name.trim()||(item.url&&!safeVisaHttps(item.url)))||feeItems.some(item=>typeof item.name!=="string"||!item.name.trim()||(item.amount!=null&&(!Number.isFinite(Number(item.amount))||Number(item.amount)<0||!/^[A-Z]{3}$/.test(item.currency||"")))||(item.sourceUrl&&!safeVisaHttps(item.sourceUrl)))||paymentMethods.some(item=>!(typeof item.method==="string"&&item.method.trim()||typeof item.name==="string"&&item.name.trim())||(item.sourceUrl&&!safeVisaHttps(item.sourceUrl)))||originalsCopies.some(item=>typeof item.document!=="string"||!item.document.trim())||applicationSteps.some(item=>!Number.isInteger(item.step)||item.step<1||typeof item.title!=="string"||!item.title.trim())||(b.appointmentWaitMinDays!=null&&(!Number.isInteger(b.appointmentWaitMinDays)||b.appointmentWaitMinDays<0||b.appointmentWaitMinDays>3650))||(b.appointmentWaitMaxDays!=null&&(!Number.isInteger(b.appointmentWaitMaxDays)||b.appointmentWaitMaxDays<0||b.appointmentWaitMaxDays>3650))||(b.appointmentWaitMinDays!=null&&b.appointmentWaitMaxDays!=null&&b.appointmentWaitMaxDays<b.appointmentWaitMinDays))return fail("Provide a valid profile scope, visa category, application channel, authority and source, effective date and structured document/form/fee/appointment evidence.",400);
+    if(b.officeId){const office=await env.DB.prepare("SELECT id,destination_country FROM visa_application_offices WHERE id=?").bind(b.officeId).first();if(!office)return fail("The selected consular office does not exist.",404);if(office.destination_country!==b.destinationCountry)return fail("The selected office belongs to a different destination country.",400);}
+    const id=randomId(),cleanRequirements=requirements.map(x=>({name:x.name.trim(),requirementType:x.requirementType,description:x.description.trim(),sourceUrl:safeVisaHttps(x.sourceUrl)})),cleanEvidenceItems=items=>items.map(item=>Object.fromEntries(Object.entries(item).slice(0,20).flatMap(([key,value])=>{if(typeof value==="string")return [[key,/url$/i.test(key)?safeVisaHttps(value):value.trim().slice(0,1000)]];if(typeof value==="number"&&Number.isFinite(value)||typeof value==="boolean"||value===null)return [[key,value]];if(Array.isArray(value)&&value.length<=20&&value.every(v=>typeof v==="string"))return [[key,value.map(v=>v.slice(0,120))]];return [];}))),cleanForms=cleanEvidenceItems(forms),cleanFeeItems=cleanEvidenceItems(feeItems),cleanPaymentMethods=cleanEvidenceItems(paymentMethods),cleanOriginalsCopies=cleanEvidenceItems(originalsCopies),cleanApplicationSteps=cleanEvidenceItems(applicationSteps);
+    await env.DB.prepare("INSERT INTO visa_application_routes(id,destination_country,passport_nationality,passport_type,residence_country,purpose,minimum_stay_days,maximum_stay_days,visa_category,application_method,authority_name,office_id,application_url,appointment_url,terms_url,authority_url,third_country_applications_allowed,third_country_conditions,interview_requirement,biometrics_requirement,passport_submission,decision_delivery,requirements_json,fee_amount,fee_currency,fee_notes,processing_min_days,processing_max_days,processing_notes,effective_from,source_url,source_published_at,forms_json,fee_items_json,payment_methods_json,originals_copies_json,application_steps_json,appointment_wait_min_days,appointment_wait_max_days,appointment_wait_notes,form_language,form_version,passport_return_notes,processing_source_url) VALUES(?, ?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)").bind(id,b.destinationCountry,b.passportNationality,b.passportType||"*",b.residenceCountry,b.purpose,Number.isInteger(b.minimumStayDays)&&b.minimumStayDays>=1?b.minimumStayDays:null,Number.isInteger(b.maximumStayDays)&&b.maximumStayDays>=1?b.maximumStayDays:null,b.visaCategory.trim().slice(0,120),b.applicationMethod,b.authorityName.trim().slice(0,180),b.officeId||null,safeVisaHttps(b.applicationUrl),safeVisaHttps(b.appointmentUrl),safeVisaHttps(b.termsUrl),b.authorityUrl,b.thirdCountryApplicationsAllowed||"unknown",String(b.thirdCountryConditions||"").slice(0,1000)||null,b.interviewRequirement||"unknown",b.biometricsRequirement||"unknown",b.passportSubmission||"unknown",b.decisionDelivery||"unknown",JSON.stringify(cleanRequirements),Number.isFinite(b.feeAmount)&&b.feeAmount>=0?b.feeAmount:null,typeof b.feeCurrency==="string"&&/^[A-Z]{3}$/.test(b.feeCurrency)?b.feeCurrency:null,String(b.feeNotes||"").slice(0,500)||null,Number.isInteger(b.processingMinDays)&&b.processingMinDays>=0?b.processingMinDays:null,Number.isInteger(b.processingMaxDays)&&b.processingMaxDays>=0?b.processingMaxDays:null,String(b.processingNotes||"").slice(0,500)||null,b.effectiveFrom,b.sourceUrl,b.sourcePublishedAt||null,JSON.stringify(cleanForms),JSON.stringify(cleanFeeItems),JSON.stringify(cleanPaymentMethods),JSON.stringify(cleanOriginalsCopies),JSON.stringify(cleanApplicationSteps),Number.isInteger(b.appointmentWaitMinDays)?b.appointmentWaitMinDays:null,Number.isInteger(b.appointmentWaitMaxDays)?b.appointmentWaitMaxDays:null,String(b.appointmentWaitNotes||"").slice(0,500)||null,String(b.formLanguage||"").slice(0,40)||null,String(b.formVersion||"").slice(0,80)||null,String(b.passportReturnNotes||"").slice(0,500)||null,safeVisaHttps(b.processingSourceUrl)).run();
+    const row=await env.DB.prepare("SELECT * FROM visa_application_routes WHERE id=?").bind(id).first();
+    await env.DB.prepare("INSERT INTO visa_application_route_versions(id,route_id,route_version,snapshot_json,changed_by,change_reason) VALUES(?,?,?,?,?,?)").bind(randomId(),id,1,JSON.stringify(row),user.id,"Draft created").run();
+    await audit(env,user.id,"visa.application_route.created","visa_application_route",id,{destinationCountry:b.destinationCountry,passportNationality:b.passportNationality,applicationMethod:b.applicationMethod});
+    return json({ok:true,id,status:"draft"},201,headers);
+  }
+  const visaAppRouteId=path.startsWith("/api/admin/visa/application-routes/")&&path.endsWith("/review")?path.split("/")[5]:"";
+  if(/^[0-9a-fA-F-]{36}$/.test(visaAppRouteId)&&method==="POST"){
+    if(!user||!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
+    const b=await body(request),decision=b?.decision;
+    if(!["verify","future_effective","conflicting","withdraw"].includes(decision))return fail("Choose a supported review decision.",400);
+    if(decision==="verify"&&(b.sourceReviewed!==true||typeof b.verificationNote!=="string"||b.verificationNote.trim().length<20))return fail("Manually review the official procedure and record at least 20 characters of evidence notes.",400);
+    const route=await env.DB.prepare("SELECT * FROM visa_application_routes WHERE id=?").bind(visaAppRouteId).first();if(!route)return fail("Application route not found.",404);
+    if(decision==="verify"&&["in_person","mail","authorized_center","diplomatic_channel"].includes(route.application_method)&&!route.office_id)return fail("Link a verified receiving office or authorized filing centre with its postal/physical address before publishing this filing method.",409);
+    if(decision==="verify"&&route.office_id){
+      const office=await env.DB.prepare("SELECT status,address,host_country,accepted_residence_countries_json FROM visa_application_offices WHERE id=?").bind(route.office_id).first();
+      if(!office||office.status!=="verified")return fail("Verify the linked consular office first, or detach the office and link only the verified authority portal.",409);
+      if(["in_person","mail","authorized_center","diplomatic_channel"].includes(route.application_method)){
+        let accepted=[];try{accepted=JSON.parse(office.accepted_residence_countries_json||"[]")}catch{}
+        if(!office.address||!office.host_country||!accepted.length)return fail("A physical or mail filing route needs a verified street/postal address, host country and explicit accepted-residence jurisdiction.",409);
+      }
+    }
+    const status=decision==="verify"?"verified":decision==="future_effective"?"future_effective":decision==="conflicting"?"conflicting":"withdrawn",version=Number(route.route_version)+1,verifiedAt=decision==="verify"?new Date().toISOString():route.last_verified_at;
+    const snapshot={...route,route_version:version,status,reviewer_id:user.id,last_verified_at:verifiedAt,review_note:String(b.verificationNote||decision).slice(0,1000)};
+    await env.DB.prepare("UPDATE visa_application_routes SET status=?,route_version=?,reviewer_id=?,last_verified_at=?,review_note=?,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=?").bind(status,version,user.id,verifiedAt,String(b.verificationNote||"").slice(0,1000),route.id).run();
+    await env.DB.prepare("INSERT INTO visa_application_route_versions(id,route_id,route_version,snapshot_json,changed_by,change_reason) VALUES(?,?,?,?,?,?)").bind(randomId(),route.id,version,JSON.stringify(snapshot),user.id,String(b.verificationNote||decision).slice(0,1000)).run();
+    await audit(env,user.id,"visa.application_route.reviewed","visa_application_route",route.id,{decision,status,version});
+    return json({ok:true,id:route.id,status,version,lastVerifiedAt:verifiedAt},200,headers);
+  }
+  const visaAppOfficeId=path.startsWith("/api/admin/visa/application-offices/")&&path.endsWith("/review")?path.split("/")[5]:"";
+  if(/^[0-9a-fA-F-]{36}$/.test(visaAppOfficeId)&&method==="POST"){
+    if(!user||!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
+    const b=await body(request),decision=b?.decision;
+    if(!["verify","future_effective","conflicting","withdraw"].includes(decision))return fail("Choose a supported review decision.",400);
+    if(decision==="verify"&&(b.sourceReviewed!==true||typeof b.verificationNote!=="string"||b.verificationNote.trim().length<20))return fail("Manually verify the office jurisdiction and record evidence notes.",400);
+    const office=await env.DB.prepare("SELECT * FROM visa_application_offices WHERE id=?").bind(visaAppOfficeId).first();if(!office)return fail("Application office not found.",404);
+    if(decision==="verify"&&["embassy","consulate","high_commission","visa_application_centre","representing_mission"].includes(office.office_type)){
+      let accepted=[];try{accepted=JSON.parse(office.accepted_residence_countries_json||"[]")}catch{}
+      if(!office.address||!office.host_country||!accepted.length)return fail("A physical consular office needs an official street address, host country and explicit accepted-residence jurisdiction before publication.",409);
+    }
+    const status=decision==="verify"?"verified":decision==="future_effective"?"future_effective":decision==="conflicting"?"conflicting":"withdrawn",latest=await env.DB.prepare("SELECT MAX(office_version) AS v FROM visa_application_office_versions WHERE office_id=?").bind(office.id).first(),version=Number(latest?.v||1)+1,verifiedAt=decision==="verify"?new Date().toISOString():office.last_verified_at;
+    await env.DB.prepare("UPDATE visa_application_offices SET status=?,reviewer_id=?,last_verified_at=?,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=?").bind(status, user.id,verifiedAt,office.id).run();
+    await env.DB.prepare("INSERT INTO visa_application_office_versions(id,office_id,office_version,snapshot_json,changed_by,change_reason) VALUES(?,?,?,?,?,?)").bind(randomId(),office.id,version,JSON.stringify({...office,status,reviewer_id:user.id,last_verified_at:verifiedAt}),user.id,String(b.verificationNote||decision).slice(0,1000)).run();
+    await audit(env,user.id,"visa.application_office.reviewed","visa_application_office",office.id,{decision,status,version});
+    return json({ok:true,id:office.id,status,lastVerifiedAt:verifiedAt},200,headers);
+  }
+
+  // Visa / transit rule coverage and checks. Traveler inputs are transient and never stored.
+  if(path==="/api/visa/coverage"&&method==="GET"){
+    try{return json(await getVisaRuleCoverage(env),200,{...headers,"Cache-Control":"public, max-age=300"});}
+    catch{return fail("Visa rule coverage is not available yet.",503);}
+  }
+  if(path==="/api/visa/check"&&method==="POST"){
+    const rateKey=await sign("visa-check|"+(request.headers.get("CF-Connecting-IP")||"unknown"),env.SESSION_SECRET);
+    const recent=await env.DB.prepare("SELECT COUNT(*) AS n FROM auth_attempts WHERE attempt_key=? AND attempted_at>datetime('now','-1 minute')").bind(rateKey).first();
+    if(Number(recent?.n||0)>=20)return fail("Visa check rate limit reached. Please wait before trying again.",429);
+    await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) VALUES(?,?)").bind(randomId(),rateKey).run();
+    const result=await checkVisaReadiness(env,await body(request));
+    if(!result.ok)return fail(result.error,result.status||400);
+    return json(result,200,{...headers,"Cache-Control":"no-store"});
+  }
+
+  if(path==="/api/visa/assistant"&&method==="POST"){
+    const rateKey=await sign("visa-assistant|"+(request.headers.get("CF-Connecting-IP")||"unknown"),env.SESSION_SECRET);
+    const recent=await env.DB.prepare("SELECT COUNT(*) AS n FROM auth_attempts WHERE attempt_key=? AND attempted_at>datetime('now','-1 minute')").bind(rateKey).first();
+    if(Number(recent?.n||0)>=10)return fail("Immigration assistant rate limit reached. Please wait before trying again.",429);
+    await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) VALUES(?,?)").bind(randomId(),rateKey).run();
+    const result=await answerVisaQuestion(env,await body(request));
+    if(!result.ok)return fail(result.error,result.status||400);
+    return json(result,200,{...headers,"Cache-Control":"no-store"});
+  }
+
 
     // Public cached fare calendar. Prices are historical/cache-derived, not guaranteed live quotes.
   if(path==="/api/flights/price-calendar"&&method==="GET"){
@@ -291,6 +421,88 @@ async function handle(request,env){
   }
 
   const user=await currentUser(request,env);
+  // Explicit opt-in: save only a minimal visa-readiness summary against an existing My Trip.
+  if(path==="/api/visa/reports"&&method==="GET"){
+    if(!user)return fail("Authentication required.",401);
+    const rows=await env.DB.prepare("SELECT r.id,r.trip_id,r.passport_nationality,r.passport_type,r.destination_country,r.purpose,r.departure_date,r.stay_days,r.result_summary_json,r.alerts_enabled,r.created_at,t.destination AS trip_destination FROM visa_readiness_reports r JOIN trips t ON t.id=r.trip_id WHERE r.user_id=? ORDER BY r.created_at DESC LIMIT 50").bind(user.id).all();
+    return json({ok:true,reports:rows.results.map(r=>({...r,result_summary:JSON.parse(r.result_summary_json)}))},200,headers);
+  }
+  if(path==="/api/visa/reports"&&method==="POST"){
+    if(!user)return fail("Authentication required.",401);
+    const b=await body(request),code=v=>typeof v==="string"&&/^[A-Z]{2}$/.test(v);
+    const passportTypes=["ordinary","diplomatic","official","refugee","other"],purposes=["tourism","business","study","work","transit","other"];
+    if(!b||b.saveConsent!==true||typeof b.tripId!=="string"||b.tripId.length>80||!code(b.passportNationality)||!passportTypes.includes(b.passportType)||!code(b.destinationCountry)||!purposes.includes(b.purpose)||!validDate(b.departureDate)||(b.stayDays!=null&&(!Number.isInteger(b.stayDays)||b.stayDays<1||b.stayDays>3650))||!b.resultSummary||typeof b.resultSummary!=="object")return fail("Explicit consent, an existing trip and a valid minimal readiness summary are required.",400);
+    const trip=await env.DB.prepare("SELECT id FROM trips WHERE id=? AND user_id=?").bind(b.tripId,user.id).first();
+    if(!trip)return fail("Choose a trip saved in your account.",404);
+    const allowed=["NOT_YET_VERIFIED","VERIFIED_RULE_REFERENCE_FOUND","VERIFIED_RULE_REFERENCES_FOUND","NOT_CHECKED","NOT_PROVIDED"];
+    const clean={};
+    for(const key of ["visaEligibility","transitReadiness","airlineBoardingReadiness","borderEntryReadiness"]){
+      const value=b.resultSummary[key]?.status;
+      clean[key]={status:allowed.includes(value)?value:"NOT_YET_VERIFIED"};
+    }
+    const id=randomId();
+    await env.DB.prepare("INSERT INTO visa_readiness_reports(id,user_id,trip_id,passport_nationality,passport_type,destination_country,purpose,departure_date,stay_days,result_summary_json,alerts_enabled) VALUES(?,?,?,?,?,?,?,?,?,?,?)").bind(id,user.id,b.tripId,b.passportNationality,b.passportType,b.destinationCountry,b.purpose,b.departureDate,b.stayDays??null,JSON.stringify(clean),b.alertsEnabled===true?1:0).run();
+    await audit(env,user.id,"visa.readiness.saved","visa_readiness_report",id,{tripId:b.tripId,destinationCountry:b.destinationCountry,alertsEnabled:b.alertsEnabled===true});
+    return json({ok:true,id,alertsEnabled:b.alertsEnabled===true,message:"Minimal visa-readiness summary saved to My Trips. Passport numbers, document numbers, expiry dates and uploaded documents were not saved."},201,headers);
+  }
+  if(path==="/api/visa/alerts"&&method==="GET"){
+    if(!user)return fail("Authentication required.",401);
+    const rows=await env.DB.prepare("SELECT a.id,a.country_code,a.topic,a.source_url,a.message,a.message_es,a.message_vi,a.created_at,a.read_at,t.destination AS trip_destination,r.destination_country,r.departure_date FROM visa_change_alerts a JOIN visa_readiness_reports r ON r.id=a.report_id JOIN trips t ON t.id=a.trip_id WHERE a.user_id=? ORDER BY a.created_at DESC LIMIT 100").bind(user.id).all();
+    return json({ok:true,alerts:rows.results},200,headers);
+  }
+  const visaAlertRead=path.match(/^\/api\/visa\/alerts\/([0-9a-fA-F-]{36})\/read$/);
+  if(visaAlertRead&&method==="POST"){
+    if(!user)return fail("Authentication required.",401);
+    await env.DB.prepare("UPDATE visa_change_alerts SET read_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=? AND user_id=?").bind(visaAlertRead[1],user.id).run();
+    return json({ok:true},200,headers);
+  }
+  const visaReportDelete=path.match(/^\/api\/visa\/reports\/([0-9a-fA-F-]{36})$/);
+  if(visaReportDelete&&method==="DELETE"){
+    if(!user)return fail("Authentication required.",401);
+    const result=await env.DB.prepare("DELETE FROM visa_readiness_reports WHERE id=? AND user_id=?").bind(visaReportDelete[1],user.id).run();
+    return json({ok:true,deleted:Number(result.meta?.changes||0)>0},200,headers);
+  }
+
+  // Admin-only, versioned visa-rule authoring. Drafts never affect public checks.
+  if(path==="/api/admin/visa/rules"&&method==="GET"){
+    if(!user||!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
+    const rows=await env.DB.prepare("SELECT id,rule_version,rule_type,status,entry_outcome,passport_nationality,passport_type,residence_country,destination_country,purpose,recognition_basis,recognized_issuer,recognized_document_type,visa_category,minimum_remaining_validity_days,minimum_passport_validity_days,effective_from,effective_to,source_url,last_verified_at,summary,reviewer_id,updated_at FROM visa_rules ORDER BY updated_at DESC LIMIT 300").all();
+    return json({ok:true,rules:rows.results},200,headers);
+  }
+  if(path==="/api/admin/visa/rules"&&method==="POST"){
+    if(!user||!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
+    const b=await body(request);
+    const code=v=>typeof v==="string"&&/^[A-Z]{2}$/.test(v);
+    const types=["entry","third_country_recognition","transit","airline_boarding","border_entry"];
+    const passportTypes=["*","ordinary","diplomatic","official","refugee","other"];
+    const entryOutcomes=["visa_free","visa_required","evisa","electronic_authorization","visa_on_arrival","conditional","transit_only","unknown"];
+    if(!b||!types.includes(b.ruleType)||!["visa_free","visa_required","evisa","electronic_authorization","visa_on_arrival","conditional","transit_only","unknown"].includes(b.entryOutcome||"unknown")||(b.ruleType!=="entry"&&(b.entryOutcome||"unknown")!=="unknown")||!code(b.destinationCountry)||!(b.passportNationality==="*"||code(b.passportNationality))||!passportTypes.includes(b.passportType||"*")||!validDate(b.effectiveFrom)||(b.effectiveTo&&!validDate(b.effectiveTo))||(b.effectiveTo&&b.effectiveTo<b.effectiveFrom)||typeof b.summary!=="string"||!b.summary.trim()||b.summary.length>1200||typeof b.sourceUrl!=="string"||!b.sourceUrl.startsWith("https://")||b.sourceUrl.length>1000)return fail("Provide a valid rule type, ISO country codes, passport scope, effective date, official HTTPS source and concise summary.",400);
+    const id=randomId();
+    const recognition=["nationality","third_country_visa","residence_permit"].includes(b.recognitionBasis)?b.recognitionBasis:"nationality";
+    const conditions=b.conditions&&typeof b.conditions==="object"&&!Array.isArray(b.conditions)?JSON.stringify(b.conditions):"{}";
+    await env.DB.prepare("INSERT INTO visa_rules(id,rule_type,status,entry_outcome,passport_nationality,passport_type,residence_country,destination_country,purpose,recognition_basis,recognized_issuer,recognized_document_type,visa_category,minimum_remaining_validity_days,minimum_passport_validity_days,entry_count_condition,must_be_used,transit_airport,transit_mode,airline_code,separate_ticket_allowed,self_transfer_allowed,baggage_recheck_allowed,airport_change_allowed,overnight_allowed,maximum_stay_days,effective_from,effective_to,source_url,source_published_at,summary,conditions_json) VALUES(?,?,'draft',?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)")
+      .bind(id,b.ruleType,b.entryOutcome||"unknown",b.passportNationality,b.passportType||"*",code(b.residenceCountry)?b.residenceCountry:"*",b.destinationCountry,b.purpose||"*",recognition,b.recognizedIssuer||"*",b.recognizedDocumentType||"*",b.visaCategory||"*",Number.isInteger(b.minimumRemainingValidityDays)?b.minimumRemainingValidityDays:null,Number.isInteger(b.minimumPassportValidityDays)?b.minimumPassportValidityDays:null,b.entryCountCondition||"*",typeof b.mustBeUsed==="boolean"?(b.mustBeUsed?1:0):null,b.transitAirport||"*",b.transitMode||"*",b.airlineCode||"*",typeof b.separateTicketAllowed==="boolean"?(b.separateTicketAllowed?1:0):null,typeof b.selfTransferAllowed==="boolean"?(b.selfTransferAllowed?1:0):null,typeof b.baggageRecheckAllowed==="boolean"?(b.baggageRecheckAllowed?1:0):null,typeof b.airportChangeAllowed==="boolean"?(b.airportChangeAllowed?1:0):null,typeof b.overnightAllowed==="boolean"?(b.overnightAllowed?1:0):null,Number.isInteger(b.maximumStayDays)?b.maximumStayDays:null,b.effectiveFrom,b.effectiveTo||null,b.sourceUrl,b.sourcePublishedAt||null,b.summary.trim(),conditions).run();
+    const draft=await env.DB.prepare("SELECT * FROM visa_rules WHERE id=?").bind(id).first();
+    await env.DB.prepare("INSERT INTO visa_rule_versions(id,rule_id,rule_version,snapshot_json,changed_by,change_reason) VALUES(?,?,?,?,?,?)").bind(randomId(),id,1,JSON.stringify(draft),user.id,"Draft created").run();
+    await audit(env,user.id,"visa.rule.created","visa_rule",id,{ruleType:b.ruleType});
+    return json({ok:true,id,status:"draft",message:"Rule saved as draft. It cannot affect traveler checks until an administrator verifies the official source and approves it."},201,headers);
+  }
+  const visaRuleReview=path.match(/^\/api\/admin\/visa\/rules\/([0-9a-fA-F-]{36})\/review$/);
+  if(visaRuleReview&&method==="POST"){
+    if(!user||!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
+    const b=await body(request),decision=b?.decision;
+    if(!["verify","future_effective","conflicting","withdraw"].includes(decision))return fail("Choose a supported review decision.",400);
+    if(decision==="verify"&&(b.sourceReviewed!==true||typeof b.verificationNote!=="string"||b.verificationNote.trim().length<20))return fail("Confirm manual review of the official source and record a verification note of at least 20 characters.",400);
+    const rule=await env.DB.prepare("SELECT * FROM visa_rules WHERE id=?").bind(visaRuleReview[1]).first();
+    if(!rule)return fail("Visa rule not found.",404);
+    const status=decision==="verify"?"verified":decision==="future_effective"?"future_effective":decision==="conflicting"?"conflicting":"withdrawn";
+    const nextVersion=Number(rule.rule_version)+1,verifiedAt=decision==="verify"?new Date().toISOString():rule.last_verified_at;
+    const snapshot={...rule,rule_version:nextVersion,status,reviewer_id:user.id,last_verified_at:verifiedAt,review_note:String(b.verificationNote||"").slice(0,1000)};
+    await env.DB.prepare("UPDATE visa_rules SET status=?,rule_version=?,reviewer_id=?,last_verified_at=?,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=?").bind(status,nextVersion,user.id,verifiedAt,rule.id).run();
+    await env.DB.prepare("INSERT INTO visa_rule_versions(id,rule_id,rule_version,snapshot_json,changed_by,change_reason) VALUES(?,?,?,?,?,?)").bind(randomId(),rule.id,nextVersion,JSON.stringify(snapshot),user.id,String(b.verificationNote||decision).slice(0,1000)).run();
+    await audit(env,user.id,"visa.rule.reviewed","visa_rule",rule.id,{decision,status,version:nextVersion});
+    return json({ok:true,id:rule.id,status,version:nextVersion,lastVerifiedAt:verifiedAt},200,headers);
+  }
 
   // Non-custodial wallet account directory: informational fiat ledgers only.
   // No deposits, withdrawals, payments, FX execution, crypto or token transfers.
@@ -475,6 +687,23 @@ async function handle(request,env){
     await audit(env,user.id,"travel_safety.source_status.update","legal_source",source.id,{verification_status:status});
     return json({ok:true,id:source.id,verificationStatus:status,lastVerifiedAt:verifiedAt},200,headers);
   }
+  if(path==="/api/admin/legal/source-candidates"&&method==="GET"){
+    if(!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
+    return json(await adminLegalSourceCandidates(env),200,headers);
+  }
+  if(path==="/api/admin/legal/source-candidates/review"&&method==="POST"){
+    if(!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
+    const result=await reviewLegalSourceCandidate(env,user,await body(request));
+    if(!result.ok)return fail(result.error,result.status||400);
+    await audit(env,user.id,"legal.source_candidate.review","legal_source_discovery_candidate",result.sourceId||null,{decision:result.decision});
+    return json(result,200,headers);
+  }
+  if(path==="/api/admin/legal/discover"&&method==="POST"){
+    if(!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
+    const result=await runGlobalSourceDiscovery(env);
+    await audit(env,user.id,"legal.source_discovery.run","legal_source_discovery",null,result);
+    return json({ok:true,...result},200,headers);
+  }
   if(path==="/api/admin/legal/changes"&&method==="GET"){
     if(!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
     return json(await adminLegalChanges(env),200,headers);
@@ -564,4 +793,4 @@ async function handle(request,env){
   return fail("Not found.",404);
 }
 async function createSession(userId,email,role,env,headers){const sid=randomId(),token=sid+"."+await sign(sid,env.SESSION_SECRET),expires=new Date(Date.now()+SESSION_SECONDS*1000).toISOString();await env.DB.prepare("INSERT INTO sessions(id,user_id,token_hash,expires_at) VALUES(?,?,?,?)").bind(sid,userId,await sha(token),expires).run();return json({ok:true,user:{id:userId,email,role}},200,{...headers,"Set-Cookie":setCookie(token,SESSION_SECONDS)});}
-export default {async fetch(request,env){try{return await handle(request,env);}catch(e){console.error("FLYSMARTGLOBAL API request failed",e?.message||String(e));return json({ok:false,error:"Internal server error."},500,JSON_HEADERS);}},async scheduled(controller,env,ctx){ctx.waitUntil(Promise.allSettled([runLegalMonitor(env),runFlightPriceAlerts(env),syncTravelpayoutsFinance(env)]));}};
+export default {async fetch(request,env){try{return await handle(request,env);}catch(e){console.error("FLYSMARTGLOBAL API request failed",e?.message||String(e));return json({ok:false,error:"Internal server error."},500,JSON_HEADERS);}},async scheduled(controller,env,ctx){ctx.waitUntil(Promise.allSettled([runLegalMonitor(env),runGlobalSourceDiscovery(env),runFlightPriceAlerts(env),syncTravelpayoutsFinance(env)]));}};

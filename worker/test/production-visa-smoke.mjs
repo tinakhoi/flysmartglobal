@@ -1,0 +1,36 @@
+const base=process.env.API_BASE_URL||"https://flysmartglobal-api.tinakhoi0303.workers.dev";
+async function request(path,options){const response=await fetch(base+path,{headers:{accept:"application/json","content-type":"application/json",...(options?.headers||{})},...options});const body=await response.json().catch(()=>null);return {response,body};}
+const health=await request("/api/health");
+if(!health.response.ok||health.body?.ok!==true||health.body?.capabilities?.legalAiMonitoring!==true||health.body?.capabilities?.visaApplicationEvidence!==true||typeof health.body?.capabilities?.globalSourceDiscovery!=="boolean"){
+ console.error("Production AI, structured application evidence or global search configuration health check failed:",health.response.status,health.body);process.exit(1);
+}
+console.log("Production AI monitoring and structured visa evidence passed; worldwide search configured:",health.body.capabilities.globalSourceDiscovery);
+const coverage=await request("/api/visa/coverage");
+if(!coverage.response.ok||coverage.body?.ok!==true||!["LIMITED_VERIFIED_RULE_COVERAGE","LIMITED_VERIFIED_APPLICATION_COVERAGE","LIMITED_VERIFIED_VISA_AND_APPLICATION_COVERAGE","NO_VERIFIED_VISA_RULES_YET"].includes(coverage.body.coverageStatus)){
+ console.error("Visa rule coverage endpoint failed:",coverage.response.status,coverage.body);process.exit(1);
+}
+const check=await request("/api/visa/check",{method:"POST",body:JSON.stringify({
+ passportNationality:"VN",passportType:"ordinary",passportExpiry:"2028-12-31",residenceCountry:"MX",destinationCountry:"MX",purpose:"tourism",departureDate:"2027-02-01",stayDays:7,documents:[],routeLegs:[],airlineCode:""
+})});
+if(!check.response.ok||check.body?.ok!==true||check.body?.stored!==false||!check.body?.visaEligibility?.status||!check.body?.borderEntryReadiness?.status){
+ console.error("Visa check endpoint failed:",check.response.status,check.body);process.exit(1);
+}
+const application=await request("/api/visa/applications?passportNationality=VN&passportType=ordinary&residenceCountry=MX&destinationCountry=GB&purpose=tourism&stayDays=14&departureDate=2027-02-01");
+if(!application.response.ok||application.body?.ok!==true||!["VERIFIED_APPLICATION_ROUTE_FOUND","NO_VERIFIED_APPLICATION_ROUTE"].includes(application.body.status)||!Array.isArray(application.body.routes)){
+ console.error("Visa application route lookup failed:",application.response.status,application.body);process.exit(1);
+}
+const offices=await request("/api/visa/application-offices?destinationCountry=GB&residenceCountry=MX");
+if(!offices.response.ok||offices.body?.ok!==true||!Array.isArray(offices.body.offices)){
+ console.error("Consular office lookup failed:",offices.response.status,offices.body);process.exit(1);
+}
+const assistant=await request("/api/visa/assistant",{method:"POST",body:JSON.stringify({
+ question:"Summarize the latest human-reviewed official immigration update for the United Kingdom. State the effective date only if the reviewed source provides one.",
+ countryCode:"GB",nationality:"VN",passportType:"ordinary",residenceCountry:"MX",purpose:"tourism",departureDate:"2027-02-01",stayDays:14
+})});
+if(!assistant.response.ok||assistant.body?.ok!==true||!["ADVISORY_SOURCE_GROUNDED","NO_VERIFIED_EVIDENCE"].includes(assistant.body?.status)||!assistant.body?.answer||!Array.isArray(assistant.body?.sources)||(assistant.body.status==="ADVISORY_SOURCE_GROUNDED"&&assistant.body.sources.length===0)||(assistant.body.status==="NO_VERIFIED_EVIDENCE"&&assistant.body.sources.length!==0)){
+ console.error("Immigration AI grounded-answer / safe-refusal check failed:",assistant.response.status,assistant.body);process.exit(1);
+}
+console.log("Production visa rule coverage passed:",coverage.body.coverageStatus,coverage.body.verifiedRuleCount);
+console.log("Production visa check passed:",check.body.visaEligibility.status,check.body.transitReadiness.status,check.body.airlineBoardingReadiness.status,check.body.borderEntryReadiness.status);
+console.log("Production application route lookup passed:",application.body.status,"verified routes:",application.body.routes.length,"offices:",offices.body.offices.length);
+console.log("Production immigration AI safety check passed:",assistant.body.status,"sources:",assistant.body.sources.length,assistant.body.status==="NO_VERIFIED_EVIDENCE"?"(no published evidence; model inference not exercised)":"(live source-grounded inference exercised)");

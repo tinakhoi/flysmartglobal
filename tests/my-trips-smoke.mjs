@@ -27,6 +27,9 @@ await page.route("**/api/auth/me", route => route.fulfill({
   status: 200, contentType: "application/json",
   body: JSON.stringify({ ok: true, user: { id: "user-1", email: "traveler@example.com", role: "user" } })
 }));
+await page.route("**/api/visa/reports", route => route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,reports:[]})}));
+await page.route("**/api/visa/alerts", route => route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,alerts:[]})}));
+
 await page.route("**/api/trips", async route => {
   if (route.request().method() === "GET") {
     await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true, trips: remoteTrips }) });
@@ -77,6 +80,10 @@ try {
   await page.evaluate(() => document.getElementById("myTripsButton")?.click());
   await page.locator("#fsg-my-trips").waitFor({ state: "visible" });
   await page.locator("#fsg-trip-sync").waitFor({ state: "visible" });
+  await page.locator("#fsg-trip-visa-panel").waitFor({state:"visible"});
+  await page.waitForFunction(()=>document.querySelector("#fsg-trip-visa-reports")?.textContent.includes("No visa readiness reports"));
+  await page.waitForFunction(()=>document.querySelector("#fsg-trip-visa-alerts")?.textContent.includes("No new official immigration alerts"));
+
 
   const localCard = page.locator(".fsg-trip-card").filter({ hasText: "Kyoto" });
   await localCard.waitFor({ state: "visible" });

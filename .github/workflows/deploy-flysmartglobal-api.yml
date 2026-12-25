@@ -47,6 +47,9 @@ jobs:
         run: |
           node --check src/index.js
           node --check src/legal-monitor.js
+          node --check src/visa-engine.js
+          node --check test/production-visa-smoke.mjs
+          node --check test/production-visa-smoke.mjs
           node --check src/price-alerts.js
           npm test
           python ../scripts/validate_emergency.py
@@ -123,7 +126,7 @@ jobs:
           node --input-type=module <<'NODE'
           const response = await fetch('https://flysmartglobal-api.tinakhoi0303.workers.dev/api/health', { headers: { accept: 'application/json' } });
           const body = await response.json().catch(() => null);
-          if (!response.ok || body?.ok !== true || body?.service !== 'flysmartglobal-api' || body?.capabilities?.partnerApplications !== true || body?.capabilities?.affiliateFinanceSync !== true || body?.capabilities?.legalAiMonitoring !== true) {
+          if (!response.ok || body?.ok !== true || body?.service !== 'flysmartglobal-api' || body?.capabilities?.partnerApplications !== true || body?.capabilities?.affiliateFinanceSync !== true || body?.capabilities?.legalAiMonitoring !== true || body?.capabilities?.visaRuleEngine !== true || body?.capabilities?.visaReadinessReports !== true || body?.capabilities?.visaApplicationIntelligence !== true || body?.capabilities?.visaApplicationEvidence !== true) {
             console.error('Worker health check failed:', response.status, body);
             process.exit(1);
           }
@@ -136,3 +139,7 @@ jobs:
           }
           console.log('A7 flight price alert authentication guard passed.');
           NODE
+      
+      - name: Production visa engine and live immigration AI smoke test
+        if: ${{ github.event_name == 'push' || inputs.deploy_worker == true }}
+        run: node test/production-visa-smoke.mjs

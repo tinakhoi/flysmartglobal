@@ -9,10 +9,24 @@ try {
     const page = await browser.newPage({ viewport: { width, height: 900 } });
     const errors = [];
     page.on("pageerror", error => errors.push(error.message));
+    await page.route("https://raw.githubusercontent.com/davidmegginson/ourairports-data/main/airports.csv", route => route.fulfill({status:200,contentType:"text/csv",body:"type,name,iso_country,iata_code,municipality\nlarge_airport,Mexico City International Airport,MX,MEX,Mexico City\n"}));
+    let submittedPayload=null;
     await page.route("**/api/legal/sources", route => route.fulfill({
       status: 200,
       contentType: "application/json",
       body: JSON.stringify({ ok: true, sources: [{ id: "sample-source" }] })
+    }));
+    await page.route("**/api/visa/check", route => {submittedPayload=route.request().postDataJSON();return route.fulfill({
+      status: 200, contentType: "application/json",
+      body: JSON.stringify({ok:true,stored:false,visaEligibility:{status:"VERIFIED_RULE_REFERENCE_FOUND",entryOutcome:"visa_required",message:"Verified visa-required rule.",matches:[]},transitReadiness:{status:"NOT_PROVIDED",legs:[]},airlineBoardingReadiness:{status:"NOT_CHECKED",message:"Carrier rule unavailable.",matches:[]},borderEntryReadiness:{status:"NOT_YET_VERIFIED",message:"No border rule.",matches:[]},additionalNationalityAssessment:{passportNationality:"CA",visaEligibility:{status:"NOT_YET_VERIFIED",entryOutcome:"unknown",matches:[]},borderEntryReadiness:{status:"NOT_YET_VERIFIED"},notice:"Separate passport assessment."}})
+    });});
+    await page.route("**/api/visa/coverage", route => route.fulfill({
+      status: 200, contentType: "application/json",
+      body: JSON.stringify({ok:true,verifiedRuleCount:0,coverageStatus:"NO_VERIFIED_VISA_RULES_YET"})
+    }));
+    await page.route("**/api/visa/assistant", route => route.fulfill({
+      status: 200, contentType: "application/json",
+      body: JSON.stringify({ok:true,status:"ADVISORY_SOURCE_GROUNDED",answer:"Use the official source for current requirements.",sources:[{title:"Official source",sourceUrl:"https://www.gov.uk/"}]})
     }));
     const response = await page.goto(baseURL, { waitUntil: "domcontentloaded", timeout: 45000 });
     assert.ok(response?.ok(), "homepage should load");
@@ -37,26 +51,48 @@ try {
     await page.locator("#fsg-pv-open").click();
     await page.locator("#fsg-pv-form").waitFor();
     assert.equal(await page.locator("#fsg-pv-form").evaluate(form => form.checkValidity()), false, "required profile fields must be validated");
-    await page.locator('#fsg-pv-form input[name="nationality"]').fill("Vietnamese");
+    await page.locator('#fsg-pv-form select[name="nationality"]').selectOption("VN");
     await page.locator('#fsg-pv-form select[name="passportType"]').selectOption("ordinary");
     await page.locator('#fsg-pv-form input[name="passportExpiry"]').fill("2030-06-30");
-    await page.locator('#fsg-pv-form input[name="dualNationality"]').fill("Canadian");
+    await page.locator('#fsg-pv-form select[name="dualNationality"]').selectOption("CA");
     await page.locator('#fsg-pv-form select[name="purpose"]').selectOption("tourism");
     await page.locator('#fsg-pv-form input[name="stayDays"]').fill("14");
     await page.locator('#fsg-pv-form input[name="airline"]').fill("Example Air AB123");
     await page.locator('#fsg-pv-form select[name="transitMode"]').selectOption("landside");
     await page.locator('#fsg-pv-form textarea[name="documentDetails"]').fill("U.S. permanent residence card; valid through 2028; multiple entry.");
-    await page.locator('#fsg-pv-form input[name="destination"]').fill("Mexico");
+    await page.locator('#fsg-pv-form select[name="destination"]').selectOption("MX");
+    await page.locator('#fsg-pv-form select[name="destinationAirport"]').selectOption("MEX",{timeout:15000});
     await page.locator('#fsg-pv-form input[name="departureDate"]').fill("2027-04-10");
+    await page.locator('#fsg-pv-form select[name="documentIssuer"]').selectOption("US");
+    await page.locator('#fsg-pv-form select[name="documentCategory"]').selectOption("tourism");
+    await page.locator('#fsg-pv-form input[name="documentCategoryDetail"]').fill("Standard Visitor");
+    await page.locator('#fsg-pv-form input[name="documentIssueDate"]').fill("2025-01-01");
+    await page.locator('#fsg-pv-form input[name="documentExpiry"]').fill("2028-12-31");
+    await page.locator('#fsg-pv-form select[name="documentStatus"]').selectOption("valid");
+    await page.locator('#fsg-pv-form select[name="documentEntries"]').selectOption("multiple");
+    await page.locator('#fsg-pv-form select[name="documentUsed"]').selectOption("yes");
     await page.locator("#pv-docs input").first().check();
     await page.locator("#pv-route input").nth(1).check();
     await page.locator("#pv-route input").nth(2).check();
+    const invalidFields=await page.locator("#fsg-pv-form").evaluate(form=>Array.from(form.elements).filter(field=>field.willValidate&&!field.checkValidity()).map(field=>({name:field.name,value:field.value,validity:field.validity})));
+    assert.deepEqual(invalidFields,[],"completed visa profile should pass native form validation");
     await page.locator("#pv-submit").click();
     await page.locator("#pv-result:not([hidden])").waitFor();
+    await page.waitForFunction(() => document.querySelectorAll("#pv-status-grid article").length === 5);
     assert.equal(await page.locator("#pv-pending").textContent(), "NOT YET VERIFIED");
-    assert.equal(await page.locator("#pv-status-grid article").count(), 3,
-      "visa, airline boarding and border readiness must remain separate");
+    assert.equal(submittedPayload.destinationAirportCode,"MEX");
+    assert.equal(submittedPayload.additionalNationality,"CA");
+    assert.equal(submittedPayload.documents[0].issuedOn,"2025-01-01");
+    assert.equal(submittedPayload.documents[0].documentStatus,"valid");
+    assert.equal(submittedPayload.documents[0].visaCategory,"Standard Visitor");
+    assert.equal(await page.locator("#pv-status-grid article").count(), 5,
+      "visa, transit, airline boarding, border and alternative-passport readiness must remain separate");
+    assert.ok((await page.locator("#pv-status-grid").textContent()).includes("Visa required"), "verified visa-required rule must be explicit");
     await page.waitForFunction(() => document.querySelector("#pv-source-state")?.textContent.includes("1 curated official-source records"));
+    await page.locator("#pv-ai-question").fill("What does the official immigration source say?");
+    await page.locator("#pv-ai-ask").click();
+    await page.waitForFunction(() => document.querySelector("#pv-ai-answer")?.textContent.includes("Use the official source"));
+
     assert.match(await page.locator("#pv-source-state").textContent(), /1 curated official-source records/);
     const stored = await page.evaluate(() => Object.keys(localStorage).filter(key => /visa|passport/i.test(key)));
     assert.deepEqual(stored, [], "pre-booking intake must not persist passport or visa details");
@@ -75,12 +111,16 @@ try {
   }
 
   const failurePage = await browser.newPage();
+  await failurePage.route("https://raw.githubusercontent.com/davidmegginson/ourairports-data/main/airports.csv", route => route.fulfill({status:200,contentType:"text/csv",body:"type,name,iso_country,iata_code,municipality\nlarge_airport,Tokyo Haneda Airport,JP,HND,Tokyo\n"}));
   await failurePage.route("**/api/legal/sources", route => route.fulfill({ status: 503, body: "Unavailable" }));
+  await failurePage.route("**/api/visa/check", route => route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,stored:false,visaEligibility:{status:"NOT_YET_VERIFIED",message:"No rule.",matches:[]},transitReadiness:{status:"NOT_PROVIDED",legs:[]},airlineBoardingReadiness:{status:"NOT_CHECKED",message:"Not checked.",matches:[]},borderEntryReadiness:{status:"NOT_YET_VERIFIED",message:"No rule.",matches:[]}})}));
+  await failurePage.route("**/api/visa/coverage", route => route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,verifiedRuleCount:0})}));
+
   await failurePage.goto(baseURL, { waitUntil: "domcontentloaded" });
   await failurePage.locator("#fsg-pv-open").click();
-  await failurePage.locator('#fsg-pv-form input[name="nationality"]').fill("Mexican");
+  await failurePage.locator('#fsg-pv-form select[name="nationality"]').selectOption("MX");
   await failurePage.locator('#fsg-pv-form select[name="passportType"]').selectOption("ordinary");
-  await failurePage.locator('#fsg-pv-form input[name="destination"]').fill("Japan");
+  await failurePage.locator('#fsg-pv-form select[name="destination"]').selectOption("JP");
   await failurePage.locator('#fsg-pv-form input[name="departureDate"]').fill("2027-05-12");
   await failurePage.locator("#pv-submit").click();
   await failurePage.locator("#pv-result:not([hidden])").waitFor();
