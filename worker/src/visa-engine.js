@@ -124,7 +124,8 @@ export async function answerVisaQuestion(env, raw) {
   const passportType=raw?.passportType&&["ordinary","diplomatic","official","refugee","other"].includes(raw.passportType)?raw.passportType:"*";
   const residence=iso2(raw?.residenceCountry,true);
   const purpose=typeof raw?.purpose==="string"&&["tourism","business","study","work","transit","other"].includes(raw.purpose)?raw.purpose:"*";
-  const departureDate=validDate(raw?.departureDate)?raw.departureDate:new Date().toISOString().slice(0,10);\n  const stayDays=Number.isInteger(raw?.stayDays)&&raw.stayDays>=1&&raw.stayDays<=3650?raw.stayDays:null;
+  const departureDate=validDate(raw?.departureDate)?raw.departureDate:new Date().toISOString().slice(0,10)
+  const stayDays=Number.isInteger(raw?.stayDays)&&raw.stayDays>=1&&raw.stayDays<=3650?raw.stayDays:null;
   if(question.length<8||question.length>1200||country===null||nationality===null)return {ok:false,error:"Enter a question of 8–1,200 characters and valid optional country codes.",status:400};
   if(!env.AI||typeof env.AI.run!=="function")return {ok:true,status:"ASSISTANT_UNAVAILABLE",answer:"The immigration assistant is temporarily unavailable. Use the official government sources and reviewed updates below.",sources:[],stored:false};
   const [updates,rules,applicationRoutes]=await Promise.all([
@@ -150,7 +151,8 @@ export async function answerVisaQuestion(env, raw) {
     "Traveler nationality context (not a legal conclusion): "+(nationality||"not supplied"),
     "Traveler legal residence context: "+(residence||"not supplied"),
     "Travel purpose: "+purpose,
-    "Planned departure date: "+departureDate,\n    "Planned stay length in days: "+(stayDays===null?"not supplied":stayDays),
+    "Planned departure date: "+departureDate,
+    "Planned stay length in days: "+(stayDays===null?"not supplied":stayDays),
     "Country / jurisdiction requested: "+(country||"not specified"),
     "Reviewed evidence JSON: "+JSON.stringify(evidence)
   ].join("\n\n");
