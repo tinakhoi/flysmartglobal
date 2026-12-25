@@ -12,6 +12,9 @@ migrations_dir = "migrations"
 [triggers]
 crons = ["0 */6 * * *"]
 
-[ai]\nbinding = "AI"\n\n[vars]
+[ai]
+binding = "AI"
+
+[vars]
 SITE_ORIGIN = "https://flysmartglobal.pages.dev"
 SITE_ORIGINS = "https://flysmartglobal.pages.dev,https://smartglobal.pages.dev"
