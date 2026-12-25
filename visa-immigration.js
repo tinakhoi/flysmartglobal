@@ -197,7 +197,7 @@ async function loadVisaApplications(){
   }catch(error){group.append(el("p","",error.message||t().appError));}
   cards.append(group);
  }
- status.textContent=found?t().appRoutesFound||"Verified application routes are shown separately for each passport.":t().appNoRoute;
+ const primaryOutcome=lastVisaCheck?.visaEligibility?.entryOutcome;status.textContent=found?(t().appRoutesFound||"Verified application routes are shown separately for each passport."):primaryOutcome==="visa_required"?t().appRequiredNoRoute:primaryOutcome==="visa_free"?t().appVisaFreeNoRoute:t().appNoRoute;
 }
 async function loadSources(){
  const directory=document.getElementById("directoryCards"),fees=document.getElementById("feeCards");directory.textContent=t().loading;fees.textContent=t().loading;
