@@ -66,13 +66,13 @@ export async function analyzeLegalChange(env, source, previousText, currentText)
 async function retryQueuedLegalAi(env) {
   if (!env.AI || typeof env.AI.run !== "function") return 0;
   const pending = await env.DB.prepare(
-    "SELECT c.id,c.previous_content_hash,c.current_content_hash,s.country_code,s.jurisdiction,s.topic,s.agency,s.title,s.url,old.content_text AS previous_text,new.content_text AS current_text FROM legal_source_changes c JOIN legal_sources s ON s.id=c.source_id JOIN legal_source_snapshots old ON old.source_id=c.source_id AND old.content_hash=c.previous_content_hash JOIN legal_source_snapshots new ON new.source_id=c.source_id AND new.content_hash=c.current_content_hash WHERE c.ai_status IN ('queued_limit','failed') ORDER BY c.detected_at LIMIT 3"
+    "SELECT c.id,c.previous_content_hash,c.current_content_hash,s.country_code,s.jurisdiction,s.topic,s.agency,s.title,s.url,old.content_text AS previous_text,new.content_text AS current_text FROM legal_source_changes c JOIN legal_sources s ON s.id=c.source_id JOIN legal_source_snapshots old ON old.source_id=c.source_id AND old.content_hash=c.previous_content_hash JOIN legal_source_snapshots new ON new.source_id=c.source_id AND new.content_hash=c.current_content_hash WHERE c.ai_status IN ('queued_limit','failed','unavailable') ORDER BY c.detected_at LIMIT 3"
   ).all();
   let completed = 0;
   for (const item of pending.results || []) {
     const ai = await analyzeLegalChange(env,item,item.previous_text,item.current_text);
     await env.DB.prepare(
-      "UPDATE legal_source_changes SET ai_status=?,ai_model=?,ai_analyzed_at=?,ai_analysis_json=? WHERE id=? AND ai_status IN ('queued_limit','failed')"
+      "UPDATE legal_source_changes SET ai_status=?,ai_model=?,ai_analyzed_at=?,ai_analysis_json=? WHERE id=? AND ai_status IN ('queued_limit','failed','unavailable')"
     ).bind(ai.status,ai.model,ai.status==="analyzed"||ai.status==="failed"?now():null,ai.analysis?JSON.stringify(ai.analysis):null,item.id).run();
     completed++;
   }
