@@ -214,7 +214,10 @@ async function loadUpdates(){
   rows.slice(0,20).forEach(x=>{const card=el("article","update-card"),title=x["title_"+langCode]||x.title_en||x.title||"Official update",summary=x["summary_"+langCode]||x.summary_en||"";card.append(el("strong","",title));card.append(el("p","",summary));card.append(el("p","",x.country_code+" · "+x.jurisdiction+" · "+(x.effective_at||x.published_at||"")));addLink(card,x.source_url,t().officialSource);list.append(card);});
  }catch(e){list.textContent=e.message||t().error;}
 }
-lang.addEventListener("change",()=>{paint();loadSources();loadUpdates();loadCoverage();});
+lang.addEventListener("change",()=>{paint();loadSources();loadUpdates();
+const prefill=new URLSearchParams(window.location.search),visaForm=document.getElementById("visaForm");
+["passportNationality","passportType","destinationCountry","residenceCountry","purpose","departureDate","stayDays"].forEach(key=>{const value=prefill.get(key);if(value&&visaForm.elements[key])visaForm.elements[key].value=value;});
+if(prefill.has("passportNationality")&&prefill.has("destinationCountry"))loadVisaApplications();loadCoverage();});
 document.getElementById("directoryCountry").addEventListener("change",loadSources);
 paint();loadSources();loadUpdates();
 })();
