@@ -868,6 +868,15 @@ for token in ('id="visaForm"', 'id="assistant"', 'id="directory"', 'id="fees"', 
 for token in ('/api/visa/check', '/api/visa/assistant', '/api/legal/sources', '/api/legal/updates', 'NOT YET VERIFIED'):
     if token not in visa_hub_js_text:
         errors.append(f"Visa intelligence hub is missing source-first integration: {token}")
+for token in ('id="application-guidance"', 'id="applicationCards"', 'id="findApplicationRoute"'):
+    if token not in visa_hub_html_text:
+        errors.append(f"Visa application guidance UI is missing: {token}")
+for token in ('/api/visa/applications?', 'appNoRoute', 'interview_requirement', 'third_country_applications_allowed', 'processing_min_days', 'requirements_json'):
+    if token not in visa_hub_js_text:
+        errors.append(f"Visa application guidance UI is missing: {token}")
+for token in ('/api/visa/applications', '/api/visa/application-offices', 'visa_application_routes', 'visa_application_offices', 'third_country_applications_allowed', 'interview_requirement', 'biometrics_requirement'):
+    if token not in worker_api_text:
+        errors.append(f"Visa application intelligence API is missing: {token}")
 if 'https://flysmartglobal.pages.dev/visa-immigration/' not in (ROOT / 'sitemap.xml').read_text(encoding='utf-8'):
     errors.append("Visa intelligence hub is missing from sitemap")
 
