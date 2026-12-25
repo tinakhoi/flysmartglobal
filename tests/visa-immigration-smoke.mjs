@@ -71,6 +71,7 @@ await page.waitForFunction(()=>document.querySelector("#saveStatus")?.textConten
 assert.equal(savedReportPayload.saveConsent,true);
 assert.equal(savedReportPayload.alertsEnabled,true);
 assert.equal(savedReportPayload.destinationCountry,"GB");
+assert.equal(savedReportPayload.stayDays,14);
 assert.ok(savedReportPayload.resultSummary.visaEligibility.status);
 assert.equal("documents" in savedReportPayload,false,"Passport/document details must not be saved to My Trips");
 assert.equal("passportExpiry" in savedReportPayload,false,"Passport expiry must not be saved to My Trips");
