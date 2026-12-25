@@ -406,7 +406,12 @@ Track real, privacy-conscious measures: organic search visits, engaged destinati
 
 ### Release gate
 Every growth page or affiliate module must pass EN/ES/VI review, mobile layout, link validation, accessibility checks, affiliate disclosure, source/date checks and the site's no-fabrication policy. Search ranking and revenue are goals, never guarantees.
-\n\n## 15. Free-first API integration policy\n\nSee `docs/FREE_API_INTEGRATIONS.md` for the live inventory, licensing, no-key rules, cost guardrails and provider approval gates. The first no-key commercial-use integration is Frankfurter reference FX, with EN/USD, ES/MXN and VI/VND source-currency mapping, manual destination currency choice, date stamp, one-hour in-memory cache and graceful unsupported-pair handling. This is a reference estimate only, never a payment quote.\n
+
+
+## 15. Free-first API integration policy
+
+See `docs/FREE_API_INTEGRATIONS.md` for the live inventory, licensing, no-key rules, cost guardrails and provider approval gates. The first no-key commercial-use integration is Frankfurter reference FX, with EN/USD, ES/MXN and VI/VND source-currency mapping, manual destination currency choice, date stamp, one-hour in-memory cache and graceful unsupported-pair handling. This is a reference estimate only, never a payment quote.
+
 
 ## Step 5.1 — Global Visa & Immigration Intelligence (after B1, before B2)
 
