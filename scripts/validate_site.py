@@ -828,6 +828,22 @@ legal_ui_text = legal_ui_file.read_text(encoding="utf-8") if legal_ui_file.exist
 if '.filter(x=>!String(x.topic||"").startsWith("travel_safety_"))' not in legal_ui_text:
     errors.append("Immigration / DMV legal monitor is mixing in travel safety source records")
 
+# Dedicated multilingual Visa & Immigration Intelligence hub.
+visa_hub_html = ROOT / "visa-immigration/index.html"
+visa_hub_js = ROOT / "visa-immigration.js"
+visa_hub_html_text = visa_hub_html.read_text(encoding="utf-8") if visa_hub_html.exists() else ""
+visa_hub_js_text = visa_hub_js.read_text(encoding="utf-8") if visa_hub_js.exists() else ""
+if not visa_hub_html.exists() or not visa_hub_js.exists():
+    errors.append("Global Visa & Immigration Intelligence hub page or script is missing")
+for token in ('id="visaForm"', 'id="assistant"', 'id="directory"', 'id="fees"', 'id="updates"', '/visa-immigration.js'):
+    if token not in visa_hub_html_text:
+        errors.append(f"Visa intelligence hub is missing required section: {token}")
+for token in ('/api/visa/check', '/api/visa/assistant', '/api/legal/sources', '/api/legal/updates', 'NOT YET VERIFIED'):
+    if token not in visa_hub_js_text:
+        errors.append(f"Visa intelligence hub is missing source-first integration: {token}")
+if 'https://flysmartglobal.pages.dev/visa-immigration/' not in sitemap_text:
+    errors.append("Visa intelligence hub is missing from sitemap")
+
 # Step 5.1 visa engine, pre-booking integration and admin rule review.
 visa_engine_file = ROOT / "worker/src/visa-engine.js"
 visa_engine_text = visa_engine_file.read_text(encoding="utf-8") if visa_engine_file.exists() else ""
