@@ -125,7 +125,7 @@ test("destination airport IATA code and visa issue date are validated",()=>{
 test("expired, pending or revoked third-country documents cannot satisfy recognition rules",async()=>{
   const row={id:"recognition-status",rule_version:1,rule_type:"third_country_recognition",passport_nationality:"VN",passport_type:"ordinary",residence_country:"MX",destination_country:"GB",purpose:"tourism",recognition_basis:"third_country_visa",recognized_issuer:"US",recognized_document_type:"visa",visa_category:"visitor",minimum_remaining_validity_days:30,entry_count_condition:"multiple",must_be_used:1,effective_from:"2027-01-01",effective_to:null,source_url:"https://www.gov.uk/visit-uk",last_verified_at:"2027-02-01T00:00:00Z",summary:"Reviewed third-country document rule"};
   const db={prepare(sql){return {bind(type){return {all:async()=>({results:type==="third_country_recognition"?[row]:[]})}}};}};
-  for(const documentStatus of ["expired","pending","revoked"]){
+  for(const documentStatus of ["unknown","expired","pending","revoked"]){
     const result=await checkVisaReadiness({DB:db},{...validInput,documents:[{...validInput.documents[0],documentStatus}]});
     assert.equal(result.visaEligibility.status,"NOT_YET_VERIFIED",documentStatus);
   }
