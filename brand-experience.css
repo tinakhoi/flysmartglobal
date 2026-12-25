@@ -1,0 +1,322 @@
+/* FLYSMARTGLOBAL — Original Signature Travel Experience
+   A calm editorial interface with confident navigation, generous space and clear actions.
+   Scoped as a final layer so existing search widgets and application behavior remain intact. */
+:root{
+  --fsg-brand-ink:#10243d;
+  --fsg-brand-deep:#071a31;
+  --fsg-brand-blue:#1769e0;
+  --fsg-brand-cyan:#4dc7d8;
+  --fsg-brand-mint:#bce8db;
+  --fsg-brand-sand:#f4efe5;
+  --fsg-brand-paper:#f5f7fa;
+  --fsg-brand-white:#fff;
+  --fsg-brand-muted:#627287;
+  --fsg-brand-line:#dce4ed;
+  --fsg-brand-shadow:0 18px 48px rgba(12,34,59,.08);
+  --fsg-brand-radius:22px;
+}
+html{scroll-behavior:smooth;scroll-padding-top:28px}
+body{
+  background:
+    radial-gradient(ellipse at 8% 14%,rgba(77,199,216,.075),transparent 32rem),
+    linear-gradient(180deg,#f2f6fa 0%,#f8fafc 42%,#f4f7fa 100%);
+  color:var(--fsg-brand-ink);
+  font-family:Inter,"Avenir Next",Avenir,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  letter-spacing:-.012em;
+  -webkit-font-smoothing:antialiased;
+}
+::selection{background:rgba(77,199,216,.28);color:var(--fsg-brand-deep)}
+a{ text-underline-offset:3px }
+button,input,select,textarea{font-family:inherit}
+button{touch-action:manipulation}
+:focus-visible{outline:3px solid rgba(23,105,224,.38)!important;outline-offset:3px!important}
+
+/* Brand masthead */
+.fsg-top-notice{
+  padding:9px 16px;
+  background:#06172b;
+  color:#e8f3ff;
+  font-size:11px;
+  font-weight:650;
+  letter-spacing:.055em;
+}
+header{
+  position:relative;
+  isolation:isolate;
+  min-height:410px;
+  padding:0 0 88px;
+  overflow:visible;
+  background-color:var(--fsg-brand-deep);
+  background-image:
+    linear-gradient(100deg,rgba(4,19,37,.88) 0%,rgba(7,30,54,.70) 48%,rgba(8,36,58,.30) 100%),
+    linear-gradient(0deg,rgba(5,22,41,.25),rgba(5,22,41,.05)),
+    url("https://upload.wikimedia.org/wikipedia/commons/thumb/7/71/Mexico_City_8_Feb_2024_-_Flickr_themed_sky.jpg/1280px-Mexico_City_8_Feb_2024_-_Flickr_themed_sky.jpg");
+  background-size:cover;
+  background-position:center 47%;
+}
+header:after{
+  content:"";
+  position:absolute;
+  z-index:-1;
+  inset:auto 0 0;
+  height:90px;
+  background:linear-gradient(180deg,transparent,rgba(7,26,49,.32));
+  pointer-events:none;
+}
+header nav{
+  max-width:1240px;
+  padding:22px 28px 14px;
+  gap:12px;
+}
+header .logo{
+  font-size:22px;
+  font-weight:850;
+  letter-spacing:.09em;
+  text-transform:uppercase;
+}
+header .logo span{color:#74d4df}
+header nav #language,header nav #currency{
+  min-height:42px;
+  border:1px solid rgba(255,255,255,.28);
+  border-radius:12px;
+  background:rgba(6,25,46,.52);
+  color:#fff;
+  font-size:12px;
+  font-weight:650;
+}
+header nav #language option,header nav #currency option{background:#fff;color:#10243d}
+.my-trips-button{
+  min-height:42px;
+  padding:10px 15px;
+  border:1px solid rgba(255,255,255,.35);
+  border-radius:12px;
+  background:rgba(255,255,255,.12);
+  color:#fff;
+  font-size:12px;
+  font-weight:750;
+  transition:background .2s ease,transform .2s ease;
+}
+.my-trips-button:hover{background:rgba(255,255,255,.22);transform:translateY(-1px)}
+.hero{
+  max-width:1240px;
+  margin:70px auto 0;
+  padding:0 28px;
+}
+.hero h1{
+  max-width:820px;
+  margin:0 0 18px;
+  color:#fff;
+  font-size:clamp(42px,6.2vw,72px);
+  font-weight:760;
+  line-height:1.01;
+  letter-spacing:-.065em;
+  text-wrap:balance;
+}
+.hero p{
+  max-width:650px;
+  margin:0;
+  color:rgba(244,249,255,.91);
+  font-size:clamp(15px,1.5vw,18px);
+  line-height:1.75;
+  letter-spacing:-.01em;
+}
+.hero-photo-credit{margin-top:20px;color:rgba(255,255,255,.66);font-size:10px}
+.hero-photo-credit a{color:#fff}
+
+/* Primary traveler navigation */
+.fsg-traveler-nav{max-width:1240px;padding:0 28px 18px}
+.fsg-traveler-nav__bar{
+  padding:7px;
+  border:1px solid rgba(255,255,255,.19);
+  border-radius:16px;
+  background:rgba(5,21,40,.60);
+  box-shadow:0 14px 35px rgba(0,0,0,.14);
+  backdrop-filter:blur(18px);
+}
+.fsg-traveler-nav__item,.fsg-traveler-nav__more-trigger{
+  min-height:44px;
+  padding:10px 13px;
+  border-radius:11px;
+  font-size:12px;
+  font-weight:700;
+}
+.fsg-traveler-nav__item--active{background:#fff;color:var(--fsg-brand-deep)}
+.fsg-traveler-nav__more-menu{box-shadow:0 20px 55px rgba(5,22,45,.22)}
+
+/* Page rhythm and primary flight-search surface */
+main{
+  position:relative;
+  z-index:2;
+  max-width:1240px;
+  margin:-42px auto 64px;
+  padding:0 28px;
+}
+#flights,.panel,.fsg-service-discovery,#fsg-destination-discovery,#fsg-destination-currency,
+#fsg-trust,#fsg-vision,.policy,.info{
+  border:1px solid rgba(213,224,236,.92);
+  border-radius:var(--fsg-brand-radius);
+  background:rgba(255,255,255,.97);
+  box-shadow:var(--fsg-brand-shadow);
+}
+#flights{
+  position:relative;
+  padding:clamp(20px,3.2vw,36px);
+  border-color:#d9e4ef;
+  box-shadow:0 24px 65px rgba(10,35,62,.13);
+}
+#flightTitle,.widget-title{
+  margin:0 0 9px;
+  color:var(--fsg-brand-ink);
+  font-size:clamp(25px,3.2vw,34px);
+  font-weight:760;
+  letter-spacing:-.045em;
+  line-height:1.14;
+}
+#flightDescription{margin:0 0 13px;color:var(--fsg-brand-muted);font-size:14px;line-height:1.65}
+#flightStatus{margin:3px 0 0}
+.fsg-flight-visual{
+  min-height:160px;
+  margin:22px 0;
+  border-radius:18px;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.15);
+}
+.fsg-flight-visual:after{background:linear-gradient(90deg,rgba(5,20,39,.80),rgba(5,20,39,.25))}
+.fsg-flight-visual-copy{padding:clamp(20px,3vw,30px)}
+.fsg-flight-visual-copy>span{color:#aee6e8;letter-spacing:.19em}
+.fsg-flight-visual-copy>strong{font-size:clamp(22px,3vw,32px);letter-spacing:-.04em}
+.fsg-flight-visual-copy>p{font-size:13px}
+#fsg-flight-search-host{
+  min-height:120px;
+  padding:clamp(12px,2vw,20px);
+  border:1px solid #e0e8f0;
+  border-radius:17px;
+  background:linear-gradient(135deg,#f8fbff,#fff 65%);
+}
+#fsg-flight-search-host iframe{width:100%;max-width:100%;border:0}
+
+/* Discovery and service modules */
+.section{margin:38px 0 17px}
+.section h2,.fsg-service-discovery-heading h2{
+  color:var(--fsg-brand-ink);
+  font-size:clamp(23px,3vw,30px);
+  font-weight:760;
+  letter-spacing:-.045em;
+  line-height:1.2;
+}
+.section .sub,.fsg-service-discovery-heading p{color:var(--fsg-brand-muted);line-height:1.75}
+#fsg-destination-discovery,#fsg-destination-currency{padding:clamp(18px,3vw,30px);margin-top:24px}
+.fsg-dd-hero{border-radius:18px}
+.fsg-dd-form{border:1px solid #dce7f1;background:linear-gradient(135deg,#f2f8fb,#fff);border-radius:16px}
+.fsg-dd-search input,.fsg-dd-search button{min-height:50px;border-radius:11px}
+.fsg-dd-search button{background:var(--fsg-brand-blue);font-weight:750}
+.fsg-dd-card{border-radius:17px;border-color:#e0e7ef;box-shadow:0 8px 22px rgba(12,34,59,.045)}
+.fsg-dd-card-content{padding:18px}
+.fsg-service-discovery{
+  margin:28px 0 34px;
+  padding:clamp(20px,3vw,32px);
+  background:linear-gradient(145deg,#fff 0%,#f3f8fb 100%);
+}
+.fsg-service-kicker{color:#16849a;letter-spacing:.17em}
+.fsg-service-discovery-heading h2{max-width:720px}
+.fsg-service-discovery-heading p{max-width:720px}
+.fsg-service-tile{
+  min-height:108px;
+  padding:18px;
+  border:1px solid #e0e8ef;
+  border-radius:17px;
+  background:rgba(255,255,255,.88);
+  box-shadow:0 5px 18px rgba(12,34,59,.035);
+  transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease;
+}
+.fsg-service-tile:hover{
+  transform:translateY(-3px);
+  border-color:#b9d9e4;
+  box-shadow:0 14px 28px rgba(12,34,59,.085);
+}
+.fsg-service-icon{
+  display:grid;
+  place-items:center;
+  width:46px;height:46px;
+  border:1px solid #dcebf0;
+  border-radius:14px;
+  background:linear-gradient(145deg,#f3fbfc,#eaf3fb);
+  font-size:21px;
+}
+.fsg-service-copy strong{color:var(--fsg-brand-ink);font-size:14px;font-weight:760}
+.fsg-service-copy>span{color:var(--fsg-brand-muted);font-size:12px;line-height:1.55}
+.fsg-service-arrow{color:#16849a}
+.fsg-status-guide{border:1px solid #e2e9ef;border-radius:15px;background:#fbfcfd}
+.cards{gap:18px}
+.card{
+  border:1px solid #e0e7ef;
+  border-radius:18px;
+  background:#fff;
+  box-shadow:0 8px 24px rgba(12,34,59,.045);
+}
+.card:hover{transform:translateY(-2px);box-shadow:0 14px 30px rgba(12,34,59,.08)}
+.card h3{color:var(--fsg-brand-ink);font-weight:760;letter-spacing:-.025em}
+.card p{color:var(--fsg-brand-muted);line-height:1.7}
+.kind{color:#16849a;letter-spacing:.12em}
+.status{font-size:10px;letter-spacing:.035em}
+.status--active{background:#e8f5ef;color:#176344;border-color:#cce8d9}
+.status--partial{background:#edf4ff;color:#245ba6;border-color:#d4e3f7}
+.status--progress{background:#fff7e9;color:#805d1e;border-color:#f1e2c0}
+.status--soon{background:#f1f4f7;color:#526173;border-color:#e2e7ec}
+
+/* Editorial traveler guide and trust panels */
+#fsg-vision,.policy,#fsg-trust{padding:clamp(20px,3vw,32px);margin-top:26px}
+#fsg-vision{background:linear-gradient(145deg,#fff,#f3f8fb)}
+#fsg-vision h2,#fsg-trust h2,.policy h2{color:var(--fsg-brand-ink);letter-spacing:-.04em}
+#travel-guides-title{color:var(--fsg-brand-ink);font-size:clamp(24px,3vw,30px);letter-spacing:-.04em}
+#fsg-trust-links{border-radius:16px!important;box-shadow:0 8px 24px rgba(12,34,59,.05)}
+footer{
+  background:linear-gradient(120deg,#06172b,#102e4b);
+  color:#dce8f3;
+  padding:32px 22px 38px;
+  letter-spacing:0;
+}
+footer a{color:#b9e5ed}
+
+/* Panels and controls keep a shared visual language */
+.fsg-trips-box,.fsg-world-box,.fsg-ai-box,.fsg-modal,.fsg-panel{
+  border:1px solid #dce5ee;
+  border-radius:22px;
+  box-shadow:0 24px 70px rgba(4,20,39,.24);
+}
+input,select,textarea{
+  border-color:#cbd8e4;
+  border-radius:11px;
+}
+button{border-radius:11px}
+@media(max-width:760px){
+  header{min-height:360px;padding-bottom:74px;background-position:56% center}
+  header nav{padding:17px 16px 12px;gap:8px}
+  header .logo{font-size:18px;letter-spacing:.07em}
+  .hero{margin:48px auto 0;padding:0 18px}
+  .hero h1{font-size:clamp(36px,10vw,48px);line-height:1.02;letter-spacing:-.055em}
+  .hero p{font-size:14px;line-height:1.7}
+  .fsg-traveler-nav{padding:0 12px 12px}
+  main{margin:-30px auto 42px;padding:0 13px}
+  #flights{padding:19px 15px;border-radius:19px}
+  .fsg-flight-visual{min-height:148px;margin:17px 0}
+  #fsg-flight-search-host{padding:10px;border-radius:14px}
+  .fsg-service-discovery{padding:19px 15px;border-radius:19px}
+  .fsg-service-tile{min-height:90px;padding:13px;border-radius:14px}
+  .fsg-service-icon{width:40px;height:40px;border-radius:12px;font-size:19px}
+  .cards{gap:12px}
+  .card{padding:18px}
+  #fsg-trust-links{margin-left:13px!important;margin-right:13px!important}
+}
+@media(max-width:380px){
+  header nav{padding-left:12px;padding-right:12px}
+  header .logo{font-size:16px}
+  .hero{padding:0 14px}
+  .hero h1{font-size:34px}
+  main{padding:0 10px}
+  .fsg-service-copy strong{font-size:13px}
+}
+@media(prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  .fsg-service-tile,.card,.my-trips-button{transition:none}
+  .fsg-service-tile:hover,.card:hover,.my-trips-button:hover{transform:none}
+}
