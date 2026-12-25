@@ -441,7 +441,10 @@ See `docs/FREE_API_INTEGRATIONS.md` for the live inventory, licensing, no-key ru
 ### 5.1D — Monitoring and governance
 - Reuse the existing legal-source monitor and admin review queue; do not create a duplicate monitoring pipeline.
 - Expand curated sources to visa recognition, border entry, airport transit, authorized airline data, embassies, VACs, fees and processing times.
-- Scheduled/event-driven jobs only; a page hash change is a review signal, not a legal change. Require human approval before publishing extracted rules.
+- Scheduled/event-driven jobs only; the existing Worker checks curated sources every six hours (individual sources may use 6–24 hour intervals). Do not poll continuously.
+- Store bounded, versioned source snapshots. When an official source changes, Cloudflare Workers AI compares the previous and current snapshots and prepares a private structured candidate with topic, affected groups, explicit dates, confidence and evidence excerpts.
+- Cap new and retried AI analyses at three per six-hour run; queue overflow/failures and expose freshness, AI status and review candidates to administrators.
+- A page hash change is a review signal, not a legal change. AI candidates are never rules and cannot affect traveler eligibility or public legal updates until an authorized human verifies the official source and approves publication.
 - Distinguish in-force law, future-effective official notice, licensed-provider data and unconfirmed reports; retain version and audit history.
 - Assess IATA Timatic and Sherpa commercial/API terms, coverage, update cadence, redistribution rights and cost before integration. Do not scrape against terms.
 
