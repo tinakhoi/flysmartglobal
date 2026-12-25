@@ -71,7 +71,7 @@ export async function analyzeLegalChange(env, source, previousText, currentText)
 async function retryQueuedLegalAi(env) {
   if (!env.AI || typeof env.AI.run !== "function") return 0;
   const pending = await env.DB.prepare(
-    "SELECT c.id,c.previous_content_hash,c.current_content_hash,s.country_code,s.jurisdiction,s.topic,s.agency,s.title,s.url,old.content_text AS previous_text,new.content_text AS current_text FROM legal_source_changes c JOIN legal_sources s ON s.id=c.source_id JOIN legal_source_snapshots old ON old.source_id=c.source_id AND old.content_hash=c.previous_content_hash JOIN legal_source_snapshots new ON new.source_id=c.source_id AND new.content_hash=c.current_content_hash WHERE c.ai_status IN ('queued_limit','failed','unavailable') ORDER BY c.detected_at LIMIT 3"
+    "SELECT c.id,c.previous_content_hash,c.current_content_hash,s.country_code,s.jurisdiction,s.topic,s.agency,s.title,s.url,old.content_text AS previous_text,new.content_text AS current_text FROM legal_source_changes c JOIN legal_sources s ON s.id=c.source_id JOIN legal_source_snapshots old ON old.source_id=c.source_id AND old.content_hash=c.previous_content_hash JOIN legal_source_snapshots new ON new.source_id=c.source_id AND new.content_hash=c.current_content_hash WHERE c.ai_status IN ('queued_limit','failed','unavailable') AND s.topic NOT LIKE 'travel_safety_%' ORDER BY c.detected_at LIMIT 3"
   ).all();
   let completed = 0;
   for (const item of pending.results || []) {
@@ -125,14 +125,17 @@ export async function runLegalMonitor(env) {
       const snapshotText = pageText.slice(0,18000);
       if (changed) {
         const changeId = crypto.randomUUID();
-        let ai = { status:"missing_baseline", model:LEGAL_AI_MODEL, analysis:null };
-        if (previous?.content_text && aiBudget > 0) {
-          aiBudget--;
-          ai = await analyzeLegalChange(env,source,previous.content_text,snapshotText);
-        } else if (previous?.content_text) {
-          ai = { status:"queued_limit", model:LEGAL_AI_MODEL, analysis:null };
-        } else if (!env.AI) {
-          ai = { status:"unavailable", model:LEGAL_AI_MODEL, analysis:null };
+        let ai = { status:"not_run", model:null, analysis:null };
+        if (!String(source.topic||"").startsWith("travel_safety_")) {
+          ai = { status:"missing_baseline", model:LEGAL_AI_MODEL, analysis:null };
+          if (previous?.content_text && aiBudget > 0) {
+            aiBudget--;
+            ai = await analyzeLegalChange(env,source,previous.content_text,snapshotText);
+          } else if (previous?.content_text) {
+            ai = { status:"queued_limit", model:LEGAL_AI_MODEL, analysis:null };
+          } else if (!env.AI) {
+            ai = { status:"unavailable", model:LEGAL_AI_MODEL, analysis:null };
+          }
         }
         await env.DB.prepare(
           "INSERT OR IGNORE INTO legal_source_changes(id,source_id,detected_at,previous_content_hash,current_content_hash,http_status,review_status,ai_status,ai_model,ai_analyzed_at,ai_analysis_json) VALUES(?,?,?,?,?,?,'needs_review',?,?,?,?)"
