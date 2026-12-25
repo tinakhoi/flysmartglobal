@@ -28,6 +28,7 @@ export function validateVisaCheckInput(raw) {
   const departureDate=raw.departureDate;
   const passportExpiry=raw.passportExpiry||null;
   if(passportExpiry&&!validDate(passportExpiry))return {ok:false,error:"Enter a valid passport expiry date."};
+  if(passportExpiry&&validDate(passportExpiry)&&passportExpiry<departureDate)return {ok:false,error:"The passport expires before the planned departure date."};
   const stayDays=raw.stayDays==null?null:Number(raw.stayDays);
   if (!nationality || additionalNationality===null || !destination || residence===null) return {ok:false,error:"Use valid two-letter country codes for nationality, additional nationality, residence and destination."};
   if (!TYPES.has(passportType) || !PURPOSES.has(purpose) || !validDate(departureDate)) return {ok:false,error:"Choose a supported passport type and travel purpose, and enter a valid departure date."};
