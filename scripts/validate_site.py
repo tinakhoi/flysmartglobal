@@ -1040,6 +1040,36 @@ if '/traveler-navigation.js?v=20261224-grouped-service-nav' not in index_text:
 if 'https://flysmartglobal.pages.dev/travel-guide/' not in (ROOT / "sitemap.xml").read_text(encoding="utf-8"):
     errors.append("Traveler Guide is missing from the sitemap")
 
+
+# A4 Global Search and Destination Discovery: one selected city/country must drive
+# the homepage discovery, weather and local-time tools without silently guessing.
+picker_file = ROOT / "destination-picker.js"
+picker_text = picker_file.read_text(encoding="utf-8") if picker_file.exists() else ""
+for token in ('geocoding-api.open-meteo.com/v1/search', 'new AbortController()', 'setTimeout(run,320)',
+              'role="listbox"', 'aria-autocomplete', 'ArrowDown', 'fsg:destination-picked',
+              'fsg:destination-selected', 'latitude:Number(place.latitude)', 'timezone:place.timezone'):
+    if token not in picker_text:
+        errors.append(f"Shared destination picker is missing required behavior: {token}")
+if '/destination-picker.js?v=a4-1' not in index_text:
+    errors.append("Homepage does not load the shared A4 destination picker")
+for token in ('aria-haspopup="dialog"', 'aria-expanded="false"', 'normalizeSearchText',
+              'queryTokens.every', 'const focusable = Array.from'):
+    if token not in index_text:
+        errors.append(f"Accessible Global Search behavior is missing: {token}")
+for path, tokens in (
+    ("destination-discovery.js", ("fsg:destination-picked", "selectedPlace", "latitude")),
+    ("destination-dashboard.js", ("Number(detail.latitude)", "loadWeather(latitude,longitude,destination)")),
+    ("destination-local-time.js", ("detail.timezone", "renderClock();timer=setInterval(renderClock,1000)")),
+):
+    target = ROOT / path
+    target_text = target.read_text(encoding="utf-8") if target.exists() else ""
+    for token in tokens:
+        if token not in target_text:
+            errors.append(f"A4 destination context is not shared correctly in {path}: {token}")
+destination_test = ROOT / "tests" / "destination-search-smoke.mjs"
+if not destination_test.exists():
+    errors.append("A4 destination and Global Search browser regression test is missing")
+
 print(f"Checked {checked_js} JavaScript files and {checked_html} HTML pages.")
 if errors:
     print("\n".join(f"ERROR: {item}" for item in errors))
