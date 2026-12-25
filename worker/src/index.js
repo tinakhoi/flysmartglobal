@@ -246,8 +246,8 @@ async function handle(request,env){
     await audit(env,user.id,"visa.application_route.created","visa_application_route",id,{destinationCountry:b.destinationCountry,passportNationality:b.passportNationality,applicationMethod:b.applicationMethod});
     return json({ok:true,id,status:"draft"},201,headers);
   }
-  const visaAppRouteReview=path.match(/^\\/api\\/admin\\/visa\\/application-routes\\/([0-9a-fA-F-]{36})\\/review$/);
-  if(visaAppRouteReview&&method==="POST"){
+  const visaAppRouteId=path.startsWith("/api/admin/visa/application-routes/")&&path.endsWith("/review")?path.split("/")[5]:"";
+  if(/^[0-9a-fA-F-]{36}$/.test(visaAppRouteId)&&method==="POST"){
     if(!user||!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
     const b=await body(request),decision=b?.decision;
     if(!["verify","future_effective","conflicting","withdraw"].includes(decision))return fail("Choose a supported review decision.",400);
@@ -261,8 +261,8 @@ async function handle(request,env){
     await audit(env,user.id,"visa.application_route.reviewed","visa_application_route",route.id,{decision,status,version});
     return json({ok:true,id:route.id,status,version,lastVerifiedAt:verifiedAt},200,headers);
   }
-  const visaAppOfficeReview=path.match(/^\\/api\\/admin\\/visa\\/application-offices\\/([0-9a-fA-F-]{36})\\/review$/);
-  if(visaAppOfficeReview&&method==="POST"){
+  const visaAppOfficeId=path.startsWith("/api/admin/visa/application-offices/")&&path.endsWith("/review")?path.split("/")[5]:"";
+  if(/^[0-9a-fA-F-]{36}$/.test(visaAppOfficeId)&&method==="POST"){
     if(!user||!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
     const b=await body(request),decision=b?.decision;
     if(!["verify","future_effective","conflicting","withdraw"].includes(decision))return fail("Choose a supported review decision.",400);
