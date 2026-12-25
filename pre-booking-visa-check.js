@@ -61,6 +61,7 @@ function close(){dialog.classList.remove("open");document.body.style.overflow=""
 $("fsg-pv-open").addEventListener("click",open);dialog.querySelectorAll("[data-close]").forEach(b=>b.addEventListener("click",close));dialog.addEventListener("click",e=>{if(e.target===dialog)close();});document.addEventListener("keydown",e=>{if(e.key==="Escape"&&dialog.classList.contains("open"))close();});
 $("pv-edit").addEventListener("click",()=>{$("pv-result").hidden=true;$("fsg-pv-form").scrollIntoView({behavior:"smooth",block:"start"});});
 $("pv-ai-ask").addEventListener("click",async()=>{
+ const d=t();
  const question=$("pv-ai-question").value.trim();
  if(question.length<8){$("pv-ai-answer").textContent=d.aiNoEvidence;return;}
  const destination=toCountryCode($("fsg-pv-form").elements.destination.value),nationality=toCountryCode($("fsg-pv-form").elements.nationality.value);
