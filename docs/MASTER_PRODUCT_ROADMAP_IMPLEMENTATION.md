@@ -406,4 +406,49 @@ Track real, privacy-conscious measures: organic search visits, engaged destinati
 
 ### Release gate
 Every growth page or affiliate module must pass EN/ES/VI review, mobile layout, link validation, accessibility checks, affiliate disclosure, source/date checks and the site's no-fabrication policy. Search ranking and revenue are goals, never guarantees.
-\n\n## 15. Free-first API integration policy\n\nSee `docs/FREE_API_INTEGRATIONS.md` for the live inventory, licensing, no-key rules, cost guardrails and provider approval gates. The first no-key commercial-use integration is Frankfurter reference FX, with EN/USD, ES/MXN and VI/VND source-currency mapping, manual destination currency choice, date stamp, one-hour in-memory cache and graceful unsupported-pair handling. This is a reference estimate only, never a payment quote.\n
+
+
+## 15. Free-first API integration policy
+
+See `docs/FREE_API_INTEGRATIONS.md` for the live inventory, licensing, no-key rules, cost guardrails and provider approval gates. The first no-key commercial-use integration is Frankfurter reference FX, with EN/USD, ES/MXN and VI/VND source-currency mapping, manual destination currency choice, date stamp, one-hour in-memory cache and graceful unsupported-pair handling. This is a reference estimate only, never a payment quote.
+
+
+## Step 5.1 — Global Visa & Immigration Intelligence (after B1, before B2)
+
+**Product promise:** “Know Before You Go. Check Before You Book.” The pre-booking visa/transit check is a first-class part of flight discovery, not an AI-only widget.
+
+### 5.1A — Pre-booking entry point
+- Put “Before You Book, Know If You Can Go.” immediately before flight search.
+- Capture passport nationality/type, legal residence, destination, departure date, third-country visas/residence permits, transit countries/airports and route conditions (separate tickets, self-transfer, baggage re-check, airport/terminal changes, overnight transit).
+- Never request passport numbers, document scans, payment data or identity uploads in this initial check.
+- Until an exact verified rules-engine match exists, show “NOT YET VERIFIED” independently for visa eligibility, airline boarding readiness and border entry readiness.
+- Explain that a destination visa exemption does not automatically remove transit or airline requirements; a visa does not guarantee boarding or admission.
+
+### 5.1B — Unified visa and transit domain
+- Build versioned, jurisdiction-aware passport, nationality, third-country visa recognition, residence-permit, destination-entry and multi-leg transit rule records.
+- Store issuer/category, eligible nationality, validity, remaining validity, single/multiple entry, used/unused conditions, purpose, maximum stay, exceptions, effective dates, official source, last verification, status, rule version and history.
+- Support nationality-based visa-free, third-country-visa exemption, residence-permit exemption, eVisa, ETA, visa on arrival, visa required, special conditions and unconfirmed.
+- Evaluate every transit country/airport, airside/landside, terminal/airport change, overnight transit, baggage collection/re-check, self-transfer and separate tickets.
+- Missing data, conflicts, stale evidence or unsupported routes must return unconfirmed—not a positive eligibility decision.
+
+### 5.1C — Connected product capabilities
+- Passport Explorer and Global Visa Checker.
+- Visa application guide with embassy/consulate/VAC jurisdiction determined by legal residence and clearly classified document requirements.
+- AI Immigration Assistant grounded only in retrieved current rules and sources; ask for missing information one question at a time.
+- Travel Readiness Report with three separate statuses: visa eligibility, airline boarding readiness and border entry readiness.
+- My Trips storage and alerts only after consent, access controls, retention and deletion safeguards are implemented.
+
+### 5.1D — Monitoring and governance
+- Reuse the existing legal-source monitor and admin review queue; do not create a duplicate monitoring pipeline.
+- Expand curated sources to visa recognition, border entry, airport transit, authorized airline data, embassies, VACs, fees and processing times.
+- Scheduled/event-driven jobs only; a page hash change is a review signal, not a legal change. Require human approval before publishing extracted rules.
+- Distinguish in-force law, future-effective official notice, licensed-provider data and unconfirmed reports; retain version and audit history.
+- Assess IATA Timatic and Sherpa commercial/API terms, coverage, update cadence, redistribution rights and cost before integration. Do not scrape against terms.
+
+### 5.1E — Coverage and acceptance
+- Expand country and jurisdiction coverage incrementally; a country selector or government link is not proof of verified rule coverage.
+- Test Vietnamese passport + U.S. Green Card; Mexican passport + U.S. visa; Canadian, Schengen, UK and Japanese visas; permanent residence permits; multiple transit airports; separate tickets; baggage re-check; airport changes; overnight transit; conflicting, expired and future-effective rules.
+- Test provenance, validity and entry-count conditions, route completeness, stale data, localization, privacy, admin approvals and no-false-positive behavior.
+- No global coverage, boarding guarantee, admission guarantee or legal-advice claim without authoritative/licensed evidence and operational review.
+
+**Sequencing:** Step 5.1 establishes the homepage entry point, intake contract, source governance and safe unverified behavior. Proceed to Step 6 / B2 after this foundation is reviewed. The full rules engine, expanded sources, route engine, visa guides and My Trips alerts are delivered incrementally in their dependent modules; this milestone does not claim those capabilities are complete.

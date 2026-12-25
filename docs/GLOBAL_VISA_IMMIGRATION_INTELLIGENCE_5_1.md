@@ -1,0 +1,91 @@
+# FLYSMARTGLOBAL — Global Visa & Immigration Intelligence
+## Step 5.1 foundation and implementation contract
+
+**Product promise:** Know Before You Go. Check Before You Book.  
+**Homepage headline:** Before You Book, Know If You Can Go.
+
+## Purpose
+Make visa, immigration and complete-route transit checks a first-class part of the flight discovery journey. This domain is shared by the website, future mobile application, My Trips, admin tools and scheduled monitoring.
+
+## Existing foundation to reuse
+- `immigration-dmv-center.js`: official-source navigation and jurisdiction caveats; limited guide, not a global visa rules engine.
+- `global-country-law-search.js` and `global-jurisdiction-expansion.js`: curated country/jurisdiction source discovery.
+- `legal-monitor-ui.js`: source freshness and reviewed legal updates.
+- `worker/src/legal-monitor.js`: scheduled official-page fingerprint monitoring, change queue and human review before publication.
+- `worker/migrations/0007_legal_source_monitor.sql`: legal sources, detected changes and reviewed updates.
+- API: `GET /api/legal/sources`, `GET /api/legal/updates`, protected admin source/change/review endpoints.
+- Existing `travel-readiness.js` is a general checklist. Step 5.1 adds a separate pre-booking visa/transit intake; it is not an eligibility decision.
+
+## Step 5.1 user experience
+A prominent check appears immediately before flight search:
+- Headline: “Before You Book, Know If You Can Go.”
+- CTA: “Check visa & transit requirements.”
+- Inputs: passport nationality/type, legal residence country, destination, departure date, third-country visas/residence permits, transit countries/airports and route conditions.
+- No passport number, document scan, card data or identity-document upload.
+- Intake details remain in the open browser session only; this foundation does not persist or transmit them.
+- Until a verified rules-engine match exists, show **NOT YET VERIFIED** separately for visa eligibility, airline boarding readiness and border entry readiness.
+- Source-catalogue health/count is never represented as proof of personal eligibility.
+
+## Target domain architecture
+1. **Traveler & Passport Profile** — nationality, passport type, legal residence, dual nationality and traveler-declared visa/residence metadata, with consent, minimization, encryption and deletion controls before account persistence.
+2. **Third-Country Recognition Rules** — issuer, document class, visa category, residence-permit class, validity, remaining validity, entry count, used/unused condition, eligible nationality, destination, purpose, stay limit, effective interval and exceptions.
+3. **Destination Entry Rules** — nationality-based visa-free, third-country-visa exemption, residence-permit exemption, eVisa, ETA, visa on arrival, visa required, special conditions and unconfirmed.
+4. **Multi-Leg Route & Transit Engine** — every country/airport, airside/landside, terminal or airport change, overnight transit, baggage collection/re-check, self-transfer, separate tickets and travel dates.
+5. **Airline Document Readiness** — licensed/authorized airline-document data or directly verified carrier policy only; never imply carrier approval without evidence.
+6. **Visa Application Guide** — correct category, application jurisdiction by legal residence, embassy/consulate/VAC, official portal, mandatory vs application-specific vs border-may-request vs recommended documents, fees and processing-time provenance.
+7. **AI Immigration Assistant** — conversational layer over retrieved, current, versioned rules; cannot answer legal eligibility from model memory alone and asks for missing facts one at a time.
+8. **Travel Readiness Report** — separate visa eligibility, airline boarding readiness and border entry readiness, with conditions, missing information, sources, effective dates and last-verified timestamps.
+9. **My Trips & Alerts** — save traveler-approved itinerary and report references; notify only when a verified change affects a saved trip.
+10. **Source Monitoring & Admin Review** — reuse the current legal monitor; add source categories, scheduled/event-driven jobs, extraction, conflict detection, human approval, audit history and versioned publication.
+
+## Canonical rule record (target schema)
+- rule_id, version, status, effective_from, effective_to
+- issuing_authority, source_url, source_type, source_published_at, last_verified_at, reviewer_id
+- passport_nationality, passport_type, residence_country (when relevant)
+- destination_country, destination_jurisdiction, travel_purpose, max_stay_days
+- recognition_basis: nationality | third_country_visa | residence_permit
+- recognized_issuer, recognized_document_type, visa_category, residence_permit_category
+- validity_required, minimum_remaining_validity_days, single_or_multiple_entry, must_be_used, used_or_unused_conditions
+- transit_country, airport_code, airside_or_landside, overnight_allowed, airport_change_allowed, baggage_recheck_required, separate_ticket_condition, self_transfer_condition
+- passport_validity_days, required_documents, exceptions, notes
+- verification_status: verified | future_effective | licensed_provider | monitored_only | pending_review | conflicting | expired | unsupported
+- provenance and supersedes_rule_id
+
+Rules are versioned, auditable and jurisdiction-aware. Do not collapse distinct visa categories or infer one country's benefit from another country's visa.
+
+## Future decision API contract
+A future `POST /api/visa/check` must:
+- validate a complete traveler + document + destination + date + all-leg route profile;
+- return a structured result per destination and transit leg;
+- return independent statuses: `visa_eligibility`, `airline_boarding_readiness`, `border_entry_readiness`;
+- include matched rule IDs/versions, official source URLs, effective dates, last-verified dates, assumptions and missing fields;
+- return `unconfirmed` for no match, incomplete itinerary, stale/expired evidence, conflicting rules or unsupported jurisdiction;
+- never convert AI confidence into a legal status or return “safe” from destination-only eligibility.
+
+Do not expose this endpoint as operational until rules storage, validation, tests, privacy review and authoritative coverage exist.
+
+## Monitoring and source governance
+- Reuse the existing scheduled source monitor; scheduled/event-driven jobs are not an always-running AI process.
+- A hash change creates a private review item only. It does not publish a new legal rule.
+- Distinguish law currently in force, official future-effective notice, licensed-provider update and unconfirmed report.
+- Prioritize government immigration departments, foreign ministries, embassies/consulates, border and airport authorities, official eVisa/ETA portals, authorized VACs and licensed providers.
+- Evaluate IATA Timatic and Sherpa for API access, legal/commercial terms, nationality/country coverage, update cadence, redistribution and cost before integration.
+- Do not scrape sources contrary to terms. Maintain a per-country/per-jurisdiction coverage matrix.
+
+## Initial coverage truth
+The existing legal monitor has a limited curated starting inventory including Mexico, U.S. federal sources, Canada, UK, Spain and Vietnam, plus some jurisdictional driving sources. This is **not** global visa-rule coverage and does not currently establish third-country visa recognition or personalized eligibility.
+
+## Acceptance gates for Step 5.1
+- Homepage banner is visible above flight search in EN/ES/VI and responsive on narrow mobile screens.
+- Intake validates nationality, passport type, destination and departure date; accepts third-country documents and route-risk conditions.
+- No passport number, image, payment data or identity-document upload is requested.
+- User intake is not persisted or transmitted by this foundation UI.
+- Submit shows three distinct **NOT YET VERIFIED** statuses; no fabricated visa decision.
+- Official-source catalogue is fetched only as a source-monitor health/count indicator and is explicitly not eligibility proof.
+- Modal supports keyboard, Escape, focus, validation and language switching.
+- Existing flight search, Travel Readiness checklist, immigration law center and legal monitor remain unchanged.
+- Browser regression covers desktop/mobile, localization, incomplete form, route flags, source API failure and no false positives.
+- Full rules engine and global coverage remain dependent implementation work.
+
+## Ownership and boundaries
+FLYSMARTGLOBAL controls its source code, schema, business logic and curated metadata. Official-source content and licensed feeds remain subject to their reuse terms. FSG is not an immigration authority, airline or legal representative; border authorities decide admission and carriers decide boarding.

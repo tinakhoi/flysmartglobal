@@ -1,0 +1,94 @@
+import { chromium } from "playwright";
+import assert from "node:assert/strict";
+
+const baseURL = process.env.RESPONSIVE_BASE_URL || "http://127.0.0.1:4173/";
+const widths = [320, 390, 768, 1365];
+const browser = await chromium.launch({ headless: true });
+try {
+  for (const width of widths) {
+    const page = await browser.newPage({ viewport: { width, height: 900 } });
+    const errors = [];
+    page.on("pageerror", error => errors.push(error.message));
+    await page.route("**/api/legal/sources", route => route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ ok: true, sources: [{ id: "sample-source" }] })
+    }));
+    const response = await page.goto(baseURL, { waitUntil: "domcontentloaded", timeout: 45000 });
+    assert.ok(response?.ok(), "homepage should load");
+    await page.waitForSelector("#fsg-prebook-visa", { timeout: 10000 });
+    await page.waitForSelector("#fsg-pv-open", { timeout: 10000 });
+
+    const order = await page.evaluate(() => {
+      const flight = document.querySelector("#flights");
+      const banner = document.querySelector("#fsg-prebook-visa");
+      return Boolean(flight && banner && banner.compareDocumentPosition(flight) & Node.DOCUMENT_POSITION_FOLLOWING);
+    });
+    assert.equal(order, true, "pre-booking check must appear before flight search");
+
+    const widthCheck = await page.evaluate(() => ({
+      document: document.documentElement.scrollWidth,
+      body: document.body.scrollWidth,
+      viewport: innerWidth
+    }));
+    assert.ok(widthCheck.document <= width + 1 && widthCheck.body <= width + 1,
+      "pre-booking entry point must not create horizontal overflow: " + JSON.stringify(widthCheck));
+
+    await page.locator("#fsg-pv-open").click();
+    await page.locator("#fsg-pv-form").waitFor();
+    assert.equal(await page.locator("#fsg-pv-form").evaluate(form => form.checkValidity()), false, "required profile fields must be validated");
+    await page.locator('#fsg-pv-form input[name="nationality"]').fill("Vietnamese");
+    await page.locator('#fsg-pv-form select[name="passportType"]').selectOption("ordinary");
+    await page.locator('#fsg-pv-form input[name="passportExpiry"]').fill("2030-06-30");
+    await page.locator('#fsg-pv-form input[name="dualNationality"]').fill("Canadian");
+    await page.locator('#fsg-pv-form select[name="purpose"]').selectOption("tourism");
+    await page.locator('#fsg-pv-form input[name="stayDays"]').fill("14");
+    await page.locator('#fsg-pv-form input[name="airline"]').fill("Example Air AB123");
+    await page.locator('#fsg-pv-form select[name="transitMode"]').selectOption("landside");
+    await page.locator('#fsg-pv-form textarea[name="documentDetails"]').fill("U.S. permanent residence card; valid through 2028; multiple entry.");
+    await page.locator('#fsg-pv-form input[name="destination"]').fill("Mexico");
+    await page.locator('#fsg-pv-form input[name="departureDate"]').fill("2027-04-10");
+    await page.locator("#pv-docs input").first().check();
+    await page.locator("#pv-route input").nth(1).check();
+    await page.locator("#pv-route input").nth(2).check();
+    await page.locator("#pv-submit").click();
+    await page.locator("#pv-result:not([hidden])").waitFor();
+    assert.equal(await page.locator("#pv-pending").textContent(), "NOT YET VERIFIED");
+    assert.equal(await page.locator("#pv-status-grid article").count(), 3,
+      "visa, airline boarding and border readiness must remain separate");
+    await page.waitForFunction(() => document.querySelector("#pv-source-state")?.textContent.includes("1 curated official-source records"));
+    assert.match(await page.locator("#pv-source-state").textContent(), /1 curated official-source records/);
+    const stored = await page.evaluate(() => Object.keys(localStorage).filter(key => /visa|passport/i.test(key)));
+    assert.deepEqual(stored, [], "pre-booking intake must not persist passport or visa details");
+    assert.equal(errors.length, 0, "no uncaught browser errors: " + errors.join(" | "));
+
+    await page.keyboard.press("Escape");
+    await page.waitForFunction(() => !document.querySelector("#fsg-prebook-dialog")?.classList.contains("open"));
+    await page.locator("#language").selectOption("vi");
+    await page.waitForFunction(() => document.querySelector("#fsg-pv-title")?.textContent.includes("trước khi mua vé"));
+    await page.locator("#fsg-pv-open").click();
+    await page.locator("#fsg-pv-form-title").waitFor();
+    assert.match(await page.locator("#fsg-pv-form-title").textContent(), /Bắt đầu kiểm tra/);
+    await page.keyboard.press("Escape");
+    await page.waitForFunction(() => !document.querySelector("#fsg-prebook-dialog")?.classList.contains("open"));
+    await page.close();
+  }
+
+  const failurePage = await browser.newPage();
+  await failurePage.route("**/api/legal/sources", route => route.fulfill({ status: 503, body: "Unavailable" }));
+  await failurePage.goto(baseURL, { waitUntil: "domcontentloaded" });
+  await failurePage.locator("#fsg-pv-open").click();
+  await failurePage.locator('#fsg-pv-form input[name="nationality"]').fill("Mexican");
+  await failurePage.locator('#fsg-pv-form select[name="passportType"]').selectOption("ordinary");
+  await failurePage.locator('#fsg-pv-form input[name="destination"]').fill("Japan");
+  await failurePage.locator('#fsg-pv-form input[name="departureDate"]').fill("2027-05-12");
+  await failurePage.locator("#pv-submit").click();
+  await failurePage.locator("#pv-result:not([hidden])").waitFor();
+  await failurePage.waitForFunction(() => document.querySelector("#pv-source-state")?.textContent.includes("catalogue is unavailable"));
+  assert.match(await failurePage.locator("#pv-source-state").textContent(), /catalogue is unavailable/);
+  assert.equal(await failurePage.locator("#pv-pending").textContent(), "NOT YET VERIFIED",
+    "source failure must never create a positive eligibility result");
+  await failurePage.close();
+} finally {
+  await browser.close();
+}
