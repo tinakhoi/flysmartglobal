@@ -227,6 +227,6 @@ lang.addEventListener("change",()=>{paint();loadSources();loadUpdates();loadCove
 document.getElementById("directoryCountry").addEventListener("change",loadSources);
 paint();loadSources();loadUpdates();loadCoverage();
 const prefill=new URLSearchParams(window.location.search),visaForm=document.getElementById("visaForm");
-["passportNationality","passportType","destinationCountry","residenceCountry","purpose","departureDate","stayDays"].forEach(key=>{const value=prefill.get(key);if(value&&visaForm.elements[key])visaForm.elements[key].value=value;});
-if(prefill.has("passportNationality")&&prefill.has("destinationCountry"))loadVisaApplications();
+["passportNationality","additionalNationality","passportType","destinationCountry","residenceCountry","purpose","departureDate","stayDays"].forEach(key=>{const value=prefill.get(key);if(value&&visaForm.elements[key])visaForm.elements[key].value=value;});
+if(prefill.has("passportNationality")&&prefill.has("destinationCountry"))populateDestinationAirports(visaForm.elements.destinationCountry.value).then(()=>{const airport=prefill.get("destinationAirportCode");if(airport)visaForm.elements.destinationAirportCode.value=airport;loadVisaApplications();});
 })();
