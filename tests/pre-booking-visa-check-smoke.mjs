@@ -43,7 +43,7 @@ try {
     await page.locator('select[name="purpose"]').selectOption("tourism");
     await page.locator('input[name="stayDays"]').fill("14");
     await page.locator('textarea[name="documentDetails"]').fill("U.S. permanent residence card; valid through 2028; multiple entry.");
-    await page.locator('input[name="destination"]').fill("Mexico");
+    await page.locator('#fsg-pv-form input[name="destination"]').fill("Mexico");
     await page.locator('input[name="departureDate"]').fill("2027-04-10");
     await page.locator("#pv-docs input").first().check();
     await page.locator("#pv-route input").nth(1).check();
@@ -76,7 +76,7 @@ try {
   await failurePage.locator("#fsg-pv-open").click();
   await failurePage.locator('input[name="nationality"]').fill("Mexican");
   await failurePage.locator('select[name="passportType"]').selectOption("ordinary");
-  await failurePage.locator('input[name="destination"]').fill("Japan");
+  await failurePage.locator('#fsg-pv-form input[name="destination"]').fill("Japan");
   await failurePage.locator('input[name="departureDate"]').fill("2027-05-12");
   await failurePage.locator("#pv-submit").click();
   await failurePage.locator("#pv-result:not([hidden])").waitFor();
