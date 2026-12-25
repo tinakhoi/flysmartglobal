@@ -37,6 +37,8 @@ jobs:
           node --check worker/src/price-alerts.js
           node --check worker/src/legal-monitor.js
           node --check admin-source-manager.js
+          node --check admin-visa-rules.js
+          node --check worker/src/visa-engine.js
           npm test --prefix worker
       - name: Responsive browser smoke tests (320px to desktop)
         run: |
