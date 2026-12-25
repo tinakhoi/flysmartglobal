@@ -1050,7 +1050,7 @@ for token in ('geocoding-api.open-meteo.com/v1/search', 'new AbortController()',
               'fsg:destination-selected', 'latitude:Number(place.latitude)', 'timezone:place.timezone'):
     if token not in picker_text:
         errors.append(f"Shared destination picker is missing required behavior: {token}")
-if '/destination-picker.js?v=a4-1' not in index_text:
+if not re.search(r'/destination-picker\\.js\\?v=a4-[0-9]+', index_text):
     errors.append("Homepage does not load the shared A4 destination picker")
 for token in ('aria-haspopup="dialog"', 'aria-expanded="false"', 'normalizeSearchText',
               'queryTokens.every', 'const focusable = Array.from'):
