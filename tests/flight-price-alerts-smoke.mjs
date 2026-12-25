@@ -37,7 +37,7 @@ try{
   await page.locator(".fsg-pa-item").filter({hasText:"MEX"}).waitFor({state:"visible"});
   assert.equal(alerts.length,1);
   assert.equal(alerts[0].origin,"MEX");assert.equal(alerts[0].destination,"NRT");
-  await page.locator(".fsg-pa-item").getByRole("button",{name:"Cancel alert"}).click();
+  await page.locator(".fsg-pa-item button").click();
   await page.locator(".fsg-pa-item").getByText("Cancelled",{exact:true}).waitFor({state:"visible"});
   await page.locator("#language").selectOption("vi");
   assert.ok((await page.locator("#fsg-pa-title").textContent()).includes("Cảnh báo giá vé máy bay"));
