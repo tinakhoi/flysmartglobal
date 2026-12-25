@@ -3,20 +3,12 @@ const MARKETS = new Set(["US","MX","ES","VN"]);
 const moneyMinor = (amount, currency) => Math.round(Number(amount) * (currency === "VND" ? 1 : 100));
 const safe = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
-async function unsubscribeToken(env, alertId) {
-  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(env.SESSION_SECRET), {name:"HMAC",hash:"SHA-256"}, false, ["sign"]);
-  const signature = btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.sign("HMAC",key,new TextEncoder().encode("flight-alert-unsubscribe:"+alertId))))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
-  return alertId+"."+signature;
-}
-
 async function sendAlertEmail(env, alert, fare) {
   if (!env.RESEND_API_KEY || !env.RESEND_FROM) return { sent:false, reason:"email_not_configured" };
   const price = new Intl.NumberFormat(alert.market === "VN" ? "vi-VN" : alert.market === "MX" ? "es-MX" : alert.market === "ES" ? "es-ES" : "en-US", {style:"currency",currency:alert.currency}).format(Number(fare.value));
   const target = new Intl.NumberFormat("en", {style:"currency",currency:alert.currency}).format(alert.target_price_minor / (alert.currency === "VND" ? 1 : 100));
   const subject = `Flight price alert: ${alert.origin} → ${alert.destination}`;
-  const token = await unsubscribeToken(env, alert.id);
-  const unsubscribeUrl = (env.API_ORIGIN || "https://flysmartglobal-api.tinakhoi0303.workers.dev") + "/api/flight-price-alerts/unsubscribe?token=" + encodeURIComponent(token);
-  const html = `<p>A cached fare matching your alert was found.</p><p><strong>${safe(alert.origin)} → ${safe(alert.destination)}</strong></p><p>Observed fare: <strong>${safe(price)}</strong><br>Target: ${safe(target)}<br>Departure: ${safe(fare.depart_date)}</p><p>This is cached partner data, not a live quote or guaranteed available fare. Confirm the final price with the airline or booking provider.</p><p>This one-time alert is now complete. You can manage alerts in your FLYSMARTGLOBAL account. To unsubscribe, <a href="${safe(unsubscribeUrl)}">cancel this alert</a>.</p>`;
+  const html = `<p>A cached fare matching your alert was found.</p><p><strong>${safe(alert.origin)} → ${safe(alert.destination)}</strong></p><p>Observed fare: <strong>${safe(price)}</strong><br>Target: ${safe(target)}<br>Departure: ${safe(fare.depart_date)}</p><p>This is cached partner data, not a live quote or guaranteed available fare. Confirm the final price with the airline or booking provider.</p><p>This is a one-time alert. Manage or cancel active alerts in your FLYSMARTGLOBAL account.</p>`;
   const response = await fetch("https://api.resend.com/emails", {
     method:"POST",
     headers:{"Authorization":"Bearer "+env.RESEND_API_KEY,"Content-Type":"application/json","Idempotency-Key":"fsg-flight-alert-"+alert.id+"-"+fare.depart_date+"-"+moneyMinor(fare.value,alert.currency)},
@@ -33,7 +25,7 @@ export async function runFlightPriceAlerts(env) {
     SELECT a.*,u.email FROM flight_price_alerts a
     JOIN users u ON u.id=a.user_id
     WHERE a.status='active' AND a.expires_at>strftime('%Y-%m-%dT%H:%M:%fZ','now')
-      AND (a.last_checked_at IS NULL OR a.last_checked_at<datetime('now','-5 hours'))
+      AND (a.last_checked_at IS NULL OR a.julianday(last_checked_at)<julianday('now','-5 hours'))
     ORDER BY COALESCE(a.last_checked_at,'1970-01-01') ASC LIMIT 20
   `).all();
   let checked=0,notified=0,failed=0;
