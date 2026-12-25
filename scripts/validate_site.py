@@ -112,7 +112,7 @@ else:
     ):
         if token not in my_trips:
             errors.append(f"My Trips is missing an account-sync safety/localization requirement: {token}")
-    local_remove = re.search(r"function removeTripHere\\(id\\) \\{([\\s\\S]*?)\\n  \\}", my_trips)
+    local_remove = re.search(r"function removeTripHere\(id\) \{([\s\S]*?)\n  \}", my_trips)
     if local_remove and "fetch(" in local_remove.group(1):
         errors.append("Removing a My Trips device copy must not call the remote account API")
     elif not local_remove:
