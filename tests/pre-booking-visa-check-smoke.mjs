@@ -39,6 +39,7 @@ try {
     assert.equal(await page.locator("#fsg-pv-form").evaluate(form => form.checkValidity()), false, "required profile fields must be validated");
     await page.locator('input[name="nationality"]').fill("Vietnamese");
     await page.locator('select[name="passportType"]').selectOption("ordinary");
+    await page.locator('input[name="passportExpiry"]').fill("2030-06-30");
     await page.locator('input[name="dualNationality"]').fill("Canadian");
     await page.locator('select[name="purpose"]').selectOption("tourism");
     await page.locator('input[name="stayDays"]').fill("14");
