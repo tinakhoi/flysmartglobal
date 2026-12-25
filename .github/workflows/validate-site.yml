@@ -32,6 +32,8 @@ jobs:
           python scripts/validate_emergency.py
           node --check worker/src/index.js
           node --check admin-partner-applications.js
+          node --check flight-price-alerts.js
+          node --check worker/src/price-alerts.js
           npm test --prefix worker
       - name: Responsive browser smoke tests (320px to desktop)
         run: |
@@ -47,6 +49,7 @@ jobs:
           node tests/responsive-smoke.mjs
           node tests/destination-search-smoke.mjs
           node tests/my-trips-smoke.mjs
+          node tests/flight-price-alerts-smoke.mjs
       - name: Verify destination search against the matching Cloudflare deployment
         run: |
           SOURCE_BRANCH="${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}"
