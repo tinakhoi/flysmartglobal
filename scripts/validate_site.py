@@ -186,9 +186,9 @@ for token in ('href="/money-payments/"', 'href="/crypto-travel/"', 'id="fsg-serv
               'id="fsg-service-myTrips-title"', 'id="fsg-service-myTrips-text"',
               'id="fsg-service-tripPlanner-title"', 'id="fsg-service-tripPlanner-text"', 'data-open-partner-hub', 'id="fsg-service-partnerHub-title"', 'id="fsg-service-partnerHub-text"', 'document.getElementById("fsg-partner-panel")?.classList.add("open")',
               'id="fsg-service-emergency-title"', 'id="fsg-service-emergency-text"',
-              '["My Trips","Save and organize trips on this device; account sync is not yet available"]',
-              '["Mis viajes","Guarda y organiza viajes en este dispositivo; la sincronización de cuenta aún no está disponible"]',
-              '["Chuyến đi của tôi","Lưu và sắp xếp chuyến đi trên thiết bị này; đồng bộ tài khoản chưa khả dụng"]',
+              '["My Trips","Save trips on this device; sign in to sync with your account"]',
+              '["Mis viajes","Guarda viajes en este dispositivo; inicia sesión para sincronizarlos con tu cuenta"]',
+              '["Chuyến đi của tôi","Lưu chuyến đi trên thiết bị này; đăng nhập để đồng bộ với tài khoản"]',
               'document.getElementById("myTripsButton")?.click()'):
     if token not in homepage_source:
         errors.append(f"Homepage service discovery is missing a route, action or localization: {token}")
