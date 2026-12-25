@@ -44,6 +44,14 @@ test("A7 requires authentication and explicit email consent",async()=>{
  assert.equal(invalid.status,400);
 });
 
+test("A7 refuses to create alerts when provider data or email delivery is not configured",async()=>{
+ const state=makeEnv(),cookie=await cookieFor(state.sessions,"user-a","session-a");
+ delete state.env.TRAVELPAYOUTS_API_TOKEN;
+ const response=await worker.fetch(request("/api/flight-price-alerts","POST",valid,cookie),state.env);
+ assert.equal(response.status,503);
+ assert.equal(state.alerts.size,0);
+});
+
 test("A7 creates, lists and cancels alerts only for the owning account",async()=>{
  const state=makeEnv(),cookieA=await cookieFor(state.sessions,"user-a","session-a"),cookieB=await cookieFor(state.sessions,"user-b","session-b");
  const created=await worker.fetch(request("/api/flight-price-alerts","POST",valid,cookieA),state.env);
@@ -51,6 +59,8 @@ test("A7 creates, lists and cancels alerts only for the owning account",async()=
  const payload=await json(created);assert.equal(payload.alert.status,"active");
  const listed=await worker.fetch(request("/api/flight-price-alerts","GET",undefined,cookieA),state.env);
  assert.equal((await json(listed)).alerts.length,1);
+ const otherAccountList=await worker.fetch(request("/api/flight-price-alerts","GET",undefined,cookieB),state.env);
+ assert.equal((await json(otherAccountList)).alerts.length,0,"Other accounts must not see this alert");
  const foreign=await worker.fetch(request("/api/flight-price-alerts/"+payload.alert.id,"DELETE",undefined,cookieB),state.env);
  assert.equal(foreign.status,404);
  const cancelled=await worker.fetch(request("/api/flight-price-alerts/"+payload.alert.id,"DELETE",undefined,cookieA),state.env);
