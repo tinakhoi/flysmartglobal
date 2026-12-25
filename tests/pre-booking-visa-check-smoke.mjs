@@ -42,6 +42,8 @@ try {
     await page.locator('input[name="dualNationality"]').fill("Canadian");
     await page.locator('select[name="purpose"]').selectOption("tourism");
     await page.locator('input[name="stayDays"]').fill("14");
+    await page.locator('input[name="airline"]').fill("Example Air AB123");
+    await page.locator('select[name="transitMode"]').selectOption("landside");
     await page.locator('textarea[name="documentDetails"]').fill("U.S. permanent residence card; valid through 2028; multiple entry.");
     await page.locator('#fsg-pv-form input[name="destination"]').fill("Mexico");
     await page.locator('input[name="departureDate"]').fill("2027-04-10");
