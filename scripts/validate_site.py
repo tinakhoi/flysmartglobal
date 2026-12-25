@@ -93,6 +93,31 @@ for html in sorted(ROOT.rglob("*.html")):
         if result.returncode:
             errors.append(f"Inline JavaScript syntax error in {html.relative_to(ROOT)} script #{number}: {result.stderr.strip()}")
 
+# My Trips must keep device-only removal separate from explicit account deletion.
+my_trips_file = ROOT / "my-trips.js"
+if not my_trips_file.exists():
+    errors.append("My Trips module is missing")
+else:
+    my_trips = my_trips_file.read_text(encoding="utf-8")
+    for token in (
+        'removeHere: "Remove on this device"',
+        'deleteEverywhere: "Delete from account and this device"',
+        'removeHere: "Quitar de este dispositivo"',
+        'deleteEverywhere: "Eliminar de la cuenta y de este dispositivo"',
+        'removeHere: "Gỡ khỏi thiết bị này"',
+        'deleteEverywhere: "Xóa khỏi tài khoản và thiết bị này"',
+        "function removeTripHere(id)",
+        "async function deleteAccountTrip(id)",
+        'clientId: String(trip.id).slice(0, 80)',
+    ):
+        if token not in my_trips:
+            errors.append(f"My Trips is missing an account-sync safety/localization requirement: {token}")
+    local_remove = re.search(r"function removeTripHere\\(id\\) \\{([\\s\\S]*?)\\n  \\}", my_trips)
+    if local_remove and "fetch(" in local_remove.group(1):
+        errors.append("Removing a My Trips device copy must not call the remote account API")
+    elif not local_remove:
+        errors.append("My Trips device-only removal handler could not be verified")
+
 # Keep critical EN/ES/VI feature labels localized and prevent this regression.
 safe_trip_file = ROOT / "safe-trip.js"
 if safe_trip_file.exists():
