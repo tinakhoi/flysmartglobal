@@ -56,6 +56,7 @@ try {
     assert.equal(await page.locator("#pv-pending").textContent(), "NOT YET VERIFIED");
     assert.equal(await page.locator("#pv-status-grid article").count(), 3,
       "visa, airline boarding and border readiness must remain separate");
+    await page.waitForFunction(() => document.querySelector("#pv-source-state")?.textContent.includes("1 curated official-source records"));
     assert.match(await page.locator("#pv-source-state").textContent(), /1 curated official-source records/);
     const stored = await page.evaluate(() => Object.keys(localStorage).filter(key => /visa|passport/i.test(key)));
     assert.deepEqual(stored, [], "pre-booking intake must not persist passport or visa details");
@@ -83,6 +84,7 @@ try {
   await failurePage.locator('input[name="departureDate"]').fill("2027-05-12");
   await failurePage.locator("#pv-submit").click();
   await failurePage.locator("#pv-result:not([hidden])").waitFor();
+  await failurePage.waitForFunction(() => document.querySelector("#pv-source-state")?.textContent.includes("catalogue is unavailable"));
   assert.match(await failurePage.locator("#pv-source-state").textContent(), /catalogue is unavailable/);
   assert.equal(await failurePage.locator("#pv-pending").textContent(), "NOT YET VERIFIED",
     "source failure must never create a positive eligibility result");
