@@ -1,1 +1,59 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 760" role="img" aria-labelledby="title desc"><title id="title">City taxi and ride services</title><desc id="desc">Illustration of a yellow city taxi driving through a modern city street.</desc><defs><linearGradient id="bg" x2="0" y2="1"><stop stop-color="#e2f3ff"/><stop offset="1" stop-color="#fff5dc"/></linearGradient><linearGradient id="cab" x2="0" y2="1"><stop stop-color="#ffe36d"/><stop offset="1" stop-color="#f5a900"/></linearGradient></defs><rect width="1200" height="760" fill="url(#bg)"/><path d="M0 470h1200v290H0z" fill="#d5e1e9"/><g fill="#a8c4d8"><path d="M75 175h190v295H75zM300 95h190v375H300zM820 135h150v335H820zM1000 210h130v260h-130z"/></g><g fill="#eaf7ff"><path d="M100 205h140v32H100zm0 65h140v32H100zm0 65h140v32H100zM325 130h140v32H325zm0 65h140v32H325zm0 65h140v32H325zm0 65h140v32H325zM845 175h100v32H845zm0 65h100v32H845zm0 65h100v32H845z"/></g><path d="M0 535h1200v225H0z" fill="#33475b"/><path d="M0 650h1200" stroke="#f9dc78" stroke-width="8" stroke-dasharray="70 45"/><g transform="translate(205 365)"><path d="M40 180l60-125q18-38 62-38h290q43 0 69 39l75 124 40 22v100H0V205z" fill="url(#cab)" stroke="#9d6800" stroke-width="10"/><path d="M173 48h270q26 0 43 26l48 77H115l37-77q8-26 21-26z" fill="#c9edff" stroke="#9d6800" stroke-width="9"/><path d="M310 50v101" stroke="#8aa9bd" stroke-width="8"/><rect x="255" y="0" width="110" height="38" rx="9" fill="#fff0a3" stroke="#9d6800" stroke-width="7"/><text x="310" y="27" text-anchor="middle" font-family="Arial,sans-serif" font-size="20" font-weight="700" fill="#795000">TAXI</text><circle cx="150" cy="285" r="56" fill="#15283b"/><circle cx="150" cy="285" r="27" fill="#d1dce5"/><circle cx="540" cy="285" r="56" fill="#15283b"/><circle cx="540" cy="285" r="27" fill="#d1dce5"/><rect x="20" y="194" width="42" height="24" rx="7" fill="#fff4c4"/><rect x="625" y="194" width="35" height="24" rx="7" fill="#fff4c4"/></g><g fill="#153956" font-family="Arial,sans-serif"><text x="90" y="100" font-size="42" font-weight="700" letter-spacing="5">CITY RIDES</text><text x="90" y="138" font-size="22" letter-spacing="3">LOCAL TAXIS • ON-DEMAND TRANSPORT</text></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 760" role="img" aria-labelledby="title desc">
+<title id="title">Premium city ride and chauffeur service</title>
+<desc id="desc">A modern executive electric sedan waiting at a contemporary city hotel entrance at dusk, rendered in a refined editorial travel style.</desc>
+<defs>
+ <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#10243b"/><stop offset=".58" stop-color="#49677d"/><stop offset="1" stop-color="#d0bca0"/></linearGradient>
+ <linearGradient id="glass" x2="0" y2="1"><stop stop-color="#28475d"/><stop offset="1" stop-color="#91aebb"/></linearGradient>
+ <linearGradient id="body" x2="0" y2="1"><stop stop-color="#566b7b"/><stop offset=".28" stop-color="#263b4d"/><stop offset=".72" stop-color="#101d2a"/><stop offset="1" stop-color="#050d16"/></linearGradient>
+ <linearGradient id="chrome" x2="0" y2="1"><stop stop-color="#f2f5f4"/><stop offset=".5" stop-color="#9aaeb8"/><stop offset="1" stop-color="#526b7b"/></linearGradient>
+ <linearGradient id="road" x2="0" y2="1"><stop stop-color="#596875"/><stop offset="1" stop-color="#1c2b39"/></linearGradient>
+ <linearGradient id="window" x2="0" y2="1"><stop stop-color="#8eafbd"/><stop offset=".22" stop-color="#29495e"/><stop offset="1" stop-color="#142a3c"/></linearGradient>
+ <filter id="soft" x="-30%" y="-50%" width="160%" height="200%"><feGaussianBlur stdDeviation="20"/></filter>
+</defs>
+<rect width="1200" height="760" fill="url(#sky)"/>
+<circle cx="960" cy="145" r="76" fill="#f4d6a8" opacity=".36"/>
+<!-- contemporary terminal and hotel facade -->
+<path d="M0 155 1200 95v410H0z" fill="#d4dce0" opacity=".18"/>
+<path d="M0 190 1200 125v315L0 500z" fill="#132a3d" opacity=".76"/>
+<path d="M0 206 1200 143" stroke="#d9e3e5" stroke-width="13" opacity=".7"/>
+<g stroke="#9db2bd" stroke-width="8" opacity=".55">
+ <path d="M105 190v295M285 180v285M465 170v275M645 160v265M825 150v255M1005 140v245"/>
+ <path d="m0 305 1200-66M0 402l1200-66"/>
+</g>
+<g fill="#e9c99c" opacity=".55">
+ <path d="m45 315 105-6v95l-105 6zM330 300l110-6v95l-110 6zM615 285l110-6v95l-110 6zM900 270l110-6v95l-110 6z"/>
+</g>
+<path d="M0 500 1200 440v320H0z" fill="url(#road)"/>
+<path d="M0 574 1200 514" stroke="#c6d1d4" stroke-width="3" opacity=".25"/>
+<path d="M80 685h210M925 635h170" stroke="#d5bd91" stroke-width="5" opacity=".55" stroke-linecap="round"/>
+<ellipse cx="560" cy="664" rx="445" ry="42" fill="#06111b" opacity=".55" filter="url(#soft)"/>
+<!-- executive electric sedan, low realistic proportions -->
+<g>
+ <path d="M115 565 155 472q20-52 87-70l155-42q52-14 111-14h225q74 0 126 52l83 88 82 34q35 14 35 48v62q0 30-34 30H143q-42 0-42-39v-30q0-15 14-26z" fill="url(#body)" stroke="#091522" stroke-width="8"/>
+ <path d="m205 456 44-47q17-18 51-27l111-30q45-11 96-11h215q54 0 88 38l57 77z" fill="url(#window)" stroke="#647d8a" stroke-width="7"/>
+ <path d="m424 342 0 115M586 340v115M760 358l28 99" stroke="#9aafb9" stroke-width="6" opacity=".62"/>
+ <path d="M247 462h618" stroke="#d4e0e3" stroke-width="4" opacity=".45"/>
+ <path d="M155 545q180 22 390 14t420-17" fill="none" stroke="#91a7b1" stroke-width="4" opacity=".42"/>
+ <path d="M109 555q28-17 54-8l-8 29-48 3z" fill="#f2d7a2"/>
+ <path d="m1004 534 39 10 11 30-46-5z" fill="#c96e62"/>
+ <path d="M883 481h65M875 495h82" stroke="#a8bbc3" stroke-width="4" opacity=".65"/>
+ <path d="M491 463v84" stroke="#0b1824" stroke-width="5"/>
+ <circle cx="286" cy="635" r="68" fill="#09131d" stroke="#687b87" stroke-width="9"/>
+ <circle cx="286" cy="635" r="39" fill="url(#chrome)" stroke="#d5dfe1" stroke-width="5"/>
+ <circle cx="286" cy="635" r="13" fill="#435d6c"/>
+ <circle cx="827" cy="635" r="68" fill="#09131d" stroke="#687b87" stroke-width="9"/>
+ <circle cx="827" cy="635" r="39" fill="url(#chrome)" stroke="#d5dfe1" stroke-width="5"/>
+ <circle cx="827" cy="635" r="13" fill="#435d6c"/>
+ <path d="M170 580h850" stroke="#e4ecee" stroke-width="3" opacity=".18"/>
+</g>
+<!-- understated curbside traveler and luggage -->
+<g opacity=".9">
+ <circle cx="1085" cy="440" r="18" fill="#1c2e3d"/>
+ <path d="M1067 465q18-14 36 0l13 89h-64z" fill="#24394a"/>
+ <path d="m1074 548-7 75M1099 548l10 75" stroke="#172735" stroke-width="12" stroke-linecap="round"/>
+ <path d="m1069 478-22 55M1102 480l24 49" stroke="#24394a" stroke-width="10" stroke-linecap="round"/>
+ <rect x="1125" y="544" width="42" height="75" rx="5" fill="#9baeb8" stroke="#d3dcdf" stroke-width="3"/>
+ <path d="M1135 544v-13q0-10 11-10t11 10v13" fill="none" stroke="#d3dcdf" stroke-width="4"/>
+</g>
+<path d="M0 0h1200v760H0z" fill="none" stroke="#ffffff" stroke-opacity=".08" stroke-width="2"/>
+</svg>
