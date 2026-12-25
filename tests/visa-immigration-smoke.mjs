@@ -21,7 +21,7 @@ await page.route("**/api/legal/sources",route=>route.fulfill({status:200,content
  {id:"gb-time",country_code:"GB",topic:"processing_times",agency:"UKVI",title:"UK processing times",url:"https://www.gov.uk/guidance/visa-processing-times-applications-outside-the-uk"}
 ]})}));
 await page.route("**/api/legal/updates",route=>route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,updates:[{id:"u1",country_code:"MX",jurisdiction:"MX-FEDERAL",title_en:"Mexico official immigration update",title_es:"Actualización migratoria de México",title_vi:"Cập nhật di trú Mexico",summary_en:"Reviewed summary.",summary_es:"Resumen revisado.",summary_vi:"Tóm tắt đã rà soát.",source_url:"https://www.gob.mx/inm/",published_at:"2026-12-24"}]})}));
-await page.route("**/api/visa/check",route=>{checkPayload=route.request().postDataJSON();return route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,stored:false,visaEligibility:{status:"VERIFIED_RULE_REFERENCE_FOUND",entryOutcome:"visa_required",message:"Verified visa-required rule.",matches:[]},transitReadiness:{status:"NOT_PROVIDED",legs:[]},airlineBoardingReadiness:{status:"NOT_CHECKED",message:"No carrier code.",matches:[]},borderEntryReadiness:{status:"NOT_YET_VERIFIED",message:"No border rule.",matches:[]}})});});
+await page.route("**/api/visa/check",route=>{checkPayload=route.request().postDataJSON();return route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,stored:false,visaEligibility:{status:"VERIFIED_RULE_REFERENCE_FOUND",entryOutcome:"visa_required",message:"Verified visa-required rule.",matches:[]},transitReadiness:{status:"NOT_PROVIDED",legs:[]},airlineBoardingReadiness:{status:"NOT_CHECKED",message:"No carrier code.",matches:[]},borderEntryReadiness:{status:"NOT_YET_VERIFIED",message:"No border rule.",matches:[]},additionalNationalityAssessment:{passportNationality:"CA",visaEligibility:{status:"NOT_YET_VERIFIED",message:"No verified alternative-passport entry rule.",matches:[]},transitReadiness:{status:"NOT_YET_VERIFIED",legs:[{countryCode:"US",airportCode:"JFK",status:"NOT_YET_VERIFIED",message:"No verified transit rule."}]},airlineBoardingReadiness:{status:"NOT_CHECKED",message:"No carrier rule."},borderEntryReadiness:{status:"NOT_YET_VERIFIED",message:"No border rule."},notice:"Separate assessment for the alternative passport."}})});});
 await page.route("**/api/visa/assistant",route=>route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,status:"ADVISORY_SOURCE_GROUNDED",answer:"Use the current official government source.",sources:[{title:"Official source",sourceUrl:"https://www.gov.uk/"}]})}));
 await page.route("**/api/visa/coverage",route=>route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,verifiedRuleCount:0,coverageStatus:"NO_VERIFIED_VISA_RULES_YET"})}));
 let includeVerifiedApplicationRoute=true;
@@ -77,7 +77,9 @@ assert.equal(checkPayload.destinationAirportCode,"LHR");
 assert.equal(checkPayload.documents[0].issuedOn,"2025-01-01");
 assert.equal(checkPayload.documents[0].documentStatus,"valid");
 assert.equal(checkPayload.documents[0].visaCategory,"Standard Visitor");
-assert.equal(await page.locator("#visaResults .result-card").count(),4);
+assert.equal(await page.locator("#visaResults .result-card").count(),5);
+assert.ok((await page.locator("#visaResults").textContent()).includes("CA"),"alternative passport readiness must be visible");
+assert.ok((await page.locator("#visaResults").textContent()).includes("JFK"),"alternative passport transit legs must be visible");
 assert.equal(await page.locator("#saveVisaReport").isVisible(),true);
 assert.ok((await page.locator("#visaResults").textContent()).includes("Visa required"));
 await page.waitForFunction(()=>document.querySelector("#applicationCards")?.textContent.includes("Standard Visitor"));
