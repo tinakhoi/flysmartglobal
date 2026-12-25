@@ -55,7 +55,8 @@ async function classifyCandidate(env, candidate) {
 export async function runGlobalSourceDiscovery(env) {
   if (!env.DB) throw new Error("D1 binding DB is required for source discovery.");
   if (!env.BRAVE_SEARCH_API_KEY) return {configured:false,queried:false,added:0,reason:"BRAVE_SEARCH_API_KEY is not configured"};
-  const state=await env.DB.prepare("SELECT last_region_index FROM legal_source_discovery_state WHERE id='global-official-visa-search'").first();
+  const state=await env.DB.prepare("SELECT last_region_index,last_run_at FROM legal_source_discovery_state WHERE id='global-official-visa-search'").first();
+  if(state?.last_run_at && Date.now()-Date.parse(state.last_run_at)<6*60*60*1000) return {configured:true,queried:false,added:0,reason:"six-hour discovery cooldown"};
   const index=((Number(state?.last_region_index??-1)+1)%REGIONS.length);
   const region=REGIONS[index], query=region.query;
   const endpoint=new URL("https://api.search.brave.com/res/v1/web/search");
@@ -65,12 +66,24 @@ export async function runGlobalSourceDiscovery(env) {
   endpoint.searchParams.set("count","10");
   endpoint.searchParams.set("extra_snippets","true");
   endpoint.searchParams.set("text_decorations","false");
-  const response=await fetch(endpoint.toString(),{headers:{"Accept":"application/json","X-Subscription-Token":env.BRAVE_SEARCH_API_KEY},signal:AbortSignal.timeout(12000)});
+  let response;
+  try {
+    response=await fetch(endpoint.toString(),{headers:{"Accept":"application/json","X-Subscription-Token":env.BRAVE_SEARCH_API_KEY},signal:AbortSignal.timeout(12000)});
+  } catch(error) {
+    await env.DB.prepare("UPDATE legal_source_discovery_state SET last_run_at=?,last_http_status=NULL,last_error=? WHERE id='global-official-visa-search'").bind(now(),String(error?.message||"Search provider request failed").slice(0,240)).run();
+    return {configured:true,queried:true,added:0,error:"Search provider request failed"};
+  }
   if(!response.ok){
     await env.DB.prepare("UPDATE legal_source_discovery_state SET last_run_at=?,last_http_status=?,last_error=? WHERE id='global-official-visa-search'").bind(now(),response.status,"Brave Search returned HTTP "+response.status).run();
     return {configured:true,queried:true,added:0,status:response.status};
   }
-  const data=await response.json(), results=Array.isArray(data?.web?.results)?data.web.results:[];
+  let data;
+  try { data=await response.json(); }
+  catch {
+    await env.DB.prepare("UPDATE legal_source_discovery_state SET last_run_at=?,last_http_status=?,last_error=? WHERE id='global-official-visa-search'").bind(now(),response.status,"Search provider returned invalid JSON").run();
+    return {configured:true,queried:true,added:0,error:"Search provider returned invalid JSON"};
+  }
+  const results=Array.isArray(data?.web?.results)?data.web.results:[];
   let added=0, firstCandidate=null;
   for(const item of results){
     const url=safeCandidateUrl(item.url);
@@ -109,7 +122,7 @@ export async function reviewLegalSourceCandidate(env,admin,input) {
   const verificationUrl=safeCandidateUrl(input.verificationUrl);
   const interval=Number(input.checkIntervalHours||24);
   const allowed=["visa","immigration","border_entry","consular_directory","fees","processing_times"];
-  if(!/^[A-Z]{2}$/.test(code)||!agency||agency.length>180||!jurisdiction||jurisdiction.length>80||!allowed.includes(topic)||!verificationUrl||input.confirmed!==true||!Number.isInteger(interval)||interval<6||interval>168) return {ok:false,error:"To approve, confirm official status and provide country, jurisdiction, authority, topic, a government verification URL and a 6–168 hour check interval.",status:400};
+  if(!/^[A-Z]{2}$/.test(code)||!agency||agency.length>180||!jurisdiction||jurisdiction.length>80||!allowed.includes(topic)||!verificationUrl||verificationUrl===candidate.url||input.confirmed!==true||!Number.isInteger(interval)||interval<6||interval>168) return {ok:false,error:"To approve, confirm official status and provide country, jurisdiction, authority, topic, a government verification URL and a 6–168 hour check interval.",status:400};
   const sourceId="discovered-"+crypto.randomUUID();
   try{
     await env.DB.prepare("INSERT INTO legal_sources(id,country_code,jurisdiction,topic,agency,title,url,active,check_interval_hours) VALUES(?,?,?,?,?,?,?,1,?)").bind(sourceId,code,jurisdiction,topic,agency,String(candidate.title).slice(0,180),candidate.url,interval).run();
