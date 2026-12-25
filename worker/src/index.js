@@ -21,14 +21,22 @@ async function claimNominatimSlot(env){
 }
 const hex = bytes => [...new Uint8Array(bytes)].map(x=>x.toString(16).padStart(2,"0")).join("");
 async function sha(value){return hex(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(value)));}
-async function derive(password,salt){const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(password),"PBKDF2",false,["deriveBits"]);return b64(await crypto.subtle.deriveBits({name:"PBKDF2",salt:unb64(salt),iterations:210000,hash:"SHA-256"},key,256));}
+async function derive(password,salt,iterations=100000){const rounds=Math.max(1,Math.min(100000,Number(iterations)||100000));const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(password),"PBKDF2",false,["deriveBits"]);return b64(await crypto.subtle.deriveBits({name:"PBKDF2",salt:unb64(salt),iterations:rounds,hash:"SHA-256"},key,256));}
 async function sign(payload,secret){const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(secret),{name:"HMAC",hash:"SHA-256"},false,["sign"]);return b64(await crypto.subtle.sign("HMAC",key,new TextEncoder().encode(payload)));}
 function cookieValue(request){const raw=request.headers.get("Cookie")||"";const part=raw.split(";").map(x=>x.trim()).find(x=>x.startsWith(COOKIE+"="));return part?decodeURIComponent(part.slice(COOKIE.length+1)):"";}
 function setCookie(token,maxAge){return COOKIE+"="+encodeURIComponent(token)+"; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age="+maxAge;}
 function clearCookie(){return COOKIE+"=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0";}
 function allowedOrigins(env){return new Set([env.SITE_ORIGIN,...String(env.SITE_ORIGINS||"").split(",")].map(x=>x.trim()).filter(Boolean));}
-function originAllowed(request,env){const origin=request.headers.get("Origin");return !origin || allowedOrigins(env).has(origin);}
-function cors(request,env){const origin=request.headers.get("Origin");const h={...JSON_HEADERS,"Vary":"Origin"};if(origin&&allowedOrigins(env).has(origin)){h["Access-Control-Allow-Origin"]=origin;h["Access-Control-Allow-Credentials"]="true";h["Access-Control-Allow-Headers"]="Content-Type, X-FSG-CSRF, X-Partner-Secret";h["Access-Control-Allow-Methods"]="GET, POST, PUT, DELETE, OPTIONS";}return h;}
+function isAllowedOrigin(origin,env){
+  if(!origin||allowedOrigins(env).has(origin))return true;
+  if(env.ALLOW_PAGES_PREVIEWS!=="true")return false;
+  try{
+    const url=new URL(origin);
+    return url.protocol==="https:"&&url.port===""&&url.hostname.endsWith(".flysmartglobal.pages.dev")&&url.hostname!=="flysmartglobal.pages.dev";
+  }catch{return false;}
+}
+function originAllowed(request,env){return isAllowedOrigin(request.headers.get("Origin"),env);}
+function cors(request,env){const origin=request.headers.get("Origin");const h={...JSON_HEADERS,"Vary":"Origin"};if(origin&&isAllowedOrigin(origin,env)){h["Access-Control-Allow-Origin"]=origin;h["Access-Control-Allow-Credentials"]="true";h["Access-Control-Allow-Headers"]="Content-Type, X-FSG-CSRF, X-Partner-Secret";h["Access-Control-Allow-Methods"]="GET, POST, PUT, DELETE, OPTIONS";}return h;}
 async function body(request){try{return await request.json();}catch{return null;}}
 async function currentUser(request,env){const token=cookieValue(request);if(!token)return null;const [sid,signature]=token.split(".");if(!sid||!signature)return null;const expected=await sign(sid,env.SESSION_SECRET);if(signature!==expected)return null;const row=await env.DB.prepare("SELECT u.id,u.email,u.role,u.status,s.id AS session_id FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.id=? AND s.token_hash=? AND s.expires_at>?").bind(sid,await sha(token),new Date().toISOString()).first();return row&&row.status==="active"?row:null;}
 async function audit(env,actor,action,targetType=null,targetId=null,details={}){await env.DB.prepare("INSERT INTO audit_logs(id,actor_user_id,action,target_type,target_id,details_json) VALUES(?,?,?,?,?,?)").bind(randomId(),actor||null,action,targetType,targetId,JSON.stringify(details)).run();}
@@ -43,7 +51,7 @@ async function handle(request,env){
   if(path==="/api/health"&&method==="GET"){
     let partnerApplications=false;
     try{await env.DB.prepare("SELECT COUNT(*) AS n FROM partner_applications").first();partnerApplications=true;}catch{}
-    return json({ok:true,service:"flysmartglobal-api",time:new Date().toISOString(),capabilities:{partnerApplications}},200,headers);
+    return json({ok:true,service:"flysmartglobal-api",time:new Date().toISOString(),capabilities:{partnerApplications},...(env.ENVIRONMENT==="staging"?{environment:"staging"}:{})},200,headers);
   }
   
   // Public emergency location lookup. Coordinates are processed transiently and are never written to D1.
@@ -213,9 +221,9 @@ async function handle(request,env){
     const registrationAttempts=await env.DB.prepare("SELECT COUNT(*) AS n FROM auth_attempts WHERE attempt_key=? AND attempted_at>datetime('now','-15 minutes')").bind(registrationKey).first();
     if(registrationAttempts.n>=5)return fail("Too many registration attempts. Try again later.",429);
     await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) VALUES(?,?)").bind(randomId(),registrationKey).run();
-    const b=await body(request);if(!b||!validEmail(b.email)||typeof b.password!=="string"||b.password.length<12||b.password.length>128)return fail("Enter a valid email and a password of 12–128 characters.");
-    const email=b.email.trim().toLowerCase();const salt=b64(crypto.getRandomValues(new Uint8Array(16)));const hash=await derive(b.password,salt);const id=randomId();
-    try{await env.DB.prepare("INSERT INTO users(id,email,password_hash,password_salt) VALUES(?,?,?,?)").bind(id,email,hash,salt).run();}catch{return fail("An account with this email may already exist.",409);}
+    const b=await body(request);if(!b||typeof b.email!=="string"||!validEmail(b.email.trim())||typeof b.password!=="string"||b.password.length<12||b.password.length>128)return fail("Enter a valid email and a password of 12–128 characters.");
+    const email=b.email.trim().toLowerCase();const salt=b64(crypto.getRandomValues(new Uint8Array(16)));const passwordIterations=100000;const hash=await derive(b.password,salt,passwordIterations);const id=randomId();
+    try{await env.DB.prepare("INSERT INTO users(id,email,password_hash,password_salt,password_iterations) VALUES(?,?,?,?,?)").bind(id,email,hash,salt,passwordIterations).run();}catch{return fail("An account with this email may already exist.",409);}
     return createSession(id,email,"user",env,headers);
   }
   if(path==="/api/auth/login"&&method==="POST"){
@@ -224,8 +232,8 @@ async function handle(request,env){
     const attemptKey=await sha((request.headers.get("CF-Connecting-IP")||"unknown")+"|"+b.email.trim().toLowerCase());
     const attempts=await env.DB.prepare("SELECT COUNT(*) AS n FROM auth_attempts WHERE attempt_key=? AND attempted_at>datetime('now','-15 minutes')").bind(attemptKey).first();
     if(attempts.n>=8)return fail("Too many login attempts. Try again in 15 minutes.",429);
-    const u=await env.DB.prepare("SELECT id,email,password_hash,password_salt,role,status FROM users WHERE email=?").bind(b.email.trim().toLowerCase()).first();
-    if(!u||u.status!=="active"||await derive(b.password,u.password_salt)!==u.password_hash){
+    const u=await env.DB.prepare("SELECT id,email,password_hash,password_salt,password_iterations,role,status FROM users WHERE email=?").bind(b.email.trim().toLowerCase()).first();
+    if(!u||u.status!=="active"||await derive(b.password,u.password_salt,u.password_iterations)!==u.password_hash){
       await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) VALUES(?,?)").bind(randomId(),attemptKey).run();
       return fail("Invalid email or password.",401);
     }
@@ -510,4 +518,4 @@ async function handle(request,env){
   return fail("Not found.",404);
 }
 async function createSession(userId,email,role,env,headers){const sid=randomId(),token=sid+"."+await sign(sid,env.SESSION_SECRET),expires=new Date(Date.now()+SESSION_SECONDS*1000).toISOString();await env.DB.prepare("INSERT INTO sessions(id,user_id,token_hash,expires_at) VALUES(?,?,?,?)").bind(sid,userId,await sha(token),expires).run();return json({ok:true,user:{id:userId,email,role}},200,{...headers,"Set-Cookie":setCookie(token,SESSION_SECONDS)});}
-export default {async fetch(request,env){try{return await handle(request,env);}catch(e){return json({ok:false,error:"Internal server error."},500,JSON_HEADERS);}},async scheduled(controller,env,ctx){ctx.waitUntil(runLegalMonitor(env));}};
+export default {async fetch(request,env){try{return await handle(request,env);}catch(e){console.error("FLYSMARTGLOBAL API request failed",e?.message||String(e));const diagnostic=env.ENVIRONMENT==="staging"?{diagnostic:String(e?.message||e).slice(0,240)}:{};return json({ok:false,error:"Internal server error.",...diagnostic},500,JSON_HEADERS);}},async scheduled(controller,env,ctx){ctx.waitUntil(runLegalMonitor(env));}};

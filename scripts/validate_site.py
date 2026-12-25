@@ -619,6 +619,17 @@ account_wallet_text = account_wallet_file.read_text(encoding="utf-8") if account
 if '[data-fsg-open="fsg-wallet-button"]' not in account_wallet_text:
     errors.append("Legacy Travel Wallet shortcut is not connected to the account panel")
 
+# Account access UI must expose labelled credentials and usable password controls.
+for token in ('id="fsg-email-label" for="fsg-email"',
+              'id="fsg-password-label" for="fsg-password"',
+              'id="fsg-password-toggle" type="button" aria-pressed="false"',
+              'setAttribute("autocomplete","new-password")',
+              'setAttribute("autocomplete","current-password")',
+              'reportValidity()',
+              'showPassword:', 'hidePassword:'):
+    if token not in account_wallet_text:
+        errors.append(f"Account login/register UI is missing an accessibility or password-control requirement: {token}")
+
 
 trip_sync_migration = ROOT / "worker/migrations/0008_trip_client_sync.sql"
 if not trip_sync_migration.exists():
@@ -724,10 +735,10 @@ else:
     try:
         connection = sqlite3.connect(":memory:")
         migration_files = sorted((ROOT / "worker/migrations").glob("[0-9][0-9][0-9][0-9]_*.sql"))
-        expected_numbers = [f"{number:04d}" for number in range(1, 11)]
+        expected_numbers = [f"{number:04d}" for number in range(1, 12)]
         actual_numbers = [item.name[:4] for item in migration_files]
         if actual_numbers != expected_numbers:
-            errors.append("D1 migrations must be present in a continuous 0001–0010 sequence")
+            errors.append("D1 migrations must be present in a continuous 0001–0011 sequence")
         for migration_path in migration_files:
             connection.executescript(migration_path.read_text(encoding="utf-8"))
         count = connection.execute("SELECT COUNT(*) FROM legal_sources WHERE topic LIKE 'travel_safety_%'").fetchone()[0]
@@ -739,6 +750,9 @@ else:
             exists = connection.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (table,)).fetchone()
             if not exists:
                 errors.append(f"Full D1 migration chain did not create required table: {table}")
+        user_columns = {row[1] for row in connection.execute("PRAGMA table_info(users)")}
+        if "password_iterations" not in user_columns:
+            errors.append("Full D1 migration chain did not add users.password_iterations")
         trip_columns = {row[1] for row in connection.execute("PRAGMA table_info(trips)")}
         if "client_id" not in trip_columns:
             errors.append("Full D1 migration chain did not add trips.client_id")

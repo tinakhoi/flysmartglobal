@@ -1,13 +1,25 @@
 /**
- * Cloudflare Pages catch-all API bridge.
+ * Cloudflare Pages API bridge.
  *
- * This runs the same API handler as the standalone Worker, but inside the
- * Pages Functions runtime so browser requests to /api/* stay same-origin.
- * Configure the Pages D1 binding named DB and the required secrets/vars
- * in the Cloudflare Pages project before enabling production features.
+ * Preview deployments use the isolated staging Worker and staging D1 database.
+ * Production continues to execute the API locally with its Production bindings.
  */
 import api from "../../worker/src/index.js";
 
+const PRODUCTION_HOST = "flysmartglobal.pages.dev";
+const STAGING_API_ORIGIN = "https://flysmartglobal-api-staging.tinakhoi0303.workers.dev";
+
 export async function onRequest(context) {
+  const requestUrl = new URL(context.request.url);
+  const isPagesPreview =
+    requestUrl.hostname !== PRODUCTION_HOST &&
+    requestUrl.hostname.endsWith("." + PRODUCTION_HOST);
+
+  if (isPagesPreview) {
+    const upstreamUrl = new URL(requestUrl.pathname + requestUrl.search, STAGING_API_ORIGIN);
+    const upstreamRequest = new Request(upstreamUrl, context.request);
+    return fetch(upstreamRequest);
+  }
+
   return api.fetch(context.request, context.env);
 }
