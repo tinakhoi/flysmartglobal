@@ -194,6 +194,13 @@ if(globalInput&&globalResults){
   const note=document.createElement("div");note.className="fsg-destination-suggestion-note";note.textContent=t().source;section.appendChild(note);
   globalInput.setAttribute("aria-expanded","true");
  }
+ document.addEventListener("fsg:global-search-closed",()=>{
+  globalState.query="";
+  if(globalState.timer){clearTimeout(globalState.timer);globalState.timer=null;}
+  if(globalState.controller){globalState.controller.abort();globalState.controller=null;}
+  globalInput.value="";
+  removeGlobalResults();
+ });
  globalInput.addEventListener("input",()=>{
   const value=globalInput.value.trim(),state=globalState;
   state.query=value;
