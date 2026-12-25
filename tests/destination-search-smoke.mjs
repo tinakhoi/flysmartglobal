@@ -55,8 +55,19 @@ try {
   await page.waitForFunction(() => document.querySelector("#fsg-destination-local-time")?.textContent.includes("Asia/Tokyo"));
   assert.equal(await mainInput.inputValue(), "Kyoto, Kyoto Prefecture, Japan");
 
-  // The weather dashboard's own city search must use the same disambiguation and selection source.
+  // Dashboard search must disambiguate duplicate city names and preserve the exact selected result.
   const dashboardInput = page.locator("#fsg-ddash-query");
+  await dashboardInput.fill("Kyoto");
+  await dashboardInput.press("Enter");
+  const dashboardOptions = page.locator("#fsg-destination-list-dashboard [role=option]");
+  await dashboardOptions.first().waitFor({ state: "visible", timeout: 10000 });
+  assert.equal(await dashboardOptions.count(), 2, "Dashboard search must show ambiguous city candidates");
+  await dashboardOptions.nth(1).click();
+  assert.equal(await mainInput.inputValue(), "Kyoto, Fukui, Japan", "Selecting the second same-name city must preserve its exact region");
+  await dashboardInput.press("Enter");
+  assert.equal(await mainInput.inputValue(), "Kyoto, Fukui, Japan", "Submitting an already selected dashboard city must not geocode and replace it with the first match");
+
+  // The dashboard search must continue to accept a qualified Mexico City result.
   await dashboardInput.fill("México");
   await dashboardInput.press("Enter");
   const dashboardOption = page.locator("#fsg-destination-list-dashboard [role=option]").first();
