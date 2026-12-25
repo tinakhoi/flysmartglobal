@@ -174,6 +174,14 @@ function renderGlobalPlaces(places){
  const note=document.createElement("div");note.className="fsg-destination-suggestion-note";note.textContent=t().source;section.appendChild(note);
 }
 if(globalInput&&globalResults){
+ document.addEventListener("fsg:global-search-closed",()=>{
+  const state=globalState;
+  if(state.timer){clearTimeout(state.timer);state.timer=null;}
+  if(state.controller){state.controller.abort();state.controller=null;}
+  state.requestId++;state.query="";globalInput.value="";
+  globalResults.querySelector(".fg-destination-results")?.remove();
+  globalResults.querySelector(".fg-destination-status")?.remove();
+ });
  globalInput.addEventListener("input",()=>{
   const state=globalState,value=globalInput.value.trim();
   if(state.timer)clearTimeout(state.timer);
