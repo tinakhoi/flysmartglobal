@@ -520,6 +520,11 @@ async function handle(request,env){
     return json({ok:true,status:b.status},200,headers);
   }
 
+    if(path==="/api/admin/affiliate/sync"&&method==="POST"){
+    if(!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
+    const result=await syncTravelpayoutsFinance(env);
+    return json({ok:true,result},200,headers);
+  }
     if(path==="/api/admin/overview"&&method==="GET"){
     if(!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
     const [users,trips,events,commissions,clicks,clicksByProvider,payouts,financeSnapshots]=await Promise.all([
