@@ -22,6 +22,7 @@ test("visa check validates required nationality, passport, destination and depar
   assert.equal(validateVisaCheckInput({...validInput,passportNationality:"Vietnam"}).ok,false);
   assert.equal(validateVisaCheckInput({...validInput,passportType:"unknown"}).ok,false);
   assert.equal(validateVisaCheckInput({...validInput,departureDate:"2027-02-31"}).ok,false);
+  assert.equal(validateVisaCheckInput({...validInput,passportExpiry:"2027-04-09"}).ok,false,"passport expiry before departure must fail closed");
 });
 test("visa check returns independent unverified states when no verified rules exist",async()=>{
   const result=await checkVisaReadiness({DB:emptyDb()},validInput);
