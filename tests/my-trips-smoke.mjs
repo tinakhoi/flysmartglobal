@@ -42,7 +42,7 @@ await page.route("**/api/trips", async route => {
     }
     createCount++;
     const id = "cloud-local-" + createCount;
-    remoteTrips.push({ id, client_id: payload.clientId, ...payload, created_at: "2026-12-24T00:00:00Z" });
+    remoteTrips.push({ ...payload, id, client_id: payload.clientId, created_at: "2026-12-24T00:00:00Z" });
     await route.fulfill({ status: 201, contentType: "application/json", body: JSON.stringify({ ok: true, id }) });
     return;
   }
