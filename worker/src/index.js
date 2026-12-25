@@ -5,6 +5,7 @@
  */
 import { runLegalMonitor, publicLegalSources, publicLegalUpdates, adminLegalChanges, adminLegalSources, reviewLegalChange } from "./legal-monitor.js";
 import { runFlightPriceAlerts, validateAlertInput } from "./price-alerts.js";
+import { validateAffiliateEvent } from "./affiliate-events.js";
 const SESSION_SECONDS = 60 *  60 * 24 * 14;
 const COOKIE = "__Host-fsg_session";
 const JSON_HEADERS = {"content-type":"application/json; charset=utf-8","cache-control":"no-store"};
@@ -523,7 +524,7 @@ async function handle(request,env){
     const [users,trips,events,commissions,clicks,clicksByProvider]=await Promise.all([
       env.DB.prepare("SELECT COUNT(*) n FROM users").first(),env.DB.prepare("SELECT COUNT(*) n FROM trips").first(),
       env.DB.prepare("SELECT COUNT(*) n FROM affiliate_events").first(),
-      env.DB.prepare("SELECT currency,SUM(amount_minor) amount_minor,COUNT(*) events FROM affiliate_events WHERE status IN ('approved','confirmed','paid') GROUP BY currency").all(),
+      env.DB.prepare("SELECT currency,SUM(CASE WHEN status IN ('approved','confirmed','paid') THEN amount_minor WHEN status='reversed' THEN -amount_minor ELSE 0 END) amount_minor,COUNT(*) events FROM affiliate_events WHERE status IN ('approved','confirmed','paid','reversed') GROUP BY currency").all(),
       env.DB.prepare("SELECT COUNT(*) n FROM affiliate_clicks").first(),
       env.DB.prepare("SELECT provider,category,COUNT(*) clicks FROM affiliate_clicks GROUP BY provider,category ORDER BY clicks DESC,provider LIMIT 30").all()
     ]);
@@ -540,9 +541,16 @@ async function handle(request,env){
   }
   if(path==="/api/partner/postback"&&method==="POST"){
     if(!env.AFFILIATE_INGEST_SECRET||request.headers.get("X-Partner-Secret")!==env.AFFILIATE_INGEST_SECRET)return fail("Partner authorization failed.",403);
-    const b=await body(request);if(!b||typeof b.provider!=="string"||typeof b.eventId!=="string"||typeof b.eventType!=="string")return fail("Missing provider event fields.");
-    const amount=Number.isSafeInteger(b.amountMinor)?b.amountMinor:null;const id=randomId();
-    try{await env.DB.prepare("INSERT INTO affiliate_events(id,provider,event_type,provider_event_id,click_id,sub_id,currency,amount_minor,status,occurred_at,raw_json) VALUES(?,?,?,?,?,?,?,?,?,?,?)").bind(id,b.provider.slice(0,80),b.eventType.slice(0,60),b.eventId.slice(0,180),String(b.clickId||"").slice(0,180)||null,String(b.subId||"").slice(0,180)||null,String(b.currency||"").slice(0,3)||null,amount,String(b.status||"pending").slice(0,40),String(b.occurredAt||"").slice(0,40)||null,JSON.stringify(b).slice(0,10000)).run();}catch{return fail("Duplicate or invalid partner event.",409);}
+    const raw=await request.text();
+    if(raw.length>10000)return fail("Partner event is too large.",413);
+    let input;try{input=JSON.parse(raw);}catch{return fail("Invalid partner event.",400);}
+    const event=validateAffiliateEvent(input);
+    if(!event)return fail("Partner event fields, status, currency or amount are invalid.",400);
+    const id=randomId();
+    try{
+      await env.DB.prepare("INSERT INTO affiliate_events(id,provider,event_type,provider_event_id,click_id,sub_id,currency,amount_minor,status,occurred_at,raw_json) VALUES(?,?,?,?,?,?,?,?,?,?,?)")
+        .bind(id,event.provider,event.eventType,event.eventId,event.clickId,event.subId,event.currency,event.amountMinor,event.status,event.occurredAt,JSON.stringify(event)).run();
+    }catch{return json({ok:true,accepted:false,duplicate:true},200,headers);}
     return json({ok:true,accepted:true},201,headers);
   }
   return fail("Not found.",404);
