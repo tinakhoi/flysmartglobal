@@ -27,11 +27,12 @@ await page.route("**/api/visa/coverage",route=>route.fulfill({status:200,content
 let includeVerifiedApplicationRoute=true;
 await page.route("**/api/visa/applications**",async route=>{
  const url=new URL(route.request().url());
- assert.equal(url.searchParams.get("passportNationality"),"VN");
+ const routeNationality=url.searchParams.get("passportNationality");
+ assert.ok(["VN","CA"].includes(routeNationality),"application route lookup must be performed separately for each supplied passport");
  assert.equal(url.searchParams.get("passportType"),"ordinary");
  assert.equal(url.searchParams.get("destinationCountry"),"GB");
  assert.equal(url.searchParams.get("stayDays"),"14");
- if(!includeVerifiedApplicationRoute){await route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,status:"NO_VERIFIED_APPLICATION_ROUTE",routes:[],message:"No verified route."})});return;}
+ if(routeNationality==="CA"||!includeVerifiedApplicationRoute){await route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,status:"NO_VERIFIED_APPLICATION_ROUTE",routes:[],message:"No verified route."})});return;}
  await route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,status:"VERIFIED_APPLICATION_ROUTE_FOUND",message:"Verified route for this profile.",routes:[{
  id:"route-1",minimum_stay_days:1,maximum_stay_days:90,visa_category:"Standard Visitor",application_method:"online_application",authority_name:"UK Visas and Immigration",application_url:"https://www.gov.uk/standard-visitor/apply-standard-visitor-visa",appointment_url:"https://www.gov.uk/find-a-visa-application-centre",terms_url:"https://www.gov.uk/standard-visitor",authority_url:"https://www.gov.uk/government/organisations/uk-visas-and-immigration",third_country_applications_allowed:"conditional",third_country_conditions:"Must be legally resident in the country where applying.",interview_requirement:"conditional",biometrics_requirement:"required",passport_submission:"in_person",decision_delivery:"passport_pickup",fee_amount:null,fee_currency:null,processing_min_days:15,processing_max_days:30,processing_notes:"Published service standard; not a guarantee.",last_verified_at:"2026-12-24",source_url:"https://www.gov.uk/standard-visitor/apply-standard-visitor-visa",requirements:[{name:"Valid passport",requirementType:"required",description:"Current travel document.",sourceUrl:"https://www.gov.uk/standard-visitor/apply-standard-visitor-visa"}],office:{name:"UK Visa Application Centre",address:"Verified address",city:"Mexico City",hostCountry:"MX",jurisdiction:"Mexico residents only"}
  }]})});
@@ -80,6 +81,8 @@ assert.equal(await page.locator("#visaResults .result-card").count(),4);
 assert.equal(await page.locator("#saveVisaReport").isVisible(),true);
 assert.ok((await page.locator("#visaResults").textContent()).includes("Visa required"));
 await page.waitForFunction(()=>document.querySelector("#applicationCards")?.textContent.includes("Standard Visitor"));
+await page.waitForFunction(()=>document.querySelector("#applicationCards")?.textContent.includes("CA"));
+assert.ok((await page.locator("#applicationCards").textContent()).includes("Alternative / dual-nationality passport"),"alternative passport must have its own application route section");
 assert.ok((await page.locator("#applicationCards").textContent()).includes("Mexico City"));
 assert.ok((await page.locator("#applicationCards").textContent()).includes("Required"));
 assert.ok((await page.locator("#applicationCards").textContent()).includes("1 – 90"), "visa application route must show stay-duration scope");
