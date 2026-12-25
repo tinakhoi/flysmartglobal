@@ -33,6 +33,18 @@ jobs:
           node --check worker/src/index.js
           node --check admin-partner-applications.js
           npm test --prefix worker
+      - name: Responsive browser smoke tests (320px to desktop)
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+          python -m http.server 4173 --bind 127.0.0.1 > /tmp/fsg-http.log 2>&1 &
+          SERVER_PID=$!
+          trap "kill $SERVER_PID" EXIT
+          for attempt in $(seq 1 30); do
+            if curl --silent --fail http://127.0.0.1:4173/ > /dev/null; then break; fi
+            sleep 1
+          done
+          node tests/responsive-smoke.mjs
       - name: A2 Preview authentication integration
         if: github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'fix/a2-account-preview-integration'
         env:
