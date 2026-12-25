@@ -26,6 +26,8 @@ export function validateVisaCheckInput(raw) {
   const passportType=String(raw.passportType||"");
   const purpose=String(raw.purpose||"");
   const departureDate=raw.departureDate;
+  const passportExpiry=raw.passportExpiry||null;
+  if(passportExpiry&&!validDate(passportExpiry))return {ok:false,error:"Enter a valid passport expiry date."};
   const stayDays=raw.stayDays==null?null:Number(raw.stayDays);
   if (!nationality || !destination || residence===null) return {ok:false,error:"Use valid two-letter country codes for nationality, residence and destination."};
   if (!TYPES.has(passportType) || !PURPOSES.has(purpose) || !validDate(departureDate)) return {ok:false,error:"Choose a supported passport type and travel purpose, and enter a valid departure date."};
@@ -50,17 +52,18 @@ export function validateVisaCheckInput(raw) {
   }
   const airlineCode=raw.airlineCode?String(raw.airlineCode).trim().toUpperCase():"";
   if(airlineCode&&!/^[A-Z0-9]{2,3}$/.test(airlineCode))return {ok:false,error:"Enter a valid airline code, or leave it blank."};
-  return {ok:true,value:{passportNationality:nationality,passportType,residenceCountry:residence,destinationCountry:destination,purpose,departureDate,stayDays,documents:cleanDocs,routeLegs:cleanLegs,airlineCode}};
+  return {ok:true,value:{passportNationality:nationality,passportType,residenceCountry:residence,destinationCountry:destination,purpose,departureDate,passportExpiry,stayDays,documents:cleanDocs,routeLegs:cleanLegs,airlineCode}};
 }
 async function rulesFor(env, type, profile, destination, extra={}) {
   const rows=await env.DB.prepare(
-    "SELECT id,rule_version,rule_type,passport_nationality,passport_type,residence_country,destination_country,purpose,recognition_basis,recognized_issuer,recognized_document_type,visa_category,minimum_remaining_validity_days,entry_count_condition,must_be_used,transit_airport,transit_mode,airline_code,separate_ticket_allowed,self_transfer_allowed,baggage_recheck_allowed,airport_change_allowed,overnight_allowed,maximum_stay_days,effective_from,effective_to,source_url,source_published_at,last_verified_at,summary,conditions_json FROM visa_rules WHERE status='verified' AND rule_type=? AND destination_country=? AND passport_nationality IN (?, '*') AND passport_type IN (?, '*') AND residence_country IN (?, '*') AND purpose IN (?, '*') AND effective_from<=? AND (effective_to IS NULL OR effective_to>=?) ORDER BY rule_version DESC LIMIT 100"
+    "SELECT id,rule_version,rule_type,passport_nationality,passport_type,residence_country,destination_country,purpose,recognition_basis,recognized_issuer,recognized_document_type,visa_category,minimum_remaining_validity_days,minimum_passport_validity_days,entry_count_condition,must_be_used,transit_airport,transit_mode,airline_code,separate_ticket_allowed,self_transfer_allowed,baggage_recheck_allowed,airport_change_allowed,overnight_allowed,maximum_stay_days,effective_from,effective_to,source_url,source_published_at,last_verified_at,summary,conditions_json FROM visa_rules WHERE status='verified' AND rule_type=? AND destination_country=? AND passport_nationality IN (?, '*') AND passport_type IN (?, '*') AND residence_country IN (?, '*') AND purpose IN (?, '*') AND effective_from<=? AND (effective_to IS NULL OR effective_to>=?) ORDER BY rule_version DESC LIMIT 100"
   ).bind(type,destination,profile.passportNationality,profile.passportType,profile.residenceCountry||"*",profile.purpose,profile.departureDate,profile.departureDate).all();
   return (rows.results||[]).filter(rule=>{
     if(rule.transit_airport&&rule.transit_airport!=="*"&&rule.transit_airport!==extra.airportCode)return false;
     if(rule.transit_mode&&rule.transit_mode!=="*"&&rule.transit_mode!==extra.transitMode)return false;
     if(rule.airline_code&&rule.airline_code!=="*"&&rule.airline_code!==profile.airlineCode)return false;
     if(rule.maximum_stay_days&&profile.stayDays&&profile.stayDays>rule.maximum_stay_days)return false;
+    if(rule.minimum_passport_validity_days!==null&&rule.minimum_passport_validity_days!==undefined){if(!profile.passportExpiry)return false;const passportDays=Math.floor((Date.parse(profile.passportExpiry+"T00:00:00Z")-Date.parse(profile.departureDate+"T00:00:00Z"))/86400000);if(passportDays<rule.minimum_passport_validity_days)return false;}
     for(const [field,condition] of [["separateTicket","separate_ticket_allowed"],["selfTransfer","self_transfer_allowed"],["baggageRecheck","baggage_recheck_allowed"],["airportChange","airport_change_allowed"],["overnight","overnight_allowed"]]){
       if(extra[field]===true&&rule[condition]===0)return false;
     }
@@ -81,7 +84,7 @@ async function rulesFor(env, type, profile, destination, extra={}) {
   });
 }
 function publicRule(rule) {
-  return {ruleId:rule.id,version:rule.rule_version,ruleType:rule.rule_type,summary:rule.summary,sourceUrl:rule.source_url,sourcePublishedAt:rule.source_published_at,lastVerifiedAt:rule.last_verified_at,effectiveFrom:rule.effective_from,effectiveTo:rule.effective_to,maximumStayDays:rule.maximum_stay_days};
+  return {ruleId:rule.id,version:rule.rule_version,ruleType:rule.rule_type,summary:rule.summary,sourceUrl:rule.source_url,sourcePublishedAt:rule.source_published_at,lastVerifiedAt:rule.last_verified_at,effectiveFrom:rule.effective_from,effectiveTo:rule.effective_to,maximumStayDays:rule.maximum_stay_days,minimumPassportValidityDays:rule.minimum_passport_validity_days};
 }
 function section(matches, missingReason) {
   return matches.length
