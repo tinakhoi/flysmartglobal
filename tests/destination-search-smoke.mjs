@@ -23,8 +23,11 @@ await page.route("https://geocoding-api.open-meteo.com/v1/search**", async route
     await route.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ error: "temporary failure" }) });
     return;
   }
+  if (/slowtown/i.test(query)) await new Promise(resolve => setTimeout(resolve, 700));
   const selected = /mex|méx/i.test(query) ? [places[2]] : /atlantis|kyoto, france/i.test(query) ? [] : places.slice(0, 2);
-  await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ results: selected }) });
+  try {
+    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ results: selected }) });
+  } catch { /* The browser may have aborted a deliberately stale request. */ }
 });
 await page.route("https://api.open-meteo.com/v1/forecast**", async route => {
   await route.fulfill({
@@ -107,6 +110,23 @@ try {
   await page.locator("#fgSearchResults .fg-destination-status").filter({ hasText: "No matching destinations" }).waitFor({ state: "visible", timeout: 10000 });
   await globalInput.fill("networkfail");
   await page.locator("#fgSearchResults .fg-destination-status").filter({ hasText: "temporarily unavailable" }).waitFor({ state: "visible", timeout: 10000 });
+
+  // Shortening a query invalidates the previous geocoding response.
+  await globalInput.fill("Slowtown");
+  await page.waitForTimeout(360);
+  await globalInput.fill("S");
+  await page.waitForTimeout(800);
+  assert.equal(await page.locator("#fgSearchResults .fg-destination-results").count(), 0, "Short query must not restore stale destination results");
+
+  // Closing and reopening Global Search must cancel pending lookups and clear stale candidates.
+  await globalInput.fill("Slowtown");
+  await page.waitForTimeout(360);
+  await page.locator("#fgSearchClose").click();
+  await page.waitForTimeout(800);
+  await openGlobalSearch();
+  assert.equal(await globalInput.inputValue(), "");
+  assert.equal(await page.locator("#fgSearchResults .fg-destination-results").count(), 0, "Closed search must not restore stale candidates after reopening");
+  assert.equal(await page.locator("#fgSearchResults .fg-destination-status").count(), 0);
 
   // An explicit country qualifier must never silently fall back to unrelated same-name matches.
   await mainInput.fill("Kyoto, France");
