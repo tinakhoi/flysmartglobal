@@ -33,9 +33,11 @@ async function syncActions(env, token) {
   const required = ["action_id","state","date","updated_at","created_at","external_click_id","sub_id","campaign_id"];
   const profitFields = [...available].filter(name => /^(?:paid|processing)_profit_(?:usd|eur|rub)$/.test(name));
   const fields = [...required.filter(name => available.has(name)), ...profitFields];
-  if (!available.has("action_id") || !available.has("state") || !profitFields.length) {
+  if (!available.has("action_id") || !available.has("state") || !available.has("date") || !available.has("type") || !profitFields.length) {
     throw new Error("Travelpayouts statistics API is missing required action or profit fields");
   }
+  const typeMetadata = (fieldsData.fields || []).find(field => field.name === "type");
+  const actionTypes = ["action","referral"].filter(value => (typeMetadata?.available_values || []).includes(value));
   const since = new Date(Date.now() - 90 * 86400000).toISOString().slice(0,10);
   let offset = 0, total = null, actionsSynced = 0, failed = 0;
   do {
@@ -44,7 +46,7 @@ async function syncActions(env, token) {
       body:JSON.stringify({
         fields,
         filters:[
-          {field:"type",op:"eq",value:"action"},
+          {field:"type",op:actionTypes.length > 1 ? "in" : "eq",value:actionTypes.length > 1 ? actionTypes : "action"},
           {field:"date",op:"ge",value:since}
         ],
         sort:[{field:"date",order:"asc"}],
@@ -65,7 +67,7 @@ async function syncActions(env, token) {
       let currency = null, amountMinor = null;
       if (status !== "rejected") {
         const prefix = status === "paid" ? "paid_profit_" : "processing_profit_";
-        const profitField = profitFields.find(name => name.startsWith(prefix) && row[name] !== null && row[name] !== undefined && row[name] !== "");
+        const profitField = profitFields.find(name => name.startsWith(prefix) && Number(row[name]) > 0);
         if (profitField) {
           currency = profitField.slice(prefix.length).toUpperCase();
           amountMinor = toMinor(row[profitField]);
@@ -101,7 +103,8 @@ async function syncActions(env, token) {
       actionsSynced++;
     }
     offset += rows.length;
-    if (!rows.length || offset >= total || offset >= 100000) break;
+    if (!rows.length || offset >= total) break;
+    if (offset >= 100000) { failed++; break; }
   } while (true);
   return {actionsSynced,failed};
 }
