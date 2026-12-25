@@ -19,8 +19,15 @@ const places = [
 
 await page.route("https://geocoding-api.open-meteo.com/v1/search**", async route => {
   const query = new URL(route.request().url()).searchParams.get("name") || "";
-  const selected = /mex|méx/i.test(query) ? [places[2]] : places.slice(0, 2);
-  await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ results: selected }) });
+  if (/errorcity/i.test(query)) {
+    await route.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ error: true }) });
+    return;
+  }
+  if (/slowtown/i.test(query)) await new Promise(resolve => setTimeout(resolve, 700));
+  const selected = /mex|méx/i.test(query) ? [places[2]] : (/zzzz/i.test(query) ? [] : places.slice(0, 2));
+  try {
+    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ results: selected }) });
+  } catch { /* The browser may already have aborted a deliberately stale request. */ }
 });
 await page.route("https://api.open-meteo.com/v1/forecast**", async route => {
   await route.fulfill({
@@ -72,14 +79,29 @@ try {
   const globalCandidate = page.locator(".fg-destination-results .fsg-destination-option").first();
   await globalCandidate.waitFor({ state: "visible", timeout: 10000 });
   assert.match(await globalCandidate.textContent(), /Kyoto.*Japan/);
-  await globalCandidate.click();
+  await globalInput.press("ArrowDown");
+  assert.equal(await globalCandidate.getAttribute("aria-selected"), "true");
+  await globalInput.press("Enter");
   await page.waitForFunction(() => document.querySelector("#fgGlobalSearchPanel")?.getAttribute("aria-hidden") === "true");
   assert.equal(await page.locator("#fgGlobalSearchButton").getAttribute("aria-expanded"), "false");
   assert.equal(await mainInput.inputValue(), "Kyoto, Kyoto Prefecture, Japan");
   await page.waitForFunction(() => document.querySelector("#fsg-destination-local-time")?.textContent.includes("Asia/Tokyo"));
 
-  // Modal keyboard and focus behavior.
+  // Clearing or shortening a query must abort the previous request and never restore stale results.
   await openGlobalSearch();
+  await globalInput.fill("Slowtown");
+  await page.waitForTimeout(360);
+  await globalInput.fill("S");
+  await page.waitForTimeout(800);
+  assert.equal(await page.locator(".fg-destination-results").count(), 0, "Short queries must clear and abort stale destination results");
+
+  // Empty and failed lookups must give the user visible, localized feedback.
+  await globalInput.fill("zzzz");
+  await page.getByRole("status").filter({ hasText: "No destinations found" }).waitFor({ state: "visible", timeout: 10000 });
+  await globalInput.fill("errorcity");
+  await page.getByRole("status").filter({ hasText: "temporarily unavailable" }).waitFor({ state: "visible", timeout: 10000 });
+
+  // Modal Escape behavior remains intact.
   assert.equal(await page.locator("#fgGlobalSearchPanel").getAttribute("aria-hidden"), "false");
   await globalInput.press("Escape");
   await page.waitForFunction(() => document.querySelector("#fgGlobalSearchPanel")?.getAttribute("aria-hidden") === "true");
