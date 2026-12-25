@@ -47,7 +47,7 @@ async function request(path,options){const r=await fetch(path,{credentials:"same
 function renderRules(rows){
  const list=$("fsg-admin-visa-list");list.textContent="";if(!rows.length){list.append(el("p","",t().none));return;}
  rows.forEach(rule=>{
-  const card=el("article","rule-row");card.append(el("strong","",rule.rule_type+" · "+rule.passport_nationality+" → "+rule.destination_country+" · "+rule.status));
+  const card=el("article","rule-row");card.append(el("strong","",rule.rule_type+" · "+(rule.entry_outcome||"unknown")+" · "+rule.passport_nationality+" → "+rule.destination_country+" · "+rule.status));
   card.append(el("p","",rule.summary+" · v"+rule.rule_version+" · "+rule.effective_from+" → "+(rule.effective_to||"—")));
   const link=el("a","",rule.source_url);link.href=rule.source_url;link.target="_blank";link.rel="noopener noreferrer";card.append(link);
   if(rule.status==="draft"){
