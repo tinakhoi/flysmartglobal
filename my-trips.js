@@ -23,7 +23,7 @@
       invalid: "Enter a destination and check that the return date is not before departure.",
       storage: "This browser could not save your trip. Check browser storage settings and try again.",
       editButton: "Edit", deleteButton: "Delete", from: "From", to: "To", dates: "Dates not set",
-      noReturn: "One-way / return date not set", confirmDelete: "Delete this saved trip?"
+      noReturn: "One-way / return date not set", confirmDelete: "Delete this saved trip?", visaReportsTitle:"Visa readiness reports",visaReportsIntro:"Only the summary you explicitly chose to save is stored. Passport or document numbers and document images are never stored.",visaAlertsTitle:"Official immigration change alerts",visaRefresh:"Refresh visa reports and alerts",visaSignIn:"Sign in to view saved visa reports and official change alerts.",visaNoReports:"No visa readiness reports saved yet.",visaNoAlerts:"No new official immigration alerts.",visaRead:"Mark as read",visaAlertsOn:"Official update alerts enabled",visaAlertsOff:"Alerts are off"
     },
     es: {
       add: "Añadir un viaje", edit: "Editar viaje", origin: "Origen (opcional)", destination: "Destino *",
@@ -36,7 +36,7 @@
       invalid: "Introduce un destino y comprueba que el regreso no sea anterior a la salida.",
       storage: "Este navegador no pudo guardar el viaje. Revisa el almacenamiento e inténtalo de nuevo.",
       editButton: "Editar", deleteButton: "Eliminar", from: "Desde", to: "Hasta", dates: "Fechas no establecidas",
-      noReturn: "Solo ida / sin fecha de regreso", confirmDelete: "¿Eliminar este viaje guardado?"
+      noReturn: "Solo ida / sin fecha de regreso", confirmDelete: "¿Eliminar este viaje guardado?", visaReportsTitle:"Informes de preparación migratoria",visaReportsIntro:"Solo se guarda el resumen que aceptaste guardar. Nunca se almacenan números de pasaporte/documentos ni imágenes.",visaAlertsTitle:"Alertas oficiales de cambios migratorios",visaRefresh:"Actualizar informes y alertas",visaSignIn:"Inicia sesión para ver informes guardados y alertas oficiales.",visaNoReports:"Todavía no hay informes de visa guardados.",visaNoAlerts:"No hay nuevas alertas migratorias oficiales.",visaRead:"Marcar como leída",visaAlertsOn:"Alertas oficiales activadas",visaAlertsOff:"Alertas desactivadas"
     },
     vi: {
       add: "Thêm chuyến đi", edit: "Chỉnh sửa chuyến đi", origin: "Điểm khởi hành (không bắt buộc)", destination: "Điểm đến *",
@@ -49,7 +49,7 @@
       invalid: "Hãy nhập điểm đến và kiểm tra ngày trở về không trước ngày khởi hành.",
       storage: "Trình duyệt không lưu được chuyến đi. Hãy kiểm tra cài đặt bộ nhớ rồi thử lại.",
       editButton: "Sửa", deleteButton: "Xóa", from: "Từ", to: "Đến", dates: "Chưa chọn ngày",
-      noReturn: "Một chiều / chưa chọn ngày về", confirmDelete: "Bạn có muốn xóa chuyến đi đã lưu này không?"
+      noReturn: "Một chiều / chưa chọn ngày về", confirmDelete: "Bạn có muốn xóa chuyến đi đã lưu này không?", visaReportsTitle:"Báo cáo sẵn sàng visa",visaReportsIntro:"Chỉ lưu phần tóm tắt bạn đã chủ động đồng ý. Không lưu số hộ chiếu, số giấy tờ hoặc ảnh giấy tờ.",visaAlertsTitle:"Cảnh báo thay đổi di trú chính thức",visaRefresh:"Làm mới báo cáo và cảnh báo",visaSignIn:"Đăng nhập để xem báo cáo visa đã lưu và cảnh báo chính thức.",visaNoReports:"Chưa lưu báo cáo visa nào.",visaNoAlerts:"Không có cảnh báo di trú chính thức mới.",visaRead:"Đánh dấu đã đọc",visaAlertsOn:"Đã bật cảnh báo cập nhật chính thức",visaAlertsOff:"Đang tắt cảnh báo"
     }
   };
 
