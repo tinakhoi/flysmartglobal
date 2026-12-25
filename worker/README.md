@@ -1,6 +1,6 @@
 # FLYSMARTGLOBAL backend
 
-Cloudflare Worker API + D1 schema for authenticated accounts, cross-device trips, admin controls, server-side partner applications and partner-postback ingestion.
+Cloudflare Worker API + D1 schema for authenticated accounts, cross-device trips, admin controls, server-side partner applications, partner-postback ingestion and opt-in flight price alerts.
 
 ## Included
 - Password-based account registration/login (PBKDF2-SHA-256, 210,000 iterations); HttpOnly Secure SameSite=Lax session cookie.
@@ -10,6 +10,7 @@ Cloudflare Worker API + D1 schema for authenticated accounts, cross-device trips
 - Admin overview based on records actually received by the API.
 - Partner applications stored in D1 with consent, rate limiting, duplicate-email protection, honeypot handling and admin-only review states.
 - Idempotency protection for partner event IDs (provider + event ID).
+- Account-owned flight price alerts with explicit email consent, 30-day expiry, cancellation, scheduled cached-fare polling, one-time notification and duplicate-send idempotency.
 - Audit records for bootstrap and role changes.
 
 ## Cloudflare Pages production binding (same-origin API)
@@ -23,11 +24,13 @@ The repository includes `functions/api/[[path]].js`, which forwards same-origin 
    - `SESSION_SECRET` = a randomly generated secret with at least 32 random bytes (secret)
    - `ADMIN_BOOTSTRAP_SECRET` = a separate one-time random secret (secret; remove after bootstrap)
    - `AFFILIATE_INGEST_SECRET` = a separate secret only if partner postbacks are enabled
-   - `TRAVELPAYOUTS_API_TOKEN` = optional secret for the cached fare calendar
-4. Apply D1 migrations `0001` through `0010` to the same database before using account, Safe Trip, legal-source or affiliate analytics endpoints.
+   - `TRAVELPAYOUTS_API_TOKEN` = optional secret for the cached fare calendar and scheduled price alerts
+   - `RESEND_API_KEY` = Resend API key for opted-in alert email delivery
+   - `RESEND_FROM` = sender address on a domain verified in Resend (configure as a GitHub Actions secret; never guess a sender)
+4. Apply D1 migrations `0001` through `0012` to the same database before using account, Safe Trip, legal-source or affiliate analytics endpoints.
 5. Redeploy the Pages project after adding bindings and variables. Check `/api/health`; an `ok:true` response confirms the API handler is configured, but does not by itself prove every migration or feature works.
 
-The Pages bridge handles browser API requests. The separate Worker deployment is required for the six-hour scheduled legal-source monitor and the `workers.dev` API. Backend changes under `worker/**` trigger GitHub Actions to apply pending D1 migrations and deploy the Worker on `main`. Repository Actions secrets must include `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, and `SESSION_SECRET` (at least 32 characters); the Worker `SESSION_SECRET` must exactly match the Pages project's value so sessions and signatures remain consistent. Optional `ADMIN_BOOTSTRAP_SECRET`, `AFFILIATE_INGEST_SECRET`, and `RESEND_API_KEY` are synced when present. Never expose secret values in browser JavaScript or chat.
+The Pages bridge handles browser API requests. The separate Worker deployment is required for the six-hour scheduled legal-source monitor and flight-price alert polling, and the `workers.dev` API. Backend changes under `worker/**` trigger GitHub Actions to apply pending D1 migrations and deploy the Worker on `main`. Repository Actions secrets must include `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, and `SESSION_SECRET` (at least 32 characters); the Worker `SESSION_SECRET` must exactly match the Pages project's value so sessions and signatures remain consistent. Optional `ADMIN_BOOTSTRAP_SECRET`, `AFFILIATE_INGEST_SECRET`, and `RESEND_API_KEY` and `RESEND_FROM` are synced when present. Never expose secret values in browser JavaScript or chat.
 
 ## Required setup before deployment
 1. Create a Cloudflare D1 database named `flysmartglobal`.
@@ -52,6 +55,7 @@ The Pages bridge handles browser API requests. The separate Worker deployment is
 - `GET /api/admin/overview`, `GET /api/admin/users`, `POST /api/admin/users/role`
 - `POST /api/partner/applications` (public intake; consent required; rate limited; stores a pending application in D1)
 - `GET /api/admin/partner-applications` and `POST /api/admin/partner-applications/:id/review` (administrator-only)
+- `GET/POST /api/flight-price-alerts` and `DELETE /api/flight-price-alerts/:id` (authenticated; explicit email consent; maximum 10 active alerts per account)
 - `POST /api/partner/postback` (server-to-server only)
 
 ## Important production notes
