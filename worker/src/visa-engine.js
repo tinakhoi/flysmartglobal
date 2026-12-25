@@ -148,6 +148,22 @@ export async function checkVisaReadiness(env, raw) {
     warnings:["A rule reference is not a visa approval, boarding authorization or guarantee of admission.","Airline and border decisions remain with the carrier and competent authorities.","No passport number, document image or identity document was requested; this check was not saved."]
   };
 }
+function extractAssistantText(result) {
+  const candidates = [
+    result?.response,
+    result?.result?.response,
+    result?.choices?.[0]?.message?.content,
+    result?.result?.choices?.[0]?.message?.content
+  ];
+  for (const candidate of candidates) {
+    if (typeof candidate === "string" && candidate.trim()) return candidate.trim();
+    if (Array.isArray(candidate)) {
+      const text = candidate.map(part => typeof part === "string" ? part : typeof part?.text === "string" ? part.text : "").filter(Boolean).join("\\n").trim();
+      if (text) return text;
+    }
+  }
+  return "";
+}
 export async function answerVisaQuestion(env, raw) {
   const question=typeof raw?.question==="string"?raw.question.trim():"";
   const country=iso2(raw?.countryCode,true);
@@ -194,7 +210,7 @@ export async function answerVisaQuestion(env, raw) {
   ].join("\n\n");
   try{
     const result=await env.AI.run("@cf/google/gemma-4-26b-a4b-it",{messages:[{role:"system",content:"Be a cautious travel-information assistant. Never provide a legal eligibility decision. Use only supplied reviewed evidence."},{role:"user",content:prompt}],temperature:0.1,max_tokens:700,chat_template_kwargs:{enable_thinking:false}});
-    const answer=String(result?.response||result?.result?.response||"").trim().slice(0,3500);
+    const answer=extractAssistantText(result).slice(0,3500);
     if(!answer)return {ok:true,status:"NO_VERIFIED_EVIDENCE",answer:"The assistant could not produce a source-grounded answer. Please consult the official sources directly.",sources:evidence.map(x=>({title:x.title||x.summary,sourceUrl:x.sourceUrl})),stored:false};
     return {ok:true,status:"ADVISORY_SOURCE_GROUNDED",answer,sources:evidence.map(x=>({title:x.title||x.summary,sourceUrl:x.sourceUrl,publishedAt:x.publishedAt||null,effectiveAt:x.effectiveAt||null,lastVerifiedAt:x.lastVerifiedAt||x.reviewedAt||null})),stored:false,disclaimer:"Information only, not legal advice or a decision on visa eligibility, boarding or admission."};
   }catch{
