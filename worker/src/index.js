@@ -4,6 +4,7 @@
  * All monetary values are stored as provider-reported minor units and original currency.
  */
 import { runLegalMonitor, publicLegalSources, publicLegalUpdates, adminLegalChanges, adminLegalSources, reviewLegalChange } from "./legal-monitor.js";
+import { runFlightPriceAlerts, validateAlertInput } from "./price-alerts.js";
 const SESSION_SECONDS = 60 *  60 * 24 * 14;
 const COOKIE = "__Host-fsg_session";
 const JSON_HEADERS = {"content-type":"application/json; charset=utf-8","cache-control":"no-store"};
@@ -325,6 +326,33 @@ async function handle(request,env){
   }
   if(path.startsWith("/api/")&&!user&&!(path==="/api/partner/postback"&&method==="POST")&&!(path==="/api/partner/applications"&&method==="POST"))return fail("Authentication required.",401);
 
+  // Account-owned opt-in flight price alerts. Email delivery is enabled only with verified Resend configuration.
+  if(path==="/api/flight-price-alerts"&&method==="GET"){
+    const rows=await env.DB.prepare("SELECT id,origin,destination,travel_month AS month,currency,market,target_price_minor AS targetPriceMinor,status,last_checked_at AS lastCheckedAt,last_price_minor AS lastPriceMinor,last_price_date AS lastPriceDate,last_notified_at AS lastNotifiedAt,expires_at AS expiresAt,created_at AS createdAt FROM flight_price_alerts WHERE user_id=? ORDER BY created_at DESC LIMIT 50").bind(user.id).all();
+    return json({ok:true,alerts:rows.results},200,headers);
+  }
+  if(path==="/api/flight-price-alerts"&&method==="POST"){
+    if(!env.TRAVELPAYOUTS_API_TOKEN)return fail("Flight price source is not configured.",503);
+    if(!env.RESEND_API_KEY||!env.RESEND_FROM)return fail("Email alerts are not configured yet.",503);
+    const b=await body(request),valid=validateAlertInput(b);
+    if(!valid)return fail("Enter a valid route, travel month, currency, target price and explicitly accept email notifications.",400);
+    const active=await env.DB.prepare("SELECT COUNT(*) AS n FROM flight_price_alerts WHERE user_id=? AND status='active'").bind(user.id).first();
+    if(Number(active?.n||0)>=10)return fail("You can have up to 10 active flight alerts.",429);
+    const id=randomId(),unsubscribeToken=randomId()+randomId(),unsubscribeHash=await sha(unsubscribeToken);
+    const expiresAt=new Date(Date.now()+30*24*60*60*1000).toISOString();
+    await env.DB.prepare("INSERT INTO flight_price_alerts(id,user_id,origin,destination,travel_month,currency,market,target_price_minor,consent_at,consent_version,unsubscribe_token_hash,expires_at) VALUES(?,?,?,?,?,?,?,?,strftime('%Y-%m-%dT%H:%M:%fZ','now'),'2026-12-25',?,?)")
+      .bind(id,user.id,valid.origin,valid.destination,valid.month,valid.currency,valid.market,valid.targetPriceMinor,unsubscribeHash,expiresAt).run();
+    await audit(env,user.id,"flight_price_alert.created","flight_price_alert",id,{origin:valid.origin,destination:valid.destination,currency:valid.currency,market:valid.market});
+    return json({ok:true,alert:{id,origin:valid.origin,destination:valid.destination,month:valid.month,currency:valid.currency,market:valid.market,targetPriceMinor:valid.targetPriceMinor,status:"active",expiresAt},message:"Alert created. Email notifications are opt-in and this alert expires after 30 days."},201,headers);
+  }
+  const flightAlertMatch=path.match(/^\\/api\\/flight-price-alerts\\/([0-9a-fA-F-]{36})$/);
+  if(flightAlertMatch&&method==="DELETE"){
+    const result=await env.DB.prepare("UPDATE flight_price_alerts SET status='cancelled',updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=? AND user_id=? AND status='active'").bind(flightAlertMatch[1],user.id).run();
+    if(Number(result?.meta?.changes||0)!==1)return fail("Active flight alert not found.",404);
+    await audit(env,user.id,"flight_price_alert.cancelled","flight_price_alert",flightAlertMatch[1]);
+    return json({ok:true,cancelled:true},200,headers);
+  }
+
   // Trusted contacts and consent-based live Safe Trip sharing.
   if(path==="/api/safe-trip/contacts"&&method==="GET"){
     const rows=await env.DB.prepare("SELECT MIN(c.id) id,CASE WHEN SUM(CASE WHEN c.status='accepted' THEN 1 ELSE 0 END)>0 THEN 'accepted' ELSE 'pending' END status,u.email,MAX(c.created_at) created_at,MAX(CASE WHEN c.contact_user_id=? THEN 1 ELSE 0 END) incoming FROM trusted_contacts c JOIN users u ON u.id=CASE WHEN c.owner_id=? THEN c.contact_user_id ELSE c.owner_id END WHERE c.owner_id=? OR c.contact_user_id=? GROUP BY u.id ORDER BY MAX(c.created_at) DESC").bind(user.id,user.id,user.id,user.id).all();
@@ -518,4 +546,4 @@ async function handle(request,env){
   return fail("Not found.",404);
 }
 async function createSession(userId,email,role,env,headers){const sid=randomId(),token=sid+"."+await sign(sid,env.SESSION_SECRET),expires=new Date(Date.now()+SESSION_SECONDS*1000).toISOString();await env.DB.prepare("INSERT INTO sessions(id,user_id,token_hash,expires_at) VALUES(?,?,?,?)").bind(sid,userId,await sha(token),expires).run();return json({ok:true,user:{id:userId,email,role}},200,{...headers,"Set-Cookie":setCookie(token,SESSION_SECONDS)});}
-export default {async fetch(request,env){try{return await handle(request,env);}catch(e){console.error("FLYSMARTGLOBAL API request failed",e?.message||String(e));return json({ok:false,error:"Internal server error."},500,JSON_HEADERS);}},async scheduled(controller,env,ctx){ctx.waitUntil(runLegalMonitor(env));}};
+export default {async fetch(request,env){try{return await handle(request,env);}catch(e){console.error("FLYSMARTGLOBAL API request failed",e?.message||String(e));return json({ok:false,error:"Internal server error."},500,JSON_HEADERS);}},async scheduled(controller,env,ctx){ctx.waitUntil(Promise.allSettled([runLegalMonitor(env),runFlightPriceAlerts(env)]));}};
