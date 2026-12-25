@@ -14,6 +14,7 @@ INSERT OR IGNORE INTO legal_sources(id,country_code,jurisdiction,topic,agency,ti
 -- Explicit entry outcome prevents a verified source reference from being mistaken for a visa-free decision.
 ALTER TABLE visa_rules ADD COLUMN entry_outcome TEXT NOT NULL DEFAULT 'unknown'
   CHECK(entry_outcome IN ('visa_free','visa_required','evisa','electronic_authorization','visa_on_arrival','conditional','transit_only','unknown'));
+ALTER TABLE visa_readiness_reports ADD COLUMN stay_days INTEGER CHECK(stay_days IS NULL OR stay_days BETWEEN 1 AND 3650);
 
 -- Empty registry means no verified application instructions; never infer a process.
 CREATE TABLE IF NOT EXISTS visa_application_offices (
