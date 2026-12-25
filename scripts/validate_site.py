@@ -841,7 +841,7 @@ for token in ('id="visaForm"', 'id="assistant"', 'id="directory"', 'id="fees"', 
 for token in ('/api/visa/check', '/api/visa/assistant', '/api/legal/sources', '/api/legal/updates', 'NOT YET VERIFIED'):
     if token not in visa_hub_js_text:
         errors.append(f"Visa intelligence hub is missing source-first integration: {token}")
-if 'https://flysmartglobal.pages.dev/visa-immigration/' not in sitemap_text:
+if 'https://flysmartglobal.pages.dev/visa-immigration/' not in (ROOT / 'sitemap.xml').read_text(encoding='utf-8'):
     errors.append("Visa intelligence hub is missing from sitemap")
 
 # Step 5.1 visa engine, pre-booking integration and admin rule review.
