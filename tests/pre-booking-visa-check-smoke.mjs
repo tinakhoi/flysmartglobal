@@ -36,8 +36,13 @@ try {
 
     await page.locator("#fsg-pv-open").click();
     await page.locator("#fsg-pv-form").waitFor();
+    assert.equal(await page.locator("#fsg-pv-form").evaluate(form => form.checkValidity()), false, "required profile fields must be validated");
     await page.locator('input[name="nationality"]').fill("Vietnamese");
     await page.locator('select[name="passportType"]').selectOption("ordinary");
+    await page.locator('input[name="dualNationality"]').fill("Canadian");
+    await page.locator('select[name="purpose"]').selectOption("tourism");
+    await page.locator('input[name="stayDays"]').fill("14");
+    await page.locator('textarea[name="documentDetails"]').fill("U.S. permanent residence card; valid through 2028; multiple entry.");
     await page.locator('input[name="destination"]').fill("Mexico");
     await page.locator('input[name="departureDate"]').fill("2027-04-10");
     await page.locator("#pv-docs input").first().check();
