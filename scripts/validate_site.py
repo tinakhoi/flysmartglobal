@@ -824,6 +824,28 @@ legal_ui_text = legal_ui_file.read_text(encoding="utf-8") if legal_ui_file.exist
 if '.filter(x=>!String(x.topic||"").startsWith("travel_safety_"))' not in legal_ui_text:
     errors.append("Immigration / DMV legal monitor is mixing in travel safety source records")
 
+# Step 5.1 visa engine, pre-booking integration and admin rule review.
+visa_engine_file = ROOT / "worker/src/visa-engine.js"
+visa_engine_text = visa_engine_file.read_text(encoding="utf-8") if visa_engine_file.exists() else ""
+visa_check_file = ROOT / "pre-booking-visa-check.js"
+visa_check_text = visa_check_file.read_text(encoding="utf-8") if visa_check_file.exists() else ""
+admin_visa_file = ROOT / "admin-visa-rules.js"
+admin_visa_text = admin_visa_file.read_text(encoding="utf-8") if admin_visa_file.exists() else ""
+for token in ("checkVisaReadiness", "getVisaRuleCoverage", "answerVisaQuestion", "NOT_YET_VERIFIED", "VERIFIED_RULE_REFERENCE_FOUND"):
+    if token not in visa_engine_text:
+        errors.append(f"Visa engine is missing fail-closed behavior: {token}")
+for token in ('fetch("/api/visa/check"', 'fetch("/api/visa/assistant"', 'passportExpiry', 'routeLegs', 'not saved'):
+    if token not in visa_check_text:
+        errors.append(f"Pre-booking visa check is not connected or privacy-safe: {token}")
+for token in ('/api/admin/visa/rules', 'sourceReviewed', 'verificationNote', 'Create draft rule'):
+    if token not in admin_visa_text:
+        errors.append(f"Admin visa rule manager is missing review controls: {token}")
+if '/admin-visa-rules.js?v=5.1.1' not in index_text:
+    errors.append("Homepage does not load the admin visa rule manager")
+for token in ('path==="/api/visa/check"', 'path==="/api/visa/assistant"', 'path==="/api/admin/visa/rules"', 'visa_rule_versions'):
+    if token not in worker_api_text:
+        errors.append(f"Visa rule API is missing required behavior: {token}")
+
 # Dedicated Global Travel Safety page and homepage entry point.
 travel_safety_page = ROOT / "travel-safety/index.html"
 travel_safety_page_text = travel_safety_page.read_text(encoding="utf-8") if travel_safety_page.exists() else ""
