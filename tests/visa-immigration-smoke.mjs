@@ -1,0 +1,49 @@
+import { chromium } from "playwright";
+import assert from "node:assert/strict";
+
+const baseURL=process.env.BASE_URL||"http://127.0.0.1:4173";
+const browser=await chromium.launch({headless:true});
+const page=await browser.newPage({viewport:{width:390,height:844}});
+const errors=[];
+page.on("pageerror",e=>errors.push(e.message));
+await page.route("**/api/legal/sources",route=>route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,sources:[
+ {id:"mx-dir",country_code:"MX",topic:"consular_directory",agency:"SRE",title:"Mexico embassy directory",url:"https://portales.sre.gob.mx/directorio/embajadas-de-mexico-en-el-exterior",last_checked_at:"2026-12-25",last_verified_at:null},
+ {id:"us-dir",country_code:"US",topic:"consular_directory",agency:"U.S. Department of State",title:"U.S. embassies",url:"https://www.usembassy.gov/"},
+ {id:"ca-dir",country_code:"CA",topic:"consular_directory",agency:"Global Affairs Canada",title:"Canada consular directory",url:"https://travel.gc.ca/assistance/embassies-consulates"},
+ {id:"gb-dir",country_code:"GB",topic:"consular_directory",agency:"FCDO",title:"UK embassy directory",url:"https://www.gov.uk/world/embassies"},
+ {id:"es-dir",country_code:"ES",topic:"consular_directory",agency:"MAEC",title:"Spain consular services",url:"https://www.exteriores.gob.es/en/ServiciosAlCiudadano/Paginas/Servicios-consulares.aspx"},
+ {id:"vn-dir",country_code:"VN",topic:"consular_directory",agency:"Vietnam MFA",title:"Vietnam consular portal",url:"https://lanhsuvietnam.gov.vn/"},
+ {id:"mx-fee",country_code:"MX",topic:"fees",agency:"INM",title:"Mexico immigration fees",url:"https://www.gob.mx/inm/es/articulos/tarifas-de-derechos-migratorios-2026"},
+ {id:"us-time",country_code:"US",topic:"processing_times",agency:"U.S. Department of State",title:"US visa wait times",url:"https://travel.state.gov/content/travel/en/us-visas/visa-information-resources/global-visa-wait-times.html"},
+ {id:"ca-time",country_code:"CA",topic:"processing_times",agency:"IRCC",title:"Canada processing times",url:"https://www.canada.ca/en/immigration-refugees-citizenship/services/application/check-processing-times.html"},
+ {id:"gb-time",country_code:"GB",topic:"processing_times",agency:"UKVI",title:"UK processing times",url:"https://www.gov.uk/guidance/visa-processing-times-applications-outside-the-uk"}
+]})}));
+await page.route("**/api/legal/updates",route=>route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,updates:[{id:"u1",country_code:"MX",jurisdiction:"MX-FEDERAL",title_en:"Mexico official immigration update",title_es:"Actualización migratoria de México",title_vi:"Cập nhật di trú Mexico",summary_en:"Reviewed summary.",summary_es:"Resumen revisado.",summary_vi:"Tóm tắt đã rà soát.",source_url:"https://www.gob.mx/inm/",published_at:"2026-12-24"}]})}));
+await page.route("**/api/visa/check",route=>route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,stored:false,visaEligibility:{status:"NOT_YET_VERIFIED",message:"No exact rule matches.",matches:[]},transitReadiness:{status:"NOT_PROVIDED",legs:[]},airlineBoardingReadiness:{status:"NOT_CHECKED",message:"No carrier code.",matches:[]},borderEntryReadiness:{status:"NOT_YET_VERIFIED",message:"No border rule.",matches:[]}})}));
+await page.route("**/api/visa/assistant",route=>route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,status:"ADVISORY_SOURCE_GROUNDED",answer:"Use the current official government source.",sources:[{title:"Official source",sourceUrl:"https://www.gov.uk/"}]})}));
+await page.goto(baseURL+"/visa-immigration/",{waitUntil:"domcontentloaded"});
+await page.waitForSelector("#visaForm");
+assert.match(await page.title(),/Global Visa/);
+assert.ok(await page.locator("#directoryCards .source-card").count()>=6);
+assert.ok(await page.locator("#feeCards .source-card").count()>=3);
+assert.ok(await page.locator("#updateCards .update-card").count()>=1);
+await page.locator('select[name="passportNationality"]').selectOption("VN");
+await page.locator('select[name="destinationCountry"]').selectOption("GB");
+await page.locator('input[name="departureDate"]').fill("2027-04-10");
+await page.locator('input[name="transitRoute"]').fill("US:JFK,CA:YYZ");
+await page.locator("#visaForm button[type=submit]").click();
+await page.waitForSelector("#visaResults .result-card");
+assert.equal(await page.locator("#visaResults .result-card").count(),4);
+await page.locator("#assistantQuestion").fill("What does the official update say?");
+await page.locator("#assistantAsk").click();
+await page.waitForFunction(()=>document.querySelector("#assistantAnswer")?.textContent.includes("current official government source"));
+await page.locator("#language").selectOption("vi");
+await page.waitForFunction(()=>document.querySelector("#title")?.textContent.includes("Thông tin"));
+for(const width of [320,360,390,768,1365]){
+ await page.setViewportSize({width,height:844});
+ const overflow=await page.evaluate(()=>document.documentElement.scrollWidth>document.documentElement.clientWidth);
+ assert.equal(overflow,false,"visa hub must not overflow horizontally at "+width+"px");
+}
+assert.deepEqual(errors,[]);
+await browser.close();
+console.log("Visa & Immigration hub smoke tests passed (source directory, fees, updates, rule check, AI assistant, EN/ES/VI and responsive widths).");
