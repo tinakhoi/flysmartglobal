@@ -6,7 +6,6 @@ on:
       - feature/a2-account-accessibility
     paths:
       - "worker/**"
-      - "functions/api/[[path]].js"
       - ".github/workflows/deploy-flysmartglobal-staging-api.yml"
 
 permissions:
