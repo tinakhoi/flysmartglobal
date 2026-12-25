@@ -65,6 +65,7 @@ try {
     await page.locator("#pv-route input").nth(2).check();
     await page.locator("#pv-submit").click();
     await page.locator("#pv-result:not([hidden])").waitFor();
+    await page.waitForFunction(() => document.querySelectorAll("#pv-status-grid article").length === 4);
     assert.equal(await page.locator("#pv-pending").textContent(), "NOT YET VERIFIED");
     assert.equal(await page.locator("#pv-status-grid article").count(), 4,
       "visa, transit, airline boarding and border readiness must remain separate");
