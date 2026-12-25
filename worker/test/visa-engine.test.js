@@ -73,7 +73,7 @@ test("immigration assistant refuses to invent answers without reviewed evidence"
 });
 
 test("coverage exposes verified application route and consular office counts",async()=>{
-  const db={prepare(sql){return {bind(){return {all:async()=>({results:[]}),first:async()=>sql.includes("visa_application_routes")?{count:4,countries:2,last_verified_at:"2026-12-24T00:00:00Z"}:sql.includes("visa_application_offices")?{count:3,countries:2}:{n:0}}}};}};
+  const db={prepare(sql){const result={all:async()=>({results:[]}),first:async()=>sql.includes("visa_application_routes")?{count:4,countries:2,last_verified_at:"2026-12-24T00:00:00Z"}:sql.includes("visa_application_offices")?{count:3,countries:2}:{n:0}};return {...result,bind(){return result;}};}};
   const result=await getVisaRuleCoverage({DB:db});
   assert.equal(result.verifiedApplicationRouteCount,4);
   assert.equal(result.applicationRouteCountries,2);
