@@ -49,8 +49,18 @@ await page.route("**/api/trips", async route => {
   await route.fulfill({ status: 405, contentType: "application/json", body: JSON.stringify({ ok: false }) });
 });
 await page.route("**/api/trips/**", async route => {
+  const id = decodeURIComponent(new URL(route.request().url()).pathname.split("/").pop());
+  if (route.request().method() === "PUT") {
+    const trip = remoteTrips.find(item => item.id === id);
+    if (!trip) {
+      await route.fulfill({ status: 404, contentType: "application/json", body: JSON.stringify({ ok: false }) });
+      return;
+    }
+    Object.assign(trip, route.request().postDataJSON());
+    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true, trip }) });
+    return;
+  }
   if (route.request().method() === "DELETE") {
-    const id = decodeURIComponent(new URL(route.request().url()).pathname.split("/").pop());
     deletedRemoteIds.push(id);
     const index = remoteTrips.findIndex(item => item.id === id);
     if (index >= 0) remoteTrips.splice(index, 1);
