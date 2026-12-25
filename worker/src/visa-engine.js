@@ -22,24 +22,27 @@ function iso2(value, optional=false) {
 }
 export function validateVisaCheckInput(raw) {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {ok:false,error:"Enter a valid travel profile."};
-  const nationality=iso2(raw.passportNationality), destination=iso2(raw.destinationCountry), residence=iso2(raw.residenceCountry,true);
+  const nationality=iso2(raw.passportNationality), additionalNationality=iso2(raw.additionalNationality,true), destination=iso2(raw.destinationCountry), residence=iso2(raw.residenceCountry,true);
   const passportType=String(raw.passportType||"");
   const purpose=String(raw.purpose||"");
   const departureDate=raw.departureDate;
   const passportExpiry=raw.passportExpiry||null;
   if(passportExpiry&&!validDate(passportExpiry))return {ok:false,error:"Enter a valid passport expiry date."};
   const stayDays=raw.stayDays==null?null:Number(raw.stayDays);
-  if (!nationality || !destination || residence===null) return {ok:false,error:"Use valid two-letter country codes for nationality, residence and destination."};
+  if (!nationality || additionalNationality===null || !destination || residence===null) return {ok:false,error:"Use valid two-letter country codes for nationality, additional nationality, residence and destination."};
   if (!TYPES.has(passportType) || !PURPOSES.has(purpose) || !validDate(departureDate)) return {ok:false,error:"Choose a supported passport type and travel purpose, and enter a valid departure date."};
   if (stayDays!==null && (!Number.isInteger(stayDays)||stayDays<1||stayDays>730)) return {ok:false,error:"Planned stay must be between 1 and 730 days."};
+  const destinationAirportCode=raw.destinationAirportCode?String(raw.destinationAirportCode).trim().toUpperCase():"";
+  if(destinationAirportCode&&!AIRPORT.test(destinationAirportCode))return {ok:false,error:"Enter a valid destination airport IATA code, or leave it blank."};
   const documents=Array.isArray(raw.documents)?raw.documents:[];
   if (documents.length>10) return {ok:false,error:"Enter no more than 10 existing visa or residence-permit records."};
   const cleanDocs=[];
   for (const doc of documents) {
     if (!doc || typeof doc!=="object") return {ok:false,error:"Invalid third-country document description."};
     const issuer=iso2(doc.issuerCountry), type=String(doc.documentType||""), category=String(doc.visaCategory||"").trim().slice(0,80);
-    if (!issuer || !DOC_TYPES.has(type) || !category || (doc.validUntil&&!validDate(doc.validUntil))) return {ok:false,error:"A third-country document needs an issuing country, document type, category and valid expiry date."};
-    cleanDocs.push({issuerCountry:issuer,documentType:type,visaCategory:category,validUntil:doc.validUntil||null,entryCount:["single","multiple","unknown"].includes(doc.entryCount)?doc.entryCount:"unknown",used:typeof doc.used==="boolean"?doc.used:null});
+    const issuedOn=doc.issuedOn||null,documentStatus=["unknown","valid","expired","pending","revoked"].includes(doc.documentStatus)?doc.documentStatus:"unknown";
+    if (!issuer || !DOC_TYPES.has(type) || !category || (doc.validUntil&&!validDate(doc.validUntil)) || (issuedOn&&!validDate(issuedOn)) || (issuedOn&&issuedOn>departureDate)) return {ok:false,error:"A third-country document needs an issuing country, document type, category and valid issue/expiry dates."};
+    cleanDocs.push({issuerCountry:issuer,documentType:type,visaCategory:category,issuedOn,documentStatus,validUntil:doc.validUntil||null,entryCount:["single","multiple","unknown"].includes(doc.entryCount)?doc.entryCount:"unknown",used:typeof doc.used==="boolean"?doc.used:null});
   }
   const legs=Array.isArray(raw.routeLegs)?raw.routeLegs:[];
   if(legs.length>12)return {ok:false,error:"A route can contain up to 12 transit legs."};
@@ -52,7 +55,7 @@ export function validateVisaCheckInput(raw) {
   }
   const airlineCode=raw.airlineCode?String(raw.airlineCode).trim().toUpperCase():"";
   if(airlineCode&&!/^[A-Z0-9]{2,3}$/.test(airlineCode))return {ok:false,error:"Enter a valid airline code, or leave it blank."};
-  return {ok:true,value:{passportNationality:nationality,passportType,residenceCountry:residence,destinationCountry:destination,purpose,departureDate,passportExpiry,stayDays,documents:cleanDocs,routeLegs:cleanLegs,airlineCode}};
+  return {ok:true,value:{passportNationality:nationality,additionalNationality:additionalNationality&&additionalNationality!==nationality?additionalNationality:null,passportType,residenceCountry:residence,destinationCountry:destination,destinationAirportCode,purpose,departureDate,passportExpiry,stayDays,documents:cleanDocs,routeLegs:cleanLegs,airlineCode}};
 }
 async function rulesFor(env, type, profile, destination, extra={}) {
   const rows=await env.DB.prepare(
@@ -70,7 +73,7 @@ async function rulesFor(env, type, profile, destination, extra={}) {
     if(rule.recognition_basis==="third_country_visa"||rule.recognition_basis==="residence_permit"){
       const typeNeeded=rule.recognition_basis==="residence_permit"?"residence_permit":rule.recognized_document_type;
       const doc=profile.documents.find(d=>(rule.recognized_issuer==="*"||d.issuerCountry===rule.recognized_issuer)&&(typeNeeded==="*"||d.documentType===typeNeeded)&&(rule.visa_category==="*"||d.visaCategory===rule.visa_category));
-      if(!doc)return false;
+      if(!doc||["expired","pending","revoked"].includes(doc.documentStatus))return false;
       if(rule.minimum_remaining_validity_days!==null&&rule.minimum_remaining_validity_days!==undefined){
         if(!doc.validUntil)return false;
         const remaining=Math.floor((Date.parse(doc.validUntil+"T00:00:00Z")-Date.parse(profile.departureDate+"T00:00:00Z"))/86400000);
@@ -101,6 +104,13 @@ export async function checkVisaReadiness(env, raw) {
     rulesFor(env,"border_entry",p,p.destinationCountry),
     p.airlineCode?rulesFor(env,"airline_boarding",p,p.destinationCountry):Promise.resolve([])
   ]);
+  let additionalNationalityAssessment=null;
+  if(p.additionalNationality){
+    const alternative={...p,passportNationality:p.additionalNationality,additionalNationality:null};
+    const [altEntry,altRecognition,altBorder]=await Promise.all([rulesFor(env,"entry",alternative,p.destinationCountry),rulesFor(env,"third_country_recognition",alternative,p.destinationCountry),rulesFor(env,"border_entry",alternative,p.destinationCountry)]);
+    const altOutcome=altEntry.map(rule=>rule.entry_outcome).find(value=>value&&value!=="unknown")||"unknown";
+    additionalNationalityAssessment={passportNationality:p.additionalNationality,visaEligibility:{...section([...altEntry,...altRecognition],"No exact verified visa or third-country-document rule is available for this alternative nationality."),entryOutcome:altOutcome},borderEntryReadiness:section(altBorder,"No exact verified border-entry rule is available for this alternative nationality."),notice:"This is a separate assessment for the alternative passport. Do not combine citizenship rights across passports."};
+  }
   const visaMatches=[...entry,...recognition];
   const outcome=entry.map(rule=>rule.entry_outcome).find(value=>value&&value!=="unknown")||"unknown";
   const transitResults=await Promise.all(p.routeLegs.map(async leg=>{
@@ -109,7 +119,8 @@ export async function checkVisaReadiness(env, raw) {
   }));
   return {
     ok:true,checkedAt:new Date().toISOString(),stored:false,
-    profileScope:{passportNationality:p.passportNationality,passportType:p.passportType,residenceCountry:p.residenceCountry||null,destinationCountry:p.destinationCountry,purpose:p.purpose,departureDate:p.departureDate},
+    profileScope:{passportNationality:p.passportNationality,additionalNationality:p.additionalNationality||null,passportType:p.passportType,residenceCountry:p.residenceCountry||null,destinationCountry:p.destinationCountry,destinationAirportCode:p.destinationAirportCode||null,purpose:p.purpose,departureDate:p.departureDate},
+    additionalNationalityAssessment,
     visaEligibility:{...section(visaMatches,"No exact verified visa or third-country-document recognition rule is available for this nationality, passport type, destination, purpose and date."),entryOutcome:outcome},
     transitReadiness:transitResults.length?{status:transitResults.every(x=>x.status==="VERIFIED_RULE_REFERENCE_FOUND")?"VERIFIED_RULE_REFERENCES_FOUND":"NOT_YET_VERIFIED",legs:transitResults}:{status:"NOT_PROVIDED",legs:[]},
     airlineBoardingReadiness:p.airlineCode?section(airline,"No verified airline document rule is available for this carrier and itinerary."):{status:"NOT_CHECKED",message:"Enter the operating airline code to check for an approved carrier rule.",matches:[]},
