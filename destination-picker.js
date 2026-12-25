@@ -142,10 +142,10 @@ function commitFromDashboard(detail){
 addStyles();
 const mainCombo=setupCombo(mainInput,mainForm,"main");
 const dashCombo=setupCombo(dashboardInput,dashboardForm,"dashboard");
-const globalCombo=setupCombo(globalInput,globalInput&&globalResults?{insertAdjacentElement:(where,node)=>{globalResults.insertAdjacentElement("afterend",node);}}:null,"global");
-if(globalInput&&globalResults&&globalCombo){
+const globalState={timer:null,controller:null,query:""};
+if(globalInput&&globalResults){
  globalInput.addEventListener("input",()=>{
-  const value=globalInput.value.trim();const state=states.get(globalInput);
+  const value=globalInput.value.trim();const state=globalState;
   if(!value||value.length<2)return;
   if(state.timer)clearTimeout(state.timer);
   if(state.controller)state.controller.abort();
