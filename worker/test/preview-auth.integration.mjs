@@ -25,8 +25,8 @@ async function request(path, options = {}) {
 let ready = false;
 for (let attempt = 0; attempt < 24; attempt++) {
   try {
-    const { response, data } = await request("/api/auth/me");
-    if (response.status === 200 && data.ok === true) { ready = true; break; }
+    const { response, data } = await request("/api/health");
+    if (response.status === 200 && data.ok === true && data.environment === "staging" && data.capabilities?.partnerApplications === true) { ready = true; break; }
   } catch {}
   await new Promise(resolve => setTimeout(resolve, 10000));
 }
