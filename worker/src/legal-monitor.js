@@ -88,7 +88,7 @@ export async function runLegalMonitor(env) {
   if (!env.DB) throw new Error("D1 binding DB is required for legal-source monitoring.");
   const aiUsed = await retryQueuedLegalAi(env);
   const due = await env.DB.prepare(
-    "SELECT id,url,last_content_hash,etag,last_modified,country_code,jurisdiction,topic,agency,title FROM legal_sources WHERE active=1 AND (last_checked_at IS NULL OR julianday('now')-julianday(last_checked_at)>=check_interval_hours/24.0) ORDER BY CASE WHEN topic LIKE 'immigration_%' OR topic LIKE 'visa_%' OR topic LIKE 'border_%' OR topic LIKE 'consular_%' THEN 0 WHEN topic LIKE 'travel_safety_%' THEN 2 ELSE 1 END, COALESCE(last_checked_at,'1970-01-01T00:00:00Z') ASC, country_code,jurisdiction,id LIMIT 60"
+    "SELECT id,url,last_content_hash,etag,last_modified,country_code,jurisdiction,topic,agency,title FROM legal_sources WHERE active=1 AND (last_checked_at IS NULL OR julianday('now')-julianday(last_checked_at)>=check_interval_hours/24.0) ORDER BY CASE WHEN topic='immigration' OR topic LIKE 'immigration_%' OR topic LIKE 'visa%' OR topic LIKE 'border%' OR topic LIKE 'consular%' OR topic LIKE 'fees%' OR topic LIKE 'processing_times%' THEN 0 WHEN topic LIKE 'travel_safety_%' THEN 2 ELSE 1 END, COALESCE(last_checked_at,'1970-01-01T00:00:00Z') ASC, country_code,jurisdiction,id LIMIT 60"
   ).all();
   let aiBudget = Math.max(0,3-aiUsed); // cap inference cost per six-hour scheduled run
   const results = await Promise.allSettled(due.results.map(async source => {
