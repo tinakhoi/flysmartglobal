@@ -91,5 +91,6 @@ test("immigration AI uses only matching human-verified visa application procedur
   assert.match(prompt,/Valid passport/);
   assert.match(prompt,/120/);
   assert.match(prompt,/15/);
-  assert.match(prompt,/appointmentUrl/);\n  assert.match(prompt,/14/);
+  assert.match(prompt,/appointmentUrl/);
+  assert.match(prompt,/14/);
 });
