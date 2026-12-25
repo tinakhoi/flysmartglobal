@@ -15,7 +15,7 @@ const validInput = {
   airlineCode:"AA"
 };
 function emptyDb() {
-  return {prepare(sql){const result={all:async()=>({results:[]}),first:async()=>({n:0}),run:async()=>({meta:{changes:0}})};return {all:result.all,first:result.first,run:result.run,bind(){return result;}};}};
+  return {prepare(sql){const result={all:async()=>({results:[]}),first:async()=>({n:0}),run:async()=>({meta:{changes:0}})};return {all:result.all,first:result.first,run:result.run,bind(...values){const expected=(sql.match(/\\?/g)||[]).length;assert.equal(values.length,expected,"D1 bind count must match SQL placeholder count");return result;}};}};
 }
 test("visa check validates required nationality, passport, destination and departure date",()=>{
   assert.equal(validateVisaCheckInput(validInput).ok,true);
@@ -24,6 +24,17 @@ test("visa check validates required nationality, passport, destination and depar
   assert.equal(validateVisaCheckInput({...validInput,departureDate:"2027-02-31"}).ok,false);
   assert.equal(validateVisaCheckInput({...validInput,passportExpiry:"2027-04-09"}).ok,false,"passport expiry before departure must fail closed");
 });
+test("visa rule query binds stay duration and effective dates to all SQL placeholders",async()=>{
+  const calls=[];
+  const db={prepare(sql){return {bind(...values){if(sql.includes("maximum_stay_days"))calls.push({sql,values});return {all:async()=>({results:[]})};}};}};
+  await checkVisaReadiness({DB:db},validInput);
+  assert.equal(calls.length,4,"entry, recognition, border and airline rule queries should each run");
+  for(const call of calls){
+    assert.equal((call.sql.match(/\\?/g)||[]).length,10);
+    assert.deepEqual(call.values.slice(6),[10,10,"2027-04-10","2027-04-10"]);
+  }
+});
+
 test("visa check returns independent unverified states when no verified rules exist",async()=>{
   const result=await checkVisaReadiness({DB:emptyDb()},validInput);
   assert.equal(result.ok,true);
