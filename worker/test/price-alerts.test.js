@@ -48,7 +48,7 @@ test("A7 scheduled worker sends one email only for an actual affiliate-visible f
     assert.equal(calls.length,2);
     assert.ok(calls[1].options.headers["Idempotency-Key"].startsWith("fsg-flight-alert-"+alert.id+"-"));
     assert.match(calls[1].options.body,/traveler@example.com/);
-    assert.ok(calls[1].options.body.includes("unsubscribe?token="));
+    assert.ok(calls[1].options.body.includes("This is a one-time alert."));
     assert.equal(updates.filter(x=>x.sql.includes("status='triggered'")).length,1);
   }finally{globalThis.fetch=originalFetch;}
 });
