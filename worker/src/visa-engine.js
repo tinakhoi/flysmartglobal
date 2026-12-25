@@ -57,7 +57,7 @@ export function validateVisaCheckInput(raw) {
   if(airlineCode&&!/^[A-Z0-9]{2,3}$/.test(airlineCode))return {ok:false,error:"Enter a valid airline code, or leave it blank."};
   return {ok:true,value:{passportNationality:nationality,additionalNationality:additionalNationality&&additionalNationality!==nationality?additionalNationality:null,passportType,residenceCountry:residence,destinationCountry:destination,destinationAirportCode,purpose,departureDate,passportExpiry,stayDays,documents:cleanDocs,routeLegs:cleanLegs,airlineCode}};
 }
-async const VISA_CATEGORY_GROUPS={
+const VISA_CATEGORY_GROUPS={
   tourism:["tourism","tourist","tourist visa","visitor","visitor visa","standard visitor","visit","short stay visitor"],
   business:["business","business visa","business visitor","conference","meetings"],
   work:["work","work visa","employment","employment visa","worker"],
@@ -65,7 +65,7 @@ async const VISA_CATEGORY_GROUPS={
   transit:["transit","transit visa"],
   family:["family","family visa","dependent","spouse","family reunification"]
 };
-function normalizeVisaCategory(value){return String(value||"").toLowerCase().normalize("NFKD").replace(/[\\u0300-\\u036f]/g,"").replace(/[^a-z0-9]+/g," ").trim();}
+function normalizeVisaCategory(value){return String(value||"").toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g," ").trim();}
 function visaCategoryMatches(ruleCategory,documentCategory){
   if(ruleCategory==="*")return true;
   const rule=normalizeVisaCategory(ruleCategory),doc=normalizeVisaCategory(documentCategory);
