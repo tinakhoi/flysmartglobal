@@ -4,6 +4,8 @@ import assert from "node:assert/strict";
 const baseURL = process.env.RESPONSIVE_BASE_URL || "http://127.0.0.1:4173/";
 const browser = await chromium.launch({ headless: true });
 const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+const pageErrors = [];
+page.on("pageerror", error => pageErrors.push(error.message));
 const remoteTrips = [
   { id: "cloud-1", client_id: "cloud-client-1", origin: "Tokyo", destination: "Osaka", start: "2027-01-10", end: "2027-01-12", notes: "Account-only trip", created_at: "2026-12-24T00:00:00Z" }
 ];
@@ -69,6 +71,10 @@ try {
   const localCard = page.locator(".fsg-trip-card").filter({ hasText: "Kyoto" });
   await localCard.waitFor({ state: "visible" });
   assert.equal(await localCard.locator("img").count(), 0, "Trip notes must be rendered as text, never executable HTML");
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await page.evaluate(() => document.getElementById("myTripsButton")?.click());
+  await page.locator(".fsg-trip-card").filter({ hasText: "Kyoto" }).waitFor({ state: "visible" });
+  assert.equal(await page.locator(".fsg-trip-card").count(), 1, "Local trips must survive a page reload");
 
   // Invalid date order must not create or overwrite a trip.
   await page.locator("#fsg-trip-destination").fill("Invalid date trip");
@@ -105,6 +111,12 @@ try {
   await page.locator("#fsg-trip-sync").waitFor({ state: "visible" });
   assert.equal(await page.locator("#fsg-trip-sync").textContent(), "Đồng bộ tài khoản");
   assert.equal(await page.locator(".fsg-trip-card").count(), 1, "Only the remaining account trip should stay visible");
+  for (const width of [320, 360, 390, 768, 1365]) {
+    await page.setViewportSize({ width, height: 844 });
+    const dimensions = await page.evaluate(() => ({ document: document.documentElement.scrollWidth, body: document.body.scrollWidth, modal: Math.ceil(document.querySelector("#fsg-my-trips .fsg-trips-box").getBoundingClientRect().width) }));
+    assert.ok(dimensions.document <= width && dimensions.body <= width && dimensions.modal <= width, `My Trips must fit ${width}px without horizontal overflow: ${JSON.stringify(dimensions)}`);
+  }
+  assert.deepEqual(pageErrors, [], "My Trips must not produce uncaught browser errors");
   console.log("My Trips browser smoke passed: local persistence, date validation, safe text rendering, merge/idempotent sync, local-only removal, explicit account deletion and Vietnamese labels.");
 } finally {
   await browser.close();
