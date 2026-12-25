@@ -22,13 +22,16 @@ function paint(){
  const keys={title:"title",applicationTitle:"appTitle",applicationIntro:"appIntro",findApplicationRoute:"appSearch",applicationStatus:"appInitial",saveTitle:"saveTitle",saveIntro:"saveIntro",loadMyTrips:"loadTrips",lSaveTrip:"saveTrip",saveConsentText:"saveConsentText",saveAlertsText:"saveAlertsText",saveVisaReportButton:"saveButton",navCheck:"navCheck",navAI:"navAI",navDirectory:"navDirectory",navFees:"navFees",navUpdates:"navUpdates",guideVisaLink:"guideVisaLink",guideTransitLink:"guideTransitLink",guideTripLink:"guideTripLink",eyebrow:"eyebrow",intro:"intro",checkTitle:"checkTitle",checkIntro:"checkIntro",lNationality:"nationality",lDualNationality:"dualNationalityLabel",lPassportType:"passportType",lPassportExpiry:"passportExpiry",lResidence:"residence",lDestination:"destination",lDestinationAirport:"destinationAirportLabel",lPurpose:"purpose",lDeparture:"departure",lStay:"stay",lAirline:"airline",thirdTitle:"thirdTitle",lIssuer:"issuer",lDocumentType:"documentType",lCategory:"category",lDocIssueDate:"documentIssueDateLabel",lDocExpiry:"docExpiry",lDocumentStatus:"documentStatusLabel",lEntries:"entries",lUsed:"used",transitTitle:"transitTitle",transitHelp:"transitHelp",lTransitMode:"transitMode",lTransitRoute:"transitRoute",lRouteConditions:"routeConditions",cSeparate:"separate",cSelf:"self",cBaggage:"baggage",cAirport:"airport",cOvernight:"overnight",checkButton:"checkButton",assistantTitle:"assistantTitle",assistantIntro:"assistantIntro",lQuestion:"question",assistantAsk:"ask",directoryTitle:"directoryTitle",directoryIntro:"directoryIntro",lDirectoryCountry:"directoryCountry",vacNote:"vacNote",feesTitle:"feesTitle",feesIntro:"feesIntro",updatesTitle:"updatesTitle",updatesIntro:"updatesIntro",guidesTitle:"guidesTitle",guideVisaTitle:"guideVisaTitle",guideVisaText:"guideVisaText",guideTransitTitle:"guideTransitTitle",guideTransitText:"guideTransitText",guideTripTitle:"guideTripTitle",guideTripText:"guideTripText",coverageNote:"coverageNote",footerText:"footer"};
  Object.entries(keys).forEach(([id,key])=>setText(id,key));
  document.getElementById("assistantQuestion").placeholder=t().askPlaceholder;
- ["passportNationality","additionalNationality","residenceCountry","destinationCountry","issuerCountry"].forEach(name=>fillCountrySelect(document.querySelector('[name="'+name+'"]'),true));\n populateDestinationAirports(document.querySelector('[name="destinationCountry"]').value);
+ ["passportNationality","additionalNationality","residenceCountry","destinationCountry","issuerCountry"].forEach(name=>fillCountrySelect(document.querySelector('[name="'+name+'"]'),true));
+ populateDestinationAirports(document.querySelector('[name="destinationCountry"]').value);
  fillCountrySelect(document.getElementById("directoryCountry"),true);
  const form=document.getElementById("visaForm");
  const localize=(name,items)=>{const select=form.elements[name],old=select.value;select.replaceChildren();items.forEach(([value,key])=>{const option=document.createElement("option");option.value=value;option.textContent=t()[key];select.append(option);});if(old)select.value=old;};
  localize("passportType",[["ordinary","ordinary"],["diplomatic","diplomatic"],["official","official"],["refugee","refugee"],["other","other"]]);
  localize("purpose",[["tourism","tourism"],["business","business"],["study","study"],["work","work"],["transit","transitPurpose"],["other","other"]]);
- localize("documentType",[["visa","visaType"],["residence_permit","residencePermit"],["permanent_residence","permanentResidence"],["other","other"]]);\n localize("visaCategory",[["tourism","categoryTourism"],["business","categoryBusiness"],["work","categoryWork"],["study","categoryStudy"],["transit","categoryTransit"],["family","categoryFamily"],["other","categoryOther"]]);\n localize("documentStatus",[["unknown","statusUnknown"],["valid","statusValid"],["expired","statusExpired"],["pending","statusPending"],["revoked","statusRevoked"]]);
+ localize("documentType",[["visa","visaType"],["residence_permit","residencePermit"],["permanent_residence","permanentResidence"],["other","other"]]);
+ localize("visaCategory",[["tourism","categoryTourism"],["business","categoryBusiness"],["work","categoryWork"],["study","categoryStudy"],["transit","categoryTransit"],["family","categoryFamily"],["other","categoryOther"]]);
+ localize("documentStatus",[["unknown","statusUnknown"],["valid","statusValid"],["expired","statusExpired"],["pending","statusPending"],["revoked","statusRevoked"]]);
  localize("entryCount",[["unknown","unknown"],["single","singleEntry"],["multiple","multipleEntry"]]);
  localize("documentUsed",[["unknown","unknown"],["yes","yes"],["no","no"]]);
  localize("transitMode",[["unknown","unknown"],["airside","airside"],["landside","landside"]]);
@@ -48,7 +51,8 @@ function parseLegs(raw,form){
  const legs=[];for(const part of parts){const m=part.match(/^([A-Z]{2})(?::([A-Z0-9]{3,4}))?$/i);if(!m)return null;legs.push({countryCode:m[1].toUpperCase(),airportCode:(m[2]||"").toUpperCase(),transitMode:form.elements.transitMode.value,...flags});}
  return legs;
 }
-document.querySelector('[name="destinationCountry"]').addEventListener("change",event=>populateDestinationAirports(event.target.value));\ndocument.getElementById("visaForm").addEventListener("submit",async event=>{
+document.querySelector('[name="destinationCountry"]').addEventListener("change",event=>populateDestinationAirports(event.target.value));
+document.getElementById("visaForm").addEventListener("submit",async event=>{
  event.preventDefault();const form=event.currentTarget;
  const routeLegs=parseLegs(form.elements.transitRoute.value,form);if(routeLegs===null){document.getElementById("visaResults").textContent="Enter transit stops as ISO2:Airport, e.g. US:JFK,CA:YYZ.";return;}
  const issuer=form.elements.issuerCountry.value,category=form.elements.visaCategory.value.trim();
@@ -61,7 +65,8 @@ document.querySelector('[name="destinationCountry"]').addEventListener("change",
   const data=await response.json().catch(()=>null);if(!response.ok||!data?.ok)throw new Error(data?.error||t().checkError);
   lastVisaCheck=data;document.getElementById("saveVisaReport").hidden=false;document.getElementById("saveStatus").textContent="";
   const grid=el("div","result-grid");
-  grid.append(statusCard(t().visa,data.visaEligibility),statusCard(t().transit,data.transitReadiness),statusCard(t().boarding,data.airlineBoardingReadiness),statusCard(t().border,data.borderEntryReadiness));\n  if(data.additionalNationalityAssessment)grid.append(statusCard(t().altPassport||"Alternative passport",data.additionalNationalityAssessment.visaEligibility));
+  grid.append(statusCard(t().visa,data.visaEligibility),statusCard(t().transit,data.transitReadiness),statusCard(t().boarding,data.airlineBoardingReadiness),statusCard(t().border,data.borderEntryReadiness));
+  if(data.additionalNationalityAssessment)grid.append(statusCard(t().altPassport||"Alternative passport",data.additionalNationalityAssessment.visaEligibility));
   out.replaceChildren(grid,el("p","note",t().disclaimer+" "+t().coverage+"."));
   loadVisaApplications(); 
  }catch(e){lastVisaCheck=null;document.getElementById("saveVisaReport").hidden=true;out.textContent=e.message||t().checkError;}
