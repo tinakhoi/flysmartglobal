@@ -218,7 +218,7 @@
       if(!rd.reports?.length)reportsBox.textContent=t().visaNoReports;
       (rd.reports||[]).forEach(report=>{
         const card=document.createElement("article");card.className="fsg-trip-card";
-        const title=document.createElement("strong");title.textContent=report.trip_destination+" · "+report.destination_country+" · "+report.departure_date;
+        const title=document.createElement("strong");title.textContent=report.trip_destination+" · "+report.destination_country+" · "+report.departure_date+(report.stay_days?" · "+report.stay_days+" days":"");
         const details=document.createElement("p");details.textContent=Object.entries(report.result_summary||{}).map(([key,value])=>key.replace(/([A-Z])/g," $1")+": "+value.status).join(" · ");
         const alertState=document.createElement("p");alertState.textContent=report.alerts_enabled?t().visaAlertsOn:t().visaAlertsOff;
         const remove=document.createElement("button");remove.type="button";remove.className="fsg-trip-delete";remove.textContent=t().deleteButton;
