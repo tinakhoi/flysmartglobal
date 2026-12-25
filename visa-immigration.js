@@ -17,8 +17,16 @@ function paint(){
  const keys={eyebrow:"eyebrow",intro:"intro",checkTitle:"checkTitle",checkIntro:"checkIntro",lNationality:"nationality",lPassportType:"passportType",lPassportExpiry:"passportExpiry",lResidence:"residence",lDestination:"destination",lPurpose:"purpose",lDeparture:"departure",lStay:"stay",lAirline:"airline",thirdTitle:"thirdTitle",lIssuer:"issuer",lDocumentType:"documentType",lCategory:"category",lDocExpiry:"docExpiry",lEntries:"entries",lUsed:"used",transitTitle:"transitTitle",transitHelp:"transitHelp",lTransitMode:"transitMode",lTransitRoute:"transitRoute",lRouteConditions:"routeConditions",cSeparate:"separate",cSelf:"self",cBaggage:"baggage",cAirport:"airport",cOvernight:"overnight",checkButton:"checkButton",assistantTitle:"assistantTitle",assistantIntro:"assistantIntro",lQuestion:"question",assistantAsk:"ask",directoryTitle:"directoryTitle",directoryIntro:"directoryIntro",lDirectoryCountry:"directoryCountry",vacNote:"vacNote",feesTitle:"feesTitle",feesIntro:"feesIntro",updatesTitle:"updatesTitle",updatesIntro:"updatesIntro",guidesTitle:"guidesTitle",guideVisaTitle:"guideVisaTitle",guideVisaText:"guideVisaText",guideTransitTitle:"guideTransitTitle",guideTransitText:"guideTransitText",guideTripTitle:"guideTripTitle",guideTripText:"guideTripText",coverageNote:"coverageNote",footerText:"footer"};
  Object.entries(keys).forEach(([id,key])=>setText(id,key));
  document.getElementById("assistantQuestion").placeholder=t().askPlaceholder;
- ["passportNationality","residenceCountry","destinationCountry","issuerCountry"].forEach(name=>fillCountrySelect(document.querySelector('[name="'+name+'"]'),name!=="passportNationality"&&name!=="destinationCountry"));
- fillCountrySelect(document.getElementById("directoryCountry"));
+ ["passportNationality","residenceCountry","destinationCountry","issuerCountry"].forEach(name=>fillCountrySelect(document.querySelector('[name="'+name+'"]'),true));
+ fillCountrySelect(document.getElementById("directoryCountry"),true);
+ const form=document.getElementById("visaForm");
+ const localize=(name,items)=>{const select=form.elements[name],old=select.value;select.replaceChildren();items.forEach(([value,key])=>{const option=document.createElement("option");option.value=value;option.textContent=t()[key];select.append(option);});if(old)select.value=old;};
+ localize("passportType",[["ordinary","ordinary"],["diplomatic","diplomatic"],["official","official"],["refugee","refugee"],["other","other"]]);
+ localize("purpose",[["tourism","tourism"],["business","business"],["study","study"],["work","work"],["transit","transitPurpose"],["other","other"]]);
+ localize("documentType",[["visa","visaType"],["residence_permit","residencePermit"],["permanent_residence","permanentResidence"],["other","other"]]);
+ localize("entryCount",[["unknown","unknown"],["single","single"],["multiple","multiple"]]);
+ localize("documentUsed",[["unknown","unknown"],["yes","yes"],["no","no"]]);
+ localize("transitMode",[["unknown","unknown"],["airside","airside"],["landside","landside"]]);
 }
 function addLink(parent,url,label){if(!url)return;const a=el("a","",label||t().officialSource);a.href=url;a.target="_blank";a.rel="noopener noreferrer";parent.append(a);}
 function statusCard(label,item){
