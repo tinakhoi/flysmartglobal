@@ -38,9 +38,7 @@ const valid={origin:"MEX",destination:"NRT",month:month(),currency:"USD",market:
 test("A7 requires authentication and explicit email consent",async()=>{
  const {env}=makeEnv();
  assert.equal((await worker.fetch(request("/api/flight-price-alerts"),env)).status,401);
- const {sessions}=makeEnv(),cookie=await cookieFor(sessions,"user-a","session-a");
- const {env:env2}=makeEnv();env2.DB=makeEnv().env.DB;
- // Use a signed-in session against the same test database for input validation.
+ // Use a signed-in session for input validation.
  const state=makeEnv();const authCookie=await cookieFor(state.sessions,"user-a","session-a");
  const invalid=await worker.fetch(request("/api/flight-price-alerts","POST",{...valid,consent:false},authCookie),state.env);
  assert.equal(invalid.status,400);
