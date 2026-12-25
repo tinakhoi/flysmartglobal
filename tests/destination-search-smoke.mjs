@@ -6,6 +6,10 @@ const browser = await chromium.launch({ headless: true });
 const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
 const pageErrors = [];
 page.on("pageerror", error => pageErrors.push(error.message));
+async function openGlobalSearch() {
+  await page.locator("#fsg-traveler-nav .fsg-traveler-nav__mobile-more .fsg-traveler-nav__more-trigger").click();
+  await page.locator('#fsg-traveler-nav .fsg-traveler-nav__mobile-more [data-nav-action="search"]').click();
+}
 
 const places = [
   { id: 1, name: "Kyoto", latitude: 35.0116, longitude: 135.7681, country: "Japan", country_code: "JP", admin1: "Kyoto Prefecture", timezone: "Asia/Tokyo", feature_code: "PPLC" },
@@ -62,7 +66,7 @@ try {
   await page.waitForFunction(() => document.querySelector("#fsg-destination-local-time")?.textContent.includes("America/Mexico_City"));
 
   // Global Search must return live destination candidates and route the selected destination to the same source of truth.
-  await page.locator("#fgGlobalSearchButton").click();
+  await openGlobalSearch();
   const globalInput = page.locator("#fgGlobalSearchInput");
   await globalInput.fill("Kyoto");
   const globalCandidate = page.locator(".fg-destination-results .fsg-destination-option").first();
