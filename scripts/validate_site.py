@@ -717,7 +717,7 @@ worker_config_text = worker_config_file.read_text(encoding="utf-8") if worker_co
 for token in ('[triggers]', 'crons = ["0 */6 * * *"]'):
     if token not in worker_config_text:
         errors.append(f"Automatic legal-source monitoring schedule is missing: {token}")
-for token in ('async scheduled(controller,env,ctx)', 'ctx.waitUntil(Promise.allSettled([runLegalMonitor(env),runFlightPriceAlerts(env),syncTravelpayoutsFinance(env)]))',
+for token in ('async scheduled(controller,env,ctx)', 'ctx.waitUntil(Promise.allSettled([runLegalMonitor(env),runGlobalSourceDiscovery(env),runFlightPriceAlerts(env),syncTravelpayoutsFinance(env)]))',
               'needs_review', 'Human review is required'):
     if token not in worker_api_text and token not in (ROOT / "worker/src/legal-monitor.js").read_text(encoding="utf-8"):
         errors.append(f"Legal monitoring safety or scheduled execution is missing: {token}")
@@ -790,7 +790,7 @@ else:
         global_visa_countries = connection.execute("SELECT COUNT(DISTINCT country_code) FROM legal_sources WHERE topic IN ('visa','immigration','immigration_policy','border_entry','consular_directory','processing_times')").fetchone()[0]
         if global_visa_countries < 44:
             errors.append("Official immigration source catalogue must cover at least 44 destination jurisdictions before Step 5.1 source monitoring can pass")
-        global_source_ids = ["in-evisa", "id-evisa", "my-evisa", "ke-eta", "lk-eta", "eg-evisa", "ma-evisa", "om-evisa", "ge-evisa", "uz-evisa", "kh-evisa", "th-evisa", "ph-evisa", "kw-evisa", "kg-evisa", "la-evisa", "et-evisa", "am-evisa", "az-evisa", "bh-evisa", "ao-evisa", "bj-evisa", "kg-visa-mfa", "jp-mofa-visa", "au-visitor-visa", "nz-visitor-visa", "nz-visa-waiver", "sg-entry-visa", "sg-entry-requirements", "tr-visa-mfa", "au-home-affairs-visitor-visa", "jp-mofa-visa-information", "sg-ica-visa-guidelines", "th-evisa-tourist-visa", "my-immigration-visa-requirements", "nz-immigration-visitor-visa", "za-government-visitor-visa", "tr-mfa-visa-information", "br-gov-foreign-visa-service", "id-immigration-evisa-portal", "in-indianvisaonline", "ph-evisa-policy", "ae-uae-government-visa", "sa-visa-official-tourism", "kr-korea-visa-portal-info", "fr-france-diplomatie-visa", "it-esteri-visa-entry", "co-cancilleria-visa", "cl-chile-abroad-visas", "saudi-national-portal-visas"]
+        global_source_ids = ["in-evisa", "my-evisa", "ke-eta", "lk-eta", "eg-evisa", "ma-evisa", "om-evisa", "ge-evisa", "uz-evisa", "kh-evisa", "th-evisa", "ph-evisa", "kw-evisa", "kg-evisa", "la-evisa", "et-evisa", "am-evisa", "az-evisa", "bh-evisa", "ao-evisa", "bj-evisa", "kg-visa-mfa", "nz-visa-waiver", "sg-entry-requirements", "au-home-affairs-visitor-visa", "jp-mofa-visa-information", "sg-ica-visa-guidelines", "th-evisa-tourist-visa", "my-immigration-visa-requirements", "nz-immigration-visitor-visa", "za-government-visitor-visa", "tr-mfa-visa-information", "br-gov-foreign-visa-service", "id-immigration-evisa-portal", "in-indianvisaonline", "ph-evisa-policy", "ae-uae-government-visa", "sa-visa-official-tourism", "kr-korea-visa-portal-info", "fr-france-diplomatie-visa", "it-esteri-visa-entry", "co-cancilleria-visa", "cl-chile-abroad-visas", "saudi-national-portal-visas"]
         source_rows = connection.execute("SELECT id,url FROM legal_sources WHERE id IN (" + ",".join("?" for _ in global_source_ids) + ")", global_source_ids).fetchall()
         source_urls = {row[0]: row[1] for row in source_rows}
         for source_id in global_source_ids:
