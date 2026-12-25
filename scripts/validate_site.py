@@ -701,7 +701,7 @@ worker_config_text = worker_config_file.read_text(encoding="utf-8") if worker_co
 for token in ('[triggers]', 'crons = ["0 */6 * * *"]'):
     if token not in worker_config_text:
         errors.append(f"Automatic legal-source monitoring schedule is missing: {token}")
-for token in ('async scheduled(controller,env,ctx)', 'ctx.waitUntil(runLegalMonitor(env))',
+for token in ('async scheduled(controller,env,ctx)', 'ctx.waitUntil(Promise.allSettled([runLegalMonitor(env),runFlightPriceAlerts(env)]))',
               'needs_review', 'Human review is required'):
     if token not in worker_api_text and token not in (ROOT / "worker/src/legal-monitor.js").read_text(encoding="utf-8"):
         errors.append(f"Legal monitoring safety or scheduled execution is missing: {token}")
@@ -760,10 +760,10 @@ else:
     try:
         connection = sqlite3.connect(":memory:")
         migration_files = sorted((ROOT / "worker/migrations").glob("[0-9][0-9][0-9][0-9]_*.sql"))
-        expected_numbers = [f"{number:04d}" for number in range(1, 12)]
+        expected_numbers = [f"{number:04d}" for number in range(1, 13)]
         actual_numbers = [item.name[:4] for item in migration_files]
         if actual_numbers != expected_numbers:
-            errors.append("D1 migrations must be present in a continuous 0001–0011 sequence")
+            errors.append("D1 migrations must be present in a continuous 0001–0012 sequence")
         for migration_path in migration_files:
             connection.executescript(migration_path.read_text(encoding="utf-8"))
         count = connection.execute("SELECT COUNT(*) FROM legal_sources WHERE topic LIKE 'travel_safety_%'").fetchone()[0]
@@ -771,7 +771,7 @@ else:
             errors.append("Official travel safety migration did not seed the expected country-scoped source records")
         for table in ("users", "sessions", "trips", "trusted_contacts", "live_shares",
                       "live_locations", "wallet_assets", "ledger_transactions", "affiliate_clicks",
-                      "legal_sources", "legal_source_changes", "legal_updates", "partner_applications"):
+                      "legal_sources", "legal_source_changes", "legal_updates", "partner_applications", "flight_price_alerts"):
             exists = connection.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (table,)).fetchone()
             if not exists:
                 errors.append(f"Full D1 migration chain did not create required table: {table}")
@@ -791,7 +791,7 @@ else:
 if 'path==="/api/travel-safety/sources"' not in worker_api_text or "c.review_status='needs_review'" not in worker_api_text or "s.active=0 OR s.verification_status='inactive'" not in worker_api_text:
     errors.append("Public travel safety source registry or human-review status is missing")
 for token in ('path==="/api/partner/applications"', 'path==="/api/admin/partner-applications"',
-              'partnerReviewPrefix', 'capabilities:{partnerApplications}', 'auth_attempts WHERE attempt_key=?',
+              'partnerReviewPrefix', 'capabilities:{partnerApplications', 'auth_attempts WHERE attempt_key=?',
               'partner.application.created', 'partner.application.reviewed'):
     if token not in worker_api_text:
         errors.append(f"Partner application API is missing required access control or audit behavior: {token}")
