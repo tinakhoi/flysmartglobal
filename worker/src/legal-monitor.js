@@ -71,7 +71,7 @@ export async function analyzeLegalChange(env, source, previousText, currentText)
 async function retryQueuedLegalAi(env) {
   if (!env.AI || typeof env.AI.run !== "function") return 0;
   const pending = await env.DB.prepare(
-    "SELECT c.id,c.previous_content_hash,c.current_content_hash,s.country_code,s.jurisdiction,s.topic,s.agency,s.title,s.url,old.content_text AS previous_text,new.content_text AS current_text FROM legal_source_changes c JOIN legal_sources s ON s.id=c.source_id JOIN legal_source_snapshots old ON old.source_id=c.source_id AND old.content_hash=c.previous_content_hash JOIN legal_source_snapshots new ON new.source_id=c.source_id AND new.content_hash=c.current_content_hash WHERE c.ai_status IN ('queued_limit','unavailable') AND s.topic NOT LIKE 'travel_safety_%' ORDER BY c.detected_at LIMIT 1"
+    "SELECT c.id,c.previous_content_hash,c.current_content_hash,s.country_code,s.jurisdiction,s.topic,s.agency,s.title,s.url,old.content_text AS previous_text,new.content_text AS current_text FROM legal_source_changes c JOIN legal_sources s ON s.id=c.source_id JOIN legal_source_snapshots old ON old.source_id=c.source_id AND old.content_hash=c.previous_content_hash JOIN legal_source_snapshots new ON new.source_id=c.source_id AND new.content_hash=c.current_content_hash WHERE c.ai_status IN ('queued_limit','unavailable','failed') AND s.topic NOT LIKE 'travel_safety_%' ORDER BY c.detected_at LIMIT 1"
   ).all();
   let completed = 0;
   for (const item of pending.results || []) {
