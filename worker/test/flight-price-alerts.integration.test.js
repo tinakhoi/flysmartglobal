@@ -5,7 +5,7 @@ import worker from "../src/index.js";
 const SECRET="a7-flight-alert-integration-test-secret-at-least-32";
 const ORIGIN="https://flysmartglobal.pages.dev";
 async function digest(value){const bytes=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(value));return [...new Uint8Array(bytes)].map(x=>x.toString(16).padStart(2,"0")).join("");}
-async function signature(value){const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(SECRET),{name:"HMAC",hash:"SHA-256"},false,["sign"]);return btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.sign("HMAC",key,new TextEncoder().encode(value))))).replace(/\\+/g,"-").replace(/\\//g,"_").replace(/=+$/g,"");}
+async function signature(value){const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(SECRET),{name:"HMAC",hash:"SHA-256"},false,["sign"]);return btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.sign("HMAC",key,new TextEncoder().encode(value))))).replaceAll("+","-").replaceAll("/","_").replace(/=+$/g,"");}
 function makeEnv(){
   const users=new Map([["user-a",{id:"user-a",email:"a@example.com",role:"user",status:"active"}],["user-b",{id:"user-b",email:"b@example.com",role:"user",status:"active"}]]);
   const sessions=new Map(),alerts=new Map();
