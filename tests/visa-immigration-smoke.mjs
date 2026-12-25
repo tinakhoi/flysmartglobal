@@ -19,7 +19,7 @@ await page.route("**/api/legal/sources",route=>route.fulfill({status:200,content
  {id:"gb-time",country_code:"GB",topic:"processing_times",agency:"UKVI",title:"UK processing times",url:"https://www.gov.uk/guidance/visa-processing-times-applications-outside-the-uk"}
 ]})}));
 await page.route("**/api/legal/updates",route=>route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,updates:[{id:"u1",country_code:"MX",jurisdiction:"MX-FEDERAL",title_en:"Mexico official immigration update",title_es:"Actualización migratoria de México",title_vi:"Cập nhật di trú Mexico",summary_en:"Reviewed summary.",summary_es:"Resumen revisado.",summary_vi:"Tóm tắt đã rà soát.",source_url:"https://www.gob.mx/inm/",published_at:"2026-12-24"}]})}));
-await page.route("**/api/visa/check",route=>route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,stored:false,visaEligibility:{status:"NOT_YET_VERIFIED",message:"No exact rule matches.",matches:[]},transitReadiness:{status:"NOT_PROVIDED",legs:[]},airlineBoardingReadiness:{status:"NOT_CHECKED",message:"No carrier code.",matches:[]},borderEntryReadiness:{status:"NOT_YET_VERIFIED",message:"No border rule.",matches:[]}})}));
+await page.route("**/api/visa/check",route=>route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,stored:false,visaEligibility:{status:"VERIFIED_RULE_REFERENCE_FOUND",entryOutcome:"visa_required",message:"Verified visa-required rule.",matches:[]},transitReadiness:{status:"NOT_PROVIDED",legs:[]},airlineBoardingReadiness:{status:"NOT_CHECKED",message:"No carrier code.",matches:[]},borderEntryReadiness:{status:"NOT_YET_VERIFIED",message:"No border rule.",matches:[]}})}));
 await page.route("**/api/visa/assistant",route=>route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,status:"ADVISORY_SOURCE_GROUNDED",answer:"Use the current official government source.",sources:[{title:"Official source",sourceUrl:"https://www.gov.uk/"}]})}));
 await page.route("**/api/visa/coverage",route=>route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,verifiedRuleCount:0,coverageStatus:"NO_VERIFIED_VISA_RULES_YET"})}));
 await page.route("**/api/visa/applications**",async route=>{
@@ -52,7 +52,7 @@ await page.locator('input[name="transitRoute"]').fill("US:JFK,CA:YYZ");
 await page.locator("#visaForm button[type=submit]").click();
 await page.waitForSelector("#visaResults .result-card");
 assert.equal(await page.locator("#visaResults .result-card").count(),4);
-assert.equal(await page.locator("#saveVisaReport").isVisible(),true);
+assert.equal(await page.locator("#saveVisaReport").isVisible(),true);\nassert.ok((await page.locator("#visaResults").textContent()).includes("Visa required"));
 await page.waitForFunction(()=>document.querySelector("#applicationCards")?.textContent.includes("Standard Visitor"));
 assert.ok((await page.locator("#applicationCards").textContent()).includes("Mexico City"));
 assert.ok((await page.locator("#applicationCards").textContent()).includes("Required"));
