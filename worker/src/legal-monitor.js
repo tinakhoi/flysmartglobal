@@ -41,10 +41,15 @@ export async function analyzeLegalChange(env, source, previousText, currentText)
       "OLD PAGE EXCERPT:\\n" + previousText.slice(0,10000),
       "NEW PAGE EXCERPT:\\n" + currentText.slice(0,10000)
     ].join("\n\n");
-    const result = await env.AI.run(LEGAL_AI_MODEL, { messages:[
-      { role:"system", content:"Extract evidence-based candidate changes from official public webpages. Output strict JSON only." },
-      { role:"user", content:prompt }
-    ]});
+    const result = await env.AI.run(LEGAL_AI_MODEL, {
+      messages:[
+        { role:"system", content:"Extract evidence-based candidate changes from official public webpages. Output strict JSON only." },
+        { role:"user", content:prompt }
+      ],
+      temperature:0.1,
+      max_tokens:900,
+      chat_template_kwargs:{enable_thinking:false}
+    });
     let raw = typeof result?.response === "string" ? result.response : typeof result?.result?.response === "string" ? result.result.response : "";
     const fence = String.fromCharCode(96).repeat(3);
     raw = raw.trim();
