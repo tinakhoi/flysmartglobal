@@ -291,6 +291,10 @@ async function handle(request,env){
     if(!["verify","future_effective","conflicting","withdraw"].includes(decision))return fail("Choose a supported review decision.",400);
     if(decision==="verify"&&(b.sourceReviewed!==true||typeof b.verificationNote!=="string"||b.verificationNote.trim().length<20))return fail("Manually verify the office jurisdiction and record evidence notes.",400);
     const office=await env.DB.prepare("SELECT * FROM visa_application_offices WHERE id=?").bind(visaAppOfficeId).first();if(!office)return fail("Application office not found.",404);
+    if(decision==="verify"&&["embassy","consulate","high_commission","visa_application_centre","representing_mission"].includes(office.office_type)){
+      let accepted=[];try{accepted=JSON.parse(office.accepted_residence_countries_json||"[]")}catch{}
+      if(!office.address||!office.host_country||!accepted.length)return fail("A physical consular office needs an official street address, host country and explicit accepted-residence jurisdiction before publication.",409);
+    }
     const status=decision==="verify"?"verified":decision==="future_effective"?"future_effective":decision==="conflicting"?"conflicting":"withdrawn",latest=await env.DB.prepare("SELECT MAX(office_version) AS v FROM visa_application_office_versions WHERE office_id=?").bind(office.id).first(),version=Number(latest?.v||1)+1,verifiedAt=decision==="verify"?new Date().toISOString():office.last_verified_at;
     await env.DB.prepare("UPDATE visa_application_offices SET status=?,reviewer_id=?,last_verified_at=?,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=?").bind(status, user.id,verifiedAt,office.id).run();
     await env.DB.prepare("INSERT INTO visa_application_office_versions(id,office_id,office_version,snapshot_json,changed_by,change_reason) VALUES(?,?,?,?,?,?)").bind(randomId(),office.id,version,JSON.stringify({...office,status,reviewer_id:user.id,last_verified_at:verifiedAt}),user.id,String(b.verificationNote||decision).slice(0,1000)).run();
