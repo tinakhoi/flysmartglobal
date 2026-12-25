@@ -11,7 +11,6 @@ CREATE TABLE IF NOT EXISTS flight_price_alerts (
   status TEXT NOT NULL DEFAULT 'active' CHECK(status IN ('active','triggered','cancelled','expired')),
   consent_at TEXT NOT NULL,
   consent_version TEXT NOT NULL,
-  unsubscribe_token_hash TEXT NOT NULL UNIQUE,
   last_checked_at TEXT,
   last_price_minor INTEGER,
   last_price_date TEXT,
