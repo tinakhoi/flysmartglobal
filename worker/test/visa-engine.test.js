@@ -10,7 +10,7 @@ const validInput = {
   purpose:"tourism",
   departureDate:"2027-04-10",
   stayDays:10,
-  documents:[{issuerCountry:"US",documentType:"visa",visaCategory:"visitor",validUntil:"2027-12-31",entryCount:"multiple",used:true}],
+  documents:[{issuerCountry:"US",documentType:"visa",visaCategory:"visitor",issuedOn:"2026-01-01",documentStatus:"valid",validUntil:"2027-12-31",entryCount:"multiple",used:true}],
   routeLegs:[{countryCode:"US",airportCode:"JFK",transitMode:"airside",separateTicket:true,selfTransfer:false,baggageRecheck:false,airportChange:false,overnight:false}],
   airlineCode:"AA"
 };
