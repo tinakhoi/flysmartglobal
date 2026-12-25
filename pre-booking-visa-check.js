@@ -97,7 +97,7 @@ try{
  sections.forEach(([label,item])=>{const a=document.createElement("article"),s=document.createElement("strong"),status=document.createElement("span"),p=document.createElement("p");s.textContent=label;status.className="pending";status.textContent=item?.status||d.pending;p.textContent=item?.message||d.coverageNote;a.append(s,status,p);if(Array.isArray(item?.matches))item.matches.forEach(match=>{const link=document.createElement("a");link.href=match.sourceUrl;link.target="_blank";link.rel="noopener noreferrer";link.textContent=match.summary+" · "+(match.lastVerifiedAt||"");a.append(link);});if(Array.isArray(item?.legs))item.legs.forEach(leg=>{const p=document.createElement("p");p.textContent=leg.countryCode+(leg.airportCode?" ("+leg.airportCode+")":"")+": "+leg.status+" — "+leg.message;a.append(p);});grid.append(a);});
  $("pv-warning").textContent=d.warning+" "+d.coverageNote;
  const [sourceResponse,coverageResponse]=await Promise.all([fetch("/api/legal/sources",{headers:{Accept:"application/json"},cache:"no-store"}),fetch("/api/visa/coverage",{headers:{Accept:"application/json"},cache:"no-store"})]);
- const [sourceBody,coverageBody]=await Promise.all([sourceResponse.json().catch(()=>null),coverageResponse.json().catch(()=>null)]);
+ if(!sourceResponse.ok)throw new Error(d.sourceFail);const [sourceBody,coverageBody]=await Promise.all([sourceResponse.json().catch(()=>null),coverageResponse.json().catch(()=>null)]);
  const count=Array.isArray(sourceBody?.sources)?sourceBody.sources.length:0,verified=Number(coverageBody?.verifiedRuleCount||0);
  $("pv-source-state").textContent=d.sourceReady.replace("{n}",String(count))+" "+d.coverageNote+" ("+verified+" verified rules currently available).";
 }catch(error){
