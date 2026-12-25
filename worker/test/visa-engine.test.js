@@ -93,4 +93,8 @@ test("immigration AI uses only matching human-verified visa application procedur
   assert.match(prompt,/15/);
   assert.match(prompt,/appointmentUrl/);
   assert.match(prompt,/14/);
+  let mismatchedAiCalled=false;
+  const mismatch=await (await import("../src/visa-engine.js")).answerVisaQuestion({DB:db,AI:{async run(){mismatchedAiCalled=true;return {response:"not allowed"};}}},{question:"How do I apply for a UK visitor visa?",countryCode:"GB",nationality:"VN",passportType:"ordinary",residenceCountry:"CA",purpose:"tourism",stayDays:14});
+  assert.equal(mismatch.status,"NO_VERIFIED_EVIDENCE");
+  assert.equal(mismatchedAiCalled,false,"AI must not show a filing office outside its accepted residence jurisdiction");
 });
