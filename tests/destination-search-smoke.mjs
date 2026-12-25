@@ -84,6 +84,11 @@ try {
   assert.match(await page.locator("#fsg-dd-disclosure").textContent(), /commission/i);
   await page.locator("#fsg-fx-convert").click();
   await page.locator("#fsg-fx-result").filter({ hasText: "2026-12-24" }).waitFor({ state: "visible" });
+  await page.locator("#language").selectOption("es");
+  assert.match(await page.locator("#fsg-ddash-results").textContent(), /Fuente: Open-Meteo.*Hora de observación/);
+  await page.locator("#language").selectOption("vi");
+  assert.match(await page.locator("#fsg-ddash-results").textContent(), /Nguồn: Open-Meteo.*Thời điểm quan trắc/);
+  await page.locator("#language").selectOption("en");
 
   // A later destination selection must win even when an earlier weather response arrives last.
   await page.evaluate(() => {
