@@ -347,7 +347,7 @@ async function handle(request,env){
     await audit(env,user.id,"flight_price_alert.created","flight_price_alert",id,{origin:valid.origin,destination:valid.destination,currency:valid.currency,market:valid.market});
     return json({ok:true,alert:{id,origin:valid.origin,destination:valid.destination,month:valid.month,currency:valid.currency,market:valid.market,targetPriceMinor:valid.targetPriceMinor,status:"active",expiresAt},message:"Alert created. Email notifications are opt-in and this alert expires after 30 days."},201,headers);
   }
-  const flightAlertMatch=path.match(/^\\/api\\/flight-price-alerts\\/([0-9a-fA-F-]{36})$/);
+  const flightAlertMatch=path.match(/^\/api\/flight-price-alerts\/([0-9a-fA-F-]{36})$/);
   if(flightAlertMatch&&method==="DELETE"){
     const result=await env.DB.prepare("UPDATE flight_price_alerts SET status='cancelled',updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=? AND user_id=? AND status='active'").bind(flightAlertMatch[1],user.id).run();
     if(Number(result?.meta?.changes||0)!==1)return fail("Active flight alert not found.",404);
