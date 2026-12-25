@@ -165,34 +165,40 @@ function renderApplicationRoute(route){
 }
 async function loadVisaApplications(){
  const status=document.getElementById("applicationStatus"),cards=document.getElementById("applicationCards"),form=document.getElementById("visaForm");
- const nationality=form.elements.passportNationality.value,destination=form.elements.destinationCountry.value;
+ const nationality=form.elements.passportNationality.value,destination=form.elements.destinationCountry.value,alternative=form.elements.additionalNationality.value;
  if(!nationality||!destination){status.textContent=t().appInitial;return;}
  status.textContent=t().appLoading;cards.replaceChildren();
- const params=new URLSearchParams({passportNationality:nationality,passportType:form.elements.passportType.value,destinationCountry:destination,residenceCountry:form.elements.residenceCountry.value||"",purpose:form.elements.purpose.value||"*",stayDays:form.elements.stayDays.value||"",departureDate:form.elements.departureDate.value||new Date().toISOString().slice(0,10)});
- try{
-  const response=await fetch("/api/visa/applications?"+params.toString(),{headers:{Accept:"application/json"},cache:"no-store"});
-  const data=await response.json().catch(()=>null);
-  if(!response.ok||!data?.ok)throw new Error(data?.error||t().appError);
-  if(!data.routes?.length){
-   const outcome=lastVisaCheck?.visaEligibility?.entryOutcome;
-   status.textContent=outcome==="visa_required"?t().appRequiredNoRoute:outcome==="visa_free"?t().appVisaFreeNoRoute:t().appNoRoute;
-   if(outcome!=="visa_free"){
-    try{
+ const profiles=[{nationality,label:t().primaryPassport||"Primary passport"}];
+ if(alternative&&alternative!==nationality)profiles.push({nationality:alternative,label:t().altPassport||"Alternative / dual-nationality passport"});
+ let found=0;
+ for(const profile of profiles){
+  const group=el("section","application-passport-group"),heading=el("strong","",profile.label+" · "+profile.nationality);
+  group.append(heading);
+  const params=new URLSearchParams({passportNationality:profile.nationality,passportType:form.elements.passportType.value,destinationCountry:destination,residenceCountry:form.elements.residenceCountry.value||"",purpose:form.elements.purpose.value||"*",stayDays:form.elements.stayDays.value||"",departureDate:form.elements.departureDate.value||new Date().toISOString().slice(0,10)});
+  try{
+   const response=await fetch("/api/visa/applications?"+params.toString(),{headers:{Accept:"application/json"},cache:"no-store"});
+   const data=await response.json().catch(()=>null);
+   if(!response.ok||!data?.ok)throw new Error(data?.error||t().appError);
+   if(data.routes?.length){
+    found+=data.routes.length;
+    if(data.message)group.append(el("p","",data.message));
+    data.routes.forEach(route=>group.append(renderApplicationRoute(route)));
+   }else{
+    const outcome=profile.nationality===nationality?lastVisaCheck?.visaEligibility?.entryOutcome:null;
+    const note=outcome==="visa_required"?t().appRequiredNoRoute:outcome==="visa_free"?t().appVisaFreeNoRoute:t().appNoRoute;
+    group.append(el("p","",note));
+    if(outcome!=="visa_free"){
      const sourceResponse=await fetch("/api/legal/sources",{headers:{Accept:"application/json"},cache:"no-store"}),sourceData=await sourceResponse.json().catch(()=>null);
      const sources=(sourceData?.sources||[]).filter(source=>source.country_code===destination&&["consular_directory","appointment_portal","visa"].includes(source.topic));
-     if(sources.length){const card=el("article","source-card");card.append(el("strong","",t().appOfficialDirectory));sources.forEach(source=>appendOfficialLink(card,source.url,source.title+" · "+source.agency));cards.append(card);}
-     else cards.append(el("p","",t().appNoDirectory));
-    }catch{cards.append(el("p","",t().appNoDirectory));}
+     if(sources.length){const directory=el("article","source-card");directory.append(el("strong","",t().appOfficialDirectory));sources.forEach(source=>appendOfficialLink(directory,source.url,source.title+" · "+source.agency));group.append(directory);}
+     else group.append(el("p","",t().appNoDirectory));
+    }
    }
-   return;
-  }
-  status.textContent=data.message||"";
-  data.routes.forEach(route=>cards.append(renderApplicationRoute(route)));
- }catch(error){status.textContent=error.message||t().appError;}
+  }catch(error){group.append(el("p","",error.message||t().appError));}
+  cards.append(group);
+ }
+ status.textContent=found?t().appRoutesFound||"Verified application routes are shown separately for each passport.":t().appNoRoute;
 }
-document.getElementById("loadMyTrips").addEventListener("click",loadMyAccountTrips);
-document.getElementById("saveVisaReportButton").addEventListener("click",saveVisaReportToMyTrips);
-document.getElementById("findApplicationRoute").addEventListener("click",loadVisaApplications);
 async function loadSources(){
  const directory=document.getElementById("directoryCards"),fees=document.getElementById("feeCards");directory.textContent=t().loading;fees.textContent=t().loading;
  try{
