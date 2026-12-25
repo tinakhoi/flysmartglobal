@@ -131,10 +131,10 @@ function setupCombo(input,form,kind){
 }
 function commitFromGlobal(detail){
  if(mainInput&&mainForm){mainInput.value=detail.destination;const main=states.get(mainInput);if(main)main.selected=detail;mainForm.requestSubmit();}
- if(globalPanel){globalPanel.classList.remove("fg-open");globalPanel.setAttribute("aria-hidden","true");}
+ if(globalClose&&globalPanel&&globalPanel.classList.contains("fg-open"))globalClose.click();
+ else if(globalPanel){globalPanel.classList.remove("fg-open");globalPanel.setAttribute("aria-hidden","true");}
  if(globalInput)globalInput.value="";
  if(globalButton){globalButton.setAttribute("aria-expanded","false");globalButton.focus();}
- if(globalClose)globalClose.blur();
  const section=document.getElementById("fsg-destination-discovery");
  if(section)section.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"});
 }
