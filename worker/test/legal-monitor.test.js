@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { analyzeLegalChange } from "../src/legal-monitor.js";
+import { analyzeLegalChange, runLegalMonitor } from "../src/legal-monitor.js";
 
 const source = {
   country_code:"MX",
@@ -60,4 +60,14 @@ test("AI legal analysis requires a previous source snapshot", async () => {
   const result = await analyzeLegalChange({AI:{async run(){throw new Error("must not run");}}},source,"","new text");
   assert.equal(result.status,"missing_baseline");
   assert.equal(result.analysis,null);
+});
+
+test("scheduled source query prioritizes visa, immigration, consular, fee and processing sources",async()=>{
+  const statements=[];
+  const DB={prepare(sql){statements.push(sql);return {all:async()=>({results:[]}),first:async()=>null,run:async()=>({meta:{changes:0}}),bind(){return this;}};}};
+  await runLegalMonitor({DB});
+  const due=statements.find(sql=>sql.includes("FROM legal_sources WHERE active=1"));
+  assert.ok(due);
+  for(const topic of ["immigration","visa%","border%","consular%","fees%","processing_times%","travel_safety_%"]){assert.ok(due.includes(topic),`missing priority topic ${topic}`);}
+  assert.match(due,/LIMIT 60$/);
 });
