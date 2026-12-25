@@ -24,7 +24,7 @@ function paint(){
  localize("passportType",[["ordinary","ordinary"],["diplomatic","diplomatic"],["official","official"],["refugee","refugee"],["other","other"]]);
  localize("purpose",[["tourism","tourism"],["business","business"],["study","study"],["work","work"],["transit","transitPurpose"],["other","other"]]);
  localize("documentType",[["visa","visaType"],["residence_permit","residencePermit"],["permanent_residence","permanentResidence"],["other","other"]]);
- localize("entryCount",[["unknown","unknown"],["single","single"],["multiple","multiple"]]);
+ localize("entryCount",[["unknown","unknown"],["single","singleEntry"],["multiple","multipleEntry"]]);
  localize("documentUsed",[["unknown","unknown"],["yes","yes"],["no","no"]]);
  localize("transitMode",[["unknown","unknown"],["airside","airside"],["landside","landside"]]);
 }
