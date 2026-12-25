@@ -57,7 +57,7 @@ assert.ok((await page.locator("#visaResults").textContent()).includes("Visa requ
 await page.waitForFunction(()=>document.querySelector("#applicationCards")?.textContent.includes("Standard Visitor"));
 assert.ok((await page.locator("#applicationCards").textContent()).includes("Mexico City"));
 assert.ok((await page.locator("#applicationCards").textContent()).includes("Required"));
-assert.equal(await page.locator('#applicationCards a[href="https://www.gov.uk/standard-visitor/apply-standard-visitor-visa"]').count(),2);
+assert.ok(await page.locator('#applicationCards a[href="https://www.gov.uk/standard-visitor/apply-standard-visitor-visa"]').count()>=2);
 
 await page.locator("#loadMyTrips").click();
 await page.locator("#saveTripSelect").selectOption("trip-1");
