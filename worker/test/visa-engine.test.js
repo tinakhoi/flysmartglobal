@@ -52,3 +52,21 @@ test("coverage reports no global visa coverage when no verified rules exist",asy
   assert.equal(result.verifiedRuleCount,0);
   assert.equal(result.coverageStatus,"NO_VERIFIED_VISA_RULES_YET");
 });
+
+test("third-country visa recognition requires a matching issuer, document type and category",async()=>{
+  const row={id:"recognition-1",rule_version:1,rule_type:"third_country_recognition",passport_nationality:"VN",passport_type:"ordinary",residence_country:"MX",destination_country:"GB",purpose:"tourism",recognition_basis:"third_country_visa",recognized_issuer:"US",recognized_document_type:"visa",visa_category:"visitor",minimum_remaining_validity_days:30,entry_count_condition:"multiple",must_be_used:1,effective_from:"2027-01-01",effective_to:null,source_url:"https://www.gov.uk/visit-uk",last_verified_at:"2027-02-01T00:00:00Z",summary:"Reviewed third-country document rule"};
+  const db={prepare(sql){return {bind(type){return {all:async()=>({results:type==="third_country_recognition"?[row]:[]})}}};}};
+  const matched=await checkVisaReadiness({DB:db},validInput);
+  assert.equal(matched.visaEligibility.status,"VERIFIED_RULE_REFERENCE_FOUND");
+  const wrongIssuer=await checkVisaReadiness({DB:db},{...validInput,documents:[{...validInput.documents[0],issuerCountry:"CA"}]});
+  assert.equal(wrongIssuer.visaEligibility.status,"NOT_YET_VERIFIED");
+  const insufficientValidity=await checkVisaReadiness({DB:db},{...validInput,documents:[{...validInput.documents[0],validUntil:"2027-04-20"}]});
+  assert.equal(insufficientValidity.visaEligibility.status,"NOT_YET_VERIFIED");
+});
+test("immigration assistant refuses to invent answers without reviewed evidence",async()=>{
+  let called=false;
+  const result=await (await import("../src/visa-engine.js")).answerVisaQuestion({DB:emptyDb(),AI:{async run(){called=true;return {response:"invented answer"};}}},{question:"Can I enter this country?",countryCode:"GB",nationality:"VN"});
+  assert.equal(called,false);
+  assert.equal(result.status,"NO_VERIFIED_EVIDENCE");
+  assert.equal(result.stored,false);
+});
