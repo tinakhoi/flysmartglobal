@@ -79,7 +79,7 @@ try {
   await page.waitForFunction(() => document.querySelector("#fsg-destination-local-time")?.textContent.includes("Asia/Tokyo"));
 
   // Modal keyboard and focus behavior.
-  await page.locator("#fgGlobalSearchButton").click();
+  await openGlobalSearch();
   assert.equal(await page.locator("#fgGlobalSearchPanel").getAttribute("aria-hidden"), "false");
   await globalInput.press("Escape");
   await page.waitForFunction(() => document.querySelector("#fgGlobalSearchPanel")?.getAttribute("aria-hidden") === "true");
