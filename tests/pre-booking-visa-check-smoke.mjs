@@ -18,7 +18,7 @@ try {
     }));
     await page.route("**/api/visa/check", route => {submittedPayload=route.request().postDataJSON();return route.fulfill({
       status: 200, contentType: "application/json",
-      body: JSON.stringify({ok:true,stored:false,visaEligibility:{status:"VERIFIED_RULE_REFERENCE_FOUND",entryOutcome:"visa_required",message:"Verified visa-required rule.",matches:[]},transitReadiness:{status:"NOT_PROVIDED",legs:[]},airlineBoardingReadiness:{status:"NOT_CHECKED",message:"Carrier rule unavailable.",matches:[]},borderEntryReadiness:{status:"NOT_YET_VERIFIED",message:"No border rule.",matches:[]}})
+      body: JSON.stringify({ok:true,stored:false,visaEligibility:{status:"VERIFIED_RULE_REFERENCE_FOUND",entryOutcome:"visa_required",message:"Verified visa-required rule.",matches:[]},transitReadiness:{status:"NOT_PROVIDED",legs:[]},airlineBoardingReadiness:{status:"NOT_CHECKED",message:"Carrier rule unavailable.",matches:[]},borderEntryReadiness:{status:"NOT_YET_VERIFIED",message:"No border rule.",matches:[]},additionalNationalityAssessment:{passportNationality:"CA",visaEligibility:{status:"NOT_YET_VERIFIED",entryOutcome:"unknown",matches:[]},borderEntryReadiness:{status:"NOT_YET_VERIFIED"},notice:"Separate passport assessment."}})
     });});
     await page.route("**/api/visa/coverage", route => route.fulfill({
       status: 200, contentType: "application/json",
@@ -81,8 +81,8 @@ try {
     assert.equal(submittedPayload.additionalNationality,"CA");
     assert.equal(submittedPayload.documents[0].issuedOn,"2025-01-01");
     assert.equal(submittedPayload.documents[0].documentStatus,"valid");
-    assert.equal(await page.locator("#pv-status-grid article").count(), 4,
-      "visa, transit, airline boarding and border readiness must remain separate");
+    assert.equal(await page.locator("#pv-status-grid article").count(), 5,
+      "visa, transit, airline boarding, border and alternative-passport readiness must remain separate");
     assert.ok((await page.locator("#pv-status-grid").textContent()).includes("Visa required"), "verified visa-required rule must be explicit");
     await page.waitForFunction(() => document.querySelector("#pv-source-state")?.textContent.includes("1 curated official-source records"));
     await page.locator("#pv-ai-question").fill("What does the official immigration source say?");
