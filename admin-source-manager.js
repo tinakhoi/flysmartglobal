@@ -103,6 +103,64 @@ function renderChanges(rows){
   aiList.append(card);
  });
 }
+let cachedCandidates=[];
+function renderDiscovery(data){
+ cachedCandidates=data?.candidates||[];
+ const state=document.getElementById("fsg-admin-discovery-state"),list=document.getElementById("fsg-admin-discovery-candidates"),run=document.getElementById("fsg-admin-discovery-run");
+ list.textContent="";
+ run.disabled=!data?.configured;
+ state.textContent=!data?.configured?t().discoveryMissingKey:(data?.state?.last_run_at?"Last search: "+data.state.last_run_at+" · "+(data.state.last_error||"No provider error"):"Search has not run yet.");
+ if(!cachedCandidates.length){list.append(node("p","",t().discoveryNone));return;}
+ cachedCandidates.forEach(candidate=>{
+  const card=node("article","fsg-admin-source-row");
+  card.append(node("strong","",candidate.title+" · "+candidate.region+" · "+candidate.domain));
+  const link=node("a","",candidate.url);link.href=candidate.url;link.target="_blank";link.rel="noopener noreferrer";card.append(link);
+  card.append(node("p","",candidate.snippet||""));
+  const ai=candidate.ai_analysis||null;
+  if(ai)card.append(node("p","", "AI triage: "+(ai.official_likelihood||"unknown")+" · "+(ai.authority_name||"")+" · "+(ai.country_code||"")+" · "+(ai.topic||"")+" — "+(ai.reason||"")));
+  else card.append(node("p","", "AI triage: "+(candidate.ai_status||"pending")+" — verify manually."));
+  const form=node("form","fsg-admin-discovery-form");
+  const field=(name,label,type="text",value="")=>{
+   const wrap=node("label","",label),input=type==="select"?document.createElement("select"):document.createElement("input");
+   input.name=name;input.required=true;input.style.display="block";input.style.width="100%";input.style.boxSizing="border-box";input.style.margin="5px 0 10px";input.style.padding="9px";input.style.border="1px solid #cbd5e1";input.style.borderRadius="8px";
+   if(type==="select"){[["visa","visa"],["immigration","immigration"],["border_entry","border_entry"],["consular_directory","consular_directory"],["fees","fees"],["processing_times","processing_times"]].forEach(([v,l])=>{const option=document.createElement("option");option.value=v;option.textContent=l;input.append(option);});}
+   else {input.type=type;input.value=value;if(type==="number"){input.min="6";input.max="168";input.step="1";}}
+   wrap.append(input);form.append(wrap);return input;
+  };
+  const country=field("countryCode",t().discoveryCountry,"text",ai?.country_code||"");country.maxLength=2;
+  const jurisdiction=field("jurisdiction",t().discoveryJurisdiction,"text",ai?.country_code?ai.country_code+"-NATIONAL":"");jurisdiction.maxLength=80;
+  field("agency",t().discoveryAgency,"text",ai?.authority_name||"");
+  const topic=field("topic",t().discoveryTopic,"select");topic.value=["visa","immigration","border_entry","consular_directory","fees","processing_times"].includes(ai?.topic)?ai.topic:"visa";
+  field("verificationUrl",t().discoveryVerification,"url","");
+  field("checkIntervalHours",t().discoveryInterval,"number","24");
+  const approve=node("button","",t().discoveryApprove);approve.type="submit";form.append(approve);
+  form.addEventListener("submit",event=>{
+   event.preventDefault();
+   if(!window.confirm(t().discoveryConfirm))return;
+   const value=name=>String(form.elements.namedItem(name)?.value||"").trim();
+   reviewSourceCandidate(candidate.id,{decision:"approve",confirmed:true,countryCode:value("countryCode"),jurisdiction:value("jurisdiction"),agency:value("agency"),topic:value("topic"),verificationUrl:value("verificationUrl"),checkIntervalHours:Number(value("checkIntervalHours"))});
+  });
+  const dismiss=node("button","",t().discoveryDismiss);dismiss.type="button";dismiss.addEventListener("click",()=>reviewSourceCandidate(candidate.id,{decision:"dismiss"}));
+  card.append(form,dismiss);list.append(card);
+ });
+}
+async function reviewSourceCandidate(candidateId,payload){
+ try{
+  const r=await fetch("/api/admin/legal/source-candidates/review",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({candidateId,...payload})});
+  const data=await r.json();if(!r.ok||!data.ok)throw new Error(data.error||"review failed");
+  document.getElementById("fsg-admin-source-status").textContent=t().discoveryDone;await loadSources(false);
+ }catch(e){document.getElementById("fsg-admin-source-status").textContent=t().discoveryError;}
+}
+async function runDiscovery(){
+ const status=document.getElementById("fsg-admin-discovery-state");
+ status.textContent=t().loading;
+ try{
+  const r=await fetch("/api/admin/legal/discover",{method:"POST",headers:{"Accept":"application/json"}});
+  const data=await r.json();if(!r.ok||!data.ok)throw new Error(data.error||"search failed");
+  status.textContent=data.queried?(data.region||"Search")+": "+data.added+" new candidates":(data.reason||"Search skipped");
+  await loadSources(false);
+ }catch(e){status.textContent=t().discoveryError;}
+}
 async function publishLegalChange(id,form){
  const value=name=>String(form.elements.namedItem(name)?.value||"").trim();
  const title={en:value("titleEn"),es:value("titleEs"),vi:value("titleVi")};
@@ -130,13 +188,14 @@ async function loadSources(showLoading=true){
   if(!me.ok)throw new Error("auth unavailable");
   const auth=await me.json();
   if(!["admin","super_admin"].includes(auth.user?.role)){status.textContent=t().login;list.textContent="";return;}
-  const [response,changesResponse]=await Promise.all([fetch("/api/admin/legal/sources",{headers:{Accept:"application/json"}}),fetch("/api/admin/legal/changes",{headers:{Accept:"application/json"}})]);
-  if(!response.ok||!changesResponse.ok)throw new Error("registry unavailable");
-  const [data,changes]=await Promise.all([response.json(),changesResponse.json()]);renderSources(data.sources||[]);renderChanges(changes.changes||[]);status.textContent="";
+  const [response,changesResponse,candidatesResponse]=await Promise.all([fetch("/api/admin/legal/sources",{headers:{Accept:"application/json"}}),fetch("/api/admin/legal/changes",{headers:{Accept:"application/json"}}),fetch("/api/admin/legal/source-candidates",{headers:{Accept:"application/json"}})]);
+  if(!response.ok||!changesResponse.ok||!candidatesResponse.ok)throw new Error("registry unavailable");
+  const [data,changes,candidates]=await Promise.all([response.json(),changesResponse.json(),candidatesResponse.json()]);renderSources(data.sources||[]);renderChanges(changes.changes||[]);renderDiscovery(candidates);status.textContent="";
  }catch(e){status.textContent=t().error;list.textContent="";}
 }
 document.getElementById("fsg-admin-source-load").addEventListener("click",()=>loadSources(true));
-function refreshLanguage(){paint();if(cachedSources.length)renderSources(cachedSources);if(cachedChanges.length)renderChanges(cachedChanges);}
+document.getElementById("fsg-admin-discovery-run").addEventListener("click",runDiscovery);
+function refreshLanguage(){paint();if(cachedSources.length)renderSources(cachedSources);if(cachedChanges.length)renderChanges(cachedChanges);if(cachedCandidates.length)renderDiscovery({configured:true,candidates:cachedCandidates});}
 language?.addEventListener("change",refreshLanguage);
 window.addEventListener("fsg:language-changed",refreshLanguage);
 paint();
