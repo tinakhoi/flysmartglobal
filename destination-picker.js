@@ -108,6 +108,7 @@ function setupCombo(input,form,kind){
  }
  input.addEventListener("input",()=>{
   state.selected=null;
+  if(kind!=="global")window.dispatchEvent(new CustomEvent("fsg:destination-cleared",{detail:{source:kind}}));
   search(input.value,false);
  });
  input.addEventListener("keydown",event=>{
