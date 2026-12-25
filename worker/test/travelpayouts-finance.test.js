@@ -14,7 +14,7 @@ function setupFetch() {
   globalThis.fetch=async(url,options={})=>{
     calls.push({url:String(url),options});
     if(String(url).endsWith("/statistics/v1/get_fields_list"))return new Response(JSON.stringify({fields:[
-      ...["action_id","state","date","updated_at","created_at","external_click_id","sub_id","campaign_id","paid_profit_usd","processing_profit_usd"].map(name=>({name}))
+      ...["action_id","state","date","updated_at","created_at","external_click_id","sub_id","campaign_id","paid_profit_usd","processing_profit_usd"].map(name=>({name})),{name:"type",available_values:["action","referral"]}
     ]}),{status:200});
     if(String(url).endsWith("/statistics/v1/execute_query"))return new Response(JSON.stringify({results:apiRows,total_rows:apiRows.length}),{status:200});
     if(String(url).endsWith("/finance/v2/get_user_payments"))return new Response(JSON.stringify([
@@ -56,7 +56,10 @@ test("A8 imports Travelpayouts paid, processing and cancelled actions with click
     assert.equal(payout.params[2],"payout-uuid-1");
     assert.equal(payout.params[4],567);
     assert.equal(fetch.calls.every(x=>x.options.headers["X-Access-Token"]==="test-token"),true);
-    assert.ok(fetch.calls.some(x=>x.url.endsWith("/statistics/v1/execute_query")));
+    const queryCall=fetch.calls.find(x=>x.url.endsWith("/statistics/v1/execute_query"));
+    assert.ok(queryCall);
+    const query=JSON.parse(queryCall.options.body);
+    assert.deepEqual(query.filters[0],{field:"type",op:"in",value:["action","referral"]});
     assert.ok(fetch.calls.some(x=>x.url.endsWith("/finance/v2/get_user_payments")));
   }finally{fetch.restore();}
 });
