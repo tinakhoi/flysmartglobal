@@ -100,12 +100,12 @@ if not my_trips_file.exists():
 else:
     my_trips = my_trips_file.read_text(encoding="utf-8")
     for token in (
-        'removeHere: "Remove on this device"',
-        'deleteEverywhere: "Delete from account and this device"',
-        'removeHere: "Quitar de este dispositivo"',
-        'deleteEverywhere: "Eliminar de la cuenta y de este dispositivo"',
-        'removeHere: "Gỡ khỏi thiết bị này"',
-        'deleteEverywhere: "Xóa khỏi tài khoản và thiết bị này"',
+        'removeHere:"Remove on this device"',
+        'deleteEverywhere:"Delete from account and this device"',
+        'removeHere:"Quitar de este dispositivo"',
+        'deleteEverywhere:"Eliminar de la cuenta y de este dispositivo"',
+        'removeHere:"Gỡ khỏi thiết bị này"',
+        'deleteEverywhere:"Xóa khỏi tài khoản và thiết bị này"',
         "function removeTripHere(id)",
         "async function deleteAccountTrip(id)",
         'clientId: String(trip.id).slice(0, 80)',
