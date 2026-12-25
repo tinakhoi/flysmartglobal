@@ -51,18 +51,28 @@ try {
   await page.waitForFunction(() => document.querySelector("#fsg-destination-local-time")?.textContent.includes("Asia/Tokyo"));
   assert.equal(await mainInput.inputValue(), "Kyoto, Kyoto Prefecture, Japan");
 
+  // The weather dashboard's own city search must use the same disambiguation and selection source.
+  const dashboardInput = page.locator("#fsg-ddash-query");
+  await dashboardInput.fill("México");
+  await dashboardInput.press("Enter");
+  const dashboardOption = page.locator("#fsg-destination-list-dashboard [role=option]").first();
+  await dashboardOption.waitFor({ state: "visible", timeout: 10000 });
+  await dashboardOption.click();
+  assert.equal(await mainInput.inputValue(), "Mexico City, Mexico");
+  await page.waitForFunction(() => document.querySelector("#fsg-destination-local-time")?.textContent.includes("America/Mexico_City"));
+
   // Global Search must return live destination candidates and route the selected destination to the same source of truth.
   await page.locator("#fgGlobalSearchButton").click();
   const globalInput = page.locator("#fgGlobalSearchInput");
-  await globalInput.fill("México");
+  await globalInput.fill("Kyoto");
   const globalCandidate = page.locator(".fg-destination-results .fsg-destination-option").first();
   await globalCandidate.waitFor({ state: "visible", timeout: 10000 });
-  assert.match(await globalCandidate.textContent(), /Mexico City.*Mexico/);
+  assert.match(await globalCandidate.textContent(), /Kyoto.*Japan/);
   await globalCandidate.click();
   await page.waitForFunction(() => document.querySelector("#fgGlobalSearchPanel")?.getAttribute("aria-hidden") === "true");
   assert.equal(await page.locator("#fgGlobalSearchButton").getAttribute("aria-expanded"), "false");
-  assert.equal(await mainInput.inputValue(), "Mexico City, Mexico");
-  await page.waitForFunction(() => document.querySelector("#fsg-destination-local-time")?.textContent.includes("America/Mexico_City"));
+  assert.equal(await mainInput.inputValue(), "Kyoto, Kyoto Prefecture, Japan");
+  await page.waitForFunction(() => document.querySelector("#fsg-destination-local-time")?.textContent.includes("Asia/Tokyo"));
 
   // Modal keyboard and focus behavior.
   await page.locator("#fgGlobalSearchButton").click();
