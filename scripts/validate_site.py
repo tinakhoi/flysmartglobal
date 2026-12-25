@@ -613,8 +613,8 @@ my_trips_text = my_trips_file.read_text(encoding="utf-8") if my_trips_file.exist
 for token in ('async function syncTrips()', 'window.confirm(t().syncConsent)',
               'fetch("/api/auth/me"', 'fetch("/api/trips"',
               'credentials: "same-origin"', 'remoteId', 'remoteByClientId', 'clientId: String(trip.id)', 'syncUnavailable',
-              'deleting on this device does not delete the account copy',
-              'async function deleteTrip(id)', 'method: "DELETE"',
+              'removing a trip here does not delete the account copy',
+              'function removeTripHere(id)', 'async function deleteAccountTrip(id)', 'method: "DELETE"',
               'fetch("/api/trips/" + encodeURIComponent(String(trip.remoteId))',
               'deleteSignIn', 'deleteFailed'):
     if token not in my_trips_text:
@@ -970,7 +970,7 @@ if not my_trips_file.exists():
     errors.append("Dedicated My Trips module is missing")
 else:
     my_trips_text = my_trips_file.read_text(encoding="utf-8")
-    for token in ('localStorage.setItem(STORAGE_KEY, JSON.stringify(trips))', 'form.addEventListener("submit"', 'function beginEdit(trip)', 'async function deleteTrip(id)', 'async function syncTrips()', 'syncButton.addEventListener("click", syncTrips)'):
+    for token in ('localStorage.setItem(STORAGE_KEY, JSON.stringify(trips))', 'form.addEventListener("submit"', 'function beginEdit(trip)', 'function removeTripHere(id)', 'async function deleteAccountTrip(id)', 'async function syncTrips()', 'syncButton.addEventListener("click", syncTrips)'):
         if token not in my_trips_text:
             errors.append(f"My Trips save/edit/delete/sync behavior is missing: {token}")
 
