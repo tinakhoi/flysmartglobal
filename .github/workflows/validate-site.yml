@@ -45,6 +45,7 @@ jobs:
             sleep 1
           done
           node tests/responsive-smoke.mjs
+          node tests/destination-search-smoke.mjs
       - name: A2 Preview authentication integration
         if: github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'fix/a2-account-preview-integration'
         env:
