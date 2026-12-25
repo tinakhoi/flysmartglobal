@@ -9,7 +9,10 @@ database_name = "flysmartglobal-staging"
 database_id = "21f27cc8-cd91-4b93-b1e2-80435735f410"
 migrations_dir = "migrations"
 
-[ai]\nbinding = "AI"\n\n[vars]
+[ai]
+binding = "AI"
+
+[vars]
 SITE_ORIGIN = "https://flysmartglobal.pages.dev"
 SITE_ORIGINS = ""
 ALLOW_PAGES_PREVIEWS = "true"
