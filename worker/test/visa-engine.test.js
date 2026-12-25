@@ -15,7 +15,7 @@ const validInput = {
   airlineCode:"AA"
 };
 function emptyDb() {
-  return {prepare(sql){return {bind(){return {all:async()=>({results:[]}),first:async()=>({n:0}),run:async()=>({meta:{changes:0}})}}};}};
+  return {prepare(sql){const result={all:async()=>({results:[]}),first:async()=>({n:0}),run:async()=>({meta:{changes:0}})};return {all:result.all,first:result.first,run:result.run,bind(){return result;}};}};
 }
 test("visa check validates required nationality, passport, destination and departure date",()=>{
   assert.equal(validateVisaCheckInput(validInput).ok,true);
