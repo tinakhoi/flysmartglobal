@@ -46,6 +46,7 @@ jobs:
           done
           node tests/responsive-smoke.mjs
           node tests/destination-search-smoke.mjs
+          node tests/my-trips-smoke.mjs
       - name: Verify destination search against the matching Cloudflare deployment
         run: |
           SOURCE_BRANCH="${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}"
