@@ -25,7 +25,7 @@ export async function runFlightPriceAlerts(env) {
     SELECT a.*,u.email FROM flight_price_alerts a
     JOIN users u ON u.id=a.user_id
     WHERE a.status='active' AND a.expires_at>strftime('%Y-%m-%dT%H:%M:%fZ','now')
-      AND (a.last_checked_at IS NULL OR a.julianday(last_checked_at)<julianday('now','-5 hours'))
+      AND (a.last_checked_at IS NULL OR julianday(a.last_checked_at)<julianday('now','-5 hours'))
     ORDER BY COALESCE(a.last_checked_at,'1970-01-01') ASC LIMIT 20
   `).all();
   let checked=0,notified=0,failed=0;
@@ -56,7 +56,7 @@ export async function runFlightPriceAlerts(env) {
   return {checked,notified,failed};
 }
 
-export { unsubscribeToken };\n\nexport function validateAlertInput(input) {
+export function validateAlertInput(input) {
   if (!input || typeof input !== "object") return null;
   const origin=String(input.origin||"").toUpperCase(),destination=String(input.destination||"").toUpperCase();
   const month=String(input.month||""),currency=String(input.currency||"").toUpperCase(),market=String(input.market||"").toUpperCase();
