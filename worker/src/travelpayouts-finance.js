@@ -1,3 +1,4 @@
+import { validateAffiliateEvent } from "./affiliate-events.js";
 const CURRENCIES = new Set(["USD","EUR","RUB"]);
 const PROVIDER = "Travelpayouts";
 const API = "https://api.travelpayouts.com";
@@ -83,7 +84,6 @@ async function syncActions(env, token) {
         subId:row.sub_id == null ? null : String(row.sub_id),
         occurredAt:isoDate(row.updated_at || row.date || row.created_at)
       };
-      const { validateAffiliateEvent } = await import("./affiliate-events.js");
       const validated = validateAffiliateEvent(event);
       if (!validated) { failed++; continue; }
       await env.DB.prepare(`
