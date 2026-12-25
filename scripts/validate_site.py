@@ -760,13 +760,17 @@ else:
     try:
         connection = sqlite3.connect(":memory:")
         migration_files = sorted((ROOT / "worker/migrations").glob("[0-9][0-9][0-9][0-9]_*.sql"))
-        expected_numbers = [f"{number:04d}" for number in range(1, 16)]
+        expected_numbers = [f"{number:04d}" for number in range(1, 17)]
         actual_numbers = [item.name[:4] for item in migration_files]
         if actual_numbers != expected_numbers:
-            errors.append("D1 migrations must be present in a continuous 0001–0015 sequence")
+            errors.append("D1 migrations must be present in a continuous 0001–0016 sequence")
         for migration_path in migration_files:
             connection.executescript(migration_path.read_text(encoding="utf-8"))
         count = connection.execute("SELECT COUNT(*) FROM legal_sources WHERE topic LIKE 'travel_safety_%'").fetchone()[0]
+        consular_count = connection.execute("SELECT COUNT(*) FROM legal_sources WHERE topic='consular_directory'").fetchone()[0]
+        processing_count = connection.execute("SELECT COUNT(*) FROM legal_sources WHERE topic='processing_times'").fetchone()[0]
+        if consular_count < 6 or processing_count < 3:
+            errors.append("Immigration directory migration did not seed the expected official consular and processing-time source links")
         if count < 10:
             errors.append("Official travel safety migration did not seed the expected country-scoped source records")
         for table in ("users", "sessions", "trips", "trusted_contacts", "live_shares",
