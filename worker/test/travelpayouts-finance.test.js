@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { syncTravelpayoutsFinance } from "../src/travelpayouts-finance.js";
+import worker from "../src/index.js";
 
 const apiRows = [
   {action_id:"100:paid-1",state:"paid",date:"2026-12-20",updated_at:"2026-12-24 10:00:00",external_click_id:"click-123",sub_id:"fsg-flight-01",campaign_id:100,paid_profit_usd:"12.34"},
@@ -82,4 +83,16 @@ test("A8 keeps finance import failures visible without inventing commission or p
     assert.equal(result.snapshotsSynced,0);
     assert.equal(db.writes.length,0);
   }finally{globalThis.fetch=original;}
+});
+
+test("A8 on-demand finance sync endpoint rejects anonymous requests",async()=>{
+  const env={
+    SITE_ORIGIN:"https://flysmartglobal.pages.dev",
+    SESSION_SECRET:"a-secure-test-session-secret-at-least-32-characters",
+    DB:{prepare(){return {bind(){return this;},async first(){return null;},async all(){return {results:[]};},async run(){return {meta:{changes:0}};}};}}
+  };
+  const response=await worker.fetch(new Request("https://flysmartglobal.pages.dev/api/admin/affiliate/sync",{
+    method:"POST",headers:{Origin:"https://flysmartglobal.pages.dev","Content-Type":"application/json"},body:"{}"
+  }),env);
+  assert.equal(response.status,401);
 });
