@@ -20,7 +20,9 @@ async function sendAlertEmail(env, alert, fare) {
 }
 
 export async function runFlightPriceAlerts(env) {
-  if (!env.DB || !env.TRAVELPAYOUTS_API_TOKEN) return {checked:0,notified:0,skipped:"fare_source_not_configured"};
+  if (!env.DB) return {checked:0,notified:0,skipped:"database_not_configured"};
+  await env.DB.prepare("UPDATE flight_price_alerts SET status='expired',updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE status='active' AND expires_at<=strftime('%Y-%m-%dT%H:%M:%fZ','now')").run();
+  if (!env.TRAVELPAYOUTS_API_TOKEN) return {checked:0,notified:0,failed:0,skipped:"fare_source_not_configured"};
   const due = await env.DB.prepare(`
     SELECT a.*,u.email FROM flight_price_alerts a
     JOIN users u ON u.id=a.user_id
@@ -52,7 +54,6 @@ export async function runFlightPriceAlerts(env) {
       }
     } catch { failed++; }
   }
-  await env.DB.prepare("UPDATE flight_price_alerts SET status='expired',updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE status='active' AND expires_at<=strftime('%Y-%m-%dT%H:%M:%fZ','now')").run();
   return {checked,notified,failed};
 }
 
