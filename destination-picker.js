@@ -21,7 +21,7 @@ const labels={
 };
 const t=()=>labels[langEl&&labels[langEl.value]?langEl.value:"en"];
 function normalize(value){return String(value||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase().replace(/[^a-z0-9]+/g," ").trim();}
-function placeLabel(place){return [place.name,place.admin1,place.country].filter((v,i,a)=>v&&a.indexOf(v)===i).join(", ");}
+function placeLabel(place){if(place&&place.destination)return String(place.destination);return [place.name,place.admin1,place.country].filter((v,i,a)=>v&&a.indexOf(v)===i).join(", ");}
 function placeDetails(place){return {destination:placeLabel(place),latitude:Number(place.latitude),longitude:Number(place.longitude),country:place.country||"",countryCode:place.country_code||"",admin1:place.admin1||"",timezone:place.timezone||"",source:"open-meteo-geocoding"};}
 async function findPlaces(query,signal){
  const parts=String(query||"").split(",").map(v=>v.trim()).filter(Boolean);
@@ -146,6 +146,7 @@ const dashCombo=setupCombo(dashboardInput,dashboardForm,"dashboard");
 const globalState={timer:null,controller:null,query:""};
 if(globalInput&&globalResults){
  globalInput.addEventListener("input",()=>{
+  globalResults.querySelector(".fg-destination-results")?.remove();
   const value=globalInput.value.trim();const state=globalState;
   if(!value||value.length<2)return;
   if(state.timer)clearTimeout(state.timer);
