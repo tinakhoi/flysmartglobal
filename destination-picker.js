@@ -123,7 +123,13 @@ function setupCombo(input,form,kind){
  });
  input.addEventListener("blur",()=>{setTimeout(()=>{if(!list.contains(document.activeElement))hide();},100);});
  form.addEventListener("submit",async event=>{
-  if(state.selected&&normalize(input.value)===normalize(placeLabel(state.selected)))return;
+  if(state.selected&&normalize(input.value)===normalize(placeLabel(state.selected))){
+   if(kind==="dashboard"){
+    event.preventDefault();event.stopImmediatePropagation();
+    commitFromDashboard(placeDetails(state.selected));
+   }
+   return;
+  }
   event.preventDefault();event.stopImmediatePropagation();
   await search(input.value,true);
  },true);
