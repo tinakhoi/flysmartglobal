@@ -22,7 +22,8 @@ await page.route("**/api/legal/updates",route=>route.fulfill({status:200,content
 await page.route("**/api/visa/check",route=>route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,stored:false,visaEligibility:{status:"VERIFIED_RULE_REFERENCE_FOUND",entryOutcome:"visa_required",message:"Verified visa-required rule.",matches:[]},transitReadiness:{status:"NOT_PROVIDED",legs:[]},airlineBoardingReadiness:{status:"NOT_CHECKED",message:"No carrier code.",matches:[]},borderEntryReadiness:{status:"NOT_YET_VERIFIED",message:"No border rule.",matches:[]}})}));
 await page.route("**/api/visa/assistant",route=>route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,status:"ADVISORY_SOURCE_GROUNDED",answer:"Use the current official government source.",sources:[{title:"Official source",sourceUrl:"https://www.gov.uk/"}]})}));
 await page.route("**/api/visa/coverage",route=>route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,verifiedRuleCount:0,coverageStatus:"NO_VERIFIED_VISA_RULES_YET"})}));
-let includeVerifiedApplicationRoute=true;\nawait page.route("**/api/visa/applications**",async route=>{
+let includeVerifiedApplicationRoute=true;
+await page.route("**/api/visa/applications**",async route=>{
  const url=new URL(route.request().url());
  assert.equal(url.searchParams.get("passportNationality"),"VN");
  assert.equal(url.searchParams.get("passportType"),"ordinary");
