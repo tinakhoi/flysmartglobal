@@ -136,7 +136,8 @@
     el("fsg-trip-visa-title").textContent=words.visaReportsTitle;
     el("fsg-trip-visa-intro").textContent=words.visaReportsIntro;
     el("fsg-trip-visa-refresh").textContent=words.visaRefresh;
-    el("fsg-trip-visa-alerts-title").textContent=words.visaAlertsTitle;\n    el("fsg-trip-visa-link").textContent=words.visaReportsTitle;
+    el("fsg-trip-visa-alerts-title").textContent=words.visaAlertsTitle;
+    el("fsg-trip-visa-link").textContent=words.visaReportsTitle;
     el("fsg-trip-form-title").textContent = editingId ? words.edit : words.add;
     el("fsg-trip-origin-label").textContent = words.origin;
     el("fsg-trip-destination-label").textContent = words.destination;
