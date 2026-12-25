@@ -423,14 +423,14 @@ async function handle(request,env){
   // Explicit opt-in: save only a minimal visa-readiness summary against an existing My Trip.
   if(path==="/api/visa/reports"&&method==="GET"){
     if(!user)return fail("Authentication required.",401);
-    const rows=await env.DB.prepare("SELECT r.id,r.trip_id,r.passport_nationality,r.passport_type,r.destination_country,r.purpose,r.departure_date,r.result_summary_json,r.alerts_enabled,r.created_at,t.destination AS trip_destination FROM visa_readiness_reports r JOIN trips t ON t.id=r.trip_id WHERE r.user_id=? ORDER BY r.created_at DESC LIMIT 50").bind(user.id).all();
+    const rows=await env.DB.prepare("SELECT r.id,r.trip_id,r.passport_nationality,r.passport_type,r.destination_country,r.purpose,r.departure_date,r.stay_days,r.result_summary_json,r.alerts_enabled,r.created_at,t.destination AS trip_destination FROM visa_readiness_reports r JOIN trips t ON t.id=r.trip_id WHERE r.user_id=? ORDER BY r.created_at DESC LIMIT 50").bind(user.id).all();
     return json({ok:true,reports:rows.results.map(r=>({...r,result_summary:JSON.parse(r.result_summary_json)}))},200,headers);
   }
   if(path==="/api/visa/reports"&&method==="POST"){
     if(!user)return fail("Authentication required.",401);
     const b=await body(request),code=v=>typeof v==="string"&&/^[A-Z]{2}$/.test(v);
     const passportTypes=["ordinary","diplomatic","official","refugee","other"],purposes=["tourism","business","study","work","transit","other"];
-    if(!b||b.saveConsent!==true||typeof b.tripId!=="string"||b.tripId.length>80||!code(b.passportNationality)||!passportTypes.includes(b.passportType)||!code(b.destinationCountry)||!purposes.includes(b.purpose)||!validDate(b.departureDate)||!b.resultSummary||typeof b.resultSummary!=="object")return fail("Explicit consent, an existing trip and a valid minimal readiness summary are required.",400);
+    if(!b||b.saveConsent!==true||typeof b.tripId!=="string"||b.tripId.length>80||!code(b.passportNationality)||!passportTypes.includes(b.passportType)||!code(b.destinationCountry)||!purposes.includes(b.purpose)||!validDate(b.departureDate)||(b.stayDays!=null&&(!Number.isInteger(b.stayDays)||b.stayDays<1||b.stayDays>3650))||!b.resultSummary||typeof b.resultSummary!=="object")return fail("Explicit consent, an existing trip and a valid minimal readiness summary are required.",400);
     const trip=await env.DB.prepare("SELECT id FROM trips WHERE id=? AND user_id=?").bind(b.tripId,user.id).first();
     if(!trip)return fail("Choose a trip saved in your account.",404);
     const allowed=["NOT_YET_VERIFIED","VERIFIED_RULE_REFERENCE_FOUND","VERIFIED_RULE_REFERENCES_FOUND","NOT_CHECKED","NOT_PROVIDED"];
@@ -440,7 +440,7 @@ async function handle(request,env){
       clean[key]={status:allowed.includes(value)?value:"NOT_YET_VERIFIED"};
     }
     const id=randomId();
-    await env.DB.prepare("INSERT INTO visa_readiness_reports(id,user_id,trip_id,passport_nationality,passport_type,destination_country,purpose,departure_date,result_summary_json,alerts_enabled) VALUES(?,?,?,?,?,?,?,?,?,?)").bind(id,user.id,b.tripId,b.passportNationality,b.passportType,b.destinationCountry,b.purpose,b.departureDate,JSON.stringify(clean),b.alertsEnabled===true?1:0).run();
+    await env.DB.prepare("INSERT INTO visa_readiness_reports(id,user_id,trip_id,passport_nationality,passport_type,destination_country,purpose,departure_date,stay_days,result_summary_json,alerts_enabled) VALUES(?,?,?,?,?,?,?,?,?,?,?)").bind(id,user.id,b.tripId,b.passportNationality,b.passportType,b.destinationCountry,b.purpose,b.departureDate,b.stayDays??null,JSON.stringify(clean),b.alertsEnabled===true?1:0).run();
     await audit(env,user.id,"visa.readiness.saved","visa_readiness_report",id,{tripId:b.tripId,destinationCountry:b.destinationCountry,alertsEnabled:b.alertsEnabled===true});
     return json({ok:true,id,alertsEnabled:b.alertsEnabled===true,message:"Minimal visa-readiness summary saved to My Trips. Passport numbers, document numbers, expiry dates and uploaded documents were not saved."},201,headers);
   }
