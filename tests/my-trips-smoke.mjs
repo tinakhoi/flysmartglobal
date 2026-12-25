@@ -13,7 +13,7 @@ const deletedRemoteIds = [];
 let createCount = 0;
 
 await page.addInitScript(() => {
-  localStorage.setItem("fsg_my_trips_v1", JSON.stringify([{
+  if (!localStorage.getItem("fsg_my_trips_v1")) localStorage.setItem("fsg_my_trips_v1", JSON.stringify([{
     id: "local-trip-1",
     origin: "Mexico City",
     destination: "Kyoto",
