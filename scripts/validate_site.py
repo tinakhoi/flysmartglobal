@@ -794,7 +794,7 @@ else:
             errors.append("Visa rule registry is missing the explicit entry_outcome classification")
         visa_report_columns = {row[1] for row in connection.execute("PRAGMA table_info(visa_readiness_reports)")}
         visa_route_columns = {row[1] for row in connection.execute("PRAGMA table_info(visa_application_routes)")}
-        for column in ("destination_country", "passport_nationality", "residence_country", "application_method", "interview_requirement", "biometrics_requirement", "requirements_json", "source_url", "last_verified_at", "status"):
+        for column in ("destination_country", "passport_nationality", "residence_country", "minimum_stay_days", "maximum_stay_days", "application_method", "interview_requirement", "biometrics_requirement", "requirements_json", "source_url", "last_verified_at", "status"):
             if column not in visa_route_columns:
                 errors.append(f"Visa application route migration is missing visa_application_routes.{column}")
         visa_office_columns = {row[1] for row in connection.execute("PRAGMA table_info(visa_application_offices)")}
@@ -873,7 +873,7 @@ for token in ('/api/visa/check', '/api/visa/assistant', '/api/legal/sources', '/
 for token in ('id="application-guidance"', 'id="applicationCards"', 'id="findApplicationRoute"'):
     if token not in visa_hub_html_text:
         errors.append(f"Visa application guidance UI is missing: {token}")
-for token in ('/api/visa/applications?', 'appNoRoute', 'interview_requirement', 'third_country_applications_allowed', 'processing_min_days', 'appChecklist'):
+for token in ('/api/visa/applications?', 'appNoRoute', 'interview_requirement', 'third_country_applications_allowed', 'processing_min_days', 'minimum_stay_days', 'maximum_stay_days', 'appStayRange', 'appChecklist'):
     if token not in visa_hub_js_text:
         errors.append(f"Visa application guidance UI is missing: {token}")
 for token in ('/api/visa/applications', '/api/visa/application-offices', 'visa_application_routes', 'visa_application_offices', 'third_country_applications_allowed', 'interview_requirement', 'biometrics_requirement'):
