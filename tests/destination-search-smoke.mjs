@@ -104,7 +104,7 @@ try {
 
   // Empty results and provider failures must be communicated, not silently blank.
   await openGlobalSearch();
-  await globalInput.fill("NoSuchCity");
+  await globalInput.fill("no-such-city");
   await page.getByText("No matching cities found. Try adding the country.").waitFor({ state: "visible" });
   await globalInput.fill("Failure");
   await page.getByText("Destination search is temporarily unavailable. Try again shortly.").waitFor({ state: "visible" });
