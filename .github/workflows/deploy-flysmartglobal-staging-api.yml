@@ -6,6 +6,7 @@ on:
       - fix/a2-account-preview-integration
       - feature/a6-my-trips-account-sync-reliability
       - feature/a7-flight-price-alerts
+      - feature/step-5-1-ai-legal-monitor
     paths:
       - "worker/**"
       - ".github/workflows/deploy-flysmartglobal-staging-api.yml"
@@ -35,6 +36,7 @@ jobs:
         run: |
           node --check src/index.js
           node --check src/price-alerts.js
+          node --check src/legal-monitor.js
           node --check ../flight-price-alerts.js
           node --check test/auth.test.js
           npm test
@@ -98,7 +100,7 @@ jobs:
           node --input-type=module <<'NODE'
           const response = await fetch("https://flysmartglobal-api-staging.tinakhoi0303.workers.dev/api/health");
           const body = await response.json().catch(() => null);
-          if (!response.ok || body?.ok !== true || body?.service !== "flysmartglobal-api" || body?.capabilities?.partnerApplications !== true) {
+          if (!response.ok || body?.ok !== true || body?.service !== "flysmartglobal-api" || body?.capabilities?.partnerApplications !== true || body?.capabilities?.legalAiMonitoring !== true) {
             console.error("Staging API health check failed:", response.status, body);
             process.exit(1);
           }
