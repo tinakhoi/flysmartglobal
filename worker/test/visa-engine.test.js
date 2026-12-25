@@ -113,6 +113,9 @@ test("dual nationality is validated and evaluated as a separate passport rather 
   const result=await checkVisaReadiness({DB:emptyDb()},input);
   assert.equal(result.additionalNationalityAssessment.passportNationality,"MX");
   assert.equal(result.additionalNationalityAssessment.visaEligibility.status,"NOT_YET_VERIFIED");
+  assert.equal(result.additionalNationalityAssessment.transitReadiness.status,"NOT_YET_VERIFIED");
+  assert.equal(result.additionalNationalityAssessment.airlineBoardingReadiness.status,"NOT_CHECKED");
+  assert.equal(result.additionalNationalityAssessment.borderEntryReadiness.status,"NOT_YET_VERIFIED");
   assert.match(result.additionalNationalityAssessment.notice,/separate assessment/i);
   assert.equal(validateVisaCheckInput({...input,additionalNationality:"Mexico"}).ok,false);
 });
