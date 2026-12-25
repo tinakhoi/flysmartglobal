@@ -20,6 +20,7 @@ on:
       - "destination-discovery.js"
       - "destination-local-time.js"
       - "destination-dashboard.js"
+      - "destination-picker.js"
       - "destination-currency.js"
       - "trip-planning.js"
       - "safe-trip.js"
@@ -66,6 +67,33 @@ jobs:
             exit 1
           fi
           echo "FSG_RELEASE_MARKER=${EXPECTED}" >> "$GITHUB_ENV"
+
+      - name: Verify published destination discovery and live geocoding/weather
+        shell: bash
+        run: |
+          set -euo pipefail
+          BASE="https://flysmartglobal.pages.dev"
+          grep -Fq 'src="/destination-picker.js?v=a4-2"' /tmp/fsg-home.html || { echo "::error::Production homepage does not reference the current A4 destination picker."; exit 1; }
+          curl -fsSL --max-time 30 "$BASE/destination-picker.js?v=a4-2&fsg-smoke=${GITHUB_SHA}" -o /tmp/fsg-destination-picker.js
+          for token in 'geocoding-api.open-meteo.com/v1/search' 'places=exact' 'function globalStatus' 'globalError' 'fsg:destination-picked' 'fsg:destination-selected' 'AbortController'; do
+            grep -Fq "$token" /tmp/fsg-destination-picker.js || { echo "::error::Published A4 destination picker is missing: $token"; exit 1; }
+          done
+          GEO_READY=0
+          for attempt in $(seq 1 5); do
+            curl -fsSL --get --max-time 30 --data-urlencode 'name=Kyoto' --data 'count=5' --data 'language=en' --data 'format=json' 'https://geocoding-api.open-meteo.com/v1/search' -o /tmp/fsg-a4-geocoding.json || true
+            if node -e 'const d=JSON.parse(require("fs").readFileSync("/tmp/fsg-a4-geocoding.json","utf8"));const p=(d.results||[]).find(x=>x.name==="Kyoto"&&Number.isFinite(x.latitude)&&Number.isFinite(x.longitude)&&String(x.timezone||"").includes("/"));process.exit(p?0:1)' 2>/dev/null; then GEO_READY=1; break; fi
+            echo "Attempt ${attempt}/5: waiting for valid Open-Meteo destination geocoding."
+            sleep 4
+          done
+          if [[ "$GEO_READY" != "1" ]]; then
+            echo "::error::Live Open-Meteo geocoding did not return a usable Kyoto city result."
+            cat /tmp/fsg-a4-geocoding.json || true
+            exit 1
+          fi
+          read LAT LON < <(node -e 'const d=JSON.parse(require("fs").readFileSync("/tmp/fsg-a4-geocoding.json","utf8"));const p=d.results.find(x=>x.name==="Kyoto"&&Number.isFinite(x.latitude)&&Number.isFinite(x.longitude)&&String(x.timezone||"").includes("/"));process.stdout.write(p.latitude+" "+p.longitude+"\n")')
+          curl -fsSL --max-time 35 --get --data-urlencode "latitude=$LAT" --data-urlencode "longitude=$LON" --data-urlencode 'current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m' --data-urlencode 'daily=weather_code,temperature_2m_max,temperature_2m_min' --data 'timezone=auto' --data 'forecast_days=5' 'https://api.open-meteo.com/v1/forecast' -o /tmp/fsg-a4-weather.json
+          node -e 'const d=JSON.parse(require("fs").readFileSync("/tmp/fsg-a4-weather.json","utf8"));if(!d.current||!Number.isFinite(d.current.temperature_2m)||!d.daily||!Array.isArray(d.daily.time)||d.daily.time.length<5||!String(d.timezone||"").includes("/"))process.exit(1);console.log("Live A4 destination:",d.timezone,"; current temperature:",d.current.temperature_2m,"°C; forecast days:",d.daily.time.length)'
+          echo "Published A4 destination picker, live city geocoding, IANA time zone and five-day weather forecast verified using a public city name; no personal location was requested."
 
       - name: Verify same-origin partner application API and admin protection
         shell: bash
