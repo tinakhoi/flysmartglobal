@@ -83,6 +83,7 @@ jobs:
           ADMIN_BOOTSTRAP_SECRET: ${{ secrets.ADMIN_BOOTSTRAP_SECRET }}
           AFFILIATE_INGEST_SECRET: ${{ secrets.AFFILIATE_INGEST_SECRET }}
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          RESEND_FROM: ${{ secrets.RESEND_FROM }}
         run: |
           if [[ -z "$CLOUDFLARE_API_TOKEN" || -z "$CLOUDFLARE_ACCOUNT_ID" ]]; then
             echo "::error::Set CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID in GitHub repository Actions secrets. Do not paste them into chat."
@@ -96,6 +97,7 @@ jobs:
           if [[ -n "$ADMIN_BOOTSTRAP_SECRET" ]]; then printf '%s' "$ADMIN_BOOTSTRAP_SECRET" | npx wrangler secret put ADMIN_BOOTSTRAP_SECRET; fi
           if [[ -n "$AFFILIATE_INGEST_SECRET" ]]; then printf '%s' "$AFFILIATE_INGEST_SECRET" | npx wrangler secret put AFFILIATE_INGEST_SECRET; fi
           if [[ -n "$RESEND_API_KEY" ]]; then printf '%s' "$RESEND_API_KEY" | npx wrangler secret put RESEND_API_KEY; fi
+          if [[ -n "$RESEND_FROM" ]]; then printf '%s' "$RESEND_FROM" | npx wrangler secret put RESEND_FROM; fi
 
       - name: Apply D1 migrations
         if: ${{ github.event_name == 'push' || inputs.apply_migrations == true }}
