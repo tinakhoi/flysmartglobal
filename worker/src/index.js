@@ -224,6 +224,16 @@ async function handle(request,env){
     const offices=(rows.results||[]).filter(x=>{let accepted=[];try{accepted=JSON.parse(x.accepted_residence_countries_json||"[]")}catch{}return !residence||!accepted.length||accepted.includes("*")||accepted.includes(residence)}).map(x=>({...x,acceptedResidenceCountries:(()=>{try{return JSON.parse(x.accepted_residence_countries_json||"[]")}catch{return []}})(),submissionModes:(()=>{try{return JSON.parse(x.submission_modes_json||"[]")}catch{return []}})()}));
     return json({ok:true,offices,status:offices.length?"VERIFIED_OFFICES_FOUND":"NO_VERIFIED_OFFICE_FOUND",message:offices.length?"Office jurisdiction is based on the verified record. Confirm current appointment availability with the authority.":"No verified office record matches this residence. Do not assume a third-country mission will accept the application; contact the destination authority."},200,{...headers,"Cache-Control":"no-store"});
   }
+  if(path==="/api/admin/visa/application-offices"&&method==="GET"){
+    if(!user||!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
+    const rows=await env.DB.prepare("SELECT * FROM visa_application_offices ORDER BY updated_at DESC LIMIT 300").all();
+    return json({ok:true,offices:rows.results},200,headers);
+  }
+  if(path==="/api/admin/visa/application-routes"&&method==="GET"){
+    if(!user||!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
+    const rows=await env.DB.prepare("SELECT * FROM visa_application_routes ORDER BY updated_at DESC LIMIT 500").all();
+    return json({ok:true,routes:(rows.results||[]).map(x=>({...x,requirements:(()=>{try{return JSON.parse(x.requirements_json||"[]")}catch{return []}})()}))},200,headers);
+  }
   if(path==="/api/admin/visa/application-offices"&&method==="POST"){
     if(!user||!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
     const b=await body(request),code=v=>typeof v==="string"&&/^[A-Z]{2}$/.test(v),modes=["online","in_person","mail","authorized_center","diplomatic_channel"];
