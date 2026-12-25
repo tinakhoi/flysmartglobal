@@ -229,6 +229,9 @@ async function loadUpdates(){
   rows.slice(0,20).forEach(x=>{const card=el("article","update-card"),title=x["title_"+langCode]||x.title_en||x.title||"Official update",summary=x["summary_"+langCode]||x.summary_en||"";card.append(el("strong","",title));card.append(el("p","",summary));card.append(el("p","",x.country_code+" · "+x.jurisdiction+" · "+(x.effective_at||x.published_at||"")));addLink(card,x.source_url,t().officialSource);list.append(card);});
  }catch(e){list.textContent=e.message||t().error;}
 }
+document.getElementById("loadMyTrips").addEventListener("click",loadMyAccountTrips);
+document.getElementById("saveVisaReportButton").addEventListener("click",saveVisaReportToMyTrips);
+document.getElementById("findApplicationRoute").addEventListener("click",loadVisaApplications);
 lang.addEventListener("change",()=>{paint();loadSources();loadUpdates();loadCoverage();});
 document.getElementById("directoryCountry").addEventListener("change",loadSources);
 paint();loadSources();loadUpdates();loadCoverage();
