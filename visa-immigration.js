@@ -53,10 +53,11 @@ document.getElementById("visaForm").addEventListener("submit",async event=>{
  try{
   const response=await fetch("/api/visa/check",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify(payload),cache:"no-store"});
   const data=await response.json().catch(()=>null);if(!response.ok||!data?.ok)throw new Error(data?.error||t().checkError);
+  lastVisaCheck=data;document.getElementById("saveVisaReport").hidden=false;document.getElementById("saveStatus").textContent="";
   const grid=el("div","result-grid");
   grid.append(statusCard(t().visa,data.visaEligibility),statusCard(t().transit,data.transitReadiness),statusCard(t().boarding,data.airlineBoardingReadiness),statusCard(t().border,data.borderEntryReadiness));
   out.replaceChildren(grid,el("p","note",t().disclaimer+" "+t().coverage+".")); 
- }catch(e){out.textContent=e.message||t().checkError;}
+ }catch(e){lastVisaCheck=null;document.getElementById("saveVisaReport").hidden=true;out.textContent=e.message||t().checkError;}
 });
 document.getElementById("assistantAsk").addEventListener("click",async()=>{
  const question=document.getElementById("assistantQuestion").value.trim(),form=document.getElementById("visaForm"),out=document.getElementById("assistantAnswer");
@@ -69,6 +70,38 @@ document.getElementById("assistantAsk").addEventListener("click",async()=>{
   out.replaceChildren(answer,list);
  }catch(e){out.textContent=e.message||t().noEvidence;}
 });
+async function loadMyAccountTrips(){
+ const status=document.getElementById("saveStatus"),select=document.getElementById("saveTripSelect");
+ status.textContent=t().loading;
+ try{
+  const response=await fetch("/api/trips",{headers:{Accept:"application/json"},credentials:"same-origin",cache:"no-store"});
+  const data=await response.json().catch(()=>null);
+  if(response.status===401){status.textContent=t().signInRequired;return;}
+  if(!response.ok||!data?.ok)throw new Error(t().saveError);
+  select.replaceChildren();
+  (data.trips||[]).forEach(trip=>{const option=document.createElement("option");option.value=trip.id;option.textContent=trip.destination+" · "+(trip.start||"");select.append(option);});
+  if(!data.trips?.length){status.textContent=t().noAccountTrips;return;}
+  status.textContent=t().tripsLoaded||t().saveStatus;
+ }catch(e){status.textContent=e.message||t().saveError;}
+}
+async function saveVisaReportToMyTrips(){
+ const status=document.getElementById("saveStatus"),form=document.getElementById("visaForm");
+ if(!lastVisaCheck){status.textContent=t().saveError;return;}
+ if(!document.getElementById("saveConsent").checked){status.textContent=t().saveStatus;return;}
+ const tripId=document.getElementById("saveTripSelect").value;
+ if(!tripId){status.textContent=t().noAccountTrips;return;}
+ const payload={saveConsent:true,tripId,passportNationality:form.elements.passportNationality.value,passportType:form.elements.passportType.value,destinationCountry:form.elements.destinationCountry.value,purpose:form.elements.purpose.value,departureDate:form.elements.departureDate.value,alertsEnabled:document.getElementById("saveAlerts").checked,resultSummary:{visaEligibility:{status:lastVisaCheck.visaEligibility?.status},transitReadiness:{status:lastVisaCheck.transitReadiness?.status},airlineBoardingReadiness:{status:lastVisaCheck.airlineBoardingReadiness?.status},borderEntryReadiness:{status:lastVisaCheck.borderEntryReadiness?.status}}};
+ status.textContent=t().loading;
+ try{
+  const response=await fetch("/api/visa/reports",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify(payload),cache:"no-store"});
+  const data=await response.json().catch(()=>null);
+  if(response.status===401){status.textContent=t().signInRequired;return;}
+  if(!response.ok||!data?.ok)throw new Error(data?.error||t().saveError);
+  status.textContent=t().savedReport+(data.alertsEnabled?" "+t().visaAlertsOn:"");
+ }catch(e){status.textContent=e.message||t().saveError;}
+}
+document.getElementById("loadMyTrips").addEventListener("click",loadMyAccountTrips);
+document.getElementById("saveVisaReportButton").addEventListener("click",saveVisaReportToMyTrips);
 async function loadSources(){
  const directory=document.getElementById("directoryCards"),fees=document.getElementById("feeCards");directory.textContent=t().loading;fees.textContent=t().loading;
  try{
