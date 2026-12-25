@@ -4,6 +4,7 @@
  * All monetary values are stored as provider-reported minor units and original currency.
  */
 import { runLegalMonitor, publicLegalSources, publicLegalUpdates, adminLegalChanges, adminLegalSources, reviewLegalChange } from "./legal-monitor.js";
+import { checkVisaReadiness, getVisaRuleCoverage } from "./visa-engine.js";
 import { runFlightPriceAlerts, validateAlertInput } from "./price-alerts.js";
 import { validateAffiliateEvent } from "./affiliate-events.js";
 import { syncTravelpayoutsFinance } from "./travelpayouts-finance.js";
@@ -198,6 +199,21 @@ async function handle(request,env){
     try{return json(await publicLegalUpdates(env),200,{...headers,"Cache-Control":"public, max-age=300"});}catch{return fail("Legal updates are not configured yet.",503);}
   }
 
+  // Visa / transit rule coverage and checks. Traveler inputs are transient and never stored.
+  if(path==="/api/visa/coverage"&&method==="GET"){
+    try{return json(await getVisaRuleCoverage(env),200,{...headers,"Cache-Control":"public, max-age=300"});}
+    catch{return fail("Visa rule coverage is not available yet.",503);}
+  }
+  if(path==="/api/visa/check"&&method==="POST"){
+    const rateKey=await sign("visa-check|"+(request.headers.get("CF-Connecting-IP")||"unknown"),env.SESSION_SECRET);
+    const recent=await env.DB.prepare("SELECT COUNT(*) AS n FROM auth_attempts WHERE attempt_key=? AND attempted_at>datetime('now','-1 minute')").bind(rateKey).first();
+    if(Number(recent?.n||0)>=20)return fail("Visa check rate limit reached. Please wait before trying again.",429);
+    await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) VALUES(?,?)").bind(randomId(),rateKey).run();
+    const result=await checkVisaReadiness(env,await body(request));
+    if(!result.ok)return fail(result.error,result.status||400);
+    return json(result,200,{...headers,"Cache-Control":"no-store"});
+  }
+
 
     // Public cached fare calendar. Prices are historical/cache-derived, not guaranteed live quotes.
   if(path==="/api/flights/price-calendar"&&method==="GET"){
@@ -291,6 +307,44 @@ async function handle(request,env){
   }
 
   const user=await currentUser(request,env);
+
+  // Admin-only, versioned visa-rule authoring. Drafts never affect public checks.
+  if(path==="/api/admin/visa/rules"&&method==="GET"){
+    if(!user||!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
+    const rows=await env.DB.prepare("SELECT id,rule_version,rule_type,status,passport_nationality,passport_type,residence_country,destination_country,purpose,recognition_basis,recognized_issuer,recognized_document_type,visa_category,effective_from,effective_to,source_url,last_verified_at,summary,reviewer_id,updated_at FROM visa_rules ORDER BY updated_at DESC LIMIT 300").all();
+    return json({ok:true,rules:rows.results},200,headers);
+  }
+  if(path==="/api/admin/visa/rules"&&method==="POST"){
+    if(!user||!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
+    const b=await body(request);
+    const code=v=>typeof v==="string"&&/^[A-Z]{2}$/.test(v);
+    const types=["entry","third_country_recognition","transit","airline_boarding","border_entry"];
+    const passportTypes=["*","ordinary","diplomatic","official","refugee","other"];
+    if(!b||!types.includes(b.ruleType)||!code(b.destinationCountry)||!(b.passportNationality==="*"||code(b.passportNationality))||!passportTypes.includes(b.passportType||"*")||!/^\d{4}-\d{2}-\d{2}$/.test(b.effectiveFrom||"")||typeof b.summary!=="string"||!b.summary.trim()||b.summary.length>1200||typeof b.sourceUrl!=="string"||!b.sourceUrl.startsWith("https://")||b.sourceUrl.length>1000)return fail("Provide a valid rule type, ISO country codes, passport scope, effective date, official HTTPS source and concise summary.",400);
+    const id=randomId();
+    const recognition=["nationality","third_country_visa","residence_permit"].includes(b.recognitionBasis)?b.recognitionBasis:"nationality";
+    const conditions=b.conditions&&typeof b.conditions==="object"&&!Array.isArray(b.conditions)?JSON.stringify(b.conditions):"{}";
+    await env.DB.prepare("INSERT INTO visa_rules(id,rule_type,status,passport_nationality,passport_type,residence_country,destination_country,purpose,recognition_basis,recognized_issuer,recognized_document_type,visa_category,minimum_remaining_validity_days,entry_count_condition,must_be_used,transit_airport,transit_mode,airline_code,separate_ticket_allowed,self_transfer_allowed,baggage_recheck_allowed,airport_change_allowed,overnight_allowed,maximum_stay_days,effective_from,effective_to,source_url,source_published_at,summary,conditions_json) VALUES(?,?,'draft',?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)")
+      .bind(id,b.ruleType,b.passportNationality,b.passportType||"*",code(b.residenceCountry)?b.residenceCountry:"*",b.destinationCountry,b.purpose||"*",recognition,b.recognizedIssuer||"*",b.recognizedDocumentType||"*",b.visaCategory||"*",Number.isInteger(b.minimumRemainingValidityDays)?b.minimumRemainingValidityDays:null,b.entryCountCondition||"*",typeof b.mustBeUsed==="boolean"?(b.mustBeUsed?1:0):null,b.transitAirport||"*",b.transitMode||"*",b.airlineCode||"*",typeof b.separateTicketAllowed==="boolean"?(b.separateTicketAllowed?1:0):null,typeof b.selfTransferAllowed==="boolean"?(b.selfTransferAllowed?1:0):null,typeof b.baggageRecheckAllowed==="boolean"?(b.baggageRecheckAllowed?1:0):null,typeof b.airportChangeAllowed==="boolean"?(b.airportChangeAllowed?1:0):null,typeof b.overnightAllowed==="boolean"?(b.overnightAllowed?1:0):null,Number.isInteger(b.maximumStayDays)?b.maximumStayDays:null,b.effectiveFrom,b.effectiveTo||null,b.sourceUrl,b.sourcePublishedAt||null,b.summary.trim(),conditions).run();
+    await audit(env,user.id,"visa.rule.created","visa_rule",id,{ruleType:b.ruleType});
+    return json({ok:true,id,status:"draft",message:"Rule saved as draft. It cannot affect traveler checks until an administrator verifies the official source and approves it."},201,headers);
+  }
+  const visaRuleReview=path.match(/^\/api\/admin\/visa\/rules\/([0-9a-fA-F-]{36})\/review$/);
+  if(visaRuleReview&&method==="POST"){
+    if(!user||!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
+    const b=await body(request),decision=b?.decision;
+    if(!["verify","future_effective","conflicting","withdraw"].includes(decision))return fail("Choose a supported review decision.",400);
+    if(decision==="verify"&&(b.sourceReviewed!==true||typeof b.verificationNote!=="string"||b.verificationNote.trim().length<20))return fail("Confirm manual review of the official source and record a verification note of at least 20 characters.",400);
+    const rule=await env.DB.prepare("SELECT * FROM visa_rules WHERE id=?").bind(visaRuleReview[1]).first();
+    if(!rule)return fail("Visa rule not found.",404);
+    const status=decision==="verify"?"verified":decision==="future_effective"?"future_effective":decision==="conflicting"?"conflicting":"withdrawn";
+    const nextVersion=Number(rule.rule_version)+1,verifiedAt=decision==="verify"?new Date().toISOString():rule.last_verified_at;
+    const snapshot={...rule,rule_version:nextVersion,status,reviewer_id:user.id,last_verified_at:verifiedAt,review_note:String(b.verificationNote||"").slice(0,1000)};
+    await env.DB.prepare("UPDATE visa_rules SET status=?,rule_version=?,reviewer_id=?,last_verified_at=?,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=?").bind(status,nextVersion,user.id,verifiedAt,rule.id).run();
+    await env.DB.prepare("INSERT INTO visa_rule_versions(id,rule_id,rule_version,snapshot_json,changed_by,change_reason) VALUES(?,?,?,?,?,?)").bind(randomId(),rule.id,nextVersion,JSON.stringify(snapshot),user.id,String(b.verificationNote||decision).slice(0,1000)).run();
+    await audit(env,user.id,"visa.rule.reviewed","visa_rule",rule.id,{decision,status,version:nextVersion});
+    return json({ok:true,id:rule.id,status,version:nextVersion,lastVerifiedAt:verifiedAt},200,headers);
+  }
 
   // Non-custodial wallet account directory: informational fiat ledgers only.
   // No deposits, withdrawals, payments, FX execution, crypto or token transfers.
