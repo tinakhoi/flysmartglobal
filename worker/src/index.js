@@ -6,6 +6,7 @@
 import { runLegalMonitor, publicLegalSources, publicLegalUpdates, adminLegalChanges, adminLegalSources, reviewLegalChange } from "./legal-monitor.js";
 import { runFlightPriceAlerts, validateAlertInput } from "./price-alerts.js";
 import { validateAffiliateEvent } from "./affiliate-events.js";
+import { syncTravelpayoutsFinance } from "./travelpayouts-finance.js";
 const SESSION_SECONDS = 60 *  60 * 24 * 14;
 const COOKIE = "__Host-fsg_session";
 const JSON_HEADERS = {"content-type":"application/json; charset=utf-8","cache-control":"no-store"};
@@ -53,7 +54,7 @@ async function handle(request,env){
   if(path==="/api/health"&&method==="GET"){
     let partnerApplications=false;
     try{await env.DB.prepare("SELECT COUNT(*) AS n FROM partner_applications").first();partnerApplications=true;}catch{}
-    return json({ok:true,service:"flysmartglobal-api",time:new Date().toISOString(),capabilities:{partnerApplications,flightPriceAlerts:Boolean(env.TRAVELPAYOUTS_API_TOKEN&&env.RESEND_API_KEY&&env.RESEND_FROM)},...(env.ENVIRONMENT==="staging"?{environment:"staging"}:{})},200,headers);
+    return json({ok:true,service:"flysmartglobal-api",time:new Date().toISOString(),capabilities:{partnerApplications,flightPriceAlerts:Boolean(env.TRAVELPAYOUTS_API_TOKEN&&env.RESEND_API_KEY&&env.RESEND_FROM),affiliateFinanceSync:Boolean(env.TRAVELPAYOUTS_API_TOKEN),affiliatePostbacks:Boolean(env.AFFILIATE_INGEST_SECRET)},...(env.ENVIRONMENT==="staging"?{environment:"staging"}:{})},200,headers);
   }
   
   // Public emergency location lookup. Coordinates are processed transiently and are never written to D1.
@@ -521,14 +522,16 @@ async function handle(request,env){
 
     if(path==="/api/admin/overview"&&method==="GET"){
     if(!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
-    const [users,trips,events,commissions,clicks,clicksByProvider]=await Promise.all([
+    const [users,trips,events,commissions,clicks,clicksByProvider,payouts,financeSnapshots]=await Promise.all([
       env.DB.prepare("SELECT COUNT(*) n FROM users").first(),env.DB.prepare("SELECT COUNT(*) n FROM trips").first(),
       env.DB.prepare("SELECT COUNT(*) n FROM affiliate_events").first(),
       env.DB.prepare("SELECT currency,SUM(CASE WHEN event_type IN ('conversion','commission') AND status IN ('approved','confirmed','paid') THEN amount_minor WHEN event_type IN ('refund','reversal','chargeback') AND status='reversed' THEN -amount_minor ELSE 0 END) amount_minor,SUM(CASE WHEN (event_type IN ('conversion','commission') AND status IN ('approved','confirmed','paid')) OR (event_type IN ('refund','reversal','chargeback') AND status='reversed') THEN 1 ELSE 0 END) events FROM affiliate_events WHERE ((event_type IN ('conversion','commission') AND status IN ('approved','confirmed','paid')) OR (event_type IN ('refund','reversal','chargeback') AND status='reversed')) GROUP BY currency").all(),
       env.DB.prepare("SELECT COUNT(*) n FROM affiliate_clicks").first(),
-      env.DB.prepare("SELECT provider,category,COUNT(*) clicks FROM affiliate_clicks GROUP BY provider,category ORDER BY clicks DESC,provider LIMIT 30").all()
+      env.DB.prepare("SELECT provider,category,COUNT(*) clicks FROM affiliate_clicks GROUP BY provider,category ORDER BY clicks DESC,provider LIMIT 30").all(),
+      env.DB.prepare("SELECT provider,payment_uuid,currency,amount_minor,paid_at,payment_info_id,comment FROM affiliate_payouts ORDER BY paid_at DESC LIMIT 30").all(),
+      env.DB.prepare("SELECT currency,balance_minor,next_payout_minor,synced_at FROM affiliate_finance_snapshots ORDER BY currency").all()
     ]);
-    return json({ok:true,users:users.n,trips:trips.n,affiliateEvents:events.n,affiliateClicks:clicks.n,clicksByProvider:clicksByProvider.results,confirmedCommissions:commissions.results},200,headers);
+    return json({ok:true,users:users.n,trips:trips.n,affiliateEvents:events.n,affiliateClicks:clicks.n,clicksByProvider:clicksByProvider.results,confirmedCommissions:commissions.results,affiliatePayouts:payouts.results,affiliateFinanceSnapshots:financeSnapshots.results},200,headers);
   }
   if(path==="/api/admin/users"&&method==="GET"){
     if(!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
@@ -556,4 +559,4 @@ async function handle(request,env){
   return fail("Not found.",404);
 }
 async function createSession(userId,email,role,env,headers){const sid=randomId(),token=sid+"."+await sign(sid,env.SESSION_SECRET),expires=new Date(Date.now()+SESSION_SECONDS*1000).toISOString();await env.DB.prepare("INSERT INTO sessions(id,user_id,token_hash,expires_at) VALUES(?,?,?,?)").bind(sid,userId,await sha(token),expires).run();return json({ok:true,user:{id:userId,email,role}},200,{...headers,"Set-Cookie":setCookie(token,SESSION_SECONDS)});}
-export default {async fetch(request,env){try{return await handle(request,env);}catch(e){console.error("FLYSMARTGLOBAL API request failed",e?.message||String(e));return json({ok:false,error:"Internal server error."},500,JSON_HEADERS);}},async scheduled(controller,env,ctx){ctx.waitUntil(Promise.allSettled([runLegalMonitor(env),runFlightPriceAlerts(env)]));}};
+export default {async fetch(request,env){try{return await handle(request,env);}catch(e){console.error("FLYSMARTGLOBAL API request failed",e?.message||String(e));return json({ok:false,error:"Internal server error."},500,JSON_HEADERS);}},async scheduled(controller,env,ctx){ctx.waitUntil(Promise.allSettled([runLegalMonitor(env),runFlightPriceAlerts(env),syncTravelpayoutsFinance(env)]));}};
