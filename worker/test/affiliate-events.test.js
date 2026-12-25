@@ -45,3 +45,53 @@ test("A8 normalizes status, event type and currency without changing provider ev
   assert.equal(event.currency,"MXN");
   assert.equal(event.eventId,base.eventId);
 });
+
+import worker from "../src/index.js";
+
+function postbackEnv({duplicate=false}={}) {
+  const writes=[];
+  return {
+    writes,
+    env:{
+      SITE_ORIGIN:"https://flysmartglobal.pages.dev",
+      SESSION_SECRET:"a-secure-test-secret-for-affiliate-postbacks",
+      AFFILIATE_INGEST_SECRET:"partner-test-secret",
+      DB:{prepare(sql){return {params:[],bind(...params){this.params=params;return this;},async first(){return null;},async run(){writes.push({sql,params:this.params});if(duplicate)throw new Error("unique constraint");return {meta:{changes:1}};}};}}
+    }
+  };
+}
+const postbackRequest=(payload,secret="partner-test-secret")=>new Request("https://flysmartglobal.pages.dev/api/partner/postback",{
+  method:"POST",headers:{"Content-Type":"application/json","X-Partner-Secret":secret},body:JSON.stringify(payload)
+});
+
+test("A8 partner postback stores only normalized validated event fields",async()=>{
+  const {env,writes}=postbackEnv();
+  const response=await worker.fetch(postbackRequest(base),env);
+  const data=await response.json();
+  assert.equal(response.status,201);
+  assert.equal(data.accepted,true);
+  const insert=writes.find(x=>x.sql.includes("INSERT INTO affiliate_events"));
+  assert.ok(insert);
+  assert.equal(insert.params[1],"Aviasales");
+  assert.equal(insert.params[7],1250);
+  assert.equal(insert.params[8],"confirmed");
+  assert.equal(insert.params[10],JSON.stringify(validateAffiliateEvent(base)));
+});
+
+test("A8 partner postback rejects unauthorized and malformed events before writing",async()=>{
+  const {env,writes}=postbackEnv();
+  const unauthorized=await worker.fetch(postbackRequest(base,"wrong-secret"),env);
+  assert.equal(unauthorized.status,403);
+  const invalid=await worker.fetch(postbackRequest({...base,status:"mystery"}),env);
+  assert.equal(invalid.status,400);
+  assert.equal(writes.length,0);
+});
+
+test("A8 partner postback acknowledges duplicate deliveries idempotently",async()=>{
+  const {env,writes}=postbackEnv({duplicate:true});
+  const response=await worker.fetch(postbackRequest(base),env);
+  const data=await response.json();
+  assert.equal(response.status,200);
+  assert.equal(data.duplicate,true);
+  assert.equal(writes.length,1);
+});
