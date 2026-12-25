@@ -15,6 +15,7 @@ CREATE TABLE IF NOT EXISTS visa_rules (
   recognized_document_type TEXT NOT NULL DEFAULT '*',
   visa_category TEXT NOT NULL DEFAULT '*',
   minimum_remaining_validity_days INTEGER,
+  minimum_passport_validity_days INTEGER,
   entry_count_condition TEXT NOT NULL DEFAULT '*',
   must_be_used INTEGER CHECK(must_be_used IN (0,1)),
   transit_airport TEXT NOT NULL DEFAULT '*',
