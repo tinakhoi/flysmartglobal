@@ -137,6 +137,9 @@ export async function runLegalMonitor(env) {
         "INSERT OR IGNORE INTO legal_source_snapshots(id,source_id,content_hash,fetched_at,content_text) VALUES(?,?,?,?,?)"
       ).bind(crypto.randomUUID(),source.id,hash,checkedAt,snapshotText).run();
       await env.DB.prepare(
+        "DELETE FROM legal_source_snapshots WHERE source_id=? AND content_hash NOT IN (SELECT content_hash FROM legal_source_snapshots WHERE source_id=? ORDER BY fetched_at DESC LIMIT 12) AND content_hash NOT IN (SELECT previous_content_hash FROM legal_source_changes WHERE source_id=? AND ai_status IN ('queued_limit','failed','unavailable')) AND content_hash NOT IN (SELECT current_content_hash FROM legal_source_changes WHERE source_id=? AND ai_status IN ('queued_limit','failed','unavailable'))"
+      ).bind(source.id,source.id,source.id,source.id).run();
+      await env.DB.prepare(
         "UPDATE legal_sources SET last_checked_at=?,last_http_status=?,last_content_hash=?,etag=?,last_modified=?,last_error=NULL WHERE id=?"
       ).bind(checkedAt,response.status,hash,response.headers.get("etag"),response.headers.get("last-modified"),source.id).run();
       return { id:source.id,status:response.status,changed };
