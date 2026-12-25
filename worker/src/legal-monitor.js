@@ -215,5 +215,14 @@ export async function reviewLegalChange(env, admin, input) {
   await env.DB.prepare(
     "UPDATE legal_source_changes SET review_status=?,reviewed_by=?,reviewed_at=?,summary=? WHERE id=?"
   ).bind(input.decision === "publish" ? "published" : "dismissed",admin.id,now(),String(input.reviewNote || "").slice(0,900),change.id).run();
+  if(input.decision==="publish"&&["immigration","immigration_policy","visa","border_entry","fees","legislation","consular_directory"].includes(change.topic)){
+    const reports=await env.DB.prepare("SELECT id,user_id,trip_id FROM visa_readiness_reports WHERE destination_country=? AND departure_date>=date('now') AND alerts_enabled=1").bind(change.country_code).all();
+    const en="A human-reviewed official immigration source update was published for "+change.jurisdiction+" ("+change.topic+"). Re-check your saved travel plan and read the official source. This alert does not mean your visa status changed.";
+    const es="Se publicó una actualización migratoria oficial revisada para "+change.jurisdiction+" ("+change.topic+"). Vuelve a comprobar tu viaje guardado y consulta la fuente oficial. Esta alerta no significa que tu estado de visa haya cambiado.";
+    const vi="Một cập nhật di trú chính thức đã được rà soát cho "+change.jurisdiction+" ("+change.topic+"). Hãy kiểm tra lại hành trình đã lưu và đọc nguồn chính thức. Cảnh báo này không có nghĩa tình trạng visa của bạn đã thay đổi.";
+    for(const report of reports.results||[]){
+      await env.DB.prepare("INSERT OR IGNORE INTO visa_change_alerts(id,report_id,user_id,trip_id,source_change_id,country_code,topic,source_url,message,message_es,message_vi) VALUES(?,?,?,?,?,?,?,?,?,?,?)").bind(crypto.randomUUID(),report.id,report.user_id,report.trip_id,change.id,change.country_code,change.topic,change.url,en,es,vi).run();
+    }
+  }
   return { ok:true };
 }
