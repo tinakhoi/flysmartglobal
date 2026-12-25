@@ -451,7 +451,7 @@ async function handle(request,env){
   // Admin-only, versioned visa-rule authoring. Drafts never affect public checks.
   if(path==="/api/admin/visa/rules"&&method==="GET"){
     if(!user||!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
-    const rows=await env.DB.prepare("SELECT id,rule_version,rule_type,status,passport_nationality,passport_type,residence_country,destination_country,purpose,recognition_basis,recognized_issuer,recognized_document_type,visa_category,minimum_remaining_validity_days,minimum_passport_validity_days,effective_from,effective_to,source_url,last_verified_at,summary,reviewer_id,updated_at FROM visa_rules ORDER BY updated_at DESC LIMIT 300").all();
+    const rows=await env.DB.prepare("SELECT id,rule_version,rule_type,status,entry_outcome,passport_nationality,passport_type,residence_country,destination_country,purpose,recognition_basis,recognized_issuer,recognized_document_type,visa_category,minimum_remaining_validity_days,minimum_passport_validity_days,effective_from,effective_to,source_url,last_verified_at,summary,reviewer_id,updated_at FROM visa_rules ORDER BY updated_at DESC LIMIT 300").all();
     return json({ok:true,rules:rows.results},200,headers);
   }
   if(path==="/api/admin/visa/rules"&&method==="POST"){
