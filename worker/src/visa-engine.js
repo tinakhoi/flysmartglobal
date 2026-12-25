@@ -71,7 +71,9 @@ function visaCategoryMatches(ruleCategory,documentCategory){
   const rule=normalizeVisaCategory(ruleCategory),doc=normalizeVisaCategory(documentCategory);
   if(!rule||!doc)return false;
   if(rule===doc)return true;
-  return Object.values(VISA_CATEGORY_GROUPS).some(group=>group.includes(rule)&&group.includes(doc));
+  const groupFor=value=>Object.entries(VISA_CATEGORY_GROUPS).find(([,aliases])=>aliases.some(alias=>value===alias||value.startsWith(alias+" ")||value.endsWith(" "+alias)))?.[0]||"";
+  const ruleGroup=groupFor(rule),documentGroup=groupFor(doc);
+  return !!ruleGroup&&ruleGroup===documentGroup;
 }
 async function rulesFor(env, type, profile, destination, extra={}) {
   const rows=await env.DB.prepare(
