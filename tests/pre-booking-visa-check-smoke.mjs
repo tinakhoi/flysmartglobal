@@ -14,6 +14,18 @@ try {
       contentType: "application/json",
       body: JSON.stringify({ ok: true, sources: [{ id: "sample-source" }] })
     }));
+    await page.route("**/api/visa/check", route => route.fulfill({
+      status: 200, contentType: "application/json",
+      body: JSON.stringify({ok:true,stored:false,visaEligibility:{status:"NOT_YET_VERIFIED",message:"No verified rule.",matches:[]},transitReadiness:{status:"NOT_PROVIDED",legs:[]},airlineBoardingReadiness:{status:"NOT_CHECKED",message:"Carrier rule unavailable.",matches:[]},borderEntryReadiness:{status:"NOT_YET_VERIFIED",message:"No border rule.",matches:[]}})
+    }));
+    await page.route("**/api/visa/coverage", route => route.fulfill({
+      status: 200, contentType: "application/json",
+      body: JSON.stringify({ok:true,verifiedRuleCount:0,coverageStatus:"NO_VERIFIED_VISA_RULES_YET"})
+    }));
+    await page.route("**/api/visa/assistant", route => route.fulfill({
+      status: 200, contentType: "application/json",
+      body: JSON.stringify({ok:true,status:"ADVISORY_SOURCE_GROUNDED",answer:"Use the official source for current requirements.",sources:[{title:"Official source",sourceUrl:"https://www.gov.uk/"}]})
+    }));
     const response = await page.goto(baseURL, { waitUntil: "domcontentloaded", timeout: 45000 });
     assert.ok(response?.ok(), "homepage should load");
     await page.waitForSelector("#fsg-prebook-visa", { timeout: 10000 });
@@ -54,9 +66,13 @@ try {
     await page.locator("#pv-submit").click();
     await page.locator("#pv-result:not([hidden])").waitFor();
     assert.equal(await page.locator("#pv-pending").textContent(), "NOT YET VERIFIED");
-    assert.equal(await page.locator("#pv-status-grid article").count(), 3,
-      "visa, airline boarding and border readiness must remain separate");
+    assert.equal(await page.locator("#pv-status-grid article").count(), 4,
+      "visa, transit, airline boarding and border readiness must remain separate");
     await page.waitForFunction(() => document.querySelector("#pv-source-state")?.textContent.includes("1 curated official-source records"));
+    await page.locator("#pv-ai-question").fill("What does the official immigration source say?");
+    await page.locator("#pv-ai-ask").click();
+    await page.waitForFunction(() => document.querySelector("#pv-ai-answer")?.textContent.includes("Use the official source"));
+
     assert.match(await page.locator("#pv-source-state").textContent(), /1 curated official-source records/);
     const stored = await page.evaluate(() => Object.keys(localStorage).filter(key => /visa|passport/i.test(key)));
     assert.deepEqual(stored, [], "pre-booking intake must not persist passport or visa details");
@@ -76,6 +92,9 @@ try {
 
   const failurePage = await browser.newPage();
   await failurePage.route("**/api/legal/sources", route => route.fulfill({ status: 503, body: "Unavailable" }));
+  await failurePage.route("**/api/visa/check", route => route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,stored:false,visaEligibility:{status:"NOT_YET_VERIFIED",message:"No rule.",matches:[]},transitReadiness:{status:"NOT_PROVIDED",legs:[]},airlineBoardingReadiness:{status:"NOT_CHECKED",message:"Not checked.",matches:[]},borderEntryReadiness:{status:"NOT_YET_VERIFIED",message:"No rule.",matches:[]}})}));
+  await failurePage.route("**/api/visa/coverage", route => route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,verifiedRuleCount:0})}));
+
   await failurePage.goto(baseURL, { waitUntil: "domcontentloaded" });
   await failurePage.locator("#fsg-pv-open").click();
   await failurePage.locator('#fsg-pv-form input[name="nationality"]').fill("Mexican");
