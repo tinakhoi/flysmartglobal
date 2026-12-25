@@ -27,4 +27,5 @@ if(!assistant.response.ok||assistant.body?.ok!==true||assistant.body?.status!=="
 }
 console.log("Production visa rule coverage passed:",coverage.body.coverageStatus,coverage.body.verifiedRuleCount);
 console.log("Production visa check passed:",check.body.visaEligibility.status,check.body.transitReadiness.status,check.body.airlineBoardingReadiness.status,check.body.borderEntryReadiness.status);
-console.log("Production application route lookup passed:",application.body.status,"verified routes:",application.body.routes.length,"offices:",offices.body.offices.length);\nconsole.log("Production source-grounded immigration AI inference passed:",assistant.body.status,"sources:",assistant.body.sources.length);
+console.log("Production application route lookup passed:",application.body.status,"verified routes:",application.body.routes.length,"offices:",offices.body.offices.length);
+console.log("Production source-grounded immigration AI inference passed:",assistant.body.status,"sources:",assistant.body.sources.length);
