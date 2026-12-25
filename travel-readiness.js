@@ -229,3 +229,7 @@
   if (window.FSGI18N?.subscribe) window.FSGI18N.subscribe(() => { if (panel.classList.contains("is-open")) render(); else launch.textContent = copy[lang()].button; });
   save();
 })();
+
+
+/* Load the separate Step 5.1 visa/transit pre-booking intake. */
+(function(){if(document.getElementById('fsg-prebooking-visa-script'))return;var s=document.createElement('script');s.id='fsg-prebooking-visa-script';s.src='/pre-booking-visa-check.js?v=5.1.0';s.defer=true;document.head.appendChild(s);})();
