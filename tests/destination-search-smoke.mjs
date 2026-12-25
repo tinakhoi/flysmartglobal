@@ -99,7 +99,7 @@ try {
   // Provider failure must not leave the previous destination's weather on screen.
   await page.evaluate(() => window.dispatchEvent(new CustomEvent("fsg:destination-selected", { detail: { destination: "Unavailable City", latitude: 99, longitude: 0 } })));
   await page.locator("#fsg-ddash-status").filter({ hasText: "temporarily unavailable" }).waitFor({ state: "visible", timeout: 10000 });
-  assert.equal(await page.locator("#fsg-ddash-results").count(), 0, "Failed weather lookup must not show stale results");
+  assert.equal((await page.locator("#fsg-ddash-results").textContent()).trim(), "", "Failed weather lookup must clear stale results");
 
   // Destination selection clears stale weather while the next city is being chosen.
   await page.evaluate(() => window.dispatchEvent(new CustomEvent("fsg:destination-selected", { detail: { destination: "Kyoto, Kyoto Prefecture, Japan", latitude: 35.0116, longitude: 135.7681, timezone: "Asia/Tokyo" } })));
