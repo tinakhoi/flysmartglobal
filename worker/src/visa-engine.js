@@ -102,6 +102,7 @@ export async function checkVisaReadiness(env, raw) {
     p.airlineCode?rulesFor(env,"airline_boarding",p,p.destinationCountry):Promise.resolve([])
   ]);
   const visaMatches=[...entry,...recognition];
+  const outcome=entry.map(rule=>rule.entry_outcome).find(value=>value&&value!=="unknown")||"unknown";
   const transitResults=await Promise.all(p.routeLegs.map(async leg=>{
     const matches=await rulesFor(env,"transit",p,leg.countryCode,leg);
     return {countryCode:leg.countryCode,airportCode:leg.airportCode||null,...section(matches,"No exact verified transit rule is available for this transit country, airport and route condition.")};
