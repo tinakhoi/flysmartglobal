@@ -95,6 +95,15 @@ try {
   await page.waitForTimeout(800);
   assert.equal(await page.locator(".fg-destination-results").count(), 0, "Short queries must clear and abort stale destination results");
 
+  // Closing Global Search must also cancel pending destination lookups and clear old results.
+  await globalInput.fill("Slowtown");
+  await page.waitForTimeout(360);
+  await page.locator("#fgSearchClose").click();
+  await page.waitForTimeout(800);
+  await openGlobalSearch();
+  assert.equal(await globalInput.inputValue(), "");
+  assert.equal(await page.locator(".fg-destination-results").count(), 0, "Closed search must not restore stale candidates after reopening");
+
   // Empty and failed lookups must give the user visible, localized feedback.
   await globalInput.fill("zzzz");
   await page.getByRole("status").filter({ hasText: "No destinations found" }).waitFor({ state: "visible", timeout: 10000 });
