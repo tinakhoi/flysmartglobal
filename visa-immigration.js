@@ -56,7 +56,8 @@ document.getElementById("visaForm").addEventListener("submit",async event=>{
   lastVisaCheck=data;document.getElementById("saveVisaReport").hidden=false;document.getElementById("saveStatus").textContent="";
   const grid=el("div","result-grid");
   grid.append(statusCard(t().visa,data.visaEligibility),statusCard(t().transit,data.transitReadiness),statusCard(t().boarding,data.airlineBoardingReadiness),statusCard(t().border,data.borderEntryReadiness));
-  out.replaceChildren(grid,el("p","note",t().disclaimer+" "+t().coverage+"."));\n  loadVisaApplications(); 
+  out.replaceChildren(grid,el("p","note",t().disclaimer+" "+t().coverage+"."));
+  loadVisaApplications(); 
  }catch(e){lastVisaCheck=null;document.getElementById("saveVisaReport").hidden=true;out.textContent=e.message||t().checkError;}
 });
 document.getElementById("assistantAsk").addEventListener("click",async()=>{
