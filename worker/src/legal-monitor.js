@@ -40,14 +40,18 @@ export async function analyzeLegalChange(env, source, previousText, currentText)
       "Source metadata: " + JSON.stringify({country:source.country_code,jurisdiction:source.jurisdiction,topic:source.topic,agency:source.agency,title:source.title,url:source.url}),
       "OLD PAGE EXCERPT:\\n" + previousText.slice(0,10000),
       "NEW PAGE EXCERPT:\\n" + currentText.slice(0,10000)
-    ].join("\\n\\n");
+    ].join("\n\n");
     const result = await env.AI.run(LEGAL_AI_MODEL, { messages:[
       { role:"system", content:"Extract evidence-based candidate changes from official public webpages. Output strict JSON only." },
       { role:"user", content:prompt }
     ]});
     let raw = typeof result?.response === "string" ? result.response : typeof result?.result?.response === "string" ? result.result.response : "";
     const fence = String.fromCharCode(96).repeat(3);
-    raw = raw.trim().replace(new RegExp("^\\\\s*" + fence + "(?:json)?\\\\s*", "i"), "").replace(new RegExp("\\\\s*" + fence + "$"), "");
+    raw = raw.trim();
+    if (raw.startsWith(fence)) raw = raw.slice(raw.indexOf("\n") + 1);
+    if (raw.endsWith(fence)) raw = raw.slice(0, -fence.length).trim();
+    const firstBrace = raw.indexOf("{"), lastBrace = raw.lastIndexOf("}");
+    if (firstBrace >= 0 && lastBrace > firstBrace) raw = raw.slice(firstBrace, lastBrace + 1);
     const analysis = JSON.parse(raw);
     if (!analysis || typeof analysis.material_change !== "boolean" || typeof analysis.summary !== "string" || !["low","medium","high"].includes(analysis.confidence)) throw new Error("AI response did not match the legal-change schema.");
     analysis.affected_nationalities = Array.isArray(analysis.affected_nationalities) ? analysis.affected_nationalities.slice(0,30) : [];
@@ -59,12 +63,29 @@ export async function analyzeLegalChange(env, source, previousText, currentText)
   }
 }
 
+async function retryQueuedLegalAi(env) {
+  if (!env.AI || typeof env.AI.run !== "function") return 0;
+  const pending = await env.DB.prepare(
+    "SELECT c.id,c.previous_content_hash,c.current_content_hash,s.country_code,s.jurisdiction,s.topic,s.agency,s.title,s.url,old.content_text AS previous_text,new.content_text AS current_text FROM legal_source_changes c JOIN legal_sources s ON s.id=c.source_id JOIN legal_source_snapshots old ON old.source_id=c.source_id AND old.content_hash=c.previous_content_hash JOIN legal_source_snapshots new ON new.source_id=c.source_id AND new.content_hash=c.current_content_hash WHERE c.ai_status IN ('queued_limit','failed') ORDER BY c.detected_at LIMIT 3"
+  ).all();
+  let completed = 0;
+  for (const item of pending.results || []) {
+    const ai = await analyzeLegalChange(env,item,item.previous_text,item.current_text);
+    await env.DB.prepare(
+      "UPDATE legal_source_changes SET ai_status=?,ai_model=?,ai_analyzed_at=?,ai_analysis_json=? WHERE id=? AND ai_status IN ('queued_limit','failed')"
+    ).bind(ai.status,ai.model,ai.status==="analyzed"||ai.status==="failed"?now():null,ai.analysis?JSON.stringify(ai.analysis):null,item.id).run();
+    completed++;
+  }
+  return completed;
+}
+
 export async function runLegalMonitor(env) {
   if (!env.DB) throw new Error("D1 binding DB is required for legal-source monitoring.");
+  const aiUsed = await retryQueuedLegalAi(env);
   const due = await env.DB.prepare(
-    "SELECT id,url,last_content_hash,etag,last_modified FROM legal_sources WHERE active=1 AND (last_checked_at IS NULL OR julianday('now')-julianday(last_checked_at)>=check_interval_hours/24.0) ORDER BY country_code,jurisdiction,id LIMIT 60"
+    "SELECT id,url,last_content_hash,etag,last_modified,country_code,jurisdiction,topic,agency,title FROM legal_sources WHERE active=1 AND (last_checked_at IS NULL OR julianday('now')-julianday(last_checked_at)>=check_interval_hours/24.0) ORDER BY country_code,jurisdiction,id LIMIT 60"
   ).all();
-  let aiBudget = 3; // cap inference cost per six-hour scheduled run
+  let aiBudget = Math.max(0,3-aiUsed); // cap inference cost per six-hour scheduled run
   const results = await Promise.allSettled(due.results.map(async source => {
     const headers = { "Accept":"text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8", "User-Agent":"FLYSMARTGLOBAL-LegalSourceMonitor/1.0 (+https://flysmartglobal.pages.dev)" };
     if (source.etag) headers["If-None-Match"] = source.etag;
