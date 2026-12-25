@@ -113,7 +113,8 @@ function renderApplicationRoute(route){
  const card=el("article","source-card");
  const methodKeys={visa_free:"appMethodVisaFree",electronic_authorization:"appMethodEta",evisa:"appMethodEvisa",online_application:"appMethodOnline",in_person:"appMethodInPerson",mail:"appMethodMail",authorized_center:"appMethodCenter",visa_on_arrival:"appMethodArrival",diplomatic_channel:"appMethodDiplomatic",unknown:"appMethodUnknown"};
  card.append(el("strong","",route.visa_category+" · "+(t()[methodKeys[route.application_method]]||t().appMethodUnknown)));
- appendField(card,t().appAuthority,route.authority_name);\n if(route.minimum_stay_days!==null||route.maximum_stay_days!==null)appendField(card,t().appStayRange,(route.minimum_stay_days??"1")+" – "+(route.maximum_stay_days??"∞"));
+ appendField(card,t().appAuthority,route.authority_name)
+ if(route.minimum_stay_days!==null||route.maximum_stay_days!==null)appendField(card,t().appStayRange,(route.minimum_stay_days??"1")+" – "+(route.maximum_stay_days??"∞"));
  if(route.office){appendField(card,t().appOffice,route.office.name);appendField(card,t().appJurisdiction,route.office.jurisdiction);appendField(card,t().appContact,[route.office.phone,route.office.email].filter(Boolean).join(" · ")||t().appUnknown);appendField(card,t().appOffice, [route.office.address,route.office.city,route.office.hostCountry].filter(Boolean).join(", ")||t().appNoAddress);}
  else appendField(card,t().appOffice,t().appOfficeMissing);
  const tri={yes:t().appYes,no:t().appNo,conditional:t().appConditionalValue,unknown:t().appUnknown};
