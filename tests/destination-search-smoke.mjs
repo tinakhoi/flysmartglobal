@@ -5,6 +5,7 @@ const baseURL = process.env.RESPONSIVE_BASE_URL || "http://127.0.0.1:4173/";
 const browser = await chromium.launch({ headless: true });
 const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
 const pageErrors = [];
+const weatherRequests = [];
 page.on("pageerror", error => pageErrors.push(error.message));
 async function openGlobalSearch() {
   await page.evaluate(() => document.dispatchEvent(new CustomEvent("fsg:open-global-search")));
@@ -19,10 +20,21 @@ const places = [
 
 await page.route("https://geocoding-api.open-meteo.com/v1/search**", async route => {
   const query = new URL(route.request().url()).searchParams.get("name") || "";
-  const selected = /mex|méx/i.test(query) ? [places[2]] : places.slice(0, 2);
+  if (/oslo/i.test(query)) {
+    await new Promise(resolve => setTimeout(resolve, 700));
+    try { await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ results: places.slice(0, 2) }) }); } catch {}
+    return;
+  }
+  if (/failure/i.test(query)) {
+    await route.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ error: "temporarily unavailable" }) });
+    return;
+  }
+  const selected = /no-such-city/i.test(query) ? [] : (/mex|méx/i.test(query) ? [places[2]] : places.slice(0, 2));
   await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ results: selected }) });
 });
 await page.route("https://api.open-meteo.com/v1/forecast**", async route => {
+  const url = new URL(route.request().url());
+  weatherRequests.push({ latitude: url.searchParams.get("latitude"), longitude: url.searchParams.get("longitude") });
   await route.fulfill({
     status: 200, contentType: "application/json",
     body: JSON.stringify({
@@ -48,8 +60,12 @@ try {
 
   // Keyboard selection must commit a canonical city/country and pass coordinates to downstream tools.
   await mainInput.focus();
+  const kyotoWeatherRequest = page.waitForRequest(request => request.url().startsWith("https://api.open-meteo.com/v1/forecast"));
   await mainInput.press("ArrowDown");
   await mainInput.press("Enter");
+  const kyotoWeather = new URL((await kyotoWeatherRequest).url());
+  assert.equal(kyotoWeather.searchParams.get("latitude"), "35.0116", "Weather must use the selected Kyoto latitude");
+  assert.equal(kyotoWeather.searchParams.get("longitude"), "135.7681", "Weather must use the selected Kyoto longitude");
   await page.waitForFunction(() => document.querySelector("#fsg-dd-result")?.textContent.includes("Kyoto, Kyoto Prefecture, Japan"));
   await page.waitForFunction(() => document.querySelector("#fsg-destination-dashboard")?.textContent.includes("Kyoto, Kyoto Prefecture, Japan"));
   await page.waitForFunction(() => document.querySelector("#fsg-destination-local-time")?.textContent.includes("Asia/Tokyo"));
@@ -61,7 +77,11 @@ try {
   await dashboardInput.press("Enter");
   const dashboardOption = page.locator("#fsg-destination-list-dashboard [role=option]").first();
   await dashboardOption.waitFor({ state: "visible", timeout: 10000 });
+  const mexicoWeatherRequest = page.waitForRequest(request => request.url().startsWith("https://api.open-meteo.com/v1/forecast"));
   await dashboardOption.click();
+  const mexicoWeather = new URL((await mexicoWeatherRequest).url());
+  assert.equal(mexicoWeather.searchParams.get("latitude"), "19.4326", "Dashboard weather must use the selected Mexico City latitude");
+  assert.equal(mexicoWeather.searchParams.get("longitude"), "-99.1332", "Dashboard weather must use the selected Mexico City longitude");
   assert.equal(await mainInput.inputValue(), "Mexico City, Mexico");
   await page.waitForFunction(() => document.querySelector("#fsg-destination-local-time")?.textContent.includes("America/Mexico_City"));
 
@@ -72,20 +92,38 @@ try {
   const globalCandidate = page.locator(".fg-destination-results .fsg-destination-option").first();
   await globalCandidate.waitFor({ state: "visible", timeout: 10000 });
   assert.match(await globalCandidate.textContent(), /Kyoto.*Japan/);
-  await globalCandidate.click();
+  await globalInput.press("ArrowDown");
+  assert.ok(await globalInput.getAttribute("aria-activedescendant"), "Global Search arrow navigation must expose the active option");
+  assert.equal(await globalCandidate.getAttribute("aria-selected"), "true", "The active Global Search destination must be announced as selected");
+  await globalInput.press("Enter");
   await page.waitForFunction(() => document.querySelector("#fgGlobalSearchPanel")?.getAttribute("aria-hidden") === "true");
   assert.equal(await page.locator("#fgGlobalSearchButton").getAttribute("aria-expanded"), "false");
   assert.equal(await mainInput.inputValue(), "Kyoto, Kyoto Prefecture, Japan");
   await page.waitForFunction(() => document.querySelector("#fsg-destination-local-time")?.textContent.includes("Asia/Tokyo"));
 
-  // Modal keyboard and focus behavior.
+  // Empty results and provider failures must be communicated, not silently blank.
   await openGlobalSearch();
+  await globalInput.fill("NoSuchCity");
+  await page.getByText("No matching cities found. Try adding the country.").waitFor({ state: "visible" });
+  await globalInput.fill("Failure");
+  await page.getByText("Destination search is temporarily unavailable. Try again shortly.").waitFor({ state: "visible" });
+
+  // A slow old response must not reappear after the user clears the query.
+  const staleRequest = page.waitForRequest(request => request.url().includes("name=Oslo"));
+  await globalInput.fill("Oslo");
+  await staleRequest;
+  await globalInput.fill("");
+  await page.waitForTimeout(850);
+  assert.equal(await page.locator(".fg-destination-results").count(), 0, "Clearing Global Search must cancel stale destination results");
+  assert.equal(await globalInput.getAttribute("aria-expanded"), "false");
+
+  // Modal keyboard and focus behavior.
   assert.equal(await page.locator("#fgGlobalSearchPanel").getAttribute("aria-hidden"), "false");
   await globalInput.press("Escape");
   await page.waitForFunction(() => document.querySelector("#fgGlobalSearchPanel")?.getAttribute("aria-hidden") === "true");
 
   assert.deepEqual(pageErrors, [], "No uncaught browser errors should occur during destination search");
-  console.log(JSON.stringify({ destinationCandidates: 2, selectedCity: await mainInput.inputValue(), globalSearch: "passed", keyboard: "passed", pageErrors }));
+  console.log(JSON.stringify({ destinationCandidates: 2, selectedCity: await mainInput.inputValue(), weatherCoordinates: weatherRequests, globalSearch: "passed", keyboard: "passed", staleResults: "blocked", errorStates: "passed", pageErrors }));
 } finally {
   await browser.close();
 }
