@@ -29,6 +29,9 @@ const partners=[
  {id:"stay",url:"https://kkday.tpo.li/57Qm6Uso",name:"KKday"}
 ];
 const el=id=>root.querySelector("#"+id);
+let selectedPlace=null;
+window.addEventListener("fsg:destination-picked",event=>{selectedPlace=event.detail||null;});
+window.addEventListener("fsg:destination-cleared",()=>{selectedPlace=null;});
 function currentLang(){return langEl&&copy[langEl.value]?langEl.value:"en";}
 function safeText(v){return String(v||"").replace(/[<>]/g,"").trim().slice(0,100);}
 function render(){
@@ -52,7 +55,8 @@ function build(){
  if(!destination){el("fsg-dd-result").textContent=t.empty;return;}
  el("fsg-dd-result").textContent=destination;
  refreshShareLinks();
- window.dispatchEvent(new CustomEvent("fsg:destination-selected",{detail:{destination}}));
+ const detail=selectedPlace&&String(selectedPlace.destination||"")===destination?{...selectedPlace,destination}:{destination};
+ window.dispatchEvent(new CustomEvent("fsg:destination-selected",{detail}));
  ["tours","transport","stay","esim"].forEach(id=>{
   const p=linkFor(id),a=el("fsg-dd-"+id+"-button");
   if(a&&p){a.href=p.url;a.target="_self";a.rel="sponsored nofollow";a.textContent=t.go+" · "+p.name;}

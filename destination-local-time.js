@@ -73,8 +73,16 @@ async function resolveDestination(value){
  }
 }
 window.addEventListener("fsg:destination-selected",event=>{
- const value=event.detail&&event.detail.destination||"";
- resolveDestination(value);
+ const detail=event.detail||{};
+ const value=detail.destination||"";
+ const suppliedZone=String(detail.timezone||"");
+ if(suppliedZone.includes("/")){
+  requestId++;selected=String(value);zoneId=suppliedZone;
+  if(timer){clearInterval(timer);timer=null;}
+  renderClock();timer=setInterval(renderClock,1000);
+ }else{
+  resolveDestination(value);
+ }
 });
 lang?.addEventListener("change",()=>{if(zoneId)renderClock();else if(selected)renderMessage(getText().searching);else renderMessage(getText().intro);});
 const shared=new URLSearchParams(location.search).get("destination");

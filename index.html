@@ -865,6 +865,7 @@ header{
 <script src="/destination-currency.js?v=20261223-source-currency" defer></script>
 <script src="/destination-local-time.js?v=20261223-city-only" defer></script>
 <script src="/destination-dashboard.js?v=20261223-weather-v2" defer></script>
+<script src="/destination-picker.js?v=a4-1" defer></script>
 <!-- END DESTINATION DISCOVERY -->
   <!-- PREMIUM LIVE FLIGHT TRACKER START -->
 <section class="panel" id="live-flight-tracker">
@@ -2302,7 +2303,7 @@ if(SpeechRecognitionAPI){
 }
 </style>
 
-<button id="fgGlobalSearchButton" type="button">
+<button id="fgGlobalSearchButton" type="button" aria-haspopup="dialog" aria-controls="fgGlobalSearchPanel" aria-expanded="false">
   🔎 Search FLYSMARTGLOBAL
 </button>
 
@@ -2318,9 +2319,11 @@ if(SpeechRecognitionAPI){
       type="search"
       placeholder="Search flights, hotels, destinations..."
       autocomplete="off"
+      role="searchbox"
+      aria-label="Search destinations and travel services"
     >
 
-    <div id="fgSearchResults">
+    <div id="fgSearchResults" aria-live="polite">
       <div class="fg-search-empty">
         Search destinations, services and information.
       </div>
@@ -2390,14 +2393,18 @@ if(SpeechRecognitionAPI){
   function openSearch() {
     panel.classList.add("fg-open");
     panel.setAttribute("aria-hidden", "false");
+    button.setAttribute("aria-expanded", "true");
     input.focus();
   }
 
   function closeSearch() {
+    if (!panel.classList.contains("fg-open")) return;
     panel.classList.remove("fg-open");
     panel.setAttribute("aria-hidden", "true");
+    button.setAttribute("aria-expanded", "false");
     input.value = "";
     showMessage(words.empty);
+    button.focus();
   }
 
   button.addEventListener("click", openSearch);
@@ -2417,7 +2424,22 @@ if(SpeechRecognitionAPI){
   });
 
   document.addEventListener("keydown", function (event) {
-    if (event.key === "Escape") closeSearch();
+    if (!panel.classList.contains("fg-open")) return;
+    if (event.key === "Escape") {
+      event.preventDefault();
+      closeSearch();
+      return;
+    }
+    if (event.key === "Tab") {
+      const focusable = Array.from(panel.querySelectorAll('button:not([disabled]), input:not([disabled]), [href], [tabindex]:not([tabindex="-1"])'));
+      if (!focusable.length) return;
+      const first = focusable[0], last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault(); last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault(); first.focus();
+      }
+    }
   });
 
   function searchFallbackImage(text) {
@@ -2449,7 +2471,12 @@ if(SpeechRecognitionAPI){
 
   function searchWebsite(query) {
     results.textContent = "";
-    const normalizedQuery = query.trim().toLowerCase();
+    const normalizeSearchText = function (value) {
+      return String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+        .toLocaleLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+    };
+    const normalizedQuery = normalizeSearchText(query);
+    const queryTokens = normalizedQuery.split(/\s+/).filter(Boolean);
 
     if (!normalizedQuery) {
       showMessage(words.empty);
@@ -2467,7 +2494,8 @@ if(SpeechRecognitionAPI){
       if (section.closest("#fgGlobalSearchPanel")) return;
 
       const text = (section.innerText || "").trim();
-      if (!text || !text.toLowerCase().includes(normalizedQuery)) return;
+      const normalizedText = normalizeSearchText(text);
+      if (!text || !queryTokens.every(function (token) { return normalizedText.includes(token); })) return;
 
       const heading = section.querySelector("h1, h2, h3, h4");
       const label = heading ? heading.innerText.trim() : "FLYSMARTGLOBAL";
