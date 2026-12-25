@@ -10,7 +10,7 @@ const check=await request("/api/visa/check",{method:"POST",body:JSON.stringify({
 if(!check.response.ok||check.body?.ok!==true||check.body?.stored!==false||!check.body?.visaEligibility?.status||!check.body?.borderEntryReadiness?.status){
  console.error("Visa check endpoint failed:",check.response.status,check.body);process.exit(1);
 }
-const application=await request("/api/visa/applications?passportNationality=VN&passportType=ordinary&residenceCountry=MX&destinationCountry=GB&purpose=tourism&departureDate=2027-02-01");
+const application=await request("/api/visa/applications?passportNationality=VN&passportType=ordinary&residenceCountry=MX&destinationCountry=GB&purpose=tourism&stayDays=14&departureDate=2027-02-01");
 if(!application.response.ok||application.body?.ok!==true||!["VERIFIED_APPLICATION_ROUTE_FOUND","NO_VERIFIED_APPLICATION_ROUTE"].includes(application.body.status)||!Array.isArray(application.body.routes)){
  console.error("Visa application route lookup failed:",application.response.status,application.body);process.exit(1);
 }
