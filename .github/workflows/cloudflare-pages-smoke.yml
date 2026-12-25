@@ -183,7 +183,7 @@ jobs:
           grep -Fq 'localStorage.setItem(STORAGE_KEY, JSON.stringify(trips))' /tmp/fsg-my-trips.js
           grep -Fq 'async function syncTrips()' /tmp/fsg-my-trips.js
           grep -Fq 'syncButton.addEventListener("click", syncTrips)' /tmp/fsg-my-trips.js
-          for token in 'removeHere: "Remove on this device"' 'deleteEverywhere: "Delete from account and this device"' 'confirmRemove:' 'confirmDeleteAccount:' 'syncUnavailable:"Account sync is temporarily unavailable. Your local trips are safe on this device. Please try again later."'; do
+          for token in 'removeHere:"Remove on this device"' 'deleteEverywhere:"Delete from account and this device"' 'confirmRemove:"Remove this trip from this device? The account copy will remain."' 'confirmDeleteAccount:"Delete this trip from your account and this device?"' 'syncUnavailable:"Account sync is temporarily unavailable. Your local trips are safe on this device. Please try again later."'; do
             grep -Fq "$token" /tmp/fsg-my-trips.js || { echo "::error::Published My Trips account-sync safety copy is missing: $token"; exit 1; }
           done
           if grep -Fq 'stopImmediatePropagation()' /tmp/fsg-platform-features.js; then
