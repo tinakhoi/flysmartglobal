@@ -74,7 +74,8 @@ try {
     await page.locator("#pv-docs input").first().check();
     await page.locator("#pv-route input").nth(1).check();
     await page.locator("#pv-route input").nth(2).check();
-    const invalidFields=await page.locator("#fsg-pv-form").evaluate(form=>Array.from(form.elements).filter(field=>field.willValidate&&!field.checkValidity()).map(field=>({name:field.name,value:field.value,validity:field.validity})));\n    assert.deepEqual(invalidFields,[],"completed visa profile should pass native form validation");
+    const invalidFields=await page.locator("#fsg-pv-form").evaluate(form=>Array.from(form.elements).filter(field=>field.willValidate&&!field.checkValidity()).map(field=>({name:field.name,value:field.value,validity:field.validity})));
+    assert.deepEqual(invalidFields,[],"completed visa profile should pass native form validation");
     await page.locator("#pv-submit").click();
     await page.locator("#pv-result:not([hidden])").waitFor();
     await page.waitForFunction(() => document.querySelectorAll("#pv-status-grid article").length === 5);
