@@ -69,6 +69,7 @@ jobs:
         if: github.ref_name == 'fix/a2-account-preview-integration' || github.ref_name == 'feature/a6-my-trips-account-sync-reliability'
         env:
           PREVIEW_URL: https://flysmartglobal-api-staging.tinakhoi0303.workers.dev
+          TEST_ORIGIN: https://flysmartglobal.pages.dev
         run: node test/preview-auth.integration.mjs
       - name: A6 My Trips staging API integration
         if: github.ref_name == 'feature/a6-my-trips-account-sync-reliability'
