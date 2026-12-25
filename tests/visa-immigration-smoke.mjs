@@ -92,7 +92,7 @@ assert.ok((await page.locator("#applicationCards").textContent()).includes("1 â€
 assert.ok(await page.locator('#applicationCards a[href="https://www.gov.uk/standard-visitor/apply-standard-visitor-visa"]').count()>=2);
 
 await page.locator("#loadMyTrips").click();
-await page.waitForFunction(()=>document.querySelector("#saveTripSelect option[value="trip-1"]"));
+await page.waitForFunction(()=>document.querySelector('#saveTripSelect option[value="trip-1"]'));
 assert.equal(tripsRequested,true,"My Trips must request the authenticated trip list");
 await page.locator("#saveTripSelect").selectOption("trip-1");
 await page.locator("#saveConsent").check();
