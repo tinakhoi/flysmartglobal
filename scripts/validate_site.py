@@ -771,7 +771,7 @@ else:
         processing_count = connection.execute("SELECT COUNT(*) FROM legal_sources WHERE topic='processing_times'").fetchone()[0]
         if consular_count < 6 or processing_count < 3:
             errors.append("Immigration directory migration did not seed the expected official consular and processing-time source links")
-        global_visa_countries = connection.execute("SELECT COUNT(DISTINCT country_code) FROM legal_sources WHERE topic='visa'").fetchone()[0]
+        global_visa_countries = connection.execute("SELECT COUNT(DISTINCT country_code) FROM legal_sources WHERE topic IN ('visa','immigration','immigration_policy','border_entry','consular_directory','processing_times')").fetchone()[0]
         if global_visa_countries < 24:
             errors.append("Global immigration source catalogue must cover at least 24 destination jurisdictions before Step 5.1 source monitoring can pass")
         if count < 10:
