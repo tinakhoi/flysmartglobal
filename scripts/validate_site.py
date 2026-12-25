@@ -760,10 +760,10 @@ else:
     try:
         connection = sqlite3.connect(":memory:")
         migration_files = sorted((ROOT / "worker/migrations").glob("[0-9][0-9][0-9][0-9]_*.sql"))
-        expected_numbers = [f"{number:04d}" for number in range(1, 17)]
+        expected_numbers = [f"{number:04d}" for number in range(1, 18)]
         actual_numbers = [item.name[:4] for item in migration_files]
         if actual_numbers != expected_numbers:
-            errors.append("D1 migrations must be present in a continuous 0001–0016 sequence")
+            errors.append("D1 migrations must be present in a continuous 0001–0017 sequence")
         for migration_path in migration_files:
             connection.executescript(migration_path.read_text(encoding="utf-8"))
         count = connection.execute("SELECT COUNT(*) FROM legal_sources WHERE topic LIKE 'travel_safety_%'").fetchone()[0]
@@ -775,7 +775,7 @@ else:
             errors.append("Official travel safety migration did not seed the expected country-scoped source records")
         for table in ("users", "sessions", "trips", "trusted_contacts", "live_shares",
                       "live_locations", "wallet_assets", "ledger_transactions", "affiliate_clicks",
-                      "legal_sources", "legal_source_changes", "legal_source_snapshots", "legal_updates", "partner_applications", "flight_price_alerts", "visa_rules", "visa_rule_versions"):
+                      "legal_sources", "legal_source_changes", "legal_source_snapshots", "legal_updates", "partner_applications", "flight_price_alerts", "visa_rules", "visa_rule_versions", "visa_readiness_reports", "visa_change_alerts"):
             exists = connection.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (table,)).fetchone()
             if not exists:
                 errors.append(f"Full D1 migration chain did not create required table: {table}")
@@ -790,6 +790,10 @@ else:
             if column not in safety_columns:
                 errors.append(f"Full D1 migration chain did not add legal_sources.{column}")
         visa_rule_columns = {row[1] for row in connection.execute("PRAGMA table_info(visa_rules)")}
+        visa_report_columns = {row[1] for row in connection.execute("PRAGMA table_info(visa_readiness_reports)")}
+        for column in ("user_id", "trip_id", "passport_nationality", "destination_country", "departure_date", "result_summary_json", "alerts_enabled"):
+            if column not in visa_report_columns:
+                errors.append(f"Visa readiness reports migration is missing visa_readiness_reports.{column}")
         for column in ("rule_type", "status", "passport_nationality", "destination_country", "recognition_basis", "effective_from", "source_url", "last_verified_at", "minimum_passport_validity_days"):
             if column not in visa_rule_columns:
                 errors.append(f"Visa rule engine migration is missing visa_rules.{column}")
