@@ -23,7 +23,7 @@
       invalid: "Enter a destination and check that the return date is not before departure.",
       storage: "This browser could not save your trip. Check browser storage settings and try again.",
       editButton: "Edit", deleteButton: "Delete", from: "From", to: "To", dates: "Dates not set",
-      noReturn: "One-way / return date not set", confirmDelete: "Delete this saved trip?", visaReportsTitle:"Visa readiness reports",visaReportsIntro:"Only the summary you explicitly chose to save is stored. Passport or document numbers and document images are never stored.",visaAlertsTitle:"Official immigration change alerts",visaRefresh:"Refresh visa reports and alerts",visaSignIn:"Sign in to view saved visa reports and official change alerts.",visaNoReports:"No visa readiness reports saved yet.",visaNoAlerts:"No new official immigration alerts.",visaRead:"Mark as read",visaAlertsOn:"Official update alerts enabled",visaAlertsOff:"Alerts are off"
+      noReturn: "One-way / return date not set", confirmDelete: "Delete this saved trip?", visaReportsTitle:"Visa readiness reports",visaReportsIntro:"Only the summary you explicitly chose to save is stored. Passport or document numbers and document images are never stored.",visaAlertsTitle:"Official immigration change alerts",visaRefresh:"Refresh visa reports and alerts",visaSignIn:"Sign in to view saved visa reports and official change alerts.",visaNoReports:"No visa readiness reports saved yet.",visaNoAlerts:"No new official immigration alerts.",visaRead:"Mark as read",visaAlertsOn:"Official update alerts enabled",visaAlertsOff:"Alerts are off",visaOfficialSource:"Official source",confirmDeleteVisaReport:"Delete this saved visa-readiness report?",visaLoadFailed:"Could not load visa readiness reports or alerts."
     },
     es: {
       add: "Añadir un viaje", edit: "Editar viaje", origin: "Origen (opcional)", destination: "Destino *",
@@ -36,7 +36,7 @@
       invalid: "Introduce un destino y comprueba que el regreso no sea anterior a la salida.",
       storage: "Este navegador no pudo guardar el viaje. Revisa el almacenamiento e inténtalo de nuevo.",
       editButton: "Editar", deleteButton: "Eliminar", from: "Desde", to: "Hasta", dates: "Fechas no establecidas",
-      noReturn: "Solo ida / sin fecha de regreso", confirmDelete: "¿Eliminar este viaje guardado?", visaReportsTitle:"Informes de preparación migratoria",visaReportsIntro:"Solo se guarda el resumen que aceptaste guardar. Nunca se almacenan números de pasaporte/documentos ni imágenes.",visaAlertsTitle:"Alertas oficiales de cambios migratorios",visaRefresh:"Actualizar informes y alertas",visaSignIn:"Inicia sesión para ver informes guardados y alertas oficiales.",visaNoReports:"Todavía no hay informes de visa guardados.",visaNoAlerts:"No hay nuevas alertas migratorias oficiales.",visaRead:"Marcar como leída",visaAlertsOn:"Alertas oficiales activadas",visaAlertsOff:"Alertas desactivadas"
+      noReturn: "Solo ida / sin fecha de regreso", confirmDelete: "¿Eliminar este viaje guardado?", visaReportsTitle:"Informes de preparación migratoria",visaReportsIntro:"Solo se guarda el resumen que aceptaste guardar. Nunca se almacenan números de pasaporte/documentos ni imágenes.",visaAlertsTitle:"Alertas oficiales de cambios migratorios",visaRefresh:"Actualizar informes y alertas",visaSignIn:"Inicia sesión para ver informes guardados y alertas oficiales.",visaNoReports:"Todavía no hay informes de visa guardados.",visaNoAlerts:"No hay nuevas alertas migratorias oficiales.",visaRead:"Marcar como leída",visaAlertsOn:"Alertas oficiales activadas",visaAlertsOff:"Alertas desactivadas",visaOfficialSource:"Fuente oficial",confirmDeleteVisaReport:"¿Eliminar este informe migratorio guardado?",visaLoadFailed:"No se pudieron cargar los informes ni las alertas."
     },
     vi: {
       add: "Thêm chuyến đi", edit: "Chỉnh sửa chuyến đi", origin: "Điểm khởi hành (không bắt buộc)", destination: "Điểm đến *",
@@ -49,7 +49,7 @@
       invalid: "Hãy nhập điểm đến và kiểm tra ngày trở về không trước ngày khởi hành.",
       storage: "Trình duyệt không lưu được chuyến đi. Hãy kiểm tra cài đặt bộ nhớ rồi thử lại.",
       editButton: "Sửa", deleteButton: "Xóa", from: "Từ", to: "Đến", dates: "Chưa chọn ngày",
-      noReturn: "Một chiều / chưa chọn ngày về", confirmDelete: "Bạn có muốn xóa chuyến đi đã lưu này không?", visaReportsTitle:"Báo cáo sẵn sàng visa",visaReportsIntro:"Chỉ lưu phần tóm tắt bạn đã chủ động đồng ý. Không lưu số hộ chiếu, số giấy tờ hoặc ảnh giấy tờ.",visaAlertsTitle:"Cảnh báo thay đổi di trú chính thức",visaRefresh:"Làm mới báo cáo và cảnh báo",visaSignIn:"Đăng nhập để xem báo cáo visa đã lưu và cảnh báo chính thức.",visaNoReports:"Chưa lưu báo cáo visa nào.",visaNoAlerts:"Không có cảnh báo di trú chính thức mới.",visaRead:"Đánh dấu đã đọc",visaAlertsOn:"Đã bật cảnh báo cập nhật chính thức",visaAlertsOff:"Đang tắt cảnh báo"
+      noReturn: "Một chiều / chưa chọn ngày về", confirmDelete: "Bạn có muốn xóa chuyến đi đã lưu này không?", visaReportsTitle:"Báo cáo sẵn sàng visa",visaReportsIntro:"Chỉ lưu phần tóm tắt bạn đã chủ động đồng ý. Không lưu số hộ chiếu, số giấy tờ hoặc ảnh giấy tờ.",visaAlertsTitle:"Cảnh báo thay đổi di trú chính thức",visaRefresh:"Làm mới báo cáo và cảnh báo",visaSignIn:"Đăng nhập để xem báo cáo visa đã lưu và cảnh báo chính thức.",visaNoReports:"Chưa lưu báo cáo visa nào.",visaNoAlerts:"Không có cảnh báo di trú chính thức mới.",visaRead:"Đánh dấu đã đọc",visaAlertsOn:"Đã bật cảnh báo cập nhật chính thức",visaAlertsOff:"Đang tắt cảnh báo",visaOfficialSource:"Nguồn chính thức",confirmDeleteVisaReport:"Xóa báo cáo visa đã lưu này?",visaLoadFailed:"Không tải được báo cáo visa hoặc cảnh báo."
     }
   };
 
@@ -65,7 +65,7 @@
   const visaPanel=document.createElement("section");
   visaPanel.id="fsg-trip-visa-panel";
   visaPanel.style.cssText="margin:14px 0;padding:16px;border:1px solid #dce5f0;border-radius:14px;background:#f8fbff";
-  visaPanel.innerHTML='<h3 id="fsg-trip-visa-title"></h3><p id="fsg-trip-visa-intro"></p><button type="button" id="fsg-trip-visa-refresh"></button><div id="fsg-trip-visa-reports"></div><h4 id="fsg-trip-visa-alerts-title"></h4><div id="fsg-trip-visa-alerts"></div><p><a href="/visa-immigration/">Open Global Visa & Immigration Intelligence</a></p>';
+  visaPanel.innerHTML='<h3 id="fsg-trip-visa-title"></h3><p id="fsg-trip-visa-intro"></p><button type="button" id="fsg-trip-visa-refresh"></button><div id="fsg-trip-visa-reports"></div><h4 id="fsg-trip-visa-alerts-title"></h4><div id="fsg-trip-visa-alerts"></div><p><a id="fsg-trip-visa-link" href="/visa-immigration/"></a></p>';
   syncButton.insertAdjacentElement("afterend",visaPanel);
 
 
@@ -136,7 +136,7 @@
     el("fsg-trip-visa-title").textContent=words.visaReportsTitle;
     el("fsg-trip-visa-intro").textContent=words.visaReportsIntro;
     el("fsg-trip-visa-refresh").textContent=words.visaRefresh;
-    el("fsg-trip-visa-alerts-title").textContent=words.visaAlertsTitle;
+    el("fsg-trip-visa-alerts-title").textContent=words.visaAlertsTitle;\n    el("fsg-trip-visa-link").textContent=words.visaReportsTitle;
     el("fsg-trip-form-title").textContent = editingId ? words.edit : words.add;
     el("fsg-trip-origin-label").textContent = words.origin;
     el("fsg-trip-destination-label").textContent = words.destination;
@@ -221,7 +221,7 @@
         const details=document.createElement("p");details.textContent=Object.entries(report.result_summary||{}).map(([key,value])=>key.replace(/([A-Z])/g," $1")+": "+value.status).join(" · ");
         const alertState=document.createElement("p");alertState.textContent=report.alerts_enabled?t().visaAlertsOn:t().visaAlertsOff;
         const remove=document.createElement("button");remove.type="button";remove.className="fsg-trip-delete";remove.textContent=t().deleteButton;
-        remove.addEventListener("click",async()=>{if(!window.confirm(t().confirmDelete))return;try{const response=await fetch("/api/visa/reports/"+encodeURIComponent(report.id),{method:"DELETE",credentials:"same-origin"});if(!response.ok)throw new Error();await loadVisaPanel();}catch{setStatus(t().syncFailed,true);}});
+        remove.addEventListener("click",async()=>{if(!window.confirm(t().confirmDeleteVisaReport))return;try{const response=await fetch("/api/visa/reports/"+encodeURIComponent(report.id),{method:"DELETE",credentials:"same-origin"});if(!response.ok)throw new Error();await loadVisaPanel();}catch{setStatus(t().syncFailed,true);}});
         card.append(title,details,alertState,remove);reportsBox.append(card);
       });
       if(!ad.alerts?.length)alertsBox.textContent=t().visaNoAlerts;
@@ -229,12 +229,12 @@
         const card=document.createElement("article");card.className="fsg-trip-card";
         const msg=lang()==="vi"?alert.message_vi:lang()==="es"?alert.message_es:alert.message;
         const p=document.createElement("p");p.textContent=msg+" · "+alert.trip_destination+" · "+alert.created_at;
-        const link=document.createElement("a");link.href=alert.source_url;link.target="_blank";link.rel="noopener noreferrer";link.textContent="Official source";
+        const link=document.createElement("a");link.href=alert.source_url;link.target="_blank";link.rel="noopener noreferrer";link.textContent=t().visaOfficialSource;
         card.append(p,link);
         if(!alert.read_at){const read=document.createElement("button");read.type="button";read.textContent=t().visaRead;read.addEventListener("click",async()=>{try{await fetch("/api/visa/alerts/"+encodeURIComponent(alert.id)+"/read",{method:"POST",credentials:"same-origin"});await loadVisaPanel();}catch{setStatus(t().syncFailed,true);}});card.append(read);}
         alertsBox.append(card);
       });
-    }catch{reportsBox.textContent=t().syncUnavailable;alertsBox.textContent=t().syncUnavailable;}
+    }catch{reportsBox.textContent=t().visaLoadFailed;alertsBox.textContent=t().visaLoadFailed;}
   }
   function beginEdit(trip) {
     editingId = trip.id;
