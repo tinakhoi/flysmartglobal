@@ -898,6 +898,13 @@ for token in ('/api/admin/visa/rules', 'sourceReviewed', 'verificationNote', 'Cr
         errors.append(f"Admin visa rule manager is missing review controls: {token}")
 if '/admin-visa-rules.js?v=5.1.1' not in index_text:
     errors.append("Homepage does not load the admin visa rule manager")
+admin_visa_app_file = ROOT / "admin-visa-applications.js"
+admin_visa_app_text = admin_visa_app_file.read_text(encoding="utf-8") if admin_visa_app_file.exists() else ""
+for token in ("/api/admin/visa/application-offices", "/api/admin/visa/application-routes", "sourceReviewed", "verificationNote", "thirdCountryApplicants", "acceptedResidenceCountries"):
+    if token not in admin_visa_app_text:
+        errors.append(f"Admin visa application procedure manager is missing: {token}")
+if '/admin-visa-applications.js?v=5.1.2' not in index_text:
+    errors.append("Homepage does not load the admin visa application procedure manager")
 for token in ('path==="/api/visa/check"', 'path==="/api/visa/assistant"', 'path==="/api/admin/visa/rules"', 'visa_rule_versions'):
     if token not in worker_api_text:
         errors.append(f"Visa rule API is missing required behavior: {token}")
