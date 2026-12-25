@@ -7,8 +7,8 @@ const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
 const pageErrors = [];
 page.on("pageerror", error => pageErrors.push(error.message));
 async function openGlobalSearch() {
-  await page.locator("#fsg-traveler-nav .fsg-traveler-nav__mobile-more .fsg-traveler-nav__more-trigger").click();
-  await page.locator('#fsg-traveler-nav .fsg-traveler-nav__mobile-more [data-nav-action="search"]').click();
+  await page.evaluate(() => document.dispatchEvent(new CustomEvent("fsg:open-global-search")));
+  await page.waitForFunction(() => document.querySelector("#fgGlobalSearchPanel")?.getAttribute("aria-hidden") === "false");
 }
 
 const places = [
