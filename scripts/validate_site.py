@@ -205,7 +205,7 @@ else:
     if 'localStorage' in weather_text or 'watchPosition' in weather_text:
         errors.append("Destination weather dashboard must not persist or continuously track location")
 weather_homepage = ROOT / "index.html"
-if not weather_homepage.exists() or 'destination-dashboard.js?v=20261223-weather-v2' not in weather_homepage.read_text(encoding="utf-8"):
+if not weather_homepage.exists() or 'destination-dashboard.js?v=a5-weather-v3' not in weather_homepage.read_text(encoding="utf-8"):
     errors.append("Destination weather dashboard is not loaded by the homepage")
 
 free_api_doc = ROOT / "docs" / "FREE_API_INTEGRATIONS.md"
