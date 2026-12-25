@@ -152,7 +152,8 @@ async function loadVisaApplications(){
  }catch(error){status.textContent=error.message||t().appError;}
 }
 document.getElementById("loadMyTrips").addEventListener("click",loadMyAccountTrips);
-document.getElementById("saveVisaReportButton").addEventListener("click",saveVisaReportToMyTrips);\ndocument.getElementById("findApplicationRoute").addEventListener("click",loadVisaApplications);
+document.getElementById("saveVisaReportButton").addEventListener("click",saveVisaReportToMyTrips);
+document.getElementById("findApplicationRoute").addEventListener("click",loadVisaApplications);
 async function loadSources(){
  const directory=document.getElementById("directoryCards"),fees=document.getElementById("feeCards");directory.textContent=t().loading;fees.textContent=t().loading;
  try{
