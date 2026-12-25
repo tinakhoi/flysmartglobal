@@ -774,6 +774,10 @@ else:
         global_visa_countries = connection.execute("SELECT COUNT(DISTINCT country_code) FROM legal_sources WHERE topic IN ('visa','immigration','immigration_policy','border_entry','consular_directory','processing_times')").fetchone()[0]
         if global_visa_countries < 24:
             errors.append("Global immigration source catalogue must cover at least 24 destination jurisdictions before Step 5.1 source monitoring can pass")
+        route_columns = {row[1] for row in connection.execute("PRAGMA table_info(visa_application_routes)")}
+        for column in ("forms_json","fee_items_json","payment_methods_json","originals_copies_json","application_steps_json","appointment_wait_min_days","appointment_wait_max_days","form_language","form_version","passport_return_notes","processing_source_url"):
+            if column not in route_columns:
+                errors.append(f"Structured visa application evidence schema is missing: {column}")
         if count < 10:
             errors.append("Official travel safety migration did not seed the expected country-scoped source records")
         for table in ("users", "sessions", "trips", "trusted_contacts", "live_shares",
