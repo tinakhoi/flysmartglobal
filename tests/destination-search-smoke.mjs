@@ -8,7 +8,7 @@ const pageErrors = [];
 page.on("pageerror", error => pageErrors.push(error.message));
 
 const places = [
-  { id: 1, name: "Kyoto", latitude: 35.0116, longitude: 135.7681, country: "Japan", country_code: "JP", admin1: "Kyoto", timezone: "Asia/Tokyo", feature_code: "PPLC" },
+  { id: 1, name: "Kyoto", latitude: 35.0116, longitude: 135.7681, country: "Japan", country_code: "JP", admin1: "Kyoto Prefecture", timezone: "Asia/Tokyo", feature_code: "PPLC" },
   { id: 2, name: "Kyoto", latitude: 36.0652, longitude: 136.2216, country: "Japan", country_code: "JP", admin1: "Fukui", timezone: "Asia/Tokyo", feature_code: "PPL" },
   { id: 3, name: "Mexico City", latitude: 19.4326, longitude: -99.1332, country: "Mexico", country_code: "MX", admin1: "Mexico City", timezone: "America/Mexico_City", feature_code: "PPLC" }
 ];
@@ -46,10 +46,10 @@ try {
   await mainInput.focus();
   await mainInput.press("ArrowDown");
   await mainInput.press("Enter");
-  await page.waitForFunction(() => document.querySelector("#fsg-dd-result")?.textContent.includes("Kyoto, Kyoto, Japan"));
-  await page.waitForFunction(() => document.querySelector("#fsg-destination-dashboard")?.textContent.includes("Kyoto, Kyoto, Japan"));
+  await page.waitForFunction(() => document.querySelector("#fsg-dd-result")?.textContent.includes("Kyoto, Kyoto Prefecture, Japan"));
+  await page.waitForFunction(() => document.querySelector("#fsg-destination-dashboard")?.textContent.includes("Kyoto, Kyoto Prefecture, Japan"));
   await page.waitForFunction(() => document.querySelector("#fsg-destination-local-time")?.textContent.includes("Asia/Tokyo"));
-  assert.equal(await mainInput.inputValue(), "Kyoto, Kyoto, Japan");
+  assert.equal(await mainInput.inputValue(), "Kyoto, Kyoto Prefecture, Japan");
 
   // Global Search must return live destination candidates and route the selected destination to the same source of truth.
   await page.locator("#fgGlobalSearchButton").click();
@@ -61,7 +61,7 @@ try {
   await globalCandidate.click();
   await page.waitForFunction(() => document.querySelector("#fgGlobalSearchPanel")?.getAttribute("aria-hidden") === "true");
   assert.equal(await page.locator("#fgGlobalSearchButton").getAttribute("aria-expanded"), "false");
-  assert.equal(await mainInput.inputValue(), "Mexico City, Mexico City, Mexico");
+  assert.equal(await mainInput.inputValue(), "Mexico City, Mexico");
   await page.waitForFunction(() => document.querySelector("#fsg-destination-local-time")?.textContent.includes("America/Mexico_City"));
 
   // Modal keyboard and focus behavior.
