@@ -22,7 +22,7 @@ function normalizedText(html) {
     .slice(0, 1500000);
 }
 const now = () => new Date().toISOString();
-const LEGAL_AI_MODEL = "@cf/meta/llama-3.1-8b-instruct";
+const LEGAL_AI_MODEL = "@cf/google/gemma-4-26b-a4b-it";
 
 /* AI creates a review candidate only. It has no authority to publish or alter rules. */
 export async function analyzeLegalChange(env, source, previousText, currentText) {
