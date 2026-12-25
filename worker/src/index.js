@@ -318,6 +318,47 @@ async function handle(request,env){
   }
 
   const user=await currentUser(request,env);
+  // Explicit opt-in: save only a minimal visa-readiness summary against an existing My Trip.
+  if(path==="/api/visa/reports"&&method==="GET"){
+    if(!user)return fail("Authentication required.",401);
+    const rows=await env.DB.prepare("SELECT r.id,r.trip_id,r.passport_nationality,r.passport_type,r.destination_country,r.purpose,r.departure_date,r.result_summary_json,r.alerts_enabled,r.created_at,t.destination AS trip_destination FROM visa_readiness_reports r JOIN trips t ON t.id=r.trip_id WHERE r.user_id=? ORDER BY r.created_at DESC LIMIT 50").bind(user.id).all();
+    return json({ok:true,reports:rows.results.map(r=>({...r,result_summary:JSON.parse(r.result_summary_json)}))},200,headers);
+  }
+  if(path==="/api/visa/reports"&&method==="POST"){
+    if(!user)return fail("Authentication required.",401);
+    const b=await body(request),code=v=>typeof v==="string"&&/^[A-Z]{2}$/.test(v);
+    const passportTypes=["ordinary","diplomatic","official","refugee","other"],purposes=["tourism","business","study","work","transit","other"];
+    if(!b||b.saveConsent!==true||typeof b.tripId!=="string"||b.tripId.length>80||!code(b.passportNationality)||!passportTypes.includes(b.passportType)||!code(b.destinationCountry)||!purposes.includes(b.purpose)||!validDate(b.departureDate)||!b.resultSummary||typeof b.resultSummary!=="object")return fail("Explicit consent, an existing trip and a valid minimal readiness summary are required.",400);
+    const trip=await env.DB.prepare("SELECT id FROM trips WHERE id=? AND user_id=?").bind(b.tripId,user.id).first();
+    if(!trip)return fail("Choose a trip saved in your account.",404);
+    const allowed=["NOT_YET_VERIFIED","VERIFIED_RULE_REFERENCE_FOUND","VERIFIED_RULE_REFERENCES_FOUND","NOT_CHECKED","NOT_PROVIDED"];
+    const clean={};
+    for(const key of ["visaEligibility","transitReadiness","airlineBoardingReadiness","borderEntryReadiness"]){
+      const value=b.resultSummary[key]?.status;
+      clean[key]={status:allowed.includes(value)?value:"NOT_YET_VERIFIED"};
+    }
+    const id=randomId();
+    await env.DB.prepare("INSERT INTO visa_readiness_reports(id,user_id,trip_id,passport_nationality,passport_type,destination_country,purpose,departure_date,result_summary_json,alerts_enabled) VALUES(?,?,?,?,?,?,?,?,?,?)").bind(id,user.id,b.tripId,b.passportNationality,b.passportType,b.destinationCountry,b.purpose,b.departureDate,JSON.stringify(clean),b.alertsEnabled===true?1:0).run();
+    await audit(env,user.id,"visa.readiness.saved","visa_readiness_report",id,{tripId:b.tripId,destinationCountry:b.destinationCountry,alertsEnabled:b.alertsEnabled===true});
+    return json({ok:true,id,alertsEnabled:b.alertsEnabled===true,message:"Minimal visa-readiness summary saved to My Trips. Passport numbers, document numbers, expiry dates and uploaded documents were not saved."},201,headers);
+  }
+  if(path==="/api/visa/alerts"&&method==="GET"){
+    if(!user)return fail("Authentication required.",401);
+    const rows=await env.DB.prepare("SELECT a.id,a.country_code,a.topic,a.source_url,a.message,a.created_at,a.read_at,t.destination AS trip_destination,r.destination_country,r.departure_date FROM visa_change_alerts a JOIN visa_readiness_reports r ON r.id=a.report_id JOIN trips t ON t.id=a.trip_id WHERE a.user_id=? ORDER BY a.created_at DESC LIMIT 100").bind(user.id).all();
+    return json({ok:true,alerts:rows.results},200,headers);
+  }
+  const visaAlertRead=path.match(/^\/api\/visa\/alerts\/([0-9a-fA-F-]{36})\/read$/);
+  if(visaAlertRead&&method==="POST"){
+    if(!user)return fail("Authentication required.",401);
+    await env.DB.prepare("UPDATE visa_change_alerts SET read_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=? AND user_id=?").bind(visaAlertRead[1],user.id).run();
+    return json({ok:true},200,headers);
+  }
+  const visaReportDelete=path.match(/^\/api\/visa\/reports\/([0-9a-fA-F-]{36})$/);
+  if(visaReportDelete&&method==="DELETE"){
+    if(!user)return fail("Authentication required.",401);
+    const result=await env.DB.prepare("DELETE FROM visa_readiness_reports WHERE id=? AND user_id=?").bind(visaReportDelete[1],user.id).run();
+    return json({ok:true,deleted:Number(result.meta?.changes||0)>0},200,headers);
+  }
 
   // Admin-only, versioned visa-rule authoring. Drafts never affect public checks.
   if(path==="/api/admin/visa/rules"&&method==="GET"){
