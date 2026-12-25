@@ -10,13 +10,21 @@ const check=await request("/api/visa/check",{method:"POST",body:JSON.stringify({
 if(!check.response.ok||check.body?.ok!==true||check.body?.stored!==false||!check.body?.visaEligibility?.status||!check.body?.borderEntryReadiness?.status){
  console.error("Visa check endpoint failed:",check.response.status,check.body);process.exit(1);
 }
+const application=await request("/api/visa/applications?passportNationality=VN&passportType=ordinary&residenceCountry=MX&destinationCountry=GB&purpose=tourism&departureDate=2027-02-01");
+if(!application.response.ok||application.body?.ok!==true||!["VERIFIED_APPLICATION_ROUTE_FOUND","NO_VERIFIED_APPLICATION_ROUTE"].includes(application.body.status)||!Array.isArray(application.body.routes)){
+ console.error("Visa application route lookup failed:",application.response.status,application.body);process.exit(1);
+}
+const offices=await request("/api/visa/application-offices?destinationCountry=GB&residenceCountry=MX");
+if(!offices.response.ok||offices.body?.ok!==true||!Array.isArray(offices.body.offices)){
+ console.error("Consular office lookup failed:",offices.response.status,offices.body);process.exit(1);
+}
 const assistant=await request("/api/visa/assistant",{method:"POST",body:JSON.stringify({
  question:"Summarize the latest human-reviewed official immigration update for Mexico. State the effective date only if the reviewed source provides one.",
- countryCode:"MX",nationality:"VN"
+ countryCode:"GB",nationality:"VN",passportType:"ordinary",residenceCountry:"MX",purpose:"tourism"
 })});
 if(!assistant.response.ok||assistant.body?.ok!==true||assistant.body?.status!=="ADVISORY_SOURCE_GROUNDED"||!assistant.body?.answer||!Array.isArray(assistant.body?.sources)||assistant.body.sources.length===0){
  console.error("Source-grounded immigration AI inference failed:",assistant.response.status,assistant.body);process.exit(1);
 }
 console.log("Production visa rule coverage passed:",coverage.body.coverageStatus,coverage.body.verifiedRuleCount);
 console.log("Production visa check passed:",check.body.visaEligibility.status,check.body.transitReadiness.status,check.body.airlineBoardingReadiness.status,check.body.borderEntryReadiness.status);
-console.log("Production source-grounded immigration AI inference passed:",assistant.body.status,"sources:",assistant.body.sources.length);
+console.log("Production application route lookup passed:",application.body.status,"verified routes:",application.body.routes.length,"offices:",offices.body.offices.length);\nconsole.log("Production source-grounded immigration AI inference passed:",assistant.body.status,"sources:",assistant.body.sources.length);
