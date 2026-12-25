@@ -11,6 +11,10 @@ INSERT OR IGNORE INTO legal_sources(id,country_code,jurisdiction,topic,agency,ti
 ('mx-sre-visa-appointments','MX','MX-FEDERAL','appointment_portal','Secretaría de Relaciones Exteriores','Mexico official consular visa appointment portal','https://citas.sre.gob.mx/',12);
 
 -- Step 5.1 extension: destination-specific visa application procedures and consular jurisdiction.
+-- Explicit entry outcome prevents a verified source reference from being mistaken for a visa-free decision.
+ALTER TABLE visa_rules ADD COLUMN entry_outcome TEXT NOT NULL DEFAULT 'unknown'
+  CHECK(entry_outcome IN ('visa_free','visa_required','evisa','electronic_authorization','visa_on_arrival','conditional','transit_only','unknown'));
+
 -- Empty registry means no verified application instructions; never infer a process.
 CREATE TABLE IF NOT EXISTS visa_application_offices (
   id TEXT PRIMARY KEY,
