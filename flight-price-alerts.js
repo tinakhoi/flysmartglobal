@@ -49,8 +49,20 @@
     return data;
   }
   async function refresh(){
-    try{const data=await api("/api/flight-price-alerts");[...$("fsg-pa-form").elements].forEach(control=>control.disabled=false);renderList(data.alerts||[]);}
-    catch(e){if(e.message==="Authentication required."){[...$("fsg-pa-form").elements].forEach(control=>control.disabled=true);$("fsg-pa-list").textContent=lang().signin;}else status(lang().error,true);}
+    try{
+      const data=await api("/api/flight-price-alerts");
+      renderList(data.alerts||[]);
+      status("");
+    }catch(e){
+      if(e.message==="Authentication required."){
+        // Keep fields touch-enabled on mobile. Authentication is required
+        // to submit, but disabling every form control blocks input interaction.
+        $("fsg-pa-list").textContent=lang().signin;
+        status(lang().signin,true);
+      }else{
+        status(lang().error,true);
+      }
+    }
   }
   async function cancel(id,button){
     button.disabled=true;
