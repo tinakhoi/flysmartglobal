@@ -15,7 +15,8 @@ CREATE TABLE IF NOT EXISTS legal_source_discovery_candidates (
   review_status TEXT NOT NULL DEFAULT 'needs_review' CHECK(review_status IN ('needs_review','approved','dismissed')),
   reviewed_by TEXT,
   reviewed_at TEXT,
-  source_id TEXT REFERENCES legal_sources(id)
+  source_id TEXT REFERENCES legal_sources(id),
+  verification_source_url TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_legal_source_candidates_review
   ON legal_source_discovery_candidates(review_status,discovered_at DESC);
