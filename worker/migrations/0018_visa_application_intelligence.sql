@@ -1,6 +1,6 @@
 -- Extend source discovery with additional official mission and application portals.
 INSERT OR IGNORE INTO legal_sources(id,country_code,jurisdiction,topic,agency,title,url,check_interval_hours) VALUES
-('mx-sre-foreign-visas','MX','MX-FEDERAL','consular_directory','Secretaría de Relaciones Exteriores','Mexico official visa information and consular filing portal','https://www.gob.mx/sre/acciones-y-programas/visas-para-extranjeros',24),
+('mx-sre-foreign-visas','MX','MX-FEDERAL','visa','Secretaría de Relaciones Exteriores','Mexico official visa information and consular filing portal','https://www.gob.mx/sre/acciones-y-programas/visas-para-extranjeros',24),
 ('us-state-visa-posts','US','US-FEDERAL','consular_directory','U.S. Department of State','U.S. visa issuing posts and consular locations','https://travel.state.gov/content/travel/en/us-visas/visa-information-resources/list-of-posts.html',24),
 ('ca-ircc-international-offices','CA','CA-FEDERAL','consular_directory','Immigration, Refugees and Citizenship Canada','IRCC international visa offices','https://www.canada.ca/en/immigration-refugees-citizenship/corporate/contact-ircc/offices/international-visa-offices.html',24),
 ('gb-visa-application-centres','GB','GB-UK','consular_directory','UK Visas and Immigration','Find an official UK visa application centre','https://www.gov.uk/find-a-visa-application-centre',24),
@@ -8,7 +8,7 @@ INSERT OR IGNORE INTO legal_sources(id,country_code,jurisdiction,topic,agency,ti
 ('vn-mofa-missions','VN','VN-NATIONAL','consular_directory','Ministry of Foreign Affairs of Vietnam','Vietnam official diplomatic missions directory','https://mofa.gov.vn/en/cn_vakv/',24),
 ('es-schengen-visa-processing-law','ES','ES-SCHENGEN','processing_times','European Union / EUR-Lex','Schengen short-stay visa decision period under Visa Code','https://eur-lex.europa.eu/eli/reg/2009/810/oj/eng',24),
 ('vn-evisa-processing-portal','VN','VN-NATIONAL','processing_times','Vietnam Immigration Department / Ministry of Public Security','Vietnam official e-Visa application and processing portal','https://evisa.gov.vn/',12),
-('mx-sre-visa-appointments','MX','MX-FEDERAL','processing_times','Secretaría de Relaciones Exteriores','Mexico official consular visa appointment portal','https://citas.sre.gob.mx/',12);
+('mx-sre-visa-appointments','MX','MX-FEDERAL','appointment_portal','Secretaría de Relaciones Exteriores','Mexico official consular visa appointment portal','https://citas.sre.gob.mx/',12);
 
 -- Step 5.1 extension: destination-specific visa application procedures and consular jurisdiction.
 -- Empty registry means no verified application instructions; never infer a process.
