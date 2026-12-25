@@ -57,6 +57,17 @@ test("source discovery rotates region, stores HTTPS candidates and runs one AI t
   }finally{globalThis.fetch=previous;}
 });
 
+test("source discovery enforces a six-hour cooldown to control search cost",async()=>{
+  const previous=globalThis.fetch;
+  globalThis.fetch=async()=>{throw new Error("fetch must not run during cooldown");};
+  const db=fakeDb({state:{last_region_index:0,last_run_at:new Date().toISOString()}});
+  try{
+    const result=await runGlobalSourceDiscovery({DB:db,BRAVE_SEARCH_API_KEY:"test-key"});
+    assert.equal(result.queried,false);
+    assert.match(result.reason,/cooldown/);
+  }finally{globalThis.fetch=previous;}
+});
+
 test("source candidate approval requires human confirmation and a separate government verification URL",async()=>{
   const db=fakeDb();
   const env={DB:db};
@@ -64,6 +75,9 @@ test("source candidate approval requires human confirmation and a separate gover
   const invalid=await reviewLegalSourceCandidate(env,admin,{candidateId:"candidate-1",decision:"approve",countryCode:"EX",agency:"Example Immigration",jurisdiction:"EX-NATIONAL",topic:"visa",confirmed:true});
   assert.equal(invalid.ok,false);
   assert.equal(invalid.status,400);
+  const sameUrl=await reviewLegalSourceCandidate(env,admin,{candidateId:"candidate-1",decision:"approve",countryCode:"EX",agency:"Example Immigration",jurisdiction:"EX-NATIONAL",topic:"visa",confirmed:true,verificationUrl:"https://immigration.gov.example/visa",checkIntervalHours:24});
+  assert.equal(sameUrl.ok,false);
+  assert.equal(sameUrl.status,400);
   const approved=await reviewLegalSourceCandidate(env,admin,{candidateId:"candidate-1",decision:"approve",countryCode:"EX",agency:"Example Immigration",jurisdiction:"EX-NATIONAL",topic:"visa",confirmed:true,verificationUrl:"https://gov.example/official-visa-source",checkIntervalHours:24});
   assert.equal(approved.ok,true);
   assert.equal(approved.decision,"approved");
