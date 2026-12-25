@@ -790,6 +790,8 @@ else:
             if column not in safety_columns:
                 errors.append(f"Full D1 migration chain did not add legal_sources.{column}")
         visa_rule_columns = {row[1] for row in connection.execute("PRAGMA table_info(visa_rules)")}
+        if "entry_outcome" not in visa_rule_columns:
+            errors.append("Visa rule registry is missing the explicit entry_outcome classification")
         visa_report_columns = {row[1] for row in connection.execute("PRAGMA table_info(visa_readiness_reports)")}
         visa_route_columns = {row[1] for row in connection.execute("PRAGMA table_info(visa_application_routes)")}
         for column in ("destination_country", "passport_nationality", "residence_country", "application_method", "interview_requirement", "biometrics_requirement", "requirements_json", "source_url", "last_verified_at", "status"):
@@ -893,7 +895,7 @@ for token in ("checkVisaReadiness", "getVisaRuleCoverage", "answerVisaQuestion",
 for token in ('fetch("/api/visa/check"', 'fetch("/api/visa/assistant"', 'passportExpiry', 'routeLegs', 'not saved'):
     if token not in visa_check_text:
         errors.append(f"Pre-booking visa check is not connected or privacy-safe: {token}")
-for token in ('/api/admin/visa/rules', 'sourceReviewed', 'verificationNote', 'Create draft rule'):
+for token in ('/api/admin/visa/rules', 'sourceReviewed', 'verificationNote', 'Create draft rule', 'entryOutcome', 'visa_required'):
     if token not in admin_visa_text:
         errors.append(f"Admin visa rule manager is missing review controls: {token}")
 if '/admin-visa-rules.js?v=5.1.1' not in index_text:
