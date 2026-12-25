@@ -165,7 +165,7 @@ async function loadSources(){
   const response=await fetch("/api/legal/sources",{headers:{Accept:"application/json"},cache:"no-store"});if(!response.ok)throw new Error(t().error);
   const data=await response.json(),rows=Array.isArray(data.sources)?data.sources:[];
   const country=document.getElementById("directoryCountry").value;
-  const dirs=rows.filter(x=>x.topic==="consular_directory"&&(!country||x.country_code===country));
+  const dirs=rows.filter(x=>["consular_directory","appointment_portal"].includes(x.topic)&&(!country||x.country_code===country));
   const feeRows=rows.filter(x=>["fees","processing_times"].includes(x.topic));
   directory.textContent="";fees.textContent="";
   if(!dirs.length)directory.append(el("p","",t().noSources));
