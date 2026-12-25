@@ -65,6 +65,7 @@ try {
     await page.locator('#fsg-pv-form input[name="departureDate"]').fill("2027-04-10");
     await page.locator('#fsg-pv-form select[name="documentIssuer"]').selectOption("US");
     await page.locator('#fsg-pv-form select[name="documentCategory"]').selectOption("tourism");
+    await page.locator('#fsg-pv-form input[name="documentCategoryDetail"]').fill("Standard Visitor");
     await page.locator('#fsg-pv-form input[name="documentIssueDate"]').fill("2025-01-01");
     await page.locator('#fsg-pv-form input[name="documentExpiry"]').fill("2028-12-31");
     await page.locator('#fsg-pv-form select[name="documentStatus"]').selectOption("valid");
@@ -81,6 +82,7 @@ try {
     assert.equal(submittedPayload.additionalNationality,"CA");
     assert.equal(submittedPayload.documents[0].issuedOn,"2025-01-01");
     assert.equal(submittedPayload.documents[0].documentStatus,"valid");
+    assert.equal(submittedPayload.documents[0].visaCategory,"Standard Visitor");
     assert.equal(await page.locator("#pv-status-grid article").count(), 5,
       "visa, transit, airline boarding, border and alternative-passport readiness must remain separate");
     assert.ok((await page.locator("#pv-status-grid").textContent()).includes("Visa required"), "verified visa-required rule must be explicit");
