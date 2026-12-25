@@ -33,9 +33,9 @@ function makeEnv() {
           async run() {
             statements.push({sql, params:this.params});
             if (sql.includes("INSERT INTO users")) {
-              const [id,email,password_hash,password_salt] = this.params;
+              const [id,email,password_hash,password_salt,password_iterations] = this.params;
               if (users.has(email)) throw new Error("unique email");
-              users.set(email,{id,email,password_hash,password_salt,role:"user",status:"active"});
+              users.set(email,{id,email,password_hash,password_salt,password_iterations,role:"user",status:"active"});
             } else if (sql.includes("INSERT INTO sessions")) {
               const [id,user_id,token_hash,expires_at] = this.params;
               sessions.set(id,{id,user_id,token_hash,expires_at});
@@ -82,6 +82,7 @@ test("registration validates input, stores a salted password hash and starts a s
   assert.ok(user);
   assert.notEqual(user.password_hash,"a-strong-password-123");
   assert.ok(user.password_salt.length>=20);
+  assert.equal(user.password_iterations,100000);
   assert.equal(sessions.size,1);
   const cookie=response.headers.get("Set-Cookie");
   assert.match(cookie,/HttpOnly/);
