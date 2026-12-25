@@ -66,7 +66,7 @@ document.getElementById("visaForm").addEventListener("submit",async event=>{
   lastVisaCheck=data;document.getElementById("saveVisaReport").hidden=false;document.getElementById("saveStatus").textContent="";
   const grid=el("div","result-grid");
   grid.append(statusCard(t().visa,data.visaEligibility),statusCard(t().transit,data.transitReadiness),statusCard(t().boarding,data.airlineBoardingReadiness),statusCard(t().border,data.borderEntryReadiness));
-  if(data.additionalNationalityAssessment)grid.append(statusCard(t().altPassport||"Alternative passport",data.additionalNationalityAssessment.visaEligibility));
+  if(data.additionalNationalityAssessment){const alt=data.additionalNationalityAssessment,card=el("article","result-card"),title=el("strong","",t().altPassport||"Alternative passport")+" ("+alt.passportNationality+")";card.append(title);[[t().visa,alt.visaEligibility],[t().transit,alt.transitReadiness],[t().boarding,alt.airlineBoardingReadiness],[t().border,alt.borderEntryReadiness]].forEach(([label,item])=>card.append(el("p","",label+": "+(item?.status||t().notVerified)+" — "+(item?.message||t().noDecision))));card.append(el("p","",alt.notice||"Separate passport assessment."));grid.append(card);}
   out.replaceChildren(grid,el("p","note",t().disclaimer+" "+t().coverage+"."));
   loadVisaApplications(); 
  }catch(e){lastVisaCheck=null;document.getElementById("saveVisaReport").hidden=true;out.textContent=e.message||t().checkError;}
