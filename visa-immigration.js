@@ -64,7 +64,7 @@ document.getElementById("assistantAsk").addEventListener("click",async()=>{
  const question=document.getElementById("assistantQuestion").value.trim(),form=document.getElementById("visaForm"),out=document.getElementById("assistantAnswer");
  if(question.length<8){out.textContent=t().noEvidence;return;}out.textContent=t().askLoading;
  try{
-  const response=await fetch("/api/visa/assistant",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({question,countryCode:form.elements.destinationCountry.value,nationality:form.elements.passportNationality.value,passportType:form.elements.passportType.value,residenceCountry:form.elements.residenceCountry.value,purpose:form.elements.purpose.value}),cache:"no-store"});
+  const response=await fetch("/api/visa/assistant",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({question,countryCode:form.elements.destinationCountry.value,nationality:form.elements.passportNationality.value,passportType:form.elements.passportType.value,residenceCountry:form.elements.residenceCountry.value,purpose:form.elements.purpose.value,departureDate:form.elements.departureDate.value}),cache:"no-store"});
   const data=await response.json().catch(()=>null);if(!response.ok||!data?.ok)throw new Error(data?.error||t().noEvidence);
   const answer=el("p","",data.answer||t().noEvidence),list=el("div","list");
   (data.sources||[]).forEach(s=>{const card=el("article","source-card");card.append(el("strong","",s.title||t().officialSource));addLink(card,s.sourceUrl,t().officialSource);list.append(card);});
