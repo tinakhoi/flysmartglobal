@@ -41,7 +41,7 @@ test("A7 scheduled worker sends one email only for an actual affiliate-visible f
     ]}),{status:200,headers:{"content-type":"application/json"}});
     return new Response(JSON.stringify({id:"resend-email-id"}),{status:200,headers:{"content-type":"application/json"}});
   };
-  const DB={prepare(sql){return {bind(...args){return {all:async()=>({results:[alert]}),run:async()=>{updates.push({sql,args});return {meta:{changes:1}};}};}};}};
+  const DB={prepare(sql){const statement={params:[],bind(...args){this.params=args;return this;},all:async()=>({results:[alert]}),run:async()=>{updates.push({sql,args:statement.params});return {meta:{changes:1}};}};return statement;}};
   try{
     const result=await runFlightPriceAlerts({DB,TRAVELPAYOUTS_API_TOKEN:"test-token",RESEND_API_KEY:"test-resend",RESEND_FROM:"alerts@example.com",SESSION_SECRET:"a-secure-test-secret-with-more-than-32-characters"});
     assert.deepEqual(result,{checked:1,notified:1,failed:0});
@@ -60,7 +60,7 @@ test("A7 does not send email for cached fares not marked actual or affiliate-vis
     emailCalls++;return new Response("{}",{status:200});
   };
   const alert={id:"123e4567-e89b-42d3-a456-426614174000",origin:"MEX",destination:"NRT",travel_month:nextMonth(2),currency:"USD",market:"MX",target_price_minor:85000,status:"active",email:"traveler@example.com",expires_at:"2099-01-01T00:00:00.000Z"};
-  const DB={prepare(sql){return {bind(){return {all:async()=>({results:[alert]}),run:async()=>({meta:{changes:1}})};}};}};
+  const DB={prepare(sql){const statement={bind(){return this;},all:async()=>({results:[alert]}),run:async()=>({meta:{changes:1}})};return statement;}};
   try{
     const result=await runFlightPriceAlerts({DB,TRAVELPAYOUTS_API_TOKEN:"test-token",RESEND_API_KEY:"test-resend",RESEND_FROM:"alerts@example.com",SESSION_SECRET:"a-secure-test-secret-with-more-than-32-characters"});
     assert.equal(result.checked,1);assert.equal(result.notified,0);assert.equal(emailCalls,0);
