@@ -13,6 +13,7 @@ const globalInput=document.getElementById("fgGlobalSearchInput");
 const globalResults=document.getElementById("fgSearchResults");
 const globalPanel=document.getElementById("fgGlobalSearchPanel");
 const globalClose=document.getElementById("fgSearchClose");
+const globalButton=document.getElementById("fgGlobalSearchButton");
 const states=new WeakMap();
 const labels={
  en:{choose:"Choose a destination",searching:"Searching cities…",none:"No matching cities found. Try adding the country.",error:"Destination search is temporarily unavailable. Try again shortly.",city:"City",country:"Country",source:"Destination matches powered by Open-Meteo Geocoding.",global:"Destinations",select:"Select destination"},
@@ -125,14 +126,15 @@ function setupCombo(input,form,kind){
   if(state.selected&&normalize(input.value)===normalize(placeLabel(state.selected)))return;
   event.preventDefault();event.stopImmediatePropagation();
   await search(input.value,true);
- });
+ },true);
  return {state,search,hide,choose};
 }
 function commitFromGlobal(detail){
  if(mainInput&&mainForm){mainInput.value=detail.destination;const main=states.get(mainInput);if(main)main.selected=detail;mainForm.requestSubmit();}
  if(globalPanel){globalPanel.classList.remove("fg-open");globalPanel.setAttribute("aria-hidden","true");}
  if(globalInput)globalInput.value="";
- if(globalClose)globalClose.focus();
+ if(globalButton){globalButton.setAttribute("aria-expanded","false");globalButton.focus();}
+ if(globalClose)globalClose.blur();
  const section=document.getElementById("fsg-destination-discovery");
  if(section)section.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"});
 }
