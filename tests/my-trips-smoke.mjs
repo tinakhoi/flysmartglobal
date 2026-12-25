@@ -1,0 +1,111 @@
+import { chromium } from "playwright";
+import assert from "node:assert/strict";
+
+const baseURL = process.env.RESPONSIVE_BASE_URL || "http://127.0.0.1:4173/";
+const browser = await chromium.launch({ headless: true });
+const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+const remoteTrips = [
+  { id: "cloud-1", client_id: "cloud-client-1", origin: "Tokyo", destination: "Osaka", start: "2027-01-10", end: "2027-01-12", notes: "Account-only trip", created_at: "2026-12-24T00:00:00Z" }
+];
+const deletedRemoteIds = [];
+let createCount = 0;
+
+await page.addInitScript(() => {
+  localStorage.setItem("fsg_my_trips_v1", JSON.stringify([{
+    id: "local-trip-1",
+    origin: "Mexico City",
+    destination: "Kyoto",
+    start: "2027-02-01",
+    end: "2027-02-08",
+    notes: "<img src=x onerror=alert(1)>",
+    createdAt: "2026-12-24T00:00:00Z"
+  }]));
+});
+await page.route("**/api/auth/me", route => route.fulfill({
+  status: 200, contentType: "application/json",
+  body: JSON.stringify({ ok: true, user: { id: "user-1", email: "traveler@example.com", role: "user" } })
+}));
+await page.route("**/api/trips", async route => {
+  if (route.request().method() === "GET") {
+    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true, trips: remoteTrips }) });
+    return;
+  }
+  if (route.request().method() === "POST") {
+    const payload = route.request().postDataJSON();
+    const existing = remoteTrips.find(item => item.client_id === payload.clientId);
+    if (existing) {
+      Object.assign(existing, payload);
+      await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true, id: existing.id, updated: true }) });
+      return;
+    }
+    createCount++;
+    const id = "cloud-local-" + createCount;
+    remoteTrips.push({ id, client_id: payload.clientId, ...payload, created_at: "2026-12-24T00:00:00Z" });
+    await route.fulfill({ status: 201, contentType: "application/json", body: JSON.stringify({ ok: true, id }) });
+    return;
+  }
+  await route.fulfill({ status: 405, contentType: "application/json", body: JSON.stringify({ ok: false }) });
+});
+await page.route("**/api/trips/**", async route => {
+  if (route.request().method() === "DELETE") {
+    const id = decodeURIComponent(new URL(route.request().url()).pathname.split("/").pop());
+    deletedRemoteIds.push(id);
+    const index = remoteTrips.findIndex(item => item.id === id);
+    if (index >= 0) remoteTrips.splice(index, 1);
+    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true, changed: index >= 0 }) });
+    return;
+  }
+  await route.fulfill({ status: 405, contentType: "application/json", body: JSON.stringify({ ok: false }) });
+});
+
+page.on("dialog", dialog => dialog.accept());
+try {
+  const response = await page.goto(baseURL, { waitUntil: "domcontentloaded", timeout: 45000 });
+  assert.ok(response && response.ok(), "Homepage must load");
+  await page.evaluate(() => document.getElementById("myTripsButton")?.click());
+  await page.locator("#fsg-my-trips").waitFor({ state: "visible" });
+  await page.locator("#fsg-trip-sync").waitFor({ state: "visible" });
+
+  const localCard = page.locator(".fsg-trip-card").filter({ hasText: "Kyoto" });
+  await localCard.waitFor({ state: "visible" });
+  assert.equal(await localCard.locator("img").count(), 0, "Trip notes must be rendered as text, never executable HTML");
+
+  // Invalid date order must not create or overwrite a trip.
+  await page.locator("#fsg-trip-destination").fill("Invalid date trip");
+  await page.locator("#fsg-trip-start").fill("2027-02-10");
+  await page.locator("#fsg-trip-end").fill("2027-02-09");
+  await page.locator("#fsg-trip-form").evaluate(form => form.requestSubmit());
+  await page.locator("#fsg-trip-status").filter({ hasText: /return date is not before|ngày trở về không trước|regreso no sea anterior/i }).waitFor({ state: "visible" });
+  assert.equal(await page.locator(".fsg-trip-card").count(), 1, "Invalid dates must not be saved");
+
+  // Sync merges account-only trips and uploads local trips exactly once.
+  await page.locator("#fsg-trip-sync").click();
+  await page.locator(".fsg-trip-card").filter({ hasText: "Osaka" }).waitFor({ state: "visible" });
+  assert.equal(createCount, 1, "A local trip must be uploaded once");
+  assert.equal(await page.locator(".fsg-trip-card").count(), 2, "Local and account-only trips must be merged");
+
+  // Removing locally must not issue a remote DELETE; the account copy is restored by the next sync.
+  const syncedLocal = page.locator(".fsg-trip-card").filter({ hasText: "Kyoto" });
+  await syncedLocal.getByRole("button", { name: "Remove on this device" }).click();
+  assert.equal(deletedRemoteIds.length, 0, "Removing a local copy must not delete the account copy");
+  assert.equal(JSON.parse(await page.evaluate(() => localStorage.getItem("fsg_my_trips_v1"))).some(item => item.destination === "Kyoto"), false);
+  await page.locator("#fsg-trip-sync").click();
+  await page.locator(".fsg-trip-card").filter({ hasText: "Kyoto" }).waitFor({ state: "visible" });
+  assert.equal(await page.locator(".fsg-trip-card").count(), 2, "The next sync must restore the retained account copy");
+  assert.equal(createCount, 1, "Repeated sync must not create a duplicate account trip");
+
+  // Account deletion is a separate, explicit action.
+  const accountCopy = page.locator(".fsg-trip-card").filter({ hasText: "Kyoto" });
+  await accountCopy.getByRole("button", { name: "Delete from account and this device" }).click();
+  assert.deepEqual(deletedRemoteIds, ["cloud-local-1"]);
+  assert.equal(remoteTrips.some(item => item.id === "cloud-local-1"), false);
+  assert.equal(JSON.parse(await page.evaluate(() => localStorage.getItem("fsg_my_trips_v1"))).some(item => item.destination === "Kyoto"), false);
+
+  await page.locator("#language").selectOption("vi");
+  await page.locator("#fsg-trip-sync").waitFor({ state: "visible" });
+  assert.equal(await page.locator("#fsg-trip-sync").textContent(), "Đồng bộ tài khoản");
+  assert.equal(await page.locator(".fsg-trip-card").count(), 1, "Only the remaining account trip should stay visible");
+  console.log("My Trips browser smoke passed: local persistence, date validation, safe text rendering, merge/idempotent sync, local-only removal, explicit account deletion and Vietnamese labels.");
+} finally {
+  await browser.close();
+}
