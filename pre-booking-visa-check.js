@@ -91,7 +91,7 @@ const flags=Array.from(form.querySelectorAll('input[name="route"]:checked')).map
 const routeLegs=parseTransitLegs(form.elements.transit.value,form.elements.transitMode.value,flags);
 if(routeLegs===null){$("pv-result").hidden=false;$("pv-source-state").textContent=d.countryError;return;}
 const issuer=form.elements.documentIssuer.value,category=form.elements.documentCategory.value;
-if(issuerText&&(!issuer||!category)){$("pv-result").hidden=false;$("pv-source-state").textContent=d.countryError;return;}
+if(issuer&&!category){$("pv-result").hidden=false;$("pv-source-state").textContent=d.countryError;return;}
 const documents=issuer?[{issuerCountry:issuer,documentType:form.elements.documentType.value,visaCategory:category,issuedOn:form.elements.documentIssueDate.value||null,validUntil:form.elements.documentExpiry.value||null,documentStatus:form.elements.documentStatus.value,entryCount:form.elements.documentEntries.value,used:form.elements.documentUsed.value==="unknown"?null:form.elements.documentUsed.value==="yes"}]:[];
 const airlineText=form.elements.airline.value.trim(),airlineMatch=airlineText.match(/\(([A-Z0-9]{2,3})\)/i)||airlineText.match(/^\s*([A-Z0-9]{2,3})(?:\s|$)/i);
 const payload={passportNationality:nationality,passportType:form.elements.passportType.value,passportExpiry:form.elements.passportExpiry.value||null,residenceCountry:residence||null,destinationCountry:destination,destinationAirportCode:form.elements.destinationAirport.value||null,additionalNationality:additionalNationality||null,purpose:form.elements.purpose.value,departureDate:form.elements.departureDate.value,stayDays:form.elements.stayDays.value?Number(form.elements.stayDays.value):null,documents,routeLegs,airlineCode:airlineMatch?airlineMatch[1].toUpperCase():""};
