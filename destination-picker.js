@@ -16,9 +16,9 @@ const globalClose=document.getElementById("fgSearchClose");
 const globalButton=document.getElementById("fgGlobalSearchButton");
 const states=new WeakMap();
 const labels={
- en:{choose:"Choose a destination",searching:"Searching cities…",none:"No matching cities found. Try adding the country.",error:"Destination search is temporarily unavailable. Try again shortly.",city:"City",country:"Country",source:"Destination matches powered by Open-Meteo Geocoding.",global:"Destinations",select:"Select destination",noResults:"No matching destinations. Try another city or add its country.",error:"Destination search is temporarily unavailable. Please try again."},
- es:{choose:"Elige un destino",searching:"Buscando ciudades…",none:"No encontramos ciudades. Prueba a añadir el país.",error:"La búsqueda de destinos no está disponible temporalmente. Inténtalo de nuevo.",city:"Ciudad",country:"País",source:"Resultados de destinos de Open-Meteo Geocoding.",global:"Destinos",select:"Seleccionar destino",noResults:"No encontramos destinos. Prueba otra ciudad o añade el país.",error:"La búsqueda de destinos no está disponible. Inténtalo de nuevo."},
- vi:{choose:"Chọn điểm đến",searching:"Đang tìm thành phố…",none:"Không tìm thấy thành phố phù hợp. Hãy thêm tên quốc gia.",error:"Tìm kiếm điểm đến tạm thời chưa khả dụng. Vui lòng thử lại.",city:"Thành phố",country:"Quốc gia",source:"Kết quả điểm đến từ Open-Meteo Geocoding.",global:"Điểm đến",select:"Chọn điểm đến",noResults:"Không tìm thấy điểm đến. Hãy thử thành phố khác hoặc thêm tên quốc gia.",error:"Tìm kiếm điểm đến tạm thời không khả dụng. Vui lòng thử lại."}
+ en:{choose:"Choose a destination",searching:"Searching cities…",none:"No matching cities found. Try adding the country.",error:"Destination search is temporarily unavailable. Try again shortly.",city:"City",country:"Country",source:"Destination matches powered by Open-Meteo Geocoding.",global:"Destinations",select:"Select destination",noResults:"No matching destinations. Try another city or add its country.",globalError:"Destination search is temporarily unavailable. Please try again."},
+ es:{choose:"Elige un destino",searching:"Buscando ciudades…",none:"No encontramos ciudades. Prueba a añadir el país.",error:"La búsqueda de destinos no está disponible temporalmente. Inténtalo de nuevo.",city:"Ciudad",country:"País",source:"Resultados de destinos de Open-Meteo Geocoding.",global:"Destinos",select:"Seleccionar destino",noResults:"No encontramos destinos. Prueba otra ciudad o añade el país.",globalError:"La búsqueda de destinos no está disponible. Inténtalo de nuevo."},
+ vi:{choose:"Chọn điểm đến",searching:"Đang tìm thành phố…",none:"Không tìm thấy thành phố phù hợp. Hãy thêm tên quốc gia.",error:"Tìm kiếm điểm đến tạm thời chưa khả dụng. Vui lòng thử lại.",city:"Thành phố",country:"Quốc gia",source:"Kết quả điểm đến từ Open-Meteo Geocoding.",global:"Điểm đến",select:"Chọn điểm đến",noResults:"Không tìm thấy điểm đến. Hãy thử thành phố khác hoặc thêm tên quốc gia.",globalError:"Tìm kiếm điểm đến tạm thời không khả dụng. Vui lòng thử lại."}
 };
 const t=()=>labels[langEl&&labels[langEl.value]?langEl.value:"en"];
 function normalize(value){return String(value||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase().replace(/[^a-z0-9]+/g," ").trim();}
@@ -188,7 +188,7 @@ if(globalInput&&globalResults){
     renderGlobalPlaces(places);
    }catch(error){
     if(error.name!=="AbortError"&&state.requestId===requestId&&state.query===value){
-     globalResults.querySelector(".fg-destination-status")?.remove();globalStatus(t().error);
+     globalResults.querySelector(".fg-destination-status")?.remove();globalStatus(t().globalError);
     }
    }
   },320);
