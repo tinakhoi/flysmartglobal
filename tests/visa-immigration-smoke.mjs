@@ -39,7 +39,8 @@ await page.route("**/api/visa/applications**",async route=>{
 });
 
 let savedReportPayload=null;
-await page.route("**/api/trips",route=>route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,trips:[{id:"trip-1",destination:"London",start:"2027-04-10",end:"2027-04-20"}]})}));
+let tripsRequested=false;
+await page.route("**/api/trips**",route=>{tripsRequested=true;return route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,trips:[{id:"trip-1",destination:"London",start:"2027-04-10",end:"2027-04-20"}]})});});
 await page.route("**/api/visa/reports",async route=>{
  if(route.request().method()==="POST"){savedReportPayload=route.request().postDataJSON();await route.fulfill({status:201,contentType:"application/json",body:JSON.stringify({ok:true,id:"report-1",alertsEnabled:true})});return;}
  await route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,reports:[]})});
@@ -91,6 +92,8 @@ assert.ok((await page.locator("#applicationCards").textContent()).includes("1 â€
 assert.ok(await page.locator('#applicationCards a[href="https://www.gov.uk/standard-visitor/apply-standard-visitor-visa"]').count()>=2);
 
 await page.locator("#loadMyTrips").click();
+await page.waitForFunction(()=>document.querySelector("#saveTripSelect option[value="trip-1"]"));
+assert.equal(tripsRequested,true,"My Trips must request the authenticated trip list");
 await page.locator("#saveTripSelect").selectOption("trip-1");
 await page.locator("#saveConsent").check();
 await page.locator("#saveAlerts").check();
