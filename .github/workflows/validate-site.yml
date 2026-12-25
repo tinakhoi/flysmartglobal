@@ -46,23 +46,33 @@ jobs:
           done
           node tests/responsive-smoke.mjs
           node tests/destination-search-smoke.mjs
+          node tests/my-trips-smoke.mjs
       - name: Verify destination search against the matching Cloudflare deployment
         run: |
           SOURCE_BRANCH="${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}"
           if [ "$SOURCE_BRANCH" = "main" ]; then
             PREVIEW_URL="https://flysmartglobal.pages.dev"
           else
-            PREVIEW_SLUG="$(printf '%s' "$SOURCE_BRANCH" | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z0-9-]/-/g; s/--*/-/g; s/^-//; s/-$//' | cut -c1-28)"
+            PREVIEW_SLUG="$(printf '%s' "$SOURCE_BRANCH" | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z0-9-]/-/g; s/--*/-/g; s/^-//; s/-$//' | cut -c1-28 | sed 's/-$//')"
             PREVIEW_URL="https://$PREVIEW_SLUG.flysmartglobal.pages.dev"
           fi
           echo "Testing deployed destination search at $PREVIEW_URL"
+          READY=false
           for attempt in $(seq 1 60); do
-            if curl --silent --fail "$PREVIEW_URL/destination-picker.js" | grep -q 'fsg:destination-picked'; then break; fi
+            if curl --silent --fail "$PREVIEW_URL/destination-picker.js" | grep -q 'fsg:destination-picked'; then
+              READY=true
+              break
+            fi
             sleep 2
           done
-          curl --silent --show-error --fail "$PREVIEW_URL/destination-picker.js" > /dev/null
+          if [ "$READY" != "true" ]; then
+            echo "::error::Cloudflare preview did not serve the expected destination-picker.js at $PREVIEW_URL after 120 seconds."
+            curl --silent --show-error --location --output /dev/null --write-out 'Final HTTP status: %{http_code}\n' "$PREVIEW_URL/destination-picker.js" || true
+            exit 1
+          fi
           RESPONSIVE_BASE_URL="$PREVIEW_URL/" node tests/destination-search-smoke.mjs
       - name: A2 Preview authentication integration
+        timeout-minutes: 20
         if: github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'fix/a2-account-preview-integration'
         env:
           PREVIEW_URL: https://fix-a2-account-preview-integ.flysmartglobal.pages.dev

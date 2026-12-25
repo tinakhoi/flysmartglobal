@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 
 const base = process.env.PREVIEW_URL;
 if (!base) throw new Error("PREVIEW_URL is required");
-const origin = new URL(base).origin;
+const origin = process.env.TEST_ORIGIN || new URL(base).origin;
 const email = `a2-preview-${randomUUID()}@example.com`;
 const password = `A2-preview-${randomUUID()}-StrongPass`;
 
@@ -22,20 +22,34 @@ async function request(path, options = {}) {
   return { response, data };
 }
 
+const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
 let ready = false;
 for (let attempt = 0; attempt < 24; attempt++) {
   try {
     const { response, data } = await request("/api/health");
     if (response.status === 200 && data.ok === true && data.environment === "staging" && data.capabilities?.partnerApplications === true) { ready = true; break; }
   } catch {}
-  await new Promise(resolve => setTimeout(resolve, 10000));
+  await delay(10000);
 }
-assert.equal(ready, true, "Preview account API did not become ready");
+assert.equal(ready, true, "Staging account API did not become ready");
 
-const registration = await request("/api/auth/register", {
-  method: "POST",
-  body: JSON.stringify({ email, password })
-});
+// Staging enforces the same per-IP registration throttle as production, using
+// its isolated D1 database. Do not weaken or bypass it for CI; wait for expiry.
+let registration;
+const registrationDeadline = Date.now() + 16 * 60 * 1000;
+do {
+  registration = await request("/api/auth/register", {
+    method: "POST",
+    body: JSON.stringify({ email, password })
+  });
+  if (registration.response.status !== 429) break;
+  if (Date.now() >= registrationDeadline) {
+    assert.equal(registration.response.status, 200, `Preview registration remains rate-limited after the 15-minute window: ${JSON.stringify(registration.data)}`);
+  }
+  console.log("Preview registration is rate-limited; waiting 60 seconds before retrying without bypassing the security control.");
+  await delay(60000);
+} while (Date.now() < registrationDeadline);
+
 assert.equal(registration.response.status, 200, JSON.stringify(registration.data));
 assert.equal(registration.data.ok, true);
 assert.equal(registration.data.user.email, email);
