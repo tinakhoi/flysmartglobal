@@ -14,4 +14,5 @@ crons = ["0 */6 * * *"]
 
 [vars]
 SITE_ORIGIN = "https://flysmartglobal.pages.dev"
+API_ORIGIN = "https://flysmartglobal-api.tinakhoi0303.workers.dev"
 SITE_ORIGINS = "https://flysmartglobal.pages.dev,https://smartglobal.pages.dev"
