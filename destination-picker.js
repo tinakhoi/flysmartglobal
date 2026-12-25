@@ -16,9 +16,9 @@ const globalClose=document.getElementById("fgSearchClose");
 const globalButton=document.getElementById("fgGlobalSearchButton");
 const states=new WeakMap();
 const labels={
- en:{choose:"Choose a destination",searching:"Searching cities…",none:"No matching cities found. Try adding the country.",error:"Destination search is temporarily unavailable. Try again shortly.",city:"City",country:"Country",source:"Destination matches powered by Open-Meteo Geocoding.",global:"Destinations",select:"Select destination"},
- es:{choose:"Elige un destino",searching:"Buscando ciudades…",none:"No encontramos ciudades. Prueba a añadir el país.",error:"La búsqueda de destinos no está disponible temporalmente. Inténtalo de nuevo.",city:"Ciudad",country:"País",source:"Resultados de destinos de Open-Meteo Geocoding.",global:"Destinos",select:"Seleccionar destino"},
- vi:{choose:"Chọn điểm đến",searching:"Đang tìm thành phố…",none:"Không tìm thấy thành phố phù hợp. Hãy thêm tên quốc gia.",error:"Tìm kiếm điểm đến tạm thời chưa khả dụng. Vui lòng thử lại.",city:"Thành phố",country:"Quốc gia",source:"Kết quả điểm đến từ Open-Meteo Geocoding.",global:"Điểm đến",select:"Chọn điểm đến"}
+ en:{choose:"Choose a destination",searching:"Searching cities…",none:"No matching cities found. Try adding the country.",error:"Destination search is temporarily unavailable. Try again shortly.",city:"City",country:"Country",source:"Destination matches powered by Open-Meteo Geocoding.",global:"Destinations",select:"Select destination",globalNone:"No matching cities found. Try adding the country.",globalError:"Destination search is temporarily unavailable. Try again shortly."},
+ es:{choose:"Elige un destino",searching:"Buscando ciudades…",none:"No encontramos ciudades. Prueba a añadir el país.",error:"La búsqueda de destinos no está disponible temporalmente. Inténtalo de nuevo.",city:"Ciudad",country:"País",source:"Resultados de destinos de Open-Meteo Geocoding.",global:"Destinos",select:"Seleccionar destino",globalNone:"No encontramos ciudades. Prueba a añadir el país.",globalError:"La búsqueda de destinos no está disponible temporalmente. Inténtalo de nuevo."},
+ vi:{choose:"Chọn điểm đến",searching:"Đang tìm thành phố…",none:"Không tìm thấy thành phố phù hợp. Hãy thêm tên quốc gia.",error:"Tìm kiếm điểm đến tạm thời chưa khả dụng. Vui lòng thử lại.",city:"Thành phố",country:"Quốc gia",source:"Kết quả điểm đến từ Open-Meteo Geocoding.",global:"Điểm đến",select:"Chọn điểm đến",globalNone:"Không tìm thấy thành phố phù hợp. Hãy thêm tên quốc gia.",globalError:"Tìm kiếm điểm đến tạm thời chưa khả dụng. Vui lòng thử lại."}
 };
 const t=()=>labels[langEl&&labels[langEl.value]?langEl.value:"en"];
 function normalize(value){return String(value||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase().replace(/[^a-z0-9]+/g," ").trim();}
@@ -156,26 +156,32 @@ if(globalInput&&globalResults){
  globalInput.addEventListener("input",()=>{
   globalResults.querySelector(".fg-destination-results")?.remove();
   const value=globalInput.value.trim();const state=globalState;
-  if(!value||value.length<2)return;
   if(state.timer)clearTimeout(state.timer);
   if(state.controller)state.controller.abort();
   state.query=value;
+  if(!value||value.length<2)return;
   state.timer=setTimeout(async()=>{
    state.controller=new AbortController();
+   let section=globalResults.querySelector(".fg-destination-results");
+   if(!section){section=document.createElement("section");section.className="fg-destination-results";globalResults.appendChild(section);}
+   const heading=document.createElement("h3");heading.textContent=t().global;
+   const status=document.createElement("div");status.className="fsg-destination-suggestion-note";status.setAttribute("role","status");status.textContent=t().searching;
+   section.replaceChildren(heading,status);
    try{
     const places=await findPlaces(value,state.controller.signal);
-    if(state.query!==value||!places.length)return;
-    let section=globalResults.querySelector(".fg-destination-results");
-    if(!section){section=document.createElement("section");section.className="fg-destination-results";globalResults.appendChild(section);}
-    section.replaceChildren();const heading=document.createElement("h3");heading.textContent=t().global;section.appendChild(heading);
-    places.slice(0,5).forEach((place,index)=>{
+    if(state.query!==value)return;
+    if(!places.length){status.textContent=t().globalNone;return;}
+    section.replaceChildren(heading);
+    places.slice(0,5).forEach(place=>{
      const button=document.createElement("button");button.type="button";button.className="fsg-destination-option";button.setAttribute("role","option");
      const copy=document.createElement("span");const strong=document.createElement("strong");strong.textContent=placeLabel(place);const small=document.createElement("small");small.textContent=t().select+" · "+(place.timezone||"");copy.append(strong,small);button.appendChild(copy);
      button.addEventListener("click",()=>{const detail=placeDetails(place);window.dispatchEvent(new CustomEvent("fsg:destination-picked",{detail}));commitFromGlobal(detail);});
      section.appendChild(button);
     });
     const note=document.createElement("div");note.className="fsg-destination-suggestion-note";note.textContent=t().source;section.appendChild(note);
-   }catch(error){if(error.name!=="AbortError"){}}
+   }catch(error){
+    if(error.name!=="AbortError"&&state.query===value)status.textContent=t().globalError;
+   }
   },320);
  });
 }
