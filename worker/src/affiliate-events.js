@@ -1,6 +1,6 @@
-const PROVIDERS = new Set(["Aviasales","Airalo","Airalo eSIM","KKday","Klook","Tiqets","Localrent","Kiwitaxi","Agoda","Booking.com","Hotels.com","Trip.com","VisitorsCoverage","SafetyWing","InsureMyTrip"]);
+const PROVIDERS = new Set(["Travelpayouts","Aviasales","Airalo","Airalo eSIM","KKday","Klook","Tiqets","Localrent","Kiwitaxi","Agoda","Booking.com","Hotels.com","Trip.com","VisitorsCoverage","SafetyWing","InsureMyTrip"]);
 const STATUSES = new Set(["pending","approved","confirmed","paid","reversed","rejected"]);
-const CURRENCIES = new Set(["USD","MXN","EUR","VND","GBP","CAD"]);
+const CURRENCIES = new Set(["USD","MXN","EUR","VND","GBP","CAD","RUB"]);
 const EVENT_TYPES = new Set(["click","lead","signup","booking","conversion","commission","adjustment","refund","reversal","chargeback","status_update"]);
 const REVERSAL_TYPES = new Set(["refund","reversal","chargeback"]);
 const COMMISSION_TYPES = new Set(["conversion","commission"]);
