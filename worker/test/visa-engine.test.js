@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { validateVisaCheckInput, checkVisaReadiness, getVisaRuleCoverage } from "../src/visa-engine.js";
+import { validateVisaCheckInput, checkVisaReadiness, getVisaRuleCoverage, answerVisaQuestion } from "../src/visa-engine.js";
 
 const validInput = {
   passportNationality:"VN",
@@ -17,6 +17,23 @@ const validInput = {
 function emptyDb() {
   return {prepare(sql){const result={all:async()=>({results:[]}),first:async()=>({n:0}),run:async()=>({meta:{changes:0}})};return {all:result.all,first:result.first,run:result.run,bind(...values){const expected=(sql.match(/\?/g)||[]).length;assert.equal(values.length,expected,"D1 bind count must match SQL placeholder count");return result;}};}};
 }
+
+function assistantDb() {
+  return {prepare(sql){return {bind(){return this;},all:async()=>({results:sql.includes("FROM legal_updates")?[{country_code:"GB",jurisdiction:"GB-UK",topic:"visa",title_en:"Official immigration update",summary_en:"Reviewed official update summary",source_url:"https://www.gov.uk/guidance/immigration-rules",published_at:"2026-12-01",effective_at:"2026-12-01",reviewed_at:"2026-12-02"}]:[]})};}};
+}
+test("immigration assistant extracts Workers AI chat-completion choices content",async()=>{
+  const result=await answerVisaQuestion({DB:assistantDb(),AI:{run:async()=>({result:{choices:[{message:{content:"Use the reviewed UK government source and confirm the current rules."}}]}})}},{question:"What should I check before travelling?",countryCode:"GB",nationality:"VN",residenceCountry:"MX",purpose:"tourism",departureDate:"2027-02-01",stayDays:14});
+  assert.equal(result.status,"ADVISORY_SOURCE_GROUNDED");
+  assert.match(result.answer,/reviewed UK government source/);
+  assert.equal(result.sources.length,1);
+  assert.equal(result.stored,false);
+});
+test("immigration assistant extracts direct Workers AI response content",async()=>{
+  const result=await answerVisaQuestion({DB:assistantDb(),AI:{run:async()=>({response:"Check the official government guidance before applying."})}},{question:"How do I find the official application route?",countryCode:"GB",nationality:"VN",residenceCountry:"MX"});
+  assert.equal(result.status,"ADVISORY_SOURCE_GROUNDED");
+  assert.match(result.answer,/official government guidance/);
+});
+
 test("visa check validates required nationality, passport, destination and departure date",()=>{
   assert.equal(validateVisaCheckInput(validInput).ok,true);
   assert.equal(validateVisaCheckInput({...validInput,passportNationality:"Vietnam"}).ok,false);
