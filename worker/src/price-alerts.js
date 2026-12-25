@@ -67,7 +67,7 @@ export function validateAlertInput(input) {
   const currentMonth=Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),1);
   const maxMonth=Date.UTC(now.getUTCFullYear(),now.getUTCMonth()+12,1);
   if (!/^[A-Z]{3}$/.test(origin)||!/^[A-Z]{3}$/.test(destination)||origin===destination||monthDate.getTime()<currentMonth||monthDate.getTime()>maxMonth||
-      !/^\\d{4}-(0[1-9]|1[0-2])$/.test(month)||!CURRENCIES.has(currency)||!MARKETS.has(market)||
+      !/^[0-9]{4}-(0[1-9]|1[0-2])$/.test(month)||!CURRENCIES.has(currency)||!MARKETS.has(market)||
       !Number.isFinite(target)||target<=0||target>100000000||input.consent!==true) return null;
   return {origin,destination,month,currency,market,targetPriceMinor:moneyMinor(target,currency)};
 }
