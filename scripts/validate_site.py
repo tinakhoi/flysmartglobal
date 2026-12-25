@@ -701,7 +701,7 @@ worker_config_text = worker_config_file.read_text(encoding="utf-8") if worker_co
 for token in ('[triggers]', 'crons = ["0 */6 * * *"]'):
     if token not in worker_config_text:
         errors.append(f"Automatic legal-source monitoring schedule is missing: {token}")
-for token in ('async scheduled(controller,env,ctx)', 'ctx.waitUntil(Promise.allSettled([runLegalMonitor(env),runFlightPriceAlerts(env)]))',
+for token in ('async scheduled(controller,env,ctx)', 'ctx.waitUntil(Promise.allSettled([runLegalMonitor(env),runFlightPriceAlerts(env),syncTravelpayoutsFinance(env)]))',
               'needs_review', 'Human review is required'):
     if token not in worker_api_text and token not in (ROOT / "worker/src/legal-monitor.js").read_text(encoding="utf-8"):
         errors.append(f"Legal monitoring safety or scheduled execution is missing: {token}")
@@ -760,10 +760,10 @@ else:
     try:
         connection = sqlite3.connect(":memory:")
         migration_files = sorted((ROOT / "worker/migrations").glob("[0-9][0-9][0-9][0-9]_*.sql"))
-        expected_numbers = [f"{number:04d}" for number in range(1, 13)]
+        expected_numbers = [f"{number:04d}" for number in range(1, 14)]
         actual_numbers = [item.name[:4] for item in migration_files]
         if actual_numbers != expected_numbers:
-            errors.append("D1 migrations must be present in a continuous 0001–0012 sequence")
+            errors.append("D1 migrations must be present in a continuous 0001–0013 sequence")
         for migration_path in migration_files:
             connection.executescript(migration_path.read_text(encoding="utf-8"))
         count = connection.execute("SELECT COUNT(*) FROM legal_sources WHERE topic LIKE 'travel_safety_%'").fetchone()[0]
