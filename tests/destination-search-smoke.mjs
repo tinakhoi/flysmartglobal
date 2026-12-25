@@ -105,7 +105,7 @@ try {
   await page.evaluate(() => window.dispatchEvent(new CustomEvent("fsg:destination-selected", { detail: { destination: "Kyoto, Kyoto Prefecture, Japan", latitude: 35.0116, longitude: 135.7681, timezone: "Asia/Tokyo" } })));
   await page.waitForFunction(() => document.querySelector("#fsg-ddash-results")?.textContent.includes("Kyoto"));
   await page.evaluate(() => window.dispatchEvent(new CustomEvent("fsg:destination-cleared")));
-  assert.equal(await page.locator("#fsg-ddash-results").count(), 0);
+  assert.equal((await page.locator("#fsg-ddash-results").textContent()).trim(), "");
   assert.match(await page.locator("#fsg-ddash-status").textContent(), /Choose a city/);
 
   // Dashboard search must disambiguate duplicate city names and preserve the exact selected result.
