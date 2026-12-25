@@ -41,7 +41,7 @@ test("A7 scheduled worker sends one email only for an actual affiliate-visible f
     ]}),{status:200,headers:{"content-type":"application/json"}});
     return new Response(JSON.stringify({id:"resend-email-id"}),{status:200,headers:{"content-type":"application/json"}});
   };
-  const DB={prepare(sql){const statement={params:[],bind(...args){this.params=args;return this;},all:async()=>({results:[alert]}),run:async()=>{updates.push({sql,args:statement.params});return {meta:{changes:1}};}};return statement;}};
+  const DB={prepare(sql){const statement={params:[],bind(...args){this.params=args;return this;},all:async()=>({results:alert.status==="active"?[alert]:[]}),run:async()=>{updates.push({sql,args:statement.params});if(sql.includes("status='triggered'"))alert.status="triggered";return {meta:{changes:1}};}};return statement;}};
   try{
     const result=await runFlightPriceAlerts({DB,TRAVELPAYOUTS_API_TOKEN:"test-token",RESEND_API_KEY:"test-resend",RESEND_FROM:"alerts@example.com",SESSION_SECRET:"a-secure-test-secret-with-more-than-32-characters"});
     assert.deepEqual(result,{checked:1,notified:1,failed:0});
@@ -50,6 +50,9 @@ test("A7 scheduled worker sends one email only for an actual affiliate-visible f
     assert.match(calls[1].options.body,/traveler@example.com/);
     assert.ok(calls[1].options.body.includes("This is a one-time alert."));
     assert.equal(updates.filter(x=>x.sql.includes("status='triggered'")).length,1);
+    const retry=await runFlightPriceAlerts({DB,TRAVELPAYOUTS_API_TOKEN:"test-token",RESEND_API_KEY:"test-resend",RESEND_FROM:"alerts@example.com"});
+    assert.deepEqual(retry,{checked:0,notified:0,failed:0});
+    assert.equal(calls.length,2,"A triggered alert must never send a second email");
   }finally{globalThis.fetch=originalFetch;}
 });
 
