@@ -75,7 +75,7 @@ try {
     await page.locator("#pv-route input").nth(2).check();
     await page.locator("#pv-submit").click();
     await page.locator("#pv-result:not([hidden])").waitFor();
-    await page.waitForFunction(() => document.querySelectorAll("#pv-status-grid article").length === 4);
+    await page.waitForFunction(() => document.querySelectorAll("#pv-status-grid article").length === 5);
     assert.equal(await page.locator("#pv-pending").textContent(), "NOT YET VERIFIED");
     assert.equal(submittedPayload.destinationAirportCode,"MEX");
     assert.equal(submittedPayload.additionalNationality,"CA");
