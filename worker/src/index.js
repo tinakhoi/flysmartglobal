@@ -330,7 +330,7 @@ async function handle(request,env){
     const code=v=>typeof v==="string"&&/^[A-Z]{2}$/.test(v);
     const types=["entry","third_country_recognition","transit","airline_boarding","border_entry"];
     const passportTypes=["*","ordinary","diplomatic","official","refugee","other"];
-    if(!b||!types.includes(b.ruleType)||!code(b.destinationCountry)||!(b.passportNationality==="*"||code(b.passportNationality))||!passportTypes.includes(b.passportType||"*")||!/^\d{4}-\d{2}-\d{2}$/.test(b.effectiveFrom||"")||typeof b.summary!=="string"||!b.summary.trim()||b.summary.length>1200||typeof b.sourceUrl!=="string"||!b.sourceUrl.startsWith("https://")||b.sourceUrl.length>1000)return fail("Provide a valid rule type, ISO country codes, passport scope, effective date, official HTTPS source and concise summary.",400);
+    if(!b||!types.includes(b.ruleType)||!code(b.destinationCountry)||!(b.passportNationality==="*"||code(b.passportNationality))||!passportTypes.includes(b.passportType||"*")||!validDate(b.effectiveFrom)||(b.effectiveTo&&!validDate(b.effectiveTo))||(b.effectiveTo&&b.effectiveTo<b.effectiveFrom)||typeof b.summary!=="string"||!b.summary.trim()||b.summary.length>1200||typeof b.sourceUrl!=="string"||!b.sourceUrl.startsWith("https://")||b.sourceUrl.length>1000)return fail("Provide a valid rule type, ISO country codes, passport scope, effective date, official HTTPS source and concise summary.",400);
     const id=randomId();
     const recognition=["nationality","third_country_visa","residence_permit"].includes(b.recognitionBasis)?b.recognitionBasis:"nationality";
     const conditions=b.conditions&&typeof b.conditions==="object"&&!Array.isArray(b.conditions)?JSON.stringify(b.conditions):"{}";
