@@ -1,5 +1,10 @@
 const base=process.env.API_BASE_URL||"https://flysmartglobal-api.tinakhoi0303.workers.dev";
 async function request(path,options){const response=await fetch(base+path,{headers:{accept:"application/json","content-type":"application/json",...(options?.headers||{})},...options});const body=await response.json().catch(()=>null);return {response,body};}
+const health=await request("/api/health");
+if(!health.response.ok||health.body?.ok!==true||health.body?.capabilities?.legalAiMonitoring!==true||health.body?.capabilities?.visaApplicationEvidence!==true||typeof health.body?.capabilities?.globalSourceDiscovery!=="boolean"){
+ console.error("Production AI, structured application evidence or global search configuration health check failed:",health.response.status,health.body);process.exit(1);
+}
+console.log("Production AI monitoring and structured visa evidence passed; worldwide search configured:",health.body.capabilities.globalSourceDiscovery);
 const coverage=await request("/api/visa/coverage");
 if(!coverage.response.ok||coverage.body?.ok!==true||!["LIMITED_VERIFIED_RULE_COVERAGE","LIMITED_VERIFIED_APPLICATION_COVERAGE","LIMITED_VERIFIED_VISA_AND_APPLICATION_COVERAGE","NO_VERIFIED_VISA_RULES_YET"].includes(coverage.body.coverageStatus)){
  console.error("Visa rule coverage endpoint failed:",coverage.response.status,coverage.body);process.exit(1);
