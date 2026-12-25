@@ -104,6 +104,7 @@ try {
   const syncedLocal = page.locator(".fsg-trip-card").filter({ hasText: "Kyoto" });
   await syncedLocal.getByRole("button", { name: "Remove on this device" }).click();
   assert.equal(deletedRemoteIds.length, 0, "Removing a local copy must not delete the account copy");
+  await page.waitForFunction(() => !JSON.parse(localStorage.getItem("fsg_my_trips_v1") || "[]").some(item => item.destination === "Kyoto"), null, { timeout: 5000 });
   assert.equal(JSON.parse(await page.evaluate(() => localStorage.getItem("fsg_my_trips_v1"))).some(item => item.destination === "Kyoto"), false);
   await page.locator("#fsg-trip-sync").click();
   await page.locator(".fsg-trip-card").filter({ hasText: "Kyoto" }).waitFor({ state: "visible" });
