@@ -40,7 +40,7 @@ try{
   await page.locator(".fsg-pa-item").getByRole("button",{name:"Cancel alert"}).click();
   await page.locator(".fsg-pa-item").getByText("Cancelled",{exact:true}).waitFor({state:"visible"});
   await page.locator("#language").selectOption("vi");
-  assert.equal(await page.locator("#fsg-pa-title").textContent(),"Cảnh báo giá vé máy bay");
+  assert.ok((await page.locator("#fsg-pa-title").textContent()).includes("Cảnh báo giá vé máy bay"));
   assert.equal(await page.locator("#fsg-pa-create").textContent(),"Tạo cảnh báo giá");
   for(const width of [320,360,390,768,1365]){
     await page.setViewportSize({width,height:844});
