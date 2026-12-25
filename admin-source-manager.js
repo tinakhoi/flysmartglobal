@@ -103,9 +103,10 @@ function renderChanges(rows){
   aiList.append(card);
  });
 }
-let cachedCandidates=[];
+let cachedCandidates=[],cachedDiscoveryConfigured=false;
 function renderDiscovery(data){
- cachedCandidates=data?.candidates||[];
+ cachedDiscoveryConfigured=!!data?.configured;
+ cachedCandidates=(data?.candidates||[]).filter(candidate=>candidate.review_status==="needs_review");
  const state=document.getElementById("fsg-admin-discovery-state"),list=document.getElementById("fsg-admin-discovery-candidates"),run=document.getElementById("fsg-admin-discovery-run");
  list.textContent="";
  run.disabled=!data?.configured;
@@ -195,7 +196,7 @@ async function loadSources(showLoading=true){
 }
 document.getElementById("fsg-admin-source-load").addEventListener("click",()=>loadSources(true));
 document.getElementById("fsg-admin-discovery-run").addEventListener("click",runDiscovery);
-function refreshLanguage(){paint();if(cachedSources.length)renderSources(cachedSources);if(cachedChanges.length)renderChanges(cachedChanges);if(cachedCandidates.length)renderDiscovery({configured:true,candidates:cachedCandidates});}
+function refreshLanguage(){paint();if(cachedSources.length)renderSources(cachedSources);if(cachedChanges.length)renderChanges(cachedChanges);if(cachedCandidates.length||cachedDiscoveryConfigured)renderDiscovery({configured:cachedDiscoveryConfigured,candidates:cachedCandidates});}
 language?.addEventListener("change",refreshLanguage);
 window.addEventListener("fsg:language-changed",refreshLanguage);
 paint();
