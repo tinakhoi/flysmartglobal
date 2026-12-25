@@ -22,13 +22,13 @@ await page.route("**/api/legal/updates",route=>route.fulfill({status:200,content
 await page.route("**/api/visa/check",route=>route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,stored:false,visaEligibility:{status:"VERIFIED_RULE_REFERENCE_FOUND",entryOutcome:"visa_required",message:"Verified visa-required rule.",matches:[]},transitReadiness:{status:"NOT_PROVIDED",legs:[]},airlineBoardingReadiness:{status:"NOT_CHECKED",message:"No carrier code.",matches:[]},borderEntryReadiness:{status:"NOT_YET_VERIFIED",message:"No border rule.",matches:[]}})}));
 await page.route("**/api/visa/assistant",route=>route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,status:"ADVISORY_SOURCE_GROUNDED",answer:"Use the current official government source.",sources:[{title:"Official source",sourceUrl:"https://www.gov.uk/"}]})}));
 await page.route("**/api/visa/coverage",route=>route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,verifiedRuleCount:0,coverageStatus:"NO_VERIFIED_VISA_RULES_YET"})}));
-await page.route("**/api/visa/applications**",async route=>{
+let includeVerifiedApplicationRoute=true;\nawait page.route("**/api/visa/applications**",async route=>{
  const url=new URL(route.request().url());
  assert.equal(url.searchParams.get("passportNationality"),"VN");
  assert.equal(url.searchParams.get("passportType"),"ordinary");
  assert.equal(url.searchParams.get("destinationCountry"),"GB");
  assert.equal(url.searchParams.get("stayDays"),"14");
- await route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,status:"VERIFIED_APPLICATION_ROUTE_FOUND",message:"Verified route for this profile.",routes:[{
+ if(!includeVerifiedApplicationRoute){await route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,status:"NO_VERIFIED_APPLICATION_ROUTE",routes:[],message:"No verified route."})});return;}\n await route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,status:"VERIFIED_APPLICATION_ROUTE_FOUND",message:"Verified route for this profile.",routes:[{
  id:"route-1",minimum_stay_days:1,maximum_stay_days:90,visa_category:"Standard Visitor",application_method:"online_application",authority_name:"UK Visas and Immigration",application_url:"https://www.gov.uk/standard-visitor/apply-standard-visitor-visa",appointment_url:"https://www.gov.uk/find-a-visa-application-centre",terms_url:"https://www.gov.uk/standard-visitor",authority_url:"https://www.gov.uk/government/organisations/uk-visas-and-immigration",third_country_applications_allowed:"conditional",third_country_conditions:"Must be legally resident in the country where applying.",interview_requirement:"conditional",biometrics_requirement:"required",passport_submission:"in_person",decision_delivery:"passport_pickup",fee_amount:null,fee_currency:null,processing_min_days:15,processing_max_days:30,processing_notes:"Published service standard; not a guarantee.",last_verified_at:"2026-12-24",source_url:"https://www.gov.uk/standard-visitor/apply-standard-visitor-visa",requirements:[{name:"Valid passport",requirementType:"required",description:"Current travel document.",sourceUrl:"https://www.gov.uk/standard-visitor/apply-standard-visitor-visa"}],office:{name:"UK Visa Application Centre",address:"Verified address",city:"Mexico City",hostCountry:"MX",jurisdiction:"Mexico residents only"}
  }]})});
 });
@@ -67,6 +67,11 @@ await page.locator("#saveTripSelect").selectOption("trip-1");
 await page.locator("#saveConsent").check();
 await page.locator("#saveAlerts").check();
 await page.locator("#saveVisaReportButton").click();
+includeVerifiedApplicationRoute=false;
+await page.locator("#findApplicationRoute").click();
+await page.waitForFunction(()=>document.querySelector("#applicationStatus")?.textContent.includes("A verified entry rule says a visa is required"));
+assert.ok((await page.locator("#applicationCards").textContent()).includes("UK embassy directory"),"missing application routes should link to a registered official consular directory");
+
 await page.waitForFunction(()=>document.querySelector("#saveStatus")?.textContent.includes("Readiness summary saved"));
 assert.equal(savedReportPayload.saveConsent,true);
 assert.equal(savedReportPayload.alertsEnabled,true);
