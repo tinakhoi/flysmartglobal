@@ -21,6 +21,13 @@ await page.route("**/api/legal/sources",route=>route.fulfill({status:200,content
 await page.route("**/api/legal/updates",route=>route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,updates:[{id:"u1",country_code:"MX",jurisdiction:"MX-FEDERAL",title_en:"Mexico official immigration update",title_es:"Actualización migratoria de México",title_vi:"Cập nhật di trú Mexico",summary_en:"Reviewed summary.",summary_es:"Resumen revisado.",summary_vi:"Tóm tắt đã rà soát.",source_url:"https://www.gob.mx/inm/",published_at:"2026-12-24"}]})}));
 await page.route("**/api/visa/check",route=>route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,stored:false,visaEligibility:{status:"NOT_YET_VERIFIED",message:"No exact rule matches.",matches:[]},transitReadiness:{status:"NOT_PROVIDED",legs:[]},airlineBoardingReadiness:{status:"NOT_CHECKED",message:"No carrier code.",matches:[]},borderEntryReadiness:{status:"NOT_YET_VERIFIED",message:"No border rule.",matches:[]}})}));
 await page.route("**/api/visa/assistant",route=>route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,status:"ADVISORY_SOURCE_GROUNDED",answer:"Use the current official government source.",sources:[{title:"Official source",sourceUrl:"https://www.gov.uk/"}]})}));
+let savedReportPayload=null;
+await page.route("**/api/trips",route=>route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,trips:[{id:"trip-1",destination:"London",start:"2027-04-10",end:"2027-04-20"}]})}));
+await page.route("**/api/visa/reports",async route=>{
+ if(route.request().method()==="POST"){savedReportPayload=route.request().postDataJSON();await route.fulfill({status:201,contentType:"application/json",body:JSON.stringify({ok:true,id:"report-1",alertsEnabled:true})});return;}
+ await route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,reports:[]})});
+});
+
 await page.goto(baseURL+"/visa-immigration/",{waitUntil:"domcontentloaded"});
 await page.waitForSelector("#visaForm");
 assert.match(await page.title(),/Global Visa/);
@@ -34,6 +41,20 @@ await page.locator('input[name="transitRoute"]').fill("US:JFK,CA:YYZ");
 await page.locator("#visaForm button[type=submit]").click();
 await page.waitForSelector("#visaResults .result-card");
 assert.equal(await page.locator("#visaResults .result-card").count(),4);
+assert.equal(await page.locator("#saveVisaReport").isVisible(),true);
+await page.locator("#loadMyTrips").click();
+await page.locator("#saveTripSelect").selectOption("trip-1");
+await page.locator("#saveConsent").check();
+await page.locator("#saveAlerts").check();
+await page.locator("#saveVisaReportButton").click();
+await page.waitForFunction(()=>document.querySelector("#saveStatus")?.textContent.includes("Readiness summary saved"));
+assert.equal(savedReportPayload.saveConsent,true);
+assert.equal(savedReportPayload.alertsEnabled,true);
+assert.equal(savedReportPayload.destinationCountry,"GB");
+assert.ok(savedReportPayload.resultSummary.visaEligibility.status);
+assert.equal("documents" in savedReportPayload,false,"Passport/document details must not be saved to My Trips");
+assert.equal("passportExpiry" in savedReportPayload,false,"Passport expiry must not be saved to My Trips");
+
 await page.locator("#assistantQuestion").fill("What does the official update say?");
 await page.locator("#assistantAsk").click();
 await page.waitForFunction(()=>document.querySelector("#assistantAnswer")?.textContent.includes("current official government source"));
