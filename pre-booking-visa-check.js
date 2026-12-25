@@ -40,20 +40,55 @@ form.elements.documentIssuer.placeholder=d.documentIssuerHint;form.elements.docu
 const docs=$("pv-docs"),selectedDocs=Array.from(docs.querySelectorAll("input:checked")).map(x=>x.value);docs.replaceChildren();d.docNames.forEach((x,i)=>checkbox(docs,"documents",x,String(i),selectedDocs.includes(String(i))));
 const route=$("pv-route"),selectedRoute=Array.from(route.querySelectorAll("input:checked")).map(x=>x.value);route.replaceChildren();d.routeNames.forEach((x,i)=>checkbox(route,"route",x,String(i),selectedRoute.includes(String(i))));
 }
+
+const ISO_COUNTRIES="AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EH ER ES ET FI FJ FK FM FO FR GA GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS XK YE YT ZA ZM ZW".split(" ");
+const countryAliases={"vietnamese":"VN","viet nam":"VN","vietnam":"VN","mexican":"MX","mexico":"MX","united states":"US","united states of america":"US","usa":"US","american":"US","canadian":"CA","canada":"CA","united kingdom":"GB","uk":"GB","british":"GB","great britain":"GB","spain":"ES","spanish":"ES"};
+const normalizeCountry=s=>String(s||"").trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[.]/g,"");
+function toCountryCode(value){
+ const raw=String(value||"").trim(),upper=raw.toUpperCase(),normalized=normalizeCountry(raw);
+ if(/^[A-Z]{2}$/.test(upper)&&ISO_COUNTRIES.includes(upper))return upper;
+ if(countryAliases[normalized])return countryAliases[normalized];
+ try{const names=[new Intl.DisplayNames([language()],{type:"region"}),new Intl.DisplayNames(["en"],{type:"region"})];for(const code of ISO_COUNTRIES)for(const dn of names){const name=dn.of(code);if(name&&normalizeCountry(name)===normalized)return code;}}catch{}
+ return "";
+}
+function parseTransitLegs(value,mode,flags){
+ const parts=String(value||"").split(/[;,]/).map(x=>x.trim()).filter(Boolean),legs=[];
+ for(const part of parts){const match=part.match(/\(([A-Za-z0-9]{3,4})\)/),airport=match?match[1].toUpperCase():"",country=toCountryCode(part.replace(/\s*\([A-Za-z0-9]{3,4}\)\s*/g," ").trim());if(!country)return null;legs.push({countryCode:country,airportCode:airport,transitMode:mode,separateTicket:flags.includes("1"),selfTransfer:flags.includes("2"),baggageRecheck:flags.includes("3"),airportChange:flags.includes("4"),overnight:flags.includes("5")});}
+ return legs;
+}
 function open(){render();dialog.classList.add("open");document.body.style.overflow="hidden";$("fsg-pv-form").elements.nationality.focus();}
 function close(){dialog.classList.remove("open");document.body.style.overflow="";$("fsg-pv-open").focus();}
 $("fsg-pv-open").addEventListener("click",open);dialog.querySelectorAll("[data-close]").forEach(b=>b.addEventListener("click",close));dialog.addEventListener("click",e=>{if(e.target===dialog)close();});document.addEventListener("keydown",e=>{if(e.key==="Escape"&&dialog.classList.contains("open"))close();});
 $("pv-edit").addEventListener("click",()=>{$("pv-result").hidden=true;$("fsg-pv-form").scrollIntoView({behavior:"smooth",block:"start"});});
 $("fsg-pv-form").addEventListener("submit",async e=>{
 e.preventDefault();const form=e.currentTarget;if(!form.reportValidity())return;const d=t();
-const profile={nationality:form.elements.nationality.value.trim(),passportType:form.elements.passportType.value,passportExpiry:form.elements.passportExpiry.value,residence:form.elements.residence.value.trim(),dualNationality:form.elements.dualNationality.value.trim(),purpose:form.elements.purpose.value,stayDays:form.elements.stayDays.value,documentDetails:form.elements.documentDetails.value.trim(),destination:form.elements.destination.value.trim(),departureDate:form.elements.departureDate.value,transit:form.elements.transit.value.trim(),airline:form.elements.airline.value.trim(),transitMode:form.elements.transitMode.value,documents:Array.from(form.querySelectorAll('input[name="documents"]:checked')).map(x=>x.value),route:Array.from(form.querySelectorAll('input[name="route"]:checked')).map(x=>x.value)};
-$("pv-result").hidden=false;$("pv-pending").textContent=d.pending;
-const rows=[[d.visa,d.visaText],[d.airline,d.airlineText],[d.border,d.borderText]],grid=$("pv-status-grid");grid.replaceChildren();
-rows.forEach(row=>{const a=document.createElement("article"),s=document.createElement("strong"),p=document.createElement("p");s.textContent=row[0];p.textContent=row[1];a.append(s,p);grid.appendChild(a);});
-$("pv-warning").textContent=d.warning;$("pv-source-state").textContent=d.loading;$("pv-result").scrollIntoView({behavior:"smooth",block:"nearest"});
-try{const response=await fetch("/api/legal/sources",{headers:{Accept:"application/json"},cache:"no-store"});if(!response.ok)throw new Error("unavailable");const body=await response.json();const count=Array.isArray(body.sources)?body.sources.length:0;$("pv-source-state").textContent=d.sourceReady.replace("{n}",String(count));}
-catch(_){$("pv-source-state").textContent=d.sourceFail;}
-void profile; // Intentionally memory-only; not persisted or sent to an API.
+const nationality=toCountryCode(form.elements.nationality.value),destination=toCountryCode(form.elements.destination.value),residence=form.elements.residence.value.trim()?toCountryCode(form.elements.residence.value):"";
+if(!nationality||!destination||(form.elements.residence.value.trim()&&!residence)){$("pv-result").hidden=false;$("pv-source-state").textContent=d.countryError;return;}
+const flags=Array.from(form.querySelectorAll('input[name="route"]:checked')).map(x=>x.value);
+const routeLegs=parseTransitLegs(form.elements.transit.value,form.elements.transitMode.value,flags);
+if(routeLegs===null){$("pv-result").hidden=false;$("pv-source-state").textContent=d.countryError;return;}
+const issuerText=form.elements.documentIssuer.value.trim(),category=form.elements.documentCategory.value.trim(),issuer=issuerText?toCountryCode(issuerText):"";
+if(issuerText&&(!issuer||!category)){$("pv-result").hidden=false;$("pv-source-state").textContent=d.countryError;return;}
+const documents=issuer?[{issuerCountry:issuer,documentType:form.elements.documentType.value,visaCategory:category,validUntil:form.elements.documentExpiry.value||null,entryCount:form.elements.documentEntries.value,used:form.elements.documentUsed.value==="unknown"?null:form.elements.documentUsed.value==="yes"}]:[];
+const airlineText=form.elements.airline.value.trim(),airlineMatch=airlineText.match(/\(([A-Z0-9]{2,3})\)/i)||airlineText.match(/^\s*([A-Z0-9]{2,3})(?:\s|$)/i);
+const payload={passportNationality:nationality,passportType:form.elements.passportType.value,passportExpiry:form.elements.passportExpiry.value||null,residenceCountry:residence||null,destinationCountry:destination,purpose:form.elements.purpose.value,departureDate:form.elements.departureDate.value,stayDays:form.elements.stayDays.value?Number(form.elements.stayDays.value):null,documents,routeLegs,airlineCode:airlineMatch?airlineMatch[1].toUpperCase():""};
+$("pv-result").hidden=false;$("pv-pending").textContent=d.pending;$("pv-source-state").textContent=d.loading;
+const grid=$("pv-status-grid");grid.replaceChildren();$("pv-result").scrollIntoView({behavior:"smooth",block:"nearest"});
+try{
+ const response=await fetch("/api/visa/check",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify(payload),cache:"no-store"});
+ const result=await response.json().catch(()=>null);if(!response.ok||!result?.ok)throw new Error(result?.error||"Visa check service is unavailable.");
+ const sections=[[d.visa,result.visaEligibility],[d.transitResult||d.transit,result.transitReadiness],[d.airline,result.airlineBoardingReadiness],[d.border,result.borderEntryReadiness]];
+ sections.forEach(([label,item])=>{const a=document.createElement("article"),s=document.createElement("strong"),status=document.createElement("span"),p=document.createElement("p");s.textContent=label;status.className="pending";status.textContent=item?.status||d.pending;p.textContent=item?.message||d.coverageNote;a.append(s,status,p);if(Array.isArray(item?.matches))item.matches.forEach(match=>{const link=document.createElement("a");link.href=match.sourceUrl;link.target="_blank";link.rel="noopener noreferrer";link.textContent=match.summary+" · "+(match.lastVerifiedAt||"");a.append(link);});if(Array.isArray(item?.legs))item.legs.forEach(leg=>{const p=document.createElement("p");p.textContent=leg.countryCode+(leg.airportCode?" ("+leg.airportCode+")":"")+": "+leg.status+" — "+leg.message;a.append(p);});grid.append(a);});
+ $("pv-warning").textContent=d.warning+" "+d.coverageNote;
+ const [sourceResponse,coverageResponse]=await Promise.all([fetch("/api/legal/sources",{headers:{Accept:"application/json"},cache:"no-store"}),fetch("/api/visa/coverage",{headers:{Accept:"application/json"},cache:"no-store"})]);
+ const [sourceBody,coverageBody]=await Promise.all([sourceResponse.json().catch(()=>null),coverageResponse.json().catch(()=>null)]);
+ const count=Array.isArray(sourceBody?.sources)?sourceBody.sources.length:0,verified=Number(coverageBody?.verifiedRuleCount||0);
+ $("pv-source-state").textContent=d.sourceReady.replace("{n}",String(count))+" "+d.coverageNote+" ("+verified+" verified rules currently available).";
+}catch(error){
+ const rows=[[d.visa,d.visaText],[d.transitResult||d.transit,d.pending],[d.airline,d.airlineText],[d.border,d.borderText]];
+ rows.forEach(row=>{const a=document.createElement("article"),s=document.createElement("strong"),p=document.createElement("p");s.textContent=row[0];p.textContent=row[1];a.append(s,p);grid.append(a);});
+ $("pv-warning").textContent=d.warning;$("pv-source-state").textContent=(error?.message||d.sourceFail)+" "+d.coverageNote;
+}
 });
 langEl&&langEl.addEventListener("change",render);window.addEventListener("fsg:language-changed",render);render();
 })();
