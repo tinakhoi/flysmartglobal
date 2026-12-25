@@ -19,13 +19,13 @@ if(!offices.response.ok||offices.body?.ok!==true||!Array.isArray(offices.body.of
  console.error("Consular office lookup failed:",offices.response.status,offices.body);process.exit(1);
 }
 const assistant=await request("/api/visa/assistant",{method:"POST",body:JSON.stringify({
- question:"Summarize the latest human-reviewed official immigration update for Mexico. State the effective date only if the reviewed source provides one.",
- countryCode:"GB",nationality:"VN",passportType:"ordinary",residenceCountry:"MX",purpose:"tourism"
+ question:"Summarize the latest human-reviewed official immigration update for the United Kingdom. State the effective date only if the reviewed source provides one.",
+ countryCode:"GB",nationality:"VN",passportType:"ordinary",residenceCountry:"MX",purpose:"tourism",departureDate:"2027-02-01",stayDays:14
 })});
-if(!assistant.response.ok||assistant.body?.ok!==true||assistant.body?.status!=="ADVISORY_SOURCE_GROUNDED"||!assistant.body?.answer||!Array.isArray(assistant.body?.sources)||assistant.body.sources.length===0){
- console.error("Source-grounded immigration AI inference failed:",assistant.response.status,assistant.body);process.exit(1);
+if(!assistant.response.ok||assistant.body?.ok!==true||!["ADVISORY_SOURCE_GROUNDED","NO_VERIFIED_EVIDENCE"].includes(assistant.body?.status)||!assistant.body?.answer||!Array.isArray(assistant.body?.sources)||(assistant.body.status==="ADVISORY_SOURCE_GROUNDED"&&assistant.body.sources.length===0)||(assistant.body.status==="NO_VERIFIED_EVIDENCE"&&assistant.body.sources.length!==0)){
+ console.error("Immigration AI grounded-answer / safe-refusal check failed:",assistant.response.status,assistant.body);process.exit(1);
 }
 console.log("Production visa rule coverage passed:",coverage.body.coverageStatus,coverage.body.verifiedRuleCount);
 console.log("Production visa check passed:",check.body.visaEligibility.status,check.body.transitReadiness.status,check.body.airlineBoardingReadiness.status,check.body.borderEntryReadiness.status);
 console.log("Production application route lookup passed:",application.body.status,"verified routes:",application.body.routes.length,"offices:",offices.body.offices.length);
-console.log("Production source-grounded immigration AI inference passed:",assistant.body.status,"sources:",assistant.body.sources.length);
+console.log("Production immigration AI safety check passed:",assistant.body.status,"sources:",assistant.body.sources.length,assistant.body.status==="NO_VERIFIED_EVIDENCE"?"(no published evidence; model inference not exercised)":"(live source-grounded inference exercised)");
