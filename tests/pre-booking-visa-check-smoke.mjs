@@ -58,6 +58,8 @@ try {
     assert.deepEqual(stored, [], "pre-booking intake must not persist passport or visa details");
     assert.equal(errors.length, 0, "no uncaught browser errors: " + errors.join(" | "));
 
+    await page.keyboard.press("Escape");
+    await page.waitForFunction(() => !document.querySelector("#fsg-prebook-dialog")?.classList.contains("open"));
     await page.locator("#language").selectOption("vi");
     await page.waitForFunction(() => document.querySelector("#fsg-pv-title")?.textContent.includes("trước khi mua vé"));
     await page.locator("#fsg-pv-open").click();
