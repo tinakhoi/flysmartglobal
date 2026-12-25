@@ -524,7 +524,7 @@ async function handle(request,env){
     const [users,trips,events,commissions,clicks,clicksByProvider]=await Promise.all([
       env.DB.prepare("SELECT COUNT(*) n FROM users").first(),env.DB.prepare("SELECT COUNT(*) n FROM trips").first(),
       env.DB.prepare("SELECT COUNT(*) n FROM affiliate_events").first(),
-      env.DB.prepare("SELECT currency,SUM(CASE WHEN status IN ('approved','confirmed','paid') THEN amount_minor WHEN status='reversed' THEN -amount_minor ELSE 0 END) amount_minor,COUNT(*) events FROM affiliate_events WHERE status IN ('approved','confirmed','paid','reversed') GROUP BY currency").all(),
+      env.DB.prepare("SELECT currency,SUM(CASE WHEN event_type IN ('conversion','commission') AND status IN ('approved','confirmed','paid') THEN amount_minor WHEN event_type IN ('refund','reversal','chargeback') AND status='reversed' THEN -amount_minor ELSE 0 END) amount_minor,SUM(CASE WHEN (event_type IN ('conversion','commission') AND status IN ('approved','confirmed','paid')) OR (event_type IN ('refund','reversal','chargeback') AND status='reversed') THEN 1 ELSE 0 END) events FROM affiliate_events WHERE ((event_type IN ('conversion','commission') AND status IN ('approved','confirmed','paid')) OR (event_type IN ('refund','reversal','chargeback') AND status='reversed')) GROUP BY currency").all(),
       env.DB.prepare("SELECT COUNT(*) n FROM affiliate_clicks").first(),
       env.DB.prepare("SELECT provider,category,COUNT(*) clicks FROM affiliate_clicks GROUP BY provider,category ORDER BY clicks DESC,provider LIMIT 30").all()
     ]);
