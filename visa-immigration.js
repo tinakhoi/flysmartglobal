@@ -146,7 +146,7 @@ async function loadVisaApplications(){
  const nationality=form.elements.passportNationality.value,destination=form.elements.destinationCountry.value;
  if(!nationality||!destination){status.textContent=t().appInitial;return;}
  status.textContent=t().appLoading;cards.replaceChildren();
- const params=new URLSearchParams({passportNationality:nationality,destinationCountry:destination,residenceCountry:form.elements.residenceCountry.value||"",purpose:form.elements.purpose.value||"*",departureDate:form.elements.departureDate.value||new Date().toISOString().slice(0,10)});
+ const params=new URLSearchParams({passportNationality:nationality,passportType:form.elements.passportType.value,destinationCountry:destination,residenceCountry:form.elements.residenceCountry.value||"",purpose:form.elements.purpose.value||"*",departureDate:form.elements.departureDate.value||new Date().toISOString().slice(0,10)});
  try{
   const response=await fetch("/api/visa/applications?"+params.toString(),{headers:{Accept:"application/json"},cache:"no-store"});
   const data=await response.json().catch(()=>null);
