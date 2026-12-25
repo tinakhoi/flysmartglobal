@@ -16,7 +16,7 @@ try {
     }));
     await page.route("**/api/visa/check", route => route.fulfill({
       status: 200, contentType: "application/json",
-      body: JSON.stringify({ok:true,stored:false,visaEligibility:{status:"NOT_YET_VERIFIED",message:"No verified rule.",matches:[]},transitReadiness:{status:"NOT_PROVIDED",legs:[]},airlineBoardingReadiness:{status:"NOT_CHECKED",message:"Carrier rule unavailable.",matches:[]},borderEntryReadiness:{status:"NOT_YET_VERIFIED",message:"No border rule.",matches:[]}})
+      body: JSON.stringify({ok:true,stored:false,visaEligibility:{status:"VERIFIED_RULE_REFERENCE_FOUND",entryOutcome:"visa_required",message:"Verified visa-required rule.",matches:[]},transitReadiness:{status:"NOT_PROVIDED",legs:[]},airlineBoardingReadiness:{status:"NOT_CHECKED",message:"Carrier rule unavailable.",matches:[]},borderEntryReadiness:{status:"NOT_YET_VERIFIED",message:"No border rule.",matches:[]}})
     }));
     await page.route("**/api/visa/coverage", route => route.fulfill({
       status: 200, contentType: "application/json",
@@ -69,6 +69,7 @@ try {
     assert.equal(await page.locator("#pv-pending").textContent(), "NOT YET VERIFIED");
     assert.equal(await page.locator("#pv-status-grid article").count(), 4,
       "visa, transit, airline boarding and border readiness must remain separate");
+    assert.ok((await page.locator("#pv-status-grid").textContent()).includes("Visa required"), "verified visa-required rule must be explicit");
     await page.waitForFunction(() => document.querySelector("#pv-source-state")?.textContent.includes("1 curated official-source records"));
     await page.locator("#pv-ai-question").fill("What does the official immigration source say?");
     await page.locator("#pv-ai-ask").click();
