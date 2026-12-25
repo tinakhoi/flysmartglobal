@@ -1,0 +1,22 @@
+const base=process.env.API_BASE_URL||"https://flysmartglobal-api.tinakhoi0303.workers.dev";
+async function request(path,options){const response=await fetch(base+path,{headers:{accept:"application/json","content-type":"application/json",...(options?.headers||{})},...options});const body=await response.json().catch(()=>null);return {response,body};}
+const coverage=await request("/api/visa/coverage");
+if(!coverage.response.ok||coverage.body?.ok!==true||!["LIMITED_VERIFIED_RULE_COVERAGE","NO_VERIFIED_VISA_RULES_YET"].includes(coverage.body.coverageStatus)){
+ console.error("Visa rule coverage endpoint failed:",coverage.response.status,coverage.body);process.exit(1);
+}
+const check=await request("/api/visa/check",{method:"POST",body:JSON.stringify({
+ passportNationality:"VN",passportType:"ordinary",passportExpiry:"2028-12-31",residenceCountry:"MX",destinationCountry:"MX",purpose:"tourism",departureDate:"2027-02-01",stayDays:7,documents:[],routeLegs:[],airlineCode:""
+})});
+if(!check.response.ok||check.body?.ok!==true||check.body?.stored!==false||!check.body?.visaEligibility?.status||!check.body?.borderEntryReadiness?.status){
+ console.error("Visa check endpoint failed:",check.response.status,check.body);process.exit(1);
+}
+const assistant=await request("/api/visa/assistant",{method:"POST",body:JSON.stringify({
+ question:"Summarize the latest human-reviewed official immigration update for Mexico. State the effective date only if the reviewed source provides one.",
+ countryCode:"MX",nationality:"VN"
+})});
+if(!assistant.response.ok||assistant.body?.ok!==true||assistant.body?.status!=="ADVISORY_SOURCE_GROUNDED"||!assistant.body?.answer||!Array.isArray(assistant.body?.sources)||assistant.body.sources.length===0){
+ console.error("Source-grounded immigration AI inference failed:",assistant.response.status,assistant.body);process.exit(1);
+}
+console.log("Production visa rule coverage passed:",coverage.body.coverageStatus,coverage.body.verifiedRuleCount);
+console.log("Production visa check passed:",check.body.visaEligibility.status,check.body.transitReadiness.status,check.body.airlineBoardingReadiness.status,check.body.borderEntryReadiness.status);
+console.log("Production source-grounded immigration AI inference passed:",assistant.body.status,"sources:",assistant.body.sources.length);
