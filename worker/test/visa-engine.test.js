@@ -59,7 +59,7 @@ test("third-country visa recognition requires a matching issuer, document type a
   const db={prepare(sql){return {bind(type){return {all:async()=>({results:type==="third_country_recognition"?[row]:[]})}}};}};
   const matched=await checkVisaReadiness({DB:db},validInput);
   assert.equal(matched.visaEligibility.status,"VERIFIED_RULE_REFERENCE_FOUND");
-  const broadCategory=await checkVisaReadiness({DB:db},{...validInput,documents:[{...validInput.documents[0],visaCategory:"tourism"}]});
+  row.visa_category="Standard Visitor visa (6 months)";\n  const broadCategory=await checkVisaReadiness({DB:db},{...validInput,documents:[{...validInput.documents[0],visaCategory:"tourism"}]});\n  row.visa_category="visitor";
   assert.equal(broadCategory.visaEligibility.status,"VERIFIED_RULE_REFERENCE_FOUND","broad tourism category should match an official visitor rule label");
   const wrongIssuer=await checkVisaReadiness({DB:db},{...validInput,documents:[{...validInput.documents[0],issuerCountry:"CA"}]});
   assert.equal(wrongIssuer.visaEligibility.status,"NOT_YET_VERIFIED");
