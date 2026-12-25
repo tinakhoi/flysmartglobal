@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - fix/a2-account-preview-integration
+      - feature/a6-my-trips-account-sync-reliability
     paths:
       - "worker/**"
       - ".github/workflows/deploy-flysmartglobal-staging-api.yml"
@@ -64,6 +65,12 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: npx wrangler deploy --config wrangler.staging.toml
+      - name: A6 My Trips staging API integration
+        if: github.ref_name == 'feature/a6-my-trips-account-sync-reliability'
+        env:
+          STAGING_API_URL: https://flysmartglobal-api-staging.tinakhoi0303.workers.dev
+        run: node test/trips.integration.mjs
+
       - name: Smoke test staging API
         run: |
           node --input-type=module <<'NODE'
