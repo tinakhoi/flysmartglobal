@@ -40,11 +40,11 @@ test("visa check never turns a source catalogue or empty result into visa-free s
   assert.equal(result.warnings.length>=3,true);
 });
 test("only a currently verified matching rule is returned as a reference, never as approval",async()=>{
-  const row={id:"rule-1",rule_version:2,rule_type:"entry",passport_nationality:"VN",passport_type:"ordinary",residence_country:"MX",destination_country:"GB",purpose:"tourism",recognition_basis:"nationality",effective_from:"2027-01-01",effective_to:null,source_url:"https://www.gov.uk/visit-uk",source_published_at:"2027-01-01",last_verified_at:"2027-02-01T00:00:00Z",summary:"Official rule reference",maximum_stay_days:90};
+  const row={id:"rule-1",rule_version:2,rule_type:"entry",entry_outcome:"visa_required",passport_nationality:"VN",passport_type:"ordinary",residence_country:"MX",destination_country:"GB",purpose:"tourism",recognition_basis:"nationality",effective_from:"2027-01-01",effective_to:null,source_url:"https://www.gov.uk/visit-uk",source_published_at:"2027-01-01",last_verified_at:"2027-02-01T00:00:00Z",summary:"Official rule reference",maximum_stay_days:90};
   const db={prepare(sql){return {bind(type){return {all:async()=>({results:type==="entry"?[row]:[]})}}};}};
   const result=await checkVisaReadiness({DB:db},validInput);
   assert.equal(result.visaEligibility.status,"VERIFIED_RULE_REFERENCE_FOUND");
-  assert.equal(result.visaEligibility.decision,"REVIEW_REQUIRED");
+  assert.equal(result.visaEligibility.decision,"REVIEW_REQUIRED");\n  assert.equal(result.visaEligibility.entryOutcome,"visa_required");
   assert.equal(result.visaEligibility.matches[0].ruleId,"rule-1");
 });
 test("coverage reports no global visa coverage when no verified rules exist",async()=>{
