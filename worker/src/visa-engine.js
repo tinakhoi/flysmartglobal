@@ -73,7 +73,7 @@ function visaCategoryMatches(ruleCategory,documentCategory){
   if(rule===doc)return true;
   return Object.values(VISA_CATEGORY_GROUPS).some(group=>group.includes(rule)&&group.includes(doc));
 }
-function rulesFor(env, type, profile, destination, extra={}) {
+async function rulesFor(env, type, profile, destination, extra={}) {
   const rows=await env.DB.prepare(
     "SELECT id,rule_version,rule_type,entry_outcome,passport_nationality,passport_type,residence_country,destination_country,purpose,recognition_basis,recognized_issuer,recognized_document_type,visa_category,minimum_remaining_validity_days,minimum_passport_validity_days,entry_count_condition,must_be_used,transit_airport,transit_mode,airline_code,separate_ticket_allowed,self_transfer_allowed,baggage_recheck_allowed,airport_change_allowed,overnight_allowed,maximum_stay_days,effective_from,effective_to,source_url,source_published_at,last_verified_at,summary,conditions_json FROM visa_rules WHERE status='verified' AND rule_type=? AND destination_country=? AND passport_nationality IN (?, '*') AND passport_type IN (?, '*') AND residence_country IN (?, '*') AND purpose IN (?, '*') AND (? IS NULL OR maximum_stay_days IS NULL OR maximum_stay_days>=?) AND effective_from<=? AND (effective_to IS NULL OR effective_to>=?) ORDER BY rule_version DESC LIMIT 100"
   ).bind(type,destination,profile.passportNationality,profile.passportType,profile.residenceCountry||"*",profile.purpose,profile.departureDate,profile.departureDate).all();
