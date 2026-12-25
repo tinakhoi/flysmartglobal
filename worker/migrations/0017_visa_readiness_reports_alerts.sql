@@ -31,6 +31,8 @@ CREATE TABLE IF NOT EXISTS visa_change_alerts (
   topic TEXT NOT NULL,
   source_url TEXT NOT NULL,
   message TEXT NOT NULL,
+  message_es TEXT NOT NULL,
+  message_vi TEXT NOT NULL,
   created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
   read_at TEXT,
   UNIQUE(report_id,source_change_id)
