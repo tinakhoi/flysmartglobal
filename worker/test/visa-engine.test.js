@@ -28,6 +28,11 @@ test("immigration assistant extracts Workers AI chat-completion choices content"
   assert.equal(result.sources.length,1);
   assert.equal(result.stored,false);
 });
+test("immigration assistant distinguishes an empty AI answer from missing evidence",async()=>{
+  const result=await answerVisaQuestion({DB:assistantDb(),AI:{run:async()=>({response:""})}},{question:"Explain the official application route.",countryCode:"GB",nationality:"VN"});
+  assert.equal(result.status,"AI_NO_GROUNDED_ANSWER");
+  assert.equal(result.sources.length,1,"reviewed evidence remains visible even when the model produces no answer");
+});
 test("immigration assistant extracts direct Workers AI response content",async()=>{
   const result=await answerVisaQuestion({DB:assistantDb(),AI:{run:async()=>({response:"Check the official government guidance before applying."})}},{question:"How do I find the official application route?",countryCode:"GB",nationality:"VN",residenceCountry:"MX"});
   assert.equal(result.status,"ADVISORY_SOURCE_GROUNDED");
