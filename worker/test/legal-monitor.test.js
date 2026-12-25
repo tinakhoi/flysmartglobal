@@ -1,0 +1,63 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { analyzeLegalChange } from "../src/legal-monitor.js";
+
+const source = {
+  country_code:"MX",
+  jurisdiction:"MX-FEDERAL",
+  topic:"immigration",
+  agency:"Instituto Nacional de Migración",
+  title:"Official immigration notice",
+  url:"https://www.inm.gob.mx/"
+};
+
+test("AI legal analysis returns a structured candidate without publishing it", async () => {
+  const candidate = {
+    material_change:true,
+    change_type:"visa_requirement",
+    headline:"A visa requirement was amended",
+    summary:"The official page describes a changed entry requirement.",
+    published_date:"2026-12-20",
+    effective_date:"2027-01-01",
+    affected_nationalities:["Example nationality"],
+    visa_categories:["visitor"],
+    confidence:"medium",
+    evidence_quotes:["Effective 1 January 2027"],
+    reason:"The new excerpt contains an explicit effective date."
+  };
+  let called = false;
+  const result = await analyzeLegalChange({
+    AI:{async run(model,input){
+      called = true;
+      assert.equal(model,"@cf/meta/llama-3.1-8b-instruct");
+      assert.match(input.messages[1].content,/OLD PAGE EXCERPT/);
+      assert.match(input.messages[1].content,/NEW PAGE EXCERPT/);
+      return {response:JSON.stringify(candidate)};
+    }}
+  },source,"Old official rule text","New official rule text");
+  assert.equal(called,true);
+  assert.equal(result.status,"analyzed");
+  assert.equal(result.analysis.material_change,true);
+  assert.equal(result.analysis.effective_date,"2027-01-01");
+  assert.equal(result.analysis.evidence_quotes.length,1);
+  assert.equal(Object.hasOwn(result,"published"),false);
+});
+
+test("AI legal analysis fails closed when the model returns malformed JSON", async () => {
+  const result = await analyzeLegalChange({AI:{async run(){return {response:"not valid JSON"};}}},source,"old text","new text");
+  assert.equal(result.status,"failed");
+  assert.equal(result.analysis.confidence,"low");
+  assert.equal(result.analysis.material_change,null);
+});
+
+test("AI legal analysis reports unavailable binding without inventing a result", async () => {
+  const result = await analyzeLegalChange({},source,"old text","new text");
+  assert.equal(result.status,"unavailable");
+  assert.equal(result.analysis,null);
+});
+
+test("AI legal analysis requires a previous source snapshot", async () => {
+  const result = await analyzeLegalChange({AI:{async run(){throw new Error("must not run");}}},source,"","new text");
+  assert.equal(result.status,"missing_baseline");
+  assert.equal(result.analysis,null);
+});
