@@ -29,7 +29,7 @@ test("AI legal analysis returns a structured candidate without publishing it", a
   const result = await analyzeLegalChange({
     AI:{async run(model,input){
       called = true;
-      assert.equal(model,"@cf/meta/llama-3.1-8b-instruct");
+      assert.equal(model,"@cf/google/gemma-4-26b-a4b-it");
       assert.match(input.messages[1].content,/OLD PAGE EXCERPT/);
       assert.match(input.messages[1].content,/NEW PAGE EXCERPT/);
       return {response:JSON.stringify(candidate)};
