@@ -38,7 +38,7 @@ await page.locator("#assistantQuestion").fill("What does the official update say
 await page.locator("#assistantAsk").click();
 await page.waitForFunction(()=>document.querySelector("#assistantAnswer")?.textContent.includes("current official government source"));
 await page.locator("#language").selectOption("vi");
-await page.waitForFunction(()=>document.querySelector("#title")?.textContent.includes("Thông tin"));
+await page.waitForFunction(()=>document.querySelector("#title")?.textContent.includes("Thông tin visa"));
 for(const width of [320,360,390,768,1365]){
  await page.setViewportSize({width,height:844});
  const overflow=await page.evaluate(()=>document.documentElement.scrollWidth>document.documentElement.clientWidth);
