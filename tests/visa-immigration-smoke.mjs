@@ -6,7 +6,7 @@ const browser=await chromium.launch({headless:true});
 const page=await browser.newPage({viewport:{width:390,height:844}});
 const errors=[];
 let checkPayload=null;
-await page.route("https://raw.githubusercontent.com/davidmegginson/ourairports-data/main/airports.csv",route=>route.fulfill({status:200,contentType:"text/csv",body:"type,name,iso_country,iata_code,municipality\nlarge_airport,London Heathrow Airport,GB,LHR,London\n"}));
+await page.route("https://raw.githubusercontent.com/davidmegginson/ourairports-data/main/airports.csv",route=>route.fulfill({status:200,contentType:"text/csv",headers:{"access-control-allow-origin":"*"},body:"type,name,iso_country,iata_code,municipality\nlarge_airport,London Heathrow Airport,GB,LHR,London\n"}));
 page.on("pageerror",e=>errors.push(e.message));
 await page.route("**/api/legal/sources",route=>route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,sources:[
  {id:"mx-dir",country_code:"MX",topic:"consular_directory",agency:"SRE",title:"Mexico embassy directory",url:"https://portales.sre.gob.mx/directorio/embajadas-de-mexico-en-el-exterior",last_checked_at:"2026-12-25",last_verified_at:null},
