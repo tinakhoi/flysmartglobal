@@ -33,6 +33,7 @@ jobs:
           node --check worker/src/index.js
           node --check admin-partner-applications.js
           node --check flight-price-alerts.js
+          node --check pre-booking-visa-check.js
           node --check worker/src/price-alerts.js
           npm test --prefix worker
       - name: Responsive browser smoke tests (320px to desktop)
@@ -50,6 +51,7 @@ jobs:
           node tests/destination-search-smoke.mjs
           node tests/my-trips-smoke.mjs
           node tests/flight-price-alerts-smoke.mjs
+          node tests/pre-booking-visa-check-smoke.mjs
       - name: Verify destination search against the matching Cloudflare deployment
         run: |
           SOURCE_BRANCH="${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}"
