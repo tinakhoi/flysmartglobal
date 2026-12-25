@@ -4,6 +4,7 @@
  * All monetary values are stored as provider-reported minor units and original currency.
  */
 import { runLegalMonitor, publicLegalSources, publicLegalUpdates, adminLegalChanges, adminLegalSources, reviewLegalChange } from "./legal-monitor.js";
+import { runGlobalSourceDiscovery, adminLegalSourceCandidates, reviewLegalSourceCandidate } from "./source-discovery.js";
 import { checkVisaReadiness, getVisaRuleCoverage, answerVisaQuestion } from "./visa-engine.js";
 import { runFlightPriceAlerts, validateAlertInput } from "./price-alerts.js";
 import { validateAffiliateEvent } from "./affiliate-events.js";
@@ -686,6 +687,23 @@ async function handle(request,env){
     await audit(env,user.id,"travel_safety.source_status.update","legal_source",source.id,{verification_status:status});
     return json({ok:true,id:source.id,verificationStatus:status,lastVerifiedAt:verifiedAt},200,headers);
   }
+  if(path==="/api/admin/legal/source-candidates"&&method==="GET"){
+    if(!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
+    return json(await adminLegalSourceCandidates(env),200,headers);
+  }
+  if(path==="/api/admin/legal/source-candidates/review"&&method==="POST"){
+    if(!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
+    const result=await reviewLegalSourceCandidate(env,user,await body(request));
+    if(!result.ok)return fail(result.error,result.status||400);
+    await audit(env,user.id,"legal.source_candidate.review","legal_source_discovery_candidate",result.sourceId||null,{decision:result.decision});
+    return json(result,200,headers);
+  }
+  if(path==="/api/admin/legal/discover"&&method==="POST"){
+    if(!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
+    const result=await runGlobalSourceDiscovery(env);
+    await audit(env,user.id,"legal.source_discovery.run","legal_source_discovery",null,result);
+    return json({ok:true,...result},200,headers);
+  }
   if(path==="/api/admin/legal/changes"&&method==="GET"){
     if(!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
     return json(await adminLegalChanges(env),200,headers);
@@ -775,4 +793,4 @@ async function handle(request,env){
   return fail("Not found.",404);
 }
 async function createSession(userId,email,role,env,headers){const sid=randomId(),token=sid+"."+await sign(sid,env.SESSION_SECRET),expires=new Date(Date.now()+SESSION_SECONDS*1000).toISOString();await env.DB.prepare("INSERT INTO sessions(id,user_id,token_hash,expires_at) VALUES(?,?,?,?)").bind(sid,userId,await sha(token),expires).run();return json({ok:true,user:{id:userId,email,role}},200,{...headers,"Set-Cookie":setCookie(token,SESSION_SECONDS)});}
-export default {async fetch(request,env){try{return await handle(request,env);}catch(e){console.error("FLYSMARTGLOBAL API request failed",e?.message||String(e));return json({ok:false,error:"Internal server error."},500,JSON_HEADERS);}},async scheduled(controller,env,ctx){ctx.waitUntil(Promise.allSettled([runLegalMonitor(env),runFlightPriceAlerts(env),syncTravelpayoutsFinance(env)]));}};
+export default {async fetch(request,env){try{return await handle(request,env);}catch(e){console.error("FLYSMARTGLOBAL API request failed",e?.message||String(e));return json({ok:false,error:"Internal server error."},500,JSON_HEADERS);}},async scheduled(controller,env,ctx){ctx.waitUntil(Promise.allSettled([runLegalMonitor(env),runGlobalSourceDiscovery(env),runFlightPriceAlerts(env),syncTravelpayoutsFinance(env)]));}};
