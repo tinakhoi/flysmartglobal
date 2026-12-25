@@ -832,6 +832,21 @@ legal_ui_text = legal_ui_file.read_text(encoding="utf-8") if legal_ui_file.exist
 if '.filter(x=>!String(x.topic||"").startsWith("travel_safety_"))' not in legal_ui_text:
     errors.append("Immigration / DMV legal monitor is mixing in travel safety source records")
 
+# My Trips opt-in visa reports and human-published update alerts.
+my_trips_file = ROOT / "my-trips.js"
+my_trips_text = my_trips_file.read_text(encoding="utf-8") if my_trips_file.exists() else ""
+legal_monitor_file = ROOT / "worker/src/legal-monitor.js"
+legal_monitor_text = legal_monitor_file.read_text(encoding="utf-8") if legal_monitor_file.exists() else ""
+for token in ("/api/visa/reports", "/api/visa/alerts", "visaReportsTitle", "visaAlertsTitle"):
+    if token not in my_trips_text:
+        errors.append(f"My Trips is missing visa readiness / alert integration: {token}")
+for token in ("visa_change_alerts", "alerts_enabled=1", "input.decision===\"publish\""):
+    if token not in legal_monitor_text:
+        errors.append(f"Legal monitor is missing human-published visa alert behavior: {token}")
+for token in ('path==="/api/visa/reports"', 'path==="/api/visa/alerts"', "saveConsent!==true"):
+    if token not in worker_api_text:
+        errors.append(f"Visa report API is missing opt-in or account controls: {token}")
+
 # Dedicated multilingual Visa & Immigration Intelligence hub.
 visa_hub_html = ROOT / "visa-immigration/index.html"
 visa_hub_js = ROOT / "visa-immigration.js"
