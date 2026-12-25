@@ -118,6 +118,22 @@ else:
     elif not local_remove:
         errors.append("My Trips device-only removal handler could not be verified")
 
+# Global visa source discovery must remain review-gated and secret-backed.
+discovery_file = ROOT / "worker/src/source-discovery.js"
+worker_index_file = ROOT / "worker/src/index.js"
+if not discovery_file.exists():
+    errors.append("Global official-source discovery module is missing")
+else:
+    discovery = discovery_file.read_text(encoding="utf-8")
+    for token in ("BRAVE_SEARCH_API_KEY", "X-Subscription-Token", "legal_source_discovery_candidates", "reviewLegalSourceCandidate", "six-hour discovery cooldown"):
+        if token not in discovery:
+            errors.append(f"Global source discovery is missing a required safeguard: {token}")
+if worker_index_file.exists():
+    worker_index = worker_index_file.read_text(encoding="utf-8")
+    for token in ("runGlobalSourceDiscovery(env)", "/api/admin/legal/source-candidates", "/api/admin/legal/source-candidates/review", "globalSourceDiscovery:Boolean(env.BRAVE_SEARCH_API_KEY)"):
+        if token not in worker_index:
+            errors.append(f"Worker global source discovery integration is missing: {token}")
+
 # Keep critical EN/ES/VI feature labels localized and prevent this regression.
 safe_trip_file = ROOT / "safe-trip.js"
 if safe_trip_file.exists():
@@ -784,6 +800,10 @@ else:
         for column in ("forms_json","fee_items_json","payment_methods_json","originals_copies_json","application_steps_json","appointment_wait_min_days","appointment_wait_max_days","form_language","form_version","passport_return_notes","processing_source_url"):
             if column not in route_columns:
                 errors.append(f"Structured visa application evidence schema is missing: {column}")
+        candidate_columns = {row[1] for row in connection.execute("PRAGMA table_info(legal_source_discovery_candidates)")}
+        for column in ("ai_status","ai_analysis_json","review_status","verification_source_url"):
+            if column not in candidate_columns:
+                errors.append(f"AI global source discovery schema is missing: {column}")
         if count < 10:
             errors.append("Official travel safety migration did not seed the expected country-scoped source records")
         for table in ("users", "sessions", "trips", "trusted_contacts", "live_shares",
