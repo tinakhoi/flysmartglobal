@@ -145,34 +145,86 @@ function commitFromDashboard(detail){
 addStyles();
 const mainCombo=setupCombo(mainInput,mainForm,"main");
 const dashCombo=setupCombo(dashboardInput,dashboardForm,"dashboard");
-const globalState={timer:null,controller:null,query:""};
+const globalState={timer:null,controller:null,query:"",active:-1};
 if(globalInput&&globalResults){
- globalInput.addEventListener("input",()=>{
+ globalInput.setAttribute("role","combobox");
+ globalInput.setAttribute("aria-autocomplete","list");
+ globalInput.setAttribute("aria-haspopup","listbox");
+ globalInput.setAttribute("aria-controls","fg-global-destination-list");
+ globalInput.setAttribute("aria-expanded","false");
+ function clearGlobalResults(){
   globalResults.querySelector(".fg-destination-results")?.remove();
-  const value=globalInput.value.trim();const state=globalState;
-  if(!value||value.length<2)return;
-  if(state.timer)clearTimeout(state.timer);
-  if(state.controller)state.controller.abort();
+  globalInput.setAttribute("aria-expanded","false");
+  globalInput.removeAttribute("aria-activedescendant");
+  globalState.active=-1;
+ }
+ function globalStatus(message){
+  let section=globalResults.querySelector(".fg-destination-results");
+  if(!section){section=document.createElement("section");section.className="fg-destination-results";globalResults.appendChild(section);}
+  section.replaceChildren();
+  const heading=document.createElement("h3");heading.textContent=t().global;
+  const status=document.createElement("p");status.className="fsg-destination-suggestion-note";status.setAttribute("role","status");status.textContent=message;
+  section.append(heading,status);
+  globalInput.setAttribute("aria-expanded","true");
+ }
+ function renderGlobalPlaces(places){
+  let section=globalResults.querySelector(".fg-destination-results");
+  if(!section){section=document.createElement("section");section.className="fg-destination-results";globalResults.appendChild(section);}
+  section.replaceChildren();
+  const heading=document.createElement("h3");heading.id="fg-global-destination-heading";heading.textContent=t().global;
+  const list=document.createElement("div");list.id="fg-global-destination-list";list.setAttribute("role","listbox");list.setAttribute("aria-labelledby",heading.id);
+  section.append(heading,list);
+  places.slice(0,5).forEach((place,index)=>{
+   const button=document.createElement("button");button.type="button";button.id="fg-global-destination-option-"+index;
+   button.className="fsg-destination-option";button.setAttribute("role","option");button.setAttribute("aria-selected","false");
+   const copy=document.createElement("span");const strong=document.createElement("strong");strong.textContent=placeLabel(place);
+   const small=document.createElement("small");small.textContent=t().select+" · "+(place.timezone||"");
+   copy.append(strong,small);button.appendChild(copy);
+   button.addEventListener("click",()=>{const detail=placeDetails(place);window.dispatchEvent(new CustomEvent("fsg:destination-picked",{detail}));commitFromGlobal(detail);});
+   list.appendChild(button);
+  });
+  const note=document.createElement("div");note.className="fsg-destination-suggestion-note";note.textContent=t().source;section.appendChild(note);
+  globalInput.setAttribute("aria-expanded","true");
+ }
+ globalInput.addEventListener("input",()=>{
+  const value=globalInput.value.trim(),state=globalState;
   state.query=value;
+  if(state.timer)clearTimeout(state.timer);
+  if(state.controller){state.controller.abort();state.controller=null;}
+  clearGlobalResults();
+  if(value.length<2)return;
   state.timer=setTimeout(async()=>{
    state.controller=new AbortController();
+   globalStatus(t().searching);
    try{
     const places=await findPlaces(value,state.controller.signal);
-    if(state.query!==value||!places.length)return;
-    let section=globalResults.querySelector(".fg-destination-results");
-    if(!section){section=document.createElement("section");section.className="fg-destination-results";globalResults.appendChild(section);}
-    section.replaceChildren();const heading=document.createElement("h3");heading.textContent=t().global;section.appendChild(heading);
-    places.slice(0,5).forEach((place,index)=>{
-     const button=document.createElement("button");button.type="button";button.className="fsg-destination-option";button.setAttribute("role","option");
-     const copy=document.createElement("span");const strong=document.createElement("strong");strong.textContent=placeLabel(place);const small=document.createElement("small");small.textContent=t().select+" · "+(place.timezone||"");copy.append(strong,small);button.appendChild(copy);
-     button.addEventListener("click",()=>{const detail=placeDetails(place);window.dispatchEvent(new CustomEvent("fsg:destination-picked",{detail}));commitFromGlobal(detail);});
-     section.appendChild(button);
-    });
-    const note=document.createElement("div");note.className="fsg-destination-suggestion-note";note.textContent=t().source;section.appendChild(note);
-   }catch(error){if(error.name!=="AbortError"){}}
+    if(state.query!==value)return;
+    if(!places.length){globalStatus(t().none);return;}
+    renderGlobalPlaces(places);
+   }catch(error){
+    if(error.name!=="AbortError"&&state.query===value)globalStatus(t().error);
+   }finally{
+    if(state.query===value)state.controller=null;
+   }
   },320);
  });
+ globalInput.addEventListener("keydown",event=>{
+  const list=globalResults.querySelector("#fg-global-destination-list");
+  if(!list)return;
+  const options=Array.from(list.querySelectorAll('[role="option"]'));
+  if(!options.length)return;
+  if(event.key==="ArrowDown"||event.key==="ArrowUp"){
+   event.preventDefault();
+   const max=options.length-1;
+   globalState.active=event.key==="ArrowDown"?Math.min(max,globalState.active+1):Math.max(0,globalState.active<0?max:globalState.active-1);
+   options.forEach((option,index)=>option.setAttribute("aria-selected",String(index===globalState.active)));
+   globalInput.setAttribute("aria-activedescendant",options[globalState.active].id);
+  }else if(event.key==="Enter"&&globalState.active>=0){
+   event.preventDefault();options[globalState.active].click();
+  }
+ });
 }
+
 if(langEl)langEl.addEventListener("change",()=>{
  [mainInput,dashboardInput,globalInput].filter(Boolean).forEach(input=>{const state=states.get(input);if(state&&state.list&&!state.list.hidden)state.list.querySelector(".fsg-destination-suggestion-note")?.replaceChildren(document.createTextNode(t().source));});
 });
