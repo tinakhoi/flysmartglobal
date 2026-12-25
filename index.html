@@ -2405,6 +2405,7 @@ if(SpeechRecognitionAPI){
     input.value = "";
     showMessage(words.empty);
     button.focus();
+    document.dispatchEvent(new CustomEvent("fsg:global-search-closed"));
   }
 
   button.addEventListener("click", openSearch);
