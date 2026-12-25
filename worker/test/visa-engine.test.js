@@ -44,7 +44,8 @@ test("only a currently verified matching rule is returned as a reference, never 
   const db={prepare(sql){return {bind(type){return {all:async()=>({results:type==="entry"?[row]:[]})}}};}};
   const result=await checkVisaReadiness({DB:db},validInput);
   assert.equal(result.visaEligibility.status,"VERIFIED_RULE_REFERENCE_FOUND");
-  assert.equal(result.visaEligibility.decision,"REVIEW_REQUIRED");\n  assert.equal(result.visaEligibility.entryOutcome,"visa_required");
+  assert.equal(result.visaEligibility.decision,"REVIEW_REQUIRED");
+  assert.equal(result.visaEligibility.entryOutcome,"visa_required");
   assert.equal(result.visaEligibility.matches[0].ruleId,"rule-1");
 });
 test("coverage reports no global visa coverage when no verified rules exist",async()=>{
