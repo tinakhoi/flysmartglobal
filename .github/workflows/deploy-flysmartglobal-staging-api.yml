@@ -65,6 +65,11 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: npx wrangler deploy --config wrangler.staging.toml
+      - name: A2 authentication integration against isolated staging API
+        if: github.ref_name == 'fix/a2-account-preview-integration' || github.ref_name == 'feature/a6-my-trips-account-sync-reliability'
+        env:
+          PREVIEW_URL: https://flysmartglobal-api-staging.tinakhoi0303.workers.dev
+        run: node test/preview-auth.integration.mjs
       - name: A6 My Trips staging API integration
         if: github.ref_name == 'feature/a6-my-trips-account-sync-reliability'
         env:
