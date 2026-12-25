@@ -267,7 +267,14 @@ async function handle(request,env){
     if(decision==="verify"&&(b.sourceReviewed!==true||typeof b.verificationNote!=="string"||b.verificationNote.trim().length<20))return fail("Manually review the official procedure and record at least 20 characters of evidence notes.",400);
     const route=await env.DB.prepare("SELECT * FROM visa_application_routes WHERE id=?").bind(visaAppRouteId).first();if(!route)return fail("Application route not found.",404);
     if(decision==="verify"&&["in_person","mail","authorized_center","diplomatic_channel"].includes(route.application_method)&&!route.office_id)return fail("Link a verified receiving office or authorized filing centre with its postal/physical address before publishing this filing method.",409);
-    if(decision==="verify"&&route.office_id){const office=await env.DB.prepare("SELECT status FROM visa_application_offices WHERE id=?").bind(route.office_id).first();if(!office||office.status!=="verified")return fail("Verify the linked consular office first, or detach the office and link only the verified authority portal.",409);}
+    if(decision==="verify"&&route.office_id){
+      const office=await env.DB.prepare("SELECT status,address,host_country,accepted_residence_countries_json FROM visa_application_offices WHERE id=?").bind(route.office_id).first();
+      if(!office||office.status!=="verified")return fail("Verify the linked consular office first, or detach the office and link only the verified authority portal.",409);
+      if(["in_person","mail","authorized_center","diplomatic_channel"].includes(route.application_method)){
+        let accepted=[];try{accepted=JSON.parse(office.accepted_residence_countries_json||"[]")}catch{}
+        if(!office.address||!office.host_country||!accepted.length)return fail("A physical or mail filing route needs a verified street/postal address, host country and explicit accepted-residence jurisdiction.",409);
+      }
+    }
     const status=decision==="verify"?"verified":decision==="future_effective"?"future_effective":decision==="conflicting"?"conflicting":"withdrawn",version=Number(route.route_version)+1,verifiedAt=decision==="verify"?new Date().toISOString():route.last_verified_at;
     const snapshot={...route,route_version:version,status,reviewer_id:user.id,last_verified_at:verifiedAt,review_note:String(b.verificationNote||decision).slice(0,1000)};
     await env.DB.prepare("UPDATE visa_application_routes SET status=?,route_version=?,reviewer_id=?,last_verified_at=?,review_note=?,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=?").bind(status,version,user.id,verifiedAt,String(b.verificationNote||"").slice(0,1000),route.id).run();
