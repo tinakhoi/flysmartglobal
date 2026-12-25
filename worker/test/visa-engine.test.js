@@ -104,3 +104,31 @@ test("immigration AI uses only matching human-verified visa application procedur
   assert.equal(mismatch.status,"NO_VERIFIED_EVIDENCE");
   assert.equal(mismatchedAiCalled,false,"AI must not show a filing office outside its accepted residence jurisdiction");
 });
+
+test("dual nationality is validated and evaluated as a separate passport rather than merged",async()=>{
+  const input={...validInput,additionalNationality:"MX"};
+  const validated=validateVisaCheckInput(input);
+  assert.equal(validated.ok,true);
+  assert.equal(validated.value.additionalNationality,"MX");
+  const result=await checkVisaReadiness({DB:emptyDb()},input);
+  assert.equal(result.additionalNationalityAssessment.passportNationality,"MX");
+  assert.equal(result.additionalNationalityAssessment.visaEligibility.status,"NOT_YET_VERIFIED");
+  assert.match(result.additionalNationalityAssessment.notice,/separate assessment/i);
+  assert.equal(validateVisaCheckInput({...input,additionalNationality:"Mexico"}).ok,false);
+});
+test("destination airport IATA code and visa issue date are validated",()=>{
+  assert.equal(validateVisaCheckInput({...validInput,destinationAirportCode:"LHR"}).ok,true);
+  assert.equal(validateVisaCheckInput({...validInput,destinationAirportCode:"London"}).ok,false);
+  assert.equal(validateVisaCheckInput({...validInput,documents:[{...validInput.documents[0],issuedOn:"2027-04-11"}]}).ok,false);
+  assert.equal(validateVisaCheckInput({...validInput,documents:[{...validInput.documents[0],issuedOn:"2027-03-01"}]}).ok,true);
+});
+test("expired, pending or revoked third-country documents cannot satisfy recognition rules",async()=>{
+  const row={id:"recognition-status",rule_version:1,rule_type:"third_country_recognition",passport_nationality:"VN",passport_type:"ordinary",residence_country:"MX",destination_country:"GB",purpose:"tourism",recognition_basis:"third_country_visa",recognized_issuer:"US",recognized_document_type:"visa",visa_category:"visitor",minimum_remaining_validity_days:30,entry_count_condition:"multiple",must_be_used:1,effective_from:"2027-01-01",effective_to:null,source_url:"https://www.gov.uk/visit-uk",last_verified_at:"2027-02-01T00:00:00Z",summary:"Reviewed third-country document rule"};
+  const db={prepare(sql){return {bind(type){return {all:async()=>({results:type==="third_country_recognition"?[row]:[]})}}};}};
+  for(const documentStatus of ["expired","pending","revoked"]){
+    const result=await checkVisaReadiness({DB:db},{...validInput,documents:[{...validInput.documents[0],documentStatus}]});
+    assert.equal(result.visaEligibility.status,"NOT_YET_VERIFIED",documentStatus);
+  }
+  const valid=await checkVisaReadiness({DB:db},{...validInput,documents:[{...validInput.documents[0],documentStatus:"valid"}]});
+  assert.equal(valid.visaEligibility.status,"VERIFIED_RULE_REFERENCE_FOUND");
+});
