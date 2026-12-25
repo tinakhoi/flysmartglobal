@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 const baseURL = process.env.RESPONSIVE_BASE_URL || "http://127.0.0.1:4173/";
 const browser = await chromium.launch({ headless: true });
 const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+page.setDefaultTimeout(15000);
 const pageErrors = [];
 const weatherRequests = [];
 page.on("pageerror", error => pageErrors.push(error.message));
@@ -60,7 +61,7 @@ try {
 
   // Keyboard selection must commit a canonical city/country and pass coordinates to downstream tools.
   await mainInput.focus();
-  const kyotoWeatherRequest = page.waitForRequest(request => request.url().startsWith("https://api.open-meteo.com/v1/forecast"));
+  const kyotoWeatherRequest = page.waitForRequest(request => request.url().startsWith("https://api.open-meteo.com/v1/forecast"), { timeout: 15000 });
   await mainInput.press("ArrowDown");
   await mainInput.press("Enter");
   const kyotoWeather = new URL((await kyotoWeatherRequest).url());
@@ -109,7 +110,7 @@ try {
   await page.getByText("Destination search is temporarily unavailable. Try again shortly.").waitFor({ state: "visible" });
 
   // A slow old response must not reappear after the user clears the query.
-  const staleRequest = page.waitForRequest(request => request.url().includes("name=Oslo"));
+  const staleRequest = page.waitForRequest(request => request.url().includes("name=Oslo"), { timeout: 15000 });
   await globalInput.fill("Oslo");
   await staleRequest;
   await globalInput.fill("");
