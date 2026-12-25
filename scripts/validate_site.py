@@ -801,7 +801,7 @@ else:
         for column in ("office_name", "address", "host_country", "jurisdiction_description", "accepted_residence_countries_json", "third_country_applicants", "source_url", "last_verified_at", "status"):
             if column not in visa_office_columns:
                 errors.append(f"Visa consular office migration is missing visa_application_offices.{column}")
-        for column in ("user_id", "trip_id", "passport_nationality", "destination_country", "departure_date", "result_summary_json", "alerts_enabled"):
+        for column in ("user_id", "trip_id", "passport_nationality", "destination_country", "departure_date", "stay_days", "result_summary_json", "alerts_enabled"):
             if column not in visa_report_columns:
                 errors.append(f"Visa readiness reports migration is missing visa_readiness_reports.{column}")
         for column in ("rule_type", "status", "passport_nationality", "destination_country", "recognition_basis", "effective_from", "source_url", "last_verified_at", "minimum_passport_validity_days"):
