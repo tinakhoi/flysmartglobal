@@ -871,7 +871,7 @@ for token in ('/api/visa/check', '/api/visa/assistant', '/api/legal/sources', '/
 for token in ('id="application-guidance"', 'id="applicationCards"', 'id="findApplicationRoute"'):
     if token not in visa_hub_html_text:
         errors.append(f"Visa application guidance UI is missing: {token}")
-for token in ('/api/visa/applications?', 'appNoRoute', 'interview_requirement', 'third_country_applications_allowed', 'processing_min_days', 'requirements_json'):
+for token in ('/api/visa/applications?', 'appNoRoute', 'interview_requirement', 'third_country_applications_allowed', 'processing_min_days', 'appChecklist'):
     if token not in visa_hub_js_text:
         errors.append(f"Visa application guidance UI is missing: {token}")
 for token in ('/api/visa/applications', '/api/visa/application-offices', 'visa_application_routes', 'visa_application_offices', 'third_country_applications_allowed', 'interview_requirement', 'biometrics_requirement'):
