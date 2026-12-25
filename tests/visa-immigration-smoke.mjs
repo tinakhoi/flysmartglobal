@@ -24,9 +24,9 @@ await page.route("**/api/visa/assistant",route=>route.fulfill({status:200,conten
 await page.goto(baseURL+"/visa-immigration/",{waitUntil:"domcontentloaded"});
 await page.waitForSelector("#visaForm");
 assert.match(await page.title(),/Global Visa/);
-assert.ok(await page.locator("#directoryCards .source-card").count()>=6);
-assert.ok(await page.locator("#feeCards .source-card").count()>=3);
-assert.ok(await page.locator("#updateCards .update-card").count()>=1);
+await page.waitForFunction(()=>document.querySelectorAll("#directoryCards .source-card").length>=6);
+await page.waitForFunction(()=>document.querySelectorAll("#feeCards .source-card").length>=3);
+await page.waitForFunction(()=>document.querySelectorAll("#updateCards .update-card").length>=1);
 await page.locator('select[name="passportNationality"]').selectOption("VN");
 await page.locator('select[name="destinationCountry"]').selectOption("GB");
 await page.locator('input[name="departureDate"]').fill("2027-04-10");
