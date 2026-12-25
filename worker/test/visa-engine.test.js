@@ -124,6 +124,7 @@ test("destination airport IATA code and visa issue date are validated",()=>{
   assert.equal(validateVisaCheckInput({...validInput,destinationAirportCode:"London"}).ok,false);
   assert.equal(validateVisaCheckInput({...validInput,documents:[{...validInput.documents[0],issuedOn:"2027-04-11"}]}).ok,false);
   assert.equal(validateVisaCheckInput({...validInput,documents:[{...validInput.documents[0],issuedOn:"2027-03-01"}]}).ok,true);
+  assert.equal(validateVisaCheckInput({...validInput,documents:[{...validInput.documents[0],issuedOn:"2027-12-31",validUntil:"2027-04-01"}]}).ok,false);
 });
 test("expired, pending or revoked third-country documents cannot satisfy recognition rules",async()=>{
   const row={id:"recognition-status",rule_version:1,rule_type:"third_country_recognition",passport_nationality:"VN",passport_type:"ordinary",residence_country:"MX",destination_country:"GB",purpose:"tourism",recognition_basis:"third_country_visa",recognized_issuer:"US",recognized_document_type:"visa",visa_category:"visitor",minimum_remaining_validity_days:30,entry_count_condition:"multiple",must_be_used:1,effective_from:"2027-01-01",effective_to:null,source_url:"https://www.gov.uk/visit-uk",last_verified_at:"2027-02-01T00:00:00Z",summary:"Reviewed third-country document rule"};
