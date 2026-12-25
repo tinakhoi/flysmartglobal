@@ -3546,6 +3546,9 @@ if(SpeechRecognitionAPI){
   font-weight: bold;
   cursor: pointer;
 }
+#fsg-rescue-price-alert{display:block;width:100%;margin-top:12px;padding:12px 14px;border:0;border-radius:9px;background:#1769e0;color:#fff;font-weight:700;cursor:pointer}
+#fsg-rescue-price-alert:hover{background:#0f56bd}
+#fsg-rescue-price-alert:focus-visible{outline:3px solid #8bc7ff;outline-offset:3px}
 #fsg-rescue-panel {
   display: none;
   position: fixed;
@@ -3604,6 +3607,7 @@ if(SpeechRecognitionAPI){
       <p id="fsg-rescue-flight-info">
         Live flight tracking is not connected yet.
       </p>
+      <button type="button" id="fsg-rescue-price-alert">Create a flight price alert</button>
     </div>
 
     <div class="fsg-rescue-card">
@@ -3661,6 +3665,8 @@ if(SpeechRecognitionAPI){
       intro:"Your travel safety center.",
       flight:"✈️ Flight Alerts",
       flightInfo:"Live flight tracking is not connected yet.",
+      priceAlert:"Create a flight price alert",
+      priceAlertUnavailable:"The price-alert form is not available yet. Please reload the page and try again.",
       safety:"🛡️ Travel Safety",
       safetyInfo:"Check official local travel advisories and weather updates before departure.",
       contact:"📞 Emergency Contacts",
@@ -3676,6 +3682,8 @@ if(SpeechRecognitionAPI){
       intro:"Tu centro de seguridad durante el viaje.",
       flight:"✈️ Alertas de vuelos",
       flightInfo:"El seguimiento de vuelos en vivo aún no está conectado.",
+      priceAlert:"Crear alerta de precio del vuelo",
+      priceAlertUnavailable:"El formulario de alertas de precio aún no está disponible. Recarga la página e inténtalo de nuevo.",
       safety:"🛡️ Seguridad en el viaje",
       safetyInfo:"Consulta las alertas oficiales y el clima local antes de viajar.",
       contact:"📞 Contactos de emergencia",
@@ -3691,6 +3699,8 @@ if(SpeechRecognitionAPI){
       intro:"Trung tâm an toàn cho chuyến đi của bạn.",
       flight:"✈️ Cảnh báo chuyến bay",
       flightInfo:"Chức năng theo dõi chuyến bay trực tiếp chưa được kết nối.",
+      priceAlert:"Tạo cảnh báo giá vé máy bay",
+      priceAlertUnavailable:"Biểu mẫu cảnh báo giá chưa sẵn sàng. Vui lòng tải lại trang rồi thử lại.",
       safety:"🛡️ An toàn du lịch",
       safetyInfo:"Kiểm tra cảnh báo du lịch chính thức và thời tiết địa phương trước khi khởi hành.",
       contact:"📞 Liên hệ khẩn cấp",
@@ -3715,6 +3725,7 @@ if(SpeechRecognitionAPI){
     document.getElementById("fsg-rescue-intro").textContent = t.intro;
     document.getElementById("fsg-rescue-flight").textContent = t.flight;
     document.getElementById("fsg-rescue-flight-info").textContent = t.flightInfo;
+    document.getElementById("fsg-rescue-price-alert").textContent = t.priceAlert;
     document.getElementById("fsg-rescue-safety").textContent = t.safety;
     document.getElementById("fsg-rescue-safety-info").textContent = t.safetyInfo;
     document.getElementById("fsg-rescue-contact").textContent = t.contact;
@@ -3741,6 +3752,18 @@ if(SpeechRecognitionAPI){
 
   button.addEventListener("click", function(){
     panel.classList.add("fsg-rescue-open");
+  });
+
+  document.getElementById("fsg-rescue-price-alert").addEventListener("click", function(){
+    panel.classList.remove("fsg-rescue-open");
+    const target = document.getElementById("fsg-pa-form");
+    if (!target) {
+      status.textContent = words().priceAlertUnavailable;
+      return;
+    }
+    target.scrollIntoView({behavior:"smooth", block:"center"});
+    const origin = document.getElementById("fsg-pa-origin");
+    if (origin) origin.focus({preventScroll:true});
   });
 
   close.addEventListener("click", function(){
