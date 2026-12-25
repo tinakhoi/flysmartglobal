@@ -71,7 +71,7 @@ export async function analyzeLegalChange(env, source, previousText, currentText)
 async function retryQueuedLegalAi(env) {
   if (!env.AI || typeof env.AI.run !== "function") return 0;
   const pending = await env.DB.prepare(
-    "SELECT c.id,c.previous_content_hash,c.current_content_hash,s.country_code,s.jurisdiction,s.topic,s.agency,s.title,s.url,old.content_text AS previous_text,new.content_text AS current_text FROM legal_source_changes c JOIN legal_sources s ON s.id=c.source_id JOIN legal_source_snapshots old ON old.source_id=c.source_id AND old.content_hash=c.previous_content_hash JOIN legal_source_snapshots new ON new.source_id=c.source_id AND new.content_hash=c.current_content_hash WHERE c.ai_status IN ('queued_limit','failed','unavailable') AND s.topic NOT LIKE 'travel_safety_%' ORDER BY c.detected_at LIMIT 3"
+    "SELECT c.id,c.previous_content_hash,c.current_content_hash,s.country_code,s.jurisdiction,s.topic,s.agency,s.title,s.url,old.content_text AS previous_text,new.content_text AS current_text FROM legal_source_changes c JOIN legal_sources s ON s.id=c.source_id JOIN legal_source_snapshots old ON old.source_id=c.source_id AND old.content_hash=c.previous_content_hash JOIN legal_source_snapshots new ON new.source_id=c.source_id AND new.content_hash=c.current_content_hash WHERE c.ai_status IN ('queued_limit','unavailable') AND s.topic NOT LIKE 'travel_safety_%' ORDER BY c.detected_at LIMIT 1"
   ).all();
   let completed = 0;
   for (const item of pending.results || []) {
@@ -90,7 +90,7 @@ export async function runLegalMonitor(env) {
   const due = await env.DB.prepare(
     "SELECT id,url,last_content_hash,etag,last_modified,country_code,jurisdiction,topic,agency,title FROM legal_sources WHERE active=1 AND (last_checked_at IS NULL OR julianday('now')-julianday(last_checked_at)>=check_interval_hours/24.0) ORDER BY CASE WHEN topic='immigration' OR topic LIKE 'immigration_%' OR topic LIKE 'visa%' OR topic LIKE 'border%' OR topic LIKE 'consular%' OR topic LIKE 'fees%' OR topic LIKE 'processing_times%' THEN 0 WHEN topic LIKE 'travel_safety_%' THEN 2 ELSE 1 END, COALESCE(last_checked_at,'1970-01-01T00:00:00Z') ASC, country_code,jurisdiction,id LIMIT 60"
   ).all();
-  let aiBudget = Math.max(0,3-aiUsed); // cap inference cost per six-hour scheduled run
+  let aiBudget = Math.max(0,2-aiUsed); // reserve one retry slot and at most two fresh analyses per six-hour run; total <= 3
   const results = await Promise.allSettled(due.results.map(async source => {
     const headers = { "Accept":"text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8", "User-Agent":"FLYSMARTGLOBAL-LegalSourceMonitor/1.0 (+https://flysmartglobal.pages.dev)" };
     if (source.etag) headers["If-None-Match"] = source.etag;
