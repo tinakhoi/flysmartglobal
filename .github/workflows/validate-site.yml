@@ -46,7 +46,7 @@ jobs:
           done
           node tests/responsive-smoke.mjs
           node tests/destination-search-smoke.mjs
-      - name: Verify destination search against the Cloudflare branch preview
+      - name: Verify destination search against the ready PR preview
         env:
           PREVIEW_URL: https://deploy-preview-110--flysmartglobal.netlify.app
         run: |
