@@ -165,7 +165,8 @@ if(globalInput&&globalResults){
   section.replaceChildren();
   const status=document.createElement("div");status.className="fsg-destination-suggestion-note";
   status.setAttribute("role","status");status.setAttribute("aria-live","polite");status.textContent=message;
-  section.appendChild(status);globalInput.setAttribute("aria-expanded","true");
+  section.appendChild(status);globalInput.setAttribute("aria-expanded","false");
+  globalInput.removeAttribute("aria-activedescendant");
  }
  function chooseGlobal(index){
   const place=globalState.items[index];if(!place)return;
