@@ -16,9 +16,9 @@ const globalClose=document.getElementById("fgSearchClose");
 const globalButton=document.getElementById("fgGlobalSearchButton");
 const states=new WeakMap();
 const labels={
- en:{choose:"Choose a destination",searching:"Searching cities…",none:"No matching cities found. Try adding the country.",error:"Destination search is temporarily unavailable. Try again shortly.",city:"City",country:"Country",source:"Destination matches powered by Open-Meteo Geocoding.",global:"Destinations",select:"Select destination"},
- es:{choose:"Elige un destino",searching:"Buscando ciudades…",none:"No encontramos ciudades. Prueba a añadir el país.",error:"La búsqueda de destinos no está disponible temporalmente. Inténtalo de nuevo.",city:"Ciudad",country:"País",source:"Resultados de destinos de Open-Meteo Geocoding.",global:"Destinos",select:"Seleccionar destino"},
- vi:{choose:"Chọn điểm đến",searching:"Đang tìm thành phố…",none:"Không tìm thấy thành phố phù hợp. Hãy thêm tên quốc gia.",error:"Tìm kiếm điểm đến tạm thời chưa khả dụng. Vui lòng thử lại.",city:"Thành phố",country:"Quốc gia",source:"Kết quả điểm đến từ Open-Meteo Geocoding.",global:"Điểm đến",select:"Chọn điểm đến"}
+ en:{choose:"Choose a destination",searching:"Searching cities…",none:"No matching cities found. Try adding the country.",error:"Destination search is temporarily unavailable. Try again shortly.",city:"City",country:"Country",source:"Destination matches powered by Open-Meteo Geocoding.",global:"Destinations",select:"Select destination",noResults:"No matching destinations. Try another city or add its country.",globalError:"Destination search is temporarily unavailable. Please try again."},
+ es:{choose:"Elige un destino",searching:"Buscando ciudades…",none:"No encontramos ciudades. Prueba a añadir el país.",error:"La búsqueda de destinos no está disponible temporalmente. Inténtalo de nuevo.",city:"Ciudad",country:"País",source:"Resultados de destinos de Open-Meteo Geocoding.",global:"Destinos",select:"Seleccionar destino",noResults:"No encontramos destinos. Prueba otra ciudad o añade el país.",globalError:"La búsqueda de destinos no está disponible. Inténtalo de nuevo."},
+ vi:{choose:"Chọn điểm đến",searching:"Đang tìm thành phố…",none:"Không tìm thấy thành phố phù hợp. Hãy thêm tên quốc gia.",error:"Tìm kiếm điểm đến tạm thời chưa khả dụng. Vui lòng thử lại.",city:"Thành phố",country:"Quốc gia",source:"Kết quả điểm đến từ Open-Meteo Geocoding.",global:"Điểm đến",select:"Chọn điểm đến",noResults:"Không tìm thấy điểm đến. Hãy thử thành phố khác hoặc thêm tên quốc gia.",globalError:"Tìm kiếm điểm đến tạm thời không khả dụng. Vui lòng thử lại."}
 };
 const t=()=>labels[langEl&&labels[langEl.value]?langEl.value:"en"];
 function normalize(value){return String(value||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase().replace(/[^a-z0-9]+/g," ").trim();}
@@ -37,7 +37,7 @@ async function findPlaces(query,signal){
  if(parts.length>1){
   const qualifier=normalize(parts.slice(1).join(" "));
   const exact=places.filter(p=>normalize([p.admin1,p.country].filter(Boolean).join(" ")).includes(qualifier));
-  if(exact.length)places=exact;
+  places=exact;
  }
  return places.filter(p=>Number.isFinite(Number(p.latitude))&&Number.isFinite(Number(p.longitude)));
 }
@@ -60,7 +60,7 @@ function addStyles(){
 }
 function setupCombo(input,form,kind){
  if(!input||!form||states.has(input))return;
- const list=document.createElement("div");list.className="fsg-destination-suggestions";list.hidden=true;list.id="fsg-destination-list-"+kind;list.setAttribute("role","listbox");
+ const list=document.createElement("div");list.className="fsg-destination-suggestions";list.hidden=true;list.id="fsg-destination-list-"+kind;list.setAttribute("role","listbox");list.setAttribute("aria-live","polite");list.setAttribute("aria-atomic","true");
  form.insertAdjacentElement("afterend",list);
  input.setAttribute("role","combobox");input.setAttribute("aria-autocomplete","list");input.setAttribute("aria-controls",list.id);input.setAttribute("aria-expanded","false");
  const state={list,items:[],active:-1,selected:null,timer:null,controller:null,query:"",busy:false};
@@ -151,32 +151,59 @@ function commitFromDashboard(detail){
 addStyles();
 const mainCombo=setupCombo(mainInput,mainForm,"main");
 const dashCombo=setupCombo(dashboardInput,dashboardForm,"dashboard");
-const globalState={timer:null,controller:null,query:""};
+const globalState={timer:null,controller:null,query:"",requestId:0};
+function globalStatus(message){
+ let status=globalResults.querySelector(".fg-destination-status");
+ if(!status){status=document.createElement("div");status.className="fg-destination-status fsg-destination-suggestion-note";status.setAttribute("role","status");status.setAttribute("aria-live","polite");globalResults.appendChild(status);}
+ status.textContent=message;
+}
+function renderGlobalPlaces(places){
+ let section=globalResults.querySelector(".fg-destination-results");
+ if(!section){section=document.createElement("section");section.className="fg-destination-results";section.setAttribute("role","group");globalResults.appendChild(section);}
+ section.replaceChildren();
+ const heading=document.createElement("h3");heading.textContent=t().global;section.appendChild(heading);
+ places.slice(0,5).forEach(place=>{
+  const button=document.createElement("button");button.type="button";button.className="fsg-destination-option";
+  button.setAttribute("aria-label",t().select+": "+placeLabel(place));
+  const copy=document.createElement("span"),strong=document.createElement("strong"),small=document.createElement("small");
+  strong.textContent=placeLabel(place);small.textContent=t().select+" · "+(place.timezone||"");
+  copy.append(strong,small);button.appendChild(copy);
+  button.addEventListener("click",()=>{const detail=placeDetails(place);window.dispatchEvent(new CustomEvent("fsg:destination-picked",{detail}));commitFromGlobal(detail);});
+  section.appendChild(button);
+ });
+ const note=document.createElement("div");note.className="fsg-destination-suggestion-note";note.textContent=t().source;section.appendChild(note);
+}
 if(globalInput&&globalResults){
  globalInput.addEventListener("input",()=>{
-  globalResults.querySelector(".fg-destination-results")?.remove();
-  const value=globalInput.value.trim();const state=globalState;
-  if(!value||value.length<2)return;
+  const state=globalState,value=globalInput.value.trim();
   if(state.timer)clearTimeout(state.timer);
   if(state.controller)state.controller.abort();
-  state.query=value;
+  state.requestId++;state.query=value;
+  globalResults.querySelector(".fg-destination-results")?.remove();
+  globalResults.querySelector(".fg-destination-status")?.remove();
+  if(value.length<2)return;
+  const requestId=state.requestId;
+  globalStatus(t().searching);
   state.timer=setTimeout(async()=>{
-   state.controller=new AbortController();
+   const controller=new AbortController();state.controller=controller;
    try{
-    const places=await findPlaces(value,state.controller.signal);
-    if(state.query!==value||!places.length)return;
-    let section=globalResults.querySelector(".fg-destination-results");
-    if(!section){section=document.createElement("section");section.className="fg-destination-results";globalResults.appendChild(section);}
-    section.replaceChildren();const heading=document.createElement("h3");heading.textContent=t().global;section.appendChild(heading);
-    places.slice(0,5).forEach((place,index)=>{
-     const button=document.createElement("button");button.type="button";button.className="fsg-destination-option";button.setAttribute("role","option");
-     const copy=document.createElement("span");const strong=document.createElement("strong");strong.textContent=placeLabel(place);const small=document.createElement("small");small.textContent=t().select+" · "+(place.timezone||"");copy.append(strong,small);button.appendChild(copy);
-     button.addEventListener("click",()=>{const detail=placeDetails(place);window.dispatchEvent(new CustomEvent("fsg:destination-picked",{detail}));commitFromGlobal(detail);});
-     section.appendChild(button);
-    });
-    const note=document.createElement("div");note.className="fsg-destination-suggestion-note";note.textContent=t().source;section.appendChild(note);
-   }catch(error){if(error.name!=="AbortError"){}}
+    const places=await findPlaces(value,controller.signal);
+    if(state.requestId!==requestId||state.query!==value)return;
+    globalResults.querySelector(".fg-destination-status")?.remove();
+    if(!places.length){globalStatus(t().noResults);return;}
+    renderGlobalPlaces(places);
+   }catch(error){
+    if(error.name!=="AbortError"&&state.requestId===requestId&&state.query===value){
+     globalResults.querySelector(".fg-destination-status")?.remove();globalStatus(t().globalError);
+    }
+   }
   },320);
+ });
+ globalInput.addEventListener("keydown",event=>{
+  if(event.key==="ArrowDown"){
+   const first=globalResults.querySelector(".fg-destination-results button");
+   if(first){event.preventDefault();first.focus();}
+  }
  });
 }
 if(langEl)langEl.addEventListener("change",()=>{

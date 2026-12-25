@@ -19,7 +19,11 @@ const places = [
 
 await page.route("https://geocoding-api.open-meteo.com/v1/search**", async route => {
   const query = new URL(route.request().url()).searchParams.get("name") || "";
-  const selected = /mex|méx/i.test(query) ? [places[2]] : places.slice(0, 2);
+  if (/networkfail/i.test(query)) {
+    await route.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ error: "temporary failure" }) });
+    return;
+  }
+  const selected = /mex|méx/i.test(query) ? [places[2]] : /atlantis|kyoto, france/i.test(query) ? [] : places.slice(0, 2);
   await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ results: selected }) });
 });
 await page.route("https://api.open-meteo.com/v1/forecast**", async route => {
@@ -83,6 +87,8 @@ try {
   const globalCandidate = page.locator(".fg-destination-results .fsg-destination-option").first();
   await globalCandidate.waitFor({ state: "visible", timeout: 10000 });
   assert.match(await globalCandidate.textContent(), /Kyoto.*Japan/);
+  await globalInput.press("ArrowDown");
+  assert.equal(await globalCandidate.evaluate(node => node === document.activeElement), true, "ArrowDown should move focus from Global Search to its first destination");
   await globalCandidate.click();
   await page.waitForFunction(() => document.querySelector("#fgGlobalSearchPanel")?.getAttribute("aria-hidden") === "true");
   assert.equal(await page.locator("#fgGlobalSearchButton").getAttribute("aria-expanded"), "false");
@@ -94,6 +100,18 @@ try {
   assert.equal(await page.locator("#fgGlobalSearchPanel").getAttribute("aria-hidden"), "false");
   await globalInput.press("Escape");
   await page.waitForFunction(() => document.querySelector("#fgGlobalSearchPanel")?.getAttribute("aria-hidden") === "true");
+
+  // Global Search must provide an explicit empty state and recoverable network-error state.
+  await openGlobalSearch();
+  await globalInput.fill("Atlantis");
+  await page.locator("#fgSearchResults .fg-destination-status").filter({ hasText: "No matching destinations" }).waitFor({ state: "visible", timeout: 10000 });
+  await globalInput.fill("networkfail");
+  await page.locator("#fgSearchResults .fg-destination-status").filter({ hasText: "temporarily unavailable" }).waitFor({ state: "visible", timeout: 10000 });
+
+  // An explicit country qualifier must never silently fall back to unrelated same-name matches.
+  await mainInput.fill("Kyoto, France");
+  await mainInput.press("Enter");
+  await page.locator("#fsg-destination-list-main .fsg-destination-suggestion-note").filter({ hasText: "No matching cities" }).waitFor({ state: "visible", timeout: 10000 });
 
   assert.deepEqual(pageErrors, [], "No uncaught browser errors should occur during destination search");
   console.log(JSON.stringify({ destinationCandidates: 2, selectedCity: await mainInput.inputValue(), globalSearch: "passed", keyboard: "passed", pageErrors }));
