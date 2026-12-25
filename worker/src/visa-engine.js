@@ -57,7 +57,23 @@ export function validateVisaCheckInput(raw) {
   if(airlineCode&&!/^[A-Z0-9]{2,3}$/.test(airlineCode))return {ok:false,error:"Enter a valid airline code, or leave it blank."};
   return {ok:true,value:{passportNationality:nationality,additionalNationality:additionalNationality&&additionalNationality!==nationality?additionalNationality:null,passportType,residenceCountry:residence,destinationCountry:destination,destinationAirportCode,purpose,departureDate,passportExpiry,stayDays,documents:cleanDocs,routeLegs:cleanLegs,airlineCode}};
 }
-async function rulesFor(env, type, profile, destination, extra={}) {
+async const VISA_CATEGORY_GROUPS={
+  tourism:["tourism","tourist","tourist visa","visitor","visitor visa","standard visitor","visit","short stay visitor"],
+  business:["business","business visa","business visitor","conference","meetings"],
+  work:["work","work visa","employment","employment visa","worker"],
+  study:["study","student","student visa","education"],
+  transit:["transit","transit visa"],
+  family:["family","family visa","dependent","spouse","family reunification"]
+};
+function normalizeVisaCategory(value){return String(value||"").toLowerCase().normalize("NFKD").replace(/[\\u0300-\\u036f]/g,"").replace(/[^a-z0-9]+/g," ").trim();}
+function visaCategoryMatches(ruleCategory,documentCategory){
+  if(ruleCategory==="*")return true;
+  const rule=normalizeVisaCategory(ruleCategory),doc=normalizeVisaCategory(documentCategory);
+  if(!rule||!doc)return false;
+  if(rule===doc)return true;
+  return Object.values(VISA_CATEGORY_GROUPS).some(group=>group.includes(rule)&&group.includes(doc));
+}
+function rulesFor(env, type, profile, destination, extra={}) {
   const rows=await env.DB.prepare(
     "SELECT id,rule_version,rule_type,entry_outcome,passport_nationality,passport_type,residence_country,destination_country,purpose,recognition_basis,recognized_issuer,recognized_document_type,visa_category,minimum_remaining_validity_days,minimum_passport_validity_days,entry_count_condition,must_be_used,transit_airport,transit_mode,airline_code,separate_ticket_allowed,self_transfer_allowed,baggage_recheck_allowed,airport_change_allowed,overnight_allowed,maximum_stay_days,effective_from,effective_to,source_url,source_published_at,last_verified_at,summary,conditions_json FROM visa_rules WHERE status='verified' AND rule_type=? AND destination_country=? AND passport_nationality IN (?, '*') AND passport_type IN (?, '*') AND residence_country IN (?, '*') AND purpose IN (?, '*') AND (? IS NULL OR maximum_stay_days IS NULL OR maximum_stay_days>=?) AND effective_from<=? AND (effective_to IS NULL OR effective_to>=?) ORDER BY rule_version DESC LIMIT 100"
   ).bind(type,destination,profile.passportNationality,profile.passportType,profile.residenceCountry||"*",profile.purpose,profile.departureDate,profile.departureDate).all();
@@ -72,7 +88,7 @@ async function rulesFor(env, type, profile, destination, extra={}) {
     }
     if(rule.recognition_basis==="third_country_visa"||rule.recognition_basis==="residence_permit"){
       const typeNeeded=rule.recognition_basis==="residence_permit"?"residence_permit":rule.recognized_document_type;
-      const doc=profile.documents.find(d=>(rule.recognized_issuer==="*"||d.issuerCountry===rule.recognized_issuer)&&(typeNeeded==="*"||d.documentType===typeNeeded)&&(rule.visa_category==="*"||d.visaCategory===rule.visa_category));
+      const doc=profile.documents.find(d=>(rule.recognized_issuer==="*"||d.issuerCountry===rule.recognized_issuer)&&(typeNeeded==="*"||d.documentType===typeNeeded)&&visaCategoryMatches(rule.visa_category,d.visaCategory));
       if(!doc||doc.documentStatus!=="valid"||(doc.validUntil&&doc.validUntil<profile.departureDate))return false;
       if(rule.minimum_remaining_validity_days!==null&&rule.minimum_remaining_validity_days!==undefined){
         if(!doc.validUntil)return false;
