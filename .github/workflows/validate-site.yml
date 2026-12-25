@@ -48,7 +48,7 @@ jobs:
           node tests/destination-search-smoke.mjs
       - name: Verify destination search against the Cloudflare branch preview
         env:
-          PREVIEW_URL: https://feature-a4-global-search-des.flysmartglobal.pages.dev
+          PREVIEW_URL: https://fix-a4-global-search-race-acc.flysmartglobal.pages.dev
         run: |
           for attempt in $(seq 1 60); do
             if curl --silent --fail "$PREVIEW_URL/destination-picker.js?v=a4-1" | grep -q 'fsg:destination-picked'; then break; fi
