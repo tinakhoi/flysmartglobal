@@ -70,3 +70,25 @@ test("immigration assistant refuses to invent answers without reviewed evidence"
   assert.equal(result.status,"NO_VERIFIED_EVIDENCE");
   assert.equal(result.stored,false);
 });
+
+test("coverage exposes verified application route and consular office counts",async()=>{
+  const db={prepare(sql){return {bind(){return {all:async()=>({results:[]}),first:async()=>sql.includes("visa_application_routes")?{count:4,countries:2,last_verified_at:"2026-12-24T00:00:00Z"}:sql.includes("visa_application_offices")?{count:3,countries:2}:{n:0}}}};}};
+  const result=await getVisaRuleCoverage({DB:db});
+  assert.equal(result.verifiedApplicationRouteCount,4);
+  assert.equal(result.applicationRouteCountries,2);
+  assert.equal(result.verifiedConsularOfficeCount,3);
+  assert.equal(result.consularOfficeCountries,2);
+});
+test("immigration AI uses only matching human-verified visa application procedures",async()=>{
+  let prompt="";
+  const route={id:"route-1",destination_country:"GB",passport_nationality:"VN",passport_type:"ordinary",residence_country:"MX",purpose:"tourism",visa_category:"Standard Visitor",application_method:"online_application",authority_name:"UK Visas and Immigration",application_url:"https://www.gov.uk/standard-visitor/apply-standard-visitor-visa",appointment_url:"https://www.gov.uk/find-a-visa-application-centre",terms_url:"https://www.gov.uk/standard-visitor",authority_url:"https://www.gov.uk",third_country_applications_allowed:"conditional",third_country_conditions:"Legal residence required in filing jurisdiction.",interview_requirement:"conditional",biometrics_requirement:"required",passport_submission:"in_person",decision_delivery:"passport_pickup",requirements_json:JSON.stringify([{name:"Valid passport",requirementType:"required",description:"Current passport."}]),fee_amount:120,fee_currency:"GBP",fee_notes:null,processing_min_days:15,processing_max_days:30,processing_notes:"Published service standard.",source_url:"https://www.gov.uk/standard-visitor/apply-standard-visitor-visa",last_verified_at:"2026-12-24T00:00:00Z",office_name:"UK Visa Application Centre",address:"Verified address",city:"Mexico City",host_country:"MX",jurisdiction_description:"Mexico residents"};
+  const db={prepare(sql){return {bind(){return {all:async()=>({results:sql.includes("visa_application_routes")?[route]:[]})}}};}};
+  const result=await (await import("../src/visa-engine.js")).answerVisaQuestion({DB:db,AI:{async run(model,options){prompt=options.messages[1].content;return {response:"Apply online, then attend biometrics at the verified centre. See official links."};}}},{question:"How do I apply for a UK visitor visa?",countryCode:"GB",nationality:"VN",passportType:"ordinary",residenceCountry:"MX",purpose:"tourism"});
+  assert.equal(result.status,"ADVISORY_SOURCE_GROUNDED");
+  assert.match(prompt,/UK Visa Application Centre/);
+  assert.match(prompt,/Legal residence required/);
+  assert.match(prompt,/Valid passport/);
+  assert.match(prompt,/120/);
+  assert.match(prompt,/15/);
+  assert.match(prompt,/appointmentUrl/);
+});
