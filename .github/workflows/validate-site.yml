@@ -46,6 +46,16 @@ jobs:
           done
           node tests/responsive-smoke.mjs
           node tests/destination-search-smoke.mjs
+      - name: Verify destination search against the Cloudflare branch preview
+        env:
+          PREVIEW_URL: https://feature-a4-global-search-des.flysmartglobal.pages.dev
+        run: |
+          for attempt in $(seq 1 60); do
+            if curl --silent --fail "$PREVIEW_URL/destination-picker.js?v=a4-1" | grep -q 'fsg:destination-picked'; then break; fi
+            sleep 2
+          done
+          curl --silent --show-error --fail "$PREVIEW_URL/destination-picker.js?v=a4-1" > /dev/null
+          RESPONSIVE_BASE_URL="$PREVIEW_URL/" node tests/destination-search-smoke.mjs
       - name: A2 Preview authentication integration
         if: github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'fix/a2-account-preview-integration'
         env:
