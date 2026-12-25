@@ -324,18 +324,7 @@ async function handle(request,env){
     await audit(env,user.id,"wallet.account.created","wallet",walletId,{assetCode});
     return json({ok:true,wallet:{id:walletId,asset_code:assetCode},created:true,moneyMovementEnabled:false},201,headers);
   }
-  if(path==="/api/flight-price-alerts/unsubscribe"&&method==="GET"){
-    const token=String(url.searchParams.get("token")||"");
-    const parts=token.split(".");
-    if(parts.length!==2||!/^[0-9a-f-]{36}$/i.test(parts[0]))return fail("Invalid unsubscribe link.",400);
-    const expected=await sign("flight-alert-unsubscribe:"+parts[0],env.SESSION_SECRET);
-    if(parts[1]!==expected)return fail("Invalid or expired unsubscribe link.",403);
-    const tokenHash=await sha(token);
-    const result=await env.DB.prepare("UPDATE flight_price_alerts SET status='cancelled',updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=? AND unsubscribe_token_hash=? AND status='active'").bind(parts[0],tokenHash).run();
-    if(Number(result?.meta?.changes||0)!==1)return fail("This flight alert has already been cancelled or expired.",410);
-    return json({ok:true,cancelled:true,message:"Your flight price alert has been cancelled."},200,headers);
-  }
-\n  if(path.startsWith("/api/")&&!user&&!(path==="/api/partner/postback"&&method==="POST")&&!(path==="/api/partner/applications"&&method==="POST"))return fail("Authentication required.",401);
+  if(path.startsWith("/api/")&&!user&&!(path==="/api/partner/postback"&&method==="POST")&&!(path==="/api/partner/applications"&&method==="POST"))return fail("Authentication required.",401);
 
   // Account-owned opt-in flight price alerts. Email delivery is enabled only with verified Resend configuration.
   if(path==="/api/flight-price-alerts"&&method==="GET"){
@@ -349,10 +338,10 @@ async function handle(request,env){
     if(!valid)return fail("Enter a valid route, travel month, currency, target price and explicitly accept email notifications.",400);
     const active=await env.DB.prepare("SELECT COUNT(*) AS n FROM flight_price_alerts WHERE user_id=? AND status='active'").bind(user.id).first();
     if(Number(active?.n||0)>=10)return fail("You can have up to 10 active flight alerts.",429);
-    const id=randomId(),unsubscribeToken=id+"."+await sign("flight-alert-unsubscribe:"+id,env.SESSION_SECRET),unsubscribeHash=await sha(unsubscribeToken);
+    const id=randomId();
     const expiresAt=new Date(Date.now()+30*24*60*60*1000).toISOString();
-    await env.DB.prepare("INSERT INTO flight_price_alerts(id,user_id,origin,destination,travel_month,currency,market,target_price_minor,consent_at,consent_version,unsubscribe_token_hash,expires_at) VALUES(?,?,?,?,?,?,?,?,strftime('%Y-%m-%dT%H:%M:%fZ','now'),'2026-12-25',?,?)")
-      .bind(id,user.id,valid.origin,valid.destination,valid.month,valid.currency,valid.market,valid.targetPriceMinor,unsubscribeHash,expiresAt).run();
+    await env.DB.prepare("INSERT INTO flight_price_alerts(id,user_id,origin,destination,travel_month,currency,market,target_price_minor,consent_at,consent_version,expires_at) VALUES(?,?,?,?,?,?,?,?,strftime('%Y-%m-%dT%H:%M:%fZ','now'),'2026-12-24',?)")
+      .bind(id,user.id,valid.origin,valid.destination,valid.month,valid.currency,valid.market,valid.targetPriceMinor,expiresAt).run();
     await audit(env,user.id,"flight_price_alert.created","flight_price_alert",id,{origin:valid.origin,destination:valid.destination,currency:valid.currency,market:valid.market});
     return json({ok:true,alert:{id,origin:valid.origin,destination:valid.destination,month:valid.month,currency:valid.currency,market:valid.market,targetPriceMinor:valid.targetPriceMinor,status:"active",expiresAt},message:"Alert created. Email notifications are opt-in and this alert expires after 30 days."},201,headers);
   }
