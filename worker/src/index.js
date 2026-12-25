@@ -4,7 +4,7 @@
  * All monetary values are stored as provider-reported minor units and original currency.
  */
 import { runLegalMonitor, publicLegalSources, publicLegalUpdates, adminLegalChanges, adminLegalSources, reviewLegalChange } from "./legal-monitor.js";
-import { checkVisaReadiness, getVisaRuleCoverage } from "./visa-engine.js";
+import { checkVisaReadiness, getVisaRuleCoverage, answerVisaQuestion } from "./visa-engine.js";
 import { runFlightPriceAlerts, validateAlertInput } from "./price-alerts.js";
 import { validateAffiliateEvent } from "./affiliate-events.js";
 import { syncTravelpayoutsFinance } from "./travelpayouts-finance.js";
@@ -210,6 +210,16 @@ async function handle(request,env){
     if(Number(recent?.n||0)>=20)return fail("Visa check rate limit reached. Please wait before trying again.",429);
     await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) VALUES(?,?)").bind(randomId(),rateKey).run();
     const result=await checkVisaReadiness(env,await body(request));
+    if(!result.ok)return fail(result.error,result.status||400);
+    return json(result,200,{...headers,"Cache-Control":"no-store"});
+  }
+
+  if(path==="/api/visa/assistant"&&method==="POST"){
+    const rateKey=await sign("visa-assistant|"+(request.headers.get("CF-Connecting-IP")||"unknown"),env.SESSION_SECRET);
+    const recent=await env.DB.prepare("SELECT COUNT(*) AS n FROM auth_attempts WHERE attempt_key=? AND attempted_at>datetime('now','-1 minute')").bind(rateKey).first();
+    if(Number(recent?.n||0)>=10)return fail("Immigration assistant rate limit reached. Please wait before trying again.",429);
+    await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) VALUES(?,?)").bind(randomId(),rateKey).run();
+    const result=await answerVisaQuestion(env,await body(request));
     if(!result.ok)return fail(result.error,result.status||400);
     return json(result,200,{...headers,"Cache-Control":"no-store"});
   }
