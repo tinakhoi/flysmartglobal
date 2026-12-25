@@ -15,7 +15,7 @@ const validInput = {
   airlineCode:"AA"
 };
 function emptyDb() {
-  return {prepare(sql){const result={all:async()=>({results:[]}),first:async()=>({n:0}),run:async()=>({meta:{changes:0}})};return {all:result.all,first:result.first,run:result.run,bind(...values){const expected=(sql.match(/\\?/g)||[]).length;assert.equal(values.length,expected,"D1 bind count must match SQL placeholder count");return result;}};}};
+  return {prepare(sql){const result={all:async()=>({results:[]}),first:async()=>({n:0}),run:async()=>({meta:{changes:0}})};return {all:result.all,first:result.first,run:result.run,bind(...values){const expected=(sql.match(/\?/g)||[]).length;assert.equal(values.length,expected,"D1 bind count must match SQL placeholder count");return result;}};}};
 }
 test("visa check validates required nationality, passport, destination and departure date",()=>{
   assert.equal(validateVisaCheckInput(validInput).ok,true);
@@ -30,7 +30,7 @@ test("visa rule query binds stay duration and effective dates to all SQL placeho
   await checkVisaReadiness({DB:db},validInput);
   assert.equal(calls.length,4,"entry, recognition, border and airline rule queries should each run");
   for(const call of calls){
-    assert.equal((call.sql.match(/\\?/g)||[]).length,10);
+    assert.equal((call.sql.match(/\?/g)||[]).length,10);
     assert.deepEqual(call.values.slice(6),[10,10,"2027-04-10","2027-04-10"]);
   }
 });
