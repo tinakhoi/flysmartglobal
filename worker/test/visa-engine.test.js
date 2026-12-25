@@ -28,7 +28,7 @@ test("visa rule query binds stay duration and effective dates to all SQL placeho
   const calls=[];
   const db={prepare(sql){return {bind(...values){if(sql.includes("maximum_stay_days"))calls.push({sql,values});return {all:async()=>({results:[]})};}};}};
   await checkVisaReadiness({DB:db},validInput);
-  assert.equal(calls.length,4,"entry, recognition, border and airline rule queries should each run");
+  assert.equal(calls.length,5,"entry, recognition, border, airline and transit rule queries should each run");
   for(const call of calls){
     assert.equal((call.sql.match(/\?/g)||[]).length,10);
     assert.deepEqual(call.values.slice(6),[10,10,"2027-04-10","2027-04-10"]);
