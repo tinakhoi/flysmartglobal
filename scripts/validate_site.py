@@ -1046,7 +1046,7 @@ if 'https://flysmartglobal.pages.dev/travel-guide/' not in (ROOT / "sitemap.xml"
 picker_file = ROOT / "destination-picker.js"
 picker_text = picker_file.read_text(encoding="utf-8") if picker_file.exists() else ""
 for token in ('geocoding-api.open-meteo.com/v1/search', 'new AbortController()', 'setTimeout(run,320)',
-              'role="listbox"', 'aria-autocomplete', 'ArrowDown', 'fsg:destination-picked',
+              'setAttribute("role","listbox")', 'aria-autocomplete', 'ArrowDown', 'fsg:destination-picked',
               'fsg:destination-selected', 'latitude:Number(place.latitude)', 'timezone:place.timezone'):
     if token not in picker_text:
         errors.append(f"Shared destination picker is missing required behavior: {token}")
@@ -1057,7 +1057,7 @@ for token in ('aria-haspopup="dialog"', 'aria-expanded="false"', 'normalizeSearc
     if token not in index_text:
         errors.append(f"Accessible Global Search behavior is missing: {token}")
 for path, tokens in (
-    ("destination-discovery.js", ("fsg:destination-picked", "selectedPlace", "latitude")),
+    ("destination-discovery.js", ("fsg:destination-picked", "selectedPlace&&String(selectedPlace.destination||\"\")===destination")),
     ("destination-dashboard.js", ("Number(detail.latitude)", "loadWeather(latitude,longitude,destination)")),
     ("destination-local-time.js", ("detail.timezone", "renderClock();timer=setInterval(renderClock,1000)")),
 ):
