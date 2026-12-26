@@ -17,3 +17,6 @@ console.log("Step 5.2 translator foundation and camera/privacy hardening checks 
 assert.ok(worker.includes('source_lang:sourceCode,target_lang:target'),"M2M100 must receive ISO language codes");
 assert.ok(worker.includes('path==="/api/website-translation"')&&worker.includes("translateWebsitePage"),"Expose the public website translation reader gateway");
 assert.ok(read("worker/src/website-translation.js").includes('source_lang:"en",target_lang:LANG[target]'),"Website reader must use model language codes");
+
+assert.ok(read("website-translation/index.html").includes("const transactional=href"),"Translated reader must leave transactional links on the original provider");
+assert.ok(read("worker/src/website-translation.js").includes("sourceLanguageDetected"),"Website reader must disclose page-language detection/fallback");
