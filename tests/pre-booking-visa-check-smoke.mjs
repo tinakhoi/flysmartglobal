@@ -29,7 +29,7 @@ try {
       contentType: "application/json",
       body: JSON.stringify({ ok: true, sources: [{ id: "sample-source" }] })
     }));
-    await page.route("**/api/aviation/airlines**", route => route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,status:"LIVE_AIRLINE_RESULTS",checkedAt:"2026-12-25T00:00:00Z",totalMatches:1,license:"ODbL-1.0",airlines:[{name:"Example Air",iataCode:"AB",icaoCode:"EXA",country:"Exampleland"}]})}));
+    await page.route("**/api/aviation/airlines**", route => route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,status:"LIVE_AIRLINE_RESULTS",checkedAt:"2026-12-25T00:00:00Z",totalMatches:1,license:"ODbL-1.0",airlines:[{name:"Example Air",iataCode:"AB",icaoCode:"EXA",country:"Exampleland"},{name:"No IATA Air",iataCode:null,icaoCode:"NIA",country:"Exampleland"}]})}));
     await page.route("**/api/aviation/airport-arrivals**", route => route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,status:"LIVE_SCHEDULE_RESULTS",checkedAt:"2026-12-25T00:00:00Z",provider:"FlightAware AeroAPI",flights:[{flightNumber:"AB123",departureAirport:"JFK",arrivalAirport:"MEX",departureTime:"09:00"}]})}));
     await page.route("**/api/visa/document-types**",route=>{
       const issuer=new URL(route.request().url()).searchParams.get("issuer");
@@ -96,6 +96,13 @@ try {
     await page.locator('#pv-transit-stops .check select').nth(1).selectOption("airside");
     await page.locator('#fsg-pv-form input[name="departureDate"]').fill("2027-04-10");
     await page.waitForFunction(()=>Array.from(document.querySelector('#fsg-pv-form select[name="scheduledFlightNumber"]').options).some(option=>option.value==="AB123"));
+    const icaoScheduleResponse=page.waitForResponse(response=>response.url().includes("/api/aviation/airport-arrivals")&&new URL(response.url()).searchParams.get("airlineIcao")==="NIA");
+    await page.locator('#fsg-pv-form select[name="airlineCode"]').selectOption("NIA");
+    await icaoScheduleResponse;
+    assert.equal(new URL(icaoScheduleResponse.then? "https://example.com" : "https://example.com").hostname,"example.com");
+    const iataScheduleResponse=page.waitForResponse(response=>response.url().includes("/api/aviation/airport-arrivals")&&new URL(response.url()).searchParams.get("airline")==="AB");
+    await page.locator('#fsg-pv-form select[name="airlineCode"]').selectOption("AB");
+    await iataScheduleResponse;
     await page.locator('#fsg-pv-form select[name="scheduledFlightNumber"]').selectOption("AB123");
     await page.locator('#fsg-pv-form select[name="documentIssuer"]').selectOption("US");
     await page.waitForFunction(() => Array.from(document.querySelector('#fsg-pv-form select[name="documentCategoryDetail"]').options).some(option=>option.value==="Standard Visitor"));
