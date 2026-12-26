@@ -57,6 +57,9 @@ import com.google.mlkit.vision.text.chinese.ChineseTextRecognizerOptions
 import com.google.mlkit.vision.text.devanagari.DevanagariTextRecognizerOptions
 import com.google.mlkit.vision.text.japanese.JapaneseTextRecognizerOptions
 import com.google.mlkit.vision.text.korean.KoreanTextRecognizerOptions
+import com.google.mlkit.vision.label.ImageLabeling
+import com.google.mlkit.vision.label.ImageLabeler
+import com.google.mlkit.vision.label.defaults.ImageLabelerOptions
 import org.json.JSONObject
 import android.util.Base64
 import java.io.ByteArrayOutputStream
@@ -181,7 +184,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
         root.addView(label("Camera / image translator"))
         root.addView(button("Take photo with camera") { captureImage() })
-        root.addView(button("Choose photo and recognize text") { chooseImage() })
+        root.addView(button("Choose photo and analyze offline (labels + OCR)") { chooseImage() })
         root.addView(button("Explain photo with AI (online)") { analyzeImageOnline() })
         root.addView(button("Choose text file (.txt)") { chooseTextFile() })
         root.addView(button("Clear") {
@@ -190,7 +193,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             updateStatus("Cleared.")
         })
         root.addView(text(
-            "Offline translation runs on this Android device after downloading the selected ML Kit language models. On Android 12+, offline speech recognition uses the on-device ML Kit model. Online speech mode uses the Android system recognition service with online preferred; its provider, network requirement and language coverage depend on the device. Speaker playback uses an installed local TTS voice when available, otherwise the Android engine may use a network voice. Online text translation uses FLYSMARTGLOBAL Cloudflare AI.",
+            "Offline photo analysis uses a bundled on-device image-labeling model plus multilingual OCR; it provides object/scene labels and detected text, not free-form visual reasoning. Online photo explanation uses FLYSMARTGLOBAL visual AI. Offline translation uses downloaded ML Kit language packs. On Android 12+, offline speech recognition uses the on-device ML Kit model. Online speech mode uses the Android system recognition service with online preferred; its provider, network requirement and language coverage depend on the device. Speaker playback uses an installed local TTS voice when available, otherwise the Android engine may use a network voice.",
             12, Color.GRAY, false
         ))
     }
@@ -579,21 +582,37 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private fun runOcr(uri: Uri) {
         selectedImageUri?.takeIf { it.scheme == "file" }?.path?.let { File(it).delete() }
         selectedImageUri = uri
-        updateStatus("Recognizing Latin, Chinese, Devanagari, Japanese and Korean text on this device…")
+        updateStatus("Analyzing image labels and recognizing multilingual text on this device…")
         executor.execute {
             var engines: List<TextRecognizer> = emptyList()
+            var imageLabeler: ImageLabeler? = null
             try {
                 val image = InputImage.fromFilePath(this, uri)
+                imageLabeler = ImageLabeling.getClient(ImageLabelerOptions.DEFAULT_OPTIONS)
+                val labels = Tasks.await(imageLabeler.process(image))
+                    .filter { it.confidence >= 0.55f }
+                    .sortedByDescending { it.confidence }
+                    .take(8)
+                    .joinToString(", ") { it.text }
                 engines = createOcrEngines()
                 val recognized = bestOcrResult(image, engines)
                 main.post {
                     input.setText(recognized)
-                    updateStatus(if (recognized.isBlank()) "No readable text found in the image." else "On-device multilingual OCR complete. Choose Translate offline or online.")
+                    output.text = buildString {
+                        if (labels.isNotBlank()) append("Offline scene/object labels (English): ").append(labels)
+                        if (recognized.isNotBlank()) {
+                            if (isNotEmpty()) append("\\n\\n")
+                            append("Text detected in the image:\\n").append(recognized)
+                        }
+                        if (isEmpty()) append("No objects or readable text were confidently recognized.")
+                    }
+                    updateStatus("On-device image labels and multilingual OCR complete. Translate the detected text with a downloaded offline pack or online AI.")
                 }
             } catch (error: Exception) {
-                main.post { updateStatus("On-device OCR failed: ${error.message}") }
+                main.post { updateStatus("On-device image analysis failed: ${error.message}") }
             } finally {
                 engines.forEach { try { it.close() } catch (_: Exception) {} }
+                try { imageLabeler?.close() } catch (_: Exception) {}
             }
         }
     }
