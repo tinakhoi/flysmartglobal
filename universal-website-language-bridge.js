@@ -2,7 +2,7 @@
  * Reads the platform locale and hands off partner links using only verified,
  * provider-native locale paths. Opaque affiliate short links are never changed.
  * Public external pages open in the FSG reader; transactional paths stay on the provider.
- * Opaque affiliate URLs and query strings are preserved; no cookie injection is performed.
+ * Affiliate query strings are preserved; the reader never receives provider cookies.
  */
 (function (root, factory) {
   "use strict";
@@ -12,7 +12,7 @@
 })(typeof window !== "undefined" ? window : null, function () {
   "use strict";
   const SUPPORTED = Object.freeze(["en", "es", "vi"]);
-  const VERSION = "1.0.0";
+  const VERSION = "2.0.0";
   const SHORT_LINK_HOSTS = Object.freeze(["tpo.li"]);
   // Only strategies with a verified native locale route are enabled.
   const PROVIDERS = Object.freeze({
@@ -90,15 +90,34 @@
       if(scope.matches&&scope.matches("a[href]"))prepare(scope);
       if(scope.querySelectorAll)scope.querySelectorAll("a[href]").forEach(prepare);
     }
+    function readerUrl(input){
+      const original=new URL(String(input),win.location.href);
+      return "/website-translation/?url="+encodeURIComponent(original.href)+"&lang="+encodeURIComponent(currentLanguage());
+    }
+    function shouldOpenOriginal(url){
+      return ["login","signin","sign-in","checkout","payment","payments","booking","bookings","reservation","reservations","cart","account","register"].some(part=>url.pathname.toLowerCase().split("/").includes(part));
+    }
+    function handleExternalClick(event){
+      if(event.defaultPrevented||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+      const link=event.target&&event.target.closest?event.target.closest("a[href]"):null;
+      if(!link||link.dataset.fsgBridgeSkip==="true"||link.hasAttribute("download")||link.closest('[translate="no"],.notranslate'))return;
+      let destination;try{destination=new URL(link.dataset.fsgBridgeOriginal||link.href,win.location.href)}catch(_){return}
+      if((destination.protocol!=="https:"&&destination.protocol!=="http:")||destination.origin===win.location.origin||shouldOpenOriginal(destination))return;
+      event.preventDefault();
+      const reader=readerUrl(destination.href);
+      if(link.target==="_blank"){win.open(reader,"_blank","noopener,noreferrer");return;}
+      win.location.assign(reader);
+    }
     function refresh(){scan(doc);return currentLanguage();}
-    const api=Object.freeze({version:VERSION,supportedLanguages:SUPPORTED,language:currentLanguage,resolve:resolvePartnerUrl,providerForHost,scan,refresh,adapters:PROVIDERS});
+    const api=Object.freeze({version:VERSION,supportedLanguages:SUPPORTED,language:currentLanguage,resolve:resolvePartnerUrl,readerUrl,providerForHost,scan,refresh,adapters:PROVIDERS});
     win.__FSG_UNIVERSAL_WEBSITE_LANGUAGE_BRIDGE__=true;
     win.FSGUniversalWebsiteLanguageBridge=api;
-    // Backward-compatible API name; no external-page translation or URL proxying.
+    // Backward-compatible API name; public readable pages open in the FSG translation reader.
     win.FSGExternalSourceTranslation=Object.freeze({language:currentLanguage,resolve:resolvePartnerUrl,scan,refresh});
     const select=doc.getElementById("language");
     if(select)select.addEventListener("change",refresh);
     win.addEventListener("fsg:language-changed",refresh);
+    doc.addEventListener("click",handleExternalClick,true);
     if(doc.readyState==="loading")doc.addEventListener("DOMContentLoaded",()=>scan(doc),{once:true});else scan(doc);
     if(typeof win.MutationObserver==="function"&&doc.documentElement){
       const observer=new win.MutationObserver(records=>records.forEach(record=>record.addedNodes.forEach(node=>{if(node&&node.nodeType===1)scan(node);})));
