@@ -8,7 +8,8 @@ test("verified legal source lookup requires exact URL, active verified status an
   const DB = { prepare(sql) { return { bind(...args) { captured={sql,args}; return { first:async()=>expected }; } }; } };
   const result = await findVerifiedLegalSource({DB},"https://example.gov.mx/visa#current","MX",["visa","other"]);
   assert.equal(result,expected);
-  assert.equal(captured.args[0],"https://example.gov.mx/visa#current");
+  assert.equal(captured.args[0],"https://example.gov.mx/visa");
+  assert.equal(await findVerifiedLegalSource({DB},"https://example.gov.mx/visa#another-section","MX",["visa"]),expected);
   assert.deepEqual(captured.args.slice(1),["MX","visa"]);
   assert.match(captured.sql,/url=\? AND country_code=\?/);
   assert.match(captured.sql,/active=1 AND verification_status='verified'/);
