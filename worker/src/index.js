@@ -1260,6 +1260,58 @@ async function handle(request,env,executionCtx){
     const result=await syncTravelpayoutsFinance(env);
     return json({ok:true,result},200,headers);
   }
+  if(path==="/api/admin/audit-logs"&&method==="GET"){
+    if(!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
+    const url=new URL(request.url),limit=Math.max(1,Math.min(200,Number(url.searchParams.get("limit"))||50));
+    const from=url.searchParams.get("from")||"",to=url.searchParams.get("to")||"",action=url.searchParams.get("action")||"",q=(url.searchParams.get("q")||"").trim().slice(0,100);
+    if((from&&!/^\\d{4}-\\d{2}-\\d{2}$/.test(from))||(to&&!/^\\d{4}-\\d{2}-\\d{2}$/.test(to)))return fail("Use valid YYYY-MM-DD date filters.");
+    const clauses=[],values=[];
+    if(from){clauses.push("date(a.created_at)>=date(?)");values.push(from);}
+    if(to){clauses.push("date(a.created_at)<=date(?)");values.push(to);}
+    if(action){clauses.push("a.action=?");values.push(action.slice(0,120));}
+    if(q){clauses.push("(a.action LIKE ? OR a.target_type LIKE ? OR a.target_id LIKE ? OR a.details_json LIKE ? OR u.email LIKE ?)");for(let i=0;i<5;i++)values.push("%"+q+"%");}
+    const where=clauses.length?" WHERE "+clauses.join(" AND "):"";
+    const rows=await env.DB.prepare("SELECT a.id,a.actor_user_id,a.action,a.target_type,a.target_id,a.details_json,a.created_at,u.email AS actor_email FROM audit_logs a LEFT JOIN users u ON u.id=a.actor_user_id"+where+" ORDER BY a.created_at DESC LIMIT ?").bind(...values,limit).all();
+    return json({ok:true,logs:rows.results},200,headers);
+  }
+  if(path==="/api/admin/notifications"&&method==="GET"){
+    if(!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
+    const rows=await env.DB.prepare("SELECT a.id,a.action,a.target_type,a.target_id,a.created_at,CASE WHEN r.audit_log_id IS NULL THEN 0 ELSE 1 END AS is_read FROM audit_logs a LEFT JOIN admin_notification_reads r ON r.audit_log_id=a.id AND r.user_id=? ORDER BY a.created_at DESC LIMIT 40").bind(user.id).all();
+    return json({ok:true,notifications:rows.results,unread:rows.results.filter(x=>!x.is_read).length},200,headers);
+  }
+  const adminNotificationRead=path.match(/^\\/api\\/admin\\/notifications\\/([0-9a-fA-F-]{36})\\/read$/);
+  if(adminNotificationRead&&method==="POST"){
+    if(!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
+    await env.DB.prepare("INSERT OR IGNORE INTO admin_notification_reads(user_id,audit_log_id) SELECT ?,id FROM audit_logs WHERE id=?").bind(user.id,adminNotificationRead[1]).run();
+    return json({ok:true},200,headers);
+  }
+  if(path==="/api/admin/settings"&&method==="GET"){
+    if(!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
+    const rows=await env.DB.prepare("SELECT setting_key,setting_value,updated_at FROM admin_system_settings ORDER BY setting_key").all();
+    const settings={default_language:"en",theme:"system",notification_digest:"daily",report_timezone:"UTC"};
+    for(const row of rows.results)settings[row.setting_key]=row.setting_value;
+    return json({ok:true,settings},200,headers);
+  }
+  if(path==="/api/admin/settings"&&method==="PUT"){
+    if(user.role!=="super_admin")return fail("Super Admin access required.",403);
+    const b=await body(request),allowed={default_language:["en","es","vi"],theme:["system","light","dark"],notification_digest:["off","daily","weekly"],report_timezone:["UTC","America/Mexico_City","America/New_York","Europe/London","Asia/Tokyo"]};
+    if(!b||!Object.hasOwn(allowed,b.key)||!allowed[b.key].includes(b.value))return fail("Invalid system setting.");
+    await env.DB.prepare("INSERT INTO admin_system_settings(setting_key,setting_value,updated_by,updated_at) VALUES(?,?,?,strftime('%Y-%m-%dT%H:%M:%fZ','now')) ON CONFLICT(setting_key) DO UPDATE SET setting_value=excluded.setting_value,updated_by=excluded.updated_by,updated_at=excluded.updated_at").bind(b.key,b.value,user.id).run();
+    await audit(env,user.id,"admin.setting.updated","setting",b.key,{value:b.value});
+    return json({ok:true,key:b.key,value:b.value},200,headers);
+  }
+  if(path==="/api/admin/users/status"&&method==="POST"){
+    if(user.role!=="super_admin")return fail("Super Admin access required.",403);
+    const b=await body(request);
+    if(!b||typeof b.userId!=="string"||!["active","suspended"].includes(b.status)||b.userId===user.id)return fail("Invalid account status change.");
+    const target=await env.DB.prepare("SELECT id,role FROM users WHERE id=?").bind(b.userId).first();
+    if(!target||target.role==="super_admin")return fail("This account cannot be changed.");
+    const result=await env.DB.prepare("UPDATE users SET status=?,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=? AND role!='super_admin'").bind(b.status,b.userId).run();
+    if(!result.meta.changes)return fail("Account status was not changed.",404);
+    if(b.status==="suspended")await env.DB.prepare("DELETE FROM sessions WHERE user_id=?").bind(b.userId).run();
+    await audit(env,user.id,"user.status.change","user",b.userId,{status:b.status});
+    return json({ok:true},200,headers);
+  }
     if(path==="/api/admin/overview"&&method==="GET"){
     if(!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
     const [users,trips,events,commissions,clicks,clicksByProvider,payouts,financeSnapshots]=await Promise.all([
