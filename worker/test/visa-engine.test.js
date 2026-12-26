@@ -142,6 +142,8 @@ test("third-country visa recognition requires a matching issuer, document type a
   assert.equal(wrongIssuer.visaEligibility.status,"NOT_YET_VERIFIED");
   const insufficientValidity=await checkVisaReadiness({DB:db},{...validInput,documents:[{...validInput.documents[0],validUntil:"2027-04-20"}]});
   assert.equal(insufficientValidity.visaEligibility.status,"NOT_YET_VERIFIED");
+  const exhaustedMultiple=await checkVisaReadiness({DB:db},{...validInput,documents:[{...validInput.documents[0],entriesAllowed:1,entriesUsed:1}]});
+  assert.equal(exhaustedMultiple.visaEligibility.status,"NOT_YET_VERIFIED","a fully used multiple-entry document cannot qualify for a third-country exemption");
 });
 test("permanent-residence cards such as a US Green Card can satisfy an explicitly scoped residence-permit recognition rule",async()=>{
   const row={id:"green-card-recognition",rule_version:1,rule_type:"third_country_recognition",status:"verified",recognition_basis:"residence_permit",recognized_issuer:"US",recognized_document_type:"*",visa_category:"*",minimum_remaining_validity_days:null,entry_count_condition:"*",must_be_used:null,passport_nationality:"VN",passport_type:"ordinary",residence_country:"MX",destination_country:"GB",purpose:"tourism",effective_from:"2027-01-01",effective_to:null,source_url:"https://www.gov.uk/visit-uk",last_verified_at:"2027-02-01T00:00:00Z",summary:"Reviewed residence permit recognition"};
