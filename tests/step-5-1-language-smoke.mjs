@@ -63,6 +63,7 @@ assert.ok(partner.includes("fsg-pl-translate") && partner.includes("pending.href
 
 const textClient = read("fsg-text-translation.js");
 assert.ok(textClient.includes('fetch("/api/translate"'), "Dynamic result text must use the same-origin translation endpoint");
+assert.ok(textClient.includes("fsg-machine-translation-label"), "Dynamic machine translations must be visibly identified");
 assert.ok(textClient.includes("batch.length>=20") && textClient.includes("chars+length>12000"), "Translation client must respect endpoint batch limits");
 
 const worker = read("worker/src/index.js");
