@@ -1,11 +1,11 @@
 /**
- * Explicit nested-path bridge for Cloudflare Pages.
- * Keeps /api/legal/* and /api/visa/* on the same Worker API in production
- * and forwards branch previews to the isolated staging Worker.
+ * Cloudflare Pages API bridge.
+ * Production requests proxy to the production Worker; branch previews proxy
+ * to the isolated staging Worker. This keeps D1/secrets in the Worker runtime
+ * and avoids relying on Pages Functions bindings for the API.
  */
-import api from "../../../worker/src/index.js";
-
 const PRODUCTION_HOST = "flysmartglobal.pages.dev";
+const PRODUCTION_API_ORIGIN = "https://flysmartglobal-api.tinakhoi0303.workers.dev";
 const STAGING_API_ORIGIN = "https://flysmartglobal-api-staging.tinakhoi0303.workers.dev";
 
 export async function onRequest(context) {
@@ -14,11 +14,8 @@ export async function onRequest(context) {
     requestUrl.hostname !== PRODUCTION_HOST &&
     requestUrl.hostname.endsWith("." + PRODUCTION_HOST);
 
-  if (isPagesPreview) {
-    const upstreamUrl = new URL(requestUrl.pathname + requestUrl.search, STAGING_API_ORIGIN);
-    const upstreamRequest = new Request(upstreamUrl, context.request);
-    return fetch(upstreamRequest);
-  }
-
-  return api.fetch(context.request, context.env);
+  const upstreamOrigin = isPagesPreview ? STAGING_API_ORIGIN : PRODUCTION_API_ORIGIN;
+  const upstreamUrl = new URL(requestUrl.pathname + requestUrl.search, upstreamOrigin);
+  const upstreamRequest = new Request(upstreamUrl, context.request);
+  return fetch(upstreamRequest);
 }
