@@ -90,6 +90,13 @@ try {
     return node.textContent;
   });
   assert.equal(restored, "Visa application source summary", "Switching to English must restore original source text");
+  const retranslated = await page.evaluate(async () => {
+    const node = document.querySelector("body p[title^='Bản dịch máy']");
+    const result = await window.FSGTextTranslation.translateElements([node], "vi");
+    return { text: node.textContent, status: result.status };
+  });
+  assert.ok(retranslated.text.startsWith("VI: Visa application source summary"));
+  assert.equal(retranslated.status, "TRANSLATED", "Switching back to Vietnamese must translate again");
   assert.deepEqual(errors, [], "Browser JavaScript errors detected");
   console.log("External website translation, original fallback, EN/ES/VI target switching and Google text API client passed.");
   await context.close();
