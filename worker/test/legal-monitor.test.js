@@ -122,6 +122,10 @@ test("admin source verification requires independent evidence and atomically rev
   const unconfirmed=await updateLegalSourceStatus({DB},"mx-sre-foreign-visas",{verificationStatus:"verified",audience:"Visitors applying for a visa to Mexico",confirmed:false,verificationEvidenceUrl:"https://www.gob.mx/inm",verificationEvidenceNote:"Reviewed current visa guidance and jurisdiction for foreign visitors."});
   assert.equal(unconfirmed.ok,false);
   assert.equal(unconfirmed.status,400);
+  const missingReviewer=await updateLegalSourceStatus({DB},"mx-sre-foreign-visas",{verificationStatus:"verified",audience:"Visitors applying for a visa to Mexico",confirmed:true,verificationEvidenceUrl:"https://www.gob.mx/inm",verificationEvidenceNote:"Reviewed current visa guidance and jurisdiction for foreign visitors."});
+  assert.equal(missingReviewer.ok,false);
+  assert.equal(missingReviewer.status,403);
+  assert.equal(updates.length,0);
   const missingEvidence=await updateLegalSourceStatus({DB},"mx-sre-foreign-visas",{verificationStatus:"verified",audience:"Visitors applying for a visa to Mexico",confirmed:true});
   assert.equal(missingEvidence.ok,false);
   assert.equal(missingEvidence.status,400);
