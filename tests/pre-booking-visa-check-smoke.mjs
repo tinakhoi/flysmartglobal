@@ -9,7 +9,7 @@ try {
     const page = await browser.newPage({ viewport: { width, height: 900 } });
     const errors = [];
     page.on("pageerror", error => errors.push(error.message));
-    await page.route("https://raw.githubusercontent.com/davidmegginson/ourairports-data/main/airports.csv", route => route.fulfill({status:200,contentType:"text/csv",body:"type,name,iso_country,iata_code,icao_code,municipality\nlarge_airport,Mexico City International Airport,MX,MEX,MMMX,Mexico City\nlarge_airport,John F Kennedy International Airport,US,JFK,KJFK,New York\nlarge_airport,Toronto Pearson International Airport,CA,YYZ,CYYZ,Toronto\n"}));
+    await page.route("https://raw.githubusercontent.com/davidmegginson/ourairports-data/main/airports.csv", route => route.fulfill({status:200,contentType:"text/csv",body:"type,name,iso_country,iata_code,icao_code,municipality\nlarge_airport,Mexico City International Airport,MX,MEX,MMMX,Mexico City\nlarge_airport,John F Kennedy International Airport,US,JFK,KJFK,New York\nsmall_airport,Example Municipal Airfield,US,,KZZZ,Example Town\nlarge_airport,Toronto Pearson International Airport,CA,YYZ,CYYZ,Toronto\n"}));
     await page.route("https://raw.githubusercontent.com/jpatokal/openflights/master/data/airlines.dat", route => route.fulfill({status:200,contentType:"text/plain",headers:{"access-control-allow-origin":"*"},body:'1,"Example Air",,AB,EXA,EXAMPLE,Exampleland,Y\n'}));
     let submittedPayload=null;
     await page.route("**/api/legal/sources", route => route.fulfill({
@@ -64,6 +64,7 @@ try {
     await page.locator('#fsg-pv-form select[name="destination"]').selectOption("MX");
     await page.locator('#fsg-pv-form select[name="destinationAirport"]').selectOption("MEX",{timeout:15000});
     await page.locator('#fsg-pv-form select[name="transitAirportCountry"]').selectOption("US");
+    await page.locator('#fsg-pv-form select[name="transitAirport"] option[value="KZZZ"]').waitFor();
     await page.locator('#fsg-pv-form select[name="transitAirport"]').selectOption("JFK",{timeout:15000});
     await page.locator("#pv-add-transit-stop").click();
     await page.locator('#fsg-pv-form input[name="departureDate"]').fill("2027-04-10");
