@@ -158,6 +158,13 @@ jobs:
           }
           console.log('Production Worker capabilities after deployment:', body?.capabilities);
           if (body?.capabilities?.googleCloudTranslation) {
+            const languageResponse = await fetch('https://flysmartglobal-api.tinakhoi0303.workers.dev/api/translate/languages', { headers: { accept: 'application/json', 'cache-control': 'no-cache' } });
+            const languageBody = await languageResponse.json().catch(() => null);
+            if (!languageResponse.ok || languageBody?.ok !== true || !Array.isArray(languageBody.languages) || languageBody.languages.length < 50 || !['en','es','vi'].every(code => languageBody.languages.some(item => item.code === code))) {
+              console.error('Google Cloud Translation language catalogue smoke test failed:', languageResponse.status, languageBody);
+              process.exit(1);
+            }
+            console.log('Google Cloud Translation language catalogue smoke test passed:', languageBody.count, 'languages.');
             const translationResponse = await fetch('https://flysmartglobal-api.tinakhoi0303.workers.dev/api/translate', { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json', origin: 'https://flysmartglobal.pages.dev' }, body: JSON.stringify({ texts: ['Visa application requirements must be checked with the official authority.'], sourceLanguage: 'en', targetLanguage: 'vi' }) });
             const translationBody = await translationResponse.json().catch(() => null);
             if (!translationResponse.ok || translationBody?.ok !== true || !translationBody.translations?.[0]?.text) {
