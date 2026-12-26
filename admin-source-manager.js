@@ -86,7 +86,8 @@ function renderSources(rows){
   const link=node("a","",x.url);link.href=x.url;link.target="_blank";link.rel="noopener noreferrer";card.append(link);
   card.append(node("p","",x.agency+" · "+x.topic+" · "+statusLabel(x.verification_status)+(x.active===0?" · "+t().inactive:"")));
   card.append(node("p","",t().lastVerified+": "+(x.last_verified_at||"—")+" · "+t().lastChecked+": "+(x.last_checked_at||"—")+" · "+t().http+": "+(x.last_http_status||"—")+" · "+t().monitor+": "+x.check_interval_hours+" h"));
-  if(x.verification_checked_at)card.append(node("p","",t().evidenceReviewedBy+": "+x.verification_checked_at+" · "+(x.verification_checked_by||"—")));\n  if(x.last_error)card.append(node("p","",x.last_error));
+  if(x.verification_checked_at)card.append(node("p","",t().evidenceReviewedBy+": "+x.verification_checked_at+" · "+(x.verification_checked_by||"—")));
+  if(x.last_error)card.append(node("p","",x.last_error));
   const label=node("label","",t().audience);card.append(label);
   const audience=node("input","");audience.type="text";audience.maxLength=500;audience.value=x.audience||"";audience.setAttribute("aria-label",t().audience);card.append(audience);
    const evidenceUrl=node("input","");evidenceUrl.type="url";evidenceUrl.placeholder=t().evidenceUrl;evidenceUrl.value=x.verification_evidence_url||"";evidenceUrl.setAttribute("aria-label",t().evidenceUrl);card.append(evidenceUrl);
