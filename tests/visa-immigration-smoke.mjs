@@ -123,6 +123,8 @@ await page.locator('select[name="documentStatus"]').selectOption("valid");
 await page.locator("#addVisaDocument").click();
 assert.equal(await page.locator(".visa-type-coverage-note").count(),2,"each added visa document row must retain the catalogue coverage note");
 await page.locator("#language").selectOption("vi");
+assert.match(await page.locator("#lAirline").textContent(),/Hãng hàng không/,"airline selector must be clearly labelled in Vietnamese");
+assert.match(await page.locator("#lFlightNumber").textContent(),/Số hiệu chuyến bay/,"flight-number dropdown must be clearly labelled in Vietnamese");
 await page.waitForFunction(()=>Array.from(document.querySelectorAll(".visa-type-coverage-note")).length===2&&Array.from(document.querySelectorAll(".visa-type-coverage-note")).every(node=>node.textContent.includes("52 nước cấp")));
 await page.locator("#language").selectOption("en");
 await page.waitForFunction(()=>Array.from(document.querySelectorAll(".visa-type-coverage-note")).every(node=>node.textContent.includes("52 issuing countries")));
