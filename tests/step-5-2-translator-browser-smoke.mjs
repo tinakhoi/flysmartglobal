@@ -19,6 +19,8 @@ try {
     let recognitionCount = 0;
     class FakeRecognition { start(){ recognitionCount++; this.onstart?.(); if(recognitionCount===1){ const result=[{transcript:"Hello there"}]; result.isFinal=true; const results=[result]; setTimeout(()=>{this.onresult?.({resultIndex:0,results});this.onend?.()},20); } } stop(){this.onend?.()} }
     window.SpeechRecognition=FakeRecognition;
+    window.createImageBitmap=async()=>({width:20,height:20,close(){}});
+    CanvasRenderingContext2D.prototype.drawImage=function(){};
     window.speechSynthesis={getVoices:()=>[{voiceURI:"test-local",name:"Test local voice",lang:"en-US",localService:true}],cancel(){},speak(utterance){setTimeout(()=>utterance.onend?.(),20)}};
     window.SpeechSynthesisUtterance=class {constructor(text){this.text=text;}};
     Object.defineProperty(navigator, "mediaDevices", {
@@ -26,8 +28,9 @@ try {
       value: { getUserMedia: async () => new MediaStream() }
     });
   });
-  const translationCalls=[];
+  const translationCalls=[],visionCalls=[];
   await page.route("**/api/translate",route=>{translationCalls.push(route.request().postDataJSON());return route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,translations:[{text:"Hola"}]})});});
+  await page.route("**/api/vision/assistant",route=>{visionCalls.push(route.request().postDataJSON());return route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,model:"@cf/moondream/moondream3.1-9B-A2B",answer:"This sign says exit."})});});
   const response = await page.goto(baseURL + "ai-translator/", { waitUntil: "domcontentloaded" });
   assert.ok(response?.ok(), "Translator page must load");
   await page.waitForFunction(() => document.querySelector("#textStatus")?.textContent.includes("Cloudflare Workers AI language options loaded: 3 languages."));
@@ -46,6 +49,13 @@ try {
   await page.locator("#stopCamera").click();
   assert.equal(await page.locator("#camera").isVisible(), false, "Stop camera must hide the preview");
   assert.match(await page.locator("#cameraStatus").textContent(), /Camera stopped/);
+  await page.locator("#photo").setInputFiles({name:"travel-sign.png",mimeType:"image/png",buffer:Buffer.from("image-bytes")});
+  await page.waitForFunction(()=>document.querySelector("#imageAiStatus")?.textContent.includes("Image ready"));
+  await page.locator("#imageQuestion").fill("Translate this sign.");
+  await page.locator("#analyzeImage").click();
+  await page.waitForFunction(()=>document.querySelector("#imageAiResult")?.textContent.includes("exit"));
+  assert.equal(visionCalls[0]?.language,"es","Visual assistant must answer in the selected FSG language");
+  assert.match(visionCalls[0]?.image||"",/^data:image\/jpeg;base64,/,"Uploaded image must be compressed to a supported data URL");
   await page.locator("#photo").setInputFiles({
     name: "oversized.png", mimeType: "image/png",
     buffer: Buffer.alloc(10 * 1024 * 1024 + 1)
@@ -62,7 +72,7 @@ try {
   await page.locator('[data-tab="offline"]').click();
   assert.match(await page.locator('[data-panel="offline"]').textContent(), /not available in this website/i);
   assert.deepEqual(pageErrors, [], "Translator browser runtime must not throw");
-  console.log("Step 5.2 browser smoke passed: supported languages, live two-way speech translation, speaker selection, camera stop, oversized-photo rejection and honest offline state.");
+  console.log("Step 5.2 browser smoke passed: supported languages, live two-way speech translation, speaker selection, camera stop, AI image understanding, oversized-photo rejection and honest offline state.");
 } finally {
   await page.close();
   await browser.close();
