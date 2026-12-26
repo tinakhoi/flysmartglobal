@@ -73,7 +73,7 @@ const programmes=Array.isArray(destination?.programmes)?destination.programmes:[
 if(!programmes.length)return '<section class="route"><h3>'+t("links")+'</h3><p class="muted">'+t("unknown")+'</p><p>'+esc(data?.notice||"")+'</p></section>';
 const government=programmes.filter(x=>x?.site_type==="government"&&safeHttps(x?.official_url));
 const other=programmes.filter(x=>x?.site_type!=="government"&&safeHttps(x?.official_url));
-const card=(item)=>'<li><b>'+esc(item.name||item.site_label||"Government portal reference")+'</b> · '+safeLink(item.official_url,item.official_url)+' '+(item.source_url?' · '+safeLink(item.source_url,t("source")):"")+' <span class="muted">('+esc(item.status||"reference")+')</span></li>';
+const card=(item)=>'<b>'+esc(item.name||item.site_label||"Government portal reference")+'</b> · '+safeLink(item.official_url,item.official_url)+' '+(item.source_url?' · '+safeLink(item.source_url,t("source")):"")+' <span class="muted">('+esc(item.status||"reference")+')</span>';
 return '<section class="route"><h3>'+t("links")+'</h3><p class="warning">'+esc(data?.notice||"Portal catalogue references are candidates, not verified application instructions. Confirm the operator and filing eligibility with the destination authority.")+'</p><h4>Government-labelled portal candidates</h4>'+list(government,card)+'<h4>Other / third-party portal references — not government</h4>'+list(other,card)+'<p class="muted">'+t("source")+': '+safeLink("https://passportprivilege.co/data/official-visa-sites","Passport Privilege CC BY 4.0")+' · '+esc(data?.lastChecked||t("unknown"))+'</p></section>';
 }
 function safeHttps(value){try{return new URL(value).protocol==="https:"}catch{return false}}
