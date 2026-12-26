@@ -334,7 +334,7 @@ async function handle(request,env){
     const date=String(url.searchParams.get("date")||"").trim();
     const origin=String(url.searchParams.get("origin")||"").trim().toUpperCase();
     if(!validateFlightLookup({carrier,flightNumber,date,origin})||!validDate(date))return fail("Choose a valid carrier, flight number, departure date and optional origin IATA code.");
-    if(!env.FLIGHTBYTE_API_KEY)return json({ok:true,status:"FLIGHTBYTE_PROVIDER_NOT_CONFIGURED",flight:null,message:"Flight status lookup is not connected. Add the FlightByte Free API key as a Cloudflare Worker secret to enable it."},200,headers);
+    if(!env.FLIGHTBYTE_API_KEY)return json({ok:true,status:"FLIGHTBYTE_PROVIDER_NOT_CONFIGURED",flight:null,message:"Flight status lookup is not connected. Add the FlightByte Free API key as a Cloudflare Pages Production secret to enable it."},200,headers);
     const rateKey=await sign("flightbyte-lookup|"+(request.headers.get("CF-Connecting-IP")||"unknown"),env.SESSION_SECRET);
     const recent=await env.DB.prepare("SELECT COUNT(*) AS n FROM auth_attempts WHERE attempt_key=? AND attempted_at>datetime('now','-1 minute')").bind(rateKey).first();
     if(Number(recent?.n||0)>=20)return fail("Flight status lookup rate limit reached. Please wait before trying again.",429);
@@ -346,8 +346,8 @@ async function handle(request,env){
     let providerResponse,payload;
     try{providerResponse=await fetch(providerUrl.toString(),{headers:{Accept:"application/json","x-api-key":env.FLIGHTBYTE_API_KEY},signal:AbortSignal.timeout(12000)});payload=await providerResponse.json();}
     catch{return json({ok:true,status:"FLIGHTBYTE_PROVIDER_UNAVAILABLE",flight:null,message:"Flight status provider is temporarily unavailable."},200,headers);}
-    if(providerResponse.status===402)return json({ok:true,status:"FLIGHTBYTE_FREE_QUOTA_REACHED",flight:null,message:"The FlightByte Free monthly lookup or watched-flight allowance has been reached. No paid usage was requested."},200,headers);
-    if(providerResponse.status===429)return json({ok:true,status:"FLIGHTBYTE_RATE_LIMITED",flight:null,retryAfterSeconds:Number(providerResponse.headers.get("Retry-After"))||60,message:"The free flight-status request limit has been reached. Please wait and try again."},200,headers);
+    if(providerResponse.status===402)return json({ok:true,status:"FLIGHTBYTE_WATCH_LIMIT_REACHED",flight:null,message:"FlightByte refused the request with a plan allowance response. This lookup does not create a watched-flight subscription; no paid usage was requested."},200,headers);
+    if(providerResponse.status===429){const quotaWindow=String(payload?.window||"");const monthly=quotaWindow==="month"||quotaWindow==="monthly";return json({ok:true,status:monthly?"FLIGHTBYTE_FREE_QUOTA_REACHED":"FLIGHTBYTE_RATE_LIMITED",quotaWindow,flight:null,retryAfterSeconds:Number(payload?.retryAfterSeconds||providerResponse.headers.get("Retry-After"))||60,message:monthly?"The FlightByte Free monthly lookup allowance has been reached. No paid usage was requested.":"The free flight-status per-minute request limit has been reached. Please wait and try again."},200,headers);}
     if(providerResponse.status===404)return json({ok:true,status:"FLIGHT_NOT_FOUND_OR_OUTSIDE_LIVE_WINDOW",flight:null,message:"No live record was found for this flight and date. FlightByte does not provide full future schedules or airport departure boards."},200,headers);
     if(!providerResponse.ok||payload?.error)return json({ok:true,status:"FLIGHTBYTE_PROVIDER_ERROR",flight:null,message:"The flight-status provider did not return a usable record."},200,headers);
     const result=json({ok:true,status:"FLIGHT_STATUS_LIVE",flight:payload,checkedAt:new Date().toISOString(),source:"FlightByte"},200,{...headers,"Cache-Control":"private, max-age=60"});

@@ -13,6 +13,7 @@ test("FlightByte lookup input rejects malformed carriers, numbers, calendar date
   assert.equal(validateFlightLookup({carrier:"AA",flightNumber:"123",date:"2027-01-15"}),true);
   assert.equal(validateFlightLookup({carrier:"A",flightNumber:"123",date:"2027-01-15"}),false);
   assert.equal(validateFlightLookup({carrier:"AA",flightNumber:"12A/3",date:"2027-01-15"}),false);
+  assert.equal(validateFlightLookup({carrier:"AA",flightNumber:"12345",date:"2027-01-15"}),false);
   assert.equal(validateFlightLookup({carrier:"AA",flightNumber:"123",date:"2027-02-30"}),false);
   assert.equal(validateFlightLookup({carrier:"AA",flightNumber:"123",date:"2027-01-15",origin:"LONDON"}),false);
 });
