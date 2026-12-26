@@ -289,7 +289,9 @@ async function handle(request,env){
   // separate from FSG's human-verified legal rule registry.
   if((path==="/api/visa/reference-data"||path==="/api/visa/official-portals")&&method==="GET"){
     const country=String(url.searchParams.get("country")||url.searchParams.get("destination")||"").trim().toUpperCase();
-    if(!/^[A-Z]{2}$/.test(country))return fail("Provide a two-letter ISO country code.",400);
+    const passport=String(url.searchParams.get("passport")||"").trim().toUpperCase();
+    if(!/^[A-Z]{2}$/.test(country))return fail("Provide a two-letter ISO destination country code.",400);
+    if(passport&&!/^[A-Z]{2}$/.test(passport))return fail("Passport nationality must be a two-letter ISO country code.",400);
     try{
       if(path==="/api/visa/reference-data"){
         const indexResponse=await fetch("https://travelrequirements.info/data/index.json",{headers:{Accept:"application/json"},cf:{cacheTtl:21600,cacheEverything:true},signal:AbortSignal.timeout(12000)});
@@ -303,7 +305,10 @@ async function handle(request,env){
         const recordResponse=await fetch(destinationDataUrl.toString(),{headers:{Accept:"application/json"},cf:{cacheTtl:21600,cacheEverything:true},signal:AbortSignal.timeout(12000)});
         if(!recordResponse.ok)return fail("Destination reference record is temporarily unavailable.",502);
         const record=await recordResponse.json();
-        return json({ok:true,source:"TravelRequirements.info",license:"CC-BY-4.0",attribution:"TravelRequirements.info — Entry Requirements Dataset, AXG Sp. z o.o., https://travelrequirements.info/data/ (CC BY 4.0)",documentation:"https://travelrequirements.info/en/data/",methodology:"https://travelrequirements.info/en/methodology/",datasetVersion:index.version||null,datasetModified:index.dateModified||null,coverage:index.coverage||null,destination,record,classification:"EXTERNAL_REFERENCE_NOT_FSG_VERIFIED",notice:"Reference data compiled from government sources. Check each fact's source and verification date; it is not a legal decision and is not automatically promoted into FSG verified rules."},200,{...headers,"Cache-Control":"public, max-age=300"});
+        const passportAssessment=passport?(record?.visaPolicy?.byPassport?.[passport]||null):null;
+        const visaTypeIds=new Set(Array.isArray(passportAssessment?.visaTypes)?passportAssessment.visaTypes:[]);
+        const matchingVisaTypes=Array.isArray(record?.visaTypes)?record.visaTypes.filter(item=>visaTypeIds.has(item?.id)):Array.isArray(record?.visaTypes)?record.visaTypes:[];
+        return json({ok:true,source:"TravelRequirements.info",license:"CC-BY-4.0",attribution:"TravelRequirements.info — Entry Requirements Dataset, AXG Sp. z o.o., https://travelrequirements.info/data/ (CC BY 4.0)",documentation:"https://travelrequirements.info/en/data/",methodology:"https://travelrequirements.info/en/methodology/",datasetVersion:index.version||null,datasetModified:index.dateModified||null,coverage:index.coverage||null,destination,passportNationality:passport||null,passportAssessmentFound:passport?!!passportAssessment:null,passportAssessment,matchingVisaTypes,record,classification:"EXTERNAL_REFERENCE_NOT_FSG_VERIFIED",notice:"Reference data compiled from government sources. Check each fact's source and verification date; it is not a legal decision and is not automatically promoted into FSG verified rules. A missing passport assessment is not evidence of visa-free entry."},200,{...headers,"Cache-Control":"public, max-age=300"});
       }
       const portalsResponse=await fetch("https://passportprivilege.co/data/official-visa-sites.json",{headers:{Accept:"application/json"},cf:{cacheTtl:21600,cacheEverything:true},signal:AbortSignal.timeout(12000)});
       if(!portalsResponse.ok)return fail("Official application portal catalogue is temporarily unavailable.",502);
