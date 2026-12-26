@@ -1,5 +1,6 @@
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 const baseURL=process.env.RESPONSIVE_BASE_URL||"http://127.0.0.1:4173/";
 const browser=await chromium.launch({headless:true}),page=await browser.newPage({viewport:{width:390,height:844}});
 const errors=[];page.on("pageerror",e=>errors.push(e.message));
@@ -31,7 +32,7 @@ try{
  assert.equal(await page.locator("#reportTable tbody tr").count(),1,"Daily report should render persisted D1 series");
  await page.locator("#reportGroup").selectOption("weekly");await page.locator("#loadReport").click();await page.waitForFunction(()=>document.querySelector("#reportSummary")?.textContent.includes("weekly"));
  await page.locator("#reportGroup").selectOption("monthly");await page.locator("#loadReport").click();await page.waitForFunction(()=>document.querySelector("#reportSummary")?.textContent.includes("monthly"));
- const downloadPromise=page.waitForEvent("download");await page.locator("#exportExcel").click();const workbook=await downloadPromise;assert.match(workbook.suggestedFilename(),/\.xlsx$//,"Excel export should create an Excel-compatible workbook");
+ const downloadPromise=page.waitForEvent("download");await page.locator("#exportExcel").click();const workbook=await downloadPromise;assert.match(workbook.suggestedFilename(),/\.xlsx$/,"Excel export should create a modern XLSX workbook");const workbookPath=await workbook.path();assert.equal(readFileSync(workbookPath).subarray(0,4).toString("hex"),"504b0304","XLSX download must be a valid ZIP/Open XML package");
  await page.evaluate(()=>{window.print=()=>{window.__fsgPrintCalled=true}});await page.locator("#exportPdf").click();assert.equal(await page.evaluate(()=>window.__fsgPrintCalled),true,"PDF action should open the browser print/save-to-PDF dialog");assert.equal(await page.locator("#view-overview").evaluate(el=>el.classList.contains("print-active")),true);
 
  await page.locator('[data-view="users"]').click();assert.equal(await page.locator("#usersTable tbody tr").count(),1);
