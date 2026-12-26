@@ -22,19 +22,21 @@
   if(!pending.length)return {status:"CACHED",count:active.length};
   const texts=pending.map(node=>node.dataset.fsgOriginalText);
   if(!texts.length)return {status:"EMPTY",count:0};
-  try{
-   const response=await fetch("/api/translate",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},credentials:"same-origin",cache:"no-store",body:JSON.stringify({texts,targetLanguage:lang,sourceLanguage:"auto"})});
-   const data=await response.json().catch(()=>null);
-   if(!response.ok||!data?.ok||!Array.isArray(data.translations))throw new Error(data?.error||"Translation unavailable");
-   pending.forEach((node,index)=>{
-    const result=data.translations[index];
-    if(!result?.text)return;
-    node.textContent=result.text;
-    node.title=copy[lang].label+". Original: "+node.dataset.fsgOriginalText;
-    node.dataset.fsgTranslatedLanguage=lang;
-    node.dataset.fsgTranslationStatus="machine-translated";
-   });
-   return {status:"TRANSLATED",count:pending.length};
+  const batches=[];let batch=[],chars=0;
+  pending.forEach(node=>{const length=node.dataset.fsgOriginalText.length;if(length>3000){node.dataset.fsgTranslationStatus="too-long";node.title=copy[lang].unavailable;return;}if(batch.length>=20||chars+length>12000){batches.push(batch);batch=[];chars=0;}batch.push(node);chars+=length;});
+  if(batch.length)batches.push(batch);
+  let translatedCount=0,failedCount=0;
+  for(const group of batches){
+   try{
+    const response=await fetch("/api/translate",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},credentials:"same-origin",cache:"no-store",body:JSON.stringify({texts:group.map(node=>node.dataset.fsgOriginalText),targetLanguage:lang,sourceLanguage:"auto"})});
+    const data=await response.json().catch(()=>null);
+    if(!response.ok||!data?.ok||!Array.isArray(data.translations))throw new Error(data?.error||"Translation unavailable");
+    group.forEach((node,index)=>{const result=data.translations[index];if(!result?.text)return;node.textContent=result.text;node.title=copy[lang].label+". Original: "+node.dataset.fsgOriginalText;node.dataset.fsgTranslatedLanguage=lang;node.dataset.fsgTranslationStatus="machine-translated";translatedCount++;});
+   }catch(error){group.forEach(node=>{node.dataset.fsgTranslationStatus="not-configured";node.title=copy[lang].unavailable;});failedCount+=group.length;}
+  }
+  return {status:failedCount?(translatedCount?"PARTIAL":"UNAVAILABLE"):"TRANSLATED",count:translatedCount,failed:failedCount};
+ }
+  return {status:"TRANSLATED",count:pending.length};
   }catch(error){
    pending.forEach(node=>{node.dataset.fsgTranslationStatus="not-configured";node.title=copy[lang].unavailable;});
    return {status:"UNAVAILABLE",count:pending.length,message:error?.message||"Translation unavailable"};
