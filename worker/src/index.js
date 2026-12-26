@@ -10,7 +10,7 @@ import { runFlightPriceAlerts, validateAlertInput } from "./price-alerts.js";
 import { validateAffiliateEvent } from "./affiliate-events.js";
 import { syncTravelpayoutsFinance } from "./travelpayouts-finance.js";
 import { normalizeAirport, normalizeAirline, normalizeFlightAwareSchedule, isFlightAwareCommercialScheduleEnabled, validateFlightLookup } from "./aviation.js";
-import { syncGlobalVisaSources } from "./global-visa-catalogue.js";
+import { getVisaDocumentTypes, syncGlobalVisaSources } from "./global-visa-catalogue.js";
 const SESSION_SECONDS = 60 *  60 * 24 * 14;
 const COOKIE = "__Host-fsg_session";
 const JSON_HEADERS = {"content-type":"application/json; charset=utf-8","cache-control":"no-store"};
@@ -290,6 +290,11 @@ async function handle(request,env){
 
   // Free, attribution-required visa reference datasets. These remain advisory references,
   // separate from FSG's human-verified legal rule registry.
+  if(path==="/api/visa/document-types"&&method==="GET"){
+    const result=await getVisaDocumentTypes(url.searchParams.get("issuer"));
+    return json(result,result.status==="INVALID_ISSUER_COUNTRY"?400:200,{...headers,"Cache-Control":"public, max-age=300"});
+  }
+
   if((path==="/api/visa/reference-data"||path==="/api/visa/official-portals")&&method==="GET"){
     const country=String(url.searchParams.get("country")||url.searchParams.get("destination")||"").trim().toUpperCase();
     const passport=String(url.searchParams.get("passport")||"").trim().toUpperCase();
@@ -778,7 +783,7 @@ async function handle(request,env){
     await audit(env,user.id,"wallet.account.created","wallet",walletId,{assetCode});
     return json({ok:true,wallet:{id:walletId,asset_code:assetCode},created:true,moneyMovementEnabled:false},201,headers);
   }
-  const publicVisaReferenceRead=method==="GET"&&new Set(["/api/legal/coverage","/api/visa/global-catalogue","/api/visa/reference-data","/api/visa/official-portals","/api/aviation/airports","/api/aviation/airlines","/api/aviation/schedule-provider-status"]).has(path);
+  const publicVisaReferenceRead=method==="GET"&&new Set(["/api/legal/coverage","/api/visa/global-catalogue","/api/visa/document-types","/api/visa/reference-data","/api/visa/official-portals","/api/aviation/airports","/api/aviation/airlines","/api/aviation/schedule-provider-status"]).has(path);
   if(path.startsWith("/api/")&&!user&&!publicVisaReferenceRead&&!(path==="/api/partner/postback"&&method==="POST")&&!(path==="/api/partner/applications"&&method==="POST"))return fail("Authentication required.",401);
 
   // Account-owned opt-in flight price alerts. Email delivery is enabled only with verified Resend configuration.
