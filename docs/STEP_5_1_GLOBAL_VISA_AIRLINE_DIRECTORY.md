@@ -20,15 +20,23 @@
 ## Flight-number schedule limitation
 The airline directory and a flight schedule are different datasets. A list of carrier names and IATA/ICAO codes cannot establish every flight number, airport pair, operating date or seasonal timetable.
 
-The existing Worker route `GET /api/aviation/airport-arrivals` intentionally returns `SCHEDULE_PROVIDER_NOT_CONFIGURED` until FLYSMARTGLOBAL has a schedule provider whose licence explicitly permits commercial display/use. It must not fabricate flight numbers.
+The Worker route `GET /api/aviation/airport-arrivals` now contains a guarded FlightAware AeroAPI scheduled-arrivals adapter. The UI sequence is airline dropdown → destination airport → travel date → scheduled flight-number dropdown. Results are filtered by carrier and destination airport; the adapter requests one result page, normalizes and rechecks the carrier/airport match, and never fabricates flight numbers.
 
-FlightByte Free supports lookup of a flight the traveler already knows (120 lookups/month and 3 watched flights/month according to its published plan), but it is not a global airport-board/schedule enumeration API. It is used only for known-flight status lookups, server-side via the `FLIGHTBYTE_API_KEY` Worker secret.
+**The FlightAware adapter is disabled by default.** It requires both Worker secrets:
+- `FLIGHTAWARE_API_KEY`
+- `FLIGHTAWARE_COMMERCIAL_LICENSE_CONFIRMED=true`
 
-OAG's publicly posted evaluation licence limits the no-charge evaluation period to internal evaluation/testing and prohibits redistribution/incorporation into third-party applications under that trial agreement. Therefore the OAG trial is not wired into the public traveler dropdown. Do not add an OAG key to production until the applicable subscription and written commercial display rights are confirmed.
+The second flag must only be set after FLYSMARTGLOBAL has obtained a FlightAware Standard or Premium licence that explicitly permits the intended consumer-app display. Personal/free API access is not sufficient. FlightAware's published Standard tier lists a USD 100 monthly minimum plus usage fees; Premium lists a USD 1,000 monthly minimum. Usage fees are charged per result set (up to 15 records), so a strict request/page limit and caching are in place, but the provider does not offer a hard monthly spend cap. Do not enable this adapter unless the owner has approved the commercial licence and billing.
 
-To enable real flight-number dropdown results, configure a schedule provider with commercial rights to display schedule results, airport arrivals/departures by date, airline filtering, pagination and documented caching/rate limits. Store the API credential only as a Cloudflare Worker Secret.
+FlightAware's scheduled-arrivals endpoint currently supports a limited forward date window (up to two days in this integration). A schedule for dates farther in the future cannot be fabricated or guaranteed through this endpoint. The provider must be replaced or supplemented by a licensed timetable/schedules product if FLYSMARTGLOBAL requires long-range seasonal schedules or a complete network-wide list of every flight number for each airline.
+
+FlightByte Free supports lookup of a flight the traveler already knows (120 lookups/month and 3 watched flights/month according to its published plan), but it is not a global airport-board/schedule enumeration API. It remains separate for known-flight status lookups, server-side via the `FLIGHTBYTE_API_KEY` Worker secret.
+
+OAG's publicly posted evaluation licence limits the no-charge evaluation period to internal evaluation/testing and prohibits redistribution/incorporation into third-party applications under that trial agreement. Therefore the OAG trial is not used for the public traveler dropdown.
 ## Sources
 - https://staticdata.dev/datasets/airlines/
 - https://flightbyte.dev/docs
 - https://flightbyte.dev/free-flight-api
 - https://www.oag.com/flight-info-api-evaluation-license-agreement
+- https://www.flightaware.com/commercial/aeroapi/
+- https://www.flightaware.com/commercial/aeroapi/AeroAPI_Standard_License_Mar2025.pdf
