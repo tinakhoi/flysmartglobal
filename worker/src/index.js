@@ -305,6 +305,7 @@ async function handle(request,env){
         const recordResponse=await fetch(destinationDataUrl.toString(),{headers:{Accept:"application/json"},cf:{cacheTtl:21600,cacheEverything:true},signal:AbortSignal.timeout(12000)});
         if(!recordResponse.ok)return fail("Destination reference record is temporarily unavailable.",502);
         const record=await recordResponse.json();
+        if(String(record?.iso2||"").toUpperCase()!==country||!record?.names?.common||!record?.visaPolicy)return fail("Destination reference record failed its country/schema checks.",502);
         const passportAssessment=passport?(record?.visaPolicy?.byPassport?.[passport]||null):null;
         const visaTypeIds=new Set(Array.isArray(passportAssessment?.visaTypes)?passportAssessment.visaTypes:[]);
         const matchingVisaTypes=passportAssessment&&Array.isArray(record?.visaTypes)?record.visaTypes.filter(item=>visaTypeIds.has(item?.id)):[];
