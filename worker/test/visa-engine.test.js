@@ -192,3 +192,40 @@ test("expired, pending or revoked third-country documents cannot satisfy recogni
   const valid=await checkVisaReadiness({DB:db},{...validInput,documents:[{...validInput.documents[0],documentStatus:"valid"}]});
   assert.equal(valid.visaEligibility.status,"VERIFIED_RULE_REFERENCE_FOUND");
 });
+
+test("AI visa assistant returns live Brave search leads as unverified and never upgrades them to legal evidence",async()=>{
+  const originalFetch=globalThis.fetch;
+  globalThis.fetch=async url=>{
+    assert.match(String(url),/api\.search\.brave\.com\/res\/v1\/web\/search/);
+    return new Response(JSON.stringify({web:{results:[{title:"Government visa portal",url:"https://immigration.example.gov/visa",description:"Official information candidate."},{title:"Travel blog",url:"http://unsafe.example/blog",description:"Not HTTPS."}]}}),{status:200,headers:{"content-type":"application/json"}});
+  };
+  try{
+    const db={prepare(sql){return {bind(){return {all:async()=>({results:[]})}}};}};
+    const result=await (await import("../src/visa-engine.js")).answerVisaQuestion({DB:db,BRAVE_SEARCH_API_KEY:"test-only",AI:{async run(){throw new Error("AI must not run without reviewed legal evidence");}}},{question:"What are the visa requirements?",countryCode:"GB",nationality:"VN",residenceCountry:"MX",purpose:"tourism"});
+    assert.equal(result.status,"NO_VERIFIED_EVIDENCE");
+    assert.equal(result.liveSearchStatus,"LIVE_SEARCH_COMPLETED_UNVERIFIED");
+    assert.equal(result.liveSearchCandidates.length,1);
+    assert.equal(result.liveSearchCandidates[0].verificationStatus,"UNVERIFIED_SEARCH_CANDIDATE");
+    assert.equal(result.liveSearchCandidates[0].authorityConfirmed,false);
+    assert.match(result.answer,/NOT YET VERIFIED/);
+    assert.match(result.answer,/unverified leads/);
+  }finally{globalThis.fetch=originalFetch;}
+});
+
+
+test("AI-unavailable visa assistant still returns safe live-search leads and includes the traveler question",async()=>{
+  const originalFetch=globalThis.fetch;
+  let requestedUrl="";
+  globalThis.fetch=async url=>{
+    requestedUrl=String(url);
+    return new Response(JSON.stringify({web:{results:[{title:"Official immigration portal",url:"https://immigration.example.gov/entry",description:"Candidate only."}]}}),{status:200,headers:{"content-type":"application/json"}});
+  };
+  try{
+    const result=await (await import("../src/visa-engine.js")).answerVisaQuestion({BRAVE_SEARCH_API_KEY:"test-only"},{question:"Do I need a visa for tourism?",countryCode:"GB",nationality:"VN",residenceCountry:"MX",purpose:"tourism"});
+    assert.equal(result.status,"ASSISTANT_UNAVAILABLE");
+    assert.equal(result.liveSearchStatus,"LIVE_SEARCH_COMPLETED_UNVERIFIED");
+    assert.equal(result.liveSearchCandidates.length,1);
+    assert.equal(result.liveSearchCandidates[0].authorityConfirmed,false);
+    assert.match(decodeURIComponent(new URL(requestedUrl).searchParams.get("q")),/Do I need a visa for tourism/);
+  }finally{globalThis.fetch=originalFetch;}
+});
