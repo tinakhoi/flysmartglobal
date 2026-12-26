@@ -30,6 +30,8 @@ on:
       - "travel-readiness.js"
       - "immigration-dmv-center.js"
       - "functions/api/**"
+      - "_worker.js"
+      - "_routes.json"
       - "worker/src/**"
       - "worker/migrations/**"
       - "admin-partner-applications.js"
