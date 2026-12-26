@@ -126,6 +126,7 @@ try {
 
   const failurePage = await browser.newPage();
   await failurePage.route("https://raw.githubusercontent.com/davidmegginson/ourairports-data/main/airports.csv", route => route.fulfill({status:200,contentType:"text/csv",body:"type,name,iso_country,iata_code,municipality\nlarge_airport,Tokyo Haneda Airport,JP,HND,Tokyo\n"}));
+  await failurePage.route("https://raw.githubusercontent.com/jpatokal/openflights/master/data/airlines.dat", route => route.fulfill({status:503,body:"Unavailable"}));
   await failurePage.route("**/api/legal/sources", route => route.fulfill({ status: 503, body: "Unavailable" }));
   await failurePage.route("**/api/visa/check", route => route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,stored:false,visaEligibility:{status:"NOT_YET_VERIFIED",message:"No rule.",matches:[]},transitReadiness:{status:"NOT_PROVIDED",legs:[]},airlineBoardingReadiness:{status:"NOT_CHECKED",message:"Not checked.",matches:[]},borderEntryReadiness:{status:"NOT_YET_VERIFIED",message:"No rule.",matches:[]}})}));
   await failurePage.route("**/api/visa/coverage", route => route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,verifiedRuleCount:0})}));
