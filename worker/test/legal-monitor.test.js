@@ -24,7 +24,7 @@ test("changed official source invalidates its verification evidence and every li
   assert.match(calls[1].sql,/UPDATE visa_rules SET status='draft'/);
   assert.match(calls[2].sql,/UPDATE visa_application_routes SET status='draft'/);
   assert.match(calls[3].sql,/UPDATE visa_application_offices SET status='draft'/);
-  assert.match(calls[4].sql,/UPDATE legal_updates SET review_status='needs_review'/);
+  assert.match(calls[4].sql,/UPDATE legal_updates SET review_status='draft'/);
   for(const call of calls.slice(1)) assert.deepEqual(call.args.slice(-2),[source.url,source.country_code]);
 });
 
