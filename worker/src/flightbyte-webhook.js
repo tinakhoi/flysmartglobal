@@ -39,8 +39,8 @@ export async function receiveFlightByteWebhook(request, env) {
   if (!raw.length || raw.length > MAX_BODY_BYTES) return new Response("Invalid webhook body size.", { status: 413 });
   const signature = request.headers.get("x-flightbyte-signature") || "";
   const timestampHeader = request.headers.get("x-flightbyte-timestamp");
-  const signatureTimestamp = /^t=(\\d+),/.exec(signature)?.[1];
-  if (!timestampHeader || !signatureTimestamp || String(Number(timestampHeader)) !== String(Number(signatureTimestamp))) return new Response("Webhook timestamp mismatch.", { status: 401 });
+  const signatureTimestamp = /^t=(\d+),/.exec(signature)?.[1];
+  if (!timestampHeader || !/^\d+$/.test(timestampHeader) || !signatureTimestamp || timestampHeader !== signatureTimestamp) return new Response("Webhook timestamp mismatch.", { status: 401 });
   if (!await verifyFlightByteSignature(env.FLIGHTBYTE_WEBHOOK_SECRET, signature, raw)) return new Response("Invalid webhook signature.", { status: 401 });
   let event;
   try { event = JSON.parse(new TextDecoder().decode(raw)); } catch { return new Response("Invalid JSON.", { status: 400 }); }
