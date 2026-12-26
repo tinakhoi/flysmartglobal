@@ -18,11 +18,11 @@ try {
   await page.addInitScript(() => {
     let recognitionCount = 0;
     class FakeRecognition { start(){ recognitionCount++; this.onstart?.(); if(recognitionCount===1){ const result=[{transcript:"Hello there"}]; result.isFinal=true; const results=[result]; setTimeout(()=>{this.onresult?.({resultIndex:0,results});this.onend?.()},20); } } stop(){this.onend?.()} }
-    window.SpeechRecognition=FakeRecognition;
+    Object.defineProperty(window,"SpeechRecognition",{configurable:true,value:FakeRecognition});
     window.createImageBitmap=async()=>({width:20,height:20,close(){}});
     CanvasRenderingContext2D.prototype.drawImage=function(){};
-    window.speechSynthesis={getVoices:()=>[{voiceURI:"test-local",name:"Test local voice",lang:"en-US",localService:true}],cancel(){},speak(utterance){setTimeout(()=>utterance.onend?.(),20)}};
-    window.SpeechSynthesisUtterance=class {constructor(text){this.text=text;}};
+    Object.defineProperty(window,"speechSynthesis",{configurable:true,value:{getVoices:()=>[{voiceURI:"test-local",name:"Test local voice",lang:"en-US",localService:true}],cancel(){},speak(utterance){setTimeout(()=>utterance.onend?.(),20)}}});
+    Object.defineProperty(window,"SpeechSynthesisUtterance",{configurable:true,value:class {constructor(text){this.text=text;}}});
     Object.defineProperty(navigator, "mediaDevices", {
       configurable: true,
       value: { getUserMedia: async () => new MediaStream() }
