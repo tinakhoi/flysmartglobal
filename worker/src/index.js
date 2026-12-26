@@ -668,7 +668,9 @@ async function handle(request,env,executionCtx){
   if(path==="/api/aviation/airlines"&&method==="GET"){
     const search=String(url.searchParams.get("search")||"").trim().slice(0,80);
     const allRequested=url.searchParams.get("all")==="1";
+    const offsetRaw=url.searchParams.get("offset")||"0",offset=Number(offsetRaw);
     if(search.length<2&&!allRequested)return fail("Enter at least two characters to search, or request the full directory.");
+    if(!/^\\d{1,6}$/.test(offsetRaw)||!Number.isSafeInteger(offset)||offset<0||offset>50000)return fail("Choose a valid airline directory result offset.");
     const cache=globalThis.caches?.default,cacheRequest=new Request("https://flysmartglobal-api.tinakhoi0303.workers.dev/__cache/airline-directory-v1");
     let rows=null;
     if(cache){const cached=await cache.match(cacheRequest);if(cached){try{rows=await cached.json();}catch{rows=null;}}}
@@ -685,8 +687,8 @@ async function handle(request,env,executionCtx){
     }
     const q=search.toLowerCase();
     const filtered=rows.map(normalizeAirline).filter(Boolean).filter(item=>(item.name+" "+item.iataCode+" "+item.icaoCode+" "+item.country+" "+item.callsign).toLowerCase().includes(q)).sort((a,b)=>a.name.localeCompare(b.name));
-    const matches=filtered.slice(0,1500);
-    return json({ok:true,status:matches.length?"LIVE_AIRLINE_RESULTS":"NO_AIRLINE_MATCHES",airlines:matches,totalMatches:filtered.length,datasetRecords:filtered.length,resultsLimit:1500,checkedAt:new Date().toISOString(),source:"OpenFlights-derived global community airline reference via staticdata.dev",license:"ODbL-1.0",attribution:"Airline data derived from OpenFlights and provided by staticdata.dev under the Open Database License (ODbL) 1.0. Database adaptations must comply with ODbL share-alike terms.",notice:"Community-maintained reference; codes and operating status can lag. Confirm current carrier designators with IATA or the airline. This is not a schedule or proof that a carrier operates a route."},200,{...headers,"Cache-Control":"public, max-age=300"});
+    const matches=filtered.slice(offset,offset+1500);
+    return json({ok:true,status:matches.length?"LIVE_AIRLINE_RESULTS":"NO_AIRLINE_MATCHES",airlines:matches,totalMatches:filtered.length,datasetRecords:filtered.length,resultsLimit:1500,offset,hasMore:offset+matches.length<filtered.length,checkedAt:new Date().toISOString(),source:"OpenFlights-derived global community airline reference via staticdata.dev",license:"ODbL-1.0",attribution:"Airline data derived from OpenFlights and provided by staticdata.dev under the Open Database License (ODbL) 1.0. Database adaptations must comply with ODbL share-alike terms.",notice:"Community-maintained reference; codes and operating status can lag. Confirm current carrier designators with IATA or the airline. This is not a schedule or proof that a carrier operates a route."},200,{...headers,"Cache-Control":"public, max-age=300"});
   }
 
   if(path==="/api/aviation/providers"&&method==="GET"){
