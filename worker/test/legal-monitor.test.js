@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { analyzeLegalChange, runLegalMonitor, publicLegalUpdates, invalidateChangedLegalSource } from "../src/legal-monitor.js";
+import { analyzeLegalChange, runLegalMonitor, publicLegalUpdates, invalidateChangedLegalSource, reviewLegalChange } from "../src/legal-monitor.js";
 
 const source = {
   country_code:"MX",
@@ -167,4 +167,26 @@ test("atomic legal-source invalidation fails closed when the D1 batch rejects", 
     /D1 transaction failed/
   );
   assert.equal(batchCalls, 1);
+});
+
+
+test("legal-change publication fails closed unless the source has current human verification evidence", async () => {
+  const writes=[];
+  const change={id:"change-1",source_id:"mx-source",detected_at:"2026-12-26T00:00:00.000Z",country_code:"MX",jurisdiction:"MX-FEDERAL",topic:"visa",url:"https://www.gob.mx/inm/visas",verification_status:"needs_recheck",verification_evidence_url:null,verification_evidence_note:null,verification_checked_at:null,verification_checked_by:null};
+  const DB={prepare(sql){return {bind(){return {first:async()=>change,run:async()=>{writes.push(sql);},all:async()=>({results:[]})};}};}};
+  const result=await reviewLegalChange({DB},{id:"admin-1"},{changeId:"change-1",decision:"publish",title:{en:"Visa update",es:"Actualización de visa",vi:"Cập nhật visa"},summary:{en:"Reviewed update",es:"Actualización revisada",vi:"Cập nhật đã rà soát"}});
+  assert.equal(result.ok,false);
+  assert.equal(result.status,409);
+  assert.equal(writes.length,0);
+});
+
+test("legal-change publication requires recorded reviewer evidence and still writes all three languages", async () => {
+  const writes=[];
+  const change={id:"change-1",source_id:"mx-source",detected_at:"2026-12-26T00:00:00.000Z",country_code:"MX",jurisdiction:"MX-FEDERAL",topic:"visa",url:"https://www.gob.mx/inm/visas",verification_status:"verified",verification_evidence_url:"https://www.gob.mx/inm",verification_evidence_note:"Reviewed the official immigration source and its current jurisdiction-specific guidance.",verification_checked_at:"2026-12-26T00:00:00.000Z",verification_checked_by:"admin-2"};
+  const DB={prepare(sql){return {bind(){return {first:async()=>change,run:async()=>{writes.push(sql);return {meta:{changes:1}};},all:async()=>({results:[]})};}};}};
+  const result=await reviewLegalChange({DB},{id:"admin-1"},{changeId:"change-1",decision:"publish",title:{en:"Visa update",es:"Actualización de visa",vi:"Cập nhật visa"},summary:{en:"Reviewed update",es:"Actualización revisada",vi:"Cập nhật đã rà soát"}});
+  assert.equal(result.ok,true);
+  assert.equal(writes.length,2);
+  assert.match(writes[0],/INSERT INTO legal_updates/);
+  assert.match(writes[1],/UPDATE legal_source_changes/);
 });
