@@ -5,7 +5,7 @@ export function safePublicHttps(value){
   let u;try{u=new URL(value)}catch{return null}
   if(u.protocol!=="https:"||u.username||u.password||!u.hostname||u.port&&u.port!=="443")return null;
   const h=u.hostname.toLowerCase().replace(/^\[|\]$/g,"");
-  if(h.includes(":")||h==="localhost"||h.endsWith(".")||h.endsWith(".localhost")||h.endsWith(".local")||h==="metadata.google.internal"||h==="169.254.169.254")return null;
+  if(h.includes(":")||/^\d{1,3}(?:\.\d{1,3}){3}$/.test(h)||h==="localhost"||h.endsWith(".")||h.endsWith(".localhost")||h.endsWith(".local")||h==="metadata.google.internal"||h==="169.254.169.254")return null;
   if(/^127\.|^10\.|^192\.168\.|^0\.|^169\.254\./.test(h)||/^172\.(1[6-9]|2\d|3[01])\./.test(h)||h==="::1"||h.startsWith("fc")||h.startsWith("fd")||h.startsWith("fe80"))return null;
   u.hash="";return u;
 }
@@ -19,6 +19,21 @@ export function extractReadableBlocks(html){
     const href=tag==="a"?(m[0].match(/\bhref\s*=\s*["']([^"']+)["']/i)||[])[1]||"":"";push(tag==="a"?"link":"text",plain,href);
   }
   return {title,blocks:out};
+}
+async function readHtmlLimited(response,limit){
+  const declared=Number(response.headers.get("content-length")||0);
+  if(declared>limit){const error=new Error("Source page exceeds reader size limit.");error.status=413;throw error;}
+  if(!response.body)return "";
+  const reader=response.body.getReader(),chunks=[];let total=0;
+  while(true){
+    const part=await reader.read();if(part.done)break;
+    total+=part.value.byteLength;
+    if(total>limit){try{await reader.cancel();}catch{}const error=new Error("Source page exceeds reader size limit.");error.status=413;throw error;}
+    chunks.push(part.value);
+  }
+  const bytes=new Uint8Array(total);let offset=0;
+  for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.byteLength;}
+  return new TextDecoder().decode(bytes);
 }
 export async function translateWebsitePage(request,env){
   if(!env.AI||typeof env.AI.run!=="function")return json({ok:false,error:"Cloudflare Workers AI is not available."},503);
@@ -45,7 +60,7 @@ export async function translateWebsitePage(request,env){
     }
     if(!response||!response.ok)return json({ok:false,error:"The source website could not be retrieved."},502);
     const type=response.headers.get("content-type")||"";if(!/text\/html|application\/xhtml\+xml/i.test(type))return json({ok:false,error:"This source is not a readable HTML page. Open the original website for interactive or document content."},415);
-    const html=(await response.text()).slice(0,900000);const extracted=extractReadableBlocks(html);
+    const html=await readHtmlLimited(response,900000);const extracted=extractReadableBlocks(html);
     if(!extracted.blocks.length)return json({ok:false,error:"No readable page text was found. The source may require JavaScript or sign-in."},422);
     const blocks=[];
     const totalText=extracted.blocks.reduce((sum,item)=>sum+item.text.length,0);
@@ -62,5 +77,5 @@ export async function translateWebsitePage(request,env){
       blocks.push({type:item.type,text:translated,href});
     }
     return json({ok:true,provider:"Cloudflare Workers AI",model:MODEL,language:target,sourceUrl:current.toString(),title:extracted.title,blocks,checkedAt:new Date().toISOString(),limitations:["Readable public HTML text only","Interactive forms, sign-in, checkout and payment remain on the original website","Source language is currently treated as English"]});
-  }catch(error){console.error("Website translation reader failed:",String(error?.message||error).slice(0,200));return json({ok:false,error:"Website translation is temporarily unavailable. Open the original page to continue."},502)}
+  }catch(error){if(error?.status===413)return json({ok:false,error:"The source page exceeds the 900 KB reader limit."},413);console.error("Website translation reader failed:",String(error?.message||error).slice(0,200));return json({ok:false,error:"Website translation is temporarily unavailable. Open the original page to continue."},502)}
 }
