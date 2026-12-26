@@ -53,3 +53,8 @@
 
 ## User setup
 No API key, account, credit card or paid subscription is required for the integrations above. Cloudflare Worker deployment and D1 migration application are required before they appear in production.
+
+
+## Government portal candidate source sync
+
+The 15-minute global source rotation also imports only entries marked `site_type=government` from the Passport Privilege CC BY 4.0 catalogue (97 destinations in the published dataset). Third-party portals and `coming_soon` entries are excluded. Imported URLs are stored as unverified monitoring candidates; a human reviewer must confirm the domain, issuing authority, scope and current status before any portal is described as official to travelers.
