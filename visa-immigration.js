@@ -307,7 +307,7 @@ async function loadPassportReferenceCards(container,payload){
   if(assessment){
    const labels={"visa-free":lang.value==="vi"?"Miễn visa (tham khảo)":lang.value==="es"?"Exento de visa (referencia)":"Visa-free reference","embassy-visa":lang.value==="vi"?"Cần visa lãnh sự (tham khảo)":lang.value==="es"?"Visa consular (referencia)":"Embassy / consular visa reference","evisa":lang.value==="vi"?"eVisa (tham khảo)":lang.value==="es"?"eVisa (referencia)":"eVisa reference","eta":lang.value==="vi"?"eTA (tham khảo)":lang.value==="es"?"eTA (referencia)":"eTA reference","visa-on-arrival":lang.value==="vi"?"Visa tại cửa khẩu (tham khảo)":lang.value==="es"?"Visa a la llegada (referencia)":"Visa on arrival reference","freedom-of-movement":lang.value==="vi"?"Tự do đi lại (tham khảo)":lang.value==="es"?"Libre circulación (referencia)":"Freedom of movement reference"};
    card.append(el("p","", (labels[assessment.requirement]||String(assessment.requirement||"Requirement not specified"))+" · "+(data.destination?.name||payload.destinationCountry)));
-   if(assessment.notes)card.append(el("p","",assessment.notes));
+   if(assessment.notes){const notes=el("p","",assessment.notes);notes.dataset.fsgMachineTranslate="true";card.append(notes);}
    (data.matchingVisaTypes||[]).forEach(item=>{
     card.append(el("p","",item.name||item.id||"Visa category"));
     const details=[item.method,item.stayDays?("Stay up to "+item.stayDays+" days"):"",item.validityDays?("Validity "+item.validityDays+" days"):"",item.entries?("Entries: "+item.entries):""].filter(Boolean);
@@ -496,22 +496,21 @@ async function loadSources(){
   lawRows.forEach(x=>{
    const card=el("article","source-card"),verified=x.verification_status==="verified"&&x.last_verified_at;
    card.append(el("strong","",(x.agency||x.jurisdiction||x.country_code)+" · "+x.country_code));
-   card.append(el("p","",x.title||x.topic));
+   const sourceTitle=el("p","",x.title||x.topic);sourceTitle.dataset.fsgMachineTranslate="true";card.append(sourceTitle);
    card.append(el("small","",String(x.topic||"").replaceAll("_"," ")+" · "+(verified?t().countryLawVerified:t().countryLawPending)));
    addLink(card,x.url,t().officialSource);
    card.append(el("small","",t().lastChecked+": "+(x.last_checked_at||"—")+" · "+t().lastVerified+": "+(x.last_verified_at||"—")+" · "+(x.monitor_status||"pending")));
    law.append(card);
   });
   if(!dirs.length)directory.append(el("p","",t().noSources));
-  dirs.forEach(x=>{const card=el("article","source-card");card.append(el("strong","",x.agency+" · "+x.country_code));card.append(el("p","",x.title+" · "+(x.jurisdiction||"")));addLink(card,x.url,t().officialSource);card.append(el("p","",t().lastChecked+": "+(x.last_checked_at||"—")+" · "+t().lastVerified+": "+(x.last_verified_at||"—")));directory.append(card);});
+  dirs.forEach(x=>{const card=el("article","source-card");card.append(el("strong","",x.agency+" · "+x.country_code));const sourceTitle=el("p","",x.title+" · "+(x.jurisdiction||""));sourceTitle.dataset.fsgMachineTranslate="true";card.append(sourceTitle);addLink(card,x.url,t().officialSource);card.append(el("p","",t().lastChecked+": "+(x.last_checked_at||"—")+" · "+t().lastVerified+": "+(x.last_verified_at||"—")));directory.append(card);});
   if(country)await loadExternalVisaPortals(country);
   if(!feeRows.length)fees.append(el("p","",lang.value==="vi"?"Chưa có bảng phí chính thức đã đăng ký cho quốc gia này. Mở trang của cơ quan cấp visa để kiểm tra mức phí hiện hành.":lang.value==="es"?"No hay una tarifa oficial registrada para este país. Consulta la autoridad emisora para conocer el importe vigente.":"No official fee schedule is registered for this country. Open the issuing authority website to check current fees."));
-  feeRows.forEach(x=>{const card=el("article","source-card");card.append(el("strong","",x.agency+" · "+x.country_code));card.append(el("p","",x.title));addLink(card,x.url,t().feeLink);card.append(el("p","",t().lastChecked+": "+(x.last_checked_at||"—")));fees.append(card);});
+  feeRows.forEach(x=>{const card=el("article","source-card");card.append(el("strong","",x.agency+" · "+x.country_code));const sourceTitle=el("p","",x.title);sourceTitle.dataset.fsgMachineTranslate="true";card.append(sourceTitle);addLink(card,x.url,t().feeLink);card.append(el("p","",t().lastChecked+": "+(x.last_checked_at||"—")));fees.append(card);});
   if(!processingRows.length)processing.append(el("p","",lang.value==="vi"?"Chưa tìm thấy thời gian xử lý chính thức đã đăng ký. Không có nghĩa là xử lý ngay hoặc có thể dự đoán ngày cấp visa. Hãy kiểm tra trực tiếp cổng của cơ quan có thẩm quyền.":lang.value==="es"?"No hay un plazo oficial registrado. No significa que el trámite sea inmediato ni permite predecir la fecha de decisión. Consulta la autoridad competente.":"No official processing-time source is registered. This does not mean immediate processing or a predictable decision date. Check the responsible authority directly."));
-  processingRows.forEach(x=>{const card=el("article","source-card");card.append(el("strong","",x.agency+" · "+x.country_code));card.append(el("p","",x.title));addLink(card,x.url,lang.value==="vi"?"Xem thời gian xử lý chính thức":lang.value==="es"?"Ver plazos oficiales":"View official processing times");card.append(el("small","",t().lastChecked+": "+(x.last_checked_at||"—")+" · "+(x.last_verified_at||"")));processing.append(card);});
+  processingRows.forEach(x=>{const card=el("article","source-card");card.append(el("strong","",x.agency+" · "+x.country_code));const sourceTitle=el("p","",x.title);sourceTitle.dataset.fsgMachineTranslate="true";card.append(sourceTitle);addLink(card,x.url,lang.value==="vi"?"Xem thời gian xử lý chính thức":lang.value==="es"?"Ver plazos oficiales":"View official processing times");card.append(el("small","",t().lastChecked+": "+(x.last_checked_at||"—")+" · "+(x.last_verified_at||"")));processing.append(card);});
   if(country){const indexCard=el("article","source-card");indexCard.append(el("strong","",lang.value==="vi"?"Danh mục tìm nguồn nhập cư bổ sung":lang.value==="es"?"Índice adicional de fuentes migratorias":"Additional immigration source index"));indexCard.append(el("p","",lang.value==="vi"?"Danh mục độc lập e-Passage tổng hợp 3.796 trang tại 225 quốc gia/vùng lãnh thổ. Đây là công cụ tìm nguồn thứ cấp, không phải cơ quan chính phủ hoặc xác nhận pháp lý của FLYSMARTGLOBAL.":lang.value==="es"?"El índice independiente e-Passage reúne 3.796 páginas en 225 países y territorios. Es una herramienta secundaria de descubrimiento, no una autoridad gubernamental ni una verificación legal de FLYSMARTGLOBAL.":"The independent e-Passage index lists 3,796 pages across 225 countries and territories. It is a secondary discovery tool, not a government authority or FLYSMARTGLOBAL legal verification."));addLink(indexCard,"https://epassage.app/sources",lang.value==="vi"?"Tìm cơ quan, luật và hướng dẫn của quốc gia":"Search country authorities, laws and guidance");directory.append(indexCard);}
-  const sourceTextNodes=[directory,fees,processing,law].flatMap(container=>Array.from(container.querySelectorAll("p,small")));
-  sourceTextNodes.forEach(node=>node.dataset.fsgMachineTranslate="true");
+  const sourceTextNodes=[directory,fees,processing,law].flatMap(container=>Array.from(container.querySelectorAll("[data-fsg-machine-translate]")));
   window.FSGTextTranslation?.translateElements(sourceTextNodes,lang.value);
  }catch(e){directory.textContent=e.message||t().error;fees.textContent=e.message||t().error;processing.textContent=e.message||t().error;law.textContent=e.message||t().error;}
 }
@@ -537,7 +536,7 @@ async function loadExternalVisaPortals(country){
     const label=(item.name||"Application portal")+" · "+(item.site_type==="government"?"Government":(item.site_label||"Third-party portal"))+" · "+(item.last_checked||"");
     row.append(el("span","",label+" "));
     addLink(row,item.official_url,lang.value==="vi"?"Mở cổng":lang.value==="es"?"Abrir portal":"Open portal");
-    if(item.note)row.append(el("small","", " · "+item.note));
+    if(item.note){const note=el("small","", " · "+item.note);note.dataset.fsgMachineTranslate="true";row.append(note);}
     if(item.link_check)row.append(el("small","", " · "+(lang.value==="vi"?"Kiểm tra liên kết: ":lang.value==="es"?"Comprobación del enlace: ":"Link check: ")+item.link_check));
     if(item.source_url)addLink(row,item.source_url,lang.value==="vi"?"Nguồn đối chiếu":lang.value==="es"?"Fuente de referencia":"Reference source");
     portalCard.append(row);
@@ -550,7 +549,7 @@ async function loadExternalVisaPortals(country){
    const record=referenceData.record,assessment=referenceData.passportAssessment,card=el("article","source-card");
    card.append(el("strong","",lang.value==="vi"?"Tham khảo điều kiện nhập cảnh theo hộ chiếu":lang.value==="es"?"Referencia de entrada según pasaporte":"Passport-specific entry reference"));
    card.append(el("p","",record.names?.common||referenceData.destination?.name||country));
-   if(record.summary)card.append(el("p","",record.summary));
+   if(record.summary){const summary=el("p","",record.summary);summary.dataset.fsgMachineTranslate="true";card.append(summary);}
    card.append(el("p","",lang.value==="vi"?"Bộ dữ liệu có 39.601 cặp hộ chiếu/điểm đến: 210 dòng có nguồn riêng; 39.391 dòng kế thừa nguồn chính sách cấp điểm đến. Một số nguồn chính phủ có thể là nguồn thứ cấp.":lang.value==="es"?"El conjunto contiene 39.601 pares: 210 filas tienen fuente individual; 39.391 heredan fuentes de política del destino. Algunas fuentes gubernamentales pueden ser secundarias.":"The dataset contains 39,601 pairs: 210 rows have individual sources; 39,391 inherit destination-level policy sources. Some government sources may be second-hand."));
    const sourceHeading=el("strong","",lang.value==="vi"?"Nguồn chính phủ / liên chính phủ trong dữ liệu":lang.value==="es"?"Fuentes gubernamentales / intergubernamentales del conjunto de datos":"Government / intergovernmental source references in the dataset");
    card.append(sourceHeading);
@@ -559,7 +558,7 @@ async function loadExternalVisaPortals(country){
     const row=el("p","");
     row.append(el("span","",(source.name||"Official source")+" · "+(source.type==="government"?"Government":source.type==="igo"?"Intergovernmental":"Other")+" · "+(source.lastVerified||"")));
     addLink(row,source.url,lang.value==="vi"?"Mở nguồn":lang.value==="es"?"Abrir fuente":"Open source");
-    if(source.unverifiable)row.append(el("small","", " · "+(lang.value==="vi"?"Không thể tự động kiểm tra: ":lang.value==="es"?"No verificable automáticamente: ":"Not automatically verifiable: ")+source.unverifiable));
+    if(source.unverifiable){const note=el("small","", " · "+(lang.value==="vi"?"Không thể tự động kiểm tra: ":lang.value==="es"?"No verificable automáticamente: ":"Not automatically verifiable: ")+source.unverifiable);note.dataset.fsgMachineTranslate="true";row.append(note);}
     card.append(row);
    });
    if(!(referenceData.primarySources||[]).length)card.append(el("p","",lang.value==="vi"?"Chưa có nguồn chính trong bản ghi này.":lang.value==="es"?"No hay fuentes principales en este registro.":"No primary sources are listed in this destination record."));
@@ -583,7 +582,7 @@ async function loadExternalVisaPortals(country){
       row.append(el("strong","",item.name||item.id||"Visa category"));
       const facts=[item.category,item.method,item.stayDays?((lang.value==="vi"?"Lưu trú tối đa ":lang.value==="es"?"Estancia máxima ":"Stay up to ")+item.stayDays+" days"):"",item.validityDays?((lang.value==="vi"?"Hiệu lực ":lang.value==="es"?"Validez ":"Validity ")+item.validityDays+" days"):"",item.entries?((lang.value==="vi"?"Số lần nhập cảnh: ":lang.value==="es"?"Entradas: ":"Entries: ")+item.entries):"",item.fee?.amount!==undefined?("Fee: "+item.fee.amount+" "+(item.fee.currency||"")):""].filter(Boolean);
       if(facts.length)row.append(el("p","",facts.join(" · ")));
-      if(item.feeText)row.append(el("p","",item.feeText));
+      if(item.feeText){const feeText=el("p","",item.feeText);feeText.dataset.fsgMachineTranslate="true";row.append(feeText);}
       addLink(row,item.applyUrl,lang.value==="vi"?"Liên kết nộp hồ sơ được dữ liệu liệt kê":lang.value==="es"?"Enlace de solicitud listado":"Application link listed by dataset");
       if(item.source?.url)addLink(row,item.source.url,lang.value==="vi"?"Nguồn chính sách/visa":lang.value==="es"?"Fuente de visa":"Visa source");
       if(item.source?.lastVerified)row.append(el("small","",(lang.value==="vi"?"Nguồn được kiểm tra: ":lang.value==="es"?"Fuente verificada: ":"Source checked: ")+item.source.lastVerified));
@@ -596,10 +595,10 @@ async function loadExternalVisaPortals(country){
    const entryLabels={passportValidity:lang.value==="vi"?"Hiệu lực hộ chiếu":lang.value==="es"?"Validez del pasaporte":"Passport validity",travelInsurance:lang.value==="vi"?"Bảo hiểm du lịch":lang.value==="es"?"Seguro de viaje":"Travel insurance",onwardTicket:lang.value==="vi"?"Vé khứ hồi / vé đi tiếp":lang.value==="es"?"Billete de salida":"Onward ticket",proofOfFunds:lang.value==="vi"?"Chứng minh tài chính":lang.value==="es"?"Medios económicos":"Proof of funds"};
    for(const [key,label] of Object.entries(entryLabels)){
     const item=entry[key];if(!item?.text)continue;
-    card.append(el("p","",label+": "+item.text));
+    const requirementText=el("p","",label+": "+item.text);requirementText.dataset.fsgMachineTranslate="true";card.append(requirementText);
     if(item.source?.url)addLink(card,item.source.url,lang.value==="vi"?"Nguồn đối chiếu":lang.value==="es"?"Fuente":"Source");
    }
-   if(Array.isArray(entry.declarations))entry.declarations.slice(0,5).forEach(item=>{if(item?.text){card.append(el("p","",(item.name||"Declaration")+": "+item.text));addLink(card,item.url||item.source?.url,lang.value==="vi"?"Hướng dẫn chính thức":lang.value==="es"?"Instrucciones":"Instructions");}});
+   if(Array.isArray(entry.declarations))entry.declarations.slice(0,5).forEach(item=>{if(item?.text){const declaration=el("p","",(item.name||"Declaration")+": "+item.text);declaration.dataset.fsgMachineTranslate="true";card.append(declaration);addLink(card,item.url||item.source?.url,lang.value==="vi"?"Hướng dẫn chính thức":lang.value==="es"?"Instrucciones":"Instructions");}});
    card.append(el("small","", "TravelRequirements.info · CC BY 4.0 · "+(record.meta?.lastUpdated||referenceData.datasetModified||"")+" · "+(referenceData.attribution||"")));
    card.append(el("p","",lang.value==="vi"?"Lưu ý: dữ liệu bên thứ ba, không phải kết luận pháp lý đã được FLYSMARTGLOBAL xác minh. Không có bản ghi không đồng nghĩa được miễn visa.":lang.value==="es"?"Aviso: referencia de terceros, no una conclusión legal verificada por FLYSMARTGLOBAL. La ausencia de datos no significa exención.":"Third-party reference only; not a legal determination verified by FLYSMARTGLOBAL. Missing data does not mean visa-free."));
    addLink(card,referenceData.destination?.page,"TravelRequirements.info — "+(referenceData.destination?.name||country));
