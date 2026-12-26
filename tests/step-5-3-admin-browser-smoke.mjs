@@ -8,6 +8,7 @@ const audit=[{id:"123e4567-e89b-42d3-a456-426614174000",action:"admin.login",tar
 try{
  await page.route("**/api/auth/me",r=>r.fulfill({status:authenticated?200:401,contentType:"application/json",body:JSON.stringify(authenticated?{ok:true,user}:{ok:false,error:"Not signed in"})}));
  await page.route("**/api/auth/login",r=>{authenticated=true;return r.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,user})});});
+ await page.route("**/api/admin/reports*",r=>r.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,groupBy:"daily",from:"2026-12-01",to:"2026-12-26",series:[{period:"2026-12-26",users:5,trips:9,affiliateClicks:12,affiliateEvents:4}]})}));
  await page.route("**/api/admin/overview*",r=>r.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,users:5,trips:9,affiliateEvents:4,affiliateClicks:12,clicksByProvider:[{provider:"Partner A",category:"flights",clicks:12}],confirmedCommissions:[],affiliatePayouts:[],affiliateFinanceSnapshots:[{currency:"USD",balance_minor:1200,next_payout_minor:500,synced_at:"2026-12-26"}]})}));
  await page.route("**/api/admin/users",r=>r.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,users:[{id:"u-1",email:"traveler@example.test",role:"user",status:"active",created_at:"2026-12-25"}]})}));
  await page.route("**/api/admin/audit-logs*",r=>r.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,logs:audit})}));
@@ -24,6 +25,8 @@ try{
  await page.waitForFunction(()=>!document.querySelector("#dashboard")?.hidden);
  assert.equal(await page.locator("#metricUsers").textContent(),"5");
  assert.equal(await page.locator("#metricClicks").textContent(),"12");
+ assert.equal(await page.locator("#reportTable tbody tr").count(),1,"Daily report should render persisted D1 series");
+ await page.locator("#reportGroup").selectOption("monthly");await page.waitForFunction(()=>document.querySelector("#reportSummary")?.textContent.includes("monthly"));
  const downloadPromise=page.waitForEvent("download");await page.locator("#exportExcel").click();const workbook=await downloadPromise;assert.match(workbook.suggestedFilename(),/\.xls$/,"Excel export should create an Excel-compatible workbook");
  await page.evaluate(()=>{window.print=()=>{window.__fsgPrintCalled=true}});await page.locator("#exportPdf").click();assert.equal(await page.evaluate(()=>window.__fsgPrintCalled),true,"PDF action should open the browser print/save-to-PDF dialog");assert.equal(await page.locator("#view-overview").evaluate(el=>el.classList.contains("print-active")),true);
 
