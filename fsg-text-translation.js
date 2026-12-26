@@ -20,6 +20,7 @@
   active.forEach(node=>{if(node.dataset.fsgOriginalText===undefined)node.dataset.fsgOriginalText=node.textContent||"";});
   const pending=active.filter(node=>node.dataset.fsgTranslatedLanguage!==lang&&node.dataset.fsgOriginalText.trim());
   if(!pending.length)return {status:"CACHED",count:active.length};
+  pending.forEach(node=>{node.textContent=node.dataset.fsgOriginalText;});
   const batches=[];let batch=[],chars=0;
   pending.forEach(node=>{const length=node.dataset.fsgOriginalText.length;if(length>3000){node.dataset.fsgTranslationStatus="too-long";node.title=copy[lang].unavailable;return;}if(batch.length>=20||chars+length>12000){batches.push(batch);batch=[];chars=0;}batch.push(node);chars+=length;});
   if(batch.length)batches.push(batch);
@@ -29,7 +30,7 @@
     const response=await fetch("/api/translate",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},credentials:"same-origin",cache:"no-store",body:JSON.stringify({texts:group.map(node=>node.dataset.fsgOriginalText),targetLanguage:lang,sourceLanguage:"auto"})});
     const data=await response.json().catch(()=>null);
     if(!response.ok||!data?.ok||!Array.isArray(data.translations))throw new Error(data?.error||"Translation unavailable");
-    group.forEach((node,index)=>{const result=data.translations[index];if(!result?.text)return;node.textContent=result.text;node.title=copy[lang].label+". Original: "+node.dataset.fsgOriginalText;node.dataset.fsgTranslatedLanguage=lang;node.dataset.fsgTranslationStatus="machine-translated";translatedCount++;});
+    group.forEach((node,index)=>{const result=data.translations[index];if(!result?.text)return;node.textContent=result.text;const marker=document.createElement("small");marker.className="fsg-machine-translation-label";marker.textContent=" · "+copy[lang].label;node.appendChild(marker);node.title=copy[lang].label+". Original: "+node.dataset.fsgOriginalText;node.dataset.fsgTranslatedLanguage=lang;node.dataset.fsgTranslationStatus="machine-translated";translatedCount++;});
    }catch(error){group.forEach(node=>{node.dataset.fsgTranslationStatus="not-configured";node.title=copy[lang].unavailable;});failedCount+=group.length;}
   }
   return {status:failedCount?(translatedCount?"PARTIAL":"UNAVAILABLE"):"TRANSLATED",count:translatedCount,failed:failedCount};
