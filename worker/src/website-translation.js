@@ -11,6 +11,7 @@ export function safePublicHttps(value){
 }
 export function extractReadableBlocks(html){
   const out=[],seen=new Set();let title="";
+  const languageMatch=html.match(/<html[^>]*\\blang\\s*=\\s*"([a-z]{2})"/i),language=(languageMatch?.[1]||"en").toLowerCase();
   const push=(type,value,href="")=>{const text=String(value||"").replace(/\s+/g," ").trim();if(!text||text.length<2||text.length>5000)return;const key=type+"|"+text+"|"+href;if(seen.has(key))return;seen.add(key);out.push({type,text,href})};
   const re=/<title[^>]*>([\s\S]*?)<\/title>|<(h1|h2|h3|p|li|blockquote|figcaption|a)[^>]*>([\s\S]*?)<\/\2>/gi;let m;
   while((m=re.exec(html))&&out.length<20){
@@ -18,7 +19,7 @@ export function extractReadableBlocks(html){
     const tag=m[2].toLowerCase(),raw=m[3],plain=raw.replace(/<script[\s\S]*?<\/script>/gi," ").replace(/<style[\s\S]*?<\/style>/gi," ").replace(/<[^>]+>/g," ").replace(/&nbsp;/g," ").replace(/&amp;/g,"&").replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&#39;/g,"'").replace(/&quot;/g,'"');
     const href=tag==="a"?(m[0].match(/\bhref\s*=\s*["']([^"']+)["']/i)||[])[1]||"":"";push(tag==="a"?"link":"text",plain,href);
   }
-  return {title,blocks:out};
+  return {title,sourceLanguage:["en","es","vi"].includes(language)?language:"en",sourceLanguageDetected:["en","es","vi"].includes(language),blocks:out};
 }
 async function readHtmlLimited(response,limit){
   const declared=Number(response.headers.get("content-length")||0);
@@ -62,13 +63,20 @@ export async function translateWebsitePage(request,env){
     const type=response.headers.get("content-type")||"";if(!/text\/html|application\/xhtml\+xml/i.test(type))return json({ok:false,error:"This source is not a readable HTML page. Open the original website for interactive or document content."},415);
     const html=await readHtmlLimited(response,900000);const extracted=extractReadableBlocks(html);
     if(!extracted.blocks.length)return json({ok:false,error:"No readable page text was found. The source may require JavaScript or sign-in."},422);
+    const sourceLanguage=extracted.sourceLanguage||"en";
+    let translatedTitle=extracted.title;
+    if(extracted.title&&target!==sourceLanguage){
+      const titleResult=await env.AI.run(MODEL,{text:extracted.title.slice(0,300),source_lang:sourceLanguage,target_lang:LANG[target]});
+      translatedTitle=String(titleResult?.translated_text||"").trim();
+      if(!translatedTitle)return json({ok:false,error:"The translation model did not return a readable page title."},502);
+    }
     const blocks=[];
     const totalText=extracted.blocks.reduce((sum,item)=>sum+item.text.length,0);
     if(totalText>15000)return json({ok:false,error:"This page contains too much readable text for one translation request. Open a shorter article or the original website."},413);
     for(let i=0;i<extracted.blocks.length;i++){
       const item=extracted.blocks[i];let translated=item.text;
-      if(target!=="en"){
-        const result=await env.AI.run(MODEL,{text:item.text.slice(0,1800),source_lang:"en",target_lang:LANG[target]});
+      if(target!==sourceLanguage){
+        const result=await env.AI.run(MODEL,{text:item.text.slice(0,1800),source_lang:sourceLanguage,target_lang:LANG[target]});
         translated=String(result?.translated_text||result?.translation||"").trim();
         if(!translated)return json({ok:false,error:"The translation model did not return readable text."},502);
       }
@@ -76,6 +84,6 @@ export async function translateWebsitePage(request,env){
       if(item.type==="link"&&item.href){try{href=new URL(item.href,current).toString();if(!safePublicHttps(href))href="";}catch{}}
       blocks.push({type:item.type,text:translated,href});
     }
-    return json({ok:true,provider:"Cloudflare Workers AI",model:MODEL,language:target,sourceUrl:current.toString(),title:extracted.title,blocks,checkedAt:new Date().toISOString(),limitations:["Readable public HTML text only","Interactive forms, sign-in, checkout and payment remain on the original website","Source language is currently treated as English"]});
+    return json({ok:true,provider:"Cloudflare Workers AI",model:MODEL,language:target,sourceUrl:current.toString(),title:translatedTitle,sourceLanguage,sourceLanguageDetected:extracted.sourceLanguageDetected,blocks,checkedAt:new Date().toISOString(),limitations:["Readable public HTML text only","Interactive forms, sign-in, checkout and payment remain on the original website","Source language uses the page lang attribute when it is English, Spanish or Vietnamese; otherwise English is assumed"]});
   }catch(error){if(error?.status===413)return json({ok:false,error:"The source page exceeds the 900 KB reader limit."},413);console.error("Website translation reader failed:",String(error?.message||error).slice(0,200));return json({ok:false,error:"Website translation is temporarily unavailable. Open the original page to continue."},502)}
 }
