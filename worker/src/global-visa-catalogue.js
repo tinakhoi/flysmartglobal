@@ -4,6 +4,7 @@
  * Registration means "needs recheck", never human verification or a legal rule.
  */
 const INDEX_URL = "https://travelrequirements.info/data/index.json";
+const PORTAL_INDEX_URL = "https://passportprivilege.co/data/official-visa-sites.json";
 const SOURCE_HOST = "travelrequirements.info";
 const now = () => new Date().toISOString();
 
@@ -27,10 +28,10 @@ export function normalizeGlobalVisaSource(destination, source) {
   };
 }
 
-async function stableSourceId(countryCode, url) {
+async function stableSourceId(countryCode, url, provider = "tr") {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(countryCode + "|" + url));
   const hash = [...new Uint8Array(digest)].map(value => value.toString(16).padStart(2, "0")).join("");
-  return "global-tr-" + countryCode.toLowerCase() + "-" + hash.slice(0, 20);
+  return "global-" + provider + "-" + countryCode.toLowerCase() + "-" + hash.slice(0, 20);
 }
 
 export async function syncGlobalVisaSources(env, options = {}) {
@@ -41,6 +42,14 @@ export async function syncGlobalVisaSources(env, options = {}) {
   const index = await response.json();
   const destinations = Array.isArray(index?.destinations) ? index.destinations : [];
   if (destinations.length < 120) throw new Error("Global visa reference index does not contain 120+ destinations.");
+  let portalDestinations = [];
+  try {
+    const portalResponse = await fetch(PORTAL_INDEX_URL, { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(12000) });
+    if (portalResponse.ok) {
+      const portalIndex = await portalResponse.json();
+      portalDestinations = Array.isArray(portalIndex?.destinations) ? portalIndex.destinations : [];
+    }
+  } catch { /* The TravelRequirements source rotation continues even if the portal catalogue is offline. */ }
   const state = await env.DB.prepare("SELECT next_index,total_destinations,last_sync_at,cycle_failed_count FROM visa_reference_sync_state WHERE sync_key=?").bind("travelrequirements-primary-sources").first();
   const currentIndex = Math.max(0, Math.min(destinations.length - 1, Number(state?.next_index) || 0));
   const lastFullSync = state?.last_sync_at ? Date.parse(state.last_sync_at) : 0;
@@ -49,7 +58,7 @@ export async function syncGlobalVisaSources(env, options = {}) {
   }
   const start=currentIndex;
   const batch = destinations.slice(start, start + batchSize);
-  let countriesProcessed = 0, sourceLinksRegistered = 0, skipped = 0, failed = 0;
+  let countriesProcessed = 0, sourceLinksRegistered = 0, portalLinksRegistered = 0, portalCountriesProcessed = 0, portalSkipped = 0, portalFailed = 0, skipped = 0, failed = 0;
   for (const destination of batch) {
     const countryCode = String(destination?.iso2 || "").toUpperCase();
     let recordUrl;
@@ -76,6 +85,34 @@ export async function syncGlobalVisaSources(env, options = {}) {
       countriesProcessed++;
     } catch { failed++; countriesProcessed++; }
   }
+  // Passport Privilege's CC BY 4.0 catalogue separately contributes only provider-labelled government portals.
+  // These are still candidates needing recheck, never verified government facts or visa rules.
+  for (const destination of portalDestinations) {
+    const countryCode = String(destination?.iso2 || "").trim().toUpperCase();
+    const countryName = String(destination?.name || "").trim();
+    if (!/^[A-Z]{2}$/.test(countryCode) || !countryName) { portalSkipped++; continue; }
+    const programmes = Array.isArray(destination?.programmes) ? destination.programmes : [];
+    let acceptedCountry = false;
+    for (const programme of programmes) {
+      if (programme?.site_type !== "government" || programme?.status === "coming_soon") { portalSkipped++; continue; }
+      const normalized = normalizeGlobalVisaSource(
+        { iso2: countryCode, name: countryName },
+        { type: "government", name: programme.site_label || programme.name || "Government eVisa / eTA portal", url: programme.official_url }
+      );
+      if (!normalized) { portalSkipped++; continue; }
+      try {
+        const id = await stableSourceId(countryCode, normalized.url, "pp");
+        const result = await env.DB.prepare(
+          "INSERT OR IGNORE INTO legal_sources (id,country_code,jurisdiction,topic,agency,title,url,active,check_interval_hours) VALUES (?,?,?,?,?,?,?,1,?)"
+        ).bind(id, normalized.country_code, normalized.jurisdiction, normalized.topic,
+          normalized.agency, (normalized.title + " (portal reference: Passport Privilege CC BY 4.0)").slice(0,300),
+          normalized.url, normalized.check_interval_hours).run();
+        if (Number(result?.meta?.changes || 0) > 0) portalLinksRegistered++;
+        acceptedCountry = true;
+      } catch { portalFailed++; }
+    }
+    if (acceptedCountry) portalCountriesProcessed++;
+  }
   // Always advance the cursor so one broken country/source cannot block the remaining 120+ destinations.
   // Persist failures across the entire rotation; otherwise a later successful batch could hide an earlier
   // failed batch and incorrectly mark an incomplete country catalogue as fresh for seven days.
@@ -87,5 +124,5 @@ export async function syncGlobalVisaSources(env, options = {}) {
   await env.DB.prepare(
     "UPDATE visa_reference_sync_state SET next_index=?,total_destinations=?,last_sync_at=?,updated_at=?,cycle_failed_count=? WHERE sync_key=?"
   ).bind(nextIndex, destinations.length, syncAt, now(), nextCycleFailedCount, "travelrequirements-primary-sources").run();
-  return { ok: true, source: "TravelRequirements.info CC BY 4.0 primary-source references", totalDestinations: destinations.length, batchStart: start, countriesProcessed, sourceLinksRegistered, skipped, failed, cycleFailedCount, nextIndex, cycleComplete, classification: "OFFICIAL_SOURCE_CANDIDATES_NEEDS_RECHECK_NOT_FSG_VERIFIED" };
+  return { ok: true, sources: ["TravelRequirements.info CC BY 4.0 primary-source references","Passport Privilege CC BY 4.0 government portal candidates"], totalDestinations: destinations.length, batchStart: start, countriesProcessed, sourceLinksRegistered, portalDestinations: portalDestinations.length, portalCountriesProcessed, portalLinksRegistered, portalSkipped, portalFailed, skipped, failed, cycleFailedCount, nextIndex, cycleComplete, classification: "OFFICIAL_SOURCE_CANDIDATES_NEEDS_RECHECK_NOT_FSG_VERIFIED" };
 }
