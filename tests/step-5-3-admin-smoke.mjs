@@ -11,7 +11,10 @@ assert.ok(migration.includes("admin_system_settings")&&migration.includes("admin
 for(const id of ["loginForm","metricUsers","metricTrips","metricClicks","metricEvents","reportGroup","reportFrom","reportTo","loadReport","reportChart","reportTable","exportReport","userSort","userDirection","usersPrev","usersNext","usersPageInfo","auditSort","auditDirection","auditPrev","auditNext","auditPageInfo","usersTable","auditTable","notificationList","settingsForm","exportExcel","exportPdf","fsg-admin-content"])assert.ok(html.includes('id="'+id+'"'),"Missing dashboard control "+id);
 for(const endpoint of ["/api/auth/login","/api/auth/me","/api/auth/logout","/api/admin/overview","/api/admin/users","/api/admin/audit-logs","/api/admin/notifications","/api/admin/settings","/api/admin/users/status"])assert.ok(js.includes(endpoint),"Dashboard is not connected to "+endpoint);
 assert.ok(js.includes("URLSearchParams")&&js.includes("fromDate")&&js.includes("toDate"),"Dashboard date filters are not wired");
-assert.ok(js.includes("/api/admin/reports?")&&js.includes("groupBy")&&js.includes("reportGroup"),"Daily, monthly and yearly reports must load from the D1-backed report API");
+assert.ok(js.includes("/api/admin/reports?")&&js.includes("groupBy")&&js.includes("reportGroup"),"Daily, weekly, monthly and yearly reports must load from the D1-backed report API");
+assert.ok(worker.includes('["daily","weekly","monthly","yearly"]')&&worker.includes("weekday 0"),"D1 reporting must support weekly aggregation");
+assert.ok(html.includes('<option value="weekly">Weekly</option>'),"Weekly report filter is missing");
+assert.ok(js.includes("document.documentElement.dataset.theme")&&css.includes(':root[data-theme="dark"]'),"Admin theme preference must apply a working dark theme");
 assert.ok(js.includes("createObjectURL")&&js.includes("text/csv"),"CSV export is missing");
 assert.ok(js.includes("function safeCsvValue")&&js.includes("[=+@-]"),"CSV export must neutralize spreadsheet formula injection in untrusted cell values");
 assert.ok(js.includes("async function fetchAllPages")&&js.includes("All matching user records exported"),"User and audit exports must include all filtered pages, not only the visible page");
