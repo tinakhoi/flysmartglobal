@@ -5,18 +5,18 @@ const page=read("ai-translator/index.html"),js=read("ai-translator/translator.js
 for(const id of ["source","target","sourceText","translatedText","translate","listen","startCamera","stopCamera","photo","documentFile","phrases","historyList","favoriteList"])assert.ok(page.includes('id="'+id+'"'),"Missing control "+id);
 for(const token of ['fetch("/api/translate"',"SpeechRecognition","TextDetector","getUserMedia","localStorage","createObjectURL","AbortSignal.timeout(8000)","function stopCamera()","track.stop()","10*1024*1024","speechLocale($(\"voiceSource\").value)"])assert.ok(js.includes(token),"Missing capability "+token);
 assert.ok(page.includes("not available in this website")&&js.includes("not offline"),"Offline limits must be explicit");
-assert.ok(page.includes("current built-in language list supports English, Spanish and Vietnamese"),"Explain that language choices are loaded from the provider catalogue");
+assert.ok(page.includes("Online translation supports 100 M2M100 languages"),"Explain that language choices are loaded from the provider catalogue");
 assert.ok(page.includes('accept=".txt,text/plain"'),"Document scope must remain plain text");
 for(const label of ['aiTranslator:"AI Translator & Language Assistant"','aiTranslator:"Traductor IA y asistente de idiomas"','aiTranslator:"Trình dịch AI & Trợ lý ngôn ngữ"','aiTranslator:"/ai-translator/"'])assert.ok(nav.includes(label),"Missing navigation contract "+label);
 assert.ok(worker.includes('path==="/api/translate"')&&worker.includes("env.AI.run"),"Use server-side translation API");
 assert.ok(worker.includes('path==="/api/translate/languages"&&method==="GET"'),"Expose the supported Cloudflare Workers AI language list");
-assert.ok(worker.includes("languageCodes")&&worker.includes("languageCodes.has(target)"),"Validate translations against the supported language list");
-assert.ok(js.includes('fetch("/api/translate/languages?target=en"')&&js.includes("loadLanguages()"),"Load the supported language list in the browser");
+assert.ok(worker.includes("LANGUAGES")&&worker.includes("LANGUAGE_CODES.has(target)"),"Validate translations against all M2M100 language codes");
+assert.ok(js.includes('fetch("/api/translate/languages?target=en"')&&js.includes("loadLanguages()"),"Load the 100-language model catalogue in the browser");
 assert.ok(js.includes('if(!window.speechSynthesis||!window.SpeechSynthesisUtterance)'),"Speech playback must fail gracefully when the browser has no speech synthesis");
 console.log("Step 5.2 translator foundation and camera/privacy hardening checks passed.");
 assert.ok(worker.includes('source_lang:sourceCode,target_lang:target'),"M2M100 must receive ISO language codes");
 assert.ok(worker.includes('path==="/api/website-translation"')&&worker.includes("translateWebsitePage"),"Expose the public website translation reader gateway");
-assert.ok(read("worker/src/website-translation.js").includes('source_lang:sourceLanguage,target_lang:LANG[target]'),"Website reader must use model language codes");
+assert.ok(read("worker/src/website-translation.js").includes('source_lang:sourceLanguage,target_lang:target'),"Website reader must use model language codes");
 
 assert.ok(read("website-translation/index.html").includes("const transactional=href"),"Translated reader must leave transactional links on the original provider");
 assert.ok(read("worker/src/website-translation.js").includes("sourceLanguageDetected"),"Website reader must disclose page-language detection/fallback");
