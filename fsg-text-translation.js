@@ -36,12 +36,6 @@
   }
   return {status:failedCount?(translatedCount?"PARTIAL":"UNAVAILABLE"):"TRANSLATED",count:translatedCount,failed:failedCount};
  }
-  return {status:"TRANSLATED",count:pending.length};
-  }catch(error){
-   pending.forEach(node=>{node.dataset.fsgTranslationStatus="not-configured";node.title=copy[lang].unavailable;});
-   return {status:"UNAVAILABLE",count:pending.length,message:error?.message||"Translation unavailable"};
-  }
- }
  async function refresh(){const lang=language();for(const node of nodes){if(node.isConnected===false)nodes.delete(node);}await translateElements(Array.from(nodes),lang);}
  document.getElementById("language")?.addEventListener("change",refresh);
  window.addEventListener("fsg:language-changed",refresh);
