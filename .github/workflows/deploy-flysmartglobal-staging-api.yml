@@ -9,6 +9,7 @@ on:
       - feature/step-5-1-ai-legal-monitor
       - feat/step-5-1-visa-intelligence-coverage
       - feat/step-5-1-global-199-country-catalogue
+      - feat/official-source-website-translation
     paths:
       - "worker/**"
       - ".github/workflows/deploy-flysmartglobal-staging-api.yml"
