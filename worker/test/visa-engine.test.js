@@ -19,7 +19,7 @@ function emptyDb() {
 }
 
 function assistantDb() {
-  return {prepare(sql){return {bind(){return this;},all:async()=>({results:sql.includes("FROM legal_updates")?[{country_code:"GB",jurisdiction:"GB-UK",topic:"visa",title_en:"Official immigration update",summary_en:"Reviewed official update summary",source_url:"https://www.gov.uk/guidance/immigration-rules",published_at:"2026-12-01",effective_at:"2026-12-01",reviewed_at:"2026-12-02"}]:[]})};}};
+  return {prepare(sql){return {bind(){return this;},all:async()=>({results:sql.includes("FROM legal_updates")&&sql.includes("reviewed_by IS NOT NULL")&&sql.includes("trim(reviewed_by)!=''")&&sql.includes("reviewed_at IS NOT NULL")?[{country_code:"GB",jurisdiction:"GB-UK",topic:"visa",title_en:"Official immigration update",summary_en:"Reviewed official update summary",source_url:"https://www.gov.uk/guidance/immigration-rules",published_at:"2026-12-01",effective_at:"2026-12-01",reviewed_at:"2026-12-02"}]:[]})};}};
 }
 test("immigration assistant extracts Workers AI chat-completion choices content",async()=>{
   const result=await answerVisaQuestion({DB:assistantDb(),AI:{run:async()=>({result:{choices:[{message:{content:"Use the reviewed UK government source and confirm the current rules."}}]}})}},{question:"What should I check before travelling?",countryCode:"GB",nationality:"VN",residenceCountry:"MX",purpose:"tourism",departureDate:"2027-02-01",stayDays:14});

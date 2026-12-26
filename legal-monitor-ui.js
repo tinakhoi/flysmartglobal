@@ -11,6 +11,33 @@ en:{title:"Official law updates & source monitoring",intro:"Official pages are c
 es:{title:"Actualizaciones legales y monitoreo de fuentes oficiales",intro:"Las páginas oficiales se revisan según un calendario. La IA compara los cambios detectados y prepara una propuesta privada para revisión; ningún resultado de IA se considera ley hasta que una persona verifique el aviso oficial.",sources:"Fuentes gubernamentales monitoreadas",updates:"Actualizaciones legales revisadas",checked:"Última revisión",pending:"Aún no revisada",attention:"Requiere atención",ok:"Revisada",unavailable:"El monitoreo automático no está disponible ahora. Usa los enlaces oficiales anteriores y confirma directamente con la autoridad.",none:"No hay nuevas actualizaciones revisadas.",jurisdiction:"Jurisdicción",effective:"Vigente desde",published:"Publicado",source:"Fuente oficial",error:"No se pudo cargar el estado de las fuentes",state:"Estado del monitoreo",frequency:"Frecuencia de revisión",http:"Estado HTTP",errorDetails:"Último error"},
 vi:{title:"Cập nhật luật & theo dõi nguồn chính thức",intro:"Các trang chính phủ được kiểm tra theo lịch. AI so sánh nội dung thay đổi và tạo đề xuất riêng để rà soát; không kết quả AI nào được coi là luật có hiệu lực trước khi con người xác minh thông báo chính thức.",sources:"Nguồn cơ quan nhà nước đang theo dõi",updates:"Cập nhật pháp luật đã xác minh",checked:"Kiểm tra gần nhất",pending:"Chưa kiểm tra",attention:"Cần kiểm tra",ok:"Đã kiểm tra",unavailable:"Hiện chưa kết nối được hệ thống theo dõi tự động. Hãy dùng các liên kết chính thức ở trên và xác minh trực tiếp với cơ quan có thẩm quyền.",none:"Chưa có cập nhật mới đã được xác minh.",jurisdiction:"Phạm vi pháp lý",effective:"Có hiệu lực",published:"Công bố",source:"Nguồn chính thức",error:"Không tải được trạng thái nguồn",state:"Trạng thái theo dõi",frequency:"Chu kỳ kiểm tra",http:"Mã HTTP",errorDetails:"Lỗi gần nhất"}
 };
+const coveragePanel=document.createElement("section");
+coveragePanel.className="fsg-law-card";
+coveragePanel.style.cssText="margin:18px 0;padding:14px;border:1px solid #dce5ef;border-radius:14px";
+coveragePanel.innerHTML='<h3 id="fsg-visa-coverage-title"></h3><p id="fsg-visa-coverage-note"></p><div id="fsg-visa-coverage-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:10px"></div>';
+root.querySelector(".fsg-law-panel")?.prepend(coveragePanel);
+const coverageLabels={
+en:{title:"Global visa intelligence coverage",note:"Source links, published updates and verified legal records are counted separately. A zero means no record has passed the required human verification workflow; it does not mean no official information exists.",sources:"Monitored official-source links",countries:"Countries with source links",updates:"Published reviewed updates",rules:"Verified visa rules",routes:"Verified application routes",offices:"Verified consular offices",queue:"Changes awaiting review",unverified:"Sources awaiting verification"},
+es:{title:"Cobertura de inteligencia global de visas",note:"Los enlaces, las actualizaciones publicadas y los registros jurídicos verificados se cuentan por separado. Cero significa que ningún registro ha superado la revisión humana requerida; no significa que no exista información oficial.",sources:"Enlaces oficiales monitoreados",countries:"Países con fuentes",updates:"Actualizaciones revisadas",rules:"Reglas de visa verificadas",routes:"Rutas de solicitud verificadas",offices:"Oficinas consulares verificadas",queue:"Cambios pendientes de revisión",unverified:"Fuentes pendientes de verificar"},
+vi:{title:"Phạm vi Global Visa Intelligence",note:"Nguồn website, tin đã công bố và hồ sơ pháp lý đã xác minh được thống kê riêng. Số 0 nghĩa là chưa có hồ sơ vượt qua quy trình kiểm duyệt con người; không có nghĩa là không tồn tại thông tin chính thức.",sources:"Liên kết nguồn chính thức đang theo dõi",countries:"Quốc gia có nguồn",updates:"Tin cập nhật đã duyệt",rules:"Quy tắc visa đã xác minh",routes:"Tuyến nộp hồ sơ đã xác minh",offices:"Văn phòng lãnh sự đã xác minh",queue:"Thay đổi chờ duyệt",unverified:"Nguồn chờ xác minh"}
+};
+function paintCoverageLabels(){
+const t=coverageLabels[lang()];
+document.getElementById("fsg-visa-coverage-title").textContent=t.title;
+document.getElementById("fsg-visa-coverage-note").textContent=t.note;
+}
+async function loadCoverage(){
+paintCoverageLabels();
+try{
+const r=await fetch("/api/legal/coverage",{headers:{Accept:"application/json"}});
+if(!r.ok)throw new Error("coverage unavailable");
+const d=await r.json(),c=d.coverage||{},t=coverageLabels[lang()];
+const items=[["monitoredSources",t.sources],["countriesWithSources",t.countries],["publishedUpdates",t.updates],["verifiedVisaRules",t.rules],["verifiedApplicationRoutes",t.routes],["verifiedConsularOffices",t.offices],["changesAwaitingReview",t.queue],["sourcesAwaitingVerification",t.unverified]];
+document.getElementById("fsg-visa-coverage-grid").innerHTML=items.map(([k,label])=>'<div style="padding:12px;background:#f5f8fc;border-radius:10px"><strong style="display:block;font-size:23px">'+Number(c[k]||0)+'</strong><span style="font-size:12px;line-height:1.4">'+esc(label)+'</span></div>').join("");
+}catch{
+document.getElementById("fsg-visa-coverage-grid").textContent=words[lang()].unavailable;
+}
+}
 const panel=document.createElement("section");
 panel.className="fsg-law-card";
 panel.style.margin="18px 0";
@@ -30,6 +57,7 @@ if(foot)foot.textContent=t.intro;
 }
 async function load(){
 paint();
+loadCoverage();
 try{
 const [sr,ur]=await Promise.all([fetch("/api/legal/sources",{headers:{Accept:"application/json"}}),fetch("/api/legal/updates",{headers:{Accept:"application/json"}})]);
 if(!sr.ok||!ur.ok)throw new Error("monitor unavailable");
@@ -48,7 +76,7 @@ document.getElementById("fsg-law-updates").textContent=words[lang()].unavailable
 document.getElementById("fsg-law-sources").textContent=words[lang()].error;
 }
 }
-language?.addEventListener("change",()=>{paint();load();});
-window.addEventListener("fsg:language-changed",()=>{paint();load();});
+language?.addEventListener("change",()=>{paint();loadCoverage();load();});
+window.addEventListener("fsg:language-changed",()=>{paint();loadCoverage();load();});
 load();
 })();

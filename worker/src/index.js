@@ -204,6 +204,55 @@ async function handle(request,env){
     try{return json(await publicLegalUpdates(env),200,{...headers,"Cache-Control":"public, max-age=300"});}catch{return fail("Legal updates are not configured yet.",503);}
   }
 
+  // Coverage dashboard: source monitoring is deliberately separate from verified legal records.
+  if(path==="/api/legal/coverage"&&method==="GET"){
+    try{
+      const [sources,updates,rules,routes,offices,pendingChanges,pendingSources]=await Promise.all([
+        env.DB.prepare("SELECT COUNT(*) AS n,COUNT(DISTINCT country_code) AS countries FROM legal_sources WHERE active=1 AND topic NOT LIKE 'travel_safety_%'").first(),
+        env.DB.prepare("SELECT COUNT(*) AS n FROM legal_updates WHERE review_status='published' AND reviewed_by IS NOT NULL AND trim(reviewed_by)!='' AND reviewed_at IS NOT NULL").first(),
+        env.DB.prepare("SELECT COUNT(*) AS n FROM visa_rules WHERE status='verified' AND last_verified_at IS NOT NULL AND reviewer_id IS NOT NULL").first(),
+        env.DB.prepare("SELECT COUNT(*) AS n FROM visa_application_routes WHERE status='verified' AND last_verified_at IS NOT NULL AND reviewer_id IS NOT NULL").first(),
+        env.DB.prepare("SELECT COUNT(*) AS n FROM visa_application_offices WHERE status='verified' AND last_verified_at IS NOT NULL AND reviewer_id IS NOT NULL").first(),
+        env.DB.prepare("SELECT COUNT(*) AS n FROM legal_source_changes WHERE review_status='needs_review'").first(),
+        env.DB.prepare("SELECT COUNT(*) AS n FROM legal_sources WHERE active=1 AND verification_status!='verified' AND topic NOT LIKE 'travel_safety_%'").first()
+      ]);
+      return json({ok:true,asOf:new Date().toISOString(),coverage:{
+        monitoredSources:Number(sources?.n||0),countriesWithSources:Number(sources?.countries||0),
+        publishedUpdates:Number(updates?.n||0),verifiedVisaRules:Number(rules?.n||0),
+        verifiedApplicationRoutes:Number(routes?.n||0),verifiedConsularOffices:Number(offices?.n||0),
+        changesAwaitingReview:Number(pendingChanges?.n||0),sourcesAwaitingVerification:Number(pendingSources?.n||0)
+      },definitions:{monitoredSources:"Active source links; not proof of verified visa rules.",publishedUpdates:"Human-reviewed and published official-source updates.",verifiedVisaRules:"Only rules with verified status, reviewer and verification timestamp.",verifiedApplicationRoutes:"Only routes with verified status, reviewer and verification timestamp.",verifiedConsularOffices:"Only offices with verified status, reviewer and verification timestamp."}},200,{...headers,"Cache-Control":"public, max-age=120"});
+    }catch{return fail("Visa coverage dashboard is not configured yet.",503);}
+  }
+
+  // Free, attribution-required visa reference datasets. These remain advisory references,
+  // separate from FSG's human-verified legal rule registry.
+  if((path==="/api/visa/reference-data"||path==="/api/visa/official-portals")&&method==="GET"){
+    const country=String(url.searchParams.get("country")||url.searchParams.get("destination")||"").trim().toUpperCase();
+    if(!/^[A-Z]{2}$/.test(country))return fail("Provide a two-letter ISO country code.",400);
+    try{
+      if(path==="/api/visa/reference-data"){
+        const indexResponse=await fetch("https://travelrequirements.info/data/index.json",{headers:{Accept:"application/json"},cf:{cacheTtl:21600,cacheEverything:true},signal:AbortSignal.timeout(12000)});
+        if(!indexResponse.ok)return fail("Free visa reference catalogue is temporarily unavailable.",502);
+        const index=await indexResponse.json();
+        const destination=(index.destinations||[]).find(item=>String(item.iso2||"").toUpperCase()===country);
+        if(!destination)return fail("No destination record exists in the reference dataset.",404);
+        let destinationDataUrl;
+        try{destinationDataUrl=new URL(destination.url);}catch{return fail("Reference destination URL is invalid.",502);}
+        if(destinationDataUrl.protocol!=="https:"||destinationDataUrl.hostname!=="travelrequirements.info"||!destinationDataUrl.pathname.startsWith("/data/destinations/"))return fail("Reference destination URL is outside the approved provider dataset.",502);
+        const recordResponse=await fetch(destinationDataUrl.toString(),{headers:{Accept:"application/json"},cf:{cacheTtl:21600,cacheEverything:true},signal:AbortSignal.timeout(12000)});
+        if(!recordResponse.ok)return fail("Destination reference record is temporarily unavailable.",502);
+        const record=await recordResponse.json();
+        return json({ok:true,source:"TravelRequirements.info",license:"CC-BY-4.0",attribution:"TravelRequirements.info — Entry Requirements Dataset, AXG Sp. z o.o., https://travelrequirements.info/data/ (CC BY 4.0)",documentation:"https://travelrequirements.info/en/data/",methodology:"https://travelrequirements.info/en/methodology/",datasetVersion:index.version||null,datasetModified:index.dateModified||null,coverage:index.coverage||null,destination,record,classification:"EXTERNAL_REFERENCE_NOT_FSG_VERIFIED",notice:"Reference data compiled from government sources. Check each fact's source and verification date; it is not a legal decision and is not automatically promoted into FSG verified rules."},200,{...headers,"Cache-Control":"public, max-age=300"});
+      }
+      const portalsResponse=await fetch("https://passportprivilege.co/data/official-visa-sites.json",{headers:{Accept:"application/json"},cf:{cacheTtl:21600,cacheEverything:true},signal:AbortSignal.timeout(12000)});
+      if(!portalsResponse.ok)return fail("Official application portal catalogue is temporarily unavailable.",502);
+      const catalogue=await portalsResponse.json();
+      const destination=(catalogue.destinations||[]).find(item=>String(item.iso2||"").toUpperCase()===country);
+      return json({ok:true,source:"Passport Privilege — Official eVisa/eTA sites",license:"CC-BY-4.0",attribution:"Passport Privilege, https://passportprivilege.co/data/official-visa-sites",documentation:"https://passportprivilege.co/data/official-visa-sites",lastChecked:catalogue.last_checked||null,destination:destination||null,classification:"PORTAL_LINK_CANDIDATE_NOT_FSG_VERIFIED",notice:"Government-operated and third-party portals are explicitly distinguished. A portal is not treated as official solely because it appears in this catalogue; inspect source_url and site_type before use."},200,{...headers,"Cache-Control":"public, max-age=300"});
+    }catch{return fail("Free visa reference provider could not be reached.",502);}
+  }
+
   // Destination-specific visa application routes, consular jurisdiction and official filing channels.
   const safeVisaHttps=value=>{if(!value)return null;try{const parsed=new URL(value);return parsed.protocol==="https:"?parsed.toString():null;}catch{return null;}};
   if(path==="/api/visa/applications"&&method==="GET"){
@@ -606,7 +655,8 @@ async function handle(request,env){
     await audit(env,user.id,"wallet.account.created","wallet",walletId,{assetCode});
     return json({ok:true,wallet:{id:walletId,asset_code:assetCode},created:true,moneyMovementEnabled:false},201,headers);
   }
-  if(path.startsWith("/api/")&&!user&&!(path==="/api/partner/postback"&&method==="POST")&&!(path==="/api/partner/applications"&&method==="POST"))return fail("Authentication required.",401);
+  const publicVisaReferenceRead=method==="GET"&&new Set(["/api/legal/coverage","/api/visa/reference-data","/api/visa/official-portals"]).has(path);
+  if(path.startsWith("/api/")&&!user&&!publicVisaReferenceRead&&!(path==="/api/partner/postback"&&method==="POST")&&!(path==="/api/partner/applications"&&method==="POST"))return fail("Authentication required.",401);
 
   // Account-owned opt-in flight price alerts. Email delivery is enabled only with verified Resend configuration.
   if(path==="/api/flight-price-alerts"&&method==="GET"){
