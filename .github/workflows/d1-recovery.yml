@@ -66,8 +66,19 @@ jobs:
           const raw = fs.readFileSync(process.env.RUNNER_TEMP + "/fsg-d1-bookmark.json", "utf8");
           const bookmark = JSON.parse(raw);
           const combined = JSON.stringify(bookmark);
-          if (!/bookmark/i.test(combined)) throw new Error("D1 Time Travel did not return a current bookmark.");
-          console.log("D1 database info retrieved. Current point-in-time bookmark is available.");
+          const findBookmark = value => {
+            if (!value || typeof value !== "object") return null;
+            for (const [key, item] of Object.entries(value)) {
+              if (/bookmark/i.test(key) && typeof item === "string") return item;
+              const nested = findBookmark(item);
+              if (nested) return nested;
+            }
+            return null;
+          };
+          const currentBookmark = findBookmark(bookmark);
+          if (!currentBookmark) throw new Error("D1 Time Travel did not return a current bookmark.");
+          console.log("D1 database info retrieved. Current point-in-time bookmark:", currentBookmark);
+          fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, "### D1 Time Travel verification\\n\\nCurrent bookmark: `" + currentBookmark + "`\\n\\nNo production data was changed.\\n");
           const serialized = JSON.stringify(info);
           if (/alpha/i.test(serialized) && /version/i.test(serialized)) throw new Error("This D1 database reports legacy alpha storage; Time Travel support is not confirmed.");
           NODE
@@ -99,7 +110,11 @@ jobs:
           set -euo pipefail
           echo "::warning::Restoring D1 overwrites current production data and cancels in-flight database queries."
           RESTORE_UNIX=$(date -u -d "$RESTORE_TIMESTAMP" +%s)
-          printf 'y\\n' | npx wrangler d1 time-travel restore flysmartglobal --timestamp="$RESTORE_UNIX"
+          printf 'y\\n' | npx wrangler d1 time-travel restore flysmartglobal --timestamp="$RESTORE_UNIX" 2>&1 | tee "$RUNNER_TEMP/fsg-d1-restore.log"
+          {
+            echo "### D1 restore output"
+            grep -Ei "restor|bookmark|undo" "$RUNNER_TEMP/fsg-d1-restore.log" || true
+          } >> "$GITHUB_STEP_SUMMARY"
           npx wrangler d1 migrations apply flysmartglobal --remote
           npx wrangler d1 execute flysmartglobal --remote --command "SELECT (SELECT COUNT(*) FROM users) AS users,(SELECT COUNT(*) FROM visa_rules) AS visa_rules,(SELECT COUNT(*) FROM legal_sources) AS legal_sources;"
           curl -fsS --max-time 30 "https://flysmartglobal-api.tinakhoi0303.workers.dev/api/health?restore-smoke=$(date -u +%s)" -H 'Cache-Control: no-cache' -o "$RUNNER_TEMP/fsg-health.json"
