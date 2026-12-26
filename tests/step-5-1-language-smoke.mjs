@@ -70,6 +70,7 @@ const worker = read("worker/src/index.js");
 assert.ok(worker.includes('path==="/api/translate"'), "Google Cloud Translation endpoint is missing");
 assert.ok(worker.includes("env.GOOGLE_TRANSLATE_API_KEY"), "Google API key must remain server-side");
 assert.ok(worker.includes('targetLanguage') && worker.includes('translationRequirementValues'), "Worker must validate translation language and visa-document translation requirements");
+assert.ok(worker.includes("julianday(attempted_at)>julianday('now','-1 minute')"), "Translation rate limit must compare stored ISO timestamps safely");
 
 const visa = read("visa-immigration.js");
 const prebooking = read("pre-booking-visa-check.js");
