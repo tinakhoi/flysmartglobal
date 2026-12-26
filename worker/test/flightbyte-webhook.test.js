@@ -32,3 +32,64 @@ test("rejects stale signatures and malformed headers", async () => {
   assert.equal(await verifyFlightByteSignature("secret", "t=1,v1=" + "0".repeat(64), body, 1000), false);
   assert.equal(await verifyFlightByteSignature("secret", "invalid", body, 1000), false);
 });
+
+
+test("receives and deduplicates a correctly signed webhook with matching timestamp header", async () => {
+  const { receiveFlightByteWebhook } = await import("../src/flightbyte-webhook.js");
+  const secret = "whsec_test_only";
+  const timestamp = 1787712000;
+  const raw = new TextEncoder().encode(JSON.stringify({
+    id: "evt_delivery_1",
+    type: "flight.updated",
+    subscriptionId: "sub_test_1",
+    flightKey: "AB123"
+  }));
+  const signature = await sign(secret, raw, timestamp);
+  const stored = [];
+  const env = {
+    FLIGHTBYTE_WEBHOOK_SECRET: secret,
+    DB: {
+      prepare(sql) {
+        assert.match(sql, /INSERT INTO flightbyte_webhook_events/);
+        return {
+          bind(...values) {
+            return { async run() { stored.push(values); return { success: true }; } };
+          }
+        };
+      }
+    }
+  };
+  const headers = {
+    "content-type": "application/json",
+    "x-flightbyte-signature": signature,
+    "x-flightbyte-timestamp": String(timestamp),
+    "x-flightbyte-event-id": "evt_delivery_1",
+    "x-flightbyte-event-type": "flight.updated",
+    "x-flightbyte-subscription-id": "sub_test_1"
+  };
+  const makeRequest = () => new Request("https://worker.example/hooks/flights", { method: "POST", headers, body: raw });
+  const first = await receiveFlightByteWebhook(makeRequest(), env);
+  const retry = await receiveFlightByteWebhook(makeRequest(), env);
+  assert.equal(first.status, 204);
+  assert.equal(retry.status, 204);
+  assert.equal(stored.length, 2, "D1 receives idempotent INSERTs; the unique event_id constraint performs deduplication");
+});
+
+test("rejects a timestamp header that does not match the signed timestamp", async () => {
+  const { receiveFlightByteWebhook } = await import("../src/flightbyte-webhook.js");
+  const secret = "whsec_test_only";
+  const timestamp = 1787712000;
+  const raw = new TextEncoder().encode(JSON.stringify({ id: "evt_2", type: "flight.updated", subscriptionId: "sub_2" }));
+  const headers = {
+    "x-flightbyte-signature": await sign(secret, raw, timestamp),
+    "x-flightbyte-timestamp": String(timestamp + 1),
+    "x-flightbyte-event-id": "evt_2",
+    "x-flightbyte-event-type": "flight.updated",
+    "x-flightbyte-subscription-id": "sub_2"
+  };
+  const response = await receiveFlightByteWebhook(new Request("https://worker.example/hooks/flights", { method: "POST", headers, body: raw }), {
+    FLIGHTBYTE_WEBHOOK_SECRET: secret,
+    DB: { prepare() { throw new Error("DB must not be reached for invalid timestamps"); } }
+  });
+  assert.equal(response.status, 401);
+});
