@@ -8,7 +8,7 @@ The pre-booking check and the Global Visa & Immigration page must share the same
 - destination country and destination airport (country first, then airport name, city and IATA code);
 - every transit country and airport (country first, then airport name, city and IATA code), airside/landside and itinerary complications;
 - purpose, travel date and stay duration;
-- multiple third-country visas, residence permits and permanent-residence documents, each with issuer, type, category, issue/expiry dates, current status, entry count and whether it has been used;
+- multiple third-country visas, residence permits and permanent-residence documents, each with issuer, type, category, issue/expiry dates, current status, single/multiple-entry permission, number of entries already used, calculated remaining validity and whether it has been used to enter the issuing country;
 - airline code and optional flight number.
 
 The API accepts up to 10 third-country documents and 12 transit legs. Sensitive document numbers and images must never be requested or persisted.
