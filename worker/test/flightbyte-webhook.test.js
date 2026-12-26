@@ -15,7 +15,7 @@ async function sign(secret, body, timestamp) {
 test("accepts a valid FlightByte signature over raw bytes", async () => {
   const secret = "whsec_test_only";
   const body = new TextEncoder().encode('{"id":"evt_1","type":"flight.updated"}');
-  const timestamp = 1787712000;
+  const timestamp = Math.floor(Date.now() / 1000);
   assert.equal(await verifyFlightByteSignature(secret, await sign(secret, body, timestamp), body, timestamp), true);
 });
 
