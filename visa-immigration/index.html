@@ -50,8 +50,10 @@
 <label class="field"><span id="lPurpose">Purpose</span><select name="purpose"><option value="tourism">Tourism / visit</option><option value="business">Business</option><option value="study">Study</option><option value="work">Work</option><option value="transit">Transit</option><option value="other">Other</option></select></label>
 <label class="field"><span id="lDeparture">Planned departure date</span><input name="departureDate" type="date" required></label>
 <label class="field"><span id="lStay">Planned stay (days)</span><input name="stayDays" type="number" min="1" max="730"></label>
-<label class="field"><span id="lAirline">Airline</span><select name="airlineCode"><option value="">Select airline</option></select></label>
+<label class="field"><span id="lAirlineSearch">Search global airline directory</span><input name="airlineSearch" type="search" maxlength="80" autocomplete="off" placeholder="Airline name or IATA / ICAO code"></label><button type="button" id="searchAirlineDirectory">Search airlines</button><p class="note wide" id="airlineDirectoryStatus" aria-live="polite">Search the licensed global directory when connected; the reference list remains available below.</p><label class="field"><span id="lAirline">Airline</span><select name="airlineCode"><option value="">Select airline</option></select></label>
 <label class="field"><span id="lFlightNumber">Flight number (optional)</span><input name="flightNumber" maxlength="12" placeholder="e.g. AA123"></label>
+<label class="field"><span id="lScheduledFlight">Scheduled flight number (select from verified schedule)</span><select name="scheduledFlightNumber" id="scheduledFlightNumber" disabled><option value="">Choose airline, destination airport and date first</option></select></label>
+<p class="note wide" id="scheduledFlightStatus" aria-live="polite">Flight numbers are populated only from a connected schedule provider; no sample or guessed numbers are shown.</p>
 <p class="note wide" id="airlineDataNote">Carrier directory is a reference dataset. Live scheduled flight numbers require a verified schedule provider.</p>
 </div>
 <h3 id="thirdTitle">Third-country visa / residence permit recognition</h3>
@@ -60,11 +62,11 @@
 <label class="field"><span id="lIssuer">Issuing country (ISO country)</span><select name="issuerCountry"><option value="">No document supplied</option></select></label>
 <label class="field"><span id="lDocumentType">Document type</span><select name="documentType"><option value="visa">Visa</option><option value="residence_permit">Residence permit</option><option value="permanent_residence">Permanent residence</option><option value="other">Other</option></select></label>
 <label class="field"><span id="lCategory">Visa / permit category</span><select name="visaCategory"><option value="tourism">Tourism / visitor</option><option value="business">Business / conference</option><option value="work">Employment / work</option><option value="study">Study</option><option value="transit">Transit</option><option value="family">Family / dependent</option><option value="other">Other / not sure</option></select></label>
-<label class="field"><span id="lCategoryDetail">Specific visa class / name on document (optional)</span><input name="visaCategoryDetail" maxlength="80" placeholder="e.g. Standard Visitor"></label>
+<label class="field"><span id="lCategoryDetail">Specific visa class / name on document (optional)</span><input name="visaCategoryDetail" maxlength="80" placeholder="e.g. U.S. Green Card, Canadian PR Card, B1/B2 visa"></label>
 <label class="field"><span id="lDocIssueDate">Visa / permit issue date</span><input name="documentIssueDate" type="date"></label>
-<label class="field"><span id="lDocExpiry">Document expiry</span><input name="documentExpiry" type="date"></label>
+<label class="field"><span id="lDocExpiry">Document expiry</span><input name="documentExpiry" type="date"></label><p class="small wide" data-validity-remaining aria-live="polite"></p>
 <label class="field"><span id="lDocumentStatus">Visa / permit status</span><select name="documentStatus"><option value="unknown">Not sure</option><option value="valid">Valid / active</option><option value="expired">Expired</option><option value="pending">Application pending</option><option value="revoked">Cancelled / revoked</option></select></label>
-<label class="field"><span id="lEntries">Entry count</span><select name="entryCount"><option value="unknown">Unknown</option><option value="single">Single</option><option value="multiple">Multiple</option></select></label>
+<label class="field"><span id="lEntries">Entry count</span><select name="entryCount"><option value="unknown">Unknown</option><option value="single">Single</option><option value="multiple">Multiple</option></select></label><label class="field"><span id="lEntriesAllowed">Total entries permitted (if limited)</span><input name="entriesAllowed" type="number" min="1" max="100" step="1" inputmode="numeric"></label><label class="field"><span id="lEntriesUsed">Number of entries already used</span><input name="entriesUsed" type="number" min="0" max="100" step="1" inputmode="numeric"></label>
 <label class="field"><span id="lUsed">Has this document been used?</span><select name="documentUsed"><option value="unknown">Unknown</option><option value="yes">Yes</option><option value="no">No</option></select></label>
 </div></div>
 <div class="actions"><button class="secondary" type="button" id="addVisaDocument">Add another visa / residence permit</button></div>
@@ -72,7 +74,7 @@
 <p class="lead" id="transitHelp">Enter each transit country and airport as ISO2:Airport, separated by commas, for example US:JFK,CA:YYZ. Select the most complex transit arrangement below.</p>
 <div class="grid">
 <label class="field"><span id="lTransitMode">Transit mode</span><select name="transitMode"><option value="unknown">Not sure</option><option value="airside">Airside</option><option value="landside">Landside / immigration</option></select></label>
-<label class="field"><span id="lTransitRoute">Transit stops (optional text format)</span><input name="transitRoute" placeholder="US:JFK,CA:YYZ" maxlength="300"></label>
+<p class="note wide" id="lTransitRoute">Add every transit stop below by choosing its country first, then the airport and code. You can add multiple stops.</p><input type="hidden" name="transitRoute" value="">
 <label class="field"><span id="lTransitCountry">Transit airport country</span><select name="transitAirportCountry"></select></label>
 <label class="field"><span id="lTransitAirport">Transit airport</span><select name="transitAirport" disabled><option value="">Choose transit country first</option></select></label>
 <div class="wide"><button type="button" class="secondary" id="addTransitAirport">Add transit airport</button><div id="transitAirportStops" aria-live="polite"></div></div>

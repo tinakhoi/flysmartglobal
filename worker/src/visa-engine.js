@@ -41,9 +41,9 @@ export function validateVisaCheckInput(raw) {
   for (const doc of documents) {
     if (!doc || typeof doc!=="object") return {ok:false,error:"Invalid third-country document description."};
     const issuer=iso2(doc.issuerCountry), type=String(doc.documentType||""), category=String(doc.visaCategory||"").trim().slice(0,80);
-    const issuedOn=doc.issuedOn||null,documentStatus=["unknown","valid","expired","pending","revoked"].includes(doc.documentStatus)?doc.documentStatus:"unknown";
-    if (!issuer || !DOC_TYPES.has(type) || !category || (doc.validUntil&&!validDate(doc.validUntil)) || (issuedOn&&!validDate(issuedOn)) || (issuedOn&&issuedOn>departureDate) || (issuedOn&&doc.validUntil&&issuedOn>doc.validUntil)) return {ok:false,error:"A third-country document needs an issuing country, document type, category and valid issue/expiry dates."};
-    cleanDocs.push({issuerCountry:issuer,documentType:type,visaCategory:category,issuedOn,documentStatus,validUntil:doc.validUntil||null,entryCount:["single","multiple","unknown"].includes(doc.entryCount)?doc.entryCount:"unknown",used:typeof doc.used==="boolean"?doc.used:null});
+    const issuedOn=doc.issuedOn||null,documentStatus=["unknown","valid","expired","pending","revoked"].includes(doc.documentStatus)?doc.documentStatus:"unknown",entriesAllowed=doc.entriesAllowed===null||doc.entriesAllowed===undefined||doc.entriesAllowed===""?null:Number(doc.entriesAllowed),entriesUsed=doc.entriesUsed===null||doc.entriesUsed===undefined||doc.entriesUsed===""?null:Number(doc.entriesUsed);
+    if ((entriesAllowed!==null&&(!Number.isInteger(entriesAllowed)||entriesAllowed<1||entriesAllowed>100)) || (entriesUsed!==null&&(!Number.isInteger(entriesUsed)||entriesUsed<0||entriesUsed>100)) || (entriesAllowed!==null&&entriesUsed!==null&&entriesUsed>entriesAllowed) || !issuer || !DOC_TYPES.has(type) || !category || (doc.validUntil&&!validDate(doc.validUntil)) || (issuedOn&&!validDate(issuedOn)) || (issuedOn&&issuedOn>departureDate) || (issuedOn&&doc.validUntil&&issuedOn>doc.validUntil)) return {ok:false,error:"A third-country document needs an issuing country, document type, category and valid issue/expiry dates."};
+    cleanDocs.push({issuerCountry:issuer,documentType:type,visaCategory:category,issuedOn,documentStatus,validUntil:doc.validUntil||null,entryCount:["single","multiple","unknown"].includes(doc.entryCount)?doc.entryCount:"unknown",entriesAllowed,entriesUsed,used:typeof doc.used==="boolean"?doc.used:null});
   }
   const legs=Array.isArray(raw.routeLegs)?raw.routeLegs:[];
   if(legs.length>12)return {ok:false,error:"A route can contain up to 12 transit legs."};
@@ -93,9 +93,12 @@ async function rulesFor(env, type, profile, destination, extra={}) {
       if(extra[field]===true&&rule[condition]!==1)return false;
     }
     if(rule.recognition_basis==="third_country_visa"||rule.recognition_basis==="residence_permit"){
-      const typeNeeded=rule.recognition_basis==="residence_permit"?"residence_permit":rule.recognized_document_type;
-      const doc=profile.documents.find(d=>(rule.recognized_issuer==="*"||d.issuerCountry===rule.recognized_issuer)&&(typeNeeded==="*"||d.documentType===typeNeeded)&&visaCategoryMatches(rule.visa_category,d.visaCategory));
+      const typeMatches=d=>rule.recognized_document_type!=="*"
+        ? d.documentType===rule.recognized_document_type
+        : rule.recognition_basis!=="residence_permit"||["residence_permit","permanent_residence"].includes(d.documentType);
+      const doc=profile.documents.find(d=>(rule.recognized_issuer==="*"||d.issuerCountry===rule.recognized_issuer)&&typeMatches(d)&&visaCategoryMatches(rule.visa_category,d.visaCategory));
       if(!doc||doc.documentStatus!=="valid"||(doc.validUntil&&doc.validUntil<profile.departureDate))return false;
+      if(doc.entriesAllowed!==null&&doc.entriesUsed!==null&&doc.entriesUsed>=doc.entriesAllowed)return false;
       if(rule.minimum_remaining_validity_days!==null&&rule.minimum_remaining_validity_days!==undefined){
         if(!doc.validUntil)return false;
         const remaining=Math.floor((Date.parse(doc.validUntil+"T00:00:00Z")-Date.parse(profile.departureDate+"T00:00:00Z"))/86400000);
@@ -103,7 +106,7 @@ async function rulesFor(env, type, profile, destination, extra={}) {
       }
       if(rule.must_be_used!==null&&rule.must_be_used!==undefined&&doc.used!==Boolean(rule.must_be_used))return false;
       if(rule.entry_count_condition==="multiple"&&doc.entryCount!=="multiple")return false;
-      if(rule.entry_count_condition==="single"&&doc.entryCount!=="single")return false;
+      if(rule.entry_count_condition==="single"&&(doc.entryCount!=="single"||doc.used!==false||(doc.entriesUsed!==null&&doc.entriesUsed>=1)))return false;
     }
     return true;
   });

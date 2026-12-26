@@ -10,7 +10,7 @@ const validInput = {
   purpose:"tourism",
   departureDate:"2027-04-10",
   stayDays:10,
-  documents:[{issuerCountry:"US",documentType:"visa",visaCategory:"visitor",issuedOn:"2026-01-01",documentStatus:"valid",validUntil:"2027-12-31",entryCount:"multiple",used:true}],
+  documents:[{issuerCountry:"US",documentType:"visa",visaCategory:"visitor",issuedOn:"2026-01-01",documentStatus:"valid",validUntil:"2027-12-31",entryCount:"multiple",entriesAllowed:3,entriesUsed:1,used:true}],
   routeLegs:[{countryCode:"US",airportCode:"JFK",transitMode:"airside",separateTicket:true,selfTransfer:false,baggageRecheck:false,airportChange:false,overnight:false}],
   airlineCode:"AA"
 };
@@ -119,6 +119,16 @@ test("coverage reports no global visa coverage when no verified rules exist",asy
   assert.equal(result.coverageStatus,"NO_VERIFIED_VISA_RULES_YET");
 });
 
+test("third-country document entry-use count is validated and preserved",()=>{
+  const valid=validateVisaCheckInput({...validInput,documents:[{...validInput.documents[0],entriesAllowed:3,entriesUsed:2}]});
+  assert.equal(valid.ok,true);
+  assert.equal(valid.value.documents[0].entriesUsed,2);
+  const invalid=validateVisaCheckInput({...validInput,documents:[{...validInput.documents[0],entriesUsed:-1}]});
+  assert.equal(invalid.ok,false);
+  const overused=validateVisaCheckInput({...validInput,documents:[{...validInput.documents[0],entriesAllowed:1,entriesUsed:2}]});
+  assert.equal(overused.ok,false,"used entries cannot exceed the permitted entry count");
+});
+
 test("third-country visa recognition requires a matching issuer, document type and category",async()=>{
   const row={id:"recognition-1",rule_version:1,rule_type:"third_country_recognition",passport_nationality:"VN",passport_type:"ordinary",residence_country:"MX",destination_country:"GB",purpose:"tourism",recognition_basis:"third_country_visa",recognized_issuer:"US",recognized_document_type:"visa",visa_category:"visitor",minimum_remaining_validity_days:30,entry_count_condition:"multiple",must_be_used:1,effective_from:"2027-01-01",effective_to:null,source_url:"https://www.gov.uk/visit-uk",last_verified_at:"2027-02-01T00:00:00Z",summary:"Reviewed third-country document rule"};
   const db={prepare(sql){return {bind(type){return {all:async()=>({results:type==="third_country_recognition"?[row]:[]})}}};}};
@@ -132,7 +142,22 @@ test("third-country visa recognition requires a matching issuer, document type a
   assert.equal(wrongIssuer.visaEligibility.status,"NOT_YET_VERIFIED");
   const insufficientValidity=await checkVisaReadiness({DB:db},{...validInput,documents:[{...validInput.documents[0],validUntil:"2027-04-20"}]});
   assert.equal(insufficientValidity.visaEligibility.status,"NOT_YET_VERIFIED");
+  const exhaustedMultiple=await checkVisaReadiness({DB:db},{...validInput,documents:[{...validInput.documents[0],entriesAllowed:1,entriesUsed:1}]});
+  assert.equal(exhaustedMultiple.visaEligibility.status,"NOT_YET_VERIFIED","a fully used multiple-entry document cannot qualify for a third-country exemption");
 });
+test("permanent-residence cards such as a US Green Card can satisfy an explicitly scoped residence-permit recognition rule",async()=>{
+  const row={id:"green-card-recognition",rule_version:1,rule_type:"third_country_recognition",status:"verified",recognition_basis:"residence_permit",recognized_issuer:"US",recognized_document_type:"*",visa_category:"*",minimum_remaining_validity_days:null,entry_count_condition:"*",must_be_used:null,passport_nationality:"VN",passport_type:"ordinary",residence_country:"MX",destination_country:"GB",purpose:"tourism",effective_from:"2027-01-01",effective_to:null,source_url:"https://www.gov.uk/visit-uk",last_verified_at:"2027-02-01T00:00:00Z",summary:"Reviewed residence permit recognition"};
+  const db={prepare(sql){return {bind(type){return {all:async()=>({results:type==="third_country_recognition"?[row]:[]})};}};}};
+  const greenCard={issuerCountry:"US",documentType:"permanent_residence",visaCategory:"immigration",issuedOn:"2020-01-01",documentStatus:"valid",validUntil:"2030-01-01",entryCount:"multiple",used:true};
+  const matched=await checkVisaReadiness({DB:db},{...validInput,documents:[greenCard]});
+  assert.equal(matched.visaEligibility.status,"VERIFIED_RULE_REFERENCE_FOUND");
+  const unrelatedVisa=await checkVisaReadiness({DB:db},{...validInput,documents:[{...greenCard,documentType:"visa"}]});
+  assert.equal(unrelatedVisa.visaEligibility.status,"NOT_YET_VERIFIED","a generic residence-permit rule must not accept an unrelated visa");
+  row.recognized_document_type="permanent_residence";
+  const explicitType=await checkVisaReadiness({DB:db},{...validInput,documents:[greenCard]});
+  assert.equal(explicitType.visaEligibility.status,"VERIFIED_RULE_REFERENCE_FOUND","an explicitly named permanent-residence document type must match");
+});
+
 test("immigration assistant refuses to invent answers without reviewed evidence",async()=>{
   let called=false;
   const result=await (await import("../src/visa-engine.js")).answerVisaQuestion({DB:emptyDb(),AI:{async run(){called=true;return {response:"invented answer"};}}},{question:"Can I enter this country?",countryCode:"GB",nationality:"VN"});
