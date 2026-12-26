@@ -5,7 +5,7 @@ import { readFile } from "node:fs/promises";
 const workflow = await readFile(new URL("../.github/workflows/d1-recovery.yml", import.meta.url), "utf8");
 
 test("GitHub Actions expressions are evaluated rather than escaped as literal credentials", () => {
-  assert.doesNotMatch(workflow, /\\\\\$\{\{/);
+  assert.doesNotMatch(workflow, /\\\$\{\{/);
   assert.match(workflow, /CLOUDFLARE_API_TOKEN: \$\{\{ secrets\.CLOUDFLARE_API_TOKEN \}\}/);
 });
 
