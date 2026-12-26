@@ -1312,7 +1312,24 @@ async function handle(request,env,executionCtx){
     await audit(env,user.id,"user.status.change","user",b.userId,{status:b.status});
     return json({ok:true},200,headers);
   }
-    if(path==="/api/admin/overview"&&method==="GET"){
+    if(path==="/api/admin/reports"&&method==="GET"){
+    if(!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
+    const params=new URL(request.url),groupBy=params.searchParams.get("groupBy")||"daily";
+    if(!["daily","monthly","yearly"].includes(groupBy))return fail("Choose daily, monthly or yearly reporting.",400);
+    const today=new Date().toISOString().slice(0,10),to=params.searchParams.get("to")||today;
+    let from=params.searchParams.get("from")||"";
+    if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(to)||(from&&!/^\\d{4}-\\d{2}-\\d{2}$/.test(from)))return fail("Use valid YYYY-MM-DD report dates.",400);
+    if(!from){const start=new Date(to+"T00:00:00.000Z");if(groupBy==="daily")start.setUTCDate(start.getUTCDate()-29);else if(groupBy==="monthly")start.setUTCMonth(start.getUTCMonth()-11);else start.setUTCFullYear(start.getUTCFullYear()-4);from=start.toISOString().slice(0,10);}
+    if(from>to)return fail("Report start date must not be after its end date.",400);
+    const periodExpression=groupBy==="daily"?"date({column})":groupBy==="monthly"?"strftime('%Y-%m',{column})":"strftime('%Y',{column})";
+    const limit=groupBy==="daily"?366:groupBy==="monthly"?120:50;
+    const grouped=async(table,column)=>env.DB.prepare("SELECT "+periodExpression.replaceAll("{column}",column)+" AS period,COUNT(*) AS total FROM "+table+" WHERE date("+column+")>=date(?) AND date("+column+")<=date(?) GROUP BY period ORDER BY period ASC LIMIT ?").bind(from,to,limit).all();
+    const [users,trips,clicks,events]=await Promise.all([grouped("users","created_at"),grouped("trips","created_at"),grouped("affiliate_clicks","clicked_at"),grouped("affiliate_events","received_at")]);
+    const byPeriod=new Map();
+    for(const [key,result] of [["users",users],["trips",trips],["affiliateClicks",clicks],["affiliateEvents",events]])for(const row of result.results||[]){const period=String(row.period||"");if(!period)continue;if(!byPeriod.has(period))byPeriod.set(period,{period,users:0,trips:0,affiliateClicks:0,affiliateEvents:0});byPeriod.get(period)[key]=Number(row.total||0);}
+    return json({ok:true,groupBy,from,to,series:[...byPeriod.values()].sort((a,b)=>a.period.localeCompare(b.period)),metrics:["users","trips","affiliateClicks","affiliateEvents"],note:"Counts are grouped from persisted D1 records; finance values remain separated by currency in the overview endpoint."},200,headers);
+  }
+  if(path==="/api/admin/overview"&&method==="GET"){
     if(!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
     const range=new URL(request.url),from=range.searchParams.get("from")||"",to=range.searchParams.get("to")||"";
     if((from&&!/^\d{4}-\d{2}-\d{2}$/.test(from))||(to&&!/^\d{4}-\d{2}-\d{2}$/.test(to)))return fail("Use valid YYYY-MM-DD date filters.");
