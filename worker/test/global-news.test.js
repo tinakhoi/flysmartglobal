@@ -30,6 +30,21 @@ test("scheduled global news collection searches all five regions and stores orig
   }finally{globalThis.fetch=previous;}
 });
 
+test("scheduled global news collection falls back when the News Search product is not in the key's plan",async()=>{
+  const previous=globalThis.fetch;let webFallbacks=0;
+  globalThis.fetch=async(url)=>{
+    if(String(url).includes("/news/search"))return new Response(JSON.stringify({error:{code:"OPTION_NOT_IN_PLAN"}}),{status:400});
+    webFallbacks++;return new Response(JSON.stringify({web:{results:[{title:"Regional travel update",url:"https://news-fallback.example.com/update",description:"Travel update",age:"1 day ago"}]}}),{status:200,headers:{"content-type":"application/json"}});
+  };
+  const db=fakeDb();
+  try{
+    const result=await runGlobalNewsCollection({DB:db,BRAVE_SEARCH_API_KEY:"test-key"});
+    assert.equal(result.failed,0);assert.equal(result.added,5);assert.equal(webFallbacks,5);
+    assert.ok(db.calls.some(x=>x.sql.includes("SET provider=?")&&x.args[0]==="Brave Web Search (news fallback)"));
+    assert.ok(db.calls.some(x=>x.sql.includes("INSERT OR IGNORE INTO global_search_results")&&x.args[7]==="Brave Web Search (news fallback)"));
+  }finally{globalThis.fetch=previous;}
+});
+
 test("scheduled global news collection enforces six-hour cadence after success",async()=>{
   const previous=globalThis.fetch;globalThis.fetch=async()=>{throw new Error("fetch must not run during cadence");};
   const db=fakeDb({last_success_at:new Date().toISOString(),consecutive_failures:0});
