@@ -209,7 +209,7 @@ async function handle(request,env){
     try{
       const [sources,updates,rules,routes,offices,pendingChanges,pendingSources]=await Promise.all([
         env.DB.prepare("SELECT COUNT(*) AS n,COUNT(DISTINCT country_code) AS countries FROM legal_sources WHERE active=1 AND topic NOT LIKE 'travel_safety_%'").first(),
-        env.DB.prepare("SELECT COUNT(*) AS n FROM legal_updates WHERE review_status='published'").first(),
+        env.DB.prepare("SELECT COUNT(*) AS n FROM legal_updates WHERE review_status='published' AND reviewed_by IS NOT NULL AND trim(reviewed_by)!='' AND reviewed_at IS NOT NULL").first(),
         env.DB.prepare("SELECT COUNT(*) AS n FROM visa_rules WHERE status='verified' AND last_verified_at IS NOT NULL AND reviewer_id IS NOT NULL").first(),
         env.DB.prepare("SELECT COUNT(*) AS n FROM visa_application_routes WHERE status='verified' AND last_verified_at IS NOT NULL AND reviewer_id IS NOT NULL").first(),
         env.DB.prepare("SELECT COUNT(*) AS n FROM visa_application_offices WHERE status='verified' AND last_verified_at IS NOT NULL AND reviewer_id IS NOT NULL").first(),
