@@ -366,6 +366,16 @@ async function loadExternalVisaPortals(country){
    card.append(el("strong","",lang.value==="vi"?"Tham khảo điều kiện nhập cảnh theo hộ chiếu":lang.value==="es"?"Referencia de entrada según pasaporte":"Passport-specific entry reference"));
    card.append(el("p","",record.names?.common||referenceData.destination?.name||country));
    if(record.summary)card.append(el("p","",record.summary));
+   const sourceHeading=el("strong","",lang.value==="vi"?"Nguồn chính phủ / liên chính phủ của quốc gia":lang.value==="es"?"Fuentes gubernamentales / intergubernamentales del destino":"Destination government / intergovernmental source references");
+   card.append(sourceHeading);
+   (referenceData.primarySources||[]).forEach(source=>{
+    const row=el("p","");
+    row.append(el("span","",(source.name||"Official source")+" · "+(source.type==="government"?"Government":source.type==="igo"?"Intergovernmental":"Other")+" · "+(source.lastVerified||"")));
+    addLink(row,source.url,lang.value==="vi"?"Mở nguồn":lang.value==="es"?"Abrir fuente":"Open source");
+    if(source.unverifiable)row.append(el("small","", " · "+(lang.value==="vi"?"Không thể tự động kiểm tra: ":lang.value==="es"?"No verificable automáticamente: ":"Not automatically verifiable: ")+source.unverifiable));
+    card.append(row);
+   });
+   if(!(referenceData.primarySources||[]).length)card.append(el("p","",lang.value==="vi"?"Chưa có nguồn chính trong bản ghi này.":lang.value==="es"?"No hay fuentes principales en este registro.":"No primary sources are listed in this destination record."));
    const statusNames={
     "visa-free":lang.value==="vi"?"Miễn visa theo dữ liệu tham khảo":lang.value==="es"?"Exención de visa (referencia)":"Visa-free reference",
     "embassy-visa":lang.value==="vi"?"Cần visa qua đại sứ quán/lãnh sự (tham khảo)":lang.value==="es"?"Visa consular (referencia)":"Embassy / consular visa reference",
