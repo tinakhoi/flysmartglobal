@@ -7,6 +7,7 @@ function envWithDb(extra={}){
     DB:{
       prepare(sql){
         return {
+          first:async()=>sql.includes("aviation_provider_rate_limits")?{last_request_at:"2026-12-26 00:00:00"}:{n:0},
           bind(){return {
             first:async()=>({n:0}),
             run:async()=>({meta:{changes:1}})
@@ -63,7 +64,7 @@ test("aviation schedule lookup validates airport, airline and date",async()=>{
 
 test("aviation schedule lookup respects the provider-wide ten-second cooldown",async()=>{
   const date=new Date(Date.now()+86400000).toISOString().slice(0,10);
-  const db={prepare(){return {bind(){return {first:async()=>({n:1}),run:async()=>({meta:{changes:1}})};}};}};
+  const db={prepare(){return {first:async()=>null,bind(){return {first:async()=>({n:0}),run:async()=>({meta:{changes:1}})};}};}};
   const response=await worker.fetch(req("airport=MEX&airline=AM&date="+date),envWithDb({DB:db,AVIATIONSTACK_API_KEY:"test-only-key"}));
   const body=await response.json();
   assert.equal(response.status,200);
