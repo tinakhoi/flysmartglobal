@@ -237,7 +237,10 @@ async function handle(request,env){
         const index=await indexResponse.json();
         const destination=(index.destinations||[]).find(item=>String(item.iso2||"").toUpperCase()===country);
         if(!destination)return fail("No destination record exists in the reference dataset.",404);
-        const recordResponse=await fetch(destination.url,{headers:{Accept:"application/json"},cf:{cacheTtl:21600,cacheEverything:true},signal:AbortSignal.timeout(12000)});
+        let destinationDataUrl;
+        try{destinationDataUrl=new URL(destination.url);}catch{return fail("Reference destination URL is invalid.",502);}
+        if(destinationDataUrl.protocol!=="https:"||destinationDataUrl.hostname!=="travelrequirements.info"||!destinationDataUrl.pathname.startsWith("/data/destinations/"))return fail("Reference destination URL is outside the approved provider dataset.",502);
+        const recordResponse=await fetch(destinationDataUrl.toString(),{headers:{Accept:"application/json"},cf:{cacheTtl:21600,cacheEverything:true},signal:AbortSignal.timeout(12000)});
         if(!recordResponse.ok)return fail("Destination reference record is temporarily unavailable.",502);
         const record=await recordResponse.json();
         return json({ok:true,source:"TravelRequirements.info",license:"CC-BY-4.0",attribution:"TravelRequirements.info — Entry Requirements Dataset, AXG Sp. z o.o., https://travelrequirements.info/data/ (CC BY 4.0)",documentation:"https://travelrequirements.info/en/data/",methodology:"https://travelrequirements.info/en/methodology/",datasetVersion:index.version||null,datasetModified:index.dateModified||null,coverage:index.coverage||null,destination,record,classification:"EXTERNAL_REFERENCE_NOT_FSG_VERIFIED",notice:"Reference data compiled from government sources. Check each fact's source and verification date; it is not a legal decision and is not automatically promoted into FSG verified rules."},200,{...headers,"Cache-Control":"public, max-age=300"});
