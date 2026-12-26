@@ -83,7 +83,7 @@ function reportPeriodBuckets(from,to,groupBy,timezone){
   else if(groupBy==="monthly")cursor=new Date(Date.UTC(cursor.getUTCFullYear(),cursor.getUTCMonth(),1));
   else if(groupBy==="yearly")cursor=new Date(Date.UTC(cursor.getUTCFullYear(),0,1));
   const buckets=[];
-  while(cursor<=end&&buckets.length<400){
+  while(cursor<=end&&buckets.length<401){
     const next=groupBy==="daily"?addDays(cursor,1):groupBy==="weekly"?addDays(cursor,7):groupBy==="monthly"?new Date(Date.UTC(cursor.getUTCFullYear(),cursor.getUTCMonth()+1,1)):new Date(Date.UTC(cursor.getUTCFullYear()+1,0,1));
     const bucketStart=cursor<start?start:cursor;
     const bucketEnd=next>addDays(end,1)?addDays(end,1):next;
@@ -1436,7 +1436,8 @@ async function handle(request,env,executionCtx){
     if(!from){const startDate=new Date(to+"T00:00:00.000Z");if(groupBy==="daily")startDate.setUTCDate(startDate.getUTCDate()-29);else if(groupBy==="weekly")startDate.setUTCDate(startDate.getUTCDate()-83);else if(groupBy==="monthly")startDate.setUTCMonth(startDate.getUTCMonth()-11);else startDate.setUTCFullYear(startDate.getUTCFullYear()-4);from=startDate.toISOString().slice(0,10);}
     if(from>to)return fail("Report start date must not be after its end date.",400);
     const buckets=reportPeriodBuckets(from,to,groupBy,timezone);
-    if(!buckets.length)return fail("The selected report range is too large.",400);
+    const bucketLimit=groupBy==="daily"?366:groupBy==="weekly"?260:groupBy==="monthly"?120:50;
+    if(!buckets.length||buckets.length>bucketLimit)return fail("The selected report range exceeds the supported "+groupBy+" bucket limit ("+bucketLimit+").",400);
     const makeCase=column=>"CASE "+buckets.map(bucket=>"WHEN "+column+">=? AND "+column+"<? THEN '"+bucket.period+"'").join(" ")+" END";
     const grouped=async(table,column)=>{
       const values=buckets.flatMap(bucket=>[bucket.start,bucket.end]);
