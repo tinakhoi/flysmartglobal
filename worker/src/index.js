@@ -303,6 +303,48 @@ async function handle(request,env){
     return json({ok:true,id:office.id,status,lastVerifiedAt:verifiedAt},200,headers);
   }
 
+  // Aviation schedule lookup. Provider credentials stay server-side; community airline lists never create flight numbers.
+  if(path==="/api/aviation/airport-arrivals"&&method==="GET"){
+    const airport=String(url.searchParams.get("airport")||"").trim().toUpperCase();
+    const airline=String(url.searchParams.get("airline")||"").trim().toUpperCase();
+    const date=String(url.searchParams.get("date")||"").trim();
+    if(!/^[A-Z]{3}$/.test(airport)||!/^[A-Z0-9]{2,3}$/.test(airline)||!/^\\d{4}-\\d{2}-\\d{2}$/.test(date))return fail("Choose a valid destination airport, airline and travel date.");
+    const parsedDate=new Date(date+"T00:00:00Z");
+    if(!Number.isFinite(parsedDate.getTime())||parsedDate.toISOString().slice(0,10)!==date)return fail("Enter a valid flight date.");
+    const today=new Date().toISOString().slice(0,10);
+    if(date<today)return json({ok:true,status:"HISTORICAL_SCHEDULE_NOT_AVAILABLE",flights:[],message:"Historical flight numbers are not available through this schedule lookup."},200,headers);
+    if(!env.AVIATIONSTACK_API_KEY)return json({ok:true,status:"SCHEDULE_PROVIDER_NOT_CONFIGURED",provider:"Aviationstack",flights:[],message:"Live scheduled flight numbers are not connected. Airline selection alone cannot verify a flight number."},200,headers);
+    const rateKey=await sign("aviation-schedule|"+(request.headers.get("CF-Connecting-IP")||"unknown"),env.SESSION_SECRET);
+    const recent=await env.DB.prepare("SELECT COUNT(*) AS n FROM auth_attempts WHERE attempt_key=? AND attempted_at>datetime('now','-1 minute')").bind(rateKey).first();
+    if(Number(recent?.n||0)>=6)return fail("Flight schedule lookup rate limit reached. Please wait before trying again.",429);
+    await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) VALUES(?,?)").bind(randomId(),rateKey).run();
+    const isToday=date===today;
+    const providerUrl=new URL("https://api.aviationstack.com/v1/"+(isToday?"timetable":"flightsFuture"));
+    providerUrl.searchParams.set("access_key",env.AVIATIONSTACK_API_KEY);
+    providerUrl.searchParams.set("iataCode",airport);
+    providerUrl.searchParams.set("type","arrival");
+    if(isToday)providerUrl.searchParams.set("status","scheduled");
+    else providerUrl.searchParams.set("date",date);
+    let providerResponse,providerBody;
+    try{
+      providerResponse=await fetch(providerUrl.toString(),{headers:{Accept:"application/json"},signal:AbortSignal.timeout(12000)});
+      providerBody=await providerResponse.json();
+    }catch{return json({ok:true,status:"SCHEDULE_PROVIDER_UNAVAILABLE",provider:"Aviationstack",flights:[],message:"The schedule provider could not be reached. No flight number has been assumed."},200,headers);}
+    if(!providerResponse.ok||providerBody?.error)return json({ok:true,status:"SCHEDULE_PROVIDER_ERROR",provider:"Aviationstack",flights:[],message:"The schedule provider did not return a usable schedule.",providerStatus:providerResponse.status},200,headers);
+    const rows=Array.isArray(providerBody?.data)?providerBody.data:[];
+    const flights=rows.filter(row=>String(row?.airline?.iataCode||row?.airline?.iata||"").toUpperCase()===airline).map(row=>({
+      flightNumber:String(row?.flight?.iataNumber||row?.flight?.iata||"").toUpperCase(),
+      airlineName:String(row?.airline?.name||""),
+      departureAirport:String(row?.departure?.iataCode||row?.departure?.iata||"").toUpperCase(),
+      arrivalAirport:String(row?.arrival?.iataCode||row?.arrival?.iata||airport).toUpperCase(),
+      departureTime:row?.departure?.scheduledTime||row?.departure?.scheduled||null,
+      arrivalTime:row?.arrival?.scheduledTime||row?.arrival?.scheduled||null,
+      aircraft:String(row?.aircraft?.modelText||row?.aircraft?.model||"")
+    })).filter(row=>row.flightNumber&&row.arrivalAirport===airport).sort((a,b)=>String(a.departureTime||"").localeCompare(String(b.departureTime||"")));
+    const unique=[...new Map(flights.map(row=>[row.flightNumber,row])).values()];
+    return json({ok:true,status:unique.length?"LIVE_SCHEDULE_RESULTS":"NO_MATCHING_SCHEDULED_FLIGHTS",provider:"Aviationstack",airport,airline,date,checkedAt:new Date().toISOString(),flights:unique,source:"Aviationstack scheduled flight data"},200,{...headers,"Cache-Control":"private, max-age=300"});
+  }
+
   // Visa / transit rule coverage and checks. Traveler inputs are transient and never stored.
   if(path==="/api/visa/coverage"&&method==="GET"){
     try{return json(await getVisaRuleCoverage(env),200,{...headers,"Cache-Control":"public, max-age=300"});}
