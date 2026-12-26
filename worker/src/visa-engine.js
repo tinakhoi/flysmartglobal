@@ -97,7 +97,8 @@ async function rulesFor(env, type, profile, destination, extra={}) {
         ? d.documentType===rule.recognized_document_type
         : rule.recognition_basis!=="residence_permit"||["residence_permit","permanent_residence"].includes(d.documentType);
       const doc=profile.documents.find(d=>(rule.recognized_issuer==="*"||d.issuerCountry===rule.recognized_issuer)&&typeMatches(d)&&visaCategoryMatches(rule.visa_category,d.visaCategory));
-      if(!doc||doc.documentStatus!=="valid"||(doc.validUntil&&doc.validUntil<profile.departureDate))return false;\n      if(doc.entriesAllowed!==null&&doc.entriesUsed!==null&&doc.entriesUsed>=doc.entriesAllowed)return false;
+      if(!doc||doc.documentStatus!=="valid"||(doc.validUntil&&doc.validUntil<profile.departureDate))return false;
+      if(doc.entriesAllowed!==null&&doc.entriesUsed!==null&&doc.entriesUsed>=doc.entriesAllowed)return false;
       if(rule.minimum_remaining_validity_days!==null&&rule.minimum_remaining_validity_days!==undefined){
         if(!doc.validUntil)return false;
         const remaining=Math.floor((Date.parse(doc.validUntil+"T00:00:00Z")-Date.parse(profile.departureDate+"T00:00:00Z"))/86400000);
