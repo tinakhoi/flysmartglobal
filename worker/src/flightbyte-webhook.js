@@ -33,7 +33,7 @@ export async function verifyFlightByteSignature(secret, signatureHeader, rawBody
   return constantTimeEqual(expected, supplied);
 }
 
-export async function receiveFlightByteWebhook(request, env) {
+export async function receiveFlightByteWebhook(request, env, executionCtx) {
   if (!env.DB || !env.FLIGHTBYTE_WEBHOOK_SECRET) return new Response("Webhook receiver is not configured.", { status: 503 });
   if (request.method !== "POST") return new Response("Method not allowed.", { status: 405, headers: { Allow: "POST" } });
   const raw = new Uint8Array(await request.arrayBuffer());
@@ -59,9 +59,16 @@ export async function receiveFlightByteWebhook(request, env) {
     event.subscriptionId = subscriptionId;
     await env.DB.prepare("INSERT INTO flightbyte_webhook_events(event_id,event_type,subscription_id,flight_key,metadata_json,payload_json,received_at) VALUES(?,?,?,?,?,?,?) ON CONFLICT(event_id) DO NOTHING")
       .bind(eventId, eventType, subscriptionId, typeof event.flightKey === "string" ? event.flightKey : null, JSON.stringify(event.metadata ?? null), JSON.stringify(event), new Date().toISOString()).run();
-    await processFlightByteEvent(env, event, subscriptionId);
-    await env.DB.prepare("UPDATE flightbyte_webhook_events SET processed_at=COALESCE(processed_at,?) WHERE event_id=?")
-      .bind(new Date().toISOString(), eventId).run();
+    const process = async () => {
+      await processFlightByteEvent(env, event, subscriptionId);
+      await env.DB.prepare("UPDATE flightbyte_webhook_events SET processed_at=COALESCE(processed_at,?) WHERE event_id=?")
+        .bind(new Date().toISOString(), eventId).run();
+    };
+    if (executionCtx && typeof executionCtx.waitUntil === "function") {
+      executionCtx.waitUntil(process());
+      return new Response(null, { status: 204 });
+    }
+    await process();
     return new Response(null, { status: 204 });
   } catch {
     return new Response("Webhook event could not be stored.", { status: 503 });
