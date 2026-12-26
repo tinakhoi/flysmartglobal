@@ -11,7 +11,8 @@ import { validateAffiliateEvent } from "./affiliate-events.js";
 import { syncTravelpayoutsFinance } from "./travelpayouts-finance.js";
 import { normalizeAirport, normalizeAirline, normalizeFlightAwareSchedule, isFlightAwareCommercialScheduleEnabled, validateFlightLookup } from "./aviation.js";
 import { getVisaDocumentTypes, syncGlobalVisaSources } from "./global-visa-catalogue.js";
-import { receiveFlightByteWebhook } from "./flightbyte-webhook.js";
+import { receiveFlightByteWebhook, retryPendingFlightByteEvents } from "./flightbyte-webhook.js";
+import { createFlightWatch, listFlightWatches, cancelFlightWatch, listFlightNotifications, markFlightNotificationRead } from "./flightbyte-trip-watches.js";
 const SESSION_SECONDS = 60 *  60 * 24 * 14;
 const COOKIE = "__Host-fsg_session";
 const JSON_HEADERS = {"content-type":"application/json; charset=utf-8","cache-control":"no-store"};
@@ -184,21 +185,22 @@ async function runTravelIntelligence(env,input,language){
   }
   return {ok:true,reply,sources,sourceStatus:sources.length?"web_evidence_found":"no_results",evidenceProviders:evidence.providers,destinationContext:evidence.place?{name:evidence.place.name,country:evidence.place.country,timezone:evidence.place.timezone}:null,weather:evidence.weather,aiStatus:aiGenerated?"generated":"unavailable",aiModel:generatedModel,aiErrorCode:aiGenerated?null:aiErrorCode,language,checkedAt:new Date().toISOString(),mode};
 }
-async function handle(request,env){
+async function handle(request,env,executionCtx){
   if(!env.DB||!env.SESSION_SECRET||!env.SITE_ORIGIN)return fail("API is not configured",503);
   const url=new URL(request.url),path=url.pathname.replace(/\/+$/,"")||"/",method=request.method;
-  if(path==="/hooks/flights")return receiveFlightByteWebhook(request,env);
+  if(path==="/hooks/flights")return receiveFlightByteWebhook(request,env,executionCtx);
   if(method==="OPTIONS")return new Response(null,{status:204,headers:cors(request,env)});
   if(!originAllowed(request,env))return fail("Origin not allowed",403);
   const headers=cors(request,env);
   if(path==="/api/health"&&method==="GET"){
-    let partnerApplications=false,visaRuleEngine=false,visaReadinessReports=false,visaApplicationIntelligence=false,visaApplicationEvidence=false,flightByteWebhookReceiver=false;
+    let partnerApplications=false,visaRuleEngine=false,visaReadinessReports=false,visaApplicationIntelligence=false,visaApplicationEvidence=false,flightByteWebhookReceiver=false,flightByteTripWatchNotifications=false;
     try{await env.DB.prepare("SELECT COUNT(*) AS n FROM partner_applications").first();partnerApplications=true;}catch{}
     try{await env.DB.prepare("SELECT COUNT(*) AS n FROM visa_rules").first();visaRuleEngine=true;}catch{}
     try{await env.DB.prepare("SELECT COUNT(*) AS n FROM flightbyte_webhook_events").first();flightByteWebhookReceiver=Boolean(env.FLIGHTBYTE_WEBHOOK_SECRET);}catch{}
+    try{await env.DB.prepare("SELECT COUNT(*) AS n FROM flightbyte_trip_watches").first();await env.DB.prepare("SELECT COUNT(*) AS n FROM flightbyte_notifications").first();flightByteTripWatchNotifications=true;}catch{}
     try{await env.DB.prepare("SELECT COUNT(*) AS n FROM visa_readiness_reports").first();visaReadinessReports=true;}catch{}
     try{await env.DB.prepare("SELECT COUNT(*) AS n FROM visa_application_routes").first();await env.DB.prepare("SELECT COUNT(*) AS n FROM visa_application_offices").first();visaApplicationIntelligence=true;await env.DB.prepare("SELECT forms_json,fee_items_json,payment_methods_json,originals_copies_json,application_steps_json,appointment_wait_min_days,appointment_wait_max_days FROM visa_application_routes LIMIT 1").first();visaApplicationEvidence=true;}catch{}
-    return json({ok:true,service:"flysmartglobal-api",time:new Date().toISOString(),capabilities:{partnerApplications,flightPriceAlerts:Boolean(env.TRAVELPAYOUTS_API_TOKEN&&env.RESEND_API_KEY&&env.RESEND_FROM),affiliateFinanceSync:Boolean(env.TRAVELPAYOUTS_API_TOKEN),affiliatePostbacks:Boolean(env.AFFILIATE_INGEST_SECRET),airportDirectory:true,flightStatusLookup:Boolean(env.FLIGHTBYTE_API_KEY),flightByteWebhookReceiver,legalAiMonitoring:Boolean(env.AI&&typeof env.AI.run==="function"),globalSourceDiscovery:Boolean(env.BRAVE_SEARCH_API_KEY),googleCloudTranslation:Boolean(env.GOOGLE_TRANSLATE_API_KEY),travelIntelligence:Boolean(env.AI&&typeof env.AI.run==="function"),visaRuleEngine,visaReadinessReports,visaApplicationIntelligence,visaApplicationEvidence},...(env.ENVIRONMENT==="staging"?{environment:"staging"}:{})},200,headers);
+    return json({ok:true,service:"flysmartglobal-api",time:new Date().toISOString(),capabilities:{partnerApplications,flightPriceAlerts:Boolean(env.TRAVELPAYOUTS_API_TOKEN&&env.RESEND_API_KEY&&env.RESEND_FROM),affiliateFinanceSync:Boolean(env.TRAVELPAYOUTS_API_TOKEN),affiliatePostbacks:Boolean(env.AFFILIATE_INGEST_SECRET),airportDirectory:true,flightStatusLookup:Boolean(env.FLIGHTBYTE_API_KEY),flightByteWebhookReceiver,flightByteTripWatchNotifications,legalAiMonitoring:Boolean(env.AI&&typeof env.AI.run==="function"),globalSourceDiscovery:Boolean(env.BRAVE_SEARCH_API_KEY),googleCloudTranslation:Boolean(env.GOOGLE_TRANSLATE_API_KEY),travelIntelligence:Boolean(env.AI&&typeof env.AI.run==="function"),visaRuleEngine,visaReadinessReports,visaApplicationIntelligence,visaApplicationEvidence},...(env.ENVIRONMENT==="staging"?{environment:"staging"}:{})},200,headers);
   }
   
   // Public emergency location lookup. Coordinates are processed transiently and are never written to D1.
@@ -671,9 +673,10 @@ async function handle(request,env){
 
   if(path==="/api/aviation/providers"&&method==="GET"){
     const flightAwareConfigured=isFlightAwareCommercialScheduleEnabled(env);
-    let flightByteWebhookReceiverReady=false;
+    let flightByteWebhookReceiverReady=false,flightByteTripWatchNotificationsReady=false;
     try{await env.DB.prepare("SELECT COUNT(*) AS n FROM flightbyte_webhook_events").first();flightByteWebhookReceiverReady=Boolean(env.FLIGHTBYTE_WEBHOOK_SECRET);}catch{}
-    return json({ok:true,checkedAt:new Date().toISOString(),providers:{flightStatus:{name:"FlightByte",configured:!!env.FLIGHTBYTE_API_KEY,freePlan:{lookupsPerMonth:120,watchedFlightsPerMonth:3,commercialUse:true},supportsKnownFlightLookup:true,providerSupportsChangeWebhooks:true,fsgWebhookReceiverReady:flightByteWebhookReceiverReady,fsgWebhookIntegration:false,airportBoards:false,seatInventory:false,refreshSupported:true,setupSecret:"FLIGHTBYTE_API_KEY",webhookSecret:"FLIGHTBYTE_WEBHOOK_SECRET"},scheduledArrivals:{name:"FlightAware AeroAPI",configured:flightAwareConfigured,commercialLicenseRequired:true,setupSecret:"FLIGHTAWARE_API_KEY"},cachedFares:{name:"Travelpayouts Aviasales Data API",configured:!!env.TRAVELPAYOUTS_API_TOKEN,cachedOnly:true,liveOffersApiRequiresProviderApproval:true}},notice:"Flight status, published schedules, cached fares and bookable seat inventory are different data products. No provider status here confirms seats remain available."},200,{...headers,"Cache-Control":"no-store"});
+    try{await env.DB.prepare("SELECT COUNT(*) AS n FROM flightbyte_trip_watches").first();await env.DB.prepare("SELECT COUNT(*) AS n FROM flightbyte_notifications").first();flightByteTripWatchNotificationsReady=true;}catch{}
+    return json({ok:true,checkedAt:new Date().toISOString(),providers:{flightStatus:{name:"FlightByte",configured:!!env.FLIGHTBYTE_API_KEY,freePlan:{lookupsPerMonth:120,watchedFlightsPerMonth:3,commercialUse:true},supportsKnownFlightLookup:true,providerSupportsChangeWebhooks:true,fsgWebhookReceiverReady:flightByteWebhookReceiverReady,fsgTripWatchNotificationsReady:flightByteTripWatchNotificationsReady,fsgWebhookIntegration:flightByteWebhookReceiverReady&&flightByteTripWatchNotificationsReady,airportBoards:false,seatInventory:false,refreshSupported:true,setupSecret:"FLIGHTBYTE_API_KEY",webhookSecret:"FLIGHTBYTE_WEBHOOK_SECRET"},scheduledArrivals:{name:"FlightAware AeroAPI",configured:flightAwareConfigured,commercialLicenseRequired:true,setupSecret:"FLIGHTAWARE_API_KEY"},cachedFares:{name:"Travelpayouts Aviasales Data API",configured:!!env.TRAVELPAYOUTS_API_TOKEN,cachedOnly:true,liveOffersApiRequiresProviderApproval:true}},notice:"Flight status, published schedules, cached fares and bookable seat inventory are different data products. No provider status here confirms seats remain available."},200,{...headers,"Cache-Control":"no-store"});
   }
 
   if(path==="/api/aviation/schedule-provider-status"&&method==="GET"){
@@ -999,6 +1002,16 @@ async function handle(request,env){
   const publicVisaReferenceRead=method==="GET"&&new Set(["/api/legal/coverage","/api/visa/global-catalogue","/api/visa/document-types","/api/visa/crosscheck","/api/visa/reference-data","/api/visa/official-portals","/api/aviation/airports","/api/aviation/airlines","/api/aviation/providers","/api/aviation/schedule-provider-status"]).has(path);
   if(path.startsWith("/api/")&&!user&&!publicVisaReferenceRead&&!(path==="/api/partner/postback"&&method==="POST")&&!(path==="/api/partner/applications"&&method==="POST"))return fail("Authentication required.",401);
 
+  const withCors = (response) => new Response(response.body, { status: response.status, statusText: response.statusText, headers: { ...Object.fromEntries(response.headers.entries()), ...headers } });
+  if(path==="/api/flight-notifications"&&method==="GET")return withCors(await listFlightNotifications(env,user));
+  const notificationReadMatch=path.match(/^\/api\/flight-notifications\/([\w-]+)\/read$/);
+  if(notificationReadMatch&&method==="POST")return withCors(await markFlightNotificationRead(env,user,notificationReadMatch[1]));
+  const tripFlightWatchesMatch=path.match(/^\/api\/trips\/([\w-]+)\/flight-watches$/);
+  if(tripFlightWatchesMatch&&method==="GET")return withCors(await listFlightWatches(env,user,tripFlightWatchesMatch[1]));
+  if(tripFlightWatchesMatch&&method==="POST")return withCors(await createFlightWatch(env,user,tripFlightWatchesMatch[1],await body(request)));
+  const flightWatchDeleteMatch=path.match(/^\/api\/flight-watches\/([\w-]+)$/);
+  if(flightWatchDeleteMatch&&method==="DELETE")return withCors(await cancelFlightWatch(env,user,flightWatchDeleteMatch[1]));
+
   // Account-owned opt-in flight price alerts. Email delivery is enabled only with verified Resend configuration.
   if(path==="/api/flight-price-alerts"&&method==="GET"){
     const rows=await env.DB.prepare("SELECT id,origin,destination,travel_month AS month,currency,market,target_price_minor AS targetPriceMinor,status,last_checked_at AS lastCheckedAt,last_price_minor AS lastPriceMinor,last_price_date AS lastPriceDate,last_notified_at AS lastNotifiedAt,expires_at AS expiresAt,created_at AS createdAt FROM flight_price_alerts WHERE user_id=? ORDER BY created_at DESC LIMIT 50").bind(user.id).all();
@@ -1245,4 +1258,4 @@ async function handle(request,env){
   return fail("Not found.",404);
 }
 async function createSession(userId,email,role,env,headers){const sid=randomId(),token=sid+"."+await sign(sid,env.SESSION_SECRET),expires=new Date(Date.now()+SESSION_SECONDS*1000).toISOString();await env.DB.prepare("INSERT INTO sessions(id,user_id,token_hash,expires_at) VALUES(?,?,?,?)").bind(sid,userId,await sha(token),expires).run();return json({ok:true,user:{id:userId,email,role}},200,{...headers,"Set-Cookie":setCookie(token,SESSION_SECONDS)});}
-export default {async fetch(request,env){try{return await handle(request,env);}catch(e){console.error("FLYSMARTGLOBAL API request failed",e?.message||String(e));return json({ok:false,error:"Internal server error."},500,JSON_HEADERS);}},async scheduled(controller,env,ctx){if(controller.cron==="*/15 * * * *"){ctx.waitUntil(syncGlobalVisaSources(env));return;}ctx.waitUntil(Promise.allSettled([runLegalMonitor(env),runGlobalSourceDiscovery(env),runFlightPriceAlerts(env),syncTravelpayoutsFinance(env)]));}};
+export default {async fetch(request,env,executionCtx){try{return await handle(request,env,executionCtx);}catch(e){console.error("FLYSMARTGLOBAL API request failed",e?.message||String(e));return json({ok:false,error:"Internal server error."},500,JSON_HEADERS);}},async scheduled(controller,env,ctx){if(controller.cron==="*/15 * * * *"){ctx.waitUntil(Promise.allSettled([syncGlobalVisaSources(env),retryPendingFlightByteEvents(env)]));return;}ctx.waitUntil(Promise.allSettled([runLegalMonitor(env),runGlobalSourceDiscovery(env),runFlightPriceAlerts(env),syncTravelpayoutsFinance(env),retryPendingFlightByteEvents(env)]));}};
