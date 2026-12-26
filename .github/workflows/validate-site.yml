@@ -60,6 +60,7 @@ jobs:
             sleep 1
           done
           node tests/responsive-smoke.mjs
+          node tests/translation-handoff-smoke.mjs
           node tests/destination-search-smoke.mjs
           node tests/my-trips-smoke.mjs
           node tests/flight-price-alerts-smoke.mjs
