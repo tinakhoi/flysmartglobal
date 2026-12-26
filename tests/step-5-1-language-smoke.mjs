@@ -28,7 +28,7 @@ function localeKeys(block) {
 }
 
 const dictionaries = [
-  ["visa-immigration.js", 265],
+  ["visa-immigration.js", 273],
   ["pre-booking-visa-check.js", 138],
   ["global-country-law-search.js", 42],
   ["admin-source-manager.js", 99],
