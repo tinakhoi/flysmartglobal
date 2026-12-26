@@ -24,7 +24,7 @@ test("global airline directory search requires a meaningful query",async()=>{
 });
 test("global airline directory can return the full active carrier list for the native dropdown",async()=>{
   const originalFetch=globalThis.fetch;
-  globalThis.fetch=async url=>{assert.match(String(url),/staticdata\\.dev\\/v1\\/airlines\\.json/);return new Response(JSON.stringify([{name:"Alpha Air",iata:"AA",icao:"AAA",country:"Aland",active:true},{name:"Inactive Air",iata:"ZZ",icao:"ZZZ",active:false}]),{status:200,headers:{"content-type":"application/json"}});};
+  globalThis.fetch=async url=>{assert.match(String(url),/staticdata\.dev\/v1\/airlines\.json/);return new Response(JSON.stringify([{name:"Alpha Air",iata:"AA",icao:"AAA",country:"Aland",active:true},{name:"Inactive Air",iata:"ZZ",icao:"ZZZ",active:false}]),{status:200,headers:{"content-type":"application/json"}});};
   try{
     const response=await worker.fetch(new Request("https://api.example.test/api/aviation/airlines?all=1"),envWithDb());
     const body=await response.json();
