@@ -35,14 +35,19 @@ async function stableSourceId(countryCode, url) {
 
 export async function syncGlobalVisaSources(env, options = {}) {
   if (!env?.DB) throw new Error("D1 binding DB is required for global visa source sync.");
-  const batchSize = Math.max(1, Math.min(30, Number(options.batchSize) || 20));
+  const batchSize = Math.max(1, Math.min(30, Number(options.batchSize) || 30));
   const response = await fetch(INDEX_URL, { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(12000) });
   if (!response.ok) throw new Error("Global visa reference index returned HTTP " + response.status);
   const index = await response.json();
   const destinations = Array.isArray(index?.destinations) ? index.destinations : [];
   if (destinations.length < 120) throw new Error("Global visa reference index does not contain 120+ destinations.");
-  const state = await env.DB.prepare("SELECT next_index FROM visa_reference_sync_state WHERE sync_key=?").bind("travelrequirements-primary-sources").first();
-  const start = Math.max(0, Math.min(destinations.length - 1, Number(state?.next_index) || 0));
+  const state = await env.DB.prepare("SELECT next_index,total_destinations,last_sync_at FROM visa_reference_sync_state WHERE sync_key=?").bind("travelrequirements-primary-sources").first();
+  const currentIndex = Math.max(0, Math.min(destinations.length - 1, Number(state?.next_index) || 0));
+  const lastFullSync = state?.last_sync_at ? Date.parse(state.last_sync_at) : 0;
+  if(currentIndex===0&&lastFullSync&&Date.now()-lastFullSync<7*24*60*60*1000){
+    return {ok:true,skipped:true,reason:"GLOBAL_REFERENCE_SYNC_FRESH",totalDestinations:destinations.length,lastSyncAt:state.last_sync_at};
+  }
+  const start=currentIndex;
   const batch = destinations.slice(start, start + batchSize);
   let countriesProcessed = 0, sourceLinksRegistered = 0, skipped = 0, failed = 0;
   for (const destination of batch) {
@@ -71,7 +76,7 @@ export async function syncGlobalVisaSources(env, options = {}) {
       countriesProcessed++;
     } catch { failed++; countriesProcessed++; }
   }
-  const nextIndex = (start + batch.length) % destinations.length;
+  const nextIndex = failed>0 ? start : (start + batch.length) % destinations.length;
   await env.DB.prepare(
     "UPDATE visa_reference_sync_state SET next_index=?,total_destinations=?,last_sync_at=?,updated_at=? WHERE sync_key=?"
   ).bind(nextIndex, destinations.length, now(), now(), "travelrequirements-primary-sources").run();
