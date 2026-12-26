@@ -9,7 +9,8 @@ try {
     const page = await browser.newPage({ viewport: { width, height: 900 } });
     const errors = [];
     page.on("pageerror", error => errors.push(error.message));
-    await page.route("https://raw.githubusercontent.com/davidmegginson/ourairports-data/main/airports.csv", route => route.fulfill({status:200,contentType:"text/csv",body:"type,name,iso_country,iata_code,municipality\nlarge_airport,Mexico City International Airport,MX,MEX,Mexico City\n"}));
+    await page.route("https://raw.githubusercontent.com/davidmegginson/ourairports-data/main/airports.csv", route => route.fulfill({status:200,contentType:"text/csv",body:"type,name,iso_country,iata_code,municipality\nlarge_airport,Mexico City International Airport,MX,MEX,Mexico City\nlarge_airport,John F Kennedy International Airport,US,JFK,New York\nlarge_airport,Toronto Pearson International Airport,CA,YYZ,Toronto\n"}));
+    await page.route("https://raw.githubusercontent.com/jpatokal/openflights/master/data/airlines.dat", route => route.fulfill({status:200,contentType:"text/plain",body:'1,"Example Air",,AB,EXA,EXAMPLE,Exampleland,Y\n'}));
     let submittedPayload=null;
     await page.route("**/api/legal/sources", route => route.fulfill({
       status: 200,
@@ -57,11 +58,15 @@ try {
     await page.locator('#fsg-pv-form select[name="dualNationality"]').selectOption("CA");
     await page.locator('#fsg-pv-form select[name="purpose"]').selectOption("tourism");
     await page.locator('#fsg-pv-form input[name="stayDays"]').fill("14");
-    await page.locator('#fsg-pv-form input[name="airline"]').fill("Example Air AB123");
+    await page.locator('#fsg-pv-form select[name="airlineCode"]').selectOption("AB");
+    await page.locator('#fsg-pv-form input[name="flightNumber"]').fill("AB123");
     await page.locator('#fsg-pv-form select[name="transitMode"]').selectOption("landside");
     await page.locator('#fsg-pv-form textarea[name="documentDetails"]').fill("U.S. permanent residence card; valid through 2028; multiple entry.");
     await page.locator('#fsg-pv-form select[name="destination"]').selectOption("MX");
     await page.locator('#fsg-pv-form select[name="destinationAirport"]').selectOption("MEX",{timeout:15000});
+    await page.locator('#fsg-pv-form select[name="transitAirportCountry"]').selectOption("US");
+    await page.locator('#fsg-pv-form select[name="transitAirport"]').selectOption("JFK",{timeout:15000});
+    await page.locator("#pv-add-transit-stop").click();
     await page.locator('#fsg-pv-form input[name="departureDate"]').fill("2027-04-10");
     await page.locator('#fsg-pv-form select[name="documentIssuer"]').selectOption("US");
     await page.locator('#fsg-pv-form select[name="documentCategory"]').selectOption("tourism");
@@ -72,6 +77,10 @@ try {
     await page.locator('#fsg-pv-form select[name="documentEntries"]').selectOption("multiple");
     await page.locator('#fsg-pv-form select[name="documentUsed"]').selectOption("yes");
     await page.locator("#pv-docs input").first().check();
+    await page.locator("#pv-add-document").click();
+    await page.locator('#fsg-pv-form select[name="documentIssuer"]').nth(1).selectOption("CA");
+    await page.locator('#fsg-pv-form select[name="documentCategory"]').nth(1).selectOption("work");
+    await page.locator('#fsg-pv-form select[name="documentStatus"]').nth(1).selectOption("valid");
     await page.locator("#pv-route input").nth(1).check();
     await page.locator("#pv-route input").nth(2).check();
     const invalidFields=await page.locator("#fsg-pv-form").evaluate(form=>Array.from(form.elements).filter(field=>field.willValidate&&!field.checkValidity()).map(field=>({name:field.name,value:field.value,validity:field.validity})));
@@ -85,6 +94,11 @@ try {
     assert.equal(submittedPayload.documents[0].issuedOn,"2025-01-01");
     assert.equal(submittedPayload.documents[0].documentStatus,"valid");
     assert.equal(submittedPayload.documents[0].visaCategory,"Standard Visitor");
+    assert.equal(submittedPayload.documents.length,2,"multiple third-country visas and residence permits must be submitted");
+    assert.equal(submittedPayload.documents[1].issuerCountry,"CA");
+    assert.equal(submittedPayload.routeLegs.some(leg=>leg.countryCode==="US"&&leg.airportCode==="JFK"),true,"country-first transit airport must be included in route checks");
+    assert.equal(submittedPayload.airlineCode,"AB");
+    assert.equal(submittedPayload.flightNumber,"AB123");
     assert.equal(await page.locator("#pv-status-grid article").count(), 5,
       "visa, transit, airline boarding, border and alternative-passport readiness must remain separate");
     assert.ok((await page.locator("#pv-status-grid").textContent()).includes("Visa required"), "verified visa-required rule must be explicit");
