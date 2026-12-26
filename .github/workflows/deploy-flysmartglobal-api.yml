@@ -134,8 +134,15 @@ jobs:
         if: ${{ github.event_name == 'push' || inputs.deploy_worker == true }}
         run: |
           node --input-type=module <<'NODE'
-          const response = await fetch('https://flysmartglobal-api.tinakhoi0303.workers.dev/api/health', { headers: { accept: 'application/json' } });
-          const body = await response.json().catch(() => null);
+          let response, body = null;
+          for (let attempt = 1; attempt <= 12; attempt++) {
+            response = await fetch('https://flysmartglobal-api.tinakhoi0303.workers.dev/api/health?deploy-smoke=' + attempt + '-' + Date.now(), { headers: { accept: 'application/json', 'cache-control': 'no-cache' } });
+            body = await response.json().catch(() => null);
+            if (response.ok && body?.ok === true && body?.capabilities?.travelIntelligence === true) break;
+            console.log('Waiting for the newly deployed Worker and AI binding:', attempt, response.status, body?.capabilities);
+            await new Promise(resolve => setTimeout(resolve, 3000));
+          }
+          console.log('Production Worker capabilities after deployment:', body?.capabilities);
           if (body?.capabilities?.googleCloudTranslation) {
             const translationResponse = await fetch('https://flysmartglobal-api.tinakhoi0303.workers.dev/api/translate', { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json', origin: 'https://flysmartglobal.pages.dev' }, body: JSON.stringify({ texts: ['Visa application requirements must be checked with the official authority.'], sourceLanguage: 'en', targetLanguage: 'vi' }) });
             const translationBody = await translationResponse.json().catch(() => null);
