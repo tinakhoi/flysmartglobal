@@ -7,6 +7,9 @@ if(!health.response.ok||health.body?.ok!==true||health.body?.capabilities?.legal
 console.log("Production AI monitoring and structured visa evidence passed; worldwide search configured:",health.body.capabilities.globalSourceDiscovery);
 const coverage=await request("/api/visa/coverage");
 if(!coverage.response.ok||coverage.body?.ok!==true||!["LIMITED_VERIFIED_RULE_COVERAGE","LIMITED_VERIFIED_APPLICATION_COVERAGE","LIMITED_VERIFIED_VISA_AND_APPLICATION_COVERAGE","NO_VERIFIED_VISA_RULES_YET"].includes(coverage.body.coverageStatus)){
+ if(!Array.isArray(coverage.body?.officialSourceCatalog?.byCountryAndTopic)||!Array.isArray(coverage.body?.officialSourceCatalog?.coverageGaps)||!Array.isArray(coverage.body?.officialSourceCatalog?.requiredTopics)||coverage.body.officialSourceCatalog.requiredTopics.length!==6){
+ console.error("Visa source topic coverage matrix is missing required country/topic dimensions:",coverage.body?.officialSourceCatalog);process.exit(1);
+ }
  console.error("Visa rule coverage endpoint failed:",coverage.response.status,coverage.body);process.exit(1);
 }
 const check=await request("/api/visa/check",{method:"POST",body:JSON.stringify({
