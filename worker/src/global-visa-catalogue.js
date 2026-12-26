@@ -54,16 +54,18 @@ export async function syncGlobalVisaSources(env, options = {}) {
   }
   const existingCountries = await env.DB.prepare("SELECT country_code FROM visa_reference_countries").all();
   const existingCountryCodes = new Set((existingCountries.results||[]).map(row=>String(row.country_code||"").toUpperCase()));
+  let countriesAdded = 0;
   for (const [code,name] of countryInventory) {
     if (existingCountryCodes.has(code)) continue;
     await env.DB.prepare(
       "INSERT INTO visa_reference_countries (country_code,country_name,last_seen_at) VALUES (?,?,?) ON CONFLICT(country_code) DO UPDATE SET country_name=excluded.country_name,last_seen_at=excluded.last_seen_at"
     ).bind(code,name,now()).run();
+    countriesAdded++;
   }
   const currentIndex = Math.max(0, Math.min(destinations.length - 1, Number(state?.next_index) || 0));
   const lastFullSync = state?.last_sync_at ? Date.parse(state.last_sync_at) : 0;
   if(currentIndex===0&&lastFullSync&&Date.now()-lastFullSync<7*24*60*60*1000){
-    return {ok:true,skipped:true,reason:"GLOBAL_REFERENCE_SYNC_FRESH",totalDestinations:destinations.length,lastSyncAt:state.last_sync_at,countryInventoryCount:countryInventory.size,countriesAdded:countryInventory.size-existingCountryCodes.size};
+    return {ok:true,skipped:true,reason:"GLOBAL_REFERENCE_SYNC_FRESH",totalDestinations:destinations.length,lastSyncAt:state.last_sync_at,countryInventoryCount:countryInventory.size,countriesAdded};
   }
   let portalDestinations = [];
   try {
