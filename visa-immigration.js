@@ -250,6 +250,7 @@ function paint(){
  localize("visaCategory",[["tourism","categoryTourism"],["business","categoryBusiness"],["work","categoryWork"],["study","categoryStudy"],["transit","categoryTransit"],["family","categoryFamily"],["immigration","categoryImmigration"],["other","categoryOther"]]);
  localize("documentStatus",[["unknown","statusUnknown"],["valid","statusValid"],["pending","statusPending"],["expired","statusExpired"],["refused","statusRefused"],["suspended","statusSuspended"],["revoked","statusRevoked"],["lost","statusLost"]]);
  document.querySelectorAll("[data-visa-document]").forEach(renderVisaTypeOptions);
+ document.querySelectorAll(".visa-type-coverage-note").forEach(node=>{if(!node.textContent.includes("country-specific names loaded"))node.textContent=t().visaTypeCoverageNote;});
  loadVisaTypeCatalogue();
  localize("entryCount",[["unknown","unknown"],["single","singleEntry"],["multiple","multipleEntry"]]);
  localize("documentUsed",[["unknown","unknown"],["yes","yes"],["no","no"]]);
