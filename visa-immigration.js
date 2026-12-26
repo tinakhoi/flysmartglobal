@@ -590,6 +590,24 @@ async function loadExternalVisaPortals(country){
    addLink(card,referenceData.destination?.page,"TravelRequirements.info — "+(referenceData.destination?.name||country));
    directory.append(card);
   }
+  if(passport){
+   try{
+    const crossResponse=await fetch("/api/visa/crosscheck?destination="+encodeURIComponent(country)+"&passport="+encodeURIComponent(passport),{headers:{Accept:"application/json"},cache:"no-store"});
+    const crossData=await crossResponse.json().catch(()=>null);
+    if(crossData?.status==="EXTERNAL_REFERENCE_ONLY"&&crossData.record){
+     const record=crossData.record,card=el("article","source-card");
+     card.append(el("strong","",lang.value==="vi"?"Đối chiếu visa bổ sung · DoINeedVisa":lang.value==="es"?"Verificación adicional de visa · DoINeedVisa":"Additional visa cross-check · DoINeedVisa"));
+     card.append(el("p","",(record.from?.name||passport)+" → "+(record.to?.name||country)+" · "+String(record.requirement||"not specified").replaceAll("_"," ")));
+     if(record.allowed_stay_days)card.append(el("p","",(lang.value==="vi"?"Thời gian lưu trú tham khảo: ":lang.value==="es"?"Estancia de referencia: ":"Reference permitted stay: ")+record.allowed_stay_days+" days"));
+     card.append(el("small","",(lang.value==="vi"?"Dữ liệu tham khảo bên ngoài; không phải quy tắc đã được FSG xác minh. Cập nhật nguồn: ":lang.value==="es"?"Referencia externa; no es una regla verificada por FSG. Última verificación: ":"External reference only; not an FSG-verified rule. Source last verified: ")+(record.last_verified_at||"—")));
+     if(record.source_url)addLink(card,record.source_url,lang.value==="vi"?"Nguồn chính sách được trích dẫn":lang.value==="es"?"Fuente de política citada":"Cited policy source");
+     if(record.evisa_link)addLink(card,record.evisa_link,"Official eVisa / ETA");
+     if(record.visa_info_link)addLink(card,record.visa_info_link,lang.value==="vi"?"Thông tin visa chính thức":lang.value==="es"?"Información oficial de visa":"Official visa information");
+     card.append(el("small","",crossData.attribution||"DoINeedVisa · MIT attribution required"));
+     directory.append(card);
+    }
+   }catch{}
+  }
  }catch(error){
   directory.append(el("p","",lang.value==="vi"?"Không tải được dữ liệu tham khảo cho quốc gia này. Hãy thử lại sau.":lang.value==="es"?"No se pudieron cargar las referencias de este país. Inténtalo de nuevo.":"Could not load reference data for this country. Try again later."));
  }
