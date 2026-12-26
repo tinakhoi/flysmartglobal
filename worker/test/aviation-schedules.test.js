@@ -116,11 +116,13 @@ test("aviation schedule lookup returns only selected airline arrivals for destin
     assert.equal(body.status,"LIVE_SCHEDULE_RESULTS");
     assert.match(requestedUrl,/flightsFuture/);
     assert.equal(new URL(requestedUrl).searchParams.get("access_key"),"test-only-key");
+    assert.equal(new URL(requestedUrl).searchParams.get("airline_iata"),"AM");
     assert.deepEqual(body.flights.map(x=>x.flightNumber),["AM123"]);
     assert.equal(body.flights[0].arrivalAirport,"MEX");
     const icaoResponse=await worker.fetch(req("airport=MEX&airline=EXA&date="+date),envWithDb({AVIATIONSTACK_API_KEY:"test-only-key"}));
     const icaoBody=await icaoResponse.json();
     assert.equal(icaoBody.status,"LIVE_SCHEDULE_RESULTS");
     assert.deepEqual(icaoBody.flights.map(x=>x.flightNumber),["EXA999"],"ICAO-only airline schedules must use the ICAO flight designator");
+    assert.equal(new URL(requestedUrl).searchParams.get("airline_icao"),"EXA");
   }finally{globalThis.fetch=originalFetch;}
 });
