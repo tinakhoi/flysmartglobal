@@ -17,6 +17,7 @@ console.log("Step 5.2 translator foundation and camera/privacy hardening checks 
 assert.ok(worker.includes('source_lang:sourceCode,target_lang:target'),"M2M100 must receive ISO language codes");
 assert.ok(worker.includes('path==="/api/website-translation"')&&worker.includes("translateWebsitePage"),"Expose the public website translation reader gateway");
 assert.ok(worker.includes('path==="/api/vision/assistant"')&&worker.includes("@cf/moondream/moondream3.1-9B-A2B")&&worker.includes("fsg-vision-assistant|"),"Expose a rate-limited online visual travel assistant without a browser-exposed API key");
+assert.ok(worker.includes('const TRAVEL_INTELLIGENCE_FALLBACK_MODEL="@cf/qwen/qwen3.8-27b"')&&!worker.includes("@cf/meta/llama-3.3-70b-instruct-fp8-fast"),"Travel intelligence must use a currently supported Workers AI fallback model");
 assert.ok(read("worker/src/website-translation.js").includes('source_lang:sourceLanguage,target_lang:target'),"Website reader must use model language codes");
 
 assert.ok(read("website-translation/index.html").includes("const transactional=href"),"Translated reader must leave transactional links on the original provider");
