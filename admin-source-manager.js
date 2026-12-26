@@ -152,7 +152,7 @@ function renderDiscovery(data){
  const state=document.getElementById("fsg-admin-discovery-state"),list=document.getElementById("fsg-admin-discovery-candidates"),run=document.getElementById("fsg-admin-discovery-run");
  list.textContent="";
  run.disabled=!data?.configured;
- state.textContent=!data?.configured?t().discoveryMissingKey:(data?.state?.last_run_at?t().discoveryLastSearch+": "+new Date(data.state.last_run_at).toLocaleString(language?.value||"en")+" · "+(data.state.last_error||t().discoveryNoProviderError):t().discoveryNotRun);
+ const discoveryState=data?.state||{};const lastSuccess=discoveryState.last_success_at?new Date(discoveryState.last_success_at).toLocaleString(language?.value||"en"):"—";const nextAttempt=discoveryState.next_attempt_at?new Date(discoveryState.next_attempt_at).toLocaleString(language?.value||"en"):"—";state.textContent=!data?.configured?t().discoveryMissingKey:(discoveryState.last_run_at?t().discoveryLastSearch+": "+new Date(discoveryState.last_run_at).toLocaleString(language?.value||"en")+" · Last success: "+lastSuccess+" · Next attempt: "+nextAttempt+" · Consecutive failures: "+Number(discoveryState.consecutive_failures||0)+" · "+(discoveryState.last_error||t().discoveryNoProviderError):t().discoveryNotRun);
  if(!cachedCandidates.length){list.append(node("p","",t().discoveryNone));return;}
  cachedCandidates.forEach(candidate=>{
   const card=node("article","fsg-admin-source-row");
