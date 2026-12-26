@@ -1,0 +1,42 @@
+name: Step 5.1 visa engine tests
+
+on:
+  pull_request:
+    paths:
+      - "worker/src/visa-engine.js"
+      - "worker/src/source-discovery.js"
+      - "worker/test/**"
+      - "worker/package.json"
+      - ".github/workflows/visa-engine-tests.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "worker/src/visa-engine.js"
+      - "worker/src/source-discovery.js"
+      - "worker/test/**"
+      - "worker/package.json"
+      - ".github/workflows/visa-engine-tests.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  visa-engine-tests:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: worker
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate visa engine and source discovery syntax
+        run: |
+          node --check src/visa-engine.js
+          node --check src/source-discovery.js
+          node --check test/visa-engine.test.js
+          node --check test/source-discovery.test.js
+      - name: Run Worker regression suite
+        run: npm test
