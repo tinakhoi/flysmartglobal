@@ -17,6 +17,7 @@ try {
       contentType: "application/json",
       body: JSON.stringify({ ok: true, sources: [{ id: "sample-source" }] })
     }));
+    await page.route("**/api/aviation/airlines**", route => route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,status:"LIVE_AIRLINE_RESULTS",checkedAt:"2026-12-25T00:00:00Z",airlines:[{name:"Example Air",iataCode:"AB",icaoCode:"EXA",country:"Exampleland"}]})}));
     await page.route("**/api/aviation/airport-arrivals**", route => route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,status:"LIVE_SCHEDULE_RESULTS",checkedAt:"2026-12-25T00:00:00Z",flights:[{flightNumber:"AB123",departureAirport:"JFK",arrivalAirport:"MEX",departureTime:"09:00"}]})}));
     await page.route("**/api/visa/check", route => {submittedPayload=route.request().postDataJSON();return route.fulfill({
       status: 200, contentType: "application/json",
@@ -59,6 +60,9 @@ try {
     await page.locator('#fsg-pv-form select[name="dualNationality"]').selectOption("CA");
     await page.locator('#fsg-pv-form select[name="purpose"]').selectOption("tourism");
     await page.locator('#fsg-pv-form input[name="stayDays"]').fill("14");
+    await page.locator('#fsg-pv-form input[name="airlineSearch"]').fill("Example");
+    await page.locator("#pv-search-airline").click();
+    await page.waitForFunction(() => document.querySelector("#pv-airline-directory-status")?.textContent.includes("Global directory matches loaded"));
     await page.locator('#fsg-pv-form select[name="airlineCode"]').selectOption("AB");
     await page.locator('#fsg-pv-form select[name="transitMode"]').selectOption("landside");
     await page.locator('#fsg-pv-form select[name="destination"]').selectOption("MX");
