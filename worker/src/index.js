@@ -849,7 +849,7 @@ async function handle(request,env,executionCtx){
   if(path==="/api/global-news"&&method==="GET"){
     const limit=Math.max(1,Math.min(50,Number(url.searchParams.get("limit"))||20));
     const rows=await env.DB.prepare("SELECT r.id,r.title,r.url,r.domain,r.snippet,r.published_at,r.provider,q.query_text,q.searched_at FROM global_search_results r JOIN global_search_queries q ON q.id=r.query_id WHERE q.topic='news' AND r.provider IN ('Brave News','Brave Web Search (news fallback)') ORDER BY q.searched_at DESC LIMIT ?").bind(limit).all();
-    return json({ok:true,provider:"Brave News",verifiedOfficial:false,news:rows.results||[]},200,headers);
+    return json({ok:true,provider:"Global travel news collection",providers:[...new Set((rows.results||[]).map(row=>row.provider))],verifiedOfficial:false,news:rows.results||[]},200,headers);
   }
 
   if(path==="/api/global-search"&&method==="POST"){
