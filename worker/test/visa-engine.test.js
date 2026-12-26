@@ -119,7 +119,15 @@ test("coverage reports no global visa coverage when no verified rules exist",asy
   assert.equal(result.coverageStatus,"NO_VERIFIED_VISA_RULES_YET");
 });
 
-test("third-country document entry-use count is validated and preserved",()=>{\n  const valid=validateVisaCheckInput({...validInput,documents:[{...validInput.documents[0],entriesUsed:2}]});\n  assert.equal(valid.ok,true);\n  assert.equal(valid.value.documents[0].entriesUsed,2);\n  const invalid=validateVisaCheckInput({...validInput,documents:[{...validInput.documents[0],entriesUsed:-1}]});\n  assert.equal(invalid.ok,false);\n});\n\ntest("third-country visa recognition requires a matching issuer, document type and category",async()=>{
+test("third-country document entry-use count is validated and preserved",()=>{
+  const valid=validateVisaCheckInput({...validInput,documents:[{...validInput.documents[0],entriesUsed:2}]});
+  assert.equal(valid.ok,true);
+  assert.equal(valid.value.documents[0].entriesUsed,2);
+  const invalid=validateVisaCheckInput({...validInput,documents:[{...validInput.documents[0],entriesUsed:-1}]});
+  assert.equal(invalid.ok,false);
+});
+
+test("third-country visa recognition requires a matching issuer, document type and category",async()=>{
   const row={id:"recognition-1",rule_version:1,rule_type:"third_country_recognition",passport_nationality:"VN",passport_type:"ordinary",residence_country:"MX",destination_country:"GB",purpose:"tourism",recognition_basis:"third_country_visa",recognized_issuer:"US",recognized_document_type:"visa",visa_category:"visitor",minimum_remaining_validity_days:30,entry_count_condition:"multiple",must_be_used:1,effective_from:"2027-01-01",effective_to:null,source_url:"https://www.gov.uk/visit-uk",last_verified_at:"2027-02-01T00:00:00Z",summary:"Reviewed third-country document rule"};
   const db={prepare(sql){return {bind(type){return {all:async()=>({results:type==="third_country_recognition"?[row]:[]})}}};}};
   const matched=await checkVisaReadiness({DB:db},validInput);
