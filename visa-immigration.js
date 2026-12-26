@@ -456,6 +456,7 @@ document.getElementById("saveVisaReportButton").addEventListener("click",saveVis
 document.getElementById("findApplicationRoute").addEventListener("click",loadVisaApplications);
 lang.addEventListener("change",()=>{paint();loadSources();loadUpdates();loadCoverage();document.querySelectorAll("[data-visa-document]").forEach(updateDocumentValidity);});
 document.getElementById("directoryCountry").addEventListener("change",loadSources);
+document.getElementById("visaForm").elements.passportNationality.addEventListener("change",()=>{const country=document.getElementById("directoryCountry").value;if(country)loadExternalVisaPortals(country);});
 paint();loadSources();loadUpdates();loadCoverage();
 const prefill=new URLSearchParams(window.location.search),visaForm=document.getElementById("visaForm");
 ["passportNationality","additionalNationality","passportType","destinationCountry","residenceCountry","purpose","departureDate","stayDays"].forEach(key=>{const value=prefill.get(key);if(value&&visaForm.elements[key])visaForm.elements[key].value=value;});
