@@ -287,8 +287,10 @@ for widget_id in ("#flights .widget-area", "#fsg-popular-widget", "#fsg-map-widg
         errors.append(f"Language currency update is not wired to widget {widget_id}")
 if "localeByLanguage[lang]" not in index_text or 'searchParams.set("currency"' not in index_text:
     errors.append("Flight widgets must receive the matching locale and currency query parameters")
-if 'new CustomEvent("fsg:language-changed", { detail: { language: lang, currency: selectedCurrency } })' not in index_text or '/partner-language.js' not in index_text:
-    errors.append("Language-aware partner handoff or language/currency event details are missing")
+if 'new CustomEvent("fsg:language-changed", { detail: { language: lang, currency: selectedCurrency } })' not in index_text or 'universal-website-language-bridge.js' not in index_text:
+    errors.append("Universal Website Language Bridge or language/currency event details are missing")
+if '/partner-language.js' in index_text or '/external-link-translation.js' in index_text:
+    errors.append("Legacy prompt/Google Translate website hand-off must not be loaded by the homepage")
 # Aviasales search and direct partner handoff must keep the same attribution IDs in all FSG languages.
 flight_search_file = ROOT / "flight-search.js"
 flight_search_text = flight_search_file.read_text(encoding="utf-8") if flight_search_file.exists() else ""
@@ -298,14 +300,14 @@ for token in ('id="fsg-aviasales-direct-link"', 'marker=825546&trs=620597&shmark
 if index_text.count("affiliate-click-tracking.js") != 1 or "/affiliate-tracking.js" in index_text:
     errors.append("Homepage must load exactly one affiliate click tracker to avoid duplicate click records")
 
-partner_language = ROOT / "partner-language.js"
-if not partner_language.exists():
-    errors.append("Localized partner handoff module is missing")
+bridge_file = ROOT / "universal-website-language-bridge.js"
+if not bridge_file.exists():
+    errors.append("Universal Website Language Bridge module is missing")
 else:
-    partner_copy = partner_language.read_text(encoding="utf-8")
-    for token in ('en:{title:', 'es:{title:', 'vi:{title:', 'window.addEventListener("fsg:language-changed",render)'):
-        if token not in partner_copy:
-            errors.append(f"Partner handoff is missing language support: {token}")
+    bridge_text = bridge_file.read_text(encoding="utf-8")
+    for token in ('function normalizeLanguage(', 'function resolvePartnerUrl(', '"affiliate-shortlink"', '"locale-not-verified"', 'win.addEventListener("fsg:language-changed",refresh)'):
+        if token not in bridge_text:
+            errors.append(f"Universal Website Language Bridge is missing: {token}")
 
 
 wallet_file = ROOT / "account-wallet.js"

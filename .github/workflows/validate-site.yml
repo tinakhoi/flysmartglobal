@@ -5,7 +5,7 @@ on:
   pull_request:
     types: [opened, synchronize, reopened]
   push:
-    branches: [main, feature/smart-trip-planner-total-cost, feature/global-travel-companion-foundation]
+    branches: [main, feature/smart-trip-planner-total-cost, feature/global-travel-companion-foundation, feature/universal-website-language-bridge]
   workflow_dispatch:
 
 permissions:
@@ -45,6 +45,8 @@ jobs:
           node --check admin-visa-applications.js
           node --check worker/src/visa-engine.js
           node --check external-link-translation.js
+          node --check universal-website-language-bridge.js
+          node --test tests/universal-website-language-bridge.test.cjs
           node --check fsg-text-translation.js
           node --check ai-translator/translator.js
           node --check admin/dashboard.js

@@ -49,17 +49,23 @@ for (const [path, expectedEnglishCount] of dictionaries) {
 }
 
 const index = read("index.html");
-assert.ok(index.includes('src="/fsg-text-translation.js'), "Google text translation client is not loaded");
-assert.ok(index.includes('src="/external-link-translation.js'), "External website translation helper is not loaded");
+assert.ok(index.includes('src="/fsg-text-translation.js'), "Existing text translation client is not loaded");
+assert.ok(index.includes('src="/universal-website-language-bridge.js'), "Automatic Universal Website Language Bridge is not loaded");
 assert.ok(index.includes('src="/fsg-i18n.js'), "Shared localization runtime is not loaded");
+assert.ok(!index.includes('src="/external-link-translation.js'), "Legacy Google Translate website handoff must not be loaded");
+assert.ok(!index.includes('src="/partner-language.js'), "Legacy partner language prompt must not be loaded");
+
+const bridge = read("universal-website-language-bridge.js");
+for (const token of ['localStorage.getItem(storageKey)', 'fsg:language-changed', 'resolvePartnerUrl', 'affiliate-shortlink', 'locale-not-verified']) {
+  assert.ok(bridge.includes(token), "Universal Website Language Bridge is missing " + token);
+}
+assert.ok(!bridge.includes("translate.google.com") && !bridge.includes('fetch("/api/translate"'), "Website link handoff must not call Google Translate or the paid translation API");
+assert.ok(bridge.includes("link.href=result.url") && bridge.includes("link.dataset.fsgBridgeOriginal"), "Native locale handoff must retain and restore the original affiliate URL");
 
 const external = read("external-link-translation.js");
-assert.ok(external.includes("sl=auto") && external.includes("op=websites"), "Google Translate Website handoff must detect source language");
-assert.ok(external.includes("fsg-original-source") && external.includes("fsgOriginalFallback"), "External links must retain a visible original-site fallback");
-assert.ok(external.includes('rel.includes("sponsored")'), "Sponsored links must remain under the partner handoff flow");
-
+assert.ok(!external.includes("translate.google.com") && !external.includes("sl=auto"), "Legacy external Google Translate behavior must be retired");
 const partner = read("partner-language.js");
-assert.ok(partner.includes("fsg-pl-translate") && partner.includes("pending.href"), "Partner handoff must offer translation without rewriting the original URL");
+assert.ok(!partner.includes("fsg-pl-translate") && !partner.includes("pending.href"), "Legacy interactive partner prompt must be retired");
 
 const textClient = read("fsg-text-translation.js");
 assert.ok(textClient.includes('fetch("/api/translate"'), "Dynamic result text must use the same-origin translation endpoint");
@@ -101,4 +107,4 @@ assert.equal(languageAwareSearchCalls, 2, "Both AI and fallback live searches mu
 const admin = read("admin-visa-applications.js");
 assert.ok(admin.includes("acceptedLanguages") && admin.includes("certifiedTranslation") && admin.includes("apostille"), "Admin route template must collect document-language and legalization evidence");
 
-console.log("Step 5.1 EN/ES/VI localization, external website handoff, Google Cloud Translation and visa document-language contracts passed.");
+console.log("Step 5.1 EN/ES/VI localization, automatic native website language bridge, and visa document-language contracts passed.");
