@@ -42,6 +42,33 @@ Do not add personal / evaluation credentials or turn on the confirmation flag wi
 
 Known-flight status lookup is separate: FlightByte status requires its own `FLIGHTBYTE_API_KEY`. A flight-status lookup is not a schedule feed.
 
+
+## Free external reference and API options evaluated (26 Dec 2026)
+
+### Visa reference matrix — free, but not an authoritative decision API
+
+Candidate: `https://raw.githubusercontent.com/maxix7/visa-requirements-dataset/main/data/visa-requirements.json`
+- Public JSON, no API key; CC BY 4.0 with attribution to VisaChecker.org.
+- Snapshot/version: 2026-08-11 (data snapshot 2026-08-10); covers ordinary passports, tourism, single entry, direct arrival only.
+- The dataset describes six categories and optional maximum stay. Its metadata says the `verified` date is populated only when a human re-read the primary source; many base-snapshot pairs have no individual verification date or source URL.
+- **Do not load this into `visa_rules` or count it as FLYSMARTGLOBAL-verified.** It excludes transit, business, work, study, diplomatic/service passports, residence permits and third-country document recognition, and its snapshot is already several months old. It may be used only as a clearly labelled external comparison after freshness and pair-level source checks.
+- Repository and licence: https://github.com/maxix7/visa-requirements-dataset
+
+Candidate API: Declaroad public JSON API / dataset (CC BY 4.0) is another external reference, but its own documentation says it covers only the countries/passports it maintains and that some entries are unverified. It is not a substitute for FSG human review: https://github.com/kalimit/travel-entry-rules and https://declaroad.com/v1/.
+
+The existing TravelRequirements.info reference integration remains a separate external comparison layer. None of these third-party datasets may automatically promote records into the human-verified rule engine.
+
+### Flight schedule API — free evaluation is not necessarily free commercial production
+
+- OAG advertises a no-card free access tier with monthly test quotas (Flight Info: 1,000 calls; Connections: 1,000; Master Data: 100). This is a viable provider to evaluate after creating an account and reviewing the exact API subscription terms for the intended public commercial app. Do not assume the evaluation quota grants unrestricted production/commercial redistribution rights: https://developers.oag.com/.
+- Aviationstack Free explicitly says personal use / non-commercial and 100 requests; it is not acceptable for a commercial affiliate platform without a paid commercial licence: https://aviationstack.com/pricing/.
+- FlightAware AeroAPI is usage-priced, not a permanent free production schedule API. Keep the current commercial-licence gate: https://www.flightaware.com/commercial/aeroapi/.
+- Flight status for a known flight (FlightByte) and scheduled-flight search are separate capabilities. A free status allowance must never be described as a global schedule feed.
+
+### Implementation decision
+
+Use free, openly licensed static/reference data for airports and airline selectors where licence obligations are met. For visa rules, preserve source-level verification and freshness; external datasets are comparison hints only. For public flight schedules, evaluate OAG's free quota and written commercial terms before adding a provider adapter. No API key, commercial licence, visa rule or schedule is assumed to exist until the owner configures and verifies it.
+
 ## Fail-closed and legal-data boundaries
 
 - Airline directory records are reference data, not proof that an airline operates a particular route or date.
