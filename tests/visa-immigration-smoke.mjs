@@ -91,6 +91,8 @@ await page.locator('select[name="visaCategory"]').selectOption("tourism");
 await page.locator('input[name="visaCategoryDetail"]').fill("Standard Visitor");
 await page.locator('input[name="documentIssueDate"]').fill("2025-01-01");
 await page.locator('input[name="documentExpiry"]').fill("2028-12-31");
+await page.locator('input[name="entriesAllowed"]').fill("3");
+await page.locator('input[name="entriesUsed"]').fill("1");
 assert.match(await page.locator('[data-visa-document] [data-validity-remaining]').first().textContent(),/days remaining|días restantes|Còn/i,"remaining document validity must be shown");
 await page.locator('select[name="documentStatus"]').selectOption("valid");
 await page.locator("#addVisaDocument").click();
