@@ -150,3 +150,21 @@ test("public legal updates require an explicit reviewer and review timestamp", a
   assert.match(sql, /trim\(reviewed_by\)!=''/);
   assert.match(sql, /reviewed_at IS NOT NULL/);
 });
+
+
+test("atomic legal-source invalidation fails closed when the D1 batch rejects", async () => {
+  let batchCalls = 0;
+  const DB = {
+    prepare(sql) { return { bind(...args) { return { sql, args }; } }; },
+    async batch(statements) {
+      batchCalls++;
+      assert.equal(statements.length, 5);
+      throw new Error("D1 transaction failed");
+    }
+  };
+  await assert.rejects(
+    () => invalidateChangedLegalSource({ DB }, { id:"mx-source", url:"https://www.gob.mx/inm", country_code:"MX" }, "2026-12-26T06:00:00.000Z"),
+    /D1 transaction failed/
+  );
+  assert.equal(batchCalls, 1);
+});
