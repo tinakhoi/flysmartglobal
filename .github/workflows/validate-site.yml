@@ -55,6 +55,7 @@ jobs:
           node --check admin/dashboard.js
           node tests/step-5-3-admin-smoke.mjs
           node tests/step-5-1-language-smoke.mjs
+          node --test tests/step-5-1-source-evidence-smoke.mjs
           node tests/step-5-2-translator-smoke.mjs
           npm test --prefix worker
       - name: Responsive browser smoke tests (320px to desktop)
