@@ -111,6 +111,7 @@
     modal.setAttribute("aria-hidden", "false");
     render();
     loadVisaPanel();
+    loadFlightNotifications();
     setTimeout(() => el("fsg-trip-destination")?.focus(), 0);
   }
 
