@@ -99,9 +99,9 @@ export async function markFlightNotificationRead(env, user, notificationId) {
 export async function processFlightByteEvent(env, event, subscriptionId) {
   const watchId = typeof event?.metadata?.watchId === "string" ? event.metadata.watchId : "";
   let watch = watchId
-    ? await env.DB.prepare("SELECT id,user_id,trip_id,carrier,flight_number,flight_date,status FROM flightbyte_trip_watches WHERE id=?").bind(watchId).first()
+    ? await env.DB.prepare("SELECT id,user_id,trip_id,carrier,flight_number,flight_date,status,last_event_at FROM flightbyte_trip_watches WHERE id=?").bind(watchId).first()
     : null;
-  if (!watch && subscriptionId) watch = await env.DB.prepare("SELECT id,user_id,trip_id,carrier,flight_number,flight_date,status FROM flightbyte_trip_watches WHERE subscription_id=?").bind(subscriptionId).first();
+  if (!watch && subscriptionId) watch = await env.DB.prepare("SELECT id,user_id,trip_id,carrier,flight_number,flight_date,status,last_event_at FROM flightbyte_trip_watches WHERE subscription_id=?").bind(subscriptionId).first();
   if (!watch) return { matched: false };
   const type = String(event?.type || "");
   const statusMap = {
@@ -111,8 +111,11 @@ export async function processFlightByteEvent(env, event, subscriptionId) {
   };
   const nextStatus = statusMap[type] || (type === "subscription.created" ? String(event.status || event.subscription?.status || watch.status) : watch.status);
   const flight = event?.flight && typeof event.flight === "object" ? event.flight : null;
+  const eventTime = flight?.fetchedAt || event.createdAt || new Date().toISOString();
+  const incomingTime = Date.parse(eventTime), previousTime = Date.parse(watch.last_event_at || "");
+  if (Number.isFinite(incomingTime) && Number.isFinite(previousTime) && incomingTime < previousTime) return { matched: true, notified: false, stale: true };
   await env.DB.prepare("UPDATE flightbyte_trip_watches SET status=?,provider_status=?,last_snapshot_json=COALESCE(?,last_snapshot_json),last_event_at=?,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=?")
-    .bind(nextStatus, nextStatus, flight ? JSON.stringify(flight).slice(0, 50000) : null, event.createdAt || new Date().toISOString(), watch.id).run();
+    .bind(nextStatus, nextStatus, flight ? JSON.stringify(flight).slice(0, 50000) : null, eventTime, watch.id).run();
   if (!["flight.updated", "subscription.activated", "subscription.suspended", "subscription.completed"].includes(type)) return { matched: true, notified: false };
   const changes = Array.isArray(event.changes) ? event.changes : [];
   const flightLabel = watch.carrier + watch.flight_number;
