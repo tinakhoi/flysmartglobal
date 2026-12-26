@@ -185,7 +185,7 @@ async function searchLiveVisaSources(env, profile) {
   const endpoint=new URL("https://api.search.brave.com/res/v1/web/search");
   endpoint.searchParams.set("q",query);
   endpoint.searchParams.set("country","ALL");
-  endpoint.searchParams.set("search_lang","en");
+  endpoint.searchParams.set("search_lang",["en","es","vi"].includes(profile.language)?profile.language:"en");
   endpoint.searchParams.set("count","8");
   endpoint.searchParams.set("text_decorations","false");
   try {
@@ -205,6 +205,7 @@ async function searchLiveVisaSources(env, profile) {
 }
 export async function answerVisaQuestion(env, raw) {
   const question=typeof raw?.question==="string"?raw.question.trim():"";
+  const language=["en","es","vi"].includes(raw?.language)?raw.language:"en";
   const country=iso2(raw?.countryCode,true);
   const nationality=iso2(raw?.nationality,true);
   const passportType=raw?.passportType&&["ordinary","diplomatic","official","refugee","other"].includes(raw.passportType)?raw.passportType:"*";
@@ -213,7 +214,7 @@ export async function answerVisaQuestion(env, raw) {
   const departureDate=validDate(raw?.departureDate)?raw.departureDate:new Date().toISOString().slice(0,10);
   const stayDays=Number.isInteger(raw?.stayDays)&&raw.stayDays>=1&&raw.stayDays<=3650?raw.stayDays:null;
   if(question.length<8||question.length>1200||country===null||nationality===null)return {ok:false,error:"Enter a question of 8–1,200 characters and valid optional country codes.",status:400};
-  if(!env.AI||typeof env.AI.run!=="function"){const liveSearch=await searchLiveVisaSources(env,{country,nationality,residence,purpose,question});return {ok:true,status:"ASSISTANT_UNAVAILABLE",answer:"The AI assistant is temporarily unavailable. Live search results, if any, are unverified leads only. Do not use them to determine visa eligibility, fees, processing times, boarding or entry permission. Consult the competent official authority.",sources:[],liveSearchStatus:liveSearch.status,liveSearchCandidates:liveSearch.results,stored:false};}
+  if(!env.AI||typeof env.AI.run!=="function"){const liveSearch=await searchLiveVisaSources(env,{country,nationality,residence,purpose,question,language});return {ok:true,status:"ASSISTANT_UNAVAILABLE",answer:"The AI assistant is temporarily unavailable. Live search results, if any, are unverified leads only. Do not use them to determine visa eligibility, fees, processing times, boarding or entry permission. Consult the competent official authority.",sources:[],liveSearchStatus:liveSearch.status,liveSearchCandidates:liveSearch.results,stored:false};}
   const [updates,rules,applicationRoutes,liveSearch]=await Promise.all([
     country?env.DB.prepare("SELECT country_code,jurisdiction,topic,title_en,summary_en,source_url,published_at,effective_at,reviewed_at FROM legal_updates WHERE review_status='published' AND reviewed_by IS NOT NULL AND trim(reviewed_by)!='' AND reviewed_at IS NOT NULL AND country_code=? ORDER BY COALESCE(published_at,reviewed_at,created_at) DESC LIMIT 12").bind(country).all():env.DB.prepare("SELECT country_code,jurisdiction,topic,title_en,summary_en,source_url,published_at,effective_at,reviewed_at FROM legal_updates WHERE review_status='published' AND reviewed_by IS NOT NULL AND trim(reviewed_by)!='' AND reviewed_at IS NOT NULL ORDER BY COALESCE(published_at,reviewed_at,created_at) DESC LIMIT 12").all(),
     country?env.DB.prepare("SELECT id,rule_type,entry_outcome,passport_nationality,destination_country,purpose,maximum_stay_days,summary,source_url,effective_from,effective_to,last_verified_at FROM visa_rules WHERE status='verified' AND destination_country=? AND passport_nationality IN (?, '*') AND passport_type IN (?, '*') AND residence_country IN (?, '*') AND purpose IN (?, '*') AND (? IS NULL OR maximum_stay_days IS NULL OR maximum_stay_days>=?) AND effective_from<=? AND (effective_to IS NULL OR effective_to>=?) ORDER BY last_verified_at DESC LIMIT 12").bind(country,nationality||"*",passportType,residence||"*",purpose,stayDays,stayDays,departureDate,departureDate).all():Promise.resolve({results:[]}),
@@ -238,7 +239,7 @@ export async function answerVisaQuestion(env, raw) {
     "When verified visa application route evidence is present, produce a practical step-by-step filing guide: (1) matched passport/residence/purpose scope and visa category; (2) responsible authority and exact office jurisdiction; (3) every official form name/code, version, language, official URL, instructions, signature rule and each recorded form field with its meaning and required/optional status; (4) document checklist grouped into required, conditional, optional and unknown, including originals, copies, translations and document validity; (5) application portal, account creation, submission steps, appointment booking, biometrics/interview, passport submission/return and decision delivery; (6) itemized official fees, currency, payment methods and refundability when recorded; (7) appointment wait and processing estimates with their own official source links; (8) direct official links and last verification date. Explicitly mark every missing field NOT VERIFIED. Never infer missing requirements or procedures.",
     "If a human-verified entry rule includes an explicit entryOutcome, explain that exact classification (visa_free, visa_required, evisa, electronic_authorization, visa_on_arrival, conditional or transit_only). If it says visa_required but no matching verified application route is present, say that the filing procedure is not yet verified and direct the traveler to the official consular directory. Never fill that gap with assumptions.",
     "If the evidence does not answer the question, say so plainly and direct the traveler to the competent authority. Distinguish publication dates from effective dates. Do not invent fees, processing times, documents or deadlines.",
-    "Answer in the requested language if clear from the question; otherwise use English. Keep the answer concise and include source URLs by referring to the supplied source list.",
+    "Answer only in the requested interface language: "+({en:"English",es:"Spanish",vi:"Vietnamese"}[language]||"English")+". Translate explanations and headings, but preserve official authority names, legal titles, form names, source quotations, dates, amounts, currency codes, visa category names and URLs as recorded. Clearly identify any machine-translated explanation; do not present it as official wording.",
     "Question: "+question,
     "Traveler nationality context (not a legal conclusion): "+(nationality||"not supplied"),
     "Traveler legal residence context: "+(residence||"not supplied"),
