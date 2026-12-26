@@ -18,12 +18,21 @@ try{
  const shortResult=await page.evaluate(url=>window.FSGUniversalWebsiteLanguageBridge.resolve(url,"vi"),shortLink);
  assert.equal(shortResult.url,shortLink);assert.equal(shortResult.reason,"opaque-affiliate-shortlink");
  await page.evaluate(()=>{
-  const external=document.createElement("a");external.id="fsg-bridge-external";external.href="https://example.com/immigration?ref=affiliate-test&country=GB";external.textContent="Open official information";document.body.append(external);
+  const external=document.createElement("a");external.id="fsg-bridge-external";external.href="https://example.com/immigration?ref=affiliate-test&country=GB";external.target="_blank";external.textContent="Open official information";document.body.append(external);
   const partner=document.createElement("a");partner.id="fsg-bridge-partner";partner.href="https://www.kkday.com/?cid=825546&campaign_id=100";partner.rel="sponsored nofollow noopener";partner.textContent="Open KKday";document.body.append(partner);
   const tracked=document.createElement("a");tracked.id="fsg-bridge-short";tracked.href="https://airalo.tpo.li/FzRR9rih";tracked.rel="sponsored nofollow noopener";tracked.textContent="Open Airalo";document.body.append(tracked);
  });
  await page.waitForFunction(()=>document.getElementById("fsg-bridge-partner")?.dataset.fsgBridgeStatus==="native-locale-path");
  assert.equal(await page.locator("#fsg-bridge-external").getAttribute("href"),"https://example.com/immigration?ref=affiliate-test&country=GB");
+ const popupPromise=page.waitForEvent("popup");
+ await page.locator("#fsg-bridge-external").click();
+ const readerPopup=await popupPromise;
+ await readerPopup.waitForLoadState("domcontentloaded");
+ const readerUrl=new URL(readerPopup.url());
+ assert.equal(readerUrl.pathname,"/website-translation/");
+ assert.equal(readerUrl.searchParams.get("url"),"https://example.com/immigration?ref=affiliate-test&country=GB");
+ assert.equal(readerUrl.searchParams.get("lang"),"vi");
+ await readerPopup.close();
  const localizedUrl=new URL(await page.locator("#fsg-bridge-partner").getAttribute("href"));
  assert.equal(localizedUrl.pathname,"/vi");assert.equal(localizedUrl.searchParams.get("cid"),"825546");assert.equal(localizedUrl.searchParams.get("campaign_id"),"100");
  assert.equal(await page.locator("#fsg-bridge-short").getAttribute("href"),"https://airalo.tpo.li/FzRR9rih");
