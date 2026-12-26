@@ -84,6 +84,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private var ttsReady = false
     private var recognizer: SpeechRecognizer? = null
     private var liveConversation = false
+    private var liveConversationOnline = false
+    private var speechTranslationOnline = false
     private var selectedImageUri: Uri? = null
     private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var mlKitSpeechRecognizer: MlKitSpeechRecognizer? = null
@@ -166,8 +168,10 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
         root.addView(label("Voice translator"))
         root.addView(button("Download offline speech model (Android 12+)") { downloadOfflineSpeechModel() })
-        root.addView(button("🎙 Listen / recognize speech") { liveConversation = false; startListening() }.also { listenButton = it })
-        root.addView(button("Start live two-way conversation") { liveConversation = true; startListening() })
+        root.addView(button("🎙 Listen / translate offline") { liveConversation = false; liveConversationOnline = false; speechTranslationOnline = false; startListening() }.also { listenButton = it })
+        root.addView(button("Listen & translate online") { liveConversation = false; liveConversationOnline = false; speechTranslationOnline = true; startListening() })
+        root.addView(button("Start live two-way offline conversation") { liveConversation = true; liveConversationOnline = false; speechTranslationOnline = false; startListening() })
+        root.addView(button("Start live two-way online conversation") { liveConversation = true; liveConversationOnline = true; speechTranslationOnline = false; startListening() })
         root.addView(label("Speaker voice"))
         speakerVoice = spinner()
         root.addView(speakerVoice)
@@ -191,45 +195,48 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         ))
     }
 
-    private fun translateOnline() {
+    private fun translateOnline(speakWhenDone: Boolean = false) {
         val textValue = input.text.toString().trim()
         if (textValue.isEmpty()) return updateStatus("Enter text first.")
-        val sourceCode = selectedSource()
-        val targetCode = selectedTarget()
-        if (sourceCode == targetCode) return updateStatus("Choose two different languages.")
-        translateButton.isEnabled = false
-        updateStatus("Translating online through FLYSMARTGLOBAL AI…")
-        executor.execute {
-            try {
-                val connection = URL(workerUrl).openConnection() as HttpURLConnection
-                connection.requestMethod = "POST"
-                connection.connectTimeout = 15000
-                connection.readTimeout = 30000
-                connection.doOutput = true
-                connection.setRequestProperty("Content-Type", "application/json")
-                connection.setRequestProperty("Accept", "application/json")
-                val payload = JSONObject()
-                    .put("texts", org.json.JSONArray().put(textValue))
-                    .put("sourceLanguage", if (sourceCode == "auto") "en" else sourceCode)
-                    .put("targetLanguage", targetCode)
-                connection.outputStream.use { it.write(payload.toString().toByteArray(Charsets.UTF_8)) }
-                val raw = (if (connection.responseCode in 200..299) connection.inputStream else connection.errorStream)
-                    .bufferedReader().use { it.readText() }
-                val json = JSONObject(raw)
-                if (connection.responseCode !in 200..299 || !json.optBoolean("ok")) {
-                    throw IllegalStateException(json.optString("error", "Online translation unavailable."))
-                }
-                val translated = json.getJSONArray("translations").getJSONObject(0).getString("text")
-                main.post {
-                    output.text = translated
-                    translateButton.isEnabled = true
-                    updateStatus("Online translation complete. Check important travel instructions.")
-                }
-                connection.disconnect()
-            } catch (error: Exception) {
-                main.post {
-                    translateButton.isEnabled = true
-                    updateStatus("Online translation failed: ${error.message}")
+        resolveSource(textValue) { sourceCode ->
+            val targetCode = selectedTarget()
+            if (sourceCode == targetCode) return@resolveSource updateStatus("Choose two different languages.")
+            translateButton.isEnabled = false
+            updateStatus("Translating online through FLYSMARTGLOBAL AI…")
+            executor.execute {
+                try {
+                    val connection = URL(workerUrl).openConnection() as HttpURLConnection
+                    connection.requestMethod = "POST"
+                    connection.connectTimeout = 15000
+                    connection.readTimeout = 30000
+                    connection.doOutput = true
+                    connection.setRequestProperty("Content-Type", "application/json")
+                    connection.setRequestProperty("Accept", "application/json")
+                    val payload = JSONObject()
+                        .put("texts", org.json.JSONArray().put(textValue))
+                        .put("sourceLanguage", sourceCode)
+                        .put("targetLanguage", targetCode)
+                    connection.outputStream.use { it.write(payload.toString().toByteArray(Charsets.UTF_8)) }
+                    val raw = (if (connection.responseCode in 200..299) connection.inputStream else connection.errorStream)
+                        .bufferedReader().use { it.readText() }
+                    val json = JSONObject(raw)
+                    if (connection.responseCode !in 200..299 || !json.optBoolean("ok")) {
+                        throw IllegalStateException(json.optString("error", "Online translation unavailable."))
+                    }
+                    val translated = json.getJSONArray("translations").getJSONObject(0).getString("text")
+                    main.post {
+                        output.text = translated
+                        translateButton.isEnabled = true
+                        updateStatus("Online translation complete. Check important travel instructions.")
+                        if (speakWhenDone) speakTranslation()
+                    }
+                    connection.disconnect()
+                } catch (error: Exception) {
+                    main.post {
+                        translateButton.isEnabled = true
+                        if (liveConversation) liveConversation = false
+                        updateStatus("Online translation failed: ${error.message}")
+                    }
                 }
             }
         }
@@ -413,7 +420,11 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                             }
                             is SpeechRecognizerResponse.FinalTextResponse -> {
                                 input.setText(response.text)
-                                translateOffline(liveConversation)
+                                when {
+                            liveConversationOnline -> translateOnline(true)
+                            speechTranslationOnline -> translateOnline(false)
+                            else -> translateOffline(liveConversation)
+                        }
                             }
                             is SpeechRecognizerResponse.CompletedResponse -> {
                                 if (liveConversation) updateStatus("Preparing the translated reply…")
@@ -488,6 +499,9 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private fun stopAudio() {
         stopListening()
         if (ttsReady) tts.stop()
+        liveConversation = false
+        liveConversationOnline = false
+        speechTranslationOnline = false
         updateStatus("Audio stopped.")
     }
 
