@@ -42,7 +42,9 @@ The current adapter is not a complete airline-wide timetable. It returns schedul
 5. **Application routes:** official embassy/consulate/VAC jurisdiction, forms and versions, fees, biometrics, appointments, processing times and submission/return steps. The last database baseline check showed zero verified routes and offices; re-check live D1 before publishing any new count.
 6. **Legal change monitoring:** expand monitored official sources to 120+ countries, preserve version/history and require human approval before a rule is published.
 7. **Traveler alerts:** complete and test trip-linked alerts when a reviewed legal change affects a saved itinerary.
-8. **Final acceptance:** full EN/ES/VI desktop/mobile E2E tests against real production API data, plus negative tests proving missing or unverified legal evidence returns NOT YET VERIFIED.
+8. **Source-sync operations:** the bounded 199-destination reference-source importer now runs every 15 minutes (30 destinations per batch), advances past failed country records, and retries them on the next rotation. Imported government/IGO links remain unverified candidates until human review.
+9. **Final acceptance:** full EN/ES/VI desktop/mobile E2E tests against real production API data, plus negative tests proving missing or unverified legal evidence returns NOT YET VERIFIED.
+
 
 ## Release rule
 
