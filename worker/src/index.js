@@ -152,7 +152,7 @@ async function runTravelIntelligence(env,input,language){
       "Cite factual statements inline using [1], [2] matching the numbered evidence. Never invent citations. If evidence comes from Wikipedia/Wikivoyage or Open-Meteo, identify it as such, not as an official government source. If there are no sources, clearly say current evidence is unavailable.",
       mode==="planner"?"Create a day-by-day itinerary tailored to the supplied trip dates, duration, origin, travelers, budget and interests. Include morning/afternoon/evening, area/attraction, why it fits, transport considerations and items to verify. Do not fabricate costs.":"Provide a concise destination intelligence brief: best-known attractions/areas, distinctive local experiences/food, practical transport/arrival context, useful planning cautions and suggested next searches. Use the evidence to name real places.",
       "Traveler request and context: "+JSON.stringify({...details,destinationGeography:evidence.place,currentWeatherAndForecast:evidence.weather,availableEvidenceProviders:evidence.providers}),
-      "WEB EVIDENCE:\n"+sources.map((x,i)=>"["+String(i+1)+"] "+JSON.stringify(x)).join("\n")
+      "WEB AND OPEN-DATA EVIDENCE:\n"+sources.map((x,i)=>"["+String(i+1)+"] "+JSON.stringify(x)).join("\n")
     ].join("\n\n");
     try{
       const result=await env.AI.run(TRAVEL_INTELLIGENCE_MODEL,{messages:[{role:"system",content:"You produce source-grounded travel intelligence. Do not fabricate current facts, prices, opening hours or citations."},{role:"user",content:prompt}],temperature:0.2,max_tokens:1800,chat_template_kwargs:{enable_thinking:false}});
