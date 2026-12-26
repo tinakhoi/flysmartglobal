@@ -11,7 +11,7 @@ function env({ai=true,rate=0}={}){
   return {
     SITE_ORIGIN:ORIGIN,
     SESSION_SECRET:"translation-test-session-secret-with-more-than-32-characters",
-    AI:ai?{async run(model,input){calls.push({model,input});return {translated_text:"Hola mundo"};}}:undefined,
+    AI:ai?{async run(model,input){calls.push({model,input});return {translated_text:input.target_lang==="ja"?"こんにちは":"Hola mundo"};}}:undefined,
     DB:{prepare(sql){return {sql,bind(){return this},async first(){return {n:rate}},async run(){return {success:true,meta:{changes:1}}}}}},
     __aiCalls:calls
   };
@@ -24,20 +24,22 @@ test("language list is served locally without Google credentials or leaking secr
   assert.equal(data.ok,true);
   assert.equal(data.provider,"Cloudflare Workers AI");
   assert.equal(data.model,"@cf/meta/m2m100-1.2b");
-  assert.deepEqual(data.languages.map(x=>x.code),["en","es","vi"]);
-  assert.equal(data.count,3);
+  assert.equal(new Set(data.languages.map(x=>x.code)).size,100);
+  assert.ok(data.languages.some(x=>x.code==="ja"&&x.name==="Japanese"));
+  assert.ok(data.languages.some(x=>x.code==="vi"&&x.name==="Vietnamese"));
+  assert.equal(data.count,100);
   assert.equal(JSON.stringify(data).includes("GOOGLE_TRANSLATE_API_KEY"),false);
 });
 
 test("translation invokes Cloudflare Workers AI with ISO language codes",async()=>{
   const bindings=env();
-  const response=await worker.fetch(request("/api/translate","POST",{texts:["Hello world"],sourceLanguage:"en",targetLanguage:"es"}),bindings);
+  const response=await worker.fetch(request("/api/translate","POST",{texts:["Hello world"],sourceLanguage:"en",targetLanguage:"xx"}),bindings);
   const data=await response.json();
   assert.equal(response.status,200);
   assert.equal(data.provider,"Cloudflare Workers AI");
-  assert.equal(data.translations[0].text,"Hola mundo");
+  assert.equal(data.translations[0].text,"こんにちは");
   assert.equal(bindings.__aiCalls.length,1);
-  assert.deepEqual(bindings.__aiCalls[0],{model:"@cf/meta/m2m100-1.2b",input:{text:"Hello world",source_lang:"en",target_lang:"es"}});
+  assert.deepEqual(bindings.__aiCalls[0],{model:"@cf/meta/m2m100-1.2b",input:{text:"Hello world",source_lang:"en",target_lang:"ja"}});
 });
 
 test("automatic source mode documents its English fallback and still translates",async()=>{
