@@ -81,6 +81,8 @@ test("source candidate approval requires human confirmation and a separate gover
   const approved=await reviewLegalSourceCandidate(env,admin,{candidateId:"candidate-1",decision:"approve",countryCode:"EX",agency:"Example Immigration",jurisdiction:"EX-NATIONAL",topic:"visa",confirmed:true,verificationUrl:"https://gov.example/official-visa-source",checkIntervalHours:24});
   assert.equal(approved.ok,true);
   assert.equal(approved.decision,"approved");
-  assert.ok(db.calls.some(c=>c.sql.includes("INSERT INTO legal_sources")));
+  const insertedSource=db.calls.find(c=>c.sql.includes("INSERT INTO legal_sources"));
+  assert.ok(insertedSource);
+  assert.equal(insertedSource.args[6],"https://gov.example/official-visa-source");
   assert.ok(db.calls.some(c=>c.sql.includes("verification_source_url")));
 });

@@ -10,7 +10,7 @@
 
 ## Required secret
 
-The integration is implemented but remains inactive until the owner supplies a Brave Search API key.
+Production status (25 December 2026): the Brave Search API key is configured on the Cloudflare Worker. The production health endpoint reports `globalSourceDiscovery: true`, and the deployment smoke test confirms worldwide search is configured. Do not add or paste the secret again. The six-hour scheduler is deployed; successful recurring searches and populated, reviewed source coverage must still be monitored separately.
 
 From the repository root:
 
@@ -19,7 +19,7 @@ cd worker
 npx wrangler secret put BRAVE_SEARCH_API_KEY
 ```
 
-Paste the key only into the secure Wrangler prompt. Do not put it in source code, `wrangler.toml`, GitHub commits or browser JavaScript.
+If the key ever needs rotation, update it only through the secure Cloudflare secret interface or Wrangler prompt. Never put it in source code, `wrangler.toml`, GitHub commits or browser JavaScript.
 
 Alternatively, in Cloudflare Dashboard open Workers & Pages → `flysmartglobal-api` → Settings → Variables and Secrets → Add secret:
 - Name: `BRAVE_SEARCH_API_KEY`

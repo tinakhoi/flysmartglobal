@@ -125,7 +125,7 @@ export async function reviewLegalSourceCandidate(env,admin,input) {
   if(!/^[A-Z]{2}$/.test(code)||!agency||agency.length>180||!jurisdiction||jurisdiction.length>80||!allowed.includes(topic)||!verificationUrl||verificationUrl===candidate.url||input.confirmed!==true||!Number.isInteger(interval)||interval<6||interval>168) return {ok:false,error:"To approve, confirm official status and provide country, jurisdiction, authority, topic, a government verification URL and a 6–168 hour check interval.",status:400};
   const sourceId="discovered-"+crypto.randomUUID();
   try{
-    await env.DB.prepare("INSERT INTO legal_sources(id,country_code,jurisdiction,topic,agency,title,url,active,check_interval_hours) VALUES(?,?,?,?,?,?,?,1,?)").bind(sourceId,code,jurisdiction,topic,agency,String(candidate.title).slice(0,180),candidate.url,interval).run();
+    await env.DB.prepare("INSERT INTO legal_sources(id,country_code,jurisdiction,topic,agency,title,url,active,check_interval_hours) VALUES(?,?,?,?,?,?,?,1,?)").bind(sourceId,code,jurisdiction,topic,agency,String(candidate.title).slice(0,180),verificationUrl,interval).run();
     await env.DB.prepare("UPDATE legal_source_discovery_candidates SET review_status='approved',reviewed_by=?,reviewed_at=?,source_id=?,verification_source_url=? WHERE id=?").bind(admin.id,now(),sourceId,verificationUrl,candidate.id).run();
     return {ok:true,decision:"approved",sourceId};
   }catch{return {ok:false,error:"The source URL may already exist or could not be added.",status:409};}
