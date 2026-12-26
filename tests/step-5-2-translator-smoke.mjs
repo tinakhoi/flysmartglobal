@@ -5,8 +5,11 @@ const page=read("ai-translator/index.html"),js=read("ai-translator/translator.js
 for(const id of ["source","target","sourceText","translatedText","translate","listen","startCamera","photo","documentFile","phrases","historyList","favoriteList"])assert.ok(page.includes('id="'+id+'"'),"Missing control "+id);
 for(const token of ['fetch("/api/translate"',"SpeechRecognition","TextDetector","getUserMedia","localStorage","createObjectURL"])assert.ok(js.includes(token),"Missing capability "+token);
 assert.ok(page.includes("not available in this website")&&js.includes("not offline"),"Offline limits must be explicit");
+assert.ok(page.includes("current Google Cloud Translation catalogue"),"Explain that language choices are loaded from the provider catalogue");
 assert.ok(page.includes('accept=".txt,text/plain"'),"Document scope must remain plain text");
 for(const label of ['aiTranslator:"AI Translator & Language Assistant"','aiTranslator:"Traductor IA y asistente de idiomas"','aiTranslator:"Trình dịch AI & Trợ lý ngôn ngữ"','aiTranslator:"/ai-translator/"'])assert.ok(nav.includes(label),"Missing navigation contract "+label);
 assert.ok(worker.includes('path==="/api/translate"')&&worker.includes("env.GOOGLE_TRANSLATE_API_KEY"),"Use server-side translation API");
-assert.ok(worker.includes('["en","es","vi"].includes(target)'),"Do not claim unsupported API languages");
+assert.ok(worker.includes('path==="/api/translate/languages"&&method==="GET"'),"Expose the dynamic Google language catalogue");
+assert.ok(worker.includes("loadGoogleTranslationLanguages(env)")&&worker.includes("supportedLanguages.has(target)"),"Validate translations against the live supported language catalogue");
+assert.ok(js.includes('fetch("/api/translate/languages?target=en"')&&js.includes("loadLanguages()"),"Load the dynamic language catalogue in the browser");
 console.log("Step 5.2 translator foundation source checks passed.");
