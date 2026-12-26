@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { normalizeGlobalVisaSource, syncGlobalVisaSources } from "../src/global-visa-catalogue.js";
+import { getVisaDocumentTypes, normalizeGlobalVisaSource, syncGlobalVisaSources } from "../src/global-visa-catalogue.js";
 
 test("global visa source import accepts only HTTPS government and IGO source candidates",()=>{
   const destination={iso2:"MX",name:"Mexico"};
@@ -131,5 +131,38 @@ test("global source sync imports only government-labelled eVisa portal candidate
     assert.ok(portalRows.every(row=>String(row[6]).startsWith("https://")));
     assert.ok(portalRows.every(row=>String(row[5]).includes("Passport Privilege CC BY 4.0")));
     assert.ok(!portalRows.some(row=>String(row[6]).includes("agent.example")),"third-party portals must not be imported as government sources");
+  }finally{globalThis.fetch=originalFetch;}
+});
+
+test("country-specific visa document type API returns source-linked names for the issuing country",async()=>{
+  const originalFetch=globalThis.fetch;
+  const record={iso2:"DZ",names:{common:"Algeria"},meta:{lastUpdated:"2026-10-12"},visaTypes:[
+    {id:"embassy-tourist",name:"Tourist visa",category:"tourist",method:"embassy",source:{url:"https://www.mfa.gov.dz/services-for-foreigners/entry-visa-to-algeria",name:"Algeria Ministry of Foreign Affairs",type:"government",lastVerified:"2026-10-09"}},
+    {id:"embassy-business",name:"Business visa",category:"business",method:"embassy",source:{url:"https://www.mfa.gov.dz/services-for-foreigners/entry-visa-to-algeria",name:"Algeria Ministry of Foreign Affairs",type:"government",lastVerified:"2026-10-09"}}
+  ]};
+  globalThis.fetch=async url=>{
+    if(String(url)==="https://travelrequirements.info/data/index.json")return new Response(JSON.stringify({attribution:"TravelRequirements CC BY 4.0",destinations:[{iso2:"DZ",name:"Algeria",url:"https://travelrequirements.info/data/destinations/algeria.json"}]}),{status:200,headers:{"content-type":"application/json"}});
+    if(String(url)==="https://travelrequirements.info/data/destinations/algeria.json")return new Response(JSON.stringify(record),{status:200,headers:{"content-type":"application/json"}});
+    throw new Error("Unexpected external fetch "+String(url));
+  };
+  try{
+    const result=await getVisaDocumentTypes("DZ");
+    assert.equal(result.status,"COUNTRY_VISA_TYPES_AVAILABLE");
+    assert.equal(result.issuerCountry,"DZ");
+    assert.equal(result.countryName,"Algeria");
+    assert.equal(result.types.length,2);
+    assert.equal(result.types[0].sourceType,"government");
+    assert.equal(result.types[0].lastVerified,"2026-10-09");
+    assert.equal(result.classification,"EXTERNAL_REFERENCE_NOT_FSG_VERIFIED");
+    assert.match(result.attribution,/CC BY 4.0/);
+  }finally{globalThis.fetch=originalFetch;}
+});
+test("country-specific visa document type API rejects untrusted destination URLs from the manifest",async()=>{
+  const originalFetch=globalThis.fetch;
+  globalThis.fetch=async()=>new Response(JSON.stringify({destinations:[{iso2:"DZ",name:"Algeria",url:"https://evil.example/data/destinations/algeria.json"}]}),{status:200,headers:{"content-type":"application/json"}});
+  try{
+    const result=await getVisaDocumentTypes("DZ");
+    assert.equal(result.status,"REFERENCE_URL_REJECTED");
+    assert.deepEqual(result.types,[]);
   }finally{globalThis.fetch=originalFetch;}
 });
