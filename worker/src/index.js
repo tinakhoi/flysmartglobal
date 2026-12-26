@@ -352,11 +352,9 @@ async function handle(request,env){
     if(!env.AVIATIONSTACK_API_KEY)return json({ok:true,status:"SCHEDULE_PROVIDER_NOT_CONFIGURED",provider:"Aviationstack",flights:[],message:"Live scheduled flight numbers are not connected. Airline selection alone cannot verify a flight number."},200,headers);
     const scheduleCache=globalThis.caches?.default,cacheKey=new Request(request.url,{method:"GET"});
     if(scheduleCache){const cached=await scheduleCache.match(cacheKey);if(cached)return cached;}
-    // Aviationstack limits timetable and future-flight calls to one request every 10 seconds per provider account.
-    const rateKey=await sign("aviation-schedule-provider-global",env.SESSION_SECRET);
-    const recent=await env.DB.prepare("SELECT COUNT(*) AS n FROM auth_attempts WHERE attempt_key=? AND attempted_at>datetime('now','-10 seconds')").bind(rateKey).first();
-    if(Number(recent?.n||0)>=1)return json({ok:true,status:"SCHEDULE_RATE_LIMITED",provider:"Aviationstack",flights:[],retryAfterSeconds:10,message:"The schedule provider allows one timetable request every 10 seconds. Please wait and retry."},200,headers);
-    await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) VALUES(?,?)").bind(randomId(),rateKey).run();
+    // Atomic D1 gate: Aviationstack timetable/future-flight calls are limited to one request every 10 seconds per provider account.
+    const providerGate=await env.DB.prepare("INSERT INTO aviation_provider_rate_limits(provider,last_request_at) VALUES('aviationstack_schedule',datetime('now')) ON CONFLICT(provider) DO UPDATE SET last_request_at=excluded.last_request_at WHERE aviation_provider_rate_limits.last_request_at<=datetime('now','-10 seconds') RETURNING last_request_at").first();
+    if(!providerGate)return json({ok:true,status:"SCHEDULE_RATE_LIMITED",provider:"Aviationstack",flights:[],retryAfterSeconds:10,message:"The schedule provider allows one timetable request every 10 seconds. Please wait and retry."},200,headers);
     const isToday=date===today;
     const providerUrl=new URL("https://api.aviationstack.com/v1/"+(isToday?"timetable":"flightsFuture"));
     providerUrl.searchParams.set("access_key",env.AVIATIONSTACK_API_KEY);
