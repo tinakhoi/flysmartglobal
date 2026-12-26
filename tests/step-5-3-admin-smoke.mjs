@@ -18,7 +18,7 @@ assert.ok(js.includes("document.documentElement.dataset.theme")&&css.includes(':
 assert.ok(js.includes("createObjectURL")&&js.includes("text/csv"),"CSV export is missing");
 assert.ok(js.includes("function safeCsvValue")&&js.includes("[=+@-]"),"CSV export must neutralize spreadsheet formula injection in untrusted cell values");
 assert.ok(js.includes("async function fetchAllPages")&&js.includes("All matching user records exported"),"User and audit exports must include all filtered pages, not only the visible page");
-assert.ok(js.includes("application/vnd.ms-excel")&&js.includes("function excel("),"Excel-compatible workbook export is missing");
+assert.ok(js.includes("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")&&js.includes("function zipStore(")&&js.includes("function excel("),"Excel-compatible workbook export is missing");
 assert.ok(js.includes("function printCurrentView")&&css.includes("@media print"),"PDF print layout is missing");
 assert.ok(html.includes("data-view=\"sources\"")&&html.includes("/admin-source-manager.js")&&html.includes("/admin-visa-rules.js")&&html.includes("/admin-visa-applications.js"),"Visa and source management modules are not integrated into the admin dashboard");
 const sourceManager=read("admin-source-manager.js");
