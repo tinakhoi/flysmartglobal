@@ -1,0 +1,62 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import worker from "../src/index.js";
+
+function envWithDb(extra={}){
+  return {
+    DB:{
+      prepare(sql){
+        return {
+          bind(){return {
+            first:async()=>({n:0}),
+            run:async()=>({meta:{changes:1}})
+          };}
+        };
+      }
+    },
+    SESSION_SECRET:"test-session-secret",
+    SITE_ORIGIN:"https://flysmartglobal.pages.dev",
+    ...extra
+  };
+}
+function req(query){
+  return new Request("https://api.example.test/api/aviation/airport-arrivals?"+query,{method:"GET"});
+}
+
+test("aviation schedule lookup validates airport, airline and date",async()=>{
+  const response=await worker.fetch(req("airport=BADCODE&airline=AA&date=2027-01-01"),envWithDb());
+  assert.equal(response.status,400);
+  assert.match((await response.json()).error,/valid destination airport/i);
+});
+
+test("aviation schedule lookup clearly reports missing provider credentials",async()=>{
+  const response=await worker.fetch(req("airport=MEX&airline=AM&date=2027-01-01"),envWithDb());
+  const body=await response.json();
+  assert.equal(response.status,200);
+  assert.equal(body.status,"SCHEDULE_PROVIDER_NOT_CONFIGURED");
+  assert.deepEqual(body.flights,[]);
+});
+
+test("aviation schedule lookup returns only selected airline arrivals for destination airport",async()=>{
+  const originalFetch=globalThis.fetch;
+  const date=new Date(Date.now()+86400000).toISOString().slice(0,10);
+  let requestedUrl="";
+  globalThis.fetch=async url=>{
+    requestedUrl=String(url);
+    return new Response(JSON.stringify({data:[
+      {airline:{iataCode:"AM",name:"Aeromexico"},flight:{iataNumber:"AM123"},departure:{iataCode:"GDL",scheduledTime:"08:00"},arrival:{iataCode:"MEX",scheduledTime:"09:00"}},
+      {airline:{iataCode:"AA",name:"American Airlines"},flight:{iataNumber:"AA456"},departure:{iataCode:"DFW",scheduledTime:"08:00"},arrival:{iataCode:"MEX",scheduledTime:"10:00"}},
+      {airline:{iataCode:"AM",name:"Aeromexico"},flight:{iataNumber:"AM789"},departure:{iataCode:"CUN",scheduledTime:"11:00"},arrival:{iataCode:"CUN",scheduledTime:"13:00"}}
+    ]}),{status:200,headers:{"content-type":"application/json"}});
+  };
+  try{
+    const response=await worker.fetch(req("airport=MEX&airline=AM&date="+date),envWithDb({AVIATIONSTACK_API_KEY:"test-only-key"}));
+    const body=await response.json();
+    assert.equal(response.status,200);
+    assert.equal(body.status,"LIVE_SCHEDULE_RESULTS");
+    assert.match(requestedUrl,/flightsFuture/);
+    assert.equal(new URL(requestedUrl).searchParams.get("access_key"),"test-only-key");
+    assert.deepEqual(body.flights.map(x=>x.flightNumber),["AM123"]);
+    assert.equal(body.flights[0].arrivalAirport,"MEX");
+  }finally{globalThis.fetch=originalFetch;}
+});
