@@ -47,7 +47,9 @@ export async function translateWebsitePage(request,env){
     const type=response.headers.get("content-type")||"";if(!/text\/html|application\/xhtml\+xml/i.test(type))return json({ok:false,error:"This source is not a readable HTML page. Open the original website for interactive or document content."},415);
     const html=(await response.text()).slice(0,900000);const extracted=extractReadableBlocks(html);
     if(!extracted.blocks.length)return json({ok:false,error:"No readable page text was found. The source may require JavaScript or sign-in."},422);
-    const blocks=[];\n    const totalText=extracted.blocks.reduce((sum,item)=>sum+item.text.length,0);\n    if(totalText>15000)return json({ok:false,error:"This page contains too much readable text for one translation request. Open a shorter article or the original website."},413);
+    const blocks=[];
+    const totalText=extracted.blocks.reduce((sum,item)=>sum+item.text.length,0);
+    if(totalText>15000)return json({ok:false,error:"This page contains too much readable text for one translation request. Open a shorter article or the original website."},413);
     for(let i=0;i<extracted.blocks.length;i++){
       const item=extracted.blocks[i];let translated=item.text;
       if(target!=="en"){
