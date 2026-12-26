@@ -60,7 +60,7 @@ test("source discovery rotates region, stores HTTPS candidates and runs one AI t
 test("source discovery enforces a six-hour cooldown to control search cost",async()=>{
   const previous=globalThis.fetch;
   globalThis.fetch=async()=>{throw new Error("fetch must not run during cooldown");};
-  const db=fakeDb({state:{last_region_index:0,last_run_at:new Date().toISOString()}});
+  const db=fakeDb({state:{last_region_index:0,last_success_at:new Date().toISOString()}});
   try{
     const result=await runGlobalSourceDiscovery({DB:db,BRAVE_SEARCH_API_KEY:"test-key"});
     assert.equal(result.queried,false);
