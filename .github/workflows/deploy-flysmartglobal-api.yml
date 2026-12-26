@@ -95,6 +95,7 @@ jobs:
           FLIGHTAWARE_API_KEY: ${{ secrets.FLIGHTAWARE_API_KEY }}
           FLIGHTAWARE_COMMERCIAL_LICENSE_CONFIRMED: ${{ secrets.FLIGHTAWARE_COMMERCIAL_LICENSE_CONFIRMED }}
           GOOGLE_TRANSLATE_API_KEY: ${{ secrets.GOOGLE_TRANSLATE_API_KEY }}
+          BRAVE_SEARCH_API_KEY: ${{ secrets.BRAVE_SEARCH_API_KEY }}
         run: |
           if [[ -z "$CLOUDFLARE_API_TOKEN" || -z "$CLOUDFLARE_ACCOUNT_ID" ]]; then
             echo "::error::Set CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID in GitHub repository Actions secrets. Do not paste them into chat."
@@ -112,6 +113,7 @@ jobs:
           if [[ -n "$TRAVELPAYOUTS_API_TOKEN" ]]; then printf '%s' "$TRAVELPAYOUTS_API_TOKEN" | npx wrangler secret put TRAVELPAYOUTS_API_TOKEN; fi
           if [[ -n "$FLIGHTAWARE_API_KEY" ]]; then printf '%s' "$FLIGHTAWARE_API_KEY" | npx wrangler secret put FLIGHTAWARE_API_KEY; fi
           if [[ -n "$GOOGLE_TRANSLATE_API_KEY" ]]; then printf '%s' "$GOOGLE_TRANSLATE_API_KEY" | npx wrangler secret put GOOGLE_TRANSLATE_API_KEY; fi
+          if [[ -n "$BRAVE_SEARCH_API_KEY" ]]; then printf '%s' "$BRAVE_SEARCH_API_KEY" | npx wrangler secret put BRAVE_SEARCH_API_KEY; fi
           printf '%s' "${FLIGHTAWARE_COMMERCIAL_LICENSE_CONFIRMED:-false}" | npx wrangler secret put FLIGHTAWARE_COMMERCIAL_LICENSE_CONFIRMED
 
       - name: Apply D1 migrations
@@ -149,6 +151,17 @@ jobs:
             console.error('Worker health check failed:', response.status, body);
             process.exit(1);
           }
+          if (body?.capabilities?.travelIntelligence !== true) {
+            console.error('Global Travel Intelligence is not configured. Set BRAVE_SEARCH_API_KEY in GitHub Actions secrets and confirm the Workers AI binding.');
+            process.exit(1);
+          }
+          const travel = await fetch('https://flysmartglobal-api.tinakhoi0303.workers.dev/api/destination/intelligence', { method:'POST', headers:{'content-type':'application/json',accept:'application/json',origin:'https://flysmartglobal.pages.dev'}, body:JSON.stringify({destination:'Kyoto, Japan',language:'en',mode:'destination'}) });
+          const travelBody = await travel.json().catch(()=>null);
+          if (!travel.ok || travelBody?.ok !== true || travelBody?.aiStatus !== 'generated' || travelBody?.sourceStatus !== 'web_evidence_found' || !travelBody?.sources?.length) {
+            console.error('Global Travel Intelligence smoke test failed:', travel.status, travelBody);
+            process.exit(1);
+          }
+          console.log('Global Travel Intelligence returned an AI answer with', travelBody.sources.length, 'web sources.');
           console.log('Worker API health check passed:', body.service, body.time, body.capabilities);
           const alerts = await fetch('https://flysmartglobal-api.tinakhoi0303.workers.dev/api/flight-price-alerts', { headers: { accept: 'application/json' } });
           const alertBody = await alerts.json().catch(() => null);
