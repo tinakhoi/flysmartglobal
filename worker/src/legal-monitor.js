@@ -226,7 +226,7 @@ export async function updateLegalSourceStatus(env, sourceId, input, admin = null
     return { ok:false,error:"Invalid legal-source status request.",status:400 };
   }
   const source = await env.DB.prepare(
-    "SELECT id,audience,topic,url FROM legal_sources WHERE id=?"
+    "SELECT id,audience,topic,url,country_code FROM legal_sources WHERE id=?"
   ).bind(sourceId).first();
   if (!source) return { ok:false,error:"Legal source not found.",status:404 };
   const audience = typeof input.audience === "string" ? input.audience.trim() : String(source.audience || "");
@@ -245,13 +245,37 @@ export async function updateLegalSourceStatus(env, sourceId, input, admin = null
     if (!audience || input.confirmed !== true || !evidenceNote || evidenceNote.length < 20 || evidenceNote.length > 1200 || evidenceUrl === sourceUrl) {
       return { ok:false,error:"Verification requires a separate official evidence URL, a 20–1,200 character review note, exact audience/jurisdiction scope and explicit confirmation.",status:400 };
     }
+    const verifiedAt = now();
+    await env.DB.prepare(
+      "UPDATE legal_sources SET active=1,verification_status='verified',audience=?,last_verified_at=?,verification_evidence_url=?,verification_evidence_note=?,verification_checked_at=?,verification_checked_by=?,last_error=NULL WHERE id=?"
+    ).bind(audience || null,verifiedAt,evidenceUrl,evidenceNote,verifiedAt,admin?.id||null,source.id).run();
+    return { ok:true,id:source.id,topic:source.topic,verificationStatus:"verified",lastVerifiedAt:verifiedAt };
   }
+
+  // Revoking a source must revoke every dependent public record in the same D1
+  // transaction. Otherwise a stale visa rule, filing route, office or update
+  // could remain visible as verified after its evidence has been withdrawn.
+  const revokedAt = now();
   const active = input.verificationStatus === "inactive" ? 0 : 1;
-  const verifiedAt = input.verificationStatus === "verified" ? now() : null;
-  await env.DB.prepare(
-    "UPDATE legal_sources SET active=?,verification_status=?,audience=?,last_verified_at=COALESCE(?,last_verified_at),verification_evidence_url=CASE WHEN ?='verified' THEN ? ELSE NULL END,verification_evidence_note=CASE WHEN ?='verified' THEN ? ELSE NULL END,verification_checked_at=CASE WHEN ?='verified' THEN ? ELSE NULL END,verification_checked_by=CASE WHEN ?='verified' THEN ? ELSE NULL END,last_error=CASE WHEN ?='verified' THEN NULL ELSE last_error END WHERE id=?"
-  ).bind(active,input.verificationStatus,audience || null,verifiedAt,input.verificationStatus,evidenceUrl,input.verificationStatus,evidenceNote,input.verificationStatus,verifiedAt,input.verificationStatus,admin?.id||null,input.verificationStatus,source.id).run();
-  return { ok:true,id:source.id,topic:source.topic,verificationStatus:input.verificationStatus,lastVerifiedAt:verifiedAt };
+  const statements = [
+    env.DB.prepare(
+      "UPDATE legal_sources SET active=?,verification_status=?,audience=?,last_verified_at=NULL,verification_evidence_url=NULL,verification_evidence_note=NULL,verification_checked_at=NULL,verification_checked_by=NULL WHERE id=?"
+    ).bind(active,input.verificationStatus,audience || null,source.id),
+    env.DB.prepare(
+      "UPDATE visa_rules SET status='draft',reviewer_id=NULL,last_verified_at=NULL,updated_at=? WHERE source_url=? AND destination_country=? AND status='verified'"
+    ).bind(revokedAt,source.url,source.country_code),
+    env.DB.prepare(
+      "UPDATE visa_application_routes SET status='draft',reviewer_id=NULL,last_verified_at=NULL,updated_at=? WHERE source_url=? AND destination_country=? AND status='verified'"
+    ).bind(revokedAt,source.url,source.country_code),
+    env.DB.prepare(
+      "UPDATE visa_application_offices SET status='draft',reviewer_id=NULL,last_verified_at=NULL,updated_at=? WHERE source_url=? AND destination_country=? AND status='verified'"
+    ).bind(revokedAt,source.url,source.country_code),
+    env.DB.prepare(
+      "UPDATE legal_updates SET review_status='draft',reviewed_by=NULL,reviewed_at=NULL WHERE source_url=? AND country_code=? AND review_status='published'"
+    ).bind(source.url,source.country_code)
+  ];
+  await env.DB.batch(statements);
+  return { ok:true,id:source.id,topic:source.topic,verificationStatus:input.verificationStatus,lastVerifiedAt:null,dependentRecordsRevoked:true };
 }
 
 export async function reviewLegalChange(env, admin, input) {
