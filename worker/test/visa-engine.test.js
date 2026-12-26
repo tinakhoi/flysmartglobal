@@ -76,7 +76,7 @@ test("transit route flags require explicit verified permission for each traveler
   for(const [inputField,ruleField] of checks){
     const row={id:"transit-risk",rule_version:1,rule_type:"transit",entry_outcome:"unknown",passport_nationality:"VN",passport_type:"ordinary",residence_country:"MX",destination_country:"US",purpose:"tourism",effective_from:"2027-01-01",effective_to:null,source_url:"https://travel.state.gov/",last_verified_at:"2027-02-01T00:00:00Z",summary:"Verified transit rule",maximum_stay_days:null,minimum_passport_validity_days:null,transit_airport:"JFK",transit_mode:"airside",airline_code:null,separate_ticket_allowed:null,self_transfer_allowed:null,baggage_recheck_allowed:null,airport_change_allowed:null,overnight_allowed:null};
     const db={prepare(sql){return {bind(type){return {all:async()=>({results:type==="transit"?[row]:[]})};}};}};
-    const routeLeg={...validInput.routeLegs[0],[inputField]:true};
+    const routeLeg={...validInput.routeLegs[0],separateTicket:false,selfTransfer:false,baggageRecheck:false,airportChange:false,overnight:false,[inputField]:true};
     const unknown=await checkVisaReadiness({DB:db},{...validInput,routeLegs:[routeLeg]});
     assert.equal(unknown.transitReadiness.status,"NOT_YET_VERIFIED",inputField+" must not pass when the verified rule leaves its condition unknown");
     row[ruleField]=1;
