@@ -31,4 +31,5 @@ const sourceManager=read("admin-source-manager.js");
 assert.ok(sourceManager.includes("/api/legal/coverage")&&!sourceManager.includes("/api/visa/coverage"),"Source manager must use the actual legal coverage API schema");
 assert.ok(css.includes("@media(max-width:760px)")&&css.includes("@media(max-width:380px)"),"Responsive mobile layout is missing");
 assert.ok(!html.includes("ADMIN_BOOTSTRAP_SECRET")&&!js.includes("ADMIN_BOOTSTRAP_SECRET"),"Bootstrap secret must never be exposed in browser code");
+assert.ok(html.includes("d1-recovery.yml")&&html.includes("RESTORE FLYSMARTGLOBAL D1"),"Admin Settings must link to the explicitly confirmed D1 recovery workflow.");
 console.log("Step 5.3 admin foundation checks passed.");
