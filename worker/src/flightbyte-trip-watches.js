@@ -109,7 +109,7 @@ export async function processFlightByteEvent(env, event, subscriptionId) {
     "subscription.suspended": "suspended",
     "subscription.completed": "completed"
   };
-  const nextStatus = statusMap[type] || (type === "subscription.created" ? "active" : watch.status);
+  const nextStatus = statusMap[type] || (type === "subscription.created" ? String(event.status || event.subscription?.status || watch.status) : watch.status);
   const flight = event?.flight && typeof event.flight === "object" ? event.flight : null;
   await env.DB.prepare("UPDATE flightbyte_trip_watches SET status=?,provider_status=?,last_snapshot_json=COALESCE(?,last_snapshot_json),last_event_at=?,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=?")
     .bind(nextStatus, nextStatus, flight ? JSON.stringify(flight).slice(0, 50000) : null, event.createdAt || new Date().toISOString(), watch.id).run();
