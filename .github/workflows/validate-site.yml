@@ -85,6 +85,35 @@ jobs:
             exit 1
           fi
           RESPONSIVE_BASE_URL="$PREVIEW_URL/" node tests/destination-search-smoke.mjs
+      - name: Verify Global Visa Intelligence through the matching Pages preview API bridge
+        env:
+          PREVIEW_URL: https://feat-step-5-1-visa-intellige.flysmartglobal.pages.dev
+        run: |
+          node --input-type=module <<'NODE'
+          const base = process.env.PREVIEW_URL;
+          async function get(path) {
+            let lastStatus = 0, lastBody = null;
+            for (let attempt = 1; attempt <= 30; attempt++) {
+              const response = await fetch(base + path, { headers: { accept: "application/json", "cache-control": "no-cache" } });
+              const body = await response.json().catch(() => null);
+              if (response.ok && body?.ok) return body;
+              lastStatus = response.status; lastBody = body;
+              console.log("Waiting for Pages preview API bridge:", path, "HTTP", lastStatus, "attempt", attempt + "/30");
+              await new Promise(resolve => setTimeout(resolve, 2000));
+            }
+            throw new Error(path + " failed through Pages preview: HTTP " + lastStatus + " " + JSON.stringify(lastBody));
+          }
+          const coverage = await get("/api/legal/coverage");
+          if (!Number.isFinite(coverage.coverage?.monitoredSources)) throw new Error("Pages preview did not return Global Visa Intelligence coverage.");
+          const portals = await get("/api/visa/official-portals?country=MX");
+          if (portals.classification !== "PORTAL_LINK_CANDIDATE_NOT_FSG_VERIFIED" || !portals.destination?.programmes?.length) throw new Error("Pages preview portal catalogue response is invalid.");
+          const reference = await get("/api/visa/reference-data?destination=MX");
+          if (reference.classification !== "EXTERNAL_REFERENCE_NOT_FSG_VERIFIED" || reference.license !== "CC-BY-4.0") throw new Error("Pages preview reference dataset response is invalid.");
+          const assistantResponse = await fetch(base + "/api/visa/assistant", { method: "POST", headers: { accept: "application/json", "content-type": "application/json" }, body: JSON.stringify({ question: "Can I enter the United Kingdom as a visitor?", countryCode: "GB", nationality: "VN", residenceCountry: "MX", purpose: "tourism", departureDate: "2027-02-01", stayDays: 7 }) });
+          const assistant = await assistantResponse.json().catch(() => null);
+          if (!assistantResponse.ok || assistant?.status !== "NO_VERIFIED_EVIDENCE" || assistant.sources?.length !== 0) throw new Error("Pages preview AI assistant must fail closed: HTTP " + assistantResponse.status + " " + JSON.stringify(assistant));
+          console.log("Pages preview visa APIs passed; monitored sources:", coverage.coverage.monitoredSources, "countries:", coverage.coverage.countriesWithSources, "AI fail-closed.");
+          NODE
       - name: A2 Preview authentication integration
         timeout-minutes: 20
         if: github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'fix/a2-account-preview-integration'
