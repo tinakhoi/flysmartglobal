@@ -10,6 +10,7 @@ on:
       - feat/step-5-1-visa-intelligence-coverage
       - feat/step-5-1-global-199-country-catalogue
       - feat/official-source-website-translation
+      - feat/global-travel-intelligence-search
     paths:
       - "worker/**"
       - ".github/workflows/deploy-flysmartglobal-staging-api.yml"
@@ -68,14 +69,37 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           SESSION_SECRET: ${{ secrets.STAGING_SESSION_SECRET || secrets.SESSION_SECRET }}
           GOOGLE_TRANSLATE_API_KEY: ${{ secrets.GOOGLE_TRANSLATE_API_KEY }}
+          BRAVE_SEARCH_API_KEY: ${{ secrets.BRAVE_SEARCH_API_KEY }}
         run: |
           printf '%s' "$SESSION_SECRET" | npx wrangler secret put SESSION_SECRET --config wrangler.staging.toml
           if [[ -n "$GOOGLE_TRANSLATE_API_KEY" ]]; then printf '%s' "$GOOGLE_TRANSLATE_API_KEY" | npx wrangler secret put GOOGLE_TRANSLATE_API_KEY --config wrangler.staging.toml; fi
+          if [[ -n "$BRAVE_SEARCH_API_KEY" ]]; then printf '%s' "$BRAVE_SEARCH_API_KEY" | npx wrangler secret put BRAVE_SEARCH_API_KEY --config wrangler.staging.toml; fi
       - name: Deploy staging Worker
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: npx wrangler deploy --config wrangler.staging.toml
+      - name: Verify staging Global Travel Intelligence
+        if: github.ref_name == 'feat/global-travel-intelligence-search'
+        env:
+          STAGING_API_URL: https://flysmartglobal-api-staging.tinakhoi0303.workers.dev
+          TEST_ORIGIN: https://flysmartglobal.pages.dev
+        run: |
+          node --input-type=module <<'NODE'
+          const base=process.env.STAGING_API_URL,origin=process.env.TEST_ORIGIN;
+          const healthResponse=await fetch(base+'/api/health',{headers:{origin,accept:'application/json'}});
+          const health=await healthResponse.json().catch(()=>null);
+          if(!healthResponse.ok||health?.capabilities?.travelIntelligence!==true){console.error('Staging Workers AI / Brave Search is not configured:',healthResponse.status,health);process.exit(1);}
+          const response=await fetch(base+'/api/destination/intelligence',{method:'POST',headers:{origin,'content-type':'application/json',accept:'application/json'},body:JSON.stringify({destination:'Kyoto, Japan',language:'en',mode:'destination'})});
+          const data=await response.json().catch(()=>null);
+          if(!response.ok||data?.ok!==true||data?.aiStatus!=='generated'||data?.sourceStatus!=='web_evidence_found'||!Array.isArray(data.sources)||!data.sources.length){console.error('Staging destination intelligence failed:',response.status,data);process.exit(1);}
+          console.log('Staging Global Travel Intelligence passed with',data.sources.length,'web sources.');
+          const chatResponse=await fetch(base+'/api/chat',{method:'POST',headers:{origin,'content-type':'application/json',accept:'application/json'},body:JSON.stringify({message:'What are two distinctive places to visit in Kyoto, Japan?',language:'en'})});
+          const chat=await chatResponse.json().catch(()=>null);
+          if(!chatResponse.ok||chat?.ok!==true||chat?.aiStatus!=='generated'||!chat.sources?.length){console.error('Staging AI chat failed:',chatResponse.status,chat);process.exit(1);}
+          console.log('Staging /api/chat source-grounded AI test passed.');
+          NODE
+
       - name: A2 authentication integration against isolated staging API
         if: github.ref_name == 'fix/a2-account-preview-integration' || github.ref_name == 'feature/a6-my-trips-account-sync-reliability'
         env:
