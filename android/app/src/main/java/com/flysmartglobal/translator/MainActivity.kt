@@ -53,7 +53,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private lateinit var tts: TextToSpeech
     private var ttsReady = false
     private var recognizer: SpeechRecognizer? = null
-    private var pendingOcr = false
+    private var liveConversation = false
+    private lateinit var speakerVoice: Spinner
     private val languages by lazy {
         TranslateLanguage.getAllLanguages().sorted().map { code ->
             Language(code, Locale(code).getDisplayName(Locale.ENGLISH).replaceFirstChar { it.uppercase() })
@@ -65,6 +66,10 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         super.onCreate(savedInstanceState)
         tts = TextToSpeech(this, this)
         buildUi()
+        target.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
+            override fun onNothingSelected(parent: android.widget.AdapterView<*>?) {}
+            override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: View?, position: Int, id: Long) { refreshSpeakerVoices() }
+        }
     }
 
     private fun buildUi() {
@@ -118,9 +123,13 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         root.addView(deleteButton)
 
         root.addView(label("Voice translator"))
-        root.addView(button("🎙 Listen / recognize speech") { startListening() }.also { listenButton = it })
+        root.addView(button("🎙 Listen / recognize speech") { liveConversation = false; startListening() }.also { listenButton = it })
+        root.addView(button("Start live two-way conversation") { liveConversation = true; startListening() })
+        root.addView(label("Speaker voice"))
+        speakerVoice = spinner()
+        root.addView(speakerVoice)
         root.addView(button("🔊 Speak translation") { speakTranslation() }.also { speakButton = it })
-        root.addView(button("Stop speaker / listening") { stopAudio() })
+        root.addView(button("Stop speaker / listening") { liveConversation = false; stopAudio() })
 
         root.addView(label("Camera / image translator"))
         root.addView(button("Choose photo and recognize text") { chooseImage() })
@@ -180,22 +189,22 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
     }
 
-    private fun translateOffline() {
+    private fun translateOffline(speakWhenDone: Boolean = false) {
         val textValue = input.text.toString().trim()
         if (textValue.isEmpty()) return updateStatus("Enter text first.")
         resolveSource(textValue) { sourceCode ->
             if (sourceCode == selectedTarget()) return@resolveSource updateStatus("Choose two different languages.")
             val remote = TranslateRemoteModel.Builder(selectedTarget()).build()
             updateStatus("Checking the downloaded offline model…")
-            RemoteModelManager.getInstance().isModelDownloaded(remote)
-                .addOnSuccessListener { ready ->
-                    if (!ready) {
-                        updateStatus("Offline pack is not installed. Connect to the Internet and download it first.")
-                    } else {
-                        runOfflineTranslation(textValue, sourceCode, selectedTarget())
-                    }
-                }
-                .addOnFailureListener { updateStatus("Cannot check offline model: ${it.message}") }
+            val manager = RemoteModelManager.getInstance()
+            val sourceModel = TranslateRemoteModel.Builder(sourceCode).build()
+            manager.isModelDownloaded(remote).addOnSuccessListener { targetReady ->
+                if (!targetReady) return@addOnSuccessListener updateStatus("Target language pack is missing. Download it while online first.")
+                manager.isModelDownloaded(sourceModel).addOnSuccessListener { sourceReady ->
+                    if (!sourceReady) updateStatus("Source language pack is missing. Download the selected language pair while online first.")
+                    else runOfflineTranslation(textValue, sourceCode, selectedTarget())
+                }.addOnFailureListener { updateStatus("Cannot check source model: ${it.message}") }
+            }.addOnFailureListener { updateStatus("Cannot check target model: ${it.message}") }
         }
     }
 
@@ -240,10 +249,12 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 output.text = it
                 updateStatus("Offline translation complete on this device.")
                 translator.close()
+                if (speakWhenDone) speakTranslation()
             }
             .addOnFailureListener {
                 updateStatus("Offline translation failed: ${it.message}")
                 translator.close()
+                if (liveConversation) liveConversation = false
             }
     }
 
@@ -255,7 +266,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 val code = TranslateLanguage.fromLanguageTag(tag)
                 if (tag == "und" || code == null) updateStatus("Could not identify a supported source language. Select it manually.")
                 else {
-                    source.setSelection((source.adapter as ArrayAdapter<Language>).getPosition(sourceItem(code)))
+                    selectLanguage(source, code)
                     done(code)
                 }
             }
@@ -284,7 +295,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                     val spoken = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull().orEmpty()
                     if (spoken.isNotBlank()) {
                         input.setText(spoken)
-                        translateOffline()
+                        translateOffline(liveConversation)
                     } else updateStatus("No speech was recognized.")
                 }
                 override fun onPartialResults(partialResults: Bundle?) {}
@@ -309,10 +320,12 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         if (available == TextToSpeech.LANG_MISSING_DATA || available == TextToSpeech.LANG_NOT_SUPPORTED) {
             return updateStatus("No TTS voice for ${locale.displayName}. Install a voice in Android text-to-speech settings.")
         }
-        val voice: Voice? = tts.voices?.filter { it.locale.language == locale.language && !it.isNetworkConnectionRequired }
-            ?.sortedByDescending { it.quality }?.firstOrNull()
-        if (voice != null) {
-            tts.voice = voice
+        val voices = (speakerVoice.tag as? List<Voice>).orEmpty()
+        val selectedVoice = voices.getOrNull(speakerVoice.selectedItemPosition)
+        val offlineVoice = selectedVoice?.takeIf { !it.isNetworkConnectionRequired }
+            ?: tts.voices?.filter { it.locale.language == locale.language && !it.isNetworkConnectionRequired }?.sortedByDescending { it.quality }?.firstOrNull()
+        if (offlineVoice != null) {
+            tts.voice = offlineVoice
             updateStatus("Speaking with an on-device voice.")
         } else {
             updateStatus("No offline voice found for this language. Android may use an online voice.")
@@ -387,8 +400,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
     }
 
-    private fun selectedSource(): String = (source.selectedItem as? Language)?.code ?: "en"
-    private fun selectedTarget(): String = (target.selectedItem as? Language)?.code ?: "es"
+    private fun selectedSource(): String = languageCode(source)
+    private fun selectedTarget(): String = languageCode(target)
 
     private fun setSpinner(spinner: Spinner, items: List<Language>, selected: String) {
         val adapter = ArrayAdapter(this, android.R.layout.simple_spinner_item, items.map { it.label })
@@ -402,6 +415,22 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private fun languageCode(spinner: Spinner): String {
         val items = spinner.tag as? List<Language> ?: return "en"
         return items.getOrNull(spinner.selectedItemPosition)?.code ?: "en"
+    }
+
+    private fun selectLanguage(spinner: Spinner, code: String) {
+        val items = spinner.tag as? List<Language> ?: return
+        val index = items.indexOfFirst { it.code == code }
+        if (index >= 0) spinner.setSelection(index)
+    }
+
+    private fun refreshSpeakerVoices() {
+        if (!ttsReady) return
+        val language = selectedTarget()
+        val voices = tts.voices?.filter { it.locale.language == language }?.sortedWith(compareBy<Voice> { it.isNetworkConnectionRequired }.thenByDescending { it.quality }).orEmpty()
+        speakerVoice.tag = voices
+        val names = voices.map { voice -> voice.name + if (voice.isNetworkConnectionRequired) " · online" else " · offline" }
+        speakerVoice.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_item, names).also { it.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item) }
+        if (names.isEmpty()) updateStatus("No installed speaker voice for this language. Install it in Android Text-to-speech settings.")
     }
 
     private fun spinner() = Spinner(this)
@@ -428,7 +457,18 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
     override fun onInit(result: Int) {
         ttsReady = result == TextToSpeech.SUCCESS
-        if (ttsReady) tts.language = Locale.getDefault()
+        if (ttsReady) {
+            tts.language = Locale.getDefault()
+            refreshSpeakerVoices()
+            tts.setOnUtteranceProgressListener(object : android.speech.tts.UtteranceProgressListener() {
+                override fun onStart(utteranceId: String?) {}
+                override fun onDone(utteranceId: String?) {
+                    if (utteranceId == "fsg-translation" && liveConversation) main.post { startListening() }
+                }
+                @Deprecated("Deprecated in API 21")
+                override fun onError(utteranceId: String?) { if (liveConversation) liveConversation = false }
+            })
+        }
     }
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
