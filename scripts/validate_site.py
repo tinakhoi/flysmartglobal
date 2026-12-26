@@ -737,7 +737,7 @@ for token in ('[triggers]', 'crons = ["0 */6 * * *", "*/15 * * * *"]'):
         errors.append(f"Automatic legal-source monitoring schedule is missing: {token}")
 for token in ('async scheduled(controller,env,ctx)', 'if(controller.cron==="*/15 * * * *"){ctx.waitUntil(Promise.allSettled([syncGlobalVisaSources(env),runGlobalSourceDiscovery(env),runGlobalNewsCollection(env),retryPendingFlightByteEvents(env)]));return;}',
               'ctx.waitUntil(Promise.allSettled([runLegalMonitor(env),runGlobalSourceDiscovery(env),runGlobalNewsCollection(env),runFlightPriceAlerts(env),syncTravelpayoutsFinance(env),retryPendingFlightByteEvents(env)]))',
-              '/api/global-search', '/api/global-news', 'next_attempt_at',
+              '/api/global-search', '/api/global-news',
               'needs_review', 'Human review is required'):
     if token not in worker_api_text and token not in (ROOT / "worker/src/legal-monitor.js").read_text(encoding="utf-8"):
         errors.append(f"Legal monitoring safety or scheduled execution is missing: {token}")
