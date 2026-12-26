@@ -56,7 +56,10 @@ export function validateVisaCheckInput(raw) {
   }
   const airlineCode=raw.airlineCode?String(raw.airlineCode).trim().toUpperCase():"";
   if(airlineCode&&!/^[A-Z0-9]{2,3}$/.test(airlineCode))return {ok:false,error:"Enter a valid airline code, or leave it blank."};
-  return {ok:true,value:{passportNationality:nationality,additionalNationality:additionalNationality&&additionalNationality!==nationality?additionalNationality:null,passportType,residenceCountry:residence,destinationCountry:destination,destinationAirportCode,purpose,departureDate,passportExpiry,stayDays,documents:cleanDocs,routeLegs:cleanLegs,airlineCode}};
+  const flightNumber=raw.flightNumber?String(raw.flightNumber).trim().toUpperCase():"";
+  if(flightNumber&&!/^[A-Z0-9]{2,3}[0-9]{1,4}[A-Z]?$/.test(flightNumber))return {ok:false,error:"Enter a valid flight number, such as AA123, or leave it blank."};
+  if(flightNumber&&airlineCode&&!flightNumber.startsWith(airlineCode))return {ok:false,error:"The flight number prefix must match the selected airline code."};
+  return {ok:true,value:{passportNationality:nationality,additionalNationality:additionalNationality&&additionalNationality!==nationality?additionalNationality:null,passportType,residenceCountry:residence,destinationCountry:destination,destinationAirportCode,purpose,departureDate,passportExpiry,stayDays,documents:cleanDocs,routeLegs:cleanLegs,airlineCode,flightNumber}};
 }
 const VISA_CATEGORY_GROUPS={
   tourism:["tourism","tourist","tourist visa","visitor","visitor visa","standard visitor","visit","short stay visitor"],
