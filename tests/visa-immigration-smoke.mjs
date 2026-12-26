@@ -22,6 +22,7 @@ await page.route("**/api/legal/sources",route=>route.fulfill({status:200,content
  {id:"gb-time",country_code:"GB",topic:"processing_times",agency:"UKVI",title:"UK processing times",url:"https://www.gov.uk/guidance/visa-processing-times-applications-outside-the-uk"}
 ]})}));
 await page.route("**/api/legal/updates",route=>route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,updates:[{id:"u1",country_code:"MX",jurisdiction:"MX-FEDERAL",title_en:"Mexico official immigration update",title_es:"Actualización migratoria de México",title_vi:"Cập nhật di trú Mexico",summary_en:"Reviewed summary.",summary_es:"Resumen revisado.",summary_vi:"Tóm tắt đã rà soát.",source_url:"https://www.gob.mx/inm/",published_at:"2026-12-24"}]})}));
+await page.route("**/api/aviation/airlines**",route=>route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,status:"LIVE_AIRLINE_RESULTS",checkedAt:"2026-12-25T00:00:00Z",airlines:[{name:"Example Air",iataCode:"AB",icaoCode:"EXA",country:"Exampleland"}]})}));
 await page.route("**/api/aviation/airport-arrivals**",route=>route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,status:"LIVE_SCHEDULE_RESULTS",checkedAt:"2026-12-25T00:00:00Z",flights:[{flightNumber:"AB123",departureAirport:"JFK",arrivalAirport:"LHR",departureTime:"09:00"}]})}));
 await page.route("**/api/visa/check",route=>{checkPayload=route.request().postDataJSON();return route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,stored:false,visaEligibility:{status:"VERIFIED_RULE_REFERENCE_FOUND",entryOutcome:"visa_required",message:"Verified visa-required rule.",matches:[]},transitReadiness:{status:"NOT_PROVIDED",legs:[]},airlineBoardingReadiness:{status:"NOT_CHECKED",message:"No carrier code.",matches:[]},borderEntryReadiness:{status:"NOT_YET_VERIFIED",message:"No border rule.",matches:[]},additionalNationalityAssessment:{passportNationality:"CA",visaEligibility:{status:"NOT_YET_VERIFIED",message:"No verified alternative-passport entry rule.",matches:[]},transitReadiness:{status:"NOT_YET_VERIFIED",legs:[{countryCode:"US",airportCode:"JFK",status:"NOT_YET_VERIFIED",message:"No verified transit rule."}]},airlineBoardingReadiness:{status:"NOT_CHECKED",message:"No carrier rule."},borderEntryReadiness:{status:"NOT_YET_VERIFIED",message:"No border rule."},notice:"Separate assessment for the alternative passport."}})});});
 await page.route("**/api/visa/assistant",route=>route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,status:"ADVISORY_SOURCE_GROUNDED",answer:"Use the current official government source.",sources:[{title:"Official source",sourceUrl:"https://www.gov.uk/"}]})}));
@@ -76,6 +77,9 @@ await page.locator("#addTransitAirport").click();
 await page.locator('select[name="transitAirportCountry"]').selectOption("MX");
 await page.locator('select[name="transitAirport"]').selectOption("MEX",{timeout:15000});
 await page.locator("#addTransitAirport").click();
+await page.locator('input[name="airlineSearch"]').fill("Example");
+await page.locator("#searchAirlineDirectory").click();
+await page.waitForFunction(()=>document.querySelector("#airlineDirectoryStatus")?.textContent.includes("Global directory matches loaded"));
 await page.locator('select[name="airlineCode"]').selectOption("AB");
 await page.locator('select[name="scheduledFlightNumber"] option[value="AB123"]').waitFor();
 await page.locator('select[name="scheduledFlightNumber"]').selectOption("AB123");
