@@ -254,13 +254,14 @@ export async function answerVisaQuestion(env, raw) {
   }
 }
 export async function getVisaRuleCoverage(env) {
-  const [rows,pairSummary,routes,offices,sourceSummary,sourceCountries]=await Promise.all([
+  const [rows,pairSummary,routes,offices,sourceSummary,sourceCountries,sourceTopics]=await Promise.all([
     env.DB.prepare("SELECT rule_type,COUNT(*) AS rule_count,COUNT(DISTINCT destination_country) AS destination_count,COUNT(DISTINCT CASE WHEN passport_nationality<>'*' THEN passport_nationality END) AS nationality_count,COUNT(DISTINCT CASE WHEN passport_nationality<>'*' THEN passport_nationality || ':' || destination_country END) AS verified_profile_pairs,MAX(last_verified_at) AS last_verified_at FROM visa_rules WHERE status='verified' AND effective_from<=date('now') AND (effective_to IS NULL OR effective_to>=date('now')) GROUP BY rule_type ORDER BY rule_type").all(),
     env.DB.prepare("SELECT COUNT(*) AS pair_count FROM (SELECT DISTINCT passport_nationality,destination_country FROM visa_rules WHERE status='verified' AND effective_from<=date('now') AND (effective_to IS NULL OR effective_to>=date('now')) AND passport_nationality<>'*')").first(),
     env.DB.prepare("SELECT COUNT(*) AS count,COUNT(DISTINCT destination_country) AS countries,COUNT(DISTINCT CASE WHEN passport_nationality<>'*' THEN passport_nationality END) AS nationalities,COUNT(DISTINCT CASE WHEN passport_nationality<>'*' THEN passport_nationality || ':' || destination_country END) AS verified_profile_pairs,MAX(last_verified_at) AS last_verified_at FROM visa_application_routes WHERE status='verified' AND effective_from<=date('now') AND (effective_to IS NULL OR effective_to>=date('now'))").first(),
     env.DB.prepare("SELECT COUNT(*) AS count,COUNT(DISTINCT destination_country) AS countries,COUNT(DISTINCT host_country) AS host_countries FROM visa_application_offices WHERE status='verified' AND effective_from<=date('now') AND (effective_to IS NULL OR effective_to>=date('now'))").first(),
     env.DB.prepare("SELECT COUNT(*) AS total_sources,COUNT(DISTINCT country_code) AS source_countries,SUM(CASE WHEN active=1 AND verification_status='verified' THEN 1 ELSE 0 END) AS verified_sources,SUM(CASE WHEN active=1 AND verification_status='needs_recheck' THEN 1 ELSE 0 END) AS needs_recheck_sources,SUM(CASE WHEN active=1 THEN 1 ELSE 0 END) AS active_sources FROM legal_sources").first(),
-    env.DB.prepare("SELECT country_code,COUNT(*) AS source_count,SUM(CASE WHEN active=1 AND verification_status='verified' THEN 1 ELSE 0 END) AS verified_source_count,SUM(CASE WHEN active=1 AND verification_status='needs_recheck' THEN 1 ELSE 0 END) AS needs_recheck_count FROM legal_sources GROUP BY country_code ORDER BY country_code").all()
+    env.DB.prepare("SELECT country_code,COUNT(*) AS source_count,SUM(CASE WHEN active=1 AND verification_status='verified' THEN 1 ELSE 0 END) AS verified_source_count,SUM(CASE WHEN active=1 AND verification_status='needs_recheck' THEN 1 ELSE 0 END) AS needs_recheck_count FROM legal_sources GROUP BY country_code ORDER BY country_code").all(),
+    env.DB.prepare("SELECT country_code,topic,COUNT(*) AS source_count,SUM(CASE WHEN active=1 AND verification_status='verified' THEN 1 ELSE 0 END) AS verified_source_count,SUM(CASE WHEN active=1 AND verification_status='needs_recheck' THEN 1 ELSE 0 END) AS needs_recheck_count FROM legal_sources GROUP BY country_code,topic ORDER BY country_code,topic").all()
   ]);
   const types=rows.results||[];
   const total=types.reduce((sum,row)=>sum+Number(row.rule_count||0),0);
@@ -268,6 +269,21 @@ export async function getVisaRuleCoverage(env) {
   const routeCount=Number(routes?.count||0);
   const officeCount=Number(offices?.count||0);
   const sourceCatalog=sourceSummary||{};
+  const sourceTopicRows=sourceTopics?.results||[];
+  const requiredSourceTopics=["visa","immigration","border_entry","consular_directory","fees","processing_times"];
+  const sourceTopicCoverage=sourceTopicRows.map(row=>({
+    countryCode:row.country_code,
+    topic:row.topic,
+    sourceCount:Number(row.source_count||0),
+    verifiedSourceCount:Number(row.verified_source_count||0),
+    needsRecheckCount:Number(row.needs_recheck_count||0)
+  }));
+  const countriesWithSources=[...new Set(sourceTopicCoverage.map(row=>row.countryCode))];
+  const sourceCoverageGaps=countriesWithSources.map(countryCode=>{
+    const countryRows=sourceTopicCoverage.filter(row=>row.countryCode===countryCode);
+    const missingTopics=requiredSourceTopics.filter(topic=>!countryRows.some(row=>row.topic===topic&&row.verifiedSourceCount>0));
+    return {countryCode,missingVerifiedTopics:missingTopics};
+  });
   return {
     ok:true,
     verifiedRuleCount:total,
@@ -287,7 +303,10 @@ export async function getVisaRuleCoverage(env) {
       verified:Number(sourceCatalog.verified_sources||0),
       needsRecheck:Number(sourceCatalog.needs_recheck_sources||0),
       countries:Number(sourceCatalog.source_countries||0),
-      byCountry:sourceCountries?.results||[]
+      byCountry:sourceCountries?.results||[],
+      byCountryAndTopic:sourceTopicCoverage,
+      requiredTopics:requiredSourceTopics,
+      coverageGaps:sourceCoverageGaps
     },
     coverageStatus:total&&routeCount?"LIMITED_VERIFIED_VISA_AND_APPLICATION_COVERAGE":total?"LIMITED_VERIFIED_RULE_COVERAGE":routeCount?"LIMITED_VERIFIED_APPLICATION_COVERAGE":"NO_VERIFIED_VISA_RULES_YET",
     coverageLimitations:[
