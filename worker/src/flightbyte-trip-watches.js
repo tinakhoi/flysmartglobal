@@ -56,7 +56,7 @@ export async function createFlightWatch(env, user, tripId, input) {
     const status = response.status === 429 ? 429 : response.status >= 500 ? 502 : 422;
     return fail(String(result?.error?.message || result?.message || "FlightByte could not create this flight watch.").slice(0, 240), status);
   }
-  await env.DB.prepare("UPDATE flightbyte_trip_watches SET subscription_id=?,flight_key=?,status=?,provider_status=?,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=?")
+  await env.DB.prepare("UPDATE flightbyte_trip_watches SET subscription_id=?,flight_key=?,status=CASE WHEN status='creating' THEN ? ELSE status END,provider_status=?,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=?")
     .bind(result.id, result.flightKey || null, result.status || "active", result.status || "active", watchId).run();
   const watch = await env.DB.prepare("SELECT id,trip_id,carrier,flight_number,flight_date,origin,destination,subscription_id,flight_key,status,created_at FROM flightbyte_trip_watches WHERE id=?").bind(watchId).first();
   return json({ ok: true, watch, provider: "FlightByte", message: "Flight watch created. Changes will appear in your trip notifications." }, 201);
