@@ -13,6 +13,11 @@ for(const endpoint of ["/api/auth/login","/api/auth/me","/api/auth/logout","/api
 assert.ok(js.includes("URLSearchParams")&&js.includes("fromDate")&&js.includes("toDate"),"Dashboard date filters are not wired");
 assert.ok(js.includes("/api/admin/reports?")&&js.includes("groupBy")&&js.includes("reportGroup"),"Daily, weekly, monthly and yearly reports must load from the D1-backed report API");
 assert.ok(worker.includes('["daily","weekly","monthly","yearly"]')&&worker.includes("weekday 0"),"D1 reporting must support weekly aggregation");
+assert.ok(worker.includes("dateKeyInZone")&&worker.includes("zonedDateStartUtc")&&worker.includes("reportPeriodBuckets"),"Admin report aggregation must use timezone-aware calendar boundaries");
+assert.ok(worker.includes("report_timezone")&&worker.includes("timezone,series"),"Admin report API must return the persisted report timezone");
+assert.ok(worker.includes("Intl.DateTimeFormat")&&worker.includes("timeZone:timezone"),"Report timezone conversion must use IANA timezone rules, including daylight-saving transitions");
+assert.ok(html.includes('name="report_timezone"')&&html.includes("America/Mexico_City"),"Admin timezone preference selector is missing");
+
 assert.ok(html.includes('<option value="weekly">Weekly</option>'),"Weekly report filter is missing");
 assert.ok(js.includes("document.documentElement.dataset.theme")&&css.includes(':root[data-theme="dark"]'),"Admin theme preference must apply a working dark theme");
 assert.ok(js.includes("createObjectURL")&&js.includes("text/csv"),"CSV export is missing");
