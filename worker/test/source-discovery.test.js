@@ -78,7 +78,7 @@ test("source discovery records exponential retry state after provider failure wi
     assert.equal(result.status,503);
     assert.equal(result.consecutiveFailures,2);
     assert.ok(result.retryAt);
-    const failure=db.calls.find(c=>c.sql.includes("consecutive_failures")&&c.sql.includes("next_attempt_at"));
+    const failure=db.calls.find(c=>c.kind==="run"&&c.sql.includes("consecutive_failures")&&c.sql.includes("next_attempt_at"));
     assert.ok(failure,"retry metadata must be persisted in D1");
     assert.equal(failure.args[3],2);
     assert.equal(failure.args[1],503);
