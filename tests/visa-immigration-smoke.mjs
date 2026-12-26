@@ -84,7 +84,7 @@ await page.locator('input[name="airlineSearch"]').fill("Example");
 await page.locator("#searchAirlineDirectory").click();
 await page.waitForFunction(()=>document.querySelector("#airlineDirectoryStatus")?.textContent.includes("Global directory matches loaded"));
 await page.locator('select[name="airlineCode"]').selectOption("AB");
-await page.locator('select[name="scheduledFlightNumber"] option[value="AB123"]').waitFor();
+await page.waitForFunction(()=>Array.from(document.querySelector('select[name="scheduledFlightNumber"]').options).some(option=>option.value==="AB123"));
 await page.locator('select[name="scheduledFlightNumber"]').selectOption("AB123");
 await page.locator('select[name="issuerCountry"]').selectOption("US");
 await page.locator('select[name="visaCategory"]').selectOption("tourism");
