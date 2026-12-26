@@ -48,8 +48,12 @@ def main():
 
     # Parse and EXPLAIN the review SQL used by the Worker. This validates
     # statement syntax and referenced columns against the migrated schema.
-    worker_source = (ROOT / "src" / "index.js").read_text(encoding="utf-8")
+    worker_sources = [
+        ROOT / "src" / "index.js",
+        ROOT / "src" / "visa-engine.js",
+    ]
     review_tables = (
+        "legal_sources",
         "visa_rules",
         "visa_application_routes",
         "visa_application_offices",
@@ -60,16 +64,18 @@ def main():
     )
     checked_sql = 0
     sql_pattern = re.compile(r'env\.DB\.prepare\("((?:[^"\\]|\\.)*)"\)')
-    for match in sql_pattern.finditer(worker_source):
-        sql = match.group(1)
-        if not any(re.search(r"\b(?:UPDATE|INSERT INTO)\s+" + re.escape(table) + r"\b", sql, re.I) for table in review_tables):
-            continue
-        placeholders = sql.count("?")
-        try:
-            db.execute("EXPLAIN " + sql, [None] * placeholders)
-        except sqlite3.Error as exc:
-            raise AssertionError(f"Review SQL failed schema validation: {sql}: {exc}") from exc
-        checked_sql += 1
+    for source_path in worker_sources:
+        worker_source = source_path.read_text(encoding="utf-8")
+        for match in sql_pattern.finditer(worker_source):
+            sql = match.group(1)
+            if not any(re.search(r"\b(?:UPDATE|INSERT INTO|FROM|JOIN)\s+" + re.escape(table) + r"\b", sql, re.I) for table in review_tables):
+                continue
+            placeholders = sql.count("?")
+            try:
+                db.execute("EXPLAIN " + sql, [None] * placeholders)
+            except sqlite3.Error as exc:
+                raise AssertionError(f"Worker visa/source SQL failed schema validation in {source_path.name}: {sql}: {exc}") from exc
+            checked_sql += 1
     if checked_sql < 10:
         raise AssertionError(f"Expected at least 10 visa review SQL statements, checked {checked_sql}")
 
