@@ -118,7 +118,8 @@ jobs:
             exit 1
           fi
           INVALID_STATUS=$(curl -sS -o /tmp/fsg-partner-invalid.json -w '%{http_code}' --max-time 20 -X POST "$BASE/api/partner/applications" -H 'Content-Type: application/json' -H "Origin: $BASE" --data '{}')
-          [[ "$INVALID_STATUS" == "400" ]] || { echo "::error::Partner application endpoint expected HTTP 400 for an invalid test payload, received $INVALID_STATUS"; cat /tmp/fsg-partner-invalid.json; exit 1; }
+          [[ "$INVALID_STATUS" == "400" || "$INVALID_STATUS" == "429" ]] || { echo "::error::Partner application endpoint expected HTTP 400 (validation) or 429 (rate limit), received $INVALID_STATUS"; cat /tmp/fsg-partner-invalid.json; exit 1; }
+          if [[ "$INVALID_STATUS" == "429" ]]; then grep -Fq "Too many partner applications" /tmp/fsg-partner-invalid.json || { echo "::error::Unexpected 429 response from partner application endpoint."; cat /tmp/fsg-partner-invalid.json; exit 1; }; fi
           ADMIN_STATUS=$(curl -sS -o /tmp/fsg-partner-admin.json -w '%{http_code}' --max-time 20 "$BASE/api/admin/partner-applications")
           [[ "$ADMIN_STATUS" == "401" ]] || { echo "::error::Unauthenticated partner application admin access expected HTTP 401, received $ADMIN_STATUS"; cat /tmp/fsg-partner-admin.json; exit 1; }
           curl -fsSL --max-time 30 "$BASE/admin-partner-applications.js?v=20261224-1" -o /tmp/fsg-admin-partners.js
