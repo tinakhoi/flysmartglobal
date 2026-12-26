@@ -162,6 +162,14 @@ jobs:
             process.exit(1);
           }
           console.log('Global Travel Intelligence returned an AI answer with', travelBody.sources.length, 'web sources.');
+          const chat = await fetch('https://flysmartglobal-api.tinakhoi0303.workers.dev/api/chat', { method:'POST', headers:{'content-type':'application/json',accept:'application/json',origin:'https://flysmartglobal.pages.dev'}, body:JSON.stringify({message:'¿Cuáles son dos lugares distintivos para visitar en Kioto, Japón?',language:'es'}) });
+          const chatBody = await chat.json().catch(()=>null);
+          if (!chat.ok || chatBody?.ok !== true || chatBody?.aiStatus !== 'generated' || !chatBody?.sources?.length) { console.error('Spanish AI chat smoke test failed:',chat.status,chatBody); process.exit(1); }
+          const planner = await fetch('https://flysmartglobal-api.tinakhoi0303.workers.dev/api/chat', { method:'POST', headers:{'content-type':'application/json',accept:'application/json',origin:'https://flysmartglobal.pages.dev'}, body:JSON.stringify({message:'Lập lịch trình 3 ngày ở Kyoto cho hai người, ưu tiên văn hóa và ẩm thực.',language:'vi',mode:'planner',destination:'Kyoto, Japan',origin:'Mexico City',start:'2027-03-10',end:'2027-03-13',days:3,travelers:2,interests:'Văn hóa, đền chùa, ẩm thực',budget:'moderate',currency:'USD'}) });
+          const plannerBody = await planner.json().catch(()=>null);
+          if (!planner.ok || plannerBody?.ok !== true || plannerBody?.aiStatus !== 'generated' || !plannerBody?.sources?.length) { console.error('Vietnamese trip planner smoke test failed:',planner.status,plannerBody); process.exit(1); }
+          console.log('Spanish AI chat and Vietnamese structured trip planner smoke tests passed.');
+
           console.log('Worker API health check passed:', body.service, body.time, body.capabilities);
           const alerts = await fetch('https://flysmartglobal-api.tinakhoi0303.workers.dev/api/flight-price-alerts', { headers: { accept: 'application/json' } });
           const alertBody = await alerts.json().catch(() => null);
