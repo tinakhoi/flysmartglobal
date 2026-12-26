@@ -1,0 +1,49 @@
+# FLYSMARTGLOBAL AI Translator — Android offline engine
+
+This is the native Android companion module for the FLYSMARTGLOBAL web translator. It is deliberately separate from the Cloudflare Pages static website: a browser page cannot bundle and execute the Android ML Kit SDK.
+
+## Implemented in this module
+
+- Online text translation through the existing FLYSMARTGLOBAL Cloudflare Worker endpoint `/api/translate` (Cloudflare Workers AI; no Google Cloud Translation API key).
+- On-device language identification for text input using ML Kit Language ID.
+- On-device translation using ML Kit Translation. The user explicitly downloads the language model before offline use. The offline Translate action checks that source and target language models are already present and refuses to silently call a server when a model is missing.
+- Explicit model download and deletion controls.
+- Android speech recognition with `EXTRA_PREFER_OFFLINE`; actual offline recognition depends on the installed Android speech service and language pack on the device.
+- Android Text-to-Speech with selection of installed voices. The app prefers a voice marked as local/offline and reports when only a network voice is available.
+- Turn-taking two-way voice conversation: listen → translate offline → speak → reverse language direction.
+- On-device ML Kit OCR for photos.
+- PDF text extraction by rendering up to 10 pages locally and running on-device OCR; extracted text is not layout-preserving.
+- Local TXT file reading.
+
+## Offline model behavior
+
+1. Connect to the Internet.
+2. Choose source and target languages (or enter sample text and choose on-device detection).
+3. Tap **Download offline language pack** and wait for ML Kit to confirm success.
+4. Turn off Internet and tap **Translate offline**. The app checks the downloaded models and uses ML Kit locally. The translation request does not call the FSG Worker.
+5. To remove a target language model, use **Delete target language pack**.
+
+ML Kit Translation supports 50+ languages. Model availability and translation quality vary by language. Models are downloaded on demand and require storage. The first download is not offline.
+
+## Voice behavior
+
+- Android speech recognition requests offline mode, but the platform may ignore the offline preference. Availability must be checked on each device.
+- The speaker selector prioritizes local TTS voices. If no local voice exists for the chosen language, Android may require a network voice; the status message discloses this.
+- Live conversation is turn-based, not simultaneous duplex interpretation. Use headphones to prevent the speaker output from being re-captured by the microphone.
+
+## Current limitations before public release
+
+- This repository does not yet contain an iOS project.
+- DOCX layout-preserving translation, PDF layout reconstruction, live video OCR, and AI image-scene explanation are not implemented in this Android module.
+- The APK produced by CI is an unsigned debug build for internal device acceptance. A signed release APK/AAB, package-signing keys, Play Store listing, privacy review and real-device offline acceptance are still required before public distribution.
+- Browser voice and browser speech playback are separate convenience features and are not a substitute for the native offline engine.
+
+## Build
+
+From this directory, with JDK 17, Android SDK and Gradle 8.9 installed:
+
+```bash
+gradle assembleDebug testDebugUnitTest
+```
+
+The CI workflow uploads the debug APK as an artifact for 14 days. Test on a physical Android device with Wi-Fi used only for model download, then disable both Wi-Fi and mobile data to verify offline translation, OCR and installed local speaker voice.
