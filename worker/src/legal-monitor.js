@@ -234,9 +234,6 @@ export async function updateLegalSourceStatus(env, sourceId, input, admin = null
   let evidenceUrl = "";
   let evidenceNote = "";
   if (input.verificationStatus === "verified") {
-    if (typeof admin?.id !== "string" || !admin.id.trim()) {
-      return { ok:false,error:"An authenticated administrator identity is required to verify a legal source.",status:403 };
-    }
     let sourceUrl = "";
     try {
       sourceUrl = normalizeHttpsUrl(source.url);
@@ -247,6 +244,9 @@ export async function updateLegalSourceStatus(env, sourceId, input, admin = null
     evidenceNote = typeof input.verificationEvidenceNote === "string" ? input.verificationEvidenceNote.trim() : "";
     if (!audience || input.confirmed !== true || !evidenceNote || evidenceNote.length < 20 || evidenceNote.length > 1200 || evidenceUrl === sourceUrl) {
       return { ok:false,error:"Verification requires a separate official evidence URL, a 20–1,200 character review note, exact audience/jurisdiction scope and explicit confirmation.",status:400 };
+    }
+    if (typeof admin?.id !== "string" || !admin.id.trim()) {
+      return { ok:false,error:"An authenticated administrator identity is required to verify a legal source.",status:403 };
     }
     const verifiedAt = now();
     await env.DB.prepare(
