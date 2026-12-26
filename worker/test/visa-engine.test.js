@@ -133,6 +133,19 @@ test("third-country visa recognition requires a matching issuer, document type a
   const insufficientValidity=await checkVisaReadiness({DB:db},{...validInput,documents:[{...validInput.documents[0],validUntil:"2027-04-20"}]});
   assert.equal(insufficientValidity.visaEligibility.status,"NOT_YET_VERIFIED");
 });
+test("permanent-residence cards such as a US Green Card can satisfy an explicitly scoped residence-permit recognition rule",async()=>{
+  const row={id:"green-card-recognition",rule_version:1,rule_type:"third_country_recognition",status:"verified",recognition_basis:"residence_permit",recognized_issuer:"US",recognized_document_type:"*",visa_category:"*",minimum_remaining_validity_days:null,entry_count_condition:"*",must_be_used:null,passport_nationality:"VN",passport_type:"ordinary",residence_country:"MX",destination_country:"GB",purpose:"tourism",effective_from:"2027-01-01",effective_to:null,source_url:"https://www.gov.uk/visit-uk",last_verified_at:"2027-02-01T00:00:00Z",summary:"Reviewed residence permit recognition"};
+  const db={prepare(sql){return {bind(type){return {all:async()=>({results:type==="third_country_recognition"?[row]:[]})};}};}};
+  const greenCard={issuerCountry:"US",documentType:"permanent_residence",visaCategory:"immigration",issuedOn:"2020-01-01",documentStatus:"valid",validUntil:"2030-01-01",entryCount:"multiple",used:true};
+  const matched=await checkVisaReadiness({DB:db},{...validInput,documents:[greenCard]});
+  assert.equal(matched.visaEligibility.status,"VERIFIED_RULE_REFERENCE_FOUND");
+  const unrelatedVisa=await checkVisaReadiness({DB:db},{...validInput,documents:[{...greenCard,documentType:"visa"}]});
+  assert.equal(unrelatedVisa.visaEligibility.status,"NOT_YET_VERIFIED","a generic residence-permit rule must not accept an unrelated visa");
+  row.recognized_document_type="permanent_residence";
+  const explicitType=await checkVisaReadiness({DB:db},{...validInput,documents:[greenCard]});
+  assert.equal(explicitType.visaEligibility.status,"VERIFIED_RULE_REFERENCE_FOUND","an explicitly named permanent-residence document type must match");
+});
+
 test("immigration assistant refuses to invent answers without reviewed evidence",async()=>{
   let called=false;
   const result=await (await import("../src/visa-engine.js")).answerVisaQuestion({DB:emptyDb(),AI:{async run(){called=true;return {response:"invented answer"};}}},{question:"Can I enter this country?",countryCode:"GB",nationality:"VN"});
