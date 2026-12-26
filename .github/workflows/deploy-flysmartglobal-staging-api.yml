@@ -103,10 +103,17 @@ jobs:
           node --input-type=module <<'NODE'
           const base = process.env.STAGING_API_URL;
           async function get(path) {
-            const response = await fetch(base + path, { headers: { accept: "application/json" } });
-            const body = await response.json().catch(() => null);
-            if (!response.ok || !body?.ok) throw new Error(path + " failed: HTTP " + response.status + " " + JSON.stringify(body));
-            return body;
+            let lastStatus = 0, lastBody = null;
+            for (let attempt = 1; attempt <= 20; attempt++) {
+              const response = await fetch(base + path, { headers: { accept: "application/json", "cache-control": "no-cache" } });
+              const body = await response.json().catch(() => null);
+              if (response.ok && body?.ok) return body;
+              lastStatus = response.status;
+              lastBody = body;
+              console.log("Waiting for staging Worker propagation:", path, "HTTP", lastStatus, "attempt", attempt + "/20");
+              await new Promise(resolve => setTimeout(resolve, 2000));
+            }
+            throw new Error(path + " failed after deployment propagation wait: HTTP " + lastStatus + " " + JSON.stringify(lastBody));
           }
           const health = await get("/api/health");
           console.log("Staging health check:", health.service, health.environment || "production-mode");
