@@ -32,6 +32,7 @@ async function loadAirlineDirectory(){const select=document.querySelector('[name
 
 async function loadScheduledFlightNumbers(){
  const form=document.getElementById("visaForm"),select=form.elements.scheduledFlightNumber,status=document.getElementById("scheduledFlightStatus");
+ const previousScheduled=select.value;if(previousScheduled&&form.elements.flightNumber.value===previousScheduled)form.elements.flightNumber.value="";
  const airline=form.elements.airlineCode.value.trim().toUpperCase(),airport=form.elements.destinationAirportCode.value.trim().toUpperCase(),date=form.elements.departureDate.value;
  select.replaceChildren();select.disabled=true;const placeholder=el("option","",st("choose"));placeholder.value="";select.append(placeholder);
  status.textContent=st("missing");
