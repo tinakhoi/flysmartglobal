@@ -5,6 +5,7 @@ import android.app.Activity
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.graphics.Rect
 import android.graphics.pdf.PdfRenderer
@@ -39,6 +40,8 @@ import com.google.mlkit.vision.text.devanagari.DevanagariTextRecognizerOptions
 import com.google.mlkit.vision.text.japanese.JapaneseTextRecognizerOptions
 import com.google.mlkit.vision.text.korean.KoreanTextRecognizerOptions
 import org.json.JSONObject
+import android.util.Base64
+import java.io.ByteArrayOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.Locale
@@ -62,6 +65,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private var ttsReady = false
     private var recognizer: SpeechRecognizer? = null
     private var liveConversation = false
+    private var selectedImageUri: Uri? = null
     private lateinit var speakerVoice: Spinner
     private val languages by lazy {
         TranslateLanguage.getAllLanguages().sorted().map { code ->
@@ -141,6 +145,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
         root.addView(label("Camera / image translator"))
         root.addView(button("Choose photo and recognize text") { chooseImage() })
+        root.addView(button("Explain photo with AI (online)") { analyzeImageOnline() })
         root.addView(button("Choose text file (.txt)") { chooseTextFile() })
         root.addView(button("Clear") {
             input.setText("")
@@ -390,6 +395,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     }
 
     private fun runOcr(uri: Uri) {
+        selectedImageUri = uri
         updateStatus("Recognizing Latin, Chinese, Devanagari, Japanese and Korean text on this device…")
         executor.execute {
             var engines: List<TextRecognizer> = emptyList()
@@ -407,6 +413,57 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 engines.forEach { try { it.close() } catch (_: Exception) {} }
             }
         }
+    }
+
+    private fun analyzeImageOnline() {
+        val uri = selectedImageUri ?: return updateStatus("Choose a photo first.")
+        if (!isNetworkAvailable()) return updateStatus("Visual AI analysis requires Internet. On-device OCR and downloaded translation models still work offline.")
+        updateStatus("Preparing a resized photo for the online visual assistant…")
+        executor.execute {
+            try {
+                val original = contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) }
+                    ?: throw IllegalStateException("Cannot decode selected photo.")
+                val scale = minOf(1.0f, 1280f / maxOf(original.width, original.height))
+                val width = (original.width * scale).toInt().coerceAtLeast(1)
+                val height = (original.height * scale).toInt().coerceAtLeast(1)
+                val resized = if (width != original.width || height != original.height) Bitmap.createScaledBitmap(original, width, height, true) else original
+                val bytes = ByteArrayOutputStream()
+                resized.compress(Bitmap.CompressFormat.JPEG, 82, bytes)
+                if (resized !== original) resized.recycle()
+                original.recycle()
+                val dataUrl = "data:image/jpeg;base64," + Base64.encodeToString(bytes.toByteArray(), Base64.NO_WRAP)
+                if (dataUrl.length > 4200000) throw IllegalStateException("Compressed photo is still too large. Choose a smaller image.")
+                val connection = URL(workerUrl.replace("/api/translate", "/api/vision/assistant")).openConnection() as HttpURLConnection
+                connection.requestMethod = "POST"
+                connection.connectTimeout = 15000
+                connection.readTimeout = 45000
+                connection.doOutput = true
+                connection.setRequestProperty("Content-Type", "application/json")
+                connection.setRequestProperty("Accept", "application/json")
+                val payload = JSONObject().put("image", dataUrl).put("language", selectedTarget())
+                    .put("question", "Read and translate visible travel text, explain the sign, menu or scene, and state uncertainty.")
+                connection.outputStream.use { it.write(payload.toString().toByteArray(Charsets.UTF_8)) }
+                val raw = (if (connection.responseCode in 200..299) connection.inputStream else connection.errorStream)
+                    .bufferedReader().use { it.readText() }
+                val json = JSONObject(raw)
+                if (connection.responseCode !in 200..299 || !json.optBoolean("ok")) throw IllegalStateException(json.optString("error", "Visual assistant unavailable."))
+                val answer = json.optString("answer")
+                main.post {
+                    output.text = answer
+                    updateStatus("Online visual assistant complete. Verify important travel information with official sources.")
+                }
+                connection.disconnect()
+            } catch (error: Exception) {
+                main.post { updateStatus("Online visual assistant failed: ${error.message}") }
+            }
+        }
+    }
+
+    private fun isNetworkAvailable(): Boolean {
+        val manager = getSystemService(CONNECTIVITY_SERVICE) as android.net.ConnectivityManager
+        val network = manager.activeNetwork ?: return false
+        val capabilities = manager.getNetworkCapabilities(network) ?: return false
+        return capabilities.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET)
     }
 
     private fun readTextFile(uri: Uri) {
