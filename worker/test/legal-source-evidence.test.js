@@ -15,6 +15,9 @@ test("verified legal source lookup requires exact URL, active verified status an
   assert.match(captured.sql,/active=1 AND verification_status='verified'/);
   assert.match(captured.sql,/verification_evidence_url IS NOT NULL/);
   assert.match(captured.sql,/length\(trim\(verification_evidence_note\)\)>=20/);
+  assert.match(captured.sql,/verification_checked_at IS NOT NULL/);
+  assert.match(captured.sql,/verification_checked_by IS NOT NULL/);
+  assert.match(captured.sql,/trim\(verification_checked_by\)<>/);
 });
 
 test("source lookup rejects unsafe URLs and unsupported topics without querying D1", async () => {
