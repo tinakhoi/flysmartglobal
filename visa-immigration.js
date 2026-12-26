@@ -137,7 +137,7 @@ function paint(){
  localize("documentUsed",[["unknown","unknown"],["yes","yes"],["no","no"]]);
  localize("transitMode",[["unknown","unknown"],["airside","airside"],["landside","landside"]]);
 }
-function addLink(parent,url,label){if(!url)return;const a=el("a","",label||t().officialSource);a.href=url;a.target="_blank";a.rel="noopener noreferrer";parent.append(a);}
+function addLink(parent,url,label){if(!url)return;let safeUrl;try{safeUrl=new URL(String(url));if(safeUrl.protocol!=="https:")return;}catch{return;}const a=el("a","",label||t().officialSource);a.href=safeUrl.toString();a.target="_blank";a.rel="noopener noreferrer";parent.append(a);}
 function statusCard(label,item){
  const card=el("article","result-card"),strong=el("strong","",label),status=el("span","status",item?.status||t().notVerified),message=item?.message||(item?.status==="NOT_PROVIDED"?t().transitHelp:item?.legs?.length?t().ruleReference:t().noDecision),p=el("p","",message);
  card.append(strong,status,p);
