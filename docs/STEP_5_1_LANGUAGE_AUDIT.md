@@ -23,7 +23,7 @@ A source-level key audit was run against the EN/ES/VI dictionaries in the curren
 
 | Module | EN keys | ES keys | VI keys | Result |
 |---|---:|---:|---:|---|
-| `visa-immigration.js` | 258 | 259 | 258 | No EN keys missing in ES or VI |
+| `visa-immigration.js` | 264 | 265 | 264 | No EN keys missing in ES or VI |
 | `pre-booking-visa-check.js` | 138 | 138 | 138 | Complete after adding 8 missing outcome labels |
 | `global-country-law-search.js` | 42 | 42 | 42 | No EN keys missing |
 | `admin-source-manager.js` | 99 | 99 | 99 | No EN keys missing |
@@ -74,7 +74,7 @@ Google currently documents a monthly no-charge character allowance for Cloud Tra
 - Never change a legal verification status because a translation succeeded.
 - Never translate a missing/unverified rule into an affirmative visa-free result.
 - Preserve the source language, source URL, jurisdiction, effective date, publication date, verification date and original legal names.
-- For each application route, the data model still needs verified language requirements for forms and supporting documents, certified translation, notarization/legalization/apostille, and accepted translations. UI localization does not prove those country-specific requirements are populated.
+- The structured route data now accepts form language/version and per-document accepted language codes, certified-translation, notarization, legalization and apostille requirements, conditions and source URLs. Country-specific values still need human-verified population; missing fields must display NOT VERIFIED. UI localization does not prove those country-specific requirements are populated.
 - Fees, appointment waits, processing estimates, forms and consular jurisdiction must have their own evidence and source; no translation process can fill missing legal evidence.
 
 ## 7. Remaining release gates
