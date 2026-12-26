@@ -78,7 +78,7 @@ try {
     await page.locator('#fsg-pv-form select[name="documentStatus"]').selectOption("valid");
     await page.locator('#fsg-pv-form select[name="documentEntries"]').selectOption("multiple");
     await page.locator('#fsg-pv-form select[name="documentUsed"]').selectOption("yes");
-    await page.locator("#pv-docs input").first().check();
+    assert.match(await page.locator("#pv-docs-help").textContent(),/Add each document separately/);
     await page.locator("#pv-add-document").click();
     await page.locator('#fsg-pv-form select[name="documentIssuer"]').nth(1).selectOption("CA");
     await page.locator('#fsg-pv-form select[name="documentCategory"]').nth(1).selectOption("work");
