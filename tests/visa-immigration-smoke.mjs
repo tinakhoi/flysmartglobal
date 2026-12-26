@@ -6,7 +6,7 @@ const browser=await chromium.launch({headless:true});
 const page=await browser.newPage({viewport:{width:390,height:844}});
 const errors=[];
 let checkPayload=null;
-await page.route("https://raw.githubusercontent.com/davidmegginson/ourairports-data/main/airports.csv",route=>route.fulfill({status:200,contentType:"text/csv",headers:{"access-control-allow-origin":"*"},body:"type,name,iso_country,iata_code,icao_code,municipality\nlarge_airport,London Heathrow Airport,GB,LHR,EGLL,London\nlarge_airport,John F Kennedy International Airport,US,JFK,KJFK,New York\nlarge_airport,Toronto Pearson International Airport,CA,YYZ,CYYZ,Toronto\nlarge_airport,Mexico City International Airport,MX,MEX,MMMX,Mexico City\n"}));
+await page.route("https://raw.githubusercontent.com/davidmegginson/ourairports-data/main/airports.csv",route=>route.fulfill({status:200,contentType:"text/csv",headers:{"access-control-allow-origin":"*"},body:"type,name,iso_country,iata_code,icao_code,municipality\nlarge_airport,London Heathrow Airport,GB,LHR,EGLL,London\nlarge_airport,John F Kennedy International Airport,US,JFK,KJFK,New York\nsmall_airport,Example Municipal Airfield,US,,KZZZ,Example Town\nlarge_airport,Toronto Pearson International Airport,CA,YYZ,CYYZ,Toronto\nlarge_airport,Mexico City International Airport,MX,MEX,MMMX,Mexico City\n"}));
 await page.route("https://raw.githubusercontent.com/jpatokal/openflights/master/data/airlines.dat",route=>route.fulfill({status:200,contentType:"text/plain",headers:{"access-control-allow-origin":"*"},body:'1,"Example Air",,AB,EXA,EXAMPLE,Exampleland,Y\n'}));
 page.on("pageerror",e=>errors.push(e.message));
 await page.route("**/api/legal/sources",route=>route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,sources:[
@@ -67,6 +67,7 @@ await page.locator('select[name="destinationAirportCode"]').selectOption("LHR",{
 await page.locator('input[name="departureDate"]').fill("2027-04-10");
 await page.locator('input[name="stayDays"]').fill("14");
 await page.locator('select[name="transitAirportCountry"]').selectOption("US");
+await page.locator('select[name="transitAirport"] option[value="KZZZ"]').waitFor();
 await page.locator('select[name="transitAirport"]').selectOption("JFK",{timeout:15000});
 await page.locator("#addTransitAirport").click();
 await page.locator('select[name="transitAirportCountry"]').selectOption("CA");
