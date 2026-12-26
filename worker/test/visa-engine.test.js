@@ -84,7 +84,7 @@ test("only a currently verified matching rule is returned as a reference, never 
 });
 test("coverage reports no global visa coverage when no verified rules exist",async()=>{
   const result=await getVisaRuleCoverage({DB:emptyDb()});
-  assert.equal(result.verifiedRuleCount,0);
+  const pairQuery=queries.find(sql=>sql.includes("AS pair_count"));\n  assert.match(pairQuery,/passport_nationality<>'\\*'\\)$/);\n  assert.equal(result.verifiedRuleCount,0);
   assert.equal(result.coverageStatus,"NO_VERIFIED_VISA_RULES_YET");
 });
 
@@ -232,7 +232,7 @@ test("AI-unavailable visa assistant still returns safe live-search leads and inc
 
 test("coverage separates monitored official sources from verified legal rules and routes", async () => {
   const { getVisaRuleCoverage } = await import("../src/visa-engine.js");
-  const DB={prepare(sql){return {
+  const queries=[];\n  const DB={prepare(sql){queries.push(sql);return {
     all:async()=>sql.includes("GROUP BY rule_type")?{results:[]} : sql.includes("FROM legal_sources GROUP BY")?{results:[{country_code:"MX",source_count:4,verified_source_count:0,needs_recheck_count:4}]}:{results:[]},
     first:async()=>sql.includes("FROM legal_sources")?{total_sources:4,source_countries:1,verified_sources:0,needs_recheck_sources:4,active_sources:4}:sql.includes("pair_count")?{pair_count:0}:sql.includes("visa_application_routes")?{count:0,countries:0,nationalities:0,verified_profile_pairs:0,last_verified_at:null}:{count:0,countries:0,host_countries:0}
   };}};
