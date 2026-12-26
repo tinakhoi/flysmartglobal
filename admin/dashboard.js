@@ -78,7 +78,7 @@ async function loadReport(){
  if($("#reportFrom").value)params.set("from",$("#reportFrom").value);
  if($("#reportTo").value)params.set("to",$("#reportTo").value);
  const data=await api("/api/admin/reports?"+params.toString());state.report=data;
- $("#reportSummary").textContent="Showing "+data.groupBy+" totals from "+data.from+" to "+data.to+". Counts reflect persisted records in the production database.";
+ $("#reportSummary").textContent="Showing "+data.groupBy+" totals from "+data.from+" to "+data.to+" ("+(data.timezone||"UTC") +"). Counts reflect persisted records in the production database.";
  const rows=data.series||[],max=Math.max(1,...rows.flatMap(row=>[row.users,row.trips,row.affiliateClicks,row.affiliateEvents].map(Number)));
  const chart=$("#reportChart");chart.replaceChildren();
  if(!rows.length)chart.textContent="No records found in this date range.";
