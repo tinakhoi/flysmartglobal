@@ -85,6 +85,7 @@ try {
     await page.locator('#fsg-pv-form input[name="documentCategoryDetail"]').fill("Standard Visitor");
     await page.locator('#fsg-pv-form input[name="documentIssueDate"]').fill("2025-01-01");
     await page.locator('#fsg-pv-form input[name="documentExpiry"]').fill("2028-12-31");
+    assert.match(await page.locator('#fsg-pv-form [data-validity-remaining]').first().textContent(),/days remaining|días restantes|Còn/i,"remaining document validity must be shown");
     await page.locator('#fsg-pv-form select[name="documentStatus"]').selectOption("valid");
     await page.locator('#fsg-pv-form select[name="documentEntries"]').selectOption("multiple");
     await page.locator('#fsg-pv-form select[name="documentUsed"]').selectOption("yes");
