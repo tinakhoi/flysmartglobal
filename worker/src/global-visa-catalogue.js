@@ -41,7 +41,7 @@ export async function syncGlobalVisaSources(env, options = {}) {
   const index = await response.json();
   const destinations = Array.isArray(index?.destinations) ? index.destinations : [];
   if (destinations.length < 120) throw new Error("Global visa reference index does not contain 120+ destinations.");
-  const state = await env.DB.prepare("SELECT next_index,total_destinations,last_sync_at FROM visa_reference_sync_state WHERE sync_key=?").bind("travelrequirements-primary-sources").first();
+  const state = await env.DB.prepare("SELECT next_index,total_destinations,last_sync_at,cycle_failed_count FROM visa_reference_sync_state WHERE sync_key=?").bind("travelrequirements-primary-sources").first();
   const currentIndex = Math.max(0, Math.min(destinations.length - 1, Number(state?.next_index) || 0));
   const lastFullSync = state?.last_sync_at ? Date.parse(state.last_sync_at) : 0;
   if(currentIndex===0&&lastFullSync&&Date.now()-lastFullSync<7*24*60*60*1000){
@@ -77,12 +77,15 @@ export async function syncGlobalVisaSources(env, options = {}) {
     } catch { failed++; countriesProcessed++; }
   }
   // Always advance the cursor so one broken country/source cannot block the remaining 120+ destinations.
-  // Failed records are retried on the next full rotation; a weekly freshness timestamp is written only
-  // when the cursor completes a pass without failures in the final batch.
+  // Persist failures across the entire rotation; otherwise a later successful batch could hide an earlier
+  // failed batch and incorrectly mark an incomplete country catalogue as fresh for seven days.
   const nextIndex = (start + batch.length) % destinations.length;
-  const syncAt = nextIndex === 0 ? (failed > 0 ? null : now()) : (state?.last_sync_at || null);
+  const cycleFailedCount = Number(state?.cycle_failed_count || 0) + failed;
+  const cycleComplete = nextIndex === 0;
+  const syncAt = cycleComplete ? (cycleFailedCount > 0 ? null : now()) : (state?.last_sync_at || null);
+  const nextCycleFailedCount = cycleComplete ? 0 : cycleFailedCount;
   await env.DB.prepare(
-    "UPDATE visa_reference_sync_state SET next_index=?,total_destinations=?,last_sync_at=?,updated_at=? WHERE sync_key=?"
-  ).bind(nextIndex, destinations.length, syncAt, now(), "travelrequirements-primary-sources").run();
-  return { ok: true, source: "TravelRequirements.info CC BY 4.0 primary-source references", totalDestinations: destinations.length, batchStart: start, countriesProcessed, sourceLinksRegistered, skipped, failed, nextIndex, classification: "OFFICIAL_SOURCE_CANDIDATES_NEEDS_RECHECK_NOT_FSG_VERIFIED" };
+    "UPDATE visa_reference_sync_state SET next_index=?,total_destinations=?,last_sync_at=?,updated_at=?,cycle_failed_count=? WHERE sync_key=?"
+  ).bind(nextIndex, destinations.length, syncAt, now(), nextCycleFailedCount, "travelrequirements-primary-sources").run();
+  return { ok: true, source: "TravelRequirements.info CC BY 4.0 primary-source references", totalDestinations: destinations.length, batchStart: start, countriesProcessed, sourceLinksRegistered, skipped, failed, cycleFailedCount, nextIndex, cycleComplete, classification: "OFFICIAL_SOURCE_CANDIDATES_NEEDS_RECHECK_NOT_FSG_VERIFIED" };
 }
