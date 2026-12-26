@@ -10,9 +10,9 @@ try {
   await page.route("**/api/translate/languages*", route => route.fulfill({
     status: 200,
     contentType: "application/json",
-    body: JSON.stringify({ ok: true, count: 4, languages: [
+    body: JSON.stringify({ ok: true, count: 3, languages: [
       { code: "en", name: "English" }, { code: "es", name: "Spanish" },
-      { code: "vi", name: "Vietnamese" }, { code: "ja", name: "Japanese" }
+      { code: "vi", name: "Vietnamese" }
     ] })
   }));
   await page.addInitScript(() => {
@@ -23,8 +23,8 @@ try {
   });
   const response = await page.goto(baseURL + "ai-translator/", { waitUntil: "domcontentloaded" });
   assert.ok(response?.ok(), "Translator page must load");
-  await page.waitForFunction(() => document.querySelector('#source option[value="ja"]'));
-  assert.equal(await page.locator("#target option").count(), 4, "Target language selector must be populated from the live catalogue");
+  await page.waitForFunction(() => document.querySelector("#textStatus")?.textContent.includes("Cloudflare Workers AI language options loaded: 3 languages."));
+  assert.equal(await page.locator("#target option").count(), 3, "Target language selector must match the supported Cloudflare AI language list");
   await page.locator('[data-tab="camera"]').click();
   await page.locator("#startCamera").click();
   await page.waitForFunction(() => document.querySelector("#cameraStatus")?.textContent.includes("Camera active"));
@@ -48,7 +48,7 @@ try {
   await page.locator('[data-tab="offline"]').click();
   assert.match(await page.locator('[data-panel="offline"]').textContent(), /not available in this website/i);
   assert.deepEqual(pageErrors, [], "Translator browser runtime must not throw");
-  console.log("Step 5.2 browser smoke passed: dynamic languages, camera stop, oversized-photo rejection, speech fallback and honest offline state.");
+  console.log("Step 5.2 browser smoke passed: supported languages, camera stop, oversized-photo rejection, speech fallback and honest offline state.");
 } finally {
   await page.close();
   await browser.close();
