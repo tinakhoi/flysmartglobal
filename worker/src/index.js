@@ -290,6 +290,31 @@ async function handle(request,env){
 
   // Free, attribution-required visa reference datasets. These remain advisory references,
   // separate from FSG's human-verified legal rule registry.
+  // Optional passport/destination cross-check from DoINeedVisa. This is an external
+  // reference dataset, never an FSG-verified rule or a substitute for the destination law.
+  if(path==="/api/visa/crosscheck"&&method==="GET"){
+    const destination=String(url.searchParams.get("destination")||"").trim().toUpperCase();
+    const passport=String(url.searchParams.get("passport")||"").trim().toUpperCase();
+    if(!/^[A-Z]{2}$/.test(destination)||!/^[A-Z]{2}$/.test(passport))return fail("Provide ISO-2 destination and passport nationality codes.",400);
+    if(!env.DOINEEDVISA_API_KEY)return json({ok:true,status:"CROSSCHECK_PROVIDER_NOT_CONFIGURED",record:null,message:"Optional external cross-check requires the DOINEEDVISA_API_KEY Worker secret."},200,headers);
+    const cache=globalThis.caches?.default,cacheKey=new Request("https://flysmartglobal-api.tinakhoi0303.workers.dev/__cache/doineedvisa?destination="+destination+"&passport="+passport);
+    if(cache){const cached=await cache.match(cacheKey);if(cached)return new Response(cached.body,cached);}
+    const quotaKey=await sign("doineedvisa-global-daily",env.SESSION_SECRET);
+    const daily=await env.DB.prepare("SELECT COUNT(*) AS n FROM auth_attempts WHERE attempt_key=? AND attempted_at>datetime('now','-1 day')").bind(quotaKey).first();
+    if(Number(daily?.n||0)>=8)return json({ok:true,status:"CROSSCHECK_DAILY_LIMIT",record:null,message:"The protected free-tier daily request allowance has been reached. Cached country pairs remain available."},200,headers);
+    await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) VALUES(?,?)").bind(randomId(),quotaKey).run();
+    const endpoint=new URL("https://api.doineedvisa.to/"+destination.toLowerCase());endpoint.searchParams.set("from",passport);
+    let response,payload;
+    try{response=await fetch(endpoint.toString(),{headers:{Accept:"application/json","X-API-Key":env.DOINEEDVISA_API_KEY},signal:AbortSignal.timeout(12000)});payload=await response.json();}
+    catch{return json({ok:true,status:"CROSSCHECK_PROVIDER_UNAVAILABLE",record:null,message:"External visa reference provider is temporarily unavailable."},200,headers);}
+    if(response.status===401||response.status===403)return json({ok:true,status:"CROSSCHECK_PROVIDER_AUTH_ERROR",record:null,message:"External visa reference provider rejected its API key."},200,headers);
+    if(response.status===429)return json({ok:true,status:"CROSSCHECK_PROVIDER_QUOTA_REACHED",record:null,message:"The external provider free monthly quota has been reached."},200,headers);
+    if(!response.ok||!payload||payload.to?.iso2!==destination||payload.from?.iso2!==passport)return json({ok:true,status:"CROSSCHECK_PROVIDER_ERROR",record:null,message:"External provider returned an invalid or mismatched country pair."},200,headers);
+    const result=json({ok:true,status:"EXTERNAL_REFERENCE_ONLY",source:"DoINeedVisa / passport-index-data",license:"MIT",attribution:"passportindex.org via github.com/imorte/visa-requirements-dataset (MIT License); retain the MIT copyright and permission notice when redistributing substantial data. https://doineedvisa.to/terms",classification:"EXTERNAL_REFERENCE_NOT_FSG_VERIFIED",record:{from:payload.from,to:payload.to,requirement:payload.requirement,allowed_stay_days:payload.allowed_stay_days,evisa_link:payload.evisa_link,visa_info_link:payload.visa_info_link,fee:payload.fee,required_documents:payload.required_documents,processing_time:payload.processing_time,last_verified_at:payload.last_verified_at,source_url:payload.source_url,source:payload.source}},200,{...headers,"Cache-Control":"public, max-age=86400"});
+    if(cache)await cache.put(cacheKey,result.clone());
+    return result;
+  }
+
   if(path==="/api/visa/document-types"&&method==="GET"){
     const result=await getVisaDocumentTypes(url.searchParams.get("issuer"));
     return json(result,result.status==="INVALID_ISSUER_COUNTRY"?400:200,{...headers,"Cache-Control":"public, max-age=300"});
@@ -790,7 +815,7 @@ async function handle(request,env){
     await audit(env,user.id,"wallet.account.created","wallet",walletId,{assetCode});
     return json({ok:true,wallet:{id:walletId,asset_code:assetCode},created:true,moneyMovementEnabled:false},201,headers);
   }
-  const publicVisaReferenceRead=method==="GET"&&new Set(["/api/legal/coverage","/api/visa/global-catalogue","/api/visa/document-types","/api/visa/reference-data","/api/visa/official-portals","/api/aviation/airports","/api/aviation/airlines","/api/aviation/providers","/api/aviation/schedule-provider-status"]).has(path);
+  const publicVisaReferenceRead=method==="GET"&&new Set(["/api/legal/coverage","/api/visa/global-catalogue","/api/visa/document-types","/api/visa/crosscheck","/api/visa/reference-data","/api/visa/official-portals","/api/aviation/airports","/api/aviation/airlines","/api/aviation/providers","/api/aviation/schedule-provider-status"]).has(path);
   if(path.startsWith("/api/")&&!user&&!publicVisaReferenceRead&&!(path==="/api/partner/postback"&&method==="POST")&&!(path==="/api/partner/applications"&&method==="POST"))return fail("Authentication required.",401);
 
   // Account-owned opt-in flight price alerts. Email delivery is enabled only with verified Resend configuration.
