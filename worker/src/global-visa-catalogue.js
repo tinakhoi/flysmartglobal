@@ -43,10 +43,29 @@ export async function syncGlobalVisaSources(env, options = {}) {
   const destinations = Array.isArray(index?.destinations) ? index.destinations : [];
   if (destinations.length < 120) throw new Error("Global visa reference index does not contain 120+ destinations.");
   const state = await env.DB.prepare("SELECT next_index,total_destinations,last_sync_at,cycle_failed_count FROM visa_reference_sync_state WHERE sync_key=?").bind("travelrequirements-primary-sources").first();
+  // Reconcile the full country inventory before applying the weekly source-sync
+  // freshness shortcut. This also backfills the new inventory table after a
+  // migration even when the source rotation was completed recently.
+  const countryInventory = new Map();
+  for (const destination of destinations) {
+    const code = String(destination?.iso2 || "").trim().toUpperCase();
+    const name = String(destination?.name || "").trim();
+    if (/^[A-Z]{2}$/.test(code) && name) countryInventory.set(code,name);
+  }
+  const existingCountries = await env.DB.prepare("SELECT country_code FROM visa_reference_countries").all();
+  const existingCountryCodes = new Set((existingCountries.results||[]).map(row=>String(row.country_code||"").toUpperCase()));
+  let countriesAdded = 0;
+  for (const [code,name] of countryInventory) {
+    if (existingCountryCodes.has(code)) continue;
+    await env.DB.prepare(
+      "INSERT INTO visa_reference_countries (country_code,country_name,last_seen_at) VALUES (?,?,?) ON CONFLICT(country_code) DO UPDATE SET country_name=excluded.country_name,last_seen_at=excluded.last_seen_at"
+    ).bind(code,name,now()).run();
+    countriesAdded++;
+  }
   const currentIndex = Math.max(0, Math.min(destinations.length - 1, Number(state?.next_index) || 0));
   const lastFullSync = state?.last_sync_at ? Date.parse(state.last_sync_at) : 0;
   if(currentIndex===0&&lastFullSync&&Date.now()-lastFullSync<7*24*60*60*1000){
-    return {ok:true,skipped:true,reason:"GLOBAL_REFERENCE_SYNC_FRESH",totalDestinations:destinations.length,lastSyncAt:state.last_sync_at};
+    return {ok:true,skipped:true,reason:"GLOBAL_REFERENCE_SYNC_FRESH",totalDestinations:destinations.length,lastSyncAt:state.last_sync_at,countryInventoryCount:countryInventory.size,countriesAdded};
   }
   let portalDestinations = [];
   try {
@@ -60,7 +79,7 @@ export async function syncGlobalVisaSources(env, options = {}) {
   const batch = destinations.slice(start, start + batchSize);
   let countriesProcessed = 0, sourceLinksRegistered = 0, portalLinksRegistered = 0, portalCountriesProcessed = 0, portalSkipped = 0, portalFailed = 0, skipped = 0, failed = 0;
   for (const destination of batch) {
-    const countryCode = String(destination?.iso2 || "").toUpperCase();
+    const countryCode = String(destination?.iso2 || "").trim().toUpperCase();
     let recordUrl;
     try { recordUrl = new URL(destination?.url); } catch { skipped++; countriesProcessed++; continue; }
     if (recordUrl.protocol !== "https:" || recordUrl.hostname !== SOURCE_HOST || !recordUrl.pathname.startsWith("/data/destinations/")) {

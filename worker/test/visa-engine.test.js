@@ -290,7 +290,7 @@ test("coverage separates monitored official sources from verified legal rules an
   const { getVisaRuleCoverage } = await import("../src/visa-engine.js");
   const queries=[];
   const DB={prepare(sql){queries.push(sql);return {
-    all:async()=>sql.includes("GROUP BY rule_type")?{results:[]} : sql.includes("GROUP BY country_code,topic")?{results:[{country_code:"MX",topic:"visa",source_count:2,verified_source_count:1,needs_recheck_count:1},{country_code:"MX",topic:"immigration",source_count:1,verified_source_count:0,needs_recheck_count:1},{country_code:"MX",topic:"fees",source_count:1,verified_source_count:0,needs_recheck_count:1}]} : sql.includes("FROM legal_sources GROUP BY")?{results:[{country_code:"MX",source_count:4,verified_source_count:1,needs_recheck_count:3}]}:{results:[]},
+    all:async()=>sql.includes("FROM visa_reference_countries")?{results:[{country_code:"MX",country_name:"Mexico"},{country_code:"CA",country_name:"Canada"},{country_code:"VN",country_name:"Vietnam"}]}:sql.includes("GROUP BY rule_type")?{results:[]} : sql.includes("GROUP BY country_code,topic")?{results:[{country_code:"MX",topic:"visa",source_count:2,verified_source_count:1,needs_recheck_count:1},{country_code:"MX",topic:"immigration",source_count:1,verified_source_count:0,needs_recheck_count:1},{country_code:"MX",topic:"fees",source_count:1,verified_source_count:0,needs_recheck_count:1}]} : sql.includes("FROM legal_sources GROUP BY")?{results:[{country_code:"MX",source_count:4,verified_source_count:1,needs_recheck_count:3}]}:{results:[]},
     first:async()=>sql.includes("FROM legal_sources")?{total_sources:4,source_countries:1,verified_sources:1,needs_recheck_sources:3,active_sources:4}:sql.includes("pair_count")?{pair_count:0}:sql.includes("visa_application_routes")?{count:0,countries:0,nationalities:0,verified_profile_pairs:0,last_verified_at:null}:{count:0,countries:0,host_countries:0}
   };}};
   const result=await getVisaRuleCoverage({DB});
@@ -302,10 +302,14 @@ test("coverage separates monitored official sources from verified legal rules an
   assert.equal(result.officialSourceCatalog.total,4);
   assert.equal(result.officialSourceCatalog.verified,1);
   assert.equal(result.officialSourceCatalog.byCountry[0].country_code,"MX");
-  assert.equal(result.officialSourceCatalog.byCountryAndTopic.length,3);
-  assert.equal(result.officialSourceCatalog.byCountryAndTopic[0].topic,"visa");
-  assert.equal(result.officialSourceCatalog.byCountryAndTopic[0].verifiedSourceCount,1);
-  assert.deepEqual(result.officialSourceCatalog.coverageGaps[0].missingVerifiedTopics,["immigration","border_entry","consular_directory","fees","processing_times"]);
+  assert.equal(result.officialSourceCatalog.countries,3);
+  assert.equal(result.officialSourceCatalog.countriesWithSources,1);
+  assert.equal(result.officialSourceCatalog.byCountryAndTopic.length,18,"coverage matrix must include every required topic for every known country");
+  const mexicoVisaTopic=result.officialSourceCatalog.byCountryAndTopic.find(row=>row.countryCode==="MX"&&row.topic==="visa");
+  assert.equal(mexicoVisaTopic.verifiedSourceCount,1);
+  assert.equal(result.officialSourceCatalog.coverageGaps.length,3,"countries with zero source records must still appear in the gap report");
+  assert.deepEqual(result.officialSourceCatalog.coverageGaps.find(row=>row.countryCode==="CA").missingVerifiedTopics,["visa","immigration","border_entry","consular_directory","fees","processing_times"]);
+  assert.deepEqual(result.officialSourceCatalog.coverageGaps.find(row=>row.countryCode==="MX").missingVerifiedTopics,["immigration","border_entry","consular_directory","fees","processing_times"]);
   assert.equal(result.officialSourceCatalog.requiredTopics.length,6);
   assert.equal(result.coverageStatus,"NO_VERIFIED_VISA_RULES_YET");
   assert.match(result.coverageLimitations[3],/not a visa rule/);
