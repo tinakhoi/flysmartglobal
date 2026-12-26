@@ -40,10 +40,10 @@ export function validateVisaCheckInput(raw) {
   const cleanDocs=[];
   for (const doc of documents) {
     if (!doc || typeof doc!=="object") return {ok:false,error:"Invalid third-country document description."};
-    const issuer=iso2(doc.issuerCountry), type=String(doc.documentType||""), category=String(doc.visaCategory||"").trim().slice(0,80);
-    const issuedOn=doc.issuedOn||null,documentStatus=["unknown","valid","expired","pending","revoked"].includes(doc.documentStatus)?doc.documentStatus:"unknown",entriesAllowed=doc.entriesAllowed===null||doc.entriesAllowed===undefined||doc.entriesAllowed===""?null:Number(doc.entriesAllowed),entriesUsed=doc.entriesUsed===null||doc.entriesUsed===undefined||doc.entriesUsed===""?null:Number(doc.entriesUsed);
+    const issuer=iso2(doc.issuerCountry), type=String(doc.documentType||""), category=String(doc.visaCategory||"").trim().slice(0,80), categoryDetail=String(doc.visaCategoryDetail||"").trim().slice(0,120);
+    const issuedOn=doc.issuedOn||null,documentStatus=["unknown","valid","expired","pending","revoked","refused","suspended","lost"].includes(doc.documentStatus)?doc.documentStatus:"unknown",entriesAllowed=doc.entriesAllowed===null||doc.entriesAllowed===undefined||doc.entriesAllowed===""?null:Number(doc.entriesAllowed),entriesUsed=doc.entriesUsed===null||doc.entriesUsed===undefined||doc.entriesUsed===""?null:Number(doc.entriesUsed);
     if ((entriesAllowed!==null&&(!Number.isInteger(entriesAllowed)||entriesAllowed<1||entriesAllowed>100)) || (entriesUsed!==null&&(!Number.isInteger(entriesUsed)||entriesUsed<0||entriesUsed>100)) || (entriesAllowed!==null&&entriesUsed!==null&&entriesUsed>entriesAllowed) || !issuer || !DOC_TYPES.has(type) || !category || (doc.validUntil&&!validDate(doc.validUntil)) || (issuedOn&&!validDate(issuedOn)) || (issuedOn&&issuedOn>departureDate) || (issuedOn&&doc.validUntil&&issuedOn>doc.validUntil)) return {ok:false,error:"A third-country document needs an issuing country, document type, category and valid issue/expiry dates."};
-    cleanDocs.push({issuerCountry:issuer,documentType:type,visaCategory:category,issuedOn,documentStatus,validUntil:doc.validUntil||null,entryCount:["single","multiple","unknown"].includes(doc.entryCount)?doc.entryCount:"unknown",entriesAllowed,entriesUsed,used:typeof doc.used==="boolean"?doc.used:null});
+    cleanDocs.push({issuerCountry:issuer,documentType:type,visaCategory:category,visaCategoryDetail:categoryDetail,issuedOn,documentStatus,validUntil:doc.validUntil||null,entryCount:["single","multiple","unknown"].includes(doc.entryCount)?doc.entryCount:"unknown",entriesAllowed,entriesUsed,used:typeof doc.used==="boolean"?doc.used:null});
   }
   const legs=Array.isArray(raw.routeLegs)?raw.routeLegs:[];
   if(legs.length>12)return {ok:false,error:"A route can contain up to 12 transit legs."};
@@ -62,12 +62,13 @@ export function validateVisaCheckInput(raw) {
   return {ok:true,value:{passportNationality:nationality,additionalNationality:additionalNationality&&additionalNationality!==nationality?additionalNationality:null,passportType,residenceCountry:residence,destinationCountry:destination,destinationAirportCode,purpose,departureDate,passportExpiry,stayDays,documents:cleanDocs,routeLegs:cleanLegs,airlineCode,flightNumber}};
 }
 const VISA_CATEGORY_GROUPS={
-  tourism:["tourism","tourist","tourist visa","visitor","visitor visa","standard visitor","visit","short stay visitor"],
-  business:["business","business visa","business visitor","conference","meetings"],
-  work:["work","work visa","employment","employment visa","worker"],
-  study:["study","student","student visa","education"],
-  transit:["transit","transit visa"],
-  family:["family","family visa","dependent","spouse","family reunification"]
+  tourism:["tourism","tourist","tourist visa","visitor","visitor visa","standard visitor","visit","short stay visitor","temporary visitor","b1 b2","b1","esta","eta","electronic travel authorisation","electronic travel authorization","temporary visitor"],
+  business:["business","business visa","business visitor","conference","meetings","business visitor visa","b1 business"],
+  work:["work","work visa","employment","employment visa","worker","work permit","skilled worker","h1b","l1","o1","digital nomad","remote work","working holiday","seasonal worker","aewv","skills in demand"],
+  study:["study","student","student visa","education","f1","m1","study permit"],
+  transit:["transit","transit visa","airport transit","direct airside transit","datv","c1"],
+  family:["family","family visa","dependent","spouse","family reunification","fiance","fiancé","partner visa","ir1","cr1"],
+  immigration:["immigration","permanent residence","permanent resident","green card","resident card","pr card","settlement","indefinite leave to remain","ilr","long term resident","long-term resident","resident visa","permanent resident card","residente permanente"]
 };
 function normalizeVisaCategory(value){return String(value||"").toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g," ").trim();}
 function visaCategoryMatches(ruleCategory,documentCategory){

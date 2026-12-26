@@ -10,6 +10,11 @@ if(!legalCoverage.response.ok||legalCoverage.body?.ok!==true||!Number.isFinite(l
  console.error("Production Worker legal coverage endpoint failed:",legalCoverage.response.status,legalCoverage.body);process.exit(1);
 }
 console.log("Production Worker legal coverage passed:",legalCoverage.body.coverage.monitoredSources,"monitored sources across",legalCoverage.body.coverage.countriesWithSources,"countries.");
+const publicAirportDirectory=await request("/api/aviation/airports?country=US");
+if(!publicAirportDirectory.response.ok||publicAirportDirectory.body?.ok!==true||!["AIRPORTS_LIVE","AIRPORT_PROVIDER_UNAVAILABLE","AIRPORT_PROVIDER_ERROR"].includes(publicAirportDirectory.body.status)){
+ console.error("Production public airport directory failed:",publicAirportDirectory.response.status,publicAirportDirectory.body);process.exit(1);
+}
+console.log("Production public airport directory route passed:",publicAirportDirectory.body.status);
 const globalCatalogue=await request("/api/visa/global-catalogue");
 if(!globalCatalogue.response.ok||globalCatalogue.body?.ok!==true||globalCatalogue.body.classification!=="GLOBAL_REFERENCE_CATALOGUE_NOT_FSG_LEGAL_VERIFICATION"||globalCatalogue.body.coverage?.destinationCountries<120||globalCatalogue.body.coverage?.passportNationalities<120||!Array.isArray(globalCatalogue.body.countries)||globalCatalogue.body.countries.length<120||!globalCatalogue.body.datasets?.some(x=>x.license==="CC-BY-4.0")){
  console.error("Production global visa catalogue must expose at least 120 destinations and passport nationalities with CC BY attribution:",globalCatalogue.response.status,globalCatalogue.body?.coverage);process.exit(1);
@@ -46,7 +51,7 @@ if(!offices.response.ok||offices.body?.ok!==true||!Array.isArray(offices.body.of
  console.error("Consular office lookup failed:",offices.response.status,offices.body);process.exit(1);
 }
 const airlineDirectory=await request("/api/aviation/airlines?search=American");
-if(!airlineDirectory.response.ok||airlineDirectory.body?.ok!==true||!["AIRLINE_PROVIDER_NOT_CONFIGURED","LIVE_AIRLINE_RESULTS","NO_AIRLINE_MATCHES","AIRLINE_PROVIDER_UNAVAILABLE"].includes(airlineDirectory.body.status)||!Array.isArray(airlineDirectory.body.airlines)){
+if(!airlineDirectory.response.ok||airlineDirectory.body?.ok!==true||!["AIRLINE_PROVIDER_NOT_CONFIGURED","AIRLINE_REFERENCE_UNAVAILABLE","LIVE_AIRLINE_RESULTS","NO_AIRLINE_MATCHES","AIRLINE_PROVIDER_UNAVAILABLE"].includes(airlineDirectory.body.status)||!Array.isArray(airlineDirectory.body.airlines)){
  console.error("Production global airline directory search failed:",airlineDirectory.response.status,airlineDirectory.body);process.exit(1);
 }
 if(airlineDirectory.body.airlines.some(item=>!item.name||(!item.iataCode&&!item.icaoCode))){

@@ -10,3 +10,11 @@ export function validateFlightLookup({carrier,flightNumber,date,origin}){
   const parsed=new Date(date+"T00:00:00Z");
   return Number.isFinite(parsed.getTime())&&parsed.toISOString().slice(0,10)===date;
 }
+
+export function normalizeAirline(row){
+  if(!row||typeof row!=="object"||row.active===false)return null;
+  const iata=String(row.iata||"").trim().toUpperCase(),icao=String(row.icao||"").trim().toUpperCase();
+  const name=String(row.name||row.airline||"").trim(),country=String(row.country||"").trim();
+  if(!name||(!/^[A-Z0-9]{2}$/.test(iata)&&!/^[A-Z]{3}$/.test(icao)))return null;
+  return {name,iataCode:/^[A-Z0-9]{2}$/.test(iata)?iata:null,icaoCode:/^[A-Z]{3}$/.test(icao)?icao:null,country,callsign:String(row.callsign||"").trim(),active:row.active!==false};
+}

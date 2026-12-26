@@ -1,0 +1,724 @@
+[
+  {
+    "id": "tourist_visitor",
+    "group": "tourism",
+    "countries": [
+      "*"
+    ],
+    "en": "Tourist / Visitor Visa (general)",
+    "es": "Visa de turista / visitante (general)",
+    "vi": "Visa du lịch / thăm thân (chung)",
+    "documentType": "visa"
+  },
+  {
+    "id": "us_b1_b2",
+    "group": "tourism",
+    "countries": [
+      "US"
+    ],
+    "en": "United States B-1/B-2 Visitor Visa",
+    "es": "Visa de visitante B-1/B-2 de Estados Unidos",
+    "vi": "Visa thăm thân/du lịch Mỹ B-1/B-2",
+    "documentType": "visa"
+  },
+  {
+    "id": "uk_standard_visitor",
+    "group": "tourism",
+    "countries": [
+      "GB"
+    ],
+    "en": "UK Standard Visitor Visa",
+    "es": "Visa Standard Visitor del Reino Unido",
+    "vi": "Visa thăm thân/du lịch Anh Standard Visitor",
+    "documentType": "visa"
+  },
+  {
+    "id": "schengen_c",
+    "group": "tourism",
+    "countries": [
+      "AT",
+      "BE",
+      "BG",
+      "CH",
+      "CY",
+      "CZ",
+      "DE",
+      "DK",
+      "EE",
+      "ES",
+      "FI",
+      "FR",
+      "GR",
+      "HR",
+      "HU",
+      "IS",
+      "IT",
+      "LI",
+      "LT",
+      "LU",
+      "LV",
+      "MT",
+      "NL",
+      "NO",
+      "PL",
+      "PT",
+      "RO",
+      "SE",
+      "SI",
+      "SK"
+    ],
+    "en": "Schengen short-stay Visa (Type C)",
+    "es": "Visa Schengen de corta duración (tipo C)",
+    "vi": "Visa Schengen ngắn hạn (loại C)",
+    "documentType": "visa"
+  },
+  {
+    "id": "canada_trv",
+    "group": "tourism",
+    "countries": [
+      "CA"
+    ],
+    "en": "Canada Temporary Resident Visa (Visitor)",
+    "es": "Visa de residente temporal de Canadá (visitante)",
+    "vi": "Visa tạm trú Canada (du khách)",
+    "documentType": "visa"
+  },
+  {
+    "id": "australia_600",
+    "group": "tourism",
+    "countries": [
+      "AU"
+    ],
+    "en": "Australia Visitor Visa (subclass 600)",
+    "es": "Visa de visitante de Australia (subclase 600)",
+    "vi": "Visa du khách Úc (subclass 600)",
+    "documentType": "visa"
+  },
+  {
+    "id": "japan_temporary_visitor",
+    "group": "tourism",
+    "countries": [
+      "JP"
+    ],
+    "en": "Japan Temporary Visitor",
+    "es": "Visitante temporal de Japón",
+    "vi": "Tư cách lưu trú ngắn hạn Nhật Bản",
+    "documentType": "visa"
+  },
+  {
+    "id": "mexico_visitor",
+    "group": "tourism",
+    "countries": [
+      "MX"
+    ],
+    "en": "Mexico Visitor Visa / Visitor Without Permission for Remunerated Activities",
+    "es": "Visa de visitante de México",
+    "vi": "Visa du khách Mexico",
+    "documentType": "visa"
+  },
+  {
+    "id": "us_esta",
+    "group": "tourism",
+    "countries": [
+      "US"
+    ],
+    "en": "United States ESTA (Visa Waiver authorization)",
+    "es": "ESTA de Estados Unidos (autorización de exención)",
+    "vi": "ESTA Hoa Kỳ (ủy quyền miễn visa)",
+    "documentType": "visa"
+  },
+  {
+    "id": "canada_eta",
+    "group": "tourism",
+    "countries": [
+      "CA"
+    ],
+    "en": "Canada eTA",
+    "es": "eTA de Canadá",
+    "vi": "eTA Canada",
+    "documentType": "visa"
+  },
+  {
+    "id": "uk_eta",
+    "group": "tourism",
+    "countries": [
+      "GB"
+    ],
+    "en": "UK Electronic Travel Authorisation (ETA)",
+    "es": "Autorización electrónica de viaje del Reino Unido (ETA)",
+    "vi": "Giấy phép du lịch điện tử Anh (ETA)",
+    "documentType": "visa"
+  },
+  {
+    "id": "business_visitor",
+    "group": "business",
+    "countries": [
+      "*"
+    ],
+    "en": "Business Visitor / Conference Visa",
+    "es": "Visa de visitante de negocios / conferencias",
+    "vi": "Visa công tác / hội nghị",
+    "documentType": "visa"
+  },
+  {
+    "id": "us_b1",
+    "group": "business",
+    "countries": [
+      "US"
+    ],
+    "en": "United States B-1 Business Visitor",
+    "es": "Visitante de negocios B-1 de Estados Unidos",
+    "vi": "Visa công tác Mỹ B-1",
+    "documentType": "visa"
+  },
+  {
+    "id": "work_permit_general",
+    "group": "work",
+    "countries": [
+      "*"
+    ],
+    "en": "Work / Employment Visa or Permit (general)",
+    "es": "Visa o permiso de trabajo (general)",
+    "vi": "Visa / giấy phép lao động (chung)",
+    "documentType": "visa"
+  },
+  {
+    "id": "us_h1b",
+    "group": "work",
+    "countries": [
+      "US"
+    ],
+    "en": "United States H-1B Specialty Occupation",
+    "es": "H-1B de Estados Unidos (ocupación especializada)",
+    "vi": "Visa Mỹ H-1B (lao động chuyên môn)",
+    "documentType": "visa"
+  },
+  {
+    "id": "us_l1",
+    "group": "work",
+    "countries": [
+      "US"
+    ],
+    "en": "United States L-1 Intracompany Transfer",
+    "es": "L-1 de Estados Unidos (traslado intraempresarial)",
+    "vi": "Visa Mỹ L-1 (điều chuyển nội bộ)",
+    "documentType": "visa"
+  },
+  {
+    "id": "us_o1",
+    "group": "work",
+    "countries": [
+      "US"
+    ],
+    "en": "United States O-1 Extraordinary Ability",
+    "es": "O-1 de Estados Unidos (aptitud extraordinaria)",
+    "vi": "Visa Mỹ O-1 (năng lực đặc biệt)",
+    "documentType": "visa"
+  },
+  {
+    "id": "uk_skilled_worker",
+    "group": "work",
+    "countries": [
+      "GB"
+    ],
+    "en": "UK Skilled Worker Visa",
+    "es": "Visa Skilled Worker del Reino Unido",
+    "vi": "Visa lao động tay nghề Anh",
+    "documentType": "visa"
+  },
+  {
+    "id": "eu_blue_card",
+    "group": "work",
+    "countries": [
+      "AT",
+      "BE",
+      "BG",
+      "CY",
+      "CZ",
+      "DE",
+      "EE",
+      "ES",
+      "FI",
+      "FR",
+      "GR",
+      "HR",
+      "HU",
+      "IT",
+      "LT",
+      "LU",
+      "LV",
+      "MT",
+      "NL",
+      "PL",
+      "PT",
+      "RO",
+      "SE",
+      "SI",
+      "SK"
+    ],
+    "en": "EU Blue Card",
+    "es": "Tarjeta Azul de la UE",
+    "vi": "Thẻ Xanh EU (EU Blue Card)",
+    "documentType": "visa"
+  },
+  {
+    "id": "canada_work_permit",
+    "group": "work",
+    "countries": [
+      "CA"
+    ],
+    "en": "Canada Work Permit (open / employer-specific)",
+    "es": "Permiso de trabajo de Canadá (abierto / específico)",
+    "vi": "Giấy phép lao động Canada (mở / theo chủ lao động)",
+    "documentType": "visa"
+  },
+  {
+    "id": "australia_482",
+    "group": "work",
+    "countries": [
+      "AU"
+    ],
+    "en": "Australia Skills in Demand Visa (subclass 482)",
+    "es": "Visa Skills in Demand de Australia (subclase 482)",
+    "vi": "Visa lao động Úc Skills in Demand (482)",
+    "documentType": "visa"
+  },
+  {
+    "id": "nz_aewv",
+    "group": "work",
+    "countries": [
+      "NZ"
+    ],
+    "en": "New Zealand Accredited Employer Work Visa",
+    "es": "Visa de trabajo para empleador acreditado de Nueva Zelanda",
+    "vi": "Visa lao động chủ sử dụng được công nhận New Zealand",
+    "documentType": "visa"
+  },
+  {
+    "id": "mexico_work_resident",
+    "group": "work",
+    "countries": [
+      "MX"
+    ],
+    "en": "Mexico Temporary Resident Visa with Work Permission",
+    "es": "Residencia temporal de México con permiso de trabajo",
+    "vi": "Thẻ cư trú tạm thời Mexico kèm quyền lao động",
+    "documentType": "residence_permit"
+  },
+  {
+    "id": "student_general",
+    "group": "study",
+    "countries": [
+      "*"
+    ],
+    "en": "Student / Study Visa or Permit (general)",
+    "es": "Visa o permiso de estudiante (general)",
+    "vi": "Visa / giấy phép du học (chung)",
+    "documentType": "visa"
+  },
+  {
+    "id": "us_f1",
+    "group": "study",
+    "countries": [
+      "US"
+    ],
+    "en": "United States F-1 Academic Student",
+    "es": "F-1 de estudiante académico de Estados Unidos",
+    "vi": "Visa du học Mỹ F-1",
+    "documentType": "visa"
+  },
+  {
+    "id": "uk_student",
+    "group": "study",
+    "countries": [
+      "GB"
+    ],
+    "en": "UK Student Visa",
+    "es": "Visa Student del Reino Unido",
+    "vi": "Visa du học Anh",
+    "documentType": "visa"
+  },
+  {
+    "id": "canada_study_permit",
+    "group": "study",
+    "countries": [
+      "CA"
+    ],
+    "en": "Canada Study Permit",
+    "es": "Permiso de estudios de Canadá",
+    "vi": "Giấy phép du học Canada",
+    "documentType": "visa"
+  },
+  {
+    "id": "australia_500",
+    "group": "study",
+    "countries": [
+      "AU"
+    ],
+    "en": "Australia Student Visa (subclass 500)",
+    "es": "Visa de estudiante de Australia (subclase 500)",
+    "vi": "Visa du học Úc (subclass 500)",
+    "documentType": "visa"
+  },
+  {
+    "id": "nz_student",
+    "group": "study",
+    "countries": [
+      "NZ"
+    ],
+    "en": "New Zealand Student Visa",
+    "es": "Visa de estudiante de Nueva Zelanda",
+    "vi": "Visa du học New Zealand",
+    "documentType": "visa"
+  },
+  {
+    "id": "transit_general",
+    "group": "transit",
+    "countries": [
+      "*"
+    ],
+    "en": "Airport Transit / Transit Visa (general)",
+    "es": "Visa de tránsito aeroportuario (general)",
+    "vi": "Visa quá cảnh sân bay (chung)",
+    "documentType": "visa"
+  },
+  {
+    "id": "schengen_a",
+    "group": "transit",
+    "countries": [
+      "AT",
+      "BE",
+      "BG",
+      "CH",
+      "CY",
+      "CZ",
+      "DE",
+      "DK",
+      "EE",
+      "ES",
+      "FI",
+      "FR",
+      "GR",
+      "HR",
+      "HU",
+      "IS",
+      "IT",
+      "LI",
+      "LT",
+      "LU",
+      "LV",
+      "MT",
+      "NL",
+      "NO",
+      "PL",
+      "PT",
+      "RO",
+      "SE",
+      "SI",
+      "SK"
+    ],
+    "en": "Schengen Airport Transit Visa (Type A)",
+    "es": "Visa de tránsito aeroportuario Schengen (tipo A)",
+    "vi": "Visa quá cảnh sân bay Schengen (loại A)",
+    "documentType": "visa"
+  },
+  {
+    "id": "uk_datv",
+    "group": "transit",
+    "countries": [
+      "GB"
+    ],
+    "en": "UK Direct Airside Transit Visa (DATV)",
+    "es": "Visa de tránsito directo en zona internacional del Reino Unido (DATV)",
+    "vi": "Visa quá cảnh khu vực quốc tế Anh (DATV)",
+    "documentType": "visa"
+  },
+  {
+    "id": "us_c1",
+    "group": "transit",
+    "countries": [
+      "US"
+    ],
+    "en": "United States C-1 Transit Visa",
+    "es": "Visa de tránsito C-1 de Estados Unidos",
+    "vi": "Visa quá cảnh Mỹ C-1",
+    "documentType": "visa"
+  },
+  {
+    "id": "family_dependent",
+    "group": "family",
+    "countries": [
+      "*"
+    ],
+    "en": "Family / Dependant / Spouse Visa",
+    "es": "Visa familiar / dependiente / cónyuge",
+    "vi": "Visa đoàn tụ / phụ thuộc / vợ chồng",
+    "documentType": "visa"
+  },
+  {
+    "id": "us_ir1_cr1",
+    "group": "family",
+    "countries": [
+      "US"
+    ],
+    "en": "United States IR-1 / CR-1 Spouse Immigrant Visa",
+    "es": "Visa de inmigrante para cónyuge IR-1 / CR-1",
+    "vi": "Visa định cư vợ/chồng Mỹ IR-1 / CR-1",
+    "documentType": "visa"
+  },
+  {
+    "id": "uk_family",
+    "group": "family",
+    "countries": [
+      "GB"
+    ],
+    "en": "UK Family Visa",
+    "es": "Visa familiar del Reino Unido",
+    "vi": "Visa gia đình Anh",
+    "documentType": "visa"
+  },
+  {
+    "id": "canada_sponsorship",
+    "group": "family",
+    "countries": [
+      "CA"
+    ],
+    "en": "Canada Family Sponsorship / Spouse",
+    "es": "Patrocinio familiar / cónyuge de Canadá",
+    "vi": "Bảo lãnh gia đình / vợ chồng Canada",
+    "documentType": "visa"
+  },
+  {
+    "id": "temporary_residence",
+    "group": "immigration",
+    "countries": [
+      "*"
+    ],
+    "en": "Temporary Residence Permit / Card (any country)",
+    "es": "Permiso / tarjeta de residencia temporal (cualquier país)",
+    "vi": "Thẻ / giấy phép cư trú tạm thời (mọi quốc gia)",
+    "documentType": "residence_permit"
+  },
+  {
+    "id": "permanent_residence",
+    "group": "immigration",
+    "countries": [
+      "*"
+    ],
+    "en": "Permanent Residence Card / Permit / Green Card (any country)",
+    "es": "Tarjeta / permiso de residencia permanente / Green Card (cualquier país)",
+    "vi": "Thẻ / giấy phép thường trú / Green Card (mọi quốc gia)",
+    "documentType": "permanent_residence"
+  },
+  {
+    "id": "us_green_card",
+    "group": "immigration",
+    "countries": [
+      "US"
+    ],
+    "en": "United States Permanent Resident Card (Green Card)",
+    "es": "Tarjeta de residente permanente de Estados Unidos (Green Card)",
+    "vi": "Thẻ thường trú nhân Hoa Kỳ (Green Card)",
+    "documentType": "permanent_residence"
+  },
+  {
+    "id": "canada_pr_card",
+    "group": "immigration",
+    "countries": [
+      "CA"
+    ],
+    "en": "Canada Permanent Resident (PR) Card",
+    "es": "Tarjeta de residente permanente de Canadá (PR)",
+    "vi": "Thẻ thường trú nhân Canada (PR Card)",
+    "documentType": "permanent_residence"
+  },
+  {
+    "id": "uk_ilr",
+    "group": "immigration",
+    "countries": [
+      "GB"
+    ],
+    "en": "United Kingdom Indefinite Leave to Remain (ILR)",
+    "es": "Permiso de residencia indefinida del Reino Unido (ILR)",
+    "vi": "Quy chế định cư vô thời hạn Anh (ILR)",
+    "documentType": "permanent_residence"
+  },
+  {
+    "id": "eu_long_term_resident",
+    "group": "immigration",
+    "countries": [
+      "AT",
+      "BE",
+      "BG",
+      "CY",
+      "CZ",
+      "DE",
+      "EE",
+      "ES",
+      "FI",
+      "FR",
+      "GR",
+      "HR",
+      "HU",
+      "IT",
+      "LT",
+      "LU",
+      "LV",
+      "MT",
+      "NL",
+      "PL",
+      "PT",
+      "RO",
+      "SE",
+      "SI",
+      "SK"
+    ],
+    "en": "EU Long-Term Resident Status / Card",
+    "es": "Estatuto / tarjeta de residente de larga duración de la UE",
+    "vi": "Thẻ / quy chế cư trú dài hạn EU",
+    "documentType": "permanent_residence"
+  },
+  {
+    "id": "australia_pr",
+    "group": "immigration",
+    "countries": [
+      "AU"
+    ],
+    "en": "Australia Permanent Residency (PR) Visa",
+    "es": "Visa de residencia permanente de Australia",
+    "vi": "Visa thường trú Úc (PR)",
+    "documentType": "permanent_residence"
+  },
+  {
+    "id": "nz_resident",
+    "group": "immigration",
+    "countries": [
+      "NZ"
+    ],
+    "en": "New Zealand Resident Visa / Permanent Resident Visa",
+    "es": "Visa de residente / residente permanente de Nueva Zelanda",
+    "vi": "Visa thường trú / thường trú vĩnh viễn New Zealand",
+    "documentType": "permanent_residence"
+  },
+  {
+    "id": "mexico_permanent_resident",
+    "group": "immigration",
+    "countries": [
+      "MX"
+    ],
+    "en": "Mexico Permanent Resident Card (Residente Permanente)",
+    "es": "Tarjeta de residente permanente de México",
+    "vi": "Thẻ cư trú thường trú Mexico (Residente Permanente)",
+    "documentType": "permanent_residence"
+  },
+  {
+    "id": "japan_permanent_resident",
+    "group": "immigration",
+    "countries": [
+      "JP"
+    ],
+    "en": "Japan Permanent Resident Status",
+    "es": "Estatus de residente permanente de Japón",
+    "vi": "Tư cách thường trú Nhật Bản",
+    "documentType": "permanent_residence"
+  },
+  {
+    "id": "investor_residence",
+    "group": "immigration",
+    "countries": [
+      "*"
+    ],
+    "en": "Investor / Entrepreneur Residence Visa",
+    "es": "Visa de residencia para inversores / emprendedores",
+    "vi": "Visa cư trú đầu tư / doanh nhân",
+    "documentType": "residence_permit"
+  },
+  {
+    "id": "digital_nomad",
+    "group": "work",
+    "countries": [
+      "*"
+    ],
+    "en": "Digital Nomad / Remote Work Visa",
+    "es": "Visa para nómadas digitales / trabajo remoto",
+    "vi": "Visa du mục kỹ thuật số / làm việc từ xa",
+    "documentType": "visa"
+  },
+  {
+    "id": "working_holiday",
+    "group": "work",
+    "countries": [
+      "*"
+    ],
+    "en": "Working Holiday Visa",
+    "es": "Visa Working Holiday",
+    "vi": "Visa lao động kết hợp kỳ nghỉ",
+    "documentType": "visa"
+  },
+  {
+    "id": "seasonal_work",
+    "group": "work",
+    "countries": [
+      "*"
+    ],
+    "en": "Seasonal / Agricultural Worker Visa",
+    "es": "Visa de trabajador temporal / agrícola",
+    "vi": "Visa lao động thời vụ / nông nghiệp",
+    "documentType": "visa"
+  },
+  {
+    "id": "medical_treatment",
+    "group": "tourism",
+    "countries": [
+      "*"
+    ],
+    "en": "Medical Treatment / Medical Visitor Visa",
+    "es": "Visa de tratamiento médico / visitante médico",
+    "vi": "Visa khám chữa bệnh / du lịch y tế",
+    "documentType": "visa"
+  },
+  {
+    "id": "religious_worker",
+    "group": "work",
+    "countries": [
+      "*"
+    ],
+    "en": "Religious Worker / Missionary Visa",
+    "es": "Visa de trabajador religioso / misionero",
+    "vi": "Visa lao động tôn giáo / tu sĩ",
+    "documentType": "visa"
+  },
+  {
+    "id": "crew_seafarer",
+    "group": "work",
+    "countries": [
+      "*"
+    ],
+    "en": "Crew / Seafarer Visa or Permit",
+    "es": "Visa o permiso de tripulación / marino",
+    "vi": "Visa / giấy phép thuyền viên / thủy thủ",
+    "documentType": "visa"
+  },
+  {
+    "id": "refugee_protection",
+    "group": "immigration",
+    "countries": [
+      "*"
+    ],
+    "en": "Refugee / Humanitarian Protection Document",
+    "es": "Documento de refugiado / protección humanitaria",
+    "vi": "Giấy tờ tị nạn / bảo hộ nhân đạo",
+    "documentType": "other"
+  },
+  {
+    "id": "diplomatic_official",
+    "group": "other",
+    "countries": [
+      "*"
+    ],
+    "en": "Diplomatic / Official / Service Visa",
+    "es": "Visa diplomática / oficial / de servicio",
+    "vi": "Visa ngoại giao / công vụ / công vụ đặc biệt",
+    "documentType": "visa"
+  }
+]

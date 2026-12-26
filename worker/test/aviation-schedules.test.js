@@ -22,16 +22,20 @@ test("global airline directory search requires a meaningful query",async()=>{
   assert.equal(response.status,400);
   assert.match((await response.json()).error,/at least two characters/i);
 });
-test("global airline directory clearly uses the local CC0 directory and never calls paid Aviationstack",async()=>{
-  const originalFetch=globalThis.fetch;let called=false;
-  globalThis.fetch=async()=>{called=true;throw new Error("paid provider must never be called");};
+test("global airline directory searches the ODbL community catalogue without paid Aviationstack",async()=>{
+  const originalFetch=globalThis.fetch;let requested="";
+  globalThis.fetch=async url=>{requested=String(url);return new Response(JSON.stringify([{name:"Example Air",iata:"EA",icao:"EXA",country:"Exampleland",callsign:"EXAMPLE",active:true},{name:"Closed Air",iata:"CA",icao:"CLA",active:false}]),{status:200,headers:{"content-type":"application/json"}});};
   try{
     const response=await worker.fetch(new Request("https://api.example.test/api/aviation/airlines?search=Example"),envWithDb({AVIATIONSTACK_API_KEY:"must-not-be-used"}));
     const body=await response.json();
     assert.equal(response.status,200);
-    assert.equal(body.status,"AIRLINE_PROVIDER_NOT_CONFIGURED");
-    assert.deepEqual(body.airlines,[]);
-    assert.equal(called,false);
+    assert.equal(body.status,"LIVE_AIRLINE_RESULTS");
+    assert.equal(body.airlines.length,1);
+    assert.equal(body.airlines[0].iataCode,"EA");
+    assert.equal(body.airlines[0].icaoCode,"EXA");
+    assert.equal(body.license,"ODbL-1.0");
+    assert.match(body.attribution,/OpenFlights/);
+    assert.match(requested,/staticdata\.dev\/v1\/airlines\.json/);
   }finally{globalThis.fetch=originalFetch;}
 });
 test("aviation schedule lookup validates airport, airline and calendar date",async()=>{
