@@ -24,7 +24,7 @@ try{
  });
  await page.waitForFunction(()=>document.getElementById("fsg-bridge-partner")?.dataset.fsgBridgeStatus==="native-locale-path");
  assert.equal(await page.locator("#fsg-bridge-external").getAttribute("href"),"https://example.com/immigration?ref=affiliate-test&country=GB");
- const popupPromise=page.waitForEvent("popup");
+ const popupPromise=context.waitForEvent("page");
  await page.locator("#fsg-bridge-external").click();
  const readerPopup=await popupPromise;
  await readerPopup.waitForLoadState("domcontentloaded");
