@@ -55,7 +55,7 @@ async function audit(env,actor,action,targetType=null,targetId=null,details={}){
 function validEmail(s){return typeof s==="string"&&s.length<=254&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);}
 function validDate(s){if(!s)return true;if(typeof s!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(s))return false;const [y,m,d]=s.split("-").map(Number);const date=new Date(Date.UTC(y,m-1,d));return date.getUTCFullYear()===y&&date.getUTCMonth()===m-1&&date.getUTCDate()===d;}
 const TRAVEL_INTELLIGENCE_MODEL="@cf/google/gemma-4-26b-a4b-it";
-const TRAVEL_INTELLIGENCE_FALLBACK_MODEL="@cf/meta/llama-3.3-70b-instruct-fp8-fast";
+const TRAVEL_INTELLIGENCE_FALLBACK_MODEL="@cf/qwen/qwen3.8-27b";
 function safeTravelSource(value){
   try{const u=new URL(value);if(u.protocol!=="https:"||u.username||u.password||!u.hostname||u.hostname==="localhost"||u.hostname.endsWith(".localhost"))return null;u.hash="";return u.toString();}catch{return null;}
 }
@@ -168,7 +168,6 @@ async function runTravelIntelligence(env,input,language){
     for(const model of [TRAVEL_INTELLIGENCE_MODEL,TRAVEL_INTELLIGENCE_FALLBACK_MODEL]){
       try{
         const aiInput={messages:[{role:"system",content:"You produce source-grounded travel intelligence. Do not fabricate current facts, prices, opening hours or citations."},{role:"user",content:prompt}],temperature:0.2,max_tokens:1800};
-        if(model===TRAVEL_INTELLIGENCE_MODEL)aiInput.chat_template_kwargs={enable_thinking:false};
         const result=await env.AI.run(model,aiInput);
         reply=typeof result?.response==="string"?result.response:typeof result?.result?.response==="string"?result.result.response:"";
         if(reply){aiGenerated=true;generatedModel=model;break;}
@@ -1283,8 +1282,8 @@ async function handle(request,env,executionCtx){
   }
   if(path==="/api/admin/audit-logs"&&method==="GET"){
     if(!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
-    const url=new URL(request.url),limit=Math.max(1,Math.min(200,Number(url.searchParams.get("limit"))||50));
-    const from=url.searchParams.get("from")||"",to=url.searchParams.get("to")||"",action=url.searchParams.get("action")||"",q=(url.searchParams.get("q")||"").trim().slice(0,100);
+    const url=new URL(request.url),page=Math.max(1,Math.min(100000,Number(url.searchParams.get("page"))||1)),limit=Math.max(10,Math.min(100,Number(url.searchParams.get("pageSize")||url.searchParams.get("limit"))||50));
+    const from=url.searchParams.get("from")||"",to=url.searchParams.get("to")||"",action=url.searchParams.get("action")||"",q=(url.searchParams.get("q")||"").trim().slice(0,100),sort=url.searchParams.get("sort")==="action"?"a.action":"a.created_at",direction=url.searchParams.get("direction")==="asc"?"ASC":"DESC";
     if((from&&!/^\d{4}-\d{2}-\d{2}$/.test(from))||(to&&!/^\d{4}-\d{2}-\d{2}$/.test(to)))return fail("Use valid YYYY-MM-DD date filters.");
     const clauses=[],values=[];
     if(from){clauses.push("date(a.created_at)>=date(?)");values.push(from);}
@@ -1292,8 +1291,9 @@ async function handle(request,env,executionCtx){
     if(action){clauses.push("a.action=?");values.push(action.slice(0,120));}
     if(q){clauses.push("(a.action LIKE ? OR a.target_type LIKE ? OR a.target_id LIKE ? OR a.details_json LIKE ? OR u.email LIKE ?)");for(let i=0;i<5;i++)values.push("%"+q+"%");}
     const where=clauses.length?" WHERE "+clauses.join(" AND "):"";
-    const rows=await env.DB.prepare("SELECT a.id,a.actor_user_id,a.action,a.target_type,a.target_id,a.details_json,a.created_at,u.email AS actor_email FROM audit_logs a LEFT JOIN users u ON u.id=a.actor_user_id"+where+" ORDER BY a.created_at DESC LIMIT ?").bind(...values,limit).all();
-    return json({ok:true,logs:rows.results},200,headers);
+    const total=await env.DB.prepare("SELECT COUNT(*) AS total FROM audit_logs a LEFT JOIN users u ON u.id=a.actor_user_id"+where).bind(...values).first();
+    const rows=await env.DB.prepare("SELECT a.id,a.actor_user_id,a.action,a.target_type,a.target_id,a.details_json,a.created_at,u.email AS actor_email FROM audit_logs a LEFT JOIN users u ON u.id=a.actor_user_id"+where+" ORDER BY "+sort+" "+direction+" LIMIT ? OFFSET ?").bind(...values,limit,(page-1)*limit).all();
+    return json({ok:true,logs:rows.results,total:Number(total?.total||0),page,pageSize:limit,direction:direction.toLowerCase()},200,headers);
   }
   if(path==="/api/admin/notifications"&&method==="GET"){
     if(!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
@@ -1333,7 +1333,24 @@ async function handle(request,env,executionCtx){
     await audit(env,user.id,"user.status.change","user",b.userId,{status:b.status});
     return json({ok:true},200,headers);
   }
-    if(path==="/api/admin/overview"&&method==="GET"){
+    if(path==="/api/admin/reports"&&method==="GET"){
+    if(!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
+    const params=new URL(request.url),groupBy=params.searchParams.get("groupBy")||"daily";
+    if(!["daily","monthly","yearly"].includes(groupBy))return fail("Choose daily, monthly or yearly reporting.",400);
+    const today=new Date().toISOString().slice(0,10),to=params.searchParams.get("to")||today;
+    let from=params.searchParams.get("from")||"";
+    if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(to)||(from&&!/^\\d{4}-\\d{2}-\\d{2}$/.test(from)))return fail("Use valid YYYY-MM-DD report dates.",400);
+    if(!from){const start=new Date(to+"T00:00:00.000Z");if(groupBy==="daily")start.setUTCDate(start.getUTCDate()-29);else if(groupBy==="monthly")start.setUTCMonth(start.getUTCMonth()-11);else start.setUTCFullYear(start.getUTCFullYear()-4);from=start.toISOString().slice(0,10);}
+    if(from>to)return fail("Report start date must not be after its end date.",400);
+    const periodExpression=groupBy==="daily"?"date({column})":groupBy==="monthly"?"strftime('%Y-%m',{column})":"strftime('%Y',{column})";
+    const limit=groupBy==="daily"?366:groupBy==="monthly"?120:50;
+    const grouped=async(table,column)=>env.DB.prepare("SELECT "+periodExpression.replaceAll("{column}",column)+" AS period,COUNT(*) AS total FROM "+table+" WHERE date("+column+")>=date(?) AND date("+column+")<=date(?) GROUP BY period ORDER BY period ASC LIMIT ?").bind(from,to,limit).all();
+    const [users,trips,clicks,events]=await Promise.all([grouped("users","created_at"),grouped("trips","created_at"),grouped("affiliate_clicks","clicked_at"),grouped("affiliate_events","received_at")]);
+    const byPeriod=new Map();
+    for(const [key,result] of [["users",users],["trips",trips],["affiliateClicks",clicks],["affiliateEvents",events]])for(const row of result.results||[]){const period=String(row.period||"");if(!period)continue;if(!byPeriod.has(period))byPeriod.set(period,{period,users:0,trips:0,affiliateClicks:0,affiliateEvents:0});byPeriod.get(period)[key]=Number(row.total||0);}
+    return json({ok:true,groupBy,from,to,series:[...byPeriod.values()].sort((a,b)=>a.period.localeCompare(b.period)),metrics:["users","trips","affiliateClicks","affiliateEvents"],note:"Counts are grouped from persisted D1 records; finance values remain separated by currency in the overview endpoint."},200,headers);
+  }
+  if(path==="/api/admin/overview"&&method==="GET"){
     if(!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
     const range=new URL(request.url),from=range.searchParams.get("from")||"",to=range.searchParams.get("to")||"";
     if((from&&!/^\d{4}-\d{2}-\d{2}$/.test(from))||(to&&!/^\d{4}-\d{2}-\d{2}$/.test(to)))return fail("Use valid YYYY-MM-DD date filters.");
@@ -1353,7 +1370,15 @@ async function handle(request,env,executionCtx){
   }
   if(path==="/api/admin/users"&&method==="GET"){
     if(!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
-    const rows=await env.DB.prepare("SELECT id,email,role,status,created_at FROM users ORDER BY created_at DESC LIMIT 200").all();return json({ok:true,users:rows.results},200,headers);
+    const url=new URL(request.url),page=Math.max(1,Math.min(100000,Number(url.searchParams.get("page"))||1)),pageSize=Math.max(10,Math.min(100,Number(url.searchParams.get("pageSize"))||25));
+    const q=(url.searchParams.get("q")||"").trim().slice(0,100),role=url.searchParams.get("role")||"",status=url.searchParams.get("status")||"";
+    const sort=["created_at","email","role","status"].includes(url.searchParams.get("sort"))?url.searchParams.get("sort"):"created_at",direction=url.searchParams.get("direction")==="asc"?"ASC":"DESC";
+    if(role&&!["user","admin","super_admin"].includes(role))return fail("Invalid user role filter.",400);
+    if(status&&!["active","suspended"].includes(status))return fail("Invalid user status filter.",400);
+    const clauses=[],values=[];if(q){clauses.push("(email LIKE ? OR role LIKE ?)");values.push("%"+q+"%","%"+q+"%");}if(role){clauses.push("role=?");values.push(role);}if(status){clauses.push("status=?");values.push(status);}
+    const where=clauses.length?" WHERE "+clauses.join(" AND "):"",total=await env.DB.prepare("SELECT COUNT(*) AS total FROM users"+where).bind(...values).first();
+    const rows=await env.DB.prepare("SELECT id,email,role,status,created_at FROM users"+where+" ORDER BY "+sort+" "+direction+" LIMIT ? OFFSET ?").bind(...values,pageSize,(page-1)*pageSize).all();
+    return json({ok:true,users:rows.results,total:Number(total?.total||0),page,pageSize,sort,direction:direction.toLowerCase()},200,headers);
   }
   if(path==="/api/admin/users/role"&&method==="POST"){
     if(user.role!=="super_admin")return fail("Super Admin access required.",403);
