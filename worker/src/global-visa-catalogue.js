@@ -42,6 +42,18 @@ export async function syncGlobalVisaSources(env, options = {}) {
   const index = await response.json();
   const destinations = Array.isArray(index?.destinations) ? index.destinations : [];
   if (destinations.length < 120) throw new Error("Global visa reference index does not contain 120+ destinations.");
+  // Register the complete country inventory in the first sync cycle; source-link discovery remains batched.
+  const countryInventory = new Map();
+  for (const destination of destinations) {
+    const code = String(destination?.iso2 || "").trim().toUpperCase();
+    const name = String(destination?.name || "").trim();
+    if (/^[A-Z]{2}$/.test(code) && name) countryInventory.set(code,name);
+  }
+  for (const [code,name] of countryInventory) {
+    await env.DB.prepare(
+      "INSERT INTO visa_reference_countries (country_code,country_name,last_seen_at) VALUES (?,?,?) ON CONFLICT(country_code) DO UPDATE SET country_name=excluded.country_name,last_seen_at=excluded.last_seen_at"
+    ).bind(code,name,now()).run();
+  }
   const state = await env.DB.prepare("SELECT next_index,total_destinations,last_sync_at,cycle_failed_count FROM visa_reference_sync_state WHERE sync_key=?").bind("travelrequirements-primary-sources").first();
   const currentIndex = Math.max(0, Math.min(destinations.length - 1, Number(state?.next_index) || 0));
   const lastFullSync = state?.last_sync_at ? Date.parse(state.last_sync_at) : 0;
@@ -61,12 +73,6 @@ export async function syncGlobalVisaSources(env, options = {}) {
   let countriesProcessed = 0, sourceLinksRegistered = 0, portalLinksRegistered = 0, portalCountriesProcessed = 0, portalSkipped = 0, portalFailed = 0, skipped = 0, failed = 0;
   for (const destination of batch) {
     const countryCode = String(destination?.iso2 || "").trim().toUpperCase();
-    const countryName = String(destination?.name || "").trim();
-    if (/^[A-Z]{2}$/.test(countryCode) && countryName) {
-      await env.DB.prepare(
-        "INSERT INTO visa_reference_countries (country_code,country_name,last_seen_at) VALUES (?,?,?) ON CONFLICT(country_code) DO UPDATE SET country_name=excluded.country_name,last_seen_at=excluded.last_seen_at"
-      ).bind(countryCode,countryName,now()).run();
-    }
     let recordUrl;
     try { recordUrl = new URL(destination?.url); } catch { skipped++; countriesProcessed++; continue; }
     if (recordUrl.protocol !== "https:" || recordUrl.hostname !== SOURCE_HOST || !recordUrl.pathname.startsWith("/data/destinations/")) {
