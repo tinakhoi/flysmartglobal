@@ -5,6 +5,11 @@ if(!health.response.ok||health.body?.ok!==true||health.body?.capabilities?.legal
  console.error("Production AI, structured application evidence or global search configuration health check failed:",health.response.status,health.body);process.exit(1);
 }
 console.log("Production AI monitoring and structured visa evidence passed; worldwide search configured:",health.body.capabilities.globalSourceDiscovery);
+const legalCoverage=await request("/api/legal/coverage");
+if(!legalCoverage.response.ok||legalCoverage.body?.ok!==true||!Number.isFinite(legalCoverage.body.coverage?.monitoredSources)||!Number.isFinite(legalCoverage.body.coverage?.countriesWithSources)){
+ console.error("Production Worker legal coverage endpoint failed:",legalCoverage.response.status,legalCoverage.body);process.exit(1);
+}
+console.log("Production Worker legal coverage passed:",legalCoverage.body.coverage.monitoredSources,"monitored sources across",legalCoverage.body.coverage.countriesWithSources,"countries.");
 const globalCatalogue=await request("/api/visa/global-catalogue");
 if(!globalCatalogue.response.ok||globalCatalogue.body?.ok!==true||globalCatalogue.body.classification!=="GLOBAL_REFERENCE_CATALOGUE_NOT_FSG_LEGAL_VERIFICATION"||globalCatalogue.body.coverage?.destinationCountries<120||globalCatalogue.body.coverage?.passportNationalities<120||!Array.isArray(globalCatalogue.body.countries)||globalCatalogue.body.countries.length<120||!globalCatalogue.body.datasets?.some(x=>x.license==="CC-BY-4.0")){
  console.error("Production global visa catalogue must expose at least 120 destinations and passport nationalities with CC BY attribution:",globalCatalogue.response.status,globalCatalogue.body?.coverage);process.exit(1);
