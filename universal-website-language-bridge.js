@@ -113,7 +113,8 @@
     win.FSGExternalSourceTranslation=Object.freeze({language:currentLanguage,resolve:resolvePartnerUrl,scan,refresh});
     const select=doc.getElementById("language");
     if(select)select.addEventListener("change",refresh);
-    win.addEventListener("fsg:language-changed",refresh);\n    doc.addEventListener("click",handleExternalClick,true);
+    win.addEventListener("fsg:language-changed",refresh);
+    doc.addEventListener("click",handleExternalClick,true);
     if(doc.readyState==="loading")doc.addEventListener("DOMContentLoaded",()=>scan(doc),{once:true});else scan(doc);
     if(typeof win.MutationObserver==="function"&&doc.documentElement){
       const observer=new win.MutationObserver(records=>records.forEach(record=>record.addedNodes.forEach(node=>{if(node&&node.nodeType===1)scan(node);})));
