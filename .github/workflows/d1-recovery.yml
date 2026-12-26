@@ -38,11 +38,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
-      CLOUDFLARE_API_TOKEN: \${{ secrets.CLOUDFLARE_API_TOKEN }}
-      CLOUDFLARE_ACCOUNT_ID: \${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-      OPERATION: \${{ inputs.operation || 'verify' }}
-      RESTORE_TIMESTAMP: \${{ inputs.restore_timestamp || '' }}
-      RESTORE_CONFIRMATION: \${{ inputs.confirmation || '' }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      OPERATION: ${{ inputs.operation || 'verify' }}
+      RESTORE_TIMESTAMP: ${{ inputs.restore_timestamp || '' }}
+      RESTORE_CONFIRMATION: ${{ inputs.confirmation || '' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
