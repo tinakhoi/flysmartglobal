@@ -491,8 +491,9 @@ async function handle(request,env){
       }
     }
     const q=search.toLowerCase();
-    const matches=rows.map(normalizeAirline).filter(Boolean).filter(item=>(item.name+" "+item.iataCode+" "+item.icaoCode+" "+item.country+" "+item.callsign).toLowerCase().includes(q)).sort((a,b)=>a.name.localeCompare(b.name)).slice(0,100);
-    return json({ok:true,status:matches.length?"LIVE_AIRLINE_RESULTS":"NO_AIRLINE_MATCHES",airlines:matches,totalMatches:matches.length,checkedAt:new Date().toISOString(),source:"OpenFlights-derived global community airline reference via staticdata.dev",license:"ODbL-1.0",attribution:"Airline data derived from OpenFlights and provided by staticdata.dev under the Open Database License (ODbL) 1.0. Database adaptations must comply with ODbL share-alike terms.",notice:"Community-maintained reference; codes and operating status can lag. Confirm current carrier designators with IATA or the airline. This is not a schedule or proof that a carrier operates a route."},200,{...headers,"Cache-Control":"public, max-age=300"});
+    const filtered=rows.map(normalizeAirline).filter(Boolean).filter(item=>(item.name+" "+item.iataCode+" "+item.icaoCode+" "+item.country+" "+item.callsign).toLowerCase().includes(q)).sort((a,b)=>a.name.localeCompare(b.name));
+    const matches=filtered.slice(0,100);
+    return json({ok:true,status:matches.length?"LIVE_AIRLINE_RESULTS":"NO_AIRLINE_MATCHES",airlines:matches,totalMatches:filtered.length,datasetRecords:rows.length,resultsLimit:100,checkedAt:new Date().toISOString(),source:"OpenFlights-derived global community airline reference via staticdata.dev",license:"ODbL-1.0",attribution:"Airline data derived from OpenFlights and provided by staticdata.dev under the Open Database License (ODbL) 1.0. Database adaptations must comply with ODbL share-alike terms.",notice:"Community-maintained reference; codes and operating status can lag. Confirm current carrier designators with IATA or the airline. This is not a schedule or proof that a carrier operates a route."},200,{...headers,"Cache-Control":"public, max-age=300"});
   }
 
   // Free-only policy: global date-specific schedules are unavailable until a commercially permitted free source exists.
