@@ -73,8 +73,8 @@ assert.ok(textClient.includes("fsg-machine-translation-label"), "Dynamic machine
 assert.ok(textClient.includes("batch.length>=20") && textClient.includes("chars+length>12000"), "Translation client must respect endpoint batch limits");
 
 const worker = read("worker/src/index.js");
-assert.ok(worker.includes('path==="/api/translate"'), "Google Cloud Translation endpoint is missing");
-assert.ok(worker.includes("env.GOOGLE_TRANSLATE_API_KEY"), "Google API key must remain server-side");
+assert.ok(worker.includes('path==="/api/translate"'), "Cloudflare Workers AI endpoint is missing");
+assert.ok(worker.includes("env.AI.run"), "Google API key must remain server-side");
 assert.ok(worker.includes('targetLanguage') && worker.includes('translationRequirementValues'), "Worker must validate translation language and visa-document translation requirements");
 assert.ok(worker.includes("julianday(attempted_at)>julianday('now','-1 minute')"), "Translation rate limit must compare stored ISO timestamps safely");
 assert.ok(worker.includes('path==="/api/chat"')&&worker.includes('path==="/api/destination/intelligence"'), "AI chat and destination intelligence must be routed through the production API Worker");
