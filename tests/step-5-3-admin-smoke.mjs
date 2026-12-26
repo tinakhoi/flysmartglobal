@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 const read=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
-const worker=read("worker/src/index.js"),migration=read("worker/migrations/0035_admin_dashboard_foundation.sql");
+const worker=read("worker/src/index.js"),timezone=read("worker/src/report-timezone.js"),migration=read("worker/migrations/0035_admin_dashboard_foundation.sql");
 const html=read("admin/index.html"),js=read("admin/dashboard.js"),css=read("admin/dashboard.css");
 for(const path of ["/api/admin/overview","/api/admin/reports","/api/admin/users","/api/admin/audit-logs","/api/admin/notifications","/api/admin/settings","/api/admin/users/status"])assert.ok(worker.includes(path),"Missing admin API route "+path);
 assert.ok(worker.includes('user.role!=="super_admin"')&&worker.includes('target.role==="super_admin"'),"Sensitive user and settings mutations must be Super Admin-only");
@@ -15,7 +15,7 @@ assert.ok(js.includes("/api/admin/reports?")&&js.includes("groupBy")&&js.include
 assert.ok(worker.includes('["daily","weekly","monthly","yearly"]')&&worker.includes('groupBy==="weekly"')&&worker.includes("reportPeriodBuckets"),"D1 reporting must support weekly aggregation with calendar-aware buckets");
 assert.ok(worker.includes("dateKeyInZone")&&worker.includes("zonedDateStartUtc")&&worker.includes("reportPeriodBuckets"),"Admin report aggregation must use timezone-aware calendar boundaries");
 assert.ok(worker.includes("report_timezone")&&worker.includes("timezone,series"),"Admin report API must return the persisted report timezone");
-assert.ok(worker.includes("Intl.DateTimeFormat")&&worker.includes("timeZone:timezone"),"Report timezone conversion must use IANA timezone rules, including daylight-saving transitions");
+assert.ok(timezone.includes("Intl.DateTimeFormat")&&timezone.includes("timeZone:timezone"),"Report timezone conversion must use IANA timezone rules, including daylight-saving transitions");
 assert.ok(html.includes('name="report_timezone"')&&html.includes("America/Mexico_City"),"Admin timezone preference selector is missing");
 
 assert.ok(html.includes('<option value="weekly">Weekly</option>'),"Weekly report filter is missing");
