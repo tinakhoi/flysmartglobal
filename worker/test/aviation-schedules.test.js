@@ -94,6 +94,8 @@ test("FlightByte lookup validates carrier, flight number and date before provide
   assert.equal(response.status,400);
   const invalidDate=await worker.fetch(statusReq("carrier=AA&flightNumber=123&date=2027-02-30"),envWithDb({FLIGHTBYTE_API_KEY:"test"}));
   assert.equal(invalidDate.status,400);
+  const tooLong=await worker.fetch(statusReq("carrier=AA&flightNumber=12345&date=2027-01-15"),envWithDb({FLIGHTBYTE_API_KEY:"test"}));
+  assert.equal(tooLong.status,400);
 });
 test("FlightByte 429 responses distinguish monthly free quota from per-minute throttling",async()=>{
   const originalFetch=globalThis.fetch;
