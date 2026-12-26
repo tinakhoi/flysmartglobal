@@ -43,8 +43,8 @@ def main():
         if missing:
             raise AssertionError(f"{table} is missing columns after migrations: {sorted(missing)}")
 
-    if not any(name.startswith("0032_") for name in applied):
-        raise AssertionError("Migration 0032 legal-source evidence migration was not applied")
+    if not any(name.startswith("0033_") for name in applied):
+        raise AssertionError("Migration 0033 legal-source evidence migration was not applied")
 
     # Parse and EXPLAIN the review SQL used by the Worker. This validates
     # statement syntax and referenced columns against the migrated schema.
