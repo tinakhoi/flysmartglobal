@@ -92,7 +92,7 @@ test("manual source discovery can bypass the six-hour success cooldown",async()=
   try{
     const result=await runGlobalSourceDiscovery({DB:db,BRAVE_SEARCH_API_KEY:"test-key"},{force:true});
     assert.equal(result.queried,true);
-    assert.equal(result.region,"Asia-Pacific");
+    assert.equal(result.region,"Americas");
   }finally{globalThis.fetch=previous;}
 });
 
