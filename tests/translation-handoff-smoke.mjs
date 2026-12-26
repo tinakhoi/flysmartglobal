@@ -40,7 +40,7 @@ try {
     assert.equal(esUrl.searchParams.get("url"), originalHref);
     await language.selectOption("vi");
     await page.locator("#fsg-translation-test-link").click();
-    const viUrl = await page.evaluate(() => new URL(window.__fsgOpenedUrls.at(-1)));
+    const viUrl = new URL(await page.evaluate(() => window.__fsgOpenedUrls.at(-1)));
     assert.equal(viUrl.searchParams.get("tl"), "vi");
   }
 
