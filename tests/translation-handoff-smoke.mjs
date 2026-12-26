@@ -32,7 +32,7 @@ try {
   if (await language.count()) {
     await language.selectOption("es");
     await page.locator("#fsg-translation-test-link").click();
-    const esUrl = await page.evaluate(() => new URL(window.__fsgOpenedUrls.at(-1)));
+    const esUrl = new URL(await page.evaluate(() => window.__fsgOpenedUrls.at(-1)));
     assert.equal(esUrl.hostname, "translate.google.com");
     assert.equal(esUrl.searchParams.get("tl"), "es");
     assert.equal(esUrl.searchParams.get("sl"), "auto");
