@@ -12,6 +12,7 @@ import { syncTravelpayoutsFinance } from "./travelpayouts-finance.js";
 import { normalizeAirport, normalizeAirline, normalizeFlightAwareSchedule, isFlightAwareCommercialScheduleEnabled, validateFlightLookup } from "./aviation.js";
 import { getVisaDocumentTypes, syncGlobalVisaSources } from "./global-visa-catalogue.js";
 import { receiveFlightByteWebhook } from "./flightbyte-webhook.js";
+import { createFlightWatch, listFlightWatches, cancelFlightWatch, listFlightNotifications, markFlightNotificationRead } from "./flightbyte-trip-watches.js";
 const SESSION_SECONDS = 60 *  60 * 24 * 14;
 const COOKIE = "__Host-fsg_session";
 const JSON_HEADERS = {"content-type":"application/json; charset=utf-8","cache-control":"no-store"};
@@ -822,6 +823,16 @@ async function handle(request,env){
   }
   const publicVisaReferenceRead=method==="GET"&&new Set(["/api/legal/coverage","/api/visa/global-catalogue","/api/visa/document-types","/api/visa/crosscheck","/api/visa/reference-data","/api/visa/official-portals","/api/aviation/airports","/api/aviation/airlines","/api/aviation/providers","/api/aviation/schedule-provider-status"]).has(path);
   if(path.startsWith("/api/")&&!user&&!publicVisaReferenceRead&&!(path==="/api/partner/postback"&&method==="POST")&&!(path==="/api/partner/applications"&&method==="POST"))return fail("Authentication required.",401);
+
+  const withCors = (response) => new Response(response.body, { status: response.status, statusText: response.statusText, headers: { ...Object.fromEntries(response.headers.entries()), ...headers } });
+  if(path==="/api/flight-notifications"&&method==="GET")return withCors(await listFlightNotifications(env,user));
+  const notificationReadMatch=path.match(/^\/api\/flight-notifications\/([\\w-]+)\/read$/);
+  if(notificationReadMatch&&method==="POST")return withCors(await markFlightNotificationRead(env,user,notificationReadMatch[1]));
+  const tripFlightWatchesMatch=path.match(/^\/api\/trips\/([\\w-]+)\/flight-watches$/);
+  if(tripFlightWatchesMatch&&method==="GET")return withCors(await listFlightWatches(env,user,tripFlightWatchesMatch[1]));
+  if(tripFlightWatchesMatch&&method==="POST")return withCors(await createFlightWatch(env,user,tripFlightWatchesMatch[1],await body(request)));
+  const flightWatchDeleteMatch=path.match(/^\/api\/flight-watches\/([\\w-]+)$/);
+  if(flightWatchDeleteMatch&&method==="DELETE")return withCors(await cancelFlightWatch(env,user,flightWatchDeleteMatch[1]));
 
   // Account-owned opt-in flight price alerts. Email delivery is enabled only with verified Resend configuration.
   if(path==="/api/flight-price-alerts"&&method==="GET"){
