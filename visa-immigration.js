@@ -325,9 +325,45 @@ async function loadSources(){
   directory.textContent="";fees.textContent="";
   if(!dirs.length)directory.append(el("p","",t().noSources));
   dirs.forEach(x=>{const card=el("article","source-card");card.append(el("strong","",x.agency+" · "+x.country_code));card.append(el("p","",x.title+" · "+(x.jurisdiction||"")));addLink(card,x.url,t().officialSource);card.append(el("p","",t().lastChecked+": "+(x.last_checked_at||"—")+" · "+t().lastVerified+": "+(x.last_verified_at||"—")));directory.append(card);});
+  if(country)await loadExternalVisaPortals(country);
   if(!feeRows.length)fees.append(el("p","",t().noSources));
   feeRows.forEach(x=>{const card=el("article","source-card");card.append(el("strong","",x.agency+" · "+x.country_code));card.append(el("p","",x.title));addLink(card,x.url,t().feeLink);card.append(el("p","",t().lastChecked+": "+(x.last_checked_at||"—")));fees.append(card);});
  }catch(e){directory.textContent=e.message||t().error;fees.textContent=e.message||t().error;}
+}
+async function loadExternalVisaPortals(country){
+ const directory=document.getElementById("directoryCards");
+ if(!country)return;
+ try{
+  const [portalResponse,referenceResponse]=await Promise.all([
+   fetch("/api/visa/official-portals?country="+encodeURIComponent(country),{headers:{Accept:"application/json"},cache:"no-store"}),
+   fetch("/api/visa/reference-data?destination="+encodeURIComponent(country),{headers:{Accept:"application/json"},cache:"no-store"})
+  ]);
+  const [portalData,referenceData]=await Promise.all([portalResponse.json().catch(()=>null),referenceResponse.json().catch(()=>null)]);
+  const portal=portalData?.destination;
+  if(portal?.programmes?.length){
+   const card=el("article","source-card");
+   card.append(el("strong","",lang.value==="vi"?"Cổng eVisa / eTA tham khảo":lang.value==="es"?"Portales eVisa / eTA de referencia":"eVisa / eTA application portals"));
+   card.append(el("p","",lang.value==="vi"?"Danh mục CC BY 4.0. Phân biệt rõ cổng chính phủ và cổng bên thứ ba; hãy kiểm tra nguồn chính phủ dẫn tới trước khi nộp hồ sơ.":lang.value==="es"?"Catálogo CC BY 4.0. Distingue los portales gubernamentales de terceros y confirma el enlace en la fuente oficial antes de solicitar.":"CC BY 4.0 catalogue. Government and third-party portals are distinguished; verify the government source before applying."));
+   portal.programmes.forEach(item=>{
+    const row=el("p","");
+    const label=(item.name||"Application portal")+" · "+(item.site_type==="government"?"Government":(item.site_label||"Third-party portal"))+" · "+(item.last_checked||"");
+    row.append(el("span","",label+" "));
+    addLink(row,item.official_url,lang.value==="vi"?"Mở cổng":lang.value==="es"?"Abrir portal":"Open portal");
+    if(item.source_url)addLink(row,item.source_url,lang.value==="vi"?"Nguồn đối chiếu":lang.value==="es"?"Fuente de referencia":"Government reference");
+    card.append(row);
+   });
+   card.append(el("small","", "Passport Privilege · CC BY 4.0 · "+(portalData.lastChecked||"")));
+   directory.append(card);
+  }
+  if(referenceData?.destination?.page){
+   const card=el("article","source-card");
+   card.append(el("strong","",lang.value==="vi"?"Dữ liệu yêu cầu nhập cảnh tham khảo (199 × 199)":lang.value==="es"?"Datos de requisitos de entrada de referencia (199 × 199)":"Entry-requirements reference dataset (199 × 199)"));
+   card.append(el("p","",lang.value==="vi"?"Dữ liệu CC BY 4.0, có nguồn và ngày xác minh theo từng thông tin. Đây là nguồn tham khảo độc lập, không thay thế quy tắc đã được FLYSMARTGLOBAL duyệt.":lang.value==="es"?"Datos CC BY 4.0 con fuente y fecha de verificación por hecho. Es una referencia independiente, no sustituye las reglas aprobadas por FLYSMARTGLOBAL.":"CC BY 4.0 data with source and verification date per fact. Independent reference only; it does not replace FLYSMARTGLOBAL human-approved rules."));
+   addLink(card,referenceData.destination.page,"TravelRequirements.info — "+referenceData.destination.name);
+   card.append(el("small","",referenceData.attribution||"TravelRequirements.info · CC BY 4.0"));
+   directory.append(card);
+  }
+ }catch{}
 }
 async function loadCoverage(){
  const node=document.getElementById("coverageNote");
