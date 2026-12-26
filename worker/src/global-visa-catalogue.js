@@ -60,7 +60,13 @@ export async function syncGlobalVisaSources(env, options = {}) {
   const batch = destinations.slice(start, start + batchSize);
   let countriesProcessed = 0, sourceLinksRegistered = 0, portalLinksRegistered = 0, portalCountriesProcessed = 0, portalSkipped = 0, portalFailed = 0, skipped = 0, failed = 0;
   for (const destination of batch) {
-    const countryCode = String(destination?.iso2 || "").toUpperCase();
+    const countryCode = String(destination?.iso2 || "").trim().toUpperCase();
+    const countryName = String(destination?.name || "").trim();
+    if (/^[A-Z]{2}$/.test(countryCode) && countryName) {
+      await env.DB.prepare(
+        "INSERT INTO visa_reference_countries (country_code,country_name,last_seen_at) VALUES (?,?,?) ON CONFLICT(country_code) DO UPDATE SET country_name=excluded.country_name,last_seen_at=excluded.last_seen_at"
+      ).bind(countryCode,countryName,now()).run();
+    }
     let recordUrl;
     try { recordUrl = new URL(destination?.url); } catch { skipped++; countriesProcessed++; continue; }
     if (recordUrl.protocol !== "https:" || recordUrl.hostname !== SOURCE_HOST || !recordUrl.pathname.startsWith("/data/destinations/")) {
