@@ -44,6 +44,21 @@ try {
     assert.equal(viUrl.searchParams.get("tl"), "vi");
   }
 
+  const partnerHref = "https://partner.example.com/book?marker=825546&campaign=100";
+  await page.evaluate(href => {
+    const link = document.createElement("a");
+    link.id = "fsg-translation-test-partner";
+    link.href = href;
+    link.rel = "sponsored nofollow";
+    link.textContent = "Open partner booking";
+    document.body.append(link);
+  }, partnerHref);
+  await page.locator("#fsg-translation-test-partner").click();
+  await page.locator(".fsg-pl-translate").click();
+  const partnerTranslatedUrl = new URL(await page.evaluate(() => window.__fsgOpenedUrls.at(-1)));
+  assert.equal(partnerTranslatedUrl.searchParams.get("url"), partnerHref, "Partner translation must keep the exact affiliate URL and tracking parameters");
+  assert.equal(partnerTranslatedUrl.searchParams.get("tl"), "vi");
+
   await page.route("**/api/translate", async route => {
     const body = route.request().postDataJSON();
     await route.fulfill({
