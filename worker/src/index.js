@@ -14,21 +14,6 @@ import { normalizeAirport, normalizeAirline, normalizeFlightAwareSchedule, isFli
 import { getVisaDocumentTypes, syncGlobalVisaSources } from "./global-visa-catalogue.js";
 import { receiveFlightByteWebhook, retryPendingFlightByteEvents } from "./flightbyte-webhook.js";
 import { createFlightWatch, listFlightWatches, cancelFlightWatch, listFlightNotifications, markFlightNotificationRead } from "./flightbyte-trip-watches.js";
-let googleTranslationLanguagesCache=null,googleTranslationLanguagesCacheAt=0,googleTranslationLanguagesCacheKey="";
-async function loadGoogleTranslationLanguages(env){
-  const key=String(env.GOOGLE_TRANSLATE_API_KEY||"");
-  if(!key)throw new Error("Google Cloud Translation is not configured.");
-  if(googleTranslationLanguagesCache&&googleTranslationLanguagesCacheKey===key&&Date.now()-googleTranslationLanguagesCacheAt<3600000)return googleTranslationLanguagesCache;
-  const endpoint=new URL("https://translation.googleapis.com/language/translate/v2/languages");
-  endpoint.searchParams.set("key",key);endpoint.searchParams.set("target","en");
-  const response=await fetch(endpoint.toString(),{headers:{Accept:"application/json"},signal:AbortSignal.timeout(10000)});
-  const data=await response.json().catch(()=>null);
-  if(!response.ok||!Array.isArray(data?.data?.languages))throw new Error("Google Cloud Translation language catalogue is unavailable.");
-  const languages=data.data.languages.map(item=>({code:String(item.language||"").toLowerCase(),name:String(item.name||item.language||"")})).filter(item=>/^[a-z]{2,3}(?:-[a-z0-9]{2,8})?$/.test(item.code)&&item.name.length>0).sort((a,b)=>a.name.localeCompare(b.name));
-  if(!languages.some(item=>item.code==="en")||!languages.some(item=>item.code==="es")||!languages.some(item=>item.code==="vi"))throw new Error("Google Cloud Translation returned an incomplete language catalogue.");
-  googleTranslationLanguagesCache=languages;googleTranslationLanguagesCacheAt=Date.now();googleTranslationLanguagesCacheKey=key;
-  return languages;
-}
 const SESSION_SECONDS = 60 *  60 * 24 * 14;
 const COOKIE = "__Host-fsg_session";
 const JSON_HEADERS = {"content-type":"application/json; charset=utf-8","cache-control":"no-store"};
@@ -216,7 +201,7 @@ async function handle(request,env,executionCtx){
     try{await env.DB.prepare("SELECT COUNT(*) AS n FROM flightbyte_trip_watches").first();await env.DB.prepare("SELECT COUNT(*) AS n FROM flightbyte_notifications").first();flightByteTripWatchNotifications=true;}catch{}
     try{await env.DB.prepare("SELECT COUNT(*) AS n FROM visa_readiness_reports").first();visaReadinessReports=true;}catch{}
     try{await env.DB.prepare("SELECT COUNT(*) AS n FROM visa_application_routes").first();await env.DB.prepare("SELECT COUNT(*) AS n FROM visa_application_offices").first();visaApplicationIntelligence=true;await env.DB.prepare("SELECT forms_json,fee_items_json,payment_methods_json,originals_copies_json,application_steps_json,appointment_wait_min_days,appointment_wait_max_days FROM visa_application_routes LIMIT 1").first();visaApplicationEvidence=true;}catch{}
-    return json({ok:true,service:"flysmartglobal-api",time:new Date().toISOString(),capabilities:{partnerApplications,flightPriceAlerts:Boolean(env.TRAVELPAYOUTS_API_TOKEN&&env.RESEND_API_KEY&&env.RESEND_FROM),affiliateFinanceSync:Boolean(env.TRAVELPAYOUTS_API_TOKEN),affiliatePostbacks:Boolean(env.AFFILIATE_INGEST_SECRET),airportDirectory:true,flightStatusLookup:Boolean(env.FLIGHTBYTE_API_KEY),flightByteWebhookReceiver,flightByteTripWatchNotifications,legalAiMonitoring:Boolean(env.AI&&typeof env.AI.run==="function"),globalSourceDiscovery:Boolean(env.BRAVE_SEARCH_API_KEY),googleCloudTranslation:Boolean(env.GOOGLE_TRANSLATE_API_KEY),travelIntelligence:Boolean(env.AI&&typeof env.AI.run==="function"),visaRuleEngine,visaReadinessReports,visaApplicationIntelligence,visaApplicationEvidence},...(env.ENVIRONMENT==="staging"?{environment:"staging"}:{})},200,headers);
+    return json({ok:true,service:"flysmartglobal-api",time:new Date().toISOString(),capabilities:{partnerApplications,flightPriceAlerts:Boolean(env.TRAVELPAYOUTS_API_TOKEN&&env.RESEND_API_KEY&&env.RESEND_FROM),affiliateFinanceSync:Boolean(env.TRAVELPAYOUTS_API_TOKEN),affiliatePostbacks:Boolean(env.AFFILIATE_INGEST_SECRET),airportDirectory:true,flightStatusLookup:Boolean(env.FLIGHTBYTE_API_KEY),flightByteWebhookReceiver,flightByteTripWatchNotifications,legalAiMonitoring:Boolean(env.AI&&typeof env.AI.run==="function"),globalSourceDiscovery:Boolean(env.BRAVE_SEARCH_API_KEY),cloudflareWorkersAI:Boolean(env.AI&&typeof env.AI.run==="function"),travelIntelligence:Boolean(env.AI&&typeof env.AI.run==="function"),visaRuleEngine,visaReadinessReports,visaApplicationIntelligence,visaApplicationEvidence},...(env.ENVIRONMENT==="staging"?{environment:"staging"}:{})},200,headers);
   }
   
   // Public emergency location lookup. Coordinates are processed transiently and are never written to D1.
@@ -765,39 +750,42 @@ async function handle(request,env,executionCtx){
   }
 
   if(path==="/api/translate/languages"&&method==="GET"){
-    const requested=String(url.searchParams.get("target")||"en").toLowerCase();
-    if(requested!=="en")return fail("Language names are currently returned in English.",400);
-    try{const languages=await loadGoogleTranslationLanguages(env);return json({ok:true,provider:"Google Cloud Translation",languages,count:languages.length,languageNamesLanguage:"en",checkedAt:new Date().toISOString()},200,{...headers,"Cache-Control":"public, max-age=3600"});}
-    catch(error){return fail(error.message||"Google Cloud Translation language catalogue is unavailable.",503);}
+    const languages=[
+      {code:"en",name:"English"},{code:"es",name:"Spanish"},{code:"vi",name:"Vietnamese"}
+    ];
+    return json({ok:true,provider:"Cloudflare Workers AI",model:"@cf/meta/m2m100-1.2b",languages,count:languages.length,languageNamesLanguage:"en",checkedAt:new Date().toISOString()},200,{...headers,"Cache-Control":"public, max-age=3600"});
   }
 
   if(path==="/api/translate"&&method==="POST"){
-    if(!env.GOOGLE_TRANSLATE_API_KEY)return fail("Google Cloud Translation is not configured.",503);
+    if(!env.AI||typeof env.AI.run!=="function")return fail("Cloudflare Workers AI binding is unavailable. Check the Worker AI binding.",503);
     const payload=await body(request);
     const target=String(payload?.targetLanguage||"").toLowerCase();
     const source=String(payload?.sourceLanguage||"auto").toLowerCase();
     const texts=Array.isArray(payload?.texts)?payload.texts:null;
-    if(!/^[a-z]{2,3}(?:-[a-z0-9]{2,8})?$/.test(target)||!(source==="auto"||/^[a-z]{2,3}(?:-[a-z0-9]{2,8})?$/.test(source))||!texts||texts.length<1||texts.length>20)return fail("Provide 1–20 text items and valid Google Cloud Translation language codes.",400);
-    let supportedLanguages;try{supportedLanguages=new Set((await loadGoogleTranslationLanguages(env)).map(item=>item.code));}catch(error){return fail(error.message||"Translation language catalogue is unavailable.",503);}
-    if(!supportedLanguages.has(target)||(source!=="auto"&&!supportedLanguages.has(source)))return fail("The selected source or target language is not currently supported by Google Cloud Translation.",400);
+    const languageNames={en:"english",es:"spanish",vi:"vietnamese"};
+    if(!languageNames[target]||!(source==="auto"||languageNames[source])||!texts||texts.length<1||texts.length>20)return fail("Provide 1–20 text items and select English, Spanish or Vietnamese.",400);
     const normalized=texts.map(value=>typeof value==="string"?value.trim():"");
     const total=normalized.reduce((sum,value)=>sum+value.length,0);
     if(normalized.some(value=>!value||value.length>3000)||total>12000)return fail("Translation text is empty or exceeds the request size limit.",413);
-    const rateKey=await sign("google-translate|"+(request.headers.get("CF-Connecting-IP")||"unknown"),env.SESSION_SECRET);
+    const rateKey=await sign("cloudflare-ai-translate|"+(request.headers.get("CF-Connecting-IP")||"unknown"),env.SESSION_SECRET);
     await env.DB.prepare("DELETE FROM auth_attempts WHERE attempt_key=? AND julianday(attempted_at)<julianday('now','-1 day')").bind(rateKey).run();
     const recent=await env.DB.prepare("SELECT COUNT(*) AS n FROM auth_attempts WHERE attempt_key=? AND julianday(attempted_at)>julianday('now','-1 minute')").bind(rateKey).first();
-    if(Number(recent?.n||0)>=20)return fail("Translation rate limit reached. Please wait before trying again.",429);
+    if(Number(recent?.n||0)>=12)return fail("Translation rate limit reached. Please wait before trying again.",429);
     await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) VALUES(?,?)").bind(randomId(),rateKey).run();
-    const endpoint=new URL("https://translation.googleapis.com/language/translate/v2");
-    endpoint.searchParams.set("key",env.GOOGLE_TRANSLATE_API_KEY);
-    const requestBody={q:normalized,target,format:"text"};
-    if(source!=="auto")requestBody.source=source;
+    const sourceName=languageNames[source==="auto"?"en":source];
     try{
-      const translated=await fetch(endpoint.toString(),{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify(requestBody),signal:AbortSignal.timeout(12000)});
-      const result=await translated.json().catch(()=>null);
-      if(!translated.ok||!Array.isArray(result?.data?.translations))return fail("Google Cloud Translation could not translate this content.",502);
-      return json({ok:true,provider:"Google Cloud Translation",targetLanguage:target,translations:result.data.translations.map(item=>({text:String(item.translatedText||""),detectedSourceLanguage:item.detectedSourceLanguage||null})),machineTranslated:true},200,{...headers,"Cache-Control":"no-store"});
-    }catch{return fail("Google Cloud Translation is temporarily unavailable.",502);}
+      const translations=[];
+      for(const textValue of normalized){
+        const result=await env.AI.run("@cf/meta/m2m100-1.2b",{text:textValue,source_lang:sourceName,target_lang:languageNames[target]});
+        const translatedText=typeof result?.translated_text==="string"?result.translated_text:typeof result?.translation==="string"?result.translation:typeof result?.response==="string"?result.response:"";
+        if(!translatedText.trim())return fail("Cloudflare Workers AI returned an empty translation.",502);
+        translations.push({text:translatedText.trim(),detectedSourceLanguage:source==="auto"?null:source});
+      }
+      return json({ok:true,provider:"Cloudflare Workers AI",model:"@cf/meta/m2m100-1.2b",targetLanguage:target,sourceLanguage:source==="auto"?"en":source,sourceLanguageAssumption:source==="auto"?"English fallback; choose the source language when the original is not English.":null,translations,machineTranslated:true},200,{...headers,"Cache-Control":"no-store"});
+    }catch(error){
+      console.error("Cloudflare Workers AI translation failed:",String(error?.message||error).slice(0,240));
+      return fail("Cloudflare Workers AI translation is temporarily unavailable or its daily allowance has been reached.",502);
+    }
   }
 
   if((path==="/api/chat"||path==="/api/destination/intelligence")&&method==="POST"){
