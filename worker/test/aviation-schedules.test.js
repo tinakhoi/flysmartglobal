@@ -95,6 +95,23 @@ test("FlightByte lookup validates carrier, flight number and date before provide
   const invalidDate=await worker.fetch(statusReq("carrier=AA&flightNumber=123&date=2027-02-30"),envWithDb({FLIGHTBYTE_API_KEY:"test"}));
   assert.equal(invalidDate.status,400);
 });
+test("FlightByte 429 responses distinguish monthly free quota from per-minute throttling",async()=>{
+  const originalFetch=globalThis.fetch;
+  globalThis.fetch=async()=>new Response(JSON.stringify({window:"month",retryAfterSeconds:3600}),{status:429,headers:{"content-type":"application/json","Retry-After":"3600"}});
+  try{
+    const response=await worker.fetch(statusReq("carrier=AA&flightNumber=123&date=2027-01-15"),envWithDb({FLIGHTBYTE_API_KEY:"test"}));
+    const body=await response.json();
+    assert.equal(body.status,"FLIGHTBYTE_FREE_QUOTA_REACHED");
+    assert.equal(body.quotaWindow,"month");
+  }finally{globalThis.fetch=originalFetch;}
+  globalThis.fetch=async()=>new Response(JSON.stringify({window:"minute",retryAfterSeconds:30}),{status:429,headers:{"content-type":"application/json","Retry-After":"30"}});
+  try{
+    const response=await worker.fetch(statusReq("carrier=AA&flightNumber=123&date=2027-01-15"),envWithDb({FLIGHTBYTE_API_KEY:"test"}));
+    const body=await response.json();
+    assert.equal(body.status,"FLIGHTBYTE_RATE_LIMITED");
+    assert.equal(body.retryAfterSeconds,30);
+  }finally{globalThis.fetch=originalFetch;}
+});
 test("FlightByte lookup uses the Worker secret and returns the provider flight snapshot",async()=>{
   const originalFetch=globalThis.fetch;let requestedUrl="",requestedKey="";
   globalThis.fetch=async(url,options)=>{requestedUrl=String(url);requestedKey=options.headers["x-api-key"];return new Response(JSON.stringify({
