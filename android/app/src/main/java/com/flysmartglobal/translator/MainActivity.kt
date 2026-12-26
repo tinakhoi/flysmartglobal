@@ -458,7 +458,11 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                     val spoken = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull().orEmpty()
                     if (spoken.isNotBlank()) {
                         input.setText(spoken)
-                        translateOffline(liveConversation)
+                        when {
+                            liveConversationOnline -> translateOnline(true)
+                            speechTranslationOnline -> translateOnline(false)
+                            else -> translateOffline(liveConversation)
+                        }
                     } else updateStatus("No speech was recognized.")
                 }
                 override fun onPartialResults(partialResults: Bundle?) {}
