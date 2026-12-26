@@ -125,7 +125,12 @@ try {
     await page.waitForFunction(() => document.querySelector("#pv-source-state")?.textContent.includes("1 curated official-source records"));
     await page.locator("#pv-ai-question").fill("What does the official immigration source say?");
     await page.locator("#pv-ai-ask").click();
-    await page.waitForFunction(() => document.querySelector("#pv-ai-answer")?.textContent.includes("Use the official source"));
+    try {
+      await page.waitForFunction(() => document.querySelector("#pv-ai-answer")?.textContent.includes("Use the official source"), { timeout: 10000 });
+    } catch (error) {
+      const answerText = await page.locator("#pv-ai-answer").textContent().catch(() => "");
+      throw new Error("Pre-booking assistant answer did not render. Current answer: " + answerText + ". Browser errors: " + errors.join(" | "));
+    }
 
     assert.match(await page.locator("#pv-source-state").textContent(), /1 curated official-source records/);
     const stored = await page.evaluate(() => Object.keys(localStorage).filter(key => /visa|passport/i.test(key)));
