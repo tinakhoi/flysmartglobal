@@ -68,7 +68,7 @@ try {
     await page.locator('#fsg-pv-form select[name="destination"]').selectOption("MX");
     await page.locator('#fsg-pv-form select[name="destinationAirport"]').selectOption("MEX",{timeout:15000});
     await page.locator('#fsg-pv-form select[name="transitAirportCountry"]').selectOption("US");
-    await page.locator('#fsg-pv-form select[name="transitAirport"] option[value="KZZZ"]').waitFor();
+    await page.waitForFunction(() => Array.from(document.querySelector('#fsg-pv-form select[name="transitAirport"]').options).some(option=>option.value==="KZZZ"));
     await page.locator('#fsg-pv-form select[name="transitAirport"]').selectOption("JFK",{timeout:15000});
     await page.locator("#pv-add-transit-stop").click();
     await page.locator('#pv-transit-stops .check select').nth(0).selectOption("landside");
