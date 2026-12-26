@@ -9,7 +9,8 @@ UPDATE legal_sources
 SET verification_status='needs_recheck', last_verified_at=NULL
 WHERE verification_status='verified'
   AND (verification_evidence_url IS NULL OR trim(verification_evidence_url)=''
-    OR verification_evidence_note IS NULL OR length(trim(verification_evidence_note))<20);
+    OR verification_evidence_note IS NULL OR length(trim(verification_evidence_note))<20
+    OR verification_checked_at IS NULL OR verification_checked_by IS NULL OR trim(verification_checked_by)='');
 
 
 -- Legacy rules, application routes, offices and published updates must not
@@ -26,6 +27,9 @@ WHERE status='verified'
       AND trim(s.verification_evidence_url)<>''
       AND s.verification_evidence_note IS NOT NULL
       AND length(trim(s.verification_evidence_note))>=20
+      AND s.verification_checked_at IS NOT NULL
+      AND s.verification_checked_by IS NOT NULL
+      AND trim(s.verification_checked_by)<>''
   );
 
 UPDATE visa_application_routes
@@ -40,6 +44,9 @@ WHERE status='verified'
       AND trim(s.verification_evidence_url)<>''
       AND s.verification_evidence_note IS NOT NULL
       AND length(trim(s.verification_evidence_note))>=20
+      AND s.verification_checked_at IS NOT NULL
+      AND s.verification_checked_by IS NOT NULL
+      AND trim(s.verification_checked_by)<>''
   );
 
 UPDATE visa_application_offices
@@ -54,6 +61,9 @@ WHERE status='verified'
       AND trim(s.verification_evidence_url)<>''
       AND s.verification_evidence_note IS NOT NULL
       AND length(trim(s.verification_evidence_note))>=20
+      AND s.verification_checked_at IS NOT NULL
+      AND s.verification_checked_by IS NOT NULL
+      AND trim(s.verification_checked_by)<>''
   );
 
 UPDATE legal_updates
@@ -68,4 +78,7 @@ WHERE review_status='published'
       AND trim(s.verification_evidence_url)<>''
       AND s.verification_evidence_note IS NOT NULL
       AND length(trim(s.verification_evidence_note))>=20
+      AND s.verification_checked_at IS NOT NULL
+      AND s.verification_checked_by IS NOT NULL
+      AND trim(s.verification_checked_by)<>''
   );
