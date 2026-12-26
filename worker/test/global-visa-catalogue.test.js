@@ -16,8 +16,9 @@ test("global visa source sync processes a bounded country batch and never verifi
   const originalFetch=globalThis.fetch;
   const destinations=Array.from({length:120},(_,i)=>({iso2:i===0?"US":i===1?"CA":"AA",name:i===0?"United States":i===1?"Canada":"Country "+i,url:"https://travelrequirements.info/data/destinations/"+i+".json"}));
   const inserts=[];
+  const countryInventory=[];
   const updates=[];
-  const DB={prepare(sql){const statement={values:[],bind(...values){this.values=values;return this;},async first(){return {next_index:0};},async run(){if(sql.startsWith("INSERT OR IGNORE"))inserts.push({sql,values:this.values});else updates.push({sql,values:this.values});return {meta:{changes:1}};}};return statement;}};
+  const DB={prepare(sql){const statement={values:[],bind(...values){this.values=values;return this;},async first(){return {next_index:0};},async run(){if(sql.startsWith("INSERT OR IGNORE"))inserts.push({sql,values:this.values});else if(sql.includes("visa_reference_countries"))countryInventory.push({sql,values:this.values});else updates.push({sql,values:this.values});return {meta:{changes:1}};}};return statement;}};
   globalThis.fetch=async url=>{
     const value=String(url);
     if(value==="https://travelrequirements.info/data/index.json")return new Response(JSON.stringify({destinations}),{status:200,headers:{"content-type":"application/json"}});
@@ -36,6 +37,9 @@ test("global visa source sync processes a bounded country batch and never verifi
     assert.equal(result.sourceLinksRegistered,4);
     assert.equal(result.nextIndex,2);
     assert.equal(inserts.length,4);
+    assert.equal(countryInventory.length,2,"every country in the current batch must be recorded even before source verification");
+    assert.deepEqual(countryInventory.map(item=>item.values[0]),["US","CA"]);
+    assert.ok(countryInventory.every(item=>item.sql.includes("ON CONFLICT(country_code) DO UPDATE")));
     assert.ok(inserts.every(item=>item.sql.includes("INSERT OR IGNORE")));
     assert.ok(inserts.every(item=>item.values[3]==="visa"));
     assert.ok(inserts.every(item=>item.values[7]===168));
