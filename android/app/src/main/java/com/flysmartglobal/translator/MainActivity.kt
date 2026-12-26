@@ -355,16 +355,18 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 val engine = mlKitSpeechRecognizer ?: return@launch
                 when (engine.checkStatus()) {
                     FeatureStatus.AVAILABLE -> updateStatus("Offline speech model is ready for ${speechLocale(selectedSource()).displayName}.")
-                    FeatureStatus.DOWNLOADABLE, FeatureStatus.DOWNLOADING -> {
+                    FeatureStatus.DOWNLOADABLE -> {
                         updateStatus("Downloading on-device speech model. Internet is required for first download…")
-                        engine.download.collect { download ->
+                        engine.download().collect { download ->
                             when (download) {
+                                is DownloadStatus.DownloadStarted -> updateStatus("Offline speech model download started…")
                                 is DownloadStatus.DownloadProgress -> updateStatus("Downloading offline speech model…")
                                 is DownloadStatus.DownloadCompleted -> updateStatus("Offline speech model downloaded. Speech recognition can now run on this device.")
                                 is DownloadStatus.DownloadFailed -> updateStatus("Offline speech model download failed: ${download.e.message}")
                             }
                         }
                     }
+                    FeatureStatus.DOWNLOADING -> updateStatus("Offline speech model is already downloading. Wait and try again.")
                     else -> updateStatus("On-device speech recognition is unavailable for this device or language. Try a supported language.")
                 }
             } catch (error: Exception) {
