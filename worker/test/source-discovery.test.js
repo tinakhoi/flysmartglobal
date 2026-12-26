@@ -68,6 +68,34 @@ test("source discovery enforces a six-hour cooldown to control search cost",asyn
   }finally{globalThis.fetch=previous;}
 });
 
+test("source discovery records exponential retry state after provider failure without advancing region",async()=>{
+  const previous=globalThis.fetch;
+  globalThis.fetch=async()=>new Response("provider unavailable",{status:503});
+  const db=fakeDb({state:{last_region_index:2,consecutive_failures:1}});
+  try{
+    const result=await runGlobalSourceDiscovery({DB:db,BRAVE_SEARCH_API_KEY:"test-key"});
+    assert.equal(result.queried,true);
+    assert.equal(result.status,503);
+    assert.equal(result.consecutiveFailures,2);
+    assert.ok(result.retryAt);
+    const failure=db.calls.find(c=>c.sql.includes("consecutive_failures")&&c.sql.includes("next_attempt_at"));
+    assert.ok(failure,"retry metadata must be persisted in D1");
+    assert.equal(failure.args[3],2);
+    assert.equal(failure.args[1],503);
+  }finally{globalThis.fetch=previous;}
+});
+
+test("manual source discovery can bypass the six-hour success cooldown",async()=>{
+  const previous=globalThis.fetch;
+  globalThis.fetch=async()=>new Response(JSON.stringify({web:{results:[]}}),{status:200,headers:{"content-type":"application/json"}});
+  const db=fakeDb({state:{last_region_index:0,last_success_at:new Date().toISOString()}});
+  try{
+    const result=await runGlobalSourceDiscovery({DB:db,BRAVE_SEARCH_API_KEY:"test-key"},{force:true});
+    assert.equal(result.queried,true);
+    assert.equal(result.region,"Asia-Pacific");
+  }finally{globalThis.fetch=previous;}
+});
+
 test("source candidate approval requires human confirmation and a separate government verification URL",async()=>{
   const db=fakeDb();
   const env={DB:db};
