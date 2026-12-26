@@ -276,13 +276,23 @@ export async function reviewLegalChange(env, admin, input) {
       return { ok:false,error:"Provide reviewed title and summary in English, Spanish and Vietnamese.",status:400 };
     }
     const id = crypto.randomUUID();
+    const reviewedAt = now();
+    // The public update and its source-change review state must commit together.
+    // Otherwise a failed second write could leave a published update with a
+    // still-pending change, or allow duplicate publication on retry.
+    await env.DB.batch([
+      env.DB.prepare(
+        "INSERT INTO legal_updates(id,source_id,country_code,jurisdiction,topic,title_en,title_es,title_vi,summary_en,summary_es,summary_vi,source_url,published_at,effective_at,review_status,reviewed_by,reviewed_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?, 'published',?,?)"
+      ).bind(id,change.source_id,change.country_code,change.jurisdiction,change.topic,title.en.trim(),title.es.trim(),title.vi.trim(),summary.en.trim(),summary.es.trim(),summary.vi.trim(),change.url,input.publishedAt || null,input.effectiveAt || null,admin.id,reviewedAt),
+      env.DB.prepare(
+        "UPDATE legal_source_changes SET review_status='published',reviewed_by=?,reviewed_at=?,summary=? WHERE id=? AND review_status='needs_review'"
+      ).bind(admin.id,reviewedAt,String(input.reviewNote || "").slice(0,900),change.id)
+    ]);
+  } else {
     await env.DB.prepare(
-      "INSERT INTO legal_updates(id,source_id,country_code,jurisdiction,topic,title_en,title_es,title_vi,summary_en,summary_es,summary_vi,source_url,published_at,effective_at,review_status,reviewed_by,reviewed_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?, 'published',?,?)"
-    ).bind(id,change.source_id,change.country_code,change.jurisdiction,change.topic,title.en.trim(),title.es.trim(),title.vi.trim(),summary.en.trim(),summary.es.trim(),summary.vi.trim(),change.url,input.publishedAt || null,input.effectiveAt || null,admin.id,now()).run();
+      "UPDATE legal_source_changes SET review_status='dismissed',reviewed_by=?,reviewed_at=?,summary=? WHERE id=? AND review_status='needs_review'"
+    ).bind(admin.id,now(),String(input.reviewNote || "").slice(0,900),change.id).run();
   }
-  await env.DB.prepare(
-    "UPDATE legal_source_changes SET review_status=?,reviewed_by=?,reviewed_at=?,summary=? WHERE id=?"
-  ).bind(input.decision === "publish" ? "published" : "dismissed",admin.id,now(),String(input.reviewNote || "").slice(0,900),change.id).run();
   if(input.decision==="publish"&&["immigration","immigration_policy","visa","border_entry","fees","processing_times","appointment_portal","legislation","consular_directory"].includes(change.topic)){
     const reports=await env.DB.prepare("SELECT id,user_id,trip_id FROM visa_readiness_reports WHERE destination_country=? AND departure_date>=date('now') AND alerts_enabled=1").bind(change.country_code).all();
     const en="A human-reviewed official immigration source update was published for "+change.jurisdiction+" ("+change.topic+"). Re-check your saved travel plan and read the official source. This alert does not mean your visa status changed.";
