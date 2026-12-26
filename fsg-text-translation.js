@@ -40,7 +40,7 @@
    return {status:"UNAVAILABLE",count:pending.length,message:error?.message||"Translation unavailable"};
   }
  }
- async function refresh(){const lang=language();await translateElements(Array.from(nodes),lang);}
+ async function refresh(){const lang=language();for(const node of nodes){if(node.isConnected===false)nodes.delete(node);}await translateElements(Array.from(nodes),lang);}
  document.getElementById("language")?.addEventListener("change",refresh);
  window.addEventListener("fsg:language-changed",refresh);
  window.FSGTextTranslation=Object.freeze({language,translateElements,refresh});
