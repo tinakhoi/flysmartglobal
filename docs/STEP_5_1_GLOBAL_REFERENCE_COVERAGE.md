@@ -5,7 +5,7 @@
 - The live Worker catalogue combines TravelRequirements.info destination and passport datasets and Passport Privilege eVisa/eTA portal candidates.
 - The reference provider reports 199 destination countries, 199 passport nationalities, and 39,601 passport/destination matrix rows. These are external reference records, not 39,601 FLYSMARTGLOBAL-verified legal decisions.
 - Each destination's primary source list is exposed separately with its provider's last-verification metadata and CC BY 4.0 attribution.
-- worker/src/global-visa-catalogue.js incrementally registers only source entries typed by the upstream provider as government or intergovernmental sources. The Worker processes 20 destination records per six-hour scheduled run (bounded to 30); a full pass therefore takes roughly 60 hours when all 199 destinations are present.
+- worker/src/global-visa-catalogue.js incrementally registers only source entries typed by the upstream provider as government or intergovernmental sources. The Worker processes 30 destination records per hourly source-sync run; a full initial pass takes roughly 7 hours for 199 destinations. After a complete pass it pauses the hourly import for seven days, then performs a weekly refresh. The existing six-hour platform schedule continues to run legal monitoring, AI source discovery and other scheduled services separately.
 - Imported source links remain needs_recheck under the legal-source schema. They are candidates for monitoring, not verified visa rules, application procedures, fees or consular jurisdiction. A human reviewer must inspect the source and record a review before any legal update or rule is published.
 - The sync cursor is stored in visa_reference_sync_state and is safe to resume between scheduled runs.
 
