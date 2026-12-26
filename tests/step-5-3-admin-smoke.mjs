@@ -8,10 +8,15 @@ assert.ok(worker.includes('user.role!=="super_admin"')&&worker.includes('target.
 assert.ok(worker.includes("DELETE FROM sessions WHERE user_id=?"),"Suspending a user must revoke active sessions");
 assert.ok(worker.includes("admin_notification_reads"),"Notification read state must be persisted per administrator");
 assert.ok(migration.includes("admin_system_settings")&&migration.includes("admin_notification_reads"),"D1 admin foundation migration is incomplete");
-for(const id of ["loginForm","metricUsers","metricTrips","metricClicks","metricEvents","usersTable","auditTable","notificationList","settingsForm"])assert.ok(html.includes('id="'+id+'"'),"Missing dashboard control "+id);
+for(const id of ["loginForm","metricUsers","metricTrips","metricClicks","metricEvents","usersTable","auditTable","notificationList","settingsForm","exportExcel","exportPdf","fsg-admin-content"])assert.ok(html.includes('id="'+id+'"'),"Missing dashboard control "+id);
 for(const endpoint of ["/api/auth/login","/api/auth/me","/api/auth/logout","/api/admin/overview","/api/admin/users","/api/admin/audit-logs","/api/admin/notifications","/api/admin/settings","/api/admin/users/status"])assert.ok(js.includes(endpoint),"Dashboard is not connected to "+endpoint);
 assert.ok(js.includes("URLSearchParams")&&js.includes("fromDate")&&js.includes("toDate"),"Dashboard date filters are not wired");
 assert.ok(js.includes("createObjectURL")&&js.includes("text/csv"),"CSV export is missing");
+assert.ok(js.includes("application/vnd.ms-excel")&&js.includes("function excel("),"Excel-compatible workbook export is missing");
+assert.ok(js.includes("function printCurrentView")&&css.includes("@media print"),"PDF print layout is missing");
+assert.ok(html.includes("data-view=\"sources\"")&&html.includes("/admin-source-manager.js")&&html.includes("/admin-visa-rules.js")&&html.includes("/admin-visa-applications.js"),"Visa and source management modules are not integrated into the admin dashboard");
+const sourceManager=read("admin-source-manager.js");
+assert.ok(sourceManager.includes("/api/legal/coverage")&&!sourceManager.includes("/api/visa/coverage"),"Source manager must use the actual legal coverage API schema");
 assert.ok(css.includes("@media(max-width:760px)")&&css.includes("@media(max-width:380px)"),"Responsive mobile layout is missing");
 assert.ok(!html.includes("ADMIN_BOOTSTRAP_SECRET")&&!js.includes("ADMIN_BOOTSTRAP_SECRET"),"Bootstrap secret must never be exposed in browser code");
 console.log("Step 5.3 admin foundation checks passed.");
