@@ -71,6 +71,12 @@ try {
     await page.locator('#fsg-pv-form select[name="transitAirport"] option[value="KZZZ"]').waitFor();
     await page.locator('#fsg-pv-form select[name="transitAirport"]').selectOption("JFK",{timeout:15000});
     await page.locator("#pv-add-transit-stop").click();
+    await page.locator('#pv-transit-stops .check select').nth(0).selectOption("landside");
+    await page.locator('#fsg-pv-form select[name="transitMode"]').selectOption("airside");
+    await page.locator('#fsg-pv-form select[name="transitAirportCountry"]').selectOption("CA");
+    await page.locator('#fsg-pv-form select[name="transitAirport"]').selectOption("YYZ",{timeout:15000});
+    await page.locator("#pv-add-transit-stop").click();
+    await page.locator('#pv-transit-stops .check select').nth(1).selectOption("airside");
     await page.locator('#fsg-pv-form input[name="departureDate"]').fill("2027-04-10");
     await page.locator('#fsg-pv-form select[name="scheduledFlightNumber"] option[value="AB123"]').waitFor();
     await page.locator('#fsg-pv-form select[name="scheduledFlightNumber"]').selectOption("AB123");
@@ -103,6 +109,8 @@ try {
     assert.equal(submittedPayload.documents.length,2,"multiple third-country visas and residence permits must be submitted");
     assert.equal(submittedPayload.documents[1].issuerCountry,"CA");
     assert.equal(submittedPayload.routeLegs.some(leg=>leg.countryCode==="US"&&leg.airportCode==="JFK"),true,"country-first transit airport must be included in route checks");
+    assert.equal(submittedPayload.routeLegs.find(leg=>leg.countryCode==="US"&&leg.airportCode==="JFK").transitMode,"landside");
+    assert.equal(submittedPayload.routeLegs.find(leg=>leg.countryCode==="CA"&&leg.airportCode==="YYZ").transitMode,"airside","each transit airport must preserve its own airside/landside mode");
     assert.equal(submittedPayload.airlineCode,"AB");
     assert.equal(submittedPayload.flightNumber,"AB123");
     assert.match(await page.locator("#pv-schedule-status").textContent(),/Aviationstack/);
