@@ -280,14 +280,20 @@ export async function reviewLegalChange(env, admin, input) {
     // The public update and its source-change review state must commit together.
     // Otherwise a failed second write could leave a published update with a
     // still-pending change, or allow duplicate publication on retry.
-    await env.DB.batch([
+    const publication = await env.DB.batch([
       env.DB.prepare(
-        "INSERT INTO legal_updates(id,source_id,country_code,jurisdiction,topic,title_en,title_es,title_vi,summary_en,summary_es,summary_vi,source_url,published_at,effective_at,review_status,reviewed_by,reviewed_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?, 'published',?,?)"
-      ).bind(id,change.source_id,change.country_code,change.jurisdiction,change.topic,title.en.trim(),title.es.trim(),title.vi.trim(),summary.en.trim(),summary.es.trim(),summary.vi.trim(),change.url,input.publishedAt || null,input.effectiveAt || null,admin.id,reviewedAt),
+        "INSERT INTO legal_updates(id,source_id,country_code,jurisdiction,topic,title_en,title_es,title_vi,summary_en,summary_es,summary_vi,source_url,published_at,effective_at,review_status,reviewed_by,reviewed_at) SELECT ?,c.source_id,s.country_code,s.jurisdiction,s.topic,?,?,?,?,?,?,s.url,?,?, 'published',?,? FROM legal_source_changes c JOIN legal_sources s ON s.id=c.source_id WHERE c.id=? AND c.review_status='needs_review' AND s.active=1 AND s.verification_status='verified' AND s.verification_evidence_url IS NOT NULL AND trim(s.verification_evidence_url)<>'' AND s.verification_evidence_note IS NOT NULL AND length(trim(s.verification_evidence_note))>=20 AND s.verification_checked_at IS NOT NULL AND s.verification_checked_by IS NOT NULL AND trim(s.verification_checked_by)<>''"
+      ).bind(id,title.en.trim(),title.es.trim(),title.vi.trim(),summary.en.trim(),summary.es.trim(),summary.vi.trim(),input.publishedAt || null,input.effectiveAt || null,admin.id,reviewedAt,change.id),
       env.DB.prepare(
-        "UPDATE legal_source_changes SET review_status='published',reviewed_by=?,reviewed_at=?,summary=? WHERE id=? AND review_status='needs_review'"
+        "UPDATE legal_source_changes SET review_status='published',reviewed_by=?,reviewed_at=?,summary=? WHERE id=? AND review_status='needs_review' AND EXISTS (SELECT 1 FROM legal_sources s WHERE s.id=legal_source_changes.source_id AND s.active=1 AND s.verification_status='verified' AND s.verification_evidence_url IS NOT NULL AND trim(s.verification_evidence_url)<>'' AND s.verification_evidence_note IS NOT NULL AND length(trim(s.verification_evidence_note))>=20 AND s.verification_checked_at IS NOT NULL AND s.verification_checked_by IS NOT NULL AND trim(s.verification_checked_by)<>'')"
       ).bind(admin.id,reviewedAt,String(input.reviewNote || "").slice(0,900),change.id)
     ]);
+    // A concurrent review or source invalidation can make the guarded INSERT
+    // select zero rows. Do not report success or create alerts in that case.
+    if (Number(publication?.[0]?.meta?.changes || 0) !== 1 ||
+        Number(publication?.[1]?.meta?.changes || 0) !== 1) {
+      return { ok:false,error:"The source verification or review state changed before publication. Refresh the record and review it again.",status:409 };
+    }
   } else {
     await env.DB.prepare(
       "UPDATE legal_source_changes SET review_status='dismissed',reviewed_by=?,reviewed_at=?,summary=? WHERE id=? AND review_status='needs_review'"
