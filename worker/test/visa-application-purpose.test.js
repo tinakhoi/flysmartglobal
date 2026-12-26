@@ -6,7 +6,7 @@ const base={passportNationality:"VN",passportType:"ordinary",residenceCountry:"M
 test("visa application purposes cover visit, fiance, family sponsorship, sibling sponsorship and asylum",()=>{
   const extended=["family_visit","fiance","family_sponsorship","family_reunification","sibling_sponsorship","asylum"];
   for(const purpose of extended){
-    const result=validateVisaCheckInput({...validInput,purpose});
+    const result=validateVisaCheckInput({...base,purpose});
     assert.equal(result.ok,true,purpose+" must be accepted by the Step 5.1 visa engine");
     assert.equal(result.value.purpose,purpose);
   }
