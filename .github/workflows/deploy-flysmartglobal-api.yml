@@ -139,6 +139,9 @@ jobs:
 
       - name: Smoke test deployed Worker API
         if: ${{ github.event_name == 'push' || inputs.deploy_worker == true }}
+        env:
+          FLIGHTBYTE_API_KEY: ${{ secrets.FLIGHTBYTE_API_KEY }}
+          FLIGHTBYTE_WEBHOOK_SECRET: ${{ secrets.FLIGHTBYTE_WEBHOOK_SECRET }}
         run: |
           node --input-type=module <<'NODE'
           const response = await fetch('https://flysmartglobal-api.tinakhoi0303.workers.dev/api/health', { headers: { accept: 'application/json' } });
@@ -148,6 +151,15 @@ jobs:
             process.exit(1);
           }
           console.log('Worker API health check passed:', body.service, body.time, body.capabilities);
+          if (Boolean(process.env.FLIGHTBYTE_API_KEY) !== Boolean(process.env.FLIGHTBYTE_WEBHOOK_SECRET)) {
+            console.error('FlightByte configuration is incomplete: both GitHub Actions secrets are required.');
+            process.exit(1);
+          }
+          if (process.env.FLIGHTBYTE_API_KEY && (body.capabilities.flightStatusLookup !== true || body.capabilities.flightByteWebhookReceiver !== true || body.capabilities.flightByteTripWatchNotifications !== true)) {
+            console.error('FlightByte trip-watch capabilities are not ready after deployment:', body.capabilities);
+            process.exit(1);
+          }
+          if (process.env.FLIGHTBYTE_API_KEY) console.log('FlightByte lookup, webhook receiver and trip notification storage are ready.');
           const alerts = await fetch('https://flysmartglobal-api.tinakhoi0303.workers.dev/api/flight-price-alerts', { headers: { accept: 'application/json' } });
           const alertBody = await alerts.json().catch(() => null);
           if (alerts.status !== 401 || alertBody?.ok !== false) {
