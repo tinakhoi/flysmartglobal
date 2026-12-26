@@ -23,7 +23,8 @@ try{
  await page.locator('input[name="email"]').fill(user.email);await page.locator('input[name="password"]').fill("example-password-not-real");
  await page.locator('#loginForm button[type="submit"]').click();
  await page.waitForFunction(()=>!document.querySelector("#dashboard")?.hidden);
- await page.waitForFunction(()=>document.querySelector("#notice")?.textContent.includes("Data refreshed from the production API."));
+ await page.waitForFunction(()=>{const value=document.querySelector("#notice")?.textContent||"";return value!==""&&!value.includes("Loading secure admin data");});
+ const dashboardStatus=await page.locator("#notice").textContent();console.log("Admin dashboard load status:",dashboardStatus,"page errors:",errors);assert.ok(dashboardStatus.includes("Data refreshed from the production API."),"Admin dashboard API load failed: "+dashboardStatus);
  assert.equal(await page.locator("#metricUsers").textContent(),"5");
  assert.equal(await page.locator("#metricClicks").textContent(),"12");
  assert.equal(await page.locator("#reportTable tbody tr").count(),1,"Daily report should render persisted D1 series");
