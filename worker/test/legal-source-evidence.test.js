@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { findVerifiedLegalSource, hasVerifiedLegalSource } from "../src/legal-source-evidence.js";
 
 test("verified legal source lookup requires exact URL, active verified status and recorded independent evidence", async () => {
@@ -32,4 +33,15 @@ test("source lookup rejects unsafe URLs and unsupported topics without querying 
 test("hasVerifiedLegalSource fails closed when no evidence-backed source matches", async () => {
   const DB={prepare(){return {bind(){return {first:async()=>null};}};}};
   assert.equal(await hasVerifiedLegalSource({DB},"https://example.gov.mx/visa","MX",["visa"]),false);
+});
+
+test("evidence migration downgrades legacy records without reviewer identity and timestamp", async () => {
+  const migration = await readFile(new URL("../migrations/0032_legal_source_verification_evidence.sql", import.meta.url), "utf8");
+  assert.match(migration, /verification_checked_at IS NULL/);
+  assert.match(migration, /verification_checked_by IS NULL/);
+  assert.match(migration, /trim\(verification_checked_by\)=''/);
+  const sourceGuards = migration.match(/AND s\.verification_checked_at IS NOT NULL/g) || [];
+  const reviewerGuards = migration.match(/AND s\.verification_checked_by IS NOT NULL/g) || [];
+  assert.equal(sourceGuards.length, 4, "all legacy trusted record types require a verification timestamp");
+  assert.equal(reviewerGuards.length, 4, "all legacy trusted record types require a reviewer identity");
 });
