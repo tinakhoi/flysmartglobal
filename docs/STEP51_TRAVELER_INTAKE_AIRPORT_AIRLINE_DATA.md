@@ -17,6 +17,12 @@ The API accepts up to 12 transit legs. Passport numbers, document numbers, scans
 
 The airport picker consumes the public OurAirports / FreeAirportDB-derived reference catalogue and presents country-first choices. It is community reference data, not an official IATA registry and not a guarantee that every operational airport or code is present. ICAO-only airports may be useful for itinerary context; date-specific schedule queries require a supported IATA code. Confirm critical codes with the airport, airline or authoritative aviation source.
 
+### Free route-distance search — integrated in the Trip Planner
+
+The Flexible-date price calendar now also looks up the selected IATA airport pair through `https://airportmiles.com/api/v1/routes/{iata}-{iata}.json` (codes are sent in alphabetical order). It displays the route's published distance when that pair has a route record. If no route record exists, it fetches the two airport coordinate records and calculates a great-circle distance, clearly labelled as straight-line distance rather than an actual flown route. The lookup is independent of fare search: a missing fare result does not suppress the distance result.
+
+AirportMiles publishes 4,032 airport records and 20,947 route records without an API key or stated quota. Airport, city and distance fields are CC0 and explicitly permitted for commercial use. Other route statistics retain their underlying source licences and must not be reused without following the per-field source terms. The API is refreshed monthly and is not a live flight, schedule, availability or ticket-price provider. The UI links to the provider's API/licence documentation. Source: https://airportmiles.com/api.
+
 ## Airline directory — current implementation
 
 The public Worker endpoint is `GET /api/aviation/airlines`.
