@@ -77,6 +77,12 @@ if(fullAirlineDirectory.body.airlines.some(item=>!item.name||(!item.iataCode&&!i
  console.error("Full airline reference directory contains invalid carrier codes:",fullAirlineDirectory.body.airlines);process.exit(1);
 }
 console.log("Production full airline directory passed:",fullAirlineDirectory.body.status,"records:",fullAirlineDirectory.body.airlines.length,"license:",fullAirlineDirectory.body.license||"not returned");
+
+const airlineDirectoryPage2=await request("/api/aviation/airlines?all=1&offset=1500");
+if(!airlineDirectoryPage2.response.ok||airlineDirectoryPage2.body?.ok!==true||!["LIVE_AIRLINE_RESULTS","NO_AIRLINE_MATCHES","AIRLINE_REFERENCE_UNAVAILABLE"].includes(airlineDirectoryPage2.body.status)||!Array.isArray(airlineDirectoryPage2.body.airlines)){
+ console.error("Production paginated airline reference directory failed:",airlineDirectoryPage2.response.status,airlineDirectoryPage2.body);process.exit(1);
+}
+console.log("Production airline directory pagination passed:",airlineDirectoryPage2.body.status,"offset:",airlineDirectoryPage2.body.offset);
 const scheduleDate=new Date(Date.now()+2*86400000).toISOString().slice(0,10);
 const schedule=await request("/api/aviation/airport-arrivals?airport=MEX&airline=AM&date="+scheduleDate);
 if(!schedule.response.ok||schedule.body?.ok!==true||!["SCHEDULE_PROVIDER_NOT_CONFIGURED","SCHEDULE_RATE_LIMITED","LIVE_SCHEDULE_RESULTS","NO_MATCHING_SCHEDULED_FLIGHTS","SCHEDULE_PROVIDER_UNAVAILABLE"].includes(schedule.body.status)||!Array.isArray(schedule.body.flights)){
