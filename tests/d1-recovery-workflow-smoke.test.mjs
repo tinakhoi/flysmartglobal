@@ -14,6 +14,8 @@ test("D1 recovery has a non-destructive daily Time Travel verification", () => {
   assert.match(workflow, /wrangler d1 time-travel info flysmartglobal --json/);
   assert.match(workflow, /if: env\.OPERATION == 'verify'/);
   assert.match(workflow, /No production data was changed/);
+  assert.match(workflow, /GITHUB_STEP_SUMMARY/);
+  assert.match(workflow, /Current point-in-time bookmark/);
 });
 
 test("production restore requires manual dispatch, a timestamp and exact confirmation", () => {
