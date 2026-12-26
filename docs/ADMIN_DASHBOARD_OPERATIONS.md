@@ -47,13 +47,16 @@ Visa source, visa-rule, application-route, consular-office and partner-applicati
 
 - User accounts, sessions, settings, notification read state, audit logs, visa sources and reporting records are persisted in D1.
 - Administrative mutations write audit events. Access is enforced by the Worker session and role checks.
-- The Admin Console does **not** currently expose an in-app full D1 backup/restore operation. Production recovery must use Cloudflare D1's managed backup/time-travel facilities or an authorized Wrangler export/restore procedure, with a tested off-account backup and an operator-approved recovery window. Never expose database credentials or backup artifacts publicly.
-- Before any destructive restore, stop writes, preserve a pre-restore export, confirm the target database/account, and validate the restored schema and critical tables before reopening traffic.
+- Cloudflare D1 Time Travel is automatically enabled for supported production-backend databases; no manual enablement is required. Retention is 7 days on Workers Free or 30 days on Workers Paid, and Cloudflare documents no separate Time Travel restore fee.
+- The Admin Settings page links to the repository's D1 recovery and point-in-time restore GitHub Actions workflow. It runs a non-destructive availability check daily and supports a manual restore only after the operator provides an ISO-8601 timestamp and the exact confirmation phrase RESTORE FLYSMARTGLOBAL D1.
+- The restore workflow checks that the timestamp resolves to a retained bookmark, performs the in-place restore, reapplies the current D1 migrations, checks critical tables and verifies Worker health. A restore overwrites live production data and cancels in-flight D1 queries; only repository maintainers with GitHub Actions permission can run it.
+- D1 Time Travel is point-in-time recovery within the same Cloudflare account, not an independent off-account backup. A separate R2 or external backup copy is not provisioned. Never expose database credentials or backup artifacts publicly.
+- Before any destructive restore, confirm the target database/account, notify operators, choose a restore point before the incident, and validate restored records and critical workflows before reopening normal traffic.
 
 ## Known acceptance gaps to close before final handover
 
 1. A native PDF generation/download flow is not implemented; current PDF output uses browser print-to-PDF.
-2. In-app D1 backup/restore and a scheduled off-account backup verification are not implemented.
+2. An independent off-account D1 backup is not configured. Current recovery uses Cloudflare D1 Time Travel within the same account; the GitHub Actions restore workflow has not yet been exercised against a production incident.
 3. The report timezone preference currently supports UTC, America/Mexico_City, America/New_York, Europe/London and Asia/Tokyo. Other IANA zones are not yet selectable.
 4. The Admin Console currently supports the implemented account status/role and source-review actions; it is not a generic CRUD interface for every database table.
 
