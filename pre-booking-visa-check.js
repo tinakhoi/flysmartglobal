@@ -100,11 +100,19 @@ function renderReferenceAirlines(query=""){
 async function loadAirlineDirectory(){
  const select=$("fsg-pv-form").elements.airlineCode;if(select.dataset.loaded==="1")return;select.disabled=true;
  try{
-  const response=await fetch("/api/aviation/airlines?all=1",{headers:{Accept:"application/json"},cache:"no-store"}),data=await response.json().catch(()=>null);
-  if(!response.ok||data?.ok!==true||!Array.isArray(data.airlines)||!data.airlines.length)throw new Error(data?.message||"Global airline reference unavailable");
-  const seen=new Set();referenceAirlineOptions=data.airlines.map(item=>({code:item.iataCode||item.icaoCode,codeType:item.iataCode?"IATA":"ICAO",name:item.name,country:item.country})).filter(item=>item.code&&item.name&&!seen.has(item.code)&&seen.add(item.code)).sort((a,b)=>a.name.localeCompare(b.name));
+  const all=[];let offset=0,total=Infinity,license="ODbL-1.0";
+  while(offset<total&&offset<30000){
+   const response=await fetch("/api/aviation/airlines?all=1&offset="+offset,{headers:{Accept:"application/json"},cache:"no-store"}),data=await response.json().catch(()=>null);
+   if(!response.ok||data?.ok!==true||!Array.isArray(data.airlines))throw new Error(data?.message||"Global airline reference unavailable");
+   all.push(...data.airlines);total=Number(data.totalMatches)||all.length;license=data.license||license;
+   if(!data.hasMore||!data.airlines.length)break;
+   offset+=Number(data.resultsLimit)||1500;
+  }
+  if(!all.length)throw new Error("Global airline reference is empty");
+  const seen=new Set();referenceAirlineOptions=all.map(item=>({code:item.iataCode||item.icaoCode,codeType:item.iataCode?"IATA":"ICAO",name:item.name,country:item.country})).filter(item=>item.code&&item.name&&!seen.has(item.code)&&seen.add(item.code)).sort((a,b)=>a.name.localeCompare(b.name));
   renderReferenceAirlines();select.dataset.loaded="1";select.disabled=false;
-  $("pv-airline-directory-status").textContent=(data.totalMatches||referenceAirlineOptions.length)+" "+(language()==="vi"?"hãng tham chiếu từ danh bạ cộng đồng; mã cần được xác nhận với hãng bay.":language()==="es"?"aerolíneas de referencia; confirma los códigos con la compañía.":"community reference airlines loaded; confirm codes with the carrier.")+" "+(data.license||"ODbL-1.0")+".";
+  $("pv-airline-directory-status").textContent=referenceAirlineOptions.length+(total>all.length?" / "+total:"")+" "+(language()==="vi"?"hãng tham chiếu từ danh bạ cộng đồng; mã cần được xác nhận với hãng bay.":language()==="es"?"aerolíneas de referencia; confirma los códigos con la compañía.":"community reference airlines loaded; confirm codes with the carrier.")+" "+license+".";
+
  }catch{
   try{
    const response=await fetch("https://raw.githubusercontent.com/jpatokal/openflights/master/data/airlines.dat",{cache:"force-cache"});if(!response.ok)throw new Error("Airline directory unavailable");
