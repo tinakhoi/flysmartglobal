@@ -74,7 +74,7 @@ assert.ok(textClient.includes("batch.length>=20") && textClient.includes("chars+
 
 const worker = read("worker/src/index.js");
 assert.ok(worker.includes('path==="/api/translate"'), "Cloudflare Workers AI translation endpoint is missing");
-assert.ok(worker.includes("env.AI.run")&&!worker.includes("GOOGLE_TRANSLATE_API_KEY"), "Translation must use Cloudflare Workers AI and require no Google API key");
+assert.ok(worker.includes("env.AI.run")&&worker.includes("@cf/zai-org/glm-4.7-flash")&&!worker.includes("GOOGLE_TRANSLATE_API_KEY"), "Translation must use Cloudflare Workers AI and require no Google API key");
 assert.ok(worker.includes('targetLanguage') && worker.includes('translationRequirementValues'), "Worker must validate translation language and visa-document translation requirements");
 assert.ok(worker.includes("julianday(attempted_at)>julianday('now','-1 minute')"), "Translation rate limit must compare stored ISO timestamps safely");
 assert.ok(worker.includes('path==="/api/chat"')&&worker.includes('path==="/api/destination/intelligence"'), "AI chat and destination intelligence must be routed through the production API Worker");
