@@ -77,7 +77,8 @@ async function loadVisaTypeCatalogue(){
   try{const response=await fetch("/data/visa-document-types-global.json",{cache:"no-cache"});if(!response.ok)throw new Error("Global visa type catalogue unavailable");const rows=await response.json();if(!Array.isArray(rows)||rows.length<30)throw new Error("Global visa type catalogue incomplete");visaDocumentTypes=rows.filter(item=>item&&typeof item.id==="string"&&Array.isArray(item.countries)&&item.en&&item.es&&item.vi);visaDocumentTypesLoaded=true;}
   catch{visaDocumentTypes=[];}
  }
- document.querySelectorAll("[data-visa-document]").forEach(renderVisaTypeOptions);\n document.getElementById("visaTypeCoverageNote").textContent=t().visaTypeCoverageNote;
+ document.querySelectorAll("[data-visa-document]").forEach(renderVisaTypeOptions);
+ document.getElementById("visaTypeCoverageNote").textContent=t().visaTypeCoverageNote;
 }
 function applySelectedVisaType(entry){
  const select=entry.querySelector('[name="visaCategoryDetail"]'),option=select?.selectedOptions?.[0];
