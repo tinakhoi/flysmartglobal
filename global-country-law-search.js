@@ -58,7 +58,7 @@ async function runLiveSearch(){
  const language=lang();
  $("gls-results").textContent=language==="vi"?"Đang tìm kiếm web trực tiếp…":language==="es"?"Buscando en la web…":"Searching the web…";
  try{
-  const response=await fetch("/api/global-search",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({query,countryCode:$("gls-country").value,passportCountryCode:$("gls-passport").value,profile:$("gls-profile").value,topic:$("gls-topic").value,language})});
+  const response=await fetch("/api/global-search",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({query,countryCode:$("gls-country").value,countryName:$("gls-country").selectedOptions[0]?.textContent||"",passportCountryCode:$("gls-passport").value,passportName:$("gls-passport").selectedOptions[0]?.textContent||"",profile:$("gls-profile").value,topic:$("gls-topic").value,language})});
   const data=await response.json().catch(()=>null);
   if(!response.ok||!data?.ok)throw new Error(data?.error||"Live search is temporarily unavailable.");
   render();
