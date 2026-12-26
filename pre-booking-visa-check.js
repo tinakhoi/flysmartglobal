@@ -178,11 +178,13 @@ const DOCUMENT_PRESETS={
  AU:[["Australia Visitor visa (subclass 600)","visa"],["Australia eVisitor (subclass 651)","visa"],["Australia ETA (subclass 601)","visa"],["Australia Student visa (subclass 500)","visa"],["Australia permanent residence","permanent_residence"]],
  NZ:[["New Zealand Visitor visa","visa"],["New Zealand Student visa","visa"],["New Zealand Work visa","visa"],["New Zealand Resident visa","permanent_residence"]]
 };
+const SCHENGEN_COUNTRIES=new Set("AT BE BG HR CZ DK EE FI FR DE GR HU IS IT LV LI LT LU MT NL NO PL PT RO SK SI ES SE CH".split(" "));
+const SCHENGEN_PRESETS=[["Schengen short-stay visa (Type C)","visa"],["Schengen national long-stay visa (Type D)","visa"],["Schengen residence permit","residence_permit"]];
 function setSpecificDocumentOptions(entry,issuer,externalTypes=[]){
  const select=entry.querySelector('[name="documentCategoryDetail"]'),note=entry.querySelector("[data-document-type-source]");if(!select)return;
  const previous=select.value;select.replaceChildren();
  const blank=document.createElement("option");blank.value="";blank.textContent=language()==="vi"?"Chọn loại visa / giấy phép cụ thể":language()==="es"?"Selecciona el tipo específico de visa / permiso":"Choose a specific visa / permit type";select.appendChild(blank);
- const options=[...(DOCUMENT_PRESETS[issuer]||[["Tourist / visitor visa","visa"],["Business visa","visa"],["Work / employment visa","visa"],["Student visa","visa"],["Transit visa","visa"],["Residence permit","residence_permit"],["Permanent residence permit","permanent_residence"]])];
+ const options=[...(DOCUMENT_PRESETS[issuer]||[["Tourist / visitor visa","visa"],["Business visa","visa"],["Work / employment visa","visa"],["Student visa","visa"],["Transit visa","visa"],["Residence permit","residence_permit"],["Permanent residence permit","permanent_residence"]]),...(SCHENGEN_COUNTRIES.has(issuer)?SCHENGEN_PRESETS:[])];
  const seen=new Set(options.map(item=>item[0].toLowerCase()));
  externalTypes.forEach(item=>{const name=String(item?.name||"").trim();if(!name||seen.has(name.toLowerCase()))return;const category=String(item.category||"").toLowerCase(),docType=/permanent|green card|resident card/i.test(name)||category==="immigration"&&/resident|permanent/i.test(name)?"permanent_residence":/residence permit|study permit|work permit/i.test(name)?"residence_permit":"visa";options.push([name,docType,true]);seen.add(name.toLowerCase());});
  options.forEach(([name,docType,external])=>{const option=document.createElement("option");option.value=name;option.textContent=name+(external?" · external reference":"");option.dataset.documentType=docType;option.dataset.externalReference=external?"true":"false";select.appendChild(option);});
