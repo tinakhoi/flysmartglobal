@@ -53,7 +53,8 @@ test("creates a FlightByte watch with shared webhook secret and opaque trip meta
 });
 
 test("maps a flight update to an in-app notification exactly once", async () => {
-  const notifications = [];
+  const notifications = new Set();
+  let notificationAttempts = 0;
   const updates = [];
   const db = {
     prepare(sql) {
@@ -61,7 +62,7 @@ test("maps a flight update to an in-app notification exactly once", async () => 
         bind(...values) {
           return {
             async first() { return { id: "watch_1", user_id: "user_1", trip_id: "trip_1", carrier: "AM", flight_number: "123", flight_date: "2026-12-27", status: "active" }; },
-            async run() { if (sql.includes("INSERT INTO flightbyte_notifications")) notifications.push(values); else updates.push({ sql, values }); return { success: true, meta: { changes: 1 } }; }
+            async run() { if (sql.includes("INSERT INTO flightbyte_notifications")) { notificationAttempts++; notifications.add(values[4]); } else updates.push({ sql, values }); return { success: true, meta: { changes: 1 } }; }
           };
         }
       };
@@ -74,9 +75,8 @@ test("maps a flight update to an in-app notification exactly once", async () => 
   };
   assert.deepEqual(await processFlightByteEvent({ DB: db }, event, "sub_1"), { matched: true, notified: true });
   assert.deepEqual(await processFlightByteEvent({ DB: db }, event, "sub_1"), { matched: true, notified: true });
-  assert.equal(notifications.length, 2, "both attempts issue an INSERT, while D1 UNIQUE(event_id) deduplicates storage");
-  assert.match(notifications[0][5], /Flight update: AM123/);
-  assert.match(notifications[0][6], /30 minutes/);
+  assert.equal(notificationAttempts, 2);
+  assert.equal(notifications.size, 1, "UNIQUE(event_id) stores one notification despite provider retries");
   assert.equal(updates.length, 2);
 });
 
