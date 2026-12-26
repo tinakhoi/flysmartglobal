@@ -84,6 +84,24 @@ async function retryQueuedLegalAi(env) {
   return completed;
 }
 
+export async function invalidateChangedLegalSource(env, source, checkedAt = now()) {
+  if (!env?.DB || !source?.id || !source?.url || !/^[A-Z]{2}$/.test(String(source.country_code || ""))) {
+    throw new Error("A valid legal source and D1 binding are required to invalidate changed-source evidence.");
+  }
+  const statements = [
+    ["UPDATE legal_sources SET verification_status=CASE WHEN verification_status='verified' THEN 'needs_recheck' ELSE verification_status END,last_verified_at=NULL,verification_evidence_url=NULL,verification_evidence_note=NULL,verification_checked_at=NULL,verification_checked_by=NULL WHERE id=?", [source.id]],
+    ["UPDATE visa_rules SET status='draft',reviewer_id=NULL,last_verified_at=NULL,updated_at=? WHERE source_url=? AND destination_country=? AND status='verified'", [checkedAt,source.url,source.country_code]],
+    ["UPDATE visa_application_routes SET status='draft',reviewer_id=NULL,last_verified_at=NULL,updated_at=? WHERE source_url=? AND destination_country=? AND status='verified'", [checkedAt,source.url,source.country_code]],
+    ["UPDATE visa_application_offices SET status='draft',reviewer_id=NULL,last_verified_at=NULL,updated_at=? WHERE source_url=? AND destination_country=? AND status='verified'", [checkedAt,source.url,source.country_code]],
+    ["UPDATE legal_updates SET review_status='needs_review',reviewed_by=NULL,reviewed_at=NULL WHERE source_url=? AND country_code=? AND review_status='published'", [source.url,source.country_code]]
+  ];
+  const results = [];
+  for (const [sql, values] of statements) {
+    results.push(await env.DB.prepare(sql).bind(...values).run());
+  }
+  return { invalidated: true, records: results.map(result => Number(result?.meta?.changes || 0)) };
+}
+
 export async function runLegalMonitor(env) {
   if (!env.DB) throw new Error("D1 binding DB is required for legal-source monitoring.");
   const aiUsed = await retryQueuedLegalAi(env);
@@ -140,6 +158,7 @@ export async function runLegalMonitor(env) {
         await env.DB.prepare(
           "INSERT OR IGNORE INTO legal_source_changes(id,source_id,detected_at,previous_content_hash,current_content_hash,http_status,review_status,ai_status,ai_model,ai_analyzed_at,ai_analysis_json) VALUES(?,?,?,?,?,?,'needs_review',?,?,?,?)"
         ).bind(changeId,source.id,checkedAt,source.last_content_hash,hash,response.status,ai.status,ai.model,ai.status==="analyzed"||ai.status==="failed"?checkedAt:null,ai.analysis?JSON.stringify(ai.analysis):null).run();
+        await invalidateChangedLegalSource(env,source,checkedAt);
       }
       await env.DB.prepare(
         "INSERT OR IGNORE INTO legal_source_snapshots(id,source_id,content_hash,fetched_at,content_text) VALUES(?,?,?,?,?)"
