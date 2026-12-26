@@ -33,7 +33,7 @@ test("language list is served locally without Google credentials or leaking secr
 
 test("translation invokes Cloudflare Workers AI with ISO language codes",async()=>{
   const bindings=env();
-  const response=await worker.fetch(request("/api/translate","POST",{texts:["Hello world"],sourceLanguage:"en",targetLanguage:"xx"}),bindings);
+  const response=await worker.fetch(request("/api/translate","POST",{texts:["Hello world"],sourceLanguage:"en",targetLanguage:"ja"}),bindings);
   const data=await response.json();
   assert.equal(response.status,200);
   assert.equal(data.provider,"Cloudflare Workers AI");
