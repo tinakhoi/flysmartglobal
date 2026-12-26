@@ -46,6 +46,8 @@ jobs:
           node --check worker/src/visa-engine.js
           node --check external-link-translation.js
           node --check universal-website-language-bridge.js
+          node --check worker/src/website-translation.js
+          node --test tests/website-translation.test.mjs
           node --test tests/universal-website-language-bridge.test.cjs
           node --check fsg-text-translation.js
           node --check ai-translator/translator.js
