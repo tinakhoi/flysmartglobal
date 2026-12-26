@@ -45,7 +45,9 @@ async function populateDestinationAirports(country){const select=document.queryS
 async function populateTransitAirports(country){const select=document.querySelector('[name="transitAirport"]'),keep=select.value;select.disabled=true;select.replaceChildren();const first=document.createElement("option");first.value="";first.textContent=country?t().airportLoading:t().transitAirportCountry;select.append(first);if(!country)return;try{const items=(await loadAirportRows(country)).filter(a=>a.country===country).sort((a,b)=>(a.city||a.name).localeCompare(b.city||b.name)||a.name.localeCompare(b.name));select.replaceChildren();const blank=document.createElement("option");blank.value="";blank.textContent=items.length?t().transitAirport:t().airportNone;select.append(blank);items.forEach(a=>{const o=document.createElement("option");o.value=a.code;o.dataset.iata=a.iata||"";o.dataset.icao=a.icao||"";o.textContent=(a.iata?"IATA "+a.iata:"IATA unavailable")+(a.icao?" · ICAO "+a.icao:"")+" — "+a.name+(a.city?", "+a.city:"");select.append(o);});if(keep)select.value=keep;select.disabled=!items.length;}catch{select.replaceChildren();const o=document.createElement("option");o.value="";o.textContent=t().airportUnavailable;select.append(o);select.disabled=true;}}
 let selectedTransitAirports=[];
 function renderTransitAirports(){const list=document.getElementById("transitAirportStops"),form=document.getElementById("visaForm");list.replaceChildren();selectedTransitAirports.forEach((item,index)=>{const row=el("div","checks"),label=el("span","",item.countryCode+" · "+item.airportCode),mode=el("select",""),remove=el("button","secondary","×");[["unknown",t().unknownTransit],["airside",t().airside],["landside",t().landside]].forEach(([value,text])=>{const option=el("option","",text);option.value=value;mode.append(option);});mode.value=item.transitMode||form.elements.transitMode.value;mode.addEventListener("change",()=>{item.transitMode=mode.value;});remove.type="button";remove.setAttribute("aria-label","Remove transit airport");remove.addEventListener("click",()=>{selectedTransitAirports.splice(index,1);renderTransitAirports();});row.append(label,mode,remove);list.append(row);});}
-let referenceAirlineOptions=[];\nlet visaDocumentTypes=[];\nlet visaDocumentTypesLoaded=false;
+let referenceAirlineOptions=[];
+let visaDocumentTypes=[];
+let visaDocumentTypesLoaded=false;
 function renderReferenceAirlines(query=""){
  const select=document.querySelector('[name="airlineCode"]'),current=select.value,q=query.trim().toLowerCase();
  const matches=q?referenceAirlineOptions.filter(item=>(item.name+" "+item.code+" "+item.codeType+" "+item.country).toLowerCase().includes(q)):referenceAirlineOptions;
@@ -159,7 +161,9 @@ function paint(){
  localize("purpose",[["tourism","tourism"],["business","business"],["study","study"],["work","work"],["transit","transitPurpose"],["other","other"]]);
  localize("documentType",[["visa","visaType"],["residence_permit","residencePermit"],["permanent_residence","permanentResidence"],["other","other"]]);
  localize("visaCategory",[["tourism","categoryTourism"],["business","categoryBusiness"],["work","categoryWork"],["study","categoryStudy"],["transit","categoryTransit"],["family","categoryFamily"],["immigration","categoryImmigration"],["other","categoryOther"]]);
- localize("documentStatus",[["unknown","statusUnknown"],["valid","statusValid"],["pending","statusPending"],["expired","statusExpired"],["refused","statusRefused"],["suspended","statusSuspended"],["revoked","statusRevoked"],["lost","statusLost"]]);\n document.querySelectorAll("[data-visa-document]").forEach(renderVisaTypeOptions);\n loadVisaTypeCatalogue();
+ localize("documentStatus",[["unknown","statusUnknown"],["valid","statusValid"],["pending","statusPending"],["expired","statusExpired"],["refused","statusRefused"],["suspended","statusSuspended"],["revoked","statusRevoked"],["lost","statusLost"]]);
+ document.querySelectorAll("[data-visa-document]").forEach(renderVisaTypeOptions);
+ loadVisaTypeCatalogue();
  localize("entryCount",[["unknown","unknown"],["single","singleEntry"],["multiple","multipleEntry"]]);
  localize("documentUsed",[["unknown","unknown"],["yes","yes"],["no","no"]]);
  localize("transitMode",[["unknown","unknown"],["airside","airside"],["landside","landside"]]);
