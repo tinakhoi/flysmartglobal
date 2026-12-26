@@ -53,7 +53,7 @@
 <label class="field"><span id="lAirlineSearch">Search global airline directory</span><input name="airlineSearch" type="search" maxlength="80" autocomplete="off" placeholder="Airline name or IATA / ICAO code"></label><button type="button" id="searchAirlineDirectory">Search airlines</button><p class="note wide" id="airlineDirectoryStatus" aria-live="polite">Search the licensed global directory when connected; the reference list remains available below.</p><label class="field"><span id="lAirline">Airline — open the dropdown to choose from the global directory</span><select name="airlineCode" aria-label="Choose airline from global directory"><option value="">Select an airline</option></select></label>
 <label class="field"><span id="lFlightNumber">Flight number — choose a scheduled flight</span><select name="scheduledFlightNumber" id="scheduledFlightNumber" aria-label="Choose a scheduled flight number"><option value="">Choose airline, destination airport and date first</option></select></label>
 <label class="field"><span id="lManualFlightNumber">Or enter a known flight number manually</span><input name="flightNumber" maxlength="12" placeholder="e.g. 123 or AA123" autocomplete="off"></label>
-<p class="note wide" id="scheduledFlightStatus" aria-live="polite">Choose an airline, destination airport and date to load actual scheduled arrivals from FlightAware AeroAPI when the FLIGHTAWARE_API_KEY Worker secret is configured. Provider usage is chargeable; no sample or guessed flight numbers are shown.</p>\n<button type="button" id="checkFlightStatus">Check live flight status (free allowance)</button>\n<p class="note wide" id="flightStatusResult" aria-live="polite">Live flight status is available only after a FlightByte Free key is configured.</p>
+<p class="note wide" id="scheduledFlightStatus" aria-live="polite">Choose an airline, destination airport and date to load actual scheduled arrivals from FlightAware AeroAPI when the FLIGHTAWARE_API_KEY Worker secret is configured. Provider usage is chargeable; no sample or guessed flight numbers are shown.</p>\n<button type="button" id="checkFlightStatus">Check live flight status (free allowance)</button>\n<button type="button" id="refreshFlightStatus">Refresh live flight status now</button>\n<p class="note wide" id="flightStatusResult" aria-live="polite">Live flight status is available only after a FlightByte Free key is configured.</p>
 <p class="note wide" id="airlineDataNote">The airline dropdown uses a global community reference directory. Flight numbers are loaded separately from an authorized live schedule provider and are limited by its coverage and date window.</p>
 </div>
 <h3 id="thirdTitle">Third-country visa / residence permit recognition</h3>
@@ -108,6 +108,9 @@
 <h2 id="directoryTitle">Official Embassy, Consulate & VAC Instructions</h2>
 <p class="lead" id="directoryIntro">Browse global reference records for 199 destination countries and 199 passport nationalities, plus a separately labelled eVisa/eTA portal catalogue. Government and third-party portals are distinguished. These references are not a complete embassy/VAC directory or FLYSMARTGLOBAL-verified legal rules; confirm every application route with the responsible authority.</p>
 <div class="grid"><label class="field"><span id="lDirectoryCountry">Select country</span><select id="directoryCountry"></select></label></div>
+<h3 id="countryLawTitle">Country-specific visa laws & entry rules</h3>
+<p class="lead" id="countryLawIntro">Choose a destination country to view its own immigration, visa, border-entry and legislation sources. Each link is kept under its issuing jurisdiction; source monitoring does not mean the legal rule has been verified.</p>
+<div id="countryLawCards" class="cards" aria-live="polite"></div>
 <div id="directoryCards" class="cards"></div>
 <p class="note" id="vacNote">FLYSMARTGLOBAL does not independently authorize VAC operators. Use only a centre named or linked by the responsible embassy, consulate or immigration authority.</p>
 </section>
@@ -123,6 +126,10 @@
 <section class="panel" id="fees">
 <h2 id="feesTitle">Official Fees & Processing Times</h2>
 <p class="lead" id="feesIntro">Open current government fee schedules and processing-time tools. We do not copy stale amounts or promise a decision date; check the issuing authority’s live page.</p>
+<h3 id="processingTitle">Official processing times & service standards</h3>
+<p id="processingIntro" class="lead">Published processing estimates are shown only when the responsible authority provides them. An appointment wait and a visa decision time are different.</p>
+<div id="processingCards" class="cards" aria-live="polite"></div>
+<h3 id="feeScheduleTitle">Official fees & payment instructions</h3>
 <div id="feeCards" class="cards"></div>
 </section>
 
@@ -143,6 +150,6 @@
 </section>
 </main>
 <footer class="footer"><a href="/">FLYSMARTGLOBAL</a> · <span id="footerText">Know Before You Go. Check Before You Book.</span></footer>
-<script src="/visa-immigration.js?v=5.1.2" defer></script>
+<script src="/visa-immigration.js?v=country-law-processing-sources-20261226" defer></script>
 </body>
 </html>

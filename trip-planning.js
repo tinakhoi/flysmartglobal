@@ -125,6 +125,7 @@
       </form>
       <p class="fsg-tp-note" id="fsg-tp-fare-source"></p>
       <div id="fsg-tp-fare-results" aria-live="polite"></div>
+      <div id="fsg-tp-route-distance" class="fsg-tp-route-distance" aria-live="polite"></div>
     </section>
     <p class="fsg-tp-provider" id="fsg-tp-provider"></p>
   `;
@@ -178,7 +179,7 @@
     #fsg-trip-planning .fsg-tp-status-grid h3{font-size:15px}
     #fsg-trip-planning .fsg-tp-status-grid p{margin:0;font-size:13px;line-height:1.55;color:#596b80}
     #fsg-trip-planning .fsg-tp-provider{font-size:12px;line-height:1.55;color:#64748b;margin:14px 0 0}
-    #fsg-trip-planning .fsg-tp-fare-panel{margin-top:16px;padding:16px;border:1px solid #dce5f0;border-radius:13px;background:#fbfdff}#fsg-trip-planning .fsg-tp-fare-panel form{max-width:760px}#fsg-trip-planning .fsg-tp-fare-panel button{align-self:end}#fsg-trip-planning .fsg-tp-fare-table{width:100%;border-collapse:collapse;margin-top:12px;font-size:13px}#fsg-trip-planning .fsg-tp-fare-table th,#fsg-trip-planning .fsg-tp-fare-table td{padding:9px;border-bottom:1px solid #e2e8f0;text-align:left}
+    #fsg-trip-planning .fsg-tp-fare-panel{margin-top:16px;padding:16px;border:1px solid #dce5f0;border-radius:13px;background:#fbfdff}#fsg-trip-planning .fsg-tp-fare-panel form{max-width:760px}#fsg-trip-planning .fsg-tp-fare-panel button{align-self:end}#fsg-trip-planning .fsg-tp-route-distance{margin-top:12px;padding:12px;border:1px solid #dce5f0;border-radius:10px;background:#fff;font-size:13px;line-height:1.55}#fsg-trip-planning .fsg-tp-route-distance:empty{display:none}#fsg-trip-planning .fsg-tp-fare-table{width:100%;border-collapse:collapse;margin-top:12px;font-size:13px}#fsg-trip-planning .fsg-tp-fare-table th,#fsg-trip-planning .fsg-tp-fare-table td{padding:9px;border-bottom:1px solid #e2e8f0;text-align:left}
     @media(max-width:720px){#fsg-trip-planning .fsg-tp-grid{grid-template-columns:1fr}#fsg-trip-planning .fsg-tp-status-grid{grid-template-columns:1fr}}
     @media(max-width:430px){#fsg-trip-planning .fsg-tp-fields,#fsg-trip-planning .fsg-tp-budget-grid{grid-template-columns:1fr}}
     #flights.fsg-flight-primary{border:2px solid #b8d2ee;box-shadow:0 14px 34px #123a6418;scroll-margin-top:16px}
@@ -240,12 +241,70 @@
     updateBudget();
   }
   let lastPlan = "";
+  async function lookupAirportRoute(origin,destination){
+    const codes=[origin.toLowerCase(),destination.toLowerCase()].sort();
+    const routeUrl="https://airportmiles.com/api/v1/routes/"+codes.join("-")+".json";
+    try{
+      const response=await fetch(routeUrl,{headers:{Accept:"application/json"},cache:"force-cache",signal:AbortSignal.timeout(9000)});
+      if(response.ok){
+        const data=await response.json(),km=Number(data?.distance?.km);
+        if(Number.isFinite(km)&&km>0)return {km,source:"AirportMiles route data",estimatedMinutes:Number(data?.flightTime?.estimateMin)||null};
+      }
+    }catch{}
+    try{
+      const loadAirport=async code=>{
+        const response=await fetch("https://airportmiles.com/api/v1/airports/"+code.toLowerCase()+".json",{headers:{Accept:"application/json"},cache:"force-cache",signal:AbortSignal.timeout(9000)});
+        if(!response.ok)return null;
+        const data=await response.json();return data?.airport||null;
+      };
+      const [a,b]=await Promise.all([loadAirport(origin),loadAirport(destination)]);
+      const lat1=Number(a?.latitude),lon1=Number(a?.longitude),lat2=Number(b?.latitude),lon2=Number(b?.longitude);
+      if(![lat1,lon1,lat2,lon2].every(Number.isFinite))return null;
+      const rad=Math.PI/180,dLat=(lat2-lat1)*rad,dLon=(lon2-lon1)*rad;
+      const h=Math.sin(dLat/2)**2+Math.cos(lat1*rad)*Math.cos(lat2*rad)*Math.sin(dLon/2)**2;
+      const km=6371*2*Math.atan2(Math.sqrt(h),Math.sqrt(1-h));
+      return {km,source:"AirportMiles airport coordinates",straightLine:true};
+    }catch{return null;}
+  }
+  function showAirportRoute(result,origin,destination){
+    const target=$("fsg-tp-route-distance");if(!target)return;
+    target.textContent="";
+    if(!result){
+      target.textContent=language()==="vi"?"Chưa có dữ liệu khoảng cách cho cặp sân bay này.":language()==="es"?"No hay datos de distancia para este par de aeropuertos.":"No distance data is available for this airport pair.";
+      return;
+    }
+    const locale=language()==="vi"?"vi-VN":language()==="es"?"es-MX":"en-US";
+    const distance=new Intl.NumberFormat(locale,{maximumFractionDigits:0}).format(result.km);
+    const title=document.createElement("strong");
+    title.textContent=language()==="vi"?"Khoảng cách tham khảo: ":language()==="es"?"Distancia de referencia: ":"Reference distance: ";
+    const value=document.createElement("span");
+    value.textContent=distance+" km ("+origin+" → "+destination+")";
+    target.append(title,value);
+    if(result.estimatedMinutes){
+      const hours=Math.floor(result.estimatedMinutes/60),minutes=result.estimatedMinutes%60;
+      const time=document.createElement("p");
+      time.textContent=(language()==="vi"?"Thời gian bay ước tính: ":language()==="es"?"Tiempo de vuelo estimado: ":"Estimated flight time: ")+(hours?hours+"h ":"")+minutes+"m";
+      target.appendChild(time);
+    }
+    if(result.straightLine){
+      const note=document.createElement("p");
+      note.textContent=language()==="vi"?"Đây là khoảng cách đường chim bay giữa tọa độ sân bay, không phải đường bay thực tế.":language()==="es"?"Es una distancia geodésica entre aeropuertos, no una ruta aérea real.":"This is a great-circle airport-to-airport distance, not an actual flown route.";
+      target.appendChild(note);
+    }
+    const source=document.createElement("a");
+    source.href="https://airportmiles.com/api";
+    source.target="_blank";source.rel="noopener noreferrer";
+    source.textContent="AirportMiles API · CC0 airport/distance data";
+    target.appendChild(document.createTextNode(" "));
+    target.appendChild(source);
+  }
   $("fsg-tp-fares").addEventListener("submit",async event=>{
     event.preventDefault();
     const t=currentCopy(),button=$("fsg-tp-fare-search"),results=$("fsg-tp-fare-results");
     const origin=$("fsg-tp-fare-origin").value.trim().toUpperCase(),destination=$("fsg-tp-fare-destination").value.trim().toUpperCase(),month=$("fsg-tp-fare-month").value;
     if(!/^[A-Z]{3}$/.test(origin)||!/^[A-Z]{3}$/.test(destination)||!month)return;
     button.disabled=true;button.textContent=t.fareLoading;results.textContent=t.fareLoading;
+    const routeLookup=lookupAirportRoute(origin,destination).then(result=>showAirportRoute(result,origin,destination));
     const market=({en:"US",es:"MX",vi:"VN"}[language()]||"US"),currency=$("fsg-tp-currency").value;
     try{
       const query=new URLSearchParams({origin,destination,month,market,currency});
@@ -262,7 +321,7 @@
       table.appendChild(body);results.appendChild(table);
       const note=document.createElement("p");note.className="fsg-tp-note";note.textContent=t.fareSource;results.appendChild(note);
     }catch(error){results.textContent=error.message==="Flight price data is not configured yet."?t.fareError:t.fareError;}
-    finally{button.disabled=false;button.textContent=t.fareSearch;}
+    finally{await routeLookup;button.disabled=false;button.textContent=t.fareSearch;}
   });
   $("fsg-tp-form").addEventListener("submit",async event=>{
     event.preventDefault();
