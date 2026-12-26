@@ -478,6 +478,8 @@ async function handle(request,env){
   // this is a discovery reference, not an official IATA registry or a live operating schedule.
   if(path==="/api/aviation/airlines"&&method==="GET"){
     const search=String(url.searchParams.get("search")||"").trim().slice(0,80);
+    const allRequested=url.searchParams.get("all")==="1";
+    if(search.length<2&&!allRequested)return fail("Enter at least two characters to search, or request the full directory.");
     const cache=globalThis.caches?.default,cacheRequest=new Request("https://flysmartglobal-api.tinakhoi0303.workers.dev/__cache/airline-directory-v1");
     let rows=null;
     if(cache){const cached=await cache.match(cacheRequest);if(cached){try{rows=await cached.json();}catch{rows=null;}}}
