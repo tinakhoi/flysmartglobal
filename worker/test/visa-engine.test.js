@@ -85,7 +85,8 @@ test("only a currently verified matching rule is returned as a reference, never 
 test("coverage reports no global visa coverage when no verified rules exist",async()=>{
   const result=await getVisaRuleCoverage({DB:emptyDb()});
   const pairQuery=queries.find(sql=>sql.includes("AS pair_count"));
-  assert.match(pairQuery,/passport_nationality<>'\\*'\\)$/);\n  assert.equal(result.verifiedRuleCount,0);
+  assert.ok(pairQuery.endsWith("passport_nationality<>'*')"));
+  assert.equal(result.verifiedRuleCount,0);
   assert.equal(result.coverageStatus,"NO_VERIFIED_VISA_RULES_YET");
 });
 
