@@ -55,7 +55,7 @@ assert.ok(index.includes('src="/fsg-i18n.js'), "Shared localization runtime is n
 
 const external = read("external-link-translation.js");
 assert.ok(external.includes("sl=auto") && external.includes("op=websites"), "Google Translate Website handoff must detect source language");
-assert.ok(external.includes("fsg-original-source") && external.includes("fsg-original-fallback"), "External links must retain a visible original-site fallback");
+assert.ok(external.includes("fsg-original-source") && external.includes("fsgOriginalFallback"), "External links must retain a visible original-site fallback");
 assert.ok(external.includes('rel.includes("sponsored")'), "Sponsored links must remain under the partner handoff flow");
 
 const partner = read("partner-language.js");
