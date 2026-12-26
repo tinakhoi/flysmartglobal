@@ -51,12 +51,3 @@ export function isFlightAwareCommercialScheduleEnabled(env){
   );
 }
 
-export function filterAirlineDirectory(rows,search="",includeAll=false){
-  const query=String(search||"").trim().toLowerCase();
-  return (Array.isArray(rows)?rows:[])
-    .map(normalizeAirline)
-    .filter(Boolean)
-    .filter(item=>includeAll||(item.name+" "+item.iataCode+" "+item.icaoCode+" "+item.country+" "+item.callsign).toLowerCase().includes(query))
-    .sort((a,b)=>a.name.localeCompare(b.name))
-    .slice(0,includeAll?1500:100);
-}
