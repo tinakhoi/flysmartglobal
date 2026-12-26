@@ -5,8 +5,6 @@ import android.app.Activity
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
-import android.net.ConnectivityManager
-import android.net.NetworkCapabilities
 import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
@@ -202,7 +200,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 if (!targetReady) return@addOnSuccessListener updateStatus("Target language pack is missing. Download it while online first.")
                 manager.isModelDownloaded(sourceModel).addOnSuccessListener { sourceReady ->
                     if (!sourceReady) updateStatus("Source language pack is missing. Download the selected language pair while online first.")
-                    else runOfflineTranslation(textValue, sourceCode, selectedTarget())
+                    else runOfflineTranslation(textValue, sourceCode, selectedTarget(), speakWhenDone)
                 }.addOnFailureListener { updateStatus("Cannot check source model: ${it.message}") }
             }.addOnFailureListener { updateStatus("Cannot check target model: ${it.message}") }
         }
@@ -240,7 +238,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             .addOnFailureListener { updateStatus("Could not delete model: ${it.message}") }
     }
 
-    private fun runOfflineTranslation(textValue: String, sourceCode: String, targetCode: String) {
+    private fun runOfflineTranslation(textValue: String, sourceCode: String, targetCode: String, speakWhenDone: Boolean = false) {
         val options = TranslatorOptions.Builder().setSourceLanguage(sourceCode).setTargetLanguage(targetCode).build()
         val translator: Translator = Translation.getClient(options)
         updateStatus("Translating on this device. No text is sent to the server…")
@@ -273,9 +271,6 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             .addOnFailureListener { updateStatus("Language detection failed: ${it.message}") }
     }
 
-    private fun sourceItem(code: String) = (listOf(Language("auto", "Detect language (on device)")) + languages).firstOrNull { it.code == code }
-        ?: Language(code, code)
-
     private fun startListening() {
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), 501)
@@ -290,7 +285,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 override fun onRmsChanged(rmsdB: Float) {}
                 override fun onBufferReceived(buffer: ByteArray?) {}
                 override fun onEndOfSpeech() { updateStatus("Processing speech…") }
-                override fun onError(error: Int) { updateStatus("Speech recognition error: $error. Device offline language support may be unavailable.") }
+                override fun onError(error: Int) { liveConversation = false; updateStatus("Speech recognition error: $error. Device offline language support may be unavailable.") }
                 override fun onResults(results: Bundle?) {
                     val spoken = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull().orEmpty()
                     if (spoken.isNotBlank()) {
