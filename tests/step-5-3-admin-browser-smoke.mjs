@@ -23,6 +23,7 @@ try{
  await page.locator('input[name="email"]').fill(user.email);await page.locator('input[name="password"]').fill("example-password-not-real");
  await page.locator('#loginForm button[type="submit"]').click();
  await page.waitForFunction(()=>!document.querySelector("#dashboard")?.hidden);
+ await page.waitForFunction(()=>document.querySelector("#notice")?.textContent.includes("Data refreshed from the production API."));
  assert.equal(await page.locator("#metricUsers").textContent(),"5");
  assert.equal(await page.locator("#metricClicks").textContent(),"12");
  assert.equal(await page.locator("#reportTable tbody tr").count(),1,"Daily report should render persisted D1 series");
