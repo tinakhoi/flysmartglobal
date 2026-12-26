@@ -74,3 +74,24 @@ export async function receiveFlightByteWebhook(request, env, executionCtx) {
     return new Response("Webhook event could not be stored.", { status: 503 });
   }
 }
+
+
+/** Retry durable webhook deliveries that were stored but not fully processed. */
+export async function retryPendingFlightByteEvents(env, limit = 50) {
+  const rows = await env.DB.prepare("SELECT event_id,subscription_id,payload_json FROM flightbyte_webhook_events WHERE processed_at IS NULL ORDER BY received_at LIMIT ?")
+    .bind(Math.max(1, Math.min(100, Number(limit) || 50))).all();
+  let processed = 0;
+  for (const row of rows.results || []) {
+    try {
+      const event = JSON.parse(row.payload_json || "{}");
+      if (!event || typeof event !== "object" || Array.isArray(event)) continue;
+      await processFlightByteEvent(env, event, row.subscription_id);
+      await env.DB.prepare("UPDATE flightbyte_webhook_events SET processed_at=COALESCE(processed_at,?) WHERE event_id=?")
+        .bind(new Date().toISOString(), row.event_id).run();
+      processed++;
+    } catch {
+      // Leave processed_at NULL so the next scheduled pass can retry this event.
+    }
+  }
+  return { scanned: (rows.results || []).length, processed };
+}
