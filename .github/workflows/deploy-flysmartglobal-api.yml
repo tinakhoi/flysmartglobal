@@ -94,6 +94,7 @@ jobs:
           TRAVELPAYOUTS_API_TOKEN: ${{ secrets.TRAVELPAYOUTS_API_TOKEN }}
           FLIGHTAWARE_API_KEY: ${{ secrets.FLIGHTAWARE_API_KEY }}
           FLIGHTAWARE_COMMERCIAL_LICENSE_CONFIRMED: ${{ secrets.FLIGHTAWARE_COMMERCIAL_LICENSE_CONFIRMED }}
+          GOOGLE_TRANSLATE_API_KEY: ${{ secrets.GOOGLE_TRANSLATE_API_KEY }}
         run: |
           if [[ -z "$CLOUDFLARE_API_TOKEN" || -z "$CLOUDFLARE_ACCOUNT_ID" ]]; then
             echo "::error::Set CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID in GitHub repository Actions secrets. Do not paste them into chat."
@@ -110,6 +111,7 @@ jobs:
           if [[ -n "$RESEND_FROM" ]]; then printf '%s' "$RESEND_FROM" | npx wrangler secret put RESEND_FROM; fi
           if [[ -n "$TRAVELPAYOUTS_API_TOKEN" ]]; then printf '%s' "$TRAVELPAYOUTS_API_TOKEN" | npx wrangler secret put TRAVELPAYOUTS_API_TOKEN; fi
           if [[ -n "$FLIGHTAWARE_API_KEY" ]]; then printf '%s' "$FLIGHTAWARE_API_KEY" | npx wrangler secret put FLIGHTAWARE_API_KEY; fi
+          if [[ -n "$GOOGLE_TRANSLATE_API_KEY" ]]; then printf '%s' "$GOOGLE_TRANSLATE_API_KEY" | npx wrangler secret put GOOGLE_TRANSLATE_API_KEY; fi
           printf '%s' "${FLIGHTAWARE_COMMERCIAL_LICENSE_CONFIRMED:-false}" | npx wrangler secret put FLIGHTAWARE_COMMERCIAL_LICENSE_CONFIRMED
 
       - name: Apply D1 migrations
