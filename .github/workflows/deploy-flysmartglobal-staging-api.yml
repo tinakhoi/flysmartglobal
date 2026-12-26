@@ -123,6 +123,8 @@ jobs:
           for (const key of ["monitoredSources","countriesWithSources","publishedUpdates","verifiedVisaRules","verifiedApplicationRoutes","verifiedConsularOffices","changesAwaitingReview","sourcesAwaitingVerification"]) {
             if (!Number.isFinite(coverage.coverage?.[key])) throw new Error("Coverage field missing or invalid: " + key);
           }
+          const updates = await get("/api/legal/updates");
+          if (!Array.isArray(updates.updates) || updates.updates.some(item => !item.reviewed_at || item.reviewed_by !== undefined)) throw new Error("Public legal updates must include a review timestamp and must not expose internal reviewer IDs.");
           const portals = await get("/api/visa/official-portals?country=MX");
           if (portals.classification !== "PORTAL_LINK_CANDIDATE_NOT_FSG_VERIFIED" || !portals.destination || !Array.isArray(portals.destination.programmes)) throw new Error("Portal catalogue classification or Mexico programme list is invalid.");
           const reference = await get("/api/visa/reference-data?destination=MX");
