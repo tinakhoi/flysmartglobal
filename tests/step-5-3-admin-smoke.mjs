@@ -16,6 +16,7 @@ assert.ok(js.includes("data.timezone||\"UTC\""),"Report UI must disclose the eff
 assert.ok(worker.includes('["daily","weekly","monthly","yearly"]')&&worker.includes('groupBy==="weekly"')&&worker.includes("reportPeriodBuckets"),"D1 reporting must support weekly aggregation with calendar-aware buckets");
 assert.ok(worker.includes("dateKeyInZone")&&worker.includes("zonedDateStartUtc")&&worker.includes("reportPeriodBuckets"),"Admin report aggregation must use timezone-aware calendar boundaries");
 assert.ok(worker.includes("report_timezone")&&worker.includes("timezone,series"),"Admin report API must return the persisted report timezone");
+assert.ok(worker.includes("sqlLiteral=value")&&worker.includes(".bind(buckets[0].start,buckets[buckets.length-1].end)"),"Report queries must stay below D1 bound-parameter limits even for full-year daily ranges.");
 assert.ok(timezone.includes("Intl.DateTimeFormat")&&timezone.includes("timeZone:timezone"),"Report timezone conversion must use IANA timezone rules, including daylight-saving transitions");
 assert.ok(html.includes('name="report_timezone"')&&html.includes("America/Mexico_City"),"Admin timezone preference selector is missing");
 
