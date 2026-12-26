@@ -62,7 +62,7 @@ The Google Cloud Translation integration is coded but not active until the deplo
 1. Create/select a Google Cloud project.
 2. Enable Cloud Translation API and configure billing/quota controls.
 3. Create an API key restricted to the Cloud Translation API.
-4. Add it as the Worker secret `GOOGLE_TRANSLATE_API_KEY` (never as a public Pages variable or committed file).
+4. Add it as a GitHub Actions repository secret named `GOOGLE_TRANSLATE_API_KEY`; the production/staging deploy workflows sync it to the Worker secret of the same name (never as a public Pages variable or committed file).
 5. Deploy the Worker and confirm `GET /api/health` reports `googleCloudTranslation: true`.
 6. Test `POST /api/translate` with EN→ES, EN→VI and auto-detected source-language examples; verify 400/413/429/503 handling and that the key is not returned.
 
