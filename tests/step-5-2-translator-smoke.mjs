@@ -1,0 +1,12 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+const read=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
+const page=read("ai-translator/index.html"),js=read("ai-translator/translator.js"),nav=read("traveler-navigation.js"),worker=read("worker/src/index.js");
+for(const id of ["source","target","sourceText","translatedText","translate","listen","startCamera","photo","documentFile","phrases","historyList","favoriteList"])assert.ok(page.includes('id="'+id+'"'),"Missing control "+id);
+for(const token of ['fetch("/api/translate"',"SpeechRecognition","TextDetector","getUserMedia","localStorage","createObjectURL"])assert.ok(js.includes(token),"Missing capability "+token);
+assert.ok(page.includes("not available in this website")&&js.includes("not offline"),"Offline limits must be explicit");
+assert.ok(page.includes('accept=".txt,text/plain"'),"Document scope must remain plain text");
+for(const label of ['aiTranslator:"AI Translator & Language Assistant"','aiTranslator:"Traductor IA y asistente de idiomas"','aiTranslator:"Trình dịch AI & Trợ lý ngôn ngữ"','aiTranslator:"/ai-translator/"'])assert.ok(nav.includes(label),"Missing navigation contract "+label);
+assert.ok(worker.includes('path==="/api/translate"')&&worker.includes("env.GOOGLE_TRANSLATE_API_KEY"),"Use server-side translation API");
+assert.ok(worker.includes('["en","es","vi"].includes(target)'),"Do not claim unsupported API languages");
+console.log("Step 5.2 translator foundation source checks passed.");
