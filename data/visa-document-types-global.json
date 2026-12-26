@@ -720,5 +720,588 @@
     "es": "Visa diplomática / oficial / de servicio",
     "vi": "Visa ngoại giao / công vụ / công vụ đặc biệt",
     "documentType": "visa"
+  },
+  {
+    "id": "visitor_evisa",
+    "group": "tourism",
+    "countries": [
+      "*"
+    ],
+    "en": "Electronic Visitor Visa / eVisa",
+    "es": "Visa electrónica de visitante / eVisa",
+    "vi": "Visa điện tử du lịch / eVisa",
+    "documentType": "visa"
+  },
+  {
+    "id": "visa_on_arrival",
+    "group": "tourism",
+    "countries": [
+      "*"
+    ],
+    "en": "Visa on Arrival (VoA)",
+    "es": "Visa a la llegada (VoA)",
+    "vi": "Visa cấp tại cửa khẩu (VoA)",
+    "documentType": "visa"
+  },
+  {
+    "id": "long_stay_visitor",
+    "group": "tourism",
+    "countries": [
+      "*"
+    ],
+    "en": "Long-stay Visitor / Extended Stay Visa",
+    "es": "Visa de visitante de larga duración",
+    "vi": "Visa du lịch dài hạn",
+    "documentType": "visa"
+  },
+  {
+    "id": "medical_visitor",
+    "group": "tourism",
+    "countries": [
+      "*"
+    ],
+    "en": "Medical Visitor / Treatment Visa",
+    "es": "Visa de visitante médico / tratamiento",
+    "vi": "Visa khám chữa bệnh / điều trị y tế",
+    "documentType": "visa"
+  },
+  {
+    "id": "cultural_sports",
+    "group": "other",
+    "countries": [
+      "*"
+    ],
+    "en": "Cultural, Sports, Artist or Performance Visa",
+    "es": "Visa cultural, deportiva, artística o de espectáculo",
+    "vi": "Visa văn hóa, thể thao, nghệ sĩ hoặc biểu diễn",
+    "documentType": "visa"
+  },
+  {
+    "id": "conference_event",
+    "group": "business",
+    "countries": [
+      "*"
+    ],
+    "en": "Conference, Exhibition or Event Visa",
+    "es": "Visa de conferencia, exposición o evento",
+    "vi": "Visa hội nghị, triển lãm hoặc sự kiện",
+    "documentType": "visa"
+  },
+  {
+    "id": "investor_visa",
+    "group": "business",
+    "countries": [
+      "*"
+    ],
+    "en": "Investor / Business Owner Visa",
+    "es": "Visa de inversor / propietario de empresa",
+    "vi": "Visa nhà đầu tư / chủ doanh nghiệp",
+    "documentType": "visa"
+  },
+  {
+    "id": "entrepreneur_startup",
+    "group": "business",
+    "countries": [
+      "*"
+    ],
+    "en": "Entrepreneur / Startup Founder Visa",
+    "es": "Visa de emprendedor / fundador de startup",
+    "vi": "Visa doanh nhân / nhà sáng lập khởi nghiệp",
+    "documentType": "visa"
+  },
+  {
+    "id": "job_seeker",
+    "group": "work",
+    "countries": [
+      "*"
+    ],
+    "en": "Job Seeker / Employment Search Visa",
+    "es": "Visa de búsqueda de empleo",
+    "vi": "Visa tìm việc / tìm kiếm việc làm",
+    "documentType": "visa"
+  },
+  {
+    "id": "intra_company_transfer",
+    "group": "work",
+    "countries": [
+      "*"
+    ],
+    "en": "Intra-company Transfer / ICT Permit",
+    "es": "Permiso de traslado intraempresarial",
+    "vi": "Giấy phép điều chuyển nội bộ công ty",
+    "documentType": "visa"
+  },
+  {
+    "id": "internship_training",
+    "group": "work",
+    "countries": [
+      "*"
+    ],
+    "en": "Internship / Training Visa",
+    "es": "Visa de prácticas / formación",
+    "vi": "Visa thực tập / đào tạo",
+    "documentType": "visa"
+  },
+  {
+    "id": "au_pair",
+    "group": "work",
+    "countries": [
+      "*"
+    ],
+    "en": "Au Pair / Cultural Exchange Visa",
+    "es": "Visa Au Pair / intercambio cultural",
+    "vi": "Visa Au Pair / trao đổi văn hóa",
+    "documentType": "visa"
+  },
+  {
+    "id": "researcher",
+    "group": "study",
+    "countries": [
+      "*"
+    ],
+    "en": "Researcher / Academic Exchange Permit",
+    "es": "Permiso de investigador / intercambio académico",
+    "vi": "Giấy phép nghiên cứu / trao đổi học thuật",
+    "documentType": "visa"
+  },
+  {
+    "id": "student_exchange",
+    "group": "study",
+    "countries": [
+      "*"
+    ],
+    "en": "Student Exchange / Exchange Visitor Visa",
+    "es": "Visa de intercambio estudiantil",
+    "vi": "Visa trao đổi sinh viên",
+    "documentType": "visa"
+  },
+  {
+    "id": "post_study_work",
+    "group": "work",
+    "countries": [
+      "*"
+    ],
+    "en": "Post-study Work / Graduate Visa",
+    "es": "Visa de trabajo posterior a los estudios / graduado",
+    "vi": "Visa làm việc sau tốt nghiệp",
+    "documentType": "visa"
+  },
+  {
+    "id": "retirement_residence",
+    "group": "immigration",
+    "countries": [
+      "*"
+    ],
+    "en": "Retirement / Pensioner Residence Visa",
+    "es": "Visa de residencia para jubilados / pensionistas",
+    "vi": "Visa cư trú nghỉ hưu / hưu trí",
+    "documentType": "residence_permit"
+  },
+  {
+    "id": "dependent_residence",
+    "group": "immigration",
+    "countries": [
+      "*"
+    ],
+    "en": "Dependent / Family Residence Permit",
+    "es": "Permiso de residencia para dependientes / familia",
+    "vi": "Giấy phép cư trú phụ thuộc / gia đình",
+    "documentType": "residence_permit"
+  },
+  {
+    "id": "spouse_residence",
+    "group": "immigration",
+    "countries": [
+      "*"
+    ],
+    "en": "Spouse / Partner Residence Permit",
+    "es": "Permiso de residencia para cónyuge / pareja",
+    "vi": "Giấy phép cư trú vợ/chồng / bạn đời",
+    "documentType": "residence_permit"
+  },
+  {
+    "id": "refugee_travel_document",
+    "group": "immigration",
+    "countries": [
+      "*"
+    ],
+    "en": "Refugee Travel Document",
+    "es": "Documento de viaje para refugiados",
+    "vi": "Giấy thông hành cho người tị nạn",
+    "documentType": "other"
+  },
+  {
+    "id": "humanitarian_visa",
+    "group": "immigration",
+    "countries": [
+      "*"
+    ],
+    "en": "Humanitarian / Protection Visa",
+    "es": "Visa humanitaria / de protección",
+    "vi": "Visa nhân đạo / bảo hộ",
+    "documentType": "visa"
+  },
+  {
+    "id": "asylum_residence",
+    "group": "immigration",
+    "countries": [
+      "*"
+    ],
+    "en": "Asylum Seeker / Temporary Protection Document",
+    "es": "Documento de solicitante de asilo / protección temporal",
+    "vi": "Giấy tờ người xin tị nạn / bảo hộ tạm thời",
+    "documentType": "other"
+  },
+  {
+    "id": "stateless_travel",
+    "group": "immigration",
+    "countries": [
+      "*"
+    ],
+    "en": "Stateless Person Travel Document",
+    "es": "Documento de viaje para apátridas",
+    "vi": "Giấy thông hành người không quốc tịch",
+    "documentType": "other"
+  },
+  {
+    "id": "seafarer_transit",
+    "group": "transit",
+    "countries": [
+      "*"
+    ],
+    "en": "Seafarer / Crew Transit Visa",
+    "es": "Visa de tránsito para marinos / tripulación",
+    "vi": "Visa quá cảnh thuyền viên / thủy thủ đoàn",
+    "documentType": "visa"
+  },
+  {
+    "id": "land_transit",
+    "group": "transit",
+    "countries": [
+      "*"
+    ],
+    "en": "Land Transit / Transit Permit",
+    "es": "Permiso de tránsito terrestre",
+    "vi": "Giấy phép quá cảnh đường bộ",
+    "documentType": "visa"
+  },
+  {
+    "id": "airport_transit_multiple",
+    "group": "transit",
+    "countries": [
+      "*"
+    ],
+    "en": "Multiple Airport Transit Visa",
+    "es": "Visa de tránsito aeroportuario múltiple",
+    "vi": "Visa quá cảnh sân bay nhiều lần",
+    "documentType": "visa"
+  },
+  {
+    "id": "national_long_stay",
+    "group": "immigration",
+    "countries": [
+      "*"
+    ],
+    "en": "National Long-stay Visa (Type D or equivalent)",
+    "es": "Visa nacional de larga duración (tipo D o equivalente)",
+    "vi": "Visa quốc gia dài hạn (loại D hoặc tương đương)",
+    "documentType": "visa"
+  },
+  {
+    "id": "temporary_work_residence",
+    "group": "work",
+    "countries": [
+      "*"
+    ],
+    "en": "Temporary Work and Residence Permit",
+    "es": "Permiso temporal de trabajo y residencia",
+    "vi": "Giấy phép lao động và cư trú tạm thời",
+    "documentType": "residence_permit"
+  },
+  {
+    "id": "permanent_resident_status",
+    "group": "immigration",
+    "countries": [
+      "*"
+    ],
+    "en": "Permanent Resident Status / Indefinite Residence",
+    "es": "Estatus de residente permanente / residencia indefinida",
+    "vi": "Tư cách thường trú / cư trú vô thời hạn",
+    "documentType": "permanent_residence"
+  },
+  {
+    "id": "reentry_permit",
+    "group": "immigration",
+    "countries": [
+      "*"
+    ],
+    "en": "Permanent Resident Re-entry Permit / Return Visa",
+    "es": "Permiso de reingreso de residente permanente / visa de retorno",
+    "vi": "Giấy phép tái nhập cảnh thường trú / visa hồi hương",
+    "documentType": "other"
+  },
+  {
+    "id": "residence_card",
+    "group": "immigration",
+    "countries": [
+      "*"
+    ],
+    "en": "Residence Card / Foreign Resident ID",
+    "es": "Tarjeta de residencia / identificación de extranjero",
+    "vi": "Thẻ cư trú / thẻ định danh người nước ngoài",
+    "documentType": "residence_permit"
+  },
+  {
+    "id": "electronic_residence",
+    "group": "immigration",
+    "countries": [
+      "*"
+    ],
+    "en": "Electronic Residence Permit / Digital Residence Status",
+    "es": "Permiso electrónico de residencia / estatus digital",
+    "vi": "Giấy phép cư trú điện tử / tình trạng cư trú số",
+    "documentType": "residence_permit"
+  },
+  {
+    "id": "germany_residence_title",
+    "group": "immigration",
+    "countries": [
+      "DE"
+    ],
+    "en": "Germany Aufenthaltstitel (Residence Title)",
+    "es": "Título de residencia alemán (Aufenthaltstitel)",
+    "vi": "Thẻ/giấy phép cư trú Đức (Aufenthaltstitel)",
+    "documentType": "residence_permit"
+  },
+  {
+    "id": "germany_opportunity_card",
+    "group": "work",
+    "countries": [
+      "DE"
+    ],
+    "en": "Germany Chancenkarte (Opportunity Card)",
+    "es": "Tarjeta de oportunidades de Alemania (Chancenkarte)",
+    "vi": "Thẻ cơ hội Đức (Chancenkarte)",
+    "documentType": "visa"
+  },
+  {
+    "id": "france_vls_ts",
+    "group": "immigration",
+    "countries": [
+      "FR"
+    ],
+    "en": "France VLS-TS Long-stay Visa",
+    "es": "Visa de larga estancia VLS-TS de Francia",
+    "vi": "Visa dài hạn Pháp VLS-TS",
+    "documentType": "visa"
+  },
+  {
+    "id": "spain_tie",
+    "group": "immigration",
+    "countries": [
+      "ES"
+    ],
+    "en": "Spain TIE Foreigner Identity Card",
+    "es": "Tarjeta de Identidad de Extranjero (TIE) de España",
+    "vi": "Thẻ căn cước người nước ngoài Tây Ban Nha (TIE)",
+    "documentType": "residence_permit"
+  },
+  {
+    "id": "ireland_stamp4",
+    "group": "immigration",
+    "countries": [
+      "IE"
+    ],
+    "en": "Ireland Stamp 4 Permission",
+    "es": "Permiso Stamp 4 de Irlanda",
+    "vi": "Quyền cư trú Stamp 4 Ireland",
+    "documentType": "residence_permit"
+  },
+  {
+    "id": "portugal_d7",
+    "group": "immigration",
+    "countries": [
+      "PT"
+    ],
+    "en": "Portugal D7 Residence Visa",
+    "es": "Visa de residencia D7 de Portugal",
+    "vi": "Visa cư trú Bồ Đào Nha D7",
+    "documentType": "visa"
+  },
+  {
+    "id": "uae_golden_visa",
+    "group": "immigration",
+    "countries": [
+      "AE"
+    ],
+    "en": "UAE Golden Visa / Long-term Residence",
+    "es": "Visa Dorada / residencia de larga duración de EAU",
+    "vi": "Golden Visa / cư trú dài hạn UAE",
+    "documentType": "residence_permit"
+  },
+  {
+    "id": "saudi_premium_residency",
+    "group": "immigration",
+    "countries": [
+      "SA"
+    ],
+    "en": "Saudi Premium Residency",
+    "es": "Residencia Premium de Arabia Saudita",
+    "vi": "Thẻ cư trú đặc biệt Saudi Arabia",
+    "documentType": "permanent_residence"
+  },
+  {
+    "id": "singapore_employment_pass",
+    "group": "work",
+    "countries": [
+      "SG"
+    ],
+    "en": "Singapore Employment Pass",
+    "es": "Pase de empleo de Singapur",
+    "vi": "Thẻ Employment Pass Singapore",
+    "documentType": "work_permit"
+  },
+  {
+    "id": "japan_hsp",
+    "group": "work",
+    "countries": [
+      "JP"
+    ],
+    "en": "Japan Highly Skilled Professional Status",
+    "es": "Estatus de profesional altamente cualificado de Japón",
+    "vi": "Tư cách chuyên gia trình độ cao Nhật Bản",
+    "documentType": "visa"
+  },
+  {
+    "id": "south_korea_f2",
+    "group": "immigration",
+    "countries": [
+      "KR"
+    ],
+    "en": "South Korea F-2 Residence Visa",
+    "es": "Visa de residencia F-2 de Corea del Sur",
+    "vi": "Visa cư trú Hàn Quốc F-2",
+    "documentType": "residence_permit"
+  },
+  {
+    "id": "south_korea_f5",
+    "group": "immigration",
+    "countries": [
+      "KR"
+    ],
+    "en": "South Korea F-5 Permanent Residence",
+    "es": "Residencia permanente F-5 de Corea del Sur",
+    "vi": "Thường trú nhân Hàn Quốc F-5",
+    "documentType": "permanent_residence"
+  },
+  {
+    "id": "brazil_vitem",
+    "group": "immigration",
+    "countries": [
+      "BR"
+    ],
+    "en": "Brazil VITEM Temporary Visa",
+    "es": "Visa temporal brasileña VITEM",
+    "vi": "Visa tạm trú Brazil VITEM",
+    "documentType": "visa"
+  },
+  {
+    "id": "thailand_ltr",
+    "group": "immigration",
+    "countries": [
+      "TH"
+    ],
+    "en": "Thailand Long-Term Resident (LTR) Visa",
+    "es": "Visa de residente de larga duración de Tailandia (LTR)",
+    "vi": "Visa cư trú dài hạn Thái Lan (LTR)",
+    "documentType": "visa"
+  },
+  {
+    "id": "turkey_residence_card",
+    "group": "immigration",
+    "countries": [
+      "TR"
+    ],
+    "en": "Türkiye Residence Permit Card",
+    "es": "Tarjeta de permiso de residencia de Türkiye",
+    "vi": "Thẻ cư trú Türkiye",
+    "documentType": "residence_permit"
+  },
+  {
+    "id": "indonesia_kitas",
+    "group": "immigration",
+    "countries": [
+      "ID"
+    ],
+    "en": "Indonesia KITAS Temporary Stay Permit",
+    "es": "Permiso de estancia temporal KITAS de Indonesia",
+    "vi": "Giấy phép lưu trú tạm thời Indonesia KITAS",
+    "documentType": "residence_permit"
+  },
+  {
+    "id": "philippines_srrv",
+    "group": "immigration",
+    "countries": [
+      "PH"
+    ],
+    "en": "Philippines Special Resident Retiree's Visa (SRRV)",
+    "es": "Visa especial para jubilados residentes de Filipinas (SRRV)",
+    "vi": "Visa hưu trí định cư Philippines (SRRV)",
+    "documentType": "residence_permit"
+  },
+  {
+    "id": "south_africa_critical_skills",
+    "group": "work",
+    "countries": [
+      "ZA"
+    ],
+    "en": "South Africa Critical Skills Work Visa",
+    "es": "Visa de trabajo de habilidades críticas de Sudáfrica",
+    "vi": "Visa lao động kỹ năng đặc thù Nam Phi",
+    "documentType": "visa"
+  },
+  {
+    "id": "india_evisa",
+    "group": "tourism",
+    "countries": [
+      "IN"
+    ],
+    "en": "India e-Visa (Tourist / Business / Medical)",
+    "es": "e-Visa de India (turismo / negocios / médico)",
+    "vi": "e-Visa Ấn Độ (du lịch / công tác / y tế)",
+    "documentType": "visa"
+  },
+  {
+    "id": "china_z",
+    "group": "work",
+    "countries": [
+      "CN"
+    ],
+    "en": "China Z Work Visa",
+    "es": "Visa de trabajo Z de China",
+    "vi": "Visa lao động Trung Quốc loại Z",
+    "documentType": "visa"
+  },
+  {
+    "id": "taiwan_aprc",
+    "group": "immigration",
+    "countries": [
+      "TW"
+    ],
+    "en": "Taiwan APRC Permanent Residence Certificate",
+    "es": "Certificado de residencia permanente APRC de Taiwán",
+    "vi": "Thẻ thường trú vĩnh viễn Đài Loan (APRC)",
+    "documentType": "permanent_residence"
+  },
+  {
+    "id": "hong_kong_employment",
+    "group": "work",
+    "countries": [
+      "HK"
+    ],
+    "en": "Hong Kong Employment Visa / Entry Permit",
+    "es": "Visa de empleo / permiso de entrada de Hong Kong",
+    "vi": "Visa lao động / giấy phép nhập cảnh Hong Kong",
+    "documentType": "visa"
   }
 ]
