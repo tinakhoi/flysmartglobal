@@ -8,6 +8,7 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.graphics.Rect
+import android.graphics.drawable.GradientDrawable
 import android.graphics.pdf.PdfRenderer
 import android.net.Uri
 import android.os.Bundle
@@ -113,9 +114,16 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         scroll.addView(root)
         setContentView(scroll)
 
-        root.addView(text("FLYSMARTGLOBAL", 24, Color.rgb(7, 26, 49), true))
-        root.addView(text("AI Translator & Visual Travel Assistant", 17, Color.rgb(23, 105, 224), true))
-        root.addView(text("Online translation · On-device offline packs · Voice · Camera OCR", 13, Color.DKGRAY, false))
+        val hero = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(18), dp(20), dp(18), dp(20))
+            background = GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, intArrayOf(Color.rgb(7, 35, 79), Color.rgb(21, 112, 221))).apply { cornerRadius = dp(22).toFloat() }
+        }
+        hero.addView(text("✈ FLYSMARTGLOBAL", 23, Color.WHITE, true))
+        hero.addView(text("AI Translator & Visual Travel Assistant", 17, Color.WHITE, true))
+        hero.addView(text("Your world. Every language. One travel assistant.", 13, Color.rgb(225, 239, 255), false))
+        root.addView(hero, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(12) })
+        root.addView(text("ONLINE + ON-DEVICE TRANSLATION", 12, Color.rgb(23, 105, 224), true))
 
         source = spinner()
         target = spinner()
@@ -132,17 +140,18 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             minLines = 4
             gravity = android.view.Gravity.TOP
             setPadding(dp(12), dp(12), dp(12), dp(12))
-            setBackgroundColor(Color.WHITE)
+            background = roundedSurface(Color.WHITE, Color.rgb(218, 229, 243))
         }
         root.addView(input, matchWrap())
         output = text("Your translation appears here.", 16, Color.rgb(23, 36, 58), false)
         output.setPadding(dp(12), dp(12), dp(12), dp(12))
-        output.setBackgroundColor(Color.WHITE)
+        output.background = roundedSurface(Color.WHITE, Color.rgb(218, 229, 243))
         root.addView(label("Translation"))
         root.addView(output, matchWrap())
 
         status = text("Ready. Download language packs once to translate offline.", 13, Color.rgb(65, 81, 105), false)
-        status.setPadding(0, dp(12), 0, dp(12))
+        status.setPadding(dp(12), dp(12), dp(12), dp(12))
+        status.background = roundedSurface(Color.rgb(231, 241, 253), Color.rgb(203, 222, 245))
         root.addView(status)
 
         translateButton = button("Translate online") { translateOnline() }
@@ -704,10 +713,20 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private fun button(value: String, action: () -> Unit) = Button(this).apply {
         text = value
         isAllCaps = false
+        val primary = value.startsWith("Translate online") || value.startsWith("Translate offline") || value.startsWith("Start live")
+        background = roundedSurface(if (primary) Color.rgb(23, 105, 224) else Color.WHITE, if (primary) Color.rgb(23, 105, 224) else Color.rgb(203, 220, 241))
+        setTextColor(if (primary) Color.WHITE else Color.rgb(7, 38, 78))
+        textSize = 14f
+        elevation = dp(2).toFloat()
         setOnClickListener { action() }
         layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
             bottomMargin = dp(6)
         }
+    }
+    private fun roundedSurface(fill: Int, stroke: Int) = GradientDrawable().apply {
+        setColor(fill)
+        cornerRadius = dp(15).toFloat()
+        setStroke(dp(1), stroke)
     }
     private fun matchWrap() = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
     private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
