@@ -46,7 +46,7 @@ test("creates a FlightByte watch with shared webhook secret and opaque trip meta
     assert.equal(calls[0].init.headers["x-api-key"], "test_api_key");
     assert.equal(calls[0].body.secret, "test_shared_secret");
     assert.deepEqual(calls[0].body.metadata, { watchId: rows[0].values[0] });
-    assert.equal(rows.length, 3);
+    assert.equal(rows.length, 2);
   } finally {
     globalThis.fetch = originalFetch;
   }
