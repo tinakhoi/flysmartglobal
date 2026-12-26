@@ -105,6 +105,8 @@ assert.equal(checkPayload.additionalNationality,"CA");
 assert.equal(checkPayload.destinationAirportCode,"LHR");
 assert.match(await page.locator('select[name="destinationAirportCode"] option:checked').textContent(),/IATA LHR · ICAO EGLL/);
 assert.equal(checkPayload.documents[0].issuedOn,"2025-01-01");
+assert.equal(checkPayload.documents[0].entriesAllowed,3);
+assert.equal(checkPayload.documents[0].entriesUsed,1);
 assert.equal(checkPayload.documents[0].entriesUsed,1);
 assert.equal(checkPayload.documents[0].documentStatus,"valid");
 assert.equal(checkPayload.documents[0].visaCategory,"Standard Visitor");
