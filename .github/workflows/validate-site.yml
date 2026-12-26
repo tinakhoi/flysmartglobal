@@ -44,6 +44,9 @@ jobs:
           node --check admin-visa-rules.js
           node --check admin-visa-applications.js
           node --check worker/src/visa-engine.js
+          node --check external-link-translation.js
+          node --check fsg-text-translation.js
+          node tests/step-5-1-language-smoke.mjs
           npm test --prefix worker
       - name: Responsive browser smoke tests (320px to desktop)
         run: |
