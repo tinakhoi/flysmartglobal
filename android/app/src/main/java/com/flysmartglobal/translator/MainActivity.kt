@@ -209,27 +209,27 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     }
 
     private fun downloadOfflinePack() {
-        val sourceCode = selectedSource()
+        val textValue = input.text.toString().trim()
         val targetCode = selectedTarget()
-        if (sourceCode == targetCode) return updateStatus("Choose two different languages.")
-        val options = TranslatorOptions.Builder()
-            .setSourceLanguage(if (sourceCode == "auto") TranslateLanguage.ENGLISH else sourceCode)
-            .setTargetLanguage(targetCode)
-            .build()
-        val translator = Translation.getClient(options)
-        updateStatus("Downloading ML Kit language pack. Internet is required for first download…")
-        downloadButton.isEnabled = false
-        translator.downloadModelIfNeeded(DownloadConditions.Builder().build())
-            .addOnSuccessListener {
-                downloadButton.isEnabled = true
-                translator.close()
-                updateStatus("Offline language pack downloaded. Translation can now run on this device without Internet.")
-            }
-            .addOnFailureListener {
-                downloadButton.isEnabled = true
-                translator.close()
-                updateStatus("Language pack download failed: ${it.message}")
-            }
+        if (selectedSource() == "auto" && textValue.isBlank()) return updateStatus("Enter a sample sentence so the on-device language detector can identify the source language, or select it manually.")
+        resolveSource(textValue.ifBlank { "Sample translation text" }) { sourceCode ->
+            if (sourceCode == targetCode) return@resolveSource updateStatus("Choose two different languages.")
+            val options = TranslatorOptions.Builder().setSourceLanguage(sourceCode).setTargetLanguage(targetCode).build()
+            val translator = Translation.getClient(options)
+            updateStatus("Downloading ML Kit language models for $sourceCode → $targetCode. Internet is required for first download…")
+            downloadButton.isEnabled = false
+            translator.downloadModelIfNeeded(DownloadConditions.Builder().build())
+                .addOnSuccessListener {
+                    downloadButton.isEnabled = true
+                    translator.close()
+                    updateStatus("Offline language models downloaded for $sourceCode → $targetCode. Translation can now run on this device without Internet.")
+                }
+                .addOnFailureListener {
+                    downloadButton.isEnabled = true
+                    translator.close()
+                    updateStatus("Language pack download failed: ${it.message}")
+                }
+        }
     }
 
     private fun deleteOfflinePack() {
@@ -463,7 +463,13 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             tts.setOnUtteranceProgressListener(object : android.speech.tts.UtteranceProgressListener() {
                 override fun onStart(utteranceId: String?) {}
                 override fun onDone(utteranceId: String?) {
-                    if (utteranceId == "fsg-translation" && liveConversation) main.post { startListening() }
+                    if (utteranceId == "fsg-translation" && liveConversation) main.post {
+                        val oldSource = selectedSource()
+                        val oldTarget = selectedTarget()
+                        selectLanguage(source, oldTarget)
+                        selectLanguage(target, oldSource)
+                        startListening()
+                    }
                 }
                 @Deprecated("Deprecated in API 21")
                 override fun onError(utteranceId: String?) { if (liveConversation) liveConversation = false }
