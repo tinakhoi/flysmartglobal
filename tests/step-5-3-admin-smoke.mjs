@@ -1,0 +1,17 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+const read=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
+const worker=read("worker/src/index.js"),migration=read("worker/migrations/0035_admin_dashboard_foundation.sql");
+const html=read("admin/index.html"),js=read("admin/dashboard.js"),css=read("admin/dashboard.css");
+for(const path of ["/api/admin/overview","/api/admin/users","/api/admin/audit-logs","/api/admin/notifications","/api/admin/settings","/api/admin/users/status"])assert.ok(worker.includes(path),"Missing admin API route "+path);
+assert.ok(worker.includes('user.role!=="super_admin"')&&worker.includes('target.role==="super_admin"'),"Sensitive user and settings mutations must be Super Admin-only");
+assert.ok(worker.includes("DELETE FROM sessions WHERE user_id=?"),"Suspending a user must revoke active sessions");
+assert.ok(worker.includes("admin_notification_reads"),"Notification read state must be persisted per administrator");
+assert.ok(migration.includes("admin_system_settings")&&migration.includes("admin_notification_reads"),"D1 admin foundation migration is incomplete");
+for(const id of ["loginForm","metricUsers","metricTrips","metricClicks","metricEvents","usersTable","auditTable","notificationList","settingsForm"])assert.ok(html.includes('id="'+id+'"'),"Missing dashboard control "+id);
+for(const endpoint of ["/api/auth/login","/api/auth/me","/api/auth/logout","/api/admin/overview","/api/admin/users","/api/admin/audit-logs","/api/admin/notifications","/api/admin/settings","/api/admin/users/status"])assert.ok(js.includes(endpoint),"Dashboard is not connected to "+endpoint);
+assert.ok(js.includes("URLSearchParams")&&js.includes("fromDate")&&js.includes("toDate"),"Dashboard date filters are not wired");
+assert.ok(js.includes("createObjectURL")&&js.includes("text/csv"),"CSV export is missing");
+assert.ok(css.includes("@media(max-width:760px)")&&css.includes("@media(max-width:380px)"),"Responsive mobile layout is missing");
+assert.ok(!html.includes("ADMIN_BOOTSTRAP_SECRET")&&!js.includes("ADMIN_BOOTSTRAP_SECRET"),"Bootstrap secret must never be exposed in browser code");
+console.log("Step 5.3 admin foundation checks passed.");

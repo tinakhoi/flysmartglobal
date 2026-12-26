@@ -1260,18 +1260,75 @@ async function handle(request,env,executionCtx){
     const result=await syncTravelpayoutsFinance(env);
     return json({ok:true,result},200,headers);
   }
+  if(path==="/api/admin/audit-logs"&&method==="GET"){
+    if(!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
+    const url=new URL(request.url),limit=Math.max(1,Math.min(200,Number(url.searchParams.get("limit"))||50));
+    const from=url.searchParams.get("from")||"",to=url.searchParams.get("to")||"",action=url.searchParams.get("action")||"",q=(url.searchParams.get("q")||"").trim().slice(0,100);
+    if((from&&!/^\d{4}-\d{2}-\d{2}$/.test(from))||(to&&!/^\d{4}-\d{2}-\d{2}$/.test(to)))return fail("Use valid YYYY-MM-DD date filters.");
+    const clauses=[],values=[];
+    if(from){clauses.push("date(a.created_at)>=date(?)");values.push(from);}
+    if(to){clauses.push("date(a.created_at)<=date(?)");values.push(to);}
+    if(action){clauses.push("a.action=?");values.push(action.slice(0,120));}
+    if(q){clauses.push("(a.action LIKE ? OR a.target_type LIKE ? OR a.target_id LIKE ? OR a.details_json LIKE ? OR u.email LIKE ?)");for(let i=0;i<5;i++)values.push("%"+q+"%");}
+    const where=clauses.length?" WHERE "+clauses.join(" AND "):"";
+    const rows=await env.DB.prepare("SELECT a.id,a.actor_user_id,a.action,a.target_type,a.target_id,a.details_json,a.created_at,u.email AS actor_email FROM audit_logs a LEFT JOIN users u ON u.id=a.actor_user_id"+where+" ORDER BY a.created_at DESC LIMIT ?").bind(...values,limit).all();
+    return json({ok:true,logs:rows.results},200,headers);
+  }
+  if(path==="/api/admin/notifications"&&method==="GET"){
+    if(!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
+    const rows=await env.DB.prepare("SELECT a.id,a.action,a.target_type,a.target_id,a.created_at,CASE WHEN r.audit_log_id IS NULL THEN 0 ELSE 1 END AS is_read FROM audit_logs a LEFT JOIN admin_notification_reads r ON r.audit_log_id=a.id AND r.user_id=? ORDER BY a.created_at DESC LIMIT 40").bind(user.id).all();
+    return json({ok:true,notifications:rows.results,unread:rows.results.filter(x=>!x.is_read).length},200,headers);
+  }
+  const adminNotificationRead=path.startsWith("/api/admin/notifications/")&&path.endsWith("/read")?path.split("/")[4]:"";
+  if(adminNotificationRead&&/^[0-9a-fA-F-]{36}$/.test(adminNotificationRead)&&method==="POST"){
+    if(!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
+    await env.DB.prepare("INSERT OR IGNORE INTO admin_notification_reads(user_id,audit_log_id) SELECT ?,id FROM audit_logs WHERE id=?").bind(user.id,adminNotificationRead).run();
+    return json({ok:true},200,headers);
+  }
+  if(path==="/api/admin/settings"&&method==="GET"){
+    if(!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
+    const rows=await env.DB.prepare("SELECT setting_key,setting_value,updated_at FROM admin_system_settings ORDER BY setting_key").all();
+    const settings={default_language:"en",theme:"system",notification_digest:"daily",report_timezone:"UTC"};
+    for(const row of rows.results)settings[row.setting_key]=row.setting_value;
+    return json({ok:true,settings},200,headers);
+  }
+  if(path==="/api/admin/settings"&&method==="PUT"){
+    if(user.role!=="super_admin")return fail("Super Admin access required.",403);
+    const b=await body(request),allowed={default_language:["en","es","vi"],theme:["system","light","dark"],notification_digest:["off","daily","weekly"],report_timezone:["UTC","America/Mexico_City","America/New_York","Europe/London","Asia/Tokyo"]};
+    if(!b||!Object.hasOwn(allowed,b.key)||!allowed[b.key].includes(b.value))return fail("Invalid system setting.");
+    await env.DB.prepare("INSERT INTO admin_system_settings(setting_key,setting_value,updated_by,updated_at) VALUES(?,?,?,strftime('%Y-%m-%dT%H:%M:%fZ','now')) ON CONFLICT(setting_key) DO UPDATE SET setting_value=excluded.setting_value,updated_by=excluded.updated_by,updated_at=excluded.updated_at").bind(b.key,b.value,user.id).run();
+    await audit(env,user.id,"admin.setting.updated","setting",b.key,{value:b.value});
+    return json({ok:true,key:b.key,value:b.value},200,headers);
+  }
+  if(path==="/api/admin/users/status"&&method==="POST"){
+    if(user.role!=="super_admin")return fail("Super Admin access required.",403);
+    const b=await body(request);
+    if(!b||typeof b.userId!=="string"||!["active","suspended"].includes(b.status)||b.userId===user.id)return fail("Invalid account status change.");
+    const target=await env.DB.prepare("SELECT id,role FROM users WHERE id=?").bind(b.userId).first();
+    if(!target||target.role==="super_admin")return fail("This account cannot be changed.");
+    const result=await env.DB.prepare("UPDATE users SET status=?,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=? AND role!='super_admin'").bind(b.status,b.userId).run();
+    if(!result.meta.changes)return fail("Account status was not changed.",404);
+    if(b.status==="suspended")await env.DB.prepare("DELETE FROM sessions WHERE user_id=?").bind(b.userId).run();
+    await audit(env,user.id,"user.status.change","user",b.userId,{status:b.status});
+    return json({ok:true},200,headers);
+  }
     if(path==="/api/admin/overview"&&method==="GET"){
     if(!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
+    const range=new URL(request.url),from=range.searchParams.get("from")||"",to=range.searchParams.get("to")||"";
+    if((from&&!/^\d{4}-\d{2}-\d{2}$/.test(from))||(to&&!/^\d{4}-\d{2}-\d{2}$/.test(to)))return fail("Use valid YYYY-MM-DD date filters.");
+    const between=(column)=>({sql:(from?" AND date("+column+")>=date(?)":"")+(to?" AND date("+column+")<=date(?)":""),values:[...(from?[from]:[]),...(to?[to]:[])]});
+    const u=between("created_at"),t=between("created_at"),e=between("received_at"),c=between("clicked_at"),p=between("paid_at");
     const [users,trips,events,commissions,clicks,clicksByProvider,payouts,financeSnapshots]=await Promise.all([
-      env.DB.prepare("SELECT COUNT(*) n FROM users").first(),env.DB.prepare("SELECT COUNT(*) n FROM trips").first(),
-      env.DB.prepare("SELECT COUNT(*) n FROM affiliate_events").first(),
-      env.DB.prepare("SELECT currency,SUM(CASE WHEN event_type IN ('conversion','commission') AND status IN ('approved','confirmed','paid') THEN amount_minor WHEN event_type IN ('refund','reversal','chargeback') AND status='reversed' THEN -amount_minor ELSE 0 END) amount_minor,SUM(CASE WHEN (event_type IN ('conversion','commission') AND status IN ('approved','confirmed','paid')) OR (event_type IN ('refund','reversal','chargeback') AND status='reversed') THEN 1 ELSE 0 END) events FROM affiliate_events WHERE ((event_type IN ('conversion','commission') AND status IN ('approved','confirmed','paid')) OR (event_type IN ('refund','reversal','chargeback') AND status='reversed')) GROUP BY currency").all(),
-      env.DB.prepare("SELECT COUNT(*) n FROM affiliate_clicks").first(),
-      env.DB.prepare("SELECT provider,category,COUNT(*) clicks FROM affiliate_clicks GROUP BY provider,category ORDER BY clicks DESC,provider LIMIT 30").all(),
-      env.DB.prepare("SELECT provider,payment_uuid,currency,amount_minor,paid_at,payment_info_id,comment FROM affiliate_payouts ORDER BY paid_at DESC LIMIT 30").all(),
+      env.DB.prepare("SELECT COUNT(*) n FROM users WHERE 1=1"+u.sql).bind(...u.values).first(),
+      env.DB.prepare("SELECT COUNT(*) n FROM trips WHERE 1=1"+t.sql).bind(...t.values).first(),
+      env.DB.prepare("SELECT COUNT(*) n FROM affiliate_events WHERE 1=1"+e.sql).bind(...e.values).first(),
+      env.DB.prepare("SELECT currency,SUM(CASE WHEN event_type IN ('conversion','commission') AND status IN ('approved','confirmed','paid') THEN amount_minor WHEN event_type IN ('refund','reversal','chargeback') AND status='reversed' THEN -amount_minor ELSE 0 END) amount_minor,SUM(CASE WHEN (event_type IN ('conversion','commission') AND status IN ('approved','confirmed','paid')) OR (event_type IN ('refund','reversal','chargeback') AND status='reversed') THEN 1 ELSE 0 END) events FROM affiliate_events WHERE ((event_type IN ('conversion','commission') AND status IN ('approved','confirmed','paid')) OR (event_type IN ('refund','reversal','chargeback') AND status='reversed'))"+e.sql+" GROUP BY currency").bind(...e.values).all(),
+      env.DB.prepare("SELECT COUNT(*) n FROM affiliate_clicks WHERE 1=1"+c.sql).bind(...c.values).first(),
+      env.DB.prepare("SELECT provider,category,COUNT(*) clicks FROM affiliate_clicks WHERE 1=1"+c.sql+" GROUP BY provider,category ORDER BY clicks DESC,provider LIMIT 30").bind(...c.values).all(),
+      env.DB.prepare("SELECT provider,payment_uuid,currency,amount_minor,paid_at,payment_info_id,comment FROM affiliate_payouts WHERE 1=1"+p.sql+" ORDER BY paid_at DESC LIMIT 30").bind(...p.values).all(),
       env.DB.prepare("SELECT currency,balance_minor,next_payout_minor,synced_at FROM affiliate_finance_snapshots ORDER BY currency").all()
     ]);
-    return json({ok:true,users:users.n,trips:trips.n,affiliateEvents:events.n,affiliateClicks:clicks.n,clicksByProvider:clicksByProvider.results,confirmedCommissions:commissions.results,affiliatePayouts:payouts.results,affiliateFinanceSnapshots:financeSnapshots.results},200,headers);
+    return json({ok:true,period:{from:from||null,to:to||null},users:users.n,trips:trips.n,affiliateEvents:events.n,affiliateClicks:clicks.n,clicksByProvider:clicksByProvider.results,confirmedCommissions:commissions.results,affiliatePayouts:payouts.results,affiliateFinanceSnapshots:financeSnapshots.results},200,headers);
   }
   if(path==="/api/admin/users"&&method==="GET"){
     if(!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
@@ -1279,8 +1336,12 @@ async function handle(request,env,executionCtx){
   }
   if(path==="/api/admin/users/role"&&method==="POST"){
     if(user.role!=="super_admin")return fail("Super Admin access required.",403);
-    const b=await body(request);if(!b||!b.userId||!["user","admin"].includes(b.role))return fail("Invalid role change.");
-    await env.DB.prepare("UPDATE users SET role=?,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=?").bind(b.role,b.userId).run();await audit(env,user.id,"user.role.change","user",b.userId,{role:b.role});return json({ok:true},200,headers);
+    const b=await body(request);if(!b||typeof b.userId!=="string"||b.userId===user.id||!["user","admin"].includes(b.role))return fail("Invalid role change.");
+    const target=await env.DB.prepare("SELECT id,role FROM users WHERE id=?").bind(b.userId).first();
+    if(!target||target.role==="super_admin")return fail("This account cannot be changed.");
+    const changed=await env.DB.prepare("UPDATE users SET role=?,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=? AND role!='super_admin'").bind(b.role,b.userId).run();
+    if(!changed.meta.changes)return fail("User role was not changed.",404);
+    await audit(env,user.id,"user.role.change","user",b.userId,{role:b.role});return json({ok:true},200,headers);
   }
   if(path==="/api/partner/postback"&&method==="POST"){
     if(!env.AFFILIATE_INGEST_SECRET||request.headers.get("X-Partner-Secret")!==env.AFFILIATE_INGEST_SECRET)return fail("Partner authorization failed.",403);
