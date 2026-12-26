@@ -11,7 +11,7 @@ export function safePublicHttps(value){
 }
 export function extractReadableBlocks(html){
   const out=[],seen=new Set();let title="";
-  const languageMatch=html.match(/<html[^>]*\\blang\\s*=\\s*"([a-z]{2})"/i),language=(languageMatch?.[1]||"en").toLowerCase();
+  const languageMatch=html.match(/<html[^>]*\blang\s*=\s*"([a-z]{2})"/i),language=(languageMatch?.[1]||"en").toLowerCase();
   const push=(type,value,href="")=>{const text=String(value||"").replace(/\s+/g," ").trim();if(!text||text.length<2||text.length>5000)return;const key=type+"|"+text+"|"+href;if(seen.has(key))return;seen.add(key);out.push({type,text,href})};
   const re=/<title[^>]*>([\s\S]*?)<\/title>|<(h1|h2|h3|p|li|blockquote|figcaption|a)[^>]*>([\s\S]*?)<\/\2>/gi;let m;
   while((m=re.exec(html))&&out.length<20){
