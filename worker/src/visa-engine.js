@@ -62,12 +62,13 @@ export function validateVisaCheckInput(raw) {
   return {ok:true,value:{passportNationality:nationality,additionalNationality:additionalNationality&&additionalNationality!==nationality?additionalNationality:null,passportType,residenceCountry:residence,destinationCountry:destination,destinationAirportCode,purpose,departureDate,passportExpiry,stayDays,documents:cleanDocs,routeLegs:cleanLegs,airlineCode,flightNumber}};
 }
 const VISA_CATEGORY_GROUPS={
-  tourism:["tourism","tourist","tourist visa","visitor","visitor visa","standard visitor","visit","short stay visitor"],
-  business:["business","business visa","business visitor","conference","meetings"],
-  work:["work","work visa","employment","employment visa","worker"],
-  study:["study","student","student visa","education"],
-  transit:["transit","transit visa"],
-  family:["family","family visa","dependent","spouse","family reunification"]
+  tourism:["tourism","tourist","tourist visa","visitor","visitor visa","standard visitor","visit","short stay visitor","temporary visitor","b1 b2","b1","esta","eta","electronic travel authorisation","electronic travel authorization","temporary visitor"],
+  business:["business","business visa","business visitor","conference","meetings","business visitor visa","b1 business"],
+  work:["work","work visa","employment","employment visa","worker","work permit","skilled worker","h1b","l1","o1","digital nomad","remote work","working holiday","seasonal worker","aewv","skills in demand"],
+  study:["study","student","student visa","education","f1","m1","study permit"],
+  transit:["transit","transit visa","airport transit","direct airside transit","datv","c1"],
+  family:["family","family visa","dependent","spouse","family reunification","fiance","fiancé","partner visa","ir1","cr1"],
+  immigration:["immigration","permanent residence","permanent resident","green card","resident card","pr card","settlement","indefinite leave to remain","ilr","long term resident","long-term resident","resident visa","permanent resident card","residente permanente"]
 };
 function normalizeVisaCategory(value){return String(value||"").toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g," ").trim();}
 function visaCategoryMatches(ruleCategory,documentCategory){
