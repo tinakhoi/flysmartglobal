@@ -12,7 +12,7 @@ This is the native Android companion module for the FLYSMARTGLOBAL web translato
 - ML Kit GenAI Basic Speech Recognition on Android 12+ for supported locales. Users can download the on-device speech model and then transcribe microphone input without sending audio to a server. Basic mode is available on Android 12+ for the documented locale set (including English, Spanish, Vietnamese, French, German, Italian, Japanese, Korean, Portuguese-Brazil, Russian, Thai, Turkish, Hindi, Arabic, Indonesian, Dutch, Polish and Chinese variants where supported). Unsupported device/language combinations are reported rather than silently sent to a cloud recognizer. Android 8–11 fallback uses the platform speech service with offline preference; actual offline availability depends on the device.
 - Android Text-to-Speech with selection of installed voices. The app prefers a voice marked as local/offline and reports when only a network voice is available.
 - Turn-taking two-way voice conversation: listen → translate offline → speak → reverse language direction.
-- On-device ML Kit OCR for Latin, Chinese, Devanagari, Japanese and Korean photos and PDF pages. Extracted image text can be translated with downloaded ML Kit models without Internet.
+- On-device ML Kit OCR for Latin, Chinese, Devanagari, Japanese and Korean photos and PDF pages. The Android app can capture a photo with the device camera or select an existing image. Extracted image text can be translated with downloaded ML Kit models without Internet.
 - PDF text extraction by rendering up to 10 pages locally and running on-device OCR; extracted text is not layout-preserving.
 - Local TXT file reading.
 
