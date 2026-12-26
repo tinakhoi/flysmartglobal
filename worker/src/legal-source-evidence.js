@@ -6,6 +6,7 @@ export async function findVerifiedLegalSource(env, sourceUrl, countryCode, allow
   try {
     const parsed = new URL(String(sourceUrl || ""));
     if (parsed.protocol !== "https:" || parsed.username || parsed.password || (parsed.port && parsed.port !== "443")) return null;
+    parsed.hash = "";
     normalized = parsed.toString();
   } catch {
     return null;
