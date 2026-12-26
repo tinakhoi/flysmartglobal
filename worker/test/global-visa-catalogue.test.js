@@ -118,7 +118,7 @@ test("global source sync imports only government-labelled eVisa portal candidate
     const value=String(url);
     if(value==="https://travelrequirements.info/data/index.json")return new Response(JSON.stringify({destinations}),{status:200,headers:{"content-type":"application/json"}});
     if(value==="https://passportprivilege.co/data/official-visa-sites.json")return new Response(JSON.stringify({destinations:portalDestinations}),{status:200,headers:{"content-type":"application/json"}});
-    const idx=Number(value.match(/(\\d+)\\.json$/)?.[1]||0),country=destinations[idx];
+    const idx=Number(value.match(/(\d+)\.json$/)?.[1]||0),country=destinations[idx];
     return new Response(JSON.stringify({iso2:country.iso2,meta:{primarySources:[]}}),{status:200,headers:{"content-type":"application/json"}});
   };
   try{
