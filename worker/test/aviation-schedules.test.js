@@ -17,6 +17,14 @@ function envWithDb(extra={}){
 function req(query){return new Request("https://api.example.test/api/aviation/airport-arrivals?"+query,{method:"GET"});}
 function statusReq(query){return new Request("https://api.example.test/api/aviation/flight-status?"+query,{method:"GET"});}
 
+test("known-flight status lookup is public for pre-booking visitors when provider is not configured",async()=>{
+  const date=new Date(Date.now()+86400000).toISOString().slice(0,10);
+  const response=await worker.fetch(statusReq("carrier=AA&flightNumber=123&date="+date),envWithDb());
+  const body=await response.json();
+  assert.equal(response.status,200);
+  assert.equal(body.status,"FLIGHTBYTE_PROVIDER_NOT_CONFIGURED");
+});
+
 test("global airline directory search requires a meaningful query",async()=>{
   const response=await worker.fetch(new Request("https://api.example.test/api/aviation/airlines?search=A"),envWithDb());
   assert.equal(response.status,400);
