@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { normalizeAirport, normalizeAirline, validateFlightLookup } from "../src/aviation.js";
+import { normalizeAirport, normalizeAirline, normalizeFlightAwareSchedule, validateFlightLookup } from "../src/aviation.js";
 
 test("FreeAirportDB rows are normalized only when country and a real IATA/ICAO code match",()=>{
   assert.deepEqual(normalizeAirport({code:"KJFK",iata:"JFK",icao:"KJFK",name:"John F Kennedy International",country_code:"US",municipality:"New York"}, "US"),{
@@ -21,4 +21,13 @@ test("global airline directory normalizes active IATA/ICAO records and rejects i
   assert.deepEqual(normalizeAirline({name:"Example Air",iata:"EA",icao:"EXA",country:"Exampleland",callsign:"EXAMPLE",active:true}),{name:"Example Air",iataCode:"EA",icaoCode:"EXA",country:"Exampleland",callsign:"EXAMPLE",active:true});
   assert.equal(normalizeAirline({name:"No codes",active:true}),null);
   assert.equal(normalizeAirline({name:"Defunct Air",iata:"DA",active:false}),null);
+});
+
+test("FlightAware scheduled arrivals are normalized only for the selected carrier and destination",()=>{
+  const row={ident:"AB123",operator:"Example Air",operator_iata:"AB",operator_icao:"EXA",origin:{code_iata:"JFK",code_icao:"KJFK"},destination:{code_iata:"LHR",code_icao:"EGLL"},scheduled_out:"2027-01-02T08:00:00Z",scheduled_in:"2027-01-02T19:00:00Z"};
+  assert.deepEqual(normalizeFlightAwareSchedule(row,"LHR","EXA"),{
+    flightNumber:"AB123",departureAirport:"JFK",arrivalAirport:"LHR",departureTime:"2027-01-02T08:00:00Z",arrivalTime:"2027-01-02T19:00:00Z",airline:"Example Air",source:"FlightAware AeroAPI"
+  });
+  assert.equal(normalizeFlightAwareSchedule(row,"JFK","EXA"),null);
+  assert.equal(normalizeFlightAwareSchedule(row,"LHR","ZZZ"),null);
 });
