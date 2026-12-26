@@ -89,7 +89,7 @@ function applySelectedVisaType(entry){
 async function loadAirlineDirectory(){
  const select=document.querySelector('[name="airlineCode"]');if(select.dataset.loaded==="1")return;select.disabled=true;
  try{
-  const response=await fetch("/api/aviation/airlines",{headers:{Accept:"application/json"},cache:"no-store"}),data=await response.json().catch(()=>null);
+  const response=await fetch("/api/aviation/airlines?all=1",{headers:{Accept:"application/json"},cache:"no-store"}),data=await response.json().catch(()=>null);
   if(!response.ok||!data?.ok||!Array.isArray(data.airlines)||!data.airlines.length)throw new Error("Global airline reference unavailable");
   const seen=new Set();referenceAirlineOptions=data.airlines.map(row=>({code:row.iataCode||row.icaoCode,codeType:row.iataCode?"IATA":"ICAO",iata:row.iataCode||"",icao:row.icaoCode||"",name:String(row.name||"").trim(),country:String(row.country||"").trim()})).filter(item=>item.code&&item.name&&!seen.has(item.code)&&seen.add(item.code));
   renderReferenceAirlines();select.dataset.loaded="1";select.disabled=false;
