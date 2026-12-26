@@ -878,16 +878,22 @@ async function handle(request,env,executionCtx){
       if(upstream&&(upstream.ok||![429,500,502,503,504].includes(upstream.status)))break;
       if(attempt<3)await new Promise(resolve=>setTimeout(resolve,250*attempt));
     }
+    let searchProvider=topic==="news"?"Brave News":"Brave Search";
+    if(topic==="news"&&upstream&&!upstream.ok&&[400,403].includes(upstream.status)){
+      const fallback=new URL("https://api.search.brave.com/res/v1/web/search");
+      fallback.searchParams.set("q",searchQuery);fallback.searchParams.set("country","ALL");fallback.searchParams.set("search_lang",language==="vi"?"en":language);fallback.searchParams.set("count","10");fallback.searchParams.set("freshness","pw");fallback.searchParams.set("text_decorations","false");
+      try{const fallbackResponse=await fetch(fallback.toString(),{headers:{Accept:"application/json","X-Subscription-Token":env.BRAVE_SEARCH_API_KEY},signal:AbortSignal.timeout(12000)});if(fallbackResponse.ok){upstream=fallbackResponse;searchProvider="Brave Web Search (news fallback)";await env.DB.prepare("UPDATE global_search_queries SET provider=? WHERE id=?").bind(searchProvider,queryId).run();}}catch{}
+    }
     if(!upstream){await env.DB.prepare("UPDATE global_search_queries SET status='provider_error' WHERE id=?").bind(queryId).run();return json({ok:false,error:"The web search provider is temporarily unavailable after three attempts.",queryId,results:[]},502,headers);}
     if(!upstream.ok){await env.DB.prepare("UPDATE global_search_queries SET status='provider_error' WHERE id=?").bind(queryId).run();return json({ok:false,error:"The web search provider returned HTTP "+upstream.status+" after retry.",queryId,results:[]},502,headers);}
     let data;try{data=await upstream.json();}catch{await env.DB.prepare("UPDATE global_search_queries SET status='provider_error' WHERE id=?").bind(queryId).run();return json({ok:false,error:"The web search provider returned invalid data.",queryId,results:[]},502,headers);}
-    const rows=Array.isArray(data?.web?.results)?data.web.results:Array.isArray(data?.results)?data.results:Array.isArray(data?.news?.results)?data.news.results:[];
+    const rows=topic==="news"?(Array.isArray(data?.results)?data.results:Array.isArray(data?.news?.results)?data.news.results:Array.isArray(data?.web?.results)?data.web.results:[]):(Array.isArray(data?.web?.results)?data.web.results:Array.isArray(data?.results)?data.results:[]);
     const seen=new Set(),results=[];
     for(const item of rows){
       let u;try{u=new URL(String(item.url||""));}catch{continue;}
       if(u.protocol!=="https:"||u.username||u.password||!u.hostname||u.port&&u.port!=="443")continue;
       u.hash="";const link=u.toString();if(seen.has(link))continue;seen.add(link);
-      const result={id:randomId(),title:String(item.title||u.hostname).slice(0,240),url:link,domain:u.hostname.toLowerCase(),description:String(item.description||"").replace(/<[^>]*>/g," ").slice(0,1200),publishedAt:String(item.age||"").slice(0,80),provider:topic==="news"?"Brave News":"Brave Search",verifiedOfficial:false};
+      const result={id:randomId(),title:String(item.title||u.hostname).slice(0,240),url:link,domain:u.hostname.toLowerCase(),description:String(item.description||"").replace(/<[^>]*>/g," ").slice(0,1200),publishedAt:String(item.age||"").slice(0,80),provider:searchProvider,verifiedOfficial:false};
       results.push(result);
       await env.DB.prepare("INSERT OR IGNORE INTO global_search_results(id,query_id,title,url,domain,snippet,published_at,provider,is_official_verified) VALUES(?,?,?,?,?,?,?,?,0)").bind(result.id,queryId,result.title,result.url,result.domain,result.description,result.publishedAt||null,result.provider).run();
       if(results.length>=10)break;
@@ -897,7 +903,7 @@ async function handle(request,env,executionCtx){
       const cached=await env.DB.prepare("SELECT r.id,r.title,r.url,r.domain,r.snippet AS description,r.published_at AS publishedAt,r.provider,q.searched_at AS collectedAt FROM global_search_results r JOIN global_search_queries q ON q.id=r.query_id WHERE q.topic='news' AND r.provider='Brave News' ORDER BY q.searched_at DESC LIMIT 10").all();
       for(const row of cached.results||[]){if(seen.has(row.url))continue;seen.add(row.url);results.push({...row,verifiedOfficial:false,scheduledCollection:true});}
     }
-    return json({ok:true,queryId,query:searchQuery,provider:topic==="news"?"Brave News":"Brave Search",searchedAt:new Date().toISOString(),results:results.slice(0,20)},200,headers);
+    return json({ok:true,queryId,query:searchQuery,provider:searchProvider,searchedAt:new Date().toISOString(),results:results.slice(0,20)},200,headers);
   }
 
   if((path==="/api/chat"||path==="/api/destination/intelligence")&&method==="POST"){
