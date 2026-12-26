@@ -79,6 +79,10 @@ document.getElementById("assistantAsk").addEventListener("click",async()=>{
   const data=await response.json().catch(()=>null);if(!response.ok||!data?.ok)throw new Error(data?.error||t().noEvidence);
   const answer=el("p","",data.answer||t().noEvidence),list=el("div","list");
   (data.sources||[]).forEach(s=>{const card=el("article","source-card");card.append(el("strong","",s.title||t().officialSource));addLink(card,s.sourceUrl,t().officialSource);list.append(card);});
+  const candidateHeading={en:"Live web-search leads — NOT VERIFIED",es:"Resultados de búsqueda web — NO VERIFICADOS",vi:"Kết quả tìm kiếm web — CHƯA XÁC MINH"}[lang.value]||"Live web-search leads — NOT VERIFIED";
+  const candidateLabel={en:"Open search result (unverified)",es:"Abrir resultado (sin verificar)",vi:"Mở kết quả tìm kiếm (chưa xác minh)"}[lang.value]||"Open search result (unverified)";
+  if((data.liveSearchCandidates||[]).length){const heading=el("strong","",candidateHeading);list.append(heading);(data.liveSearchCandidates||[]).forEach(candidate=>{const card=el("article","source-card");card.append(el("strong","",candidate.title||candidate.domain||candidateLabel));card.append(el("p","",candidate.description||""));card.append(el("p","status","UNVERIFIED_SEARCH_CANDIDATE"));addLink(card,candidate.url,candidateLabel);list.append(card);});}
+  else if(data.liveSearchStatus==="SEARCH_UNAVAILABLE"||data.liveSearchStatus==="NOT_CONFIGURED"){const msg={en:"Live web search is temporarily unavailable or not configured. Use the registered official source directory.",es:"La búsqueda web no está disponible o configurada. Usa el directorio oficial registrado.",vi:"Tìm kiếm web trực tiếp tạm thời không khả dụng hoặc chưa cấu hình. Hãy dùng danh bạ nguồn chính thức đã đăng ký."}[lang.value]||"Live web search unavailable.";list.append(el("p","note",msg));}
   out.replaceChildren(answer,list);
  }catch(e){out.textContent=e.message||t().noEvidence;}
 });
