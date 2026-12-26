@@ -29,6 +29,8 @@ on:
       - "wallet-budget.js"
       - "travel-readiness.js"
       - "immigration-dmv-center.js"
+      - "visa-application-guide.js"
+      - "visa-immigration/**"
       - "functions/api/**"
       - "_worker.js"
       - "_routes.json"
@@ -384,6 +386,20 @@ jobs:
           done
           echo "Live service status taxonomy and existing partner links verified."
 
+
+
+      - name: Verify published Step 5.1 visa application guide
+        shell: bash
+        run: |
+          set -euo pipefail
+          BASE="https://flysmartglobal.pages.dev"
+          curl -fsSL --max-time 30 "$BASE/visa-immigration/?fsg-smoke=${GITHUB_SHA}" -o /tmp/fsg-visa-page.html
+          grep -Fq 'src="/visa-application-guide.js?v=step-5-1-application-guide-20261226"' /tmp/fsg-visa-page.html || { echo "::error::Visa application guide script is not loaded by the live immigration page."; exit 1; }
+          curl -fsSL --max-time 30 "$BASE/visa-application-guide.js?v=step-5-1-application-guide-20261226&fsg-smoke=${GITHUB_SHA}" -o /tmp/fsg-visa-application-guide.js
+          for token in 'id="fsg-vg-passport" required' 'id="fsg-vg-destination" required' 'id="fsg-vg-residence" required' 'id="fsg-vg-purpose" required' 'family_sponsorship' 'sibling_sponsorship' 'permanent_residence' 'renderPreparation' '/api/visa/applications' '/api/visa/application-offices' 'fsg-vg-status:'; do
+            grep -Fq "$token" /tmp/fsg-visa-application-guide.js || { echo "::error::Published Step 5.1 guide is missing: $token"; exit 1; }
+          done
+          echo "Published Step 5.1 application guide, mandatory passport/destination/residence/purpose selectors, application APIs and tracker verified."
 
       - name: Verify published PWA service worker
         shell: bash
