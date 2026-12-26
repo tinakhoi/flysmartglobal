@@ -1,12 +1,43 @@
 (()=>{"use strict";
-const $=s=>document.querySelector(s),state={user:null,users:[],audit:[],notifications:[],overview:null,settings:{}};
+const $=s=>document.querySelector(s),state={user:null,users:[],audit:[],notifications:[],overview:null,settings:{},activeView:"overview"};
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const say=(message)=>$("#notice").textContent=message;
 async function api(path,options={}){const response=await fetch(path,{credentials:"same-origin",headers:{"content-type":"application/json",...(options.headers||{})},...options});const data=await response.json().catch(()=>({ok:false,error:"Invalid server response"}));if(!response.ok||data.ok===false)throw new Error(data.error||"Request failed ("+response.status+")");return data;}
 function csv(rows,filename){if(!rows.length){say("No data to export.");return;}const cols=[...new Set(rows.flatMap(x=>Object.keys(x)))];const quote=v=>'"'+String(v??"").replace(/"/g,'""')+'"';const content=[cols.map(quote).join(","),...rows.map(row=>cols.map(k=>quote(row[k])).join(","))].join("\r\n");const url=URL.createObjectURL(new Blob(["\uFEFF"+content],{type:"text/csv;charset=utf-8"}));const a=document.createElement("a");a.href=url;a.download=filename;a.click();URL.revokeObjectURL(url);}
+function xmlEscape(value){return String(value??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&apos;");}
+function excel(rows,filename){
+ if(!rows.length){say("No data to export.");return;}
+ const cols=[...new Set(rows.flatMap(row=>Object.keys(row)))];
+ const cell=value=>{const v=value&&typeof value==="object"?JSON.stringify(value):value;return '<Cell><Data ss:Type="'+(typeof v==="number"&&Number.isFinite(v)?"Number":"String")+'">'+xmlEscape(v)+'</Data></Cell>';};
+ const xml='<?xml version="1.0" encoding="UTF-8"?><?mso-application progid="Excel.Sheet"?><Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet"><Worksheet ss:Name="FLYSMARTGLOBAL"><Table><Row>'+cols.map(cell).join("")+'</Row>'+rows.map(row=>'<Row>'+cols.map(key=>cell(row[key])).join("")+'</Row>').join("")+'</Table></Worksheet></Workbook>';
+ const url=URL.createObjectURL(new Blob([xml],{type:"application/vnd.ms-excel;charset=utf-8"})),a=document.createElement("a");a.href=url;a.download=filename;a.click();URL.revokeObjectURL(url);
+}
+function currentExportRows(){
+ if(state.activeView==="overview"){
+  const d=state.overview||{},rows=[{section:"Summary",metric:"Registered users",value:d.users||0},{section:"Summary",metric:"Saved trips",value:d.trips||0},{section:"Summary",metric:"Affiliate clicks",value:d.affiliateClicks||0},{section:"Summary",metric:"Partner events",value:d.affiliateEvents||0}];
+  (d.clicksByProvider||[]).forEach(x=>rows.push({section:"Partner clicks",...x}));
+  (d.affiliateFinanceSnapshots||[]).forEach(x=>rows.push({section:"Finance snapshots",...x}));
+  return rows;
+ }
+ if(state.activeView==="users")return state.users;
+ if(state.activeView==="activity")return state.audit;
+ if(state.activeView==="notifications")return state.notifications;
+ if(state.activeView==="settings")return Object.entries(state.settings).map(([setting,value])=>({setting,value}));
+ const root=$("#view-sources"),rows=[];
+ root?.querySelectorAll(".fsg-admin-source-row").forEach((node,index)=>rows.push({section:"Visa & data sources",item:index+1,details:node.textContent.trim()}));
+ root?.querySelectorAll("table").forEach((table,index)=>{const heads=[...table.querySelectorAll("thead th")].map(x=>x.textContent.trim());table.querySelectorAll("tbody tr").forEach(tr=>{const cells=[...tr.querySelectorAll("td")].map(x=>x.textContent.trim());rows.push({section:"Source table "+(index+1),...Object.fromEntries(cells.map((v,i)=>[heads[i]||"Column "+(i+1),v]))});});});
+ if(!rows.length)rows.push({section:"Visa & data sources",details:root?.innerText||"No source data loaded."});
+ return rows;
+}
+function printCurrentView(){
+ const active=document.querySelector(".view:not([hidden])");if(!active){say("Choose a dashboard section first.");return;}
+ document.querySelectorAll(".view").forEach(view=>view.classList.remove("print-active"));active.classList.add("print-active");window.print();
+}
+window.addEventListener("afterprint",()=>document.querySelectorAll(".view.print-active").forEach(view=>view.classList.remove("print-active")));
+
 function table(container,headers,rows){const wrap=$(container);wrap.replaceChildren();if(!rows.length){wrap.textContent="No records found.";return;}const t=document.createElement("table"),thead=document.createElement("thead"),tr=document.createElement("tr");headers.forEach(h=>{const th=document.createElement("th");th.textContent=h;tr.append(th)});thead.append(tr);t.append(thead);const tb=document.createElement("tbody");rows.forEach(row=>{const r=document.createElement("tr");row.forEach(cell=>{const td=document.createElement("td");if(cell instanceof Node)td.append(cell);else td.textContent=String(cell??"—");r.append(td)});tb.append(r)});t.append(tb);wrap.append(t);}
 function metric(id,value){$(id).textContent=Number(value||0).toLocaleString();}
-function show(view){document.querySelectorAll(".view").forEach(x=>x.hidden=true);$("#view-"+view).hidden=false;document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x.dataset.view===view));}
+function show(view){state.activeView=view;document.querySelectorAll(".view").forEach(x=>x.hidden=true);$("#view-"+view).hidden=false;document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x.dataset.view===view));}
 async function loadOverview(){const p=new URLSearchParams();if($("#fromDate").value)p.set("from",$("#fromDate").value);if($("#toDate").value)p.set("to",$("#toDate").value);const d=await api("/api/admin/overview"+(p.size?"?"+p:""));state.overview=d;metric("#metricUsers",d.users);metric("#metricTrips",d.trips);metric("#metricClicks",d.affiliateClicks);metric("#metricEvents",d.affiliateEvents);
 const rows=d.clicksByProvider||[],max=Math.max(1,...rows.map(x=>Number(x.clicks)||0));const chart=$("#providerChart");chart.replaceChildren();if(!rows.length)chart.textContent="No affiliate click data yet.";rows.forEach(x=>{const row=document.createElement("div");row.className="bar-row";const name=document.createElement("span");name.textContent=x.provider+" · "+x.category;const track=document.createElement("div");track.className="bar-track";const fill=document.createElement("div");fill.className="bar-fill";fill.style.width=(Number(x.clicks)/max*100)+"%";track.append(fill);const count=document.createElement("strong");count.textContent=x.clicks;row.append(name,track,count);chart.append(row)});
 table("#financeList",["Currency","Balance (minor)","Next payout (minor)","Synced"],(d.affiliateFinanceSnapshots||[]).map(x=>[x.currency,x.balance_minor,x.next_payout_minor,x.synced_at]));
@@ -33,5 +64,7 @@ $("#exportUsers").addEventListener("click",()=>csv(state.users,"flysmartglobal-u
 $("#exportAudit").addEventListener("click",()=>csv(state.audit,"flysmartglobal-audit-log.csv"));
 $("#exportAuditOverview").addEventListener("click",()=>csv(state.audit,"flysmartglobal-recent-activity.csv"));
 $("#exportClicks").addEventListener("click",()=>csv(state.overview?.clicksByProvider||[],"flysmartglobal-affiliate-clicks.csv"));
+$("#exportExcel").addEventListener("click",()=>excel(currentExportRows(),"flysmartglobal-"+state.activeView+".xls"));
+$("#exportPdf").addEventListener("click",printCurrentView);
 (async()=>{try{const d=await api("/api/auth/me");if(d.user)await enter(d.user);}catch(e){$("#loginStatus").textContent=e.message;}})();
 })();
