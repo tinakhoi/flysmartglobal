@@ -130,6 +130,29 @@ jobs:
           grep -Fq 'id="fsg-partner-privacy-note"' /tmp/fsg-home.html
           echo "Partner application intake, D1 capability, consent, and admin authorization verified on production."
 
+      - name: Verify production Global Travel Intelligence retrieval and AI chat
+        shell: bash
+        run: |
+          set -euo pipefail
+          BASE="https://flysmartglobal.pages.dev"
+          curl -fsSL --max-time 25 -H 'Cache-Control: no-cache' "$BASE/api/health?travel-intelligence-smoke=${GITHUB_SHA}" -o /tmp/fsg-travel-health.json
+          node --input-type=module -e 'import fs from "node:fs";const d=JSON.parse(fs.readFileSync("/tmp/fsg-travel-health.json","utf8"));if(d?.ok!==true||d?.capabilities?.travelIntelligence!==true)throw new Error("Workers AI or Brave Search is not configured for production travel intelligence");console.log("Travel intelligence capability:",d.capabilities.travelIntelligence)'
+          PAYLOAD='{"destination":"Kyoto, Japan","language":"en","mode":"destination","query":"Kyoto Japan attractions official tourism visitor guide"}'
+          READY=0
+          for attempt in $(seq 1 3); do
+            STATUS=$(curl -sS --max-time 45 -o /tmp/fsg-travel-intelligence.json -w '%{http_code}' -X POST "$BASE/api/destination/intelligence" -H 'Content-Type: application/json' -H "Origin: $BASE" --data "$PAYLOAD" || true)
+            if [[ "$STATUS" == "200" ]] && node --input-type=module -e 'import fs from "node:fs";const d=JSON.parse(fs.readFileSync("/tmp/fsg-travel-intelligence.json","utf8"));if(d?.ok===true&&d?.aiStatus==="generated"&&d?.sourceStatus==="web_evidence_found"&&Array.isArray(d.sources)&&d.sources.length>0&&typeof d.reply==="string"&&d.reply.length>80)process.exit(0);process.exit(1)' 2>/dev/null; then READY=1; break; fi
+            echo "Attempt ${attempt}/3: live destination research did not return AI synthesis and evidence."
+            sleep 8
+          done
+          if [[ "$READY" != "1" ]]; then
+            echo "::error::Global Travel Intelligence must return an AI-generated destination answer and source links."
+            cat /tmp/fsg-travel-intelligence.json || true
+            exit 1
+          fi
+          CHAT_STATUS=$(curl -sS --max-time 45 -o /tmp/fsg-travel-chat.json -w '%{http_code}' -X POST "$BASE/api/chat" -H 'Content-Type: application/json' -H "Origin: $BASE" --data '{"message":"What are two distinctive places to visit in Kyoto, Japan?","language":"en"}')
+          [[ "$CHAT_STATUS" == "200" ]] || { echo "::error::Production /api/chat route did not respond successfully."; cat /tmp/fsg-travel-chat.json; exit 1; }
+          node --input-type=module -e 'import fs from "node:fs";const d=JSON.parse(fs.readFileSync("/tmp/fsg-travel-chat.json","utf8"));if(d?.ok!==true||d?.aiStatus!=="generated"||!Array.isArray(d.sources)||!d.sources.length||typeof d.reply!=="string")throw new Error("AI chat response is missing its answer or evidence links");console.log("Production AI chat and source-grounded destination research verified.")'
       - name: Verify published mobile navigation stylesheet
         shell: bash
         run: |
