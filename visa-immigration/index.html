@@ -52,6 +52,8 @@
 <label class="field"><span id="lStay">Planned stay (days)</span><input name="stayDays" type="number" min="1" max="730"></label>
 <label class="field"><span id="lAirline">Airline</span><select name="airlineCode"><option value="">Select airline</option></select></label>
 <label class="field"><span id="lFlightNumber">Flight number (optional)</span><input name="flightNumber" maxlength="12" placeholder="e.g. AA123"></label>
+<label class="field"><span id="lScheduledFlight">Scheduled flight number (select from verified schedule)</span><select name="scheduledFlightNumber" id="scheduledFlightNumber" disabled><option value="">Choose airline, destination airport and date first</option></select></label>
+<p class="note wide" id="scheduledFlightStatus" aria-live="polite">Flight numbers are populated only from a connected schedule provider; no sample or guessed numbers are shown.</p>
 <p class="note wide" id="airlineDataNote">Carrier directory is a reference dataset. Live scheduled flight numbers require a verified schedule provider.</p>
 </div>
 <h3 id="thirdTitle">Third-country visa / residence permit recognition</h3>
