@@ -89,7 +89,8 @@ test("scheduled source query prioritizes visa, immigration, consular, fee and pr
 
 test("admin source verification supports immigration sources but fails closed without scope confirmation", async () => {
   const updates=[];
-  const DB={prepare(sql){return {bind(...args){return {first:async()=>({id:"mx-sre-foreign-visas",audience:null,topic:"visa",url:"https://example.gov.mx/visas"}),run:async()=>{updates.push({sql,args});return {meta:{changes:1}};}};}};}};
+  let sourceUrl="https://example.gov.mx/visas";
+  const DB={prepare(sql){return {bind(...args){return {first:async()=>({id:"mx-sre-foreign-visas",audience:null,topic:"visa",url:sourceUrl}),run:async()=>{updates.push({sql,args});return {meta:{changes:1}};}};}};}};
   const { updateLegalSourceStatus } = await import("../src/legal-monitor.js");
   const missingScope=await updateLegalSourceStatus({DB},"mx-sre-foreign-visas",{verificationStatus:"verified",confirmed:true});
   assert.equal(missingScope.ok,false);
@@ -101,6 +102,9 @@ test("admin source verification supports immigration sources but fails closed wi
   assert.equal(missingEvidence.ok,false);
   assert.equal(missingEvidence.status,400);
   const sameEvidence=await updateLegalSourceStatus({DB},"mx-sre-foreign-visas",{verificationStatus:"verified",audience:"Visitors applying for a visa to Mexico",confirmed:true,verificationEvidenceUrl:"https://example.gov.mx/visas",verificationEvidenceNote:"Reviewed current visa guidance and jurisdiction for foreign visitors."});
+  sourceUrl="https://example.gov.mx:443/visas#current";
+  const sameCanonicalEvidence=await updateLegalSourceStatus({DB},"mx-sre-foreign-visas",{verificationStatus:"verified",audience:"Visitors applying for a visa to Mexico",confirmed:true,verificationEvidenceUrl:"https://example.gov.mx/visas",verificationEvidenceNote:"Reviewed current visa guidance and jurisdiction for foreign visitors."});
+  assert.equal(sameCanonicalEvidence.ok,false);
   assert.equal(sameEvidence.ok,false);
   assert.equal(sameEvidence.status,400);
   const verified=await updateLegalSourceStatus({DB},"mx-sre-foreign-visas",{verificationStatus:"verified",audience:"Foreign nationals applying for a visa to Mexico; check consular jurisdiction",confirmed:true,verificationEvidenceUrl:"https://www.gob.mx/inm",verificationEvidenceNote:"Reviewed current official immigration guidance, the page's current content, and the exact audience and jurisdiction conditions.",},{id:"admin-1"});
