@@ -47,6 +47,8 @@ jobs:
           node --check external-link-translation.js
           node --check fsg-text-translation.js
           node --check ai-translator/translator.js
+          node --check admin/dashboard.js
+          node tests/step-5-3-admin-smoke.mjs
           node tests/step-5-1-language-smoke.mjs
           node tests/step-5-2-translator-smoke.mjs
           npm test --prefix worker
@@ -64,6 +66,7 @@ jobs:
           node tests/responsive-smoke.mjs
           node tests/translation-handoff-smoke.mjs
           node tests/step-5-2-translator-browser-smoke.mjs
+          node tests/step-5-3-admin-browser-smoke.mjs
           node tests/destination-search-smoke.mjs
           node tests/my-trips-smoke.mjs
           node tests/flight-price-alerts-smoke.mjs
