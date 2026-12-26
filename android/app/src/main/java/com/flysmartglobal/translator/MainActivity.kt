@@ -160,6 +160,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         root.addView(label("Speaker voice"))
         speakerVoice = spinner()
         root.addView(speakerVoice)
+        root.addView(button("Install / manage offline speaker voices") { startActivity(Intent(TextToSpeech.Engine.ACTION_INSTALL_TTS_DATA)) })
         root.addView(button("🔊 Speak translation") { speakTranslation() }.also { speakButton = it })
         root.addView(button("Stop speaker / listening") { liveConversation = false; stopAudio() })
 
