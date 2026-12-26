@@ -1,0 +1,56 @@
+const MODEL="@cf/meta/m2m100-1.2b";
+const LANG={en:"english",es:"spanish",vi:"vietnamese"};
+function json(data,status=200){return new Response(JSON.stringify(data),{status,headers:{"content-type":"application/json; charset=utf-8","cache-control":"no-store","x-content-type-options":"nosniff"}})}
+function safePublicHttps(value){
+  let u;try{u=new URL(value)}catch{return null}
+  if(u.protocol!=="https:"||u.username||u.password||!u.hostname||u.port&&u.port!=="443")return null;
+  const h=u.hostname.toLowerCase().replace(/^\[|\]$/g,"");
+  if(h==="localhost"||h.endsWith(".localhost")||h.endsWith(".local")||h==="metadata.google.internal"||h==="169.254.169.254")return null;
+  if(/^127\.|^10\.|^192\.168\.|^0\.|^169\.254\./.test(h)||/^172\.(1[6-9]|2\d|3[01])\./.test(h)||h==="::1"||h.startsWith("fc")||h.startsWith("fd")||h.startsWith("fe80"))return null;
+  u.hash="";return u;
+}
+function extract(html){
+  const out=[],seen=new Set();let title="";
+  const push=(type,value,href="")=>{const text=String(value||"").replace(/\s+/g," ").trim();if(!text||text.length<2||text.length>5000)return;const key=type+"|"+text+"|"+href;if(seen.has(key))return;seen.add(key);out.push({type,text,href})};
+  const re=/<title[^>]*>([\s\S]*?)<\/title>|<(h1|h2|h3|p|li|blockquote|figcaption|a)[^>]*>([\s\S]*?)<\/\2>/gi;let m;
+  while((m=re.exec(html))&&out.length<60){
+    if(m[1]){title=m[1].replace(/<[^>]+>/g," ").replace(/&amp;/g,"&").replace(/&lt;/g,"<").replace(/&gt;/g,">").trim();continue}
+    const tag=m[2].toLowerCase(),raw=m[3],plain=raw.replace(/<script[\s\S]*?<\/script>/gi," ").replace(/<style[\s\S]*?<\/style>/gi," ").replace(/<[^>]+>/g," ").replace(/&nbsp;/g," ").replace(/&amp;/g,"&").replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&#39;/g,"'").replace(/&quot;/g,'"');
+    const href=tag==="a"?(m[0].match(/\bhref\s*=\s*["']([^"']+)["']/i)||[])[1]||"":"";push(tag==="a"?"link":"text",plain,href);
+  }
+  return {title,blocks:out};
+}
+export async function translateWebsitePage(request,env){
+  if(!env.AI||typeof env.AI.run!=="function")return json({ok:false,error:"Cloudflare Workers AI is not available."},503);
+  const reqUrl=new URL(request.url),original=reqUrl.searchParams.get("url")||"",target=(reqUrl.searchParams.get("lang")||"en").toLowerCase();
+  if(!LANG[target])return json({ok:false,error:"Unsupported FLYSMARTGLOBAL language."},400);
+  let current=safePublicHttps(original);if(!current)return json({ok:false,error:"Only public HTTPS websites can be opened in the translation reader."},400);
+  let response=null;
+  try{
+    for(let hop=0;hop<4;hop++){
+      response=await fetch(current.toString(),{redirect:"manual",headers:{Accept:"text/html,application/xhtml+xml","User-Agent":"FLYSMARTGLOBAL-Reader/1.0"},signal:AbortSignal.timeout(12000)});
+      if([301,302,303,307,308].includes(response.status)){
+        const location=response.headers.get("Location");if(!location)return json({ok:false,error:"The source website returned an invalid redirect."},502);
+        current=safePublicHttps(new URL(location,current).toString());if(!current)return json({ok:false,error:"The source website redirected to a blocked or non-HTTPS address."},400);continue;
+      }
+      break;
+    }
+    if(!response||!response.ok)return json({ok:false,error:"The source website could not be retrieved."},502);
+    const type=response.headers.get("content-type")||"";if(!/text\/html|application\/xhtml\+xml/i.test(type))return json({ok:false,error:"This source is not a readable HTML page. Open the original website for interactive or document content."},415);
+    const html=(await response.text()).slice(0,900000);const extracted=extract(html);
+    if(!extracted.blocks.length)return json({ok:false,error:"No readable page text was found. The source may require JavaScript or sign-in."},422);
+    const blocks=[];
+    for(let i=0;i<extracted.blocks.length;i++){
+      const item=extracted.blocks[i];let translated=item.text;
+      if(target!=="en"){
+        const result=await env.AI.run(MODEL,{text:item.text.slice(0,1800),source_lang:"english",target_lang:LANG[target]});
+        translated=String(result?.translated_text||result?.translation||"").trim();
+        if(!translated)return json({ok:false,error:"The translation model did not return readable text."},502);
+      }
+      let href="";
+      if(item.type==="link"&&item.href){try{href=new URL(item.href,current).toString();if(!safePublicHttps(href))href="";}catch{}}
+      blocks.push({type:item.type,text:translated,href});
+    }
+    return json({ok:true,provider:"Cloudflare Workers AI",model:MODEL,language:target,sourceUrl:current.toString(),title:extracted.title,blocks,checkedAt:new Date().toISOString(),limitations:["Readable public HTML text only","Interactive forms, sign-in, checkout and payment remain on the original website","Source language is currently treated as English"]});
+  }catch(error){console.error("Website translation reader failed:",String(error?.message||error).slice(0,200));return json({ok:false,error:"Website translation is temporarily unavailable. Open the original page to continue."},502)}
+}
