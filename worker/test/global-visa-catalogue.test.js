@@ -17,7 +17,7 @@ test("global visa source sync processes a bounded country batch and never verifi
   const destinations=Array.from({length:120},(_,i)=>({iso2:i===0?"US":i===1?"CA":"AA",name:i===0?"United States":i===1?"Canada":"Country "+i,url:"https://travelrequirements.info/data/destinations/"+i+".json"}));
   const inserts=[];
   const updates=[];
-  const DB={prepare(sql){return {bind(...values){this.values=values;return this;},first:async()=>({next_index:0}),run:async()=>{if(sql.startsWith("INSERT OR IGNORE"))inserts.push({sql,values:this.values});else updates.push({sql,values:this.values});return {meta:{changes:1}};}};}};
+  const DB={prepare(sql){const statement={values:[],bind(...values){this.values=values;return this;},async first(){return {next_index:0};},async run(){if(sql.startsWith("INSERT OR IGNORE"))inserts.push({sql,values:this.values});else updates.push({sql,values:this.values});return {meta:{changes:1}};}};return statement;}};
   globalThis.fetch=async url=>{
     const value=String(url);
     if(value==="https://travelrequirements.info/data/index.json")return new Response(JSON.stringify({destinations}),{status:200,headers:{"content-type":"application/json"}});
