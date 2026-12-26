@@ -50,3 +50,13 @@ export function isFlightAwareCommercialScheduleEnabled(env){
     env.FLIGHTAWARE_COMMERCIAL_LICENSE_CONFIRMED==="true"
   );
 }
+
+export function filterAirlineDirectory(rows,search="",includeAll=false){
+  const query=String(search||"").trim().toLowerCase();
+  return (Array.isArray(rows)?rows:[])
+    .map(normalizeAirline)
+    .filter(Boolean)
+    .filter(item=>includeAll||(item.name+" "+item.iataCode+" "+item.icaoCode+" "+item.country+" "+item.callsign).toLowerCase().includes(query))
+    .sort((a,b)=>a.name.localeCompare(b.name))
+    .slice(0,includeAll?1500:100);
+}
