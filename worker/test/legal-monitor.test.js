@@ -12,20 +12,24 @@ const source = {
 };
 
 
-test("changed official source invalidates its verification evidence and every linked public legal record", async () => {
-  const calls=[];
-  const DB={prepare(sql){return {bind(...args){return {run:async()=>{calls.push({sql,args});return {meta:{changes:1}};}};}};}};
+test("changed official source atomically invalidates its verification evidence and every linked public legal record", async () => {
+  const batches=[];
+  const DB={
+    prepare(sql){return {bind(...args){return {sql,args};}};},
+    async batch(statements){batches.push(statements);return statements.map(()=>({meta:{changes:1}}));}
+  };
   const source={id:"mx-visa-source",url:"https://www.gob.mx/inm/visas",country_code:"MX"};
   const result=await invalidateChangedLegalSource({DB},source,"2026-12-26T06:00:00.000Z");
   assert.equal(result.invalidated,true);
-  assert.equal(calls.length,5);
-  assert.match(calls[0].sql,/verification_status=CASE WHEN verification_status='verified' THEN 'needs_recheck'/);
-  assert.match(calls[0].sql,/verification_evidence_url=NULL/);
-  assert.match(calls[1].sql,/UPDATE visa_rules SET status='draft'/);
-  assert.match(calls[2].sql,/UPDATE visa_application_routes SET status='draft'/);
-  assert.match(calls[3].sql,/UPDATE visa_application_offices SET status='draft'/);
-  assert.match(calls[4].sql,/UPDATE legal_updates SET review_status='draft'/);
-  for(const call of calls.slice(1)) assert.deepEqual(call.args.slice(-2),[source.url,source.country_code]);
+  assert.equal(batches.length,1);
+  assert.equal(batches[0].length,5);
+  assert.match(batches[0][0].sql,/verification_status=CASE WHEN verification_status='verified' THEN 'needs_recheck'/);
+  assert.match(batches[0][0].sql,/verification_evidence_url=NULL/);
+  assert.match(batches[0][1].sql,/UPDATE visa_rules SET status='draft'/);
+  assert.match(batches[0][2].sql,/UPDATE visa_application_routes SET status='draft'/);
+  assert.match(batches[0][3].sql,/UPDATE visa_application_offices SET status='draft'/);
+  assert.match(batches[0][4].sql,/UPDATE legal_updates SET review_status='draft'/);
+  for(const statement of batches[0].slice(1)) assert.deepEqual(statement.args.slice(-2),[source.url,source.country_code]);
 });
 
 test("AI legal analysis returns a structured candidate without publishing it", async () => {
