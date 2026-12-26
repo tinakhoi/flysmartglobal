@@ -74,7 +74,7 @@
 <p class="lead" id="transitHelp">Enter each transit country and airport as ISO2:Airport, separated by commas, for example US:JFK,CA:YYZ. Select the most complex transit arrangement below.</p>
 <div class="grid">
 <label class="field"><span id="lTransitMode">Transit mode</span><select name="transitMode"><option value="unknown">Not sure</option><option value="airside">Airside</option><option value="landside">Landside / immigration</option></select></label>
-<label class="field"><span id="lTransitRoute">Transit stops (optional text format)</span><input name="transitRoute" placeholder="US:JFK,CA:YYZ" maxlength="300"></label>
+<p class="note wide" id="lTransitRoute">Add every transit stop below by choosing its country first, then the airport and code. You can add multiple stops.</p><input type="hidden" name="transitRoute" value="">
 <label class="field"><span id="lTransitCountry">Transit airport country</span><select name="transitAirportCountry"></select></label>
 <label class="field"><span id="lTransitAirport">Transit airport</span><select name="transitAirport" disabled><option value="">Choose transit country first</option></select></label>
 <div class="wide"><button type="button" class="secondary" id="addTransitAirport">Add transit airport</button><div id="transitAirportStops" aria-live="polite"></div></div>
