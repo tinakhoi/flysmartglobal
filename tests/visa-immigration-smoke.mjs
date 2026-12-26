@@ -68,7 +68,7 @@ await page.locator('select[name="destinationAirportCode"]').selectOption("LHR",{
 await page.locator('input[name="departureDate"]').fill("2027-04-10");
 await page.locator('input[name="stayDays"]').fill("14");
 await page.locator('select[name="transitAirportCountry"]').selectOption("US");
-await page.locator('select[name="transitAirport"] option[value="KZZZ"]').waitFor();
+await page.waitForFunction(() => Array.from(document.querySelector('select[name="transitAirport"]').options).some(option=>option.value==="KZZZ"));
 await page.locator('select[name="transitAirport"]').selectOption("JFK",{timeout:15000});
 await page.locator("#addTransitAirport").click();
 await page.locator('#transitAirportStops .checks select').nth(0).selectOption("airside");
@@ -153,6 +153,13 @@ assert.equal("passportExpiry" in savedReportPayload,false,"Passport expiry must 
 await page.locator("#assistantQuestion").fill("What does the official update say?");
 await page.locator("#assistantAsk").click();
 await page.waitForFunction(()=>document.querySelector("#assistantAnswer")?.textContent.includes("current official government source"));
+await page.setViewportSize({width:1365,height:900});
+await page.locator("#visaForm button[type=submit]").click();
+await page.waitForSelector("#visaResults .result-card");
+assert.equal(checkPayload.documents.length,2,"desktop must submit the same multiple-document payload");
+assert.equal(checkPayload.documents[0].entriesUsed,1,"desktop must preserve document entry-use counts");
+assert.equal(checkPayload.routeLegs.length,3,"desktop must preserve every transit airport");
+assert.equal(checkPayload.flightNumber,"AB123","desktop must preserve the selected scheduled flight");
 await page.locator("#language").selectOption("vi");
 await page.waitForFunction(()=>document.querySelector("#title")?.textContent.includes("Thông tin visa"));
 for(const width of [320,360,390,768,1365]){
