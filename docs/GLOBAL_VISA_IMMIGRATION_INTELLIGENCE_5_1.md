@@ -104,3 +104,30 @@ This is a jurisdiction-first legal-source directory, not a generated summary of 
 - PassportBase advertises a no-card sandbox of 100 requests/month, but production starts at USD 99/month; it is not treated as a permanently free production API.
 - Visa Map publishes a free attributed dataset, but the published snapshot is May 2026 and includes Wikipedia-derived rows. It is not promoted to verified legal rules.
 - No third-party source is automatically promoted into FLYSMARTGLOBAL's verified rule registry.
+
+
+## Online country-law and flight-data integrations (2026-12-26)
+
+### Country-by-country online visa references
+
+- The Worker scheduled task runs `syncGlobalVisaSources` every 15 minutes. It rotates through the upstream destination index in batches (up to 60 destinations per run), imports provider-labelled government / intergovernmental primary-source links from TravelRequirements.info (CC BY 4.0), and separately imports only government-labelled eVisa/eTA portal records from Passport Privilege (CC BY 4.0). Imported links remain source candidates / monitored references; registration never verifies a legal rule.
+- `GET /api/visa/global-catalogue` exposes the merged country and passport directory and portal classifications.
+- `GET /api/visa/reference-data?destination=MX&passport=CA` returns the selected destination's visa-policy reference, matching passport assessment (when present), country-specific visa categories and linked primary-source metadata. It is explicitly `EXTERNAL_REFERENCE_NOT_FSG_VERIFIED`; missing data never means visa-free.
+- `GET /api/visa/document-types?issuer=MX` returns destination-specific visa/document type names and primary-source links, explicitly labelled external reference.
+- `GET /api/legal/sources` and `GET /api/legal/updates` remain the monitored source and human-reviewed update registries. The legal monitor stores snapshots and creates review candidates; it does not silently convert page changes into law.
+- Optional DoINeedVisa cross-check: `GET /api/visa/crosscheck?destination=TH&passport=CA`. It requires the Worker secret `DOINEEDVISA_API_KEY`, caches country-pair responses for 24 hours, and protects the free-tier usage with a daily request cap. The provider currently documents 300 free requests per calendar month and source-linked rows; preserve the MIT attribution notice when redistributing substantial data. This is a secondary comparison feed only, not a primary law source and not an FSG-verified rule. The endpoint returns a not-configured status until the administrator supplies a key.
+
+### Flight availability, schedules, status and price data are distinct
+
+- `GET /api/aviation/providers` reports configuration without exposing secrets. It distinguishes FlightByte known-flight status, FlightAware airport schedules and cached Aviasales fares. It explicitly does not claim that a seat is still available for sale.
+- FlightByte known-flight status is already integrated at `GET /api/aviation/flight-status?carrier=XX&flightNumber=123&date=YYYY-MM-DD`. The new `refresh=1` option bypasses the Worker cache and asks the provider to refresh. The provider's published free plan documents 120 lookups and 3 watched flights per month, with commercial use allowed; it is for flights whose carrier, number and date are already known, not airport departure boards, future full schedules or bookable seat inventory. A key must be set as Worker secret `FLIGHTBYTE_API_KEY`.
+- FlightAware scheduled arrivals remain optional and require both a commercial licence confirmation and `FLIGHTAWARE_API_KEY`; personal/evaluation keys must not be used for this commercial affiliate product.
+- Travelpayouts Aviasales Data API remains cached fare discovery data, not live inventory. The current partner documentation distinguishes it from Aviasales Flights Search API, which returns current offers and is available only to projects meeting the provider's 50,000 monthly-active-user threshold. The existing Aviasales affiliate search widget remains the current live-search/booking handoff; the final fare and inventory are confirmed by the booking provider.
+- Aviationstack's 100-request free plan is marked non-commercial, so it is not used for FLYSMARTGLOBAL's commercial affiliate website. OpenSky's live API is research/non-commercial and requires written permission for commercial or operational use; it is not used as a shortcut for live schedules.
+
+### Operational setup still required
+
+1. Add `DOINEEDVISA_API_KEY` as a Cloudflare Worker secret to enable the optional 300/month secondary cross-check.
+2. Add `FLIGHTBYTE_API_KEY` as a Cloudflare Worker secret to enable the free commercial known-flight status lookup and manual refresh (120 lookups / 3 watched flights per month according to current provider terms).
+3. Do not add an Aviationstack/OpenSky personal or research key to production. Do not describe FlightByte or cached fares as bookable-seat availability.
+4. Continue human verification of each country's law text, legal instrument, articles, publication/effective dates, amendments, nationality scope and exceptions before creating or publishing a visa rule. Global source-link coverage is not global legal-rule coverage.
