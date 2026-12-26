@@ -303,6 +303,36 @@ async function handle(request,env){
     return json({ok:true,id:office.id,status,lastVerifiedAt:verifiedAt},200,headers);
   }
 
+  // Search the provider's global airline directory on demand; never expose the provider key to the browser.
+  if(path==="/api/aviation/airlines"&&method==="GET"){
+    const search=String(url.searchParams.get("search")||"").trim().slice(0,80);
+    if(search.length<2)return fail("Enter at least two characters to search airline names or codes.");
+    if(!env.AVIATIONSTACK_API_KEY)return json({ok:true,status:"AIRLINE_PROVIDER_NOT_CONFIGURED",airlines:[],message:"The licensed global airline directory is not connected."},200,headers);
+    const rateKey=await sign("aviation-airline-search|"+(request.headers.get("CF-Connecting-IP")||"unknown"),env.SESSION_SECRET);
+    const recent=await env.DB.prepare("SELECT COUNT(*) AS n FROM auth_attempts WHERE attempt_key=? AND attempted_at>datetime('now','-1 minute')").bind(rateKey).first();
+    if(Number(recent?.n||0)>=20)return fail("Airline directory search rate limit reached. Please wait before trying again.",429);
+    await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) VALUES(?,?)").bind(randomId(),rateKey).run();
+    const providerUrl=new URL("https://api.aviationstack.com/v1/airlines");
+    providerUrl.searchParams.set("access_key",env.AVIATIONSTACK_API_KEY);
+    providerUrl.searchParams.set("search",search);
+    providerUrl.searchParams.set("limit","100");
+    providerUrl.searchParams.set("offset","0");
+    let providerResponse,providerBody;
+    try{
+      providerResponse=await fetch(providerUrl.toString(),{headers:{Accept:"application/json"},signal:AbortSignal.timeout(12000)});
+      providerBody=await providerResponse.json();
+    }catch{return json({ok:true,status:"AIRLINE_PROVIDER_UNAVAILABLE",airlines:[],message:"The global airline directory could not be reached."},200,headers);}
+    if(!providerResponse.ok||providerBody?.error)return json({ok:true,status:"AIRLINE_PROVIDER_ERROR",airlines:[],message:"The global airline directory did not return usable data."},200,headers);
+    const rows=Array.isArray(providerBody?.data)?providerBody.data:[];
+    const airlines=rows.map(row=>{
+      const iataCode=String(row?.iata_code||row?.iataCode||row?.iata||"").toUpperCase();
+      const icaoCode=String(row?.icao_code||row?.icaoCode||row?.icao||"").toUpperCase();
+      const name=String(row?.airline_name||row?.name||"").trim();
+      return {name,iataCode:/^[A-Z0-9]{2}$/.test(iataCode)?iataCode:"",icaoCode:/^[A-Z0-9]{3}$/.test(icaoCode)?icaoCode:"",country:String(row?.country_name||row?.country||"").trim()};
+    }).filter(row=>row.name&&(row.iataCode||row.icaoCode));
+    return json({ok:true,status:airlines.length?"LIVE_AIRLINE_RESULTS":"NO_AIRLINE_MATCHES",airlines,checkedAt:new Date().toISOString(),source:"Aviationstack airline directory"},200,{...headers,"Cache-Control":"private, max-age=900"});
+  }
+
   // Aviation schedule lookup. Provider credentials stay server-side; community airline lists never create flight numbers.
   if(path==="/api/aviation/airport-arrivals"&&method==="GET"){
     const airport=String(url.searchParams.get("airport")||"").trim().toUpperCase();
