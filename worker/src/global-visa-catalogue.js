@@ -1,6 +1,6 @@
 /**
  * Step 5.1 — expand official-source monitoring from the global visa reference catalogue.
- * Only provider-declared government / intergovernmental primary sources are registered.
+ * Only provider-declared government / intergovernmental sources and government-labelled eVisa portals are registered.
  * Registration means "needs recheck", never human verification or a legal rule.
  */
 const INDEX_URL = "https://travelrequirements.info/data/index.json";
