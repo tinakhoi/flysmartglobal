@@ -1,0 +1,39 @@
+# Step 5.1 — Traveler intake: visa documents, airports and airline data
+
+## Traveler workflow
+
+The pre-booking check and the Global Visa & Immigration page must share the same profile model:
+- passport nationality, alternate nationality, passport type and expiry;
+- legal residence;
+- destination country and destination airport (country first, then airport name, city and IATA code);
+- every transit country and airport (country first, then airport name, city and IATA code), airside/landside and itinerary complications;
+- purpose, travel date and stay duration;
+- multiple third-country visas, residence permits and permanent-residence documents, each with issuer, type, category, issue/expiry dates, current status, entry count and whether it has been used;
+- airline code and optional flight number.
+
+The API accepts up to 10 third-country documents and 12 transit legs. Sensitive document numbers and images must never be requested or persisted.
+
+## Aviation reference data and limitations
+
+Airport picker currently consumes the public OurAirports CSV and filters airports with an IATA code. It is a useful public reference dataset, not an official IATA location database and not a guarantee that every operational airport or code is present. Verify codes against authoritative IATA/ICAO references before operational or legal reliance.
+
+The airline picker currently consumes the community-maintained OpenFlights airlines.dat active-carrier records with two-character IATA codes. It is a discovery/reference list, not an official complete daily IATA airline-code feed. ICAO identifies its API Data Service as the official source for ICAO airline designators (DOC 8585) and airport location indicators (DOC 7910); API/data downloads require an API key. IATA's Airline Coding Database states it covers over 1,100 records and is updated daily.
+
+Flight numbers are date- and schedule-dependent, not a fixed exhaustive list attached to an airline. The current UI accepts the selected carrier and a manually entered flight number. It does not fabricate a list of flights. A live airline-to-flight-number selector requires a licensed schedule provider and configured credentials. OAG advertises global schedules for 900+ airlines and updates every 15 minutes; SITA also documents a schedule API that can return airline and flight number by airline/date or airport. No such provider credential is assumed to exist in this repository.
+
+## Fail-closed rules
+
+- Airline boarding readiness is separate from destination visa eligibility and border entry readiness.
+- An airline code or manually entered flight number is traveler context, not proof that the carrier has approved boarding.
+- Missing/unverified carrier requirements remain NOT_CHECKED / NOT_YET_VERIFIED.
+- A community dataset or search result is not legal evidence.
+- Missing airport, airline or schedule data must be visibly described; never silently substitute a guessed code or flight number.
+
+## Sources
+
+- OurAirports data: https://ourairports.com/data/
+- ICAO API Data Service: https://www.icao.int/api-data-service
+- IATA Airline Coding Database: https://www.iata.org/en/publications/manuals/airline-airport-location-coding-databases/airline-coding-database/
+- OAG Schedules API: https://developers.oag.com/apis/schedules
+- SITA Flight Schedule API: https://www.developer.aero/api-catalog/flight-schedule-overview
+- OpenFlights airline data: https://github.com/jpatokal/openflights/blob/master/data/airlines.dat
