@@ -99,3 +99,37 @@ test("global visa source sync does not mark a rotation fresh when an earlier bat
     assert.equal(state.cycle_failed_count,0,"the failed count resets only after the incomplete rotation is recorded");
   }finally{globalThis.fetch=originalFetch;}
 });
+
+test("global source sync imports only government-labelled eVisa portal candidates",async()=>{
+  const originalFetch=globalThis.fetch;
+  const destinations=Array.from({length:120},(_,i)=>({iso2:i===0?"US":"CA",name:i===0?"United States":"Canada",url:"https://travelrequirements.info/data/destinations/"+i+".json"}));
+  const portalDestinations=[
+    {iso2:"US",name:"United States",programmes:[
+      {site_type:"government",site_label:"Official ESTA",official_url:"https://esta.cbp.dhs.gov/",status:"active"},
+      {site_type:"third_party",site_label:"Commercial visa agent",official_url:"https://agent.example/us",status:"active"}
+    ]},
+    {iso2:"CA",name:"Canada",programmes:[
+      {site_type:"government",site_label:"Official eTA",official_url:"https://eta.canada.ca/",status:"active"}
+    ]}
+  ];
+  const inserts=[];
+  const DB={prepare(sql){const statement={values:[],bind(...values){this.values=values;return this;},async first(){return {next_index:0,cycle_failed_count:0};},async run(){if(sql.startsWith("INSERT OR IGNORE"))inserts.push(this.values);return {meta:{changes:1}};}};return statement;}};
+  globalThis.fetch=async url=>{
+    const value=String(url);
+    if(value==="https://travelrequirements.info/data/index.json")return new Response(JSON.stringify({destinations}),{status:200,headers:{"content-type":"application/json"}});
+    if(value==="https://passportprivilege.co/data/official-visa-sites.json")return new Response(JSON.stringify({destinations:portalDestinations}),{status:200,headers:{"content-type":"application/json"}});
+    const idx=Number(value.match(/(\\d+)\\.json$/)?.[1]||0),country=destinations[idx];
+    return new Response(JSON.stringify({iso2:country.iso2,meta:{primarySources:[]}}),{status:200,headers:{"content-type":"application/json"}});
+  };
+  try{
+    const result=await syncGlobalVisaSources({DB},{batchSize:2});
+    const portalRows=inserts.filter(row=>String(row[0]).startsWith("global-pp-"));
+    assert.equal(result.portalDestinations,2);
+    assert.equal(result.portalCountriesProcessed,2);
+    assert.equal(result.portalLinksRegistered,2);
+    assert.equal(portalRows.length,2);
+    assert.ok(portalRows.every(row=>String(row[6]).startsWith("https://")));
+    assert.ok(portalRows.every(row=>String(row[5]).includes("Passport Privilege CC BY 4.0")));
+    assert.ok(!portalRows.some(row=>String(row[6]).includes("agent.example")),"third-party portals must not be imported as government sources");
+  }finally{globalThis.fetch=originalFetch;}
+});
