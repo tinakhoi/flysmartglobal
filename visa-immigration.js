@@ -164,6 +164,40 @@ function parseLegs(raw,form){
  selectedTransitAirports.forEach(stop=>legs.push({...stop,transitMode:stop.transitMode||form.elements.transitMode.value,...flags}));return legs;
 }
 document.querySelector('[name="destinationCountry"]').addEventListener("change",event=>populateDestinationAirports(event.target.value));document.querySelector('[name="destinationAirportCode"]').addEventListener("change",loadScheduledFlightNumbers);document.querySelector('[name="departureDate"]').addEventListener("change",loadScheduledFlightNumbers);document.querySelector('[name="airlineCode"]').addEventListener("change",loadScheduledFlightNumbers);document.getElementById("scheduledFlightNumber").addEventListener("change",event=>{if(event.target.value)document.getElementById("visaForm").elements.flightNumber.value=event.target.value;});document.getElementById("checkFlightStatus").addEventListener("click",checkFlightStatus);document.getElementById("searchAirlineDirectory").addEventListener("click",searchGlobalAirlines);document.querySelector('[name="airlineSearch"]').addEventListener("keydown",event=>{if(event.key==="Enter"){event.preventDefault();searchGlobalAirlines();}});document.querySelector('[name="airlineSearch"]').addEventListener("input",event=>{if(!event.target.value.trim())renderReferenceAirlines();});document.querySelector('[name="transitAirportCountry"]').addEventListener("change",event=>populateTransitAirports(event.target.value));document.getElementById("addTransitAirport").addEventListener("click",()=>{const activeForm=document.getElementById("visaForm"),country=activeForm.elements.transitAirportCountry.value,airport=activeForm.elements.transitAirport.value;if(!country||!airport)return;if(selectedTransitAirports.length>=12)return;if(!selectedTransitAirports.some(x=>x.countryCode===country&&x.airportCode===airport))selectedTransitAirports.push({countryCode:country,airportCode:airport,transitMode:activeForm.elements.transitMode.value});renderTransitAirports();activeForm.elements.transitAirport.value="";});document.getElementById("addVisaDocument").addEventListener("click",()=>{const list=document.getElementById("visaDocumentsList");if(list.querySelectorAll("[data-visa-document]").length>=10)return;const first=list.querySelector("[data-visa-document]"),clone=first.cloneNode(true);clone.querySelectorAll("[id]").forEach(node=>node.removeAttribute("id"));clone.querySelectorAll("input").forEach(input=>input.value="");clone.querySelectorAll("select").forEach(select=>select.selectedIndex=0);updateDocumentValidity(clone);const remove=el("button","secondary","Remove");remove.type="button";remove.addEventListener("click",()=>clone.remove());remove.textContent=t().removeDocument;clone.append(remove);list.append(clone);});
+async function loadPassportReferenceCards(container,payload){
+ const passports=[payload.passportNationality,payload.additionalNationality].filter((value,index,array)=>value&&array.indexOf(value)===index);
+ const results=await Promise.all(passports.map(async passport=>{
+  try{
+   const response=await fetch("/api/visa/reference-data?destination="+encodeURIComponent(payload.destinationCountry)+"&passport="+encodeURIComponent(passport),{headers:{Accept:"application/json"},cache:"no-store"});
+   const data=await response.json().catch(()=>null);
+   return response.ok&&data?.ok?{passport,data}:null;
+  }catch{return null;}
+ }));
+ results.filter(Boolean).forEach(({passport,data})=>{
+  const card=el("article","result-card");
+  card.append(el("strong","",lang.value==="vi"?"Đối chiếu tham khảo bên ngoài · Hộ chiếu "+passport:lang.value==="es"?"Referencia externa · Pasaporte "+passport:"External reference · Passport "+passport));
+  card.append(el("p","",lang.value==="vi"?"Dữ liệu CC BY 4.0 từ TravelRequirements.info; không phải kết luận đã được FLYSMARTGLOBAL xác minh.":lang.value==="es"?"Datos CC BY 4.0 de TravelRequirements.info; no son una conclusión verificada por FLYSMARTGLOBAL.":"CC BY 4.0 reference from TravelRequirements.info; not a FLYSMARTGLOBAL-verified legal decision."));
+  const assessment=data.passportAssessment;
+  if(assessment){
+   const labels={"visa-free":lang.value==="vi"?"Miễn visa (tham khảo)":lang.value==="es"?"Exento de visa (referencia)":"Visa-free reference","embassy-visa":lang.value==="vi"?"Cần visa lãnh sự (tham khảo)":lang.value==="es"?"Visa consular (referencia)":"Embassy / consular visa reference","evisa":lang.value==="vi"?"eVisa (tham khảo)":lang.value==="es"?"eVisa (referencia)":"eVisa reference","eta":lang.value==="vi"?"eTA (tham khảo)":lang.value==="es"?"eTA (referencia)":"eTA reference","visa-on-arrival":lang.value==="vi"?"Visa tại cửa khẩu (tham khảo)":lang.value==="es"?"Visa a la llegada (referencia)":"Visa on arrival reference","freedom-of-movement":lang.value==="vi"?"Tự do đi lại (tham khảo)":lang.value==="es"?"Libre circulación (referencia)":"Freedom of movement reference"};
+   card.append(el("p","", (labels[assessment.requirement]||String(assessment.requirement||"Requirement not specified"))+" · "+(data.destination?.name||payload.destinationCountry)));
+   if(assessment.notes)card.append(el("p","",assessment.notes));
+   (data.matchingVisaTypes||[]).forEach(item=>{
+    card.append(el("p","",item.name||item.id||"Visa category"));
+    const details=[item.method,item.stayDays?("Stay up to "+item.stayDays+" days"):"",item.validityDays?("Validity "+item.validityDays+" days"):"",item.entries?("Entries: "+item.entries):""].filter(Boolean);
+    if(details.length)card.append(el("small","",details.join(" · ")));
+    addLink(card,item.applyUrl,lang.value==="vi"?"Liên kết hồ sơ tham khảo":lang.value==="es"?"Enlace de solicitud de referencia":"Reference application link");
+    if(item.source?.url)addLink(card,item.source.url,lang.value==="vi"?"Nguồn visa":lang.value==="es"?"Fuente de visa":"Visa source");
+   });
+   const evidence=assessment.source||assessment.quote||assessment.evidence;
+   if(evidence?.url)addLink(card,evidence.url,lang.value==="vi"?"Nguồn bằng chứng":lang.value==="es"?"Fuente de evidencia":"Evidence source");
+  }else card.append(el("p","",lang.value==="vi"?"Không có đánh giá riêng cho hộ chiếu này; không được hiểu là miễn visa.":lang.value==="es"?"No hay evaluación para este pasaporte; no debe interpretarse como exención.":"No passport-specific assessment is listed; do not interpret this as visa-free."));
+  (data.primarySources||[]).slice(0,5).forEach(source=>{const row=el("p","",source.name+" · "+(source.lastVerified||""));addLink(row,source.url,lang.value==="vi"?"Nguồn quốc gia":lang.value==="es"?"Fuente nacional":"Country source");card.append(row);});
+  card.append(el("small","",data.attribution||"TravelRequirements.info · CC BY 4.0"));
+  addLink(card,data.destination?.page,"TravelRequirements.info — "+(data.destination?.name||payload.destinationCountry));
+  container.append(card);
+ });
+}
 document.querySelectorAll("[data-visa-document]").forEach(updateDocumentValidity);document.getElementById("visaForm").addEventListener("submit",async event=>{
  event.preventDefault();const form=event.currentTarget;
  const routeLegs=parseLegs(form.elements.transitRoute.value,form);if(routeLegs===null){document.getElementById("visaResults").textContent="Enter transit stops as ISO2:Airport, e.g. US:JFK,CA:YYZ.";return;}
@@ -179,6 +213,7 @@ document.querySelectorAll("[data-visa-document]").forEach(updateDocumentValidity
   grid.append(statusCard(t().visa,data.visaEligibility),statusCard(t().transit,data.transitReadiness),statusCard(t().boarding,data.airlineBoardingReadiness),statusCard(t().border,data.borderEntryReadiness));
   if(data.additionalNationalityAssessment){const alt=data.additionalNationalityAssessment,card=el("article","result-card"),title=el("strong","",((t().altPassport||"Alternative passport")+" ("+alt.passportNationality+")"));card.append(title);[[t().visa,alt.visaEligibility],[t().transit,alt.transitReadiness],[t().boarding,alt.airlineBoardingReadiness],[t().border,alt.borderEntryReadiness]].forEach(([label,item])=>{card.append(el("p","",label+": "+(item?.status||t().notVerified)+" — "+(item?.message||t().noDecision)));(item?.legs||[]).forEach(leg=>card.append(el("p","",leg.countryCode+(leg.airportCode?" ("+leg.airportCode+")":"")+": "+(leg.status||t().notVerified)+" — "+(leg.message||t().noDecision))));});card.append(el("p","",alt.notice||"Separate passport assessment."));grid.append(card);}
   out.replaceChildren(grid,el("p","note",t().disclaimer+" "+t().coverage+"."));
+  loadPassportReferenceCards(grid,payload);
   loadVisaApplications(); 
  }catch(e){lastVisaCheck=null;document.getElementById("saveVisaReport").hidden=true;out.textContent=e.message||t().checkError;}
 });
