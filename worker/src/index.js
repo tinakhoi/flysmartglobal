@@ -149,7 +149,7 @@ async function runTravelIntelligence(env,input,language){
   const sources=evidence.results;
   const languageName=({en:"English",es:"Spanish",vi:"Vietnamese"})[language]||"English";
   const details={mode,destination,origin,start,end,days,travelers,interests,budget,currency,question};
-  let reply="",aiGenerated=false;
+  let reply="",aiGenerated=false,generatedModel=null;
   if(env.AI&&typeof env.AI.run==="function"){
     const prompt=[
       "You are FLYSMARTGLOBAL Global Travel Intelligence. Answer in "+languageName+".",
@@ -165,7 +165,7 @@ async function runTravelIntelligence(env,input,language){
       try{
         const result=await env.AI.run(model,{messages:[{role:"system",content:"You produce source-grounded travel intelligence. Do not fabricate current facts, prices, opening hours or citations."},{role:"user",content:prompt}],temperature:0.2,max_tokens:1800,chat_template_kwargs:{enable_thinking:false}});
         reply=typeof result?.response==="string"?result.response:typeof result?.result?.response==="string"?result.result.response:"";
-        if(reply){aiGenerated=true;break;}
+        if(reply){aiGenerated=true;generatedModel=model;break;}
         console.error("Global travel AI model returned an empty response:",model);
       }catch(error){console.error("Global travel AI model failed:",model,String(error?.message||error).slice(0,300));}
     }
@@ -176,7 +176,7 @@ async function runTravelIntelligence(env,input,language){
   if(!reply){
     reply=language==="vi"?"Chưa thể xác minh thông tin trực tuyến cho yêu cầu này. Kết nối tìm kiếm toàn cầu chưa được cấu hình hoặc nguồn đang tạm thời không khả dụng; FLYSMARTGLOBAL không hiển thị câu trả lời giả định như dữ liệu đã kiểm chứng.":language==="es"?"No se pudo verificar información en línea para esta consulta. La búsqueda global no está configurada o la fuente no está disponible; FLYSMARTGLOBAL no presentará suposiciones como datos verificados.":"Current web information could not be verified for this request. Global search is not configured or temporarily unavailable; FLYSMARTGLOBAL will not present guesses as verified facts.";
   }
-  return {ok:true,reply,sources,sourceStatus:sources.length?"web_evidence_found":"no_results",evidenceProviders:evidence.providers,destinationContext:evidence.place?{name:evidence.place.name,country:evidence.place.country,timezone:evidence.place.timezone}:null,weather:evidence.weather,aiStatus:aiGenerated?"generated":"unavailable",aiModel:aiGenerated?(reply&&reply.length? "Cloudflare Workers AI":"unavailable"):null,language,checkedAt:new Date().toISOString(),mode};
+  return {ok:true,reply,sources,sourceStatus:sources.length?"web_evidence_found":"no_results",evidenceProviders:evidence.providers,destinationContext:evidence.place?{name:evidence.place.name,country:evidence.place.country,timezone:evidence.place.timezone}:null,weather:evidence.weather,aiStatus:aiGenerated?"generated":"unavailable",aiModel:generatedModel,language,checkedAt:new Date().toISOString(),mode};
 }
 async function handle(request,env){
   if(!env.DB||!env.SESSION_SECRET||!env.SITE_ORIGIN)return fail("API is not configured",503);
