@@ -555,6 +555,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     }
 
     private fun runOcr(uri: Uri) {
+        selectedImageUri?.takeIf { it.scheme == "file" }?.path?.let { File(it).delete() }
         selectedImageUri = uri
         updateStatus("Recognizing Latin, Chinese, Devanagari, Japanese and Korean text on this device…")
         executor.execute {
@@ -781,6 +782,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     override fun onDestroy() {
         stopListening()
         mlKitSpeechRecognizer?.close()
+        selectedImageUri?.takeIf { it.scheme == "file" }?.path?.let { File(it).delete() }
         appScope.cancel()
         if (::tts.isInitialized) {
             tts.stop()
