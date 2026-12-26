@@ -63,7 +63,7 @@ async function loadDestinationIntelligence(destination,detail){
  if(!panel){panel=document.createElement("section");panel.id="fsg-dd-intelligence";panel.className="fsg-dd-intelligence";const result=el("fsg-dd-result");result.insertAdjacentElement("afterend",panel);}
  panel.replaceChildren();const heading=document.createElement("h3");heading.textContent=t.title;const status=document.createElement("p");status.setAttribute("role","status");status.textContent=t.loading;panel.append(heading,status);
  try{
-  const response=await fetch("/api/destination/intelligence",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",cache:"no-store",body:JSON.stringify({destination,language:currentLang(),mode:"destination"})});
+  const response=await fetch("/api/destination/intelligence",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",cache:"no-store",body:JSON.stringify({destination,language:currentLang(),mode:"destination",latitude:detail?.latitude,longitude:detail?.longitude,country:detail?.country,countryCode:detail?.countryCode,region:detail?.admin1,timezone:detail?.timezone})});
   const data=await response.json();
   if(id!==intelligenceRequest||safeText(el("fsg-dd-input").value)!==destination)return;
   panel.replaceChildren();panel.append(heading);
