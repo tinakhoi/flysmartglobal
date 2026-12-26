@@ -188,7 +188,7 @@ export async function adminLegalChanges(env) {
 
 export async function adminLegalSources(env) {
   const rows = await env.DB.prepare(
-    "SELECT id,country_code,jurisdiction,topic,agency,title,url,audience,active,verification_status,last_verified_at,check_interval_hours,last_checked_at,last_http_status,last_error FROM legal_sources ORDER BY country_code,jurisdiction,agency"
+    "SELECT id,country_code,jurisdiction,topic,agency,title,url,audience,active,verification_status,verification_evidence_url,verification_evidence_note,verification_checked_at,verification_checked_by,last_verified_at,check_interval_hours,last_checked_at,last_http_status,last_error FROM legal_sources ORDER BY country_code,jurisdiction,agency"
   ).all();
   return { ok:true, sources:rows.results };
 }
