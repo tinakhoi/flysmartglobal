@@ -670,7 +670,7 @@ async function handle(request,env,executionCtx){
     const allRequested=url.searchParams.get("all")==="1";
     const offsetRaw=url.searchParams.get("offset")||"0",offset=Number(offsetRaw);
     if(search.length<2&&!allRequested)return fail("Enter at least two characters to search, or request the full directory.");
-    if(!/^\\d{1,6}$/.test(offsetRaw)||!Number.isSafeInteger(offset)||offset<0||offset>50000)return fail("Choose a valid airline directory result offset.");
+    if(!/^\d{1,6}$/.test(offsetRaw)||!Number.isSafeInteger(offset)||offset<0||offset>50000)return fail("Choose a valid airline directory result offset.");
     const cache=globalThis.caches?.default,cacheRequest=new Request("https://flysmartglobal-api.tinakhoi0303.workers.dev/__cache/airline-directory-v1");
     let rows=null;
     if(cache){const cached=await cache.match(cacheRequest);if(cached){try{rows=await cached.json();}catch{rows=null;}}}
