@@ -510,10 +510,10 @@ async function loadCoverage(){
   const global=catalogue?.coverage;
   const globalLabel=global
    ? (lang.value==="vi"
-      ? "Dữ liệu tham khảo toàn cầu: "+global.destinationCountries+" điểm đến · "+global.passportNationalities+" quốc tịch hộ chiếu · "+global.visaPortalDestinations+" quốc gia có danh mục eVisa/eTA · "+global.countriesWithGovernmentPortal+" quốc gia có ít nhất một cổng chính phủ được phân loại"
+      ? "Dữ liệu tham khảo toàn cầu: "+global.destinationCountries+" điểm đến · "+global.passportNationalities+" quốc tịch hộ chiếu · "+global.matrixRows+" cặp hộ chiếu/điểm đến · "+global.datasetSources+" nguồn tham chiếu · "+global.visaPortalDestinations+" quốc gia có danh mục eVisa/eTA · "+global.countriesWithGovernmentPortal+" quốc gia có ít nhất một cổng chính phủ được phân loại"
       : lang.value==="es"
-      ? "Referencia global: "+global.destinationCountries+" destinos · "+global.passportNationalities+" nacionalidades de pasaporte · "+global.visaPortalDestinations+" destinos con catálogo eVisa/eTA · "+global.countriesWithGovernmentPortal+" con al menos un portal gubernamental clasificado"
-      : "Global reference data: "+global.destinationCountries+" destinations · "+global.passportNationalities+" passport nationalities · "+global.visaPortalDestinations+" destinations with eVisa/eTA catalogue · "+global.countriesWithGovernmentPortal+" with at least one classified government portal")
+      ? "Referencia global: "+global.destinationCountries+" destinos · "+global.passportNationalities+" nacionalidades de pasaporte · "+global.matrixRows+" pares pasaporte/destino · "+global.datasetSources+" referencias de fuentes · "+global.visaPortalDestinations+" destinos con catálogo eVisa/eTA · "+global.countriesWithGovernmentPortal+" con al menos un portal gubernamental clasificado"
+      : "Global reference data: "+global.destinationCountries+" destinations · "+global.passportNationalities+" passport nationalities · "+global.matrixRows+" passport/destination matrix rows · "+global.datasetSources+" cited source references · "+global.visaPortalDestinations+" destinations with eVisa/eTA catalogue · "+global.countriesWithGovernmentPortal+" with at least one classified government portal")
    : (lang.value==="vi"?"Danh mục tham khảo toàn cầu hiện không tải được.":lang.value==="es"?"El catálogo global de referencia no está disponible.":"Global reference catalogue is currently unavailable.");
   node.textContent=globalLabel+" · "+monitored+" · "+(t().coverageLimit||"Monitored source links are not the same as verified legal rules.");
  }catch{node.textContent=t().coverageNote+" "+t().error;}
