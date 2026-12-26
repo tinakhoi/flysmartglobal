@@ -588,12 +588,14 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             var imageLabeler: ImageLabeler? = null
             try {
                 val image = InputImage.fromFilePath(this, uri)
-                imageLabeler = ImageLabeling.getClient(ImageLabelerOptions.DEFAULT_OPTIONS)
-                val labels = Tasks.await(imageLabeler.process(image))
-                    .filter { it.confidence >= 0.55f }
-                    .sortedByDescending { it.confidence }
-                    .take(8)
-                    .joinToString(", ") { it.text }
+                val labels = try {
+                    imageLabeler = ImageLabeling.getClient(ImageLabelerOptions.DEFAULT_OPTIONS)
+                    Tasks.await(imageLabeler.process(image))
+                        .filter { it.confidence >= 0.55f }
+                        .sortedByDescending { it.confidence }
+                        .take(8)
+                        .joinToString(", ") { it.text }
+                } catch (_: Exception) { "" }
                 engines = createOcrEngines()
                 val recognized = bestOcrResult(image, engines)
                 main.post {
