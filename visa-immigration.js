@@ -143,7 +143,8 @@ async function loadScheduledFlightNumbers(){
   const response=await fetch("/api/aviation/airport-arrivals?"+query.toString(),{headers:{Accept:"application/json"},cache:"no-store"});
   const data=await response.json().catch(()=>null);
   if(!response.ok||!data?.ok)throw new Error(data?.error||"Schedule lookup failed");
-  if(data.status==="SCHEDULE_PROVIDER_NOT_CONFIGURED"){status.textContent=st("off");select.firstChild.textContent=st("off");select.disabled=false;return;}\n  if(data.status==="SCHEDULE_LOOKAHEAD_LIMIT"){status.textContent=st("lookahead");select.firstChild.textContent=st("lookahead");select.disabled=false;return;}
+  if(data.status==="SCHEDULE_PROVIDER_NOT_CONFIGURED"){status.textContent=st("off");select.firstChild.textContent=st("off");select.disabled=false;return;}
+  if(data.status==="SCHEDULE_LOOKAHEAD_LIMIT"){status.textContent=st("lookahead");select.firstChild.textContent=st("lookahead");select.disabled=false;return;}
   if(data.status==="SCHEDULE_RATE_LIMITED"){status.textContent=st("rateLimit");select.firstChild.textContent=st("rateLimit");select.disabled=false;return;}
   if(data.status==="SCHEDULE_PROVIDER_UNAVAILABLE"||data.status==="SCHEDULE_PROVIDER_ERROR"||data.status==="HISTORICAL_SCHEDULE_NOT_AVAILABLE"){status.textContent=st("error");select.firstChild.textContent=st("error");select.disabled=false;return;}
   const flights=Array.isArray(data.flights)?data.flights:[];
