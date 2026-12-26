@@ -106,7 +106,7 @@ async function rulesFor(env, type, profile, destination, extra={}) {
       }
       if(rule.must_be_used!==null&&rule.must_be_used!==undefined&&doc.used!==Boolean(rule.must_be_used))return false;
       if(rule.entry_count_condition==="multiple"&&doc.entryCount!=="multiple")return false;
-      if(rule.entry_count_condition==="single"&&(doc.entryCount!=="single"||doc.used===true||(doc.entriesUsed!==null&&doc.entriesUsed>=1)))return false;
+      if(rule.entry_count_condition==="single"&&(doc.entryCount!=="single"||doc.used!==false||(doc.entriesUsed!==null&&doc.entriesUsed>=1)))return false;
     }
     return true;
   });
