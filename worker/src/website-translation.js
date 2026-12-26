@@ -1,7 +1,7 @@
 const MODEL="@cf/meta/m2m100-1.2b";
 const LANG={en:"english",es:"spanish",vi:"vietnamese"};
 function json(data,status=200){return new Response(JSON.stringify(data),{status,headers:{"content-type":"application/json; charset=utf-8","cache-control":"no-store","x-content-type-options":"nosniff"}})}
-function safePublicHttps(value){
+export function safePublicHttps(value){
   let u;try{u=new URL(value)}catch{return null}
   if(u.protocol!=="https:"||u.username||u.password||!u.hostname||u.port&&u.port!=="443")return null;
   const h=u.hostname.toLowerCase().replace(/^\[|\]$/g,"");
@@ -9,7 +9,7 @@ function safePublicHttps(value){
   if(/^127\.|^10\.|^192\.168\.|^0\.|^169\.254\./.test(h)||/^172\.(1[6-9]|2\d|3[01])\./.test(h)||h==="::1"||h.startsWith("fc")||h.startsWith("fd")||h.startsWith("fe80"))return null;
   u.hash="";return u;
 }
-function extract(html){
+export function extractReadableBlocks(html){
   const out=[],seen=new Set();let title="";
   const push=(type,value,href="")=>{const text=String(value||"").replace(/\s+/g," ").trim();if(!text||text.length<2||text.length>5000)return;const key=type+"|"+text+"|"+href;if(seen.has(key))return;seen.add(key);out.push({type,text,href})};
   const re=/<title[^>]*>([\s\S]*?)<\/title>|<(h1|h2|h3|p|li|blockquote|figcaption|a)[^>]*>([\s\S]*?)<\/\2>/gi;let m;
@@ -37,7 +37,7 @@ export async function translateWebsitePage(request,env){
     }
     if(!response||!response.ok)return json({ok:false,error:"The source website could not be retrieved."},502);
     const type=response.headers.get("content-type")||"";if(!/text\/html|application\/xhtml\+xml/i.test(type))return json({ok:false,error:"This source is not a readable HTML page. Open the original website for interactive or document content."},415);
-    const html=(await response.text()).slice(0,900000);const extracted=extract(html);
+    const html=(await response.text()).slice(0,900000);const extracted=extractReadableBlocks(html);
     if(!extracted.blocks.length)return json({ok:false,error:"No readable page text was found. The source may require JavaScript or sign-in."},422);
     const blocks=[];
     for(let i=0;i<extracted.blocks.length;i++){
