@@ -23,6 +23,8 @@ The traveler forms now expose a date-specific scheduled-flight selector. It quer
 
 The selector shows flights arriving at the chosen destination airport on the selected date for the selected carrier. It is not a global list of every flight operated by that airline, does not prove the carrier will board the traveler, and does not replace a booked itinerary or airline confirmation. The selected flight number is passed to the separate boarding-readiness check.
 
+Aviationstack currently lists its Basic plan at US$49.99/month (US$44.99/month on annual billing), with 10,000 monthly requests, commercial use, flight schedules and future-flight access. Its timetable and future-flight endpoints are limited to one request every 10 seconds on paid plans. The Worker applies a provider-wide 10-second gate and caches successful schedule responses for five minutes. The Free plan is explicitly non-commercial and does not include future-flight schedules, so it is not suitable for FLYSMARTGLOBAL's commercial use. See [official pricing](https://aviationstack.com/pricing) and [official FAQ](https://aviationstack.com/faq). The paid plan and `AVIATIONSTACK_API_KEY` have not been purchased/configured by this change.
+
 ## Fail-closed rules
 
 - Airline boarding readiness is separate from destination visa eligibility and border entry readiness.
