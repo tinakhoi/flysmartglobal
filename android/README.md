@@ -11,7 +11,7 @@ This is the native Android companion module for the FLYSMARTGLOBAL web translato
 - Android speech recognition with `EXTRA_PREFER_OFFLINE`; actual offline recognition depends on the installed Android speech service and language pack on the device.
 - Android Text-to-Speech with selection of installed voices. The app prefers a voice marked as local/offline and reports when only a network voice is available.
 - Turn-taking two-way voice conversation: listen → translate offline → speak → reverse language direction.
-- On-device ML Kit OCR for photos.
+- On-device ML Kit OCR for Latin, Chinese, Devanagari, Japanese and Korean photos and PDF pages.
 - PDF text extraction by rendering up to 10 pages locally and running on-device OCR; extracted text is not layout-preserving.
 - Local TXT file reading.
 
