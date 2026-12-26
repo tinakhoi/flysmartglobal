@@ -107,4 +107,15 @@ assert.equal(languageAwareSearchCalls, 2, "Both AI and fallback live searches mu
 const admin = read("admin-visa-applications.js");
 assert.ok(admin.includes("acceptedLanguages") && admin.includes("certifiedTranslation") && admin.includes("apostille"), "Admin route template must collect document-language and legalization evidence");
 
-console.log("Step 5.1 EN/ES/VI localization, automatic native website language bridge, and visa document-language contracts passed.");
+
+const applicationGuide = read("visa-application-guide.js");
+assert.ok(applicationGuide.includes('fetch(API+"/api/visa/reference-data?destination="'), "Visa guide must request passport-specific destination reference data");
+assert.ok(applicationGuide.includes("renderPassportReference(reference)") && applicationGuide.includes("EXTERNAL REFERENCE ONLY"), "External visa references must be displayed with an explicit unverified classification");
+assert.ok(applicationGuide.includes('fetch(API+"/api/visa/official-portals?destination="'), "Visa application guide must fetch destination-specific eVisa/eTA portal references from the Worker");
+assert.ok(applicationGuide.includes("renderOfficialPortals(portals)"), "Visa application guide must show government-labelled portal candidates and separate third-party portals");
+assert.ok(applicationGuide.includes("site_type===\"government\""), "Portal list must distinguish government-labelled sites from third-party sites");
+assert.ok(!applicationGuide.includes("www.google.com/search?q="), "Visa application guide must not send travelers to an unfiltered search instead of official portal references");
+assert.ok(applicationGuide.includes('tourism:{title:"General tourist-visa preparation checklist"') && applicationGuide.includes('work:{title:"General work-visa preparation checklist"'), "Tourism and work preparation checklists must both remain available");
+assert.ok(applicationGuide.includes("NOT VERIFIED") || applicationGuide.includes("NOT VERIFIED —"), "Generic preparation checklists must remain explicitly unverified until matched with official procedures");
+
+console.log("Step 5.1 visa application route, portal classification and EN/ES/VI localization checks passed.");
