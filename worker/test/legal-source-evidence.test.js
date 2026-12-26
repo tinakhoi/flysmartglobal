@@ -36,7 +36,7 @@ test("hasVerifiedLegalSource fails closed when no evidence-backed source matches
 });
 
 test("evidence migration downgrades legacy records without reviewer identity and timestamp", async () => {
-  const migration = await readFile(new URL("../migrations/0032_legal_source_verification_evidence.sql", import.meta.url), "utf8");
+  const migration = await readFile(new URL("../migrations/0033_legal_source_verification_evidence.sql", import.meta.url), "utf8");
   assert.match(migration, /verification_checked_at IS NULL/);
   assert.match(migration, /verification_checked_by IS NULL/);
   assert.match(migration, /trim\(verification_checked_by\)=''/);
