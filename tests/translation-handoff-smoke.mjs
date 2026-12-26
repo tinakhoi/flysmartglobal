@@ -5,7 +5,6 @@ const baseURL = process.env.RESPONSIVE_BASE_URL || "http://127.0.0.1:4173/";
 const browser = await chromium.launch({ headless: true });
 try {
   const context = await browser.newContext();
-  await context.route("https://translate.google.com/**", route => route.abort());
   const page = await context.newPage();
   const errors = [];
   page.on("pageerror", error => errors.push(error.message));
@@ -26,32 +25,23 @@ try {
   });
 
   const originalHref = await page.locator("#fsg-translation-test-link").evaluate(node => node.parentElement.querySelector('[data-fsg-original-fallback="true"]').href);
+  await page.evaluate(() => { window.__fsgOpenedUrls = []; window.open = url => { window.__fsgOpenedUrls.push(url); return null; }; });
   assert.equal(originalHref, "https://example.com/immigration?ref=affiliate-test&country=GB", "Original source URL or query parameters changed");
 
   const language = page.locator("#language");
   if (await language.count()) {
     await language.selectOption("es");
-    const [popupEs] = await Promise.all([
-      page.waitForEvent("popup"),
-      page.locator("#fsg-translation-test-link").click()
-    ]);
-    await popupEs.waitForTimeout(100);
-    const esUrl = new URL(popupEs.url());
+    await page.locator("#fsg-translation-test-link").click();
+    const esUrl = await page.evaluate(() => new URL(window.__fsgOpenedUrls.at(-1)));
     assert.equal(esUrl.hostname, "translate.google.com");
     assert.equal(esUrl.searchParams.get("tl"), "es");
     assert.equal(esUrl.searchParams.get("sl"), "auto");
     assert.equal(esUrl.searchParams.get("op"), "websites");
     assert.equal(esUrl.searchParams.get("url"), originalHref);
-    await popupEs.close();
-
     await language.selectOption("vi");
-    const [popupVi] = await Promise.all([
-      page.waitForEvent("popup"),
-      page.locator("#fsg-translation-test-link").click()
-    ]);
-    await popupVi.waitForTimeout(100);
-    assert.equal(new URL(popupVi.url()).searchParams.get("tl"), "vi");
-    await popupVi.close();
+    await page.locator("#fsg-translation-test-link").click();
+    const viUrl = await page.evaluate(() => new URL(window.__fsgOpenedUrls.at(-1)));
+    assert.equal(viUrl.searchParams.get("tl"), "vi");
   }
 
   await page.route("**/api/translate", async route => {
