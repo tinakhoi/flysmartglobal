@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import { normalizeAirport, validateFlightLookup } from "../src/aviation.js";
 
 test("FreeAirportDB rows are normalized only when country and a real IATA/ICAO code match",()=>{
-  assert.deepEqual(normalizeAirport({code:"JFK",iata:"JFK",icao:"KJFK",name:"John F Kennedy International",country_code:"US",municipality:"New York"}, "US"),{
-    code:"KJFK",iata:"JFK",icao:"KJFK",name:"John F Kennedy International",country:"US",city:"New York",type:"",timeZone:""
+  assert.deepEqual(normalizeAirport({code:"KJFK",iata:"JFK",icao:"KJFK",name:"John F Kennedy International",country_code:"US",municipality:"New York"}, "US"),{
+    code:"JFK",iata:"JFK",icao:"KJFK",name:"John F Kennedy International",country:"US",city:"New York",type:"",timeZone:""
   });
   assert.equal(normalizeAirport({name:"No code",country_code:"US"},"US"),null);
   assert.equal(normalizeAirport({name:"Wrong country",iata:"JFK",country_code:"CA"},"US"),null);
