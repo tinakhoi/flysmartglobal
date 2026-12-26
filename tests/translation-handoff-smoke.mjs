@@ -58,6 +58,9 @@ try {
   const partnerTranslatedUrl = new URL(await page.evaluate(() => window.__fsgOpenedUrls.at(-1)));
   assert.equal(partnerTranslatedUrl.searchParams.get("url"), partnerHref, "Partner translation must keep the exact affiliate URL and tracking parameters");
   assert.equal(partnerTranslatedUrl.searchParams.get("tl"), "vi");
+  await page.locator("#fsg-translation-test-partner").click();
+  await page.locator(".fsg-pl-continue").click();
+  assert.equal(await page.evaluate(() => window.__fsgOpenedUrls.at(-1)), partnerHref, "Direct partner continuation must preserve the original affiliate URL");
 
   await page.route("**/api/translate", async route => {
     const body = route.request().postDataJSON();
