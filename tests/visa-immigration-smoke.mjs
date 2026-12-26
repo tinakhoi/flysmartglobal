@@ -9,11 +9,11 @@ let checkPayload=null;
 await page.route("**/api/aviation/airports**",route=>{
  const url=new URL(route.request().url()),country=url.searchParams.get("country"),offset=Number(url.searchParams.get("offset")||0);
  const airports=[
-  {code:"EGLL",iata:"LHR",icao:"EGLL",name:"London Heathrow Airport",country:"GB",city:"London",type:"large_airport",timeZone:"Europe/London"},
-  {code:"KJFK",iata:"JFK",icao:"KJFK",name:"John F Kennedy International Airport",country:"US",city:"New York",type:"large_airport",timeZone:"America/New_York"},
+  {code:"LHR",iata:"LHR",icao:"EGLL",name:"London Heathrow Airport",country:"GB",city:"London",type:"large_airport",timeZone:"Europe/London"},
+  {code:"JFK",iata:"JFK",icao:"KJFK",name:"John F Kennedy International Airport",country:"US",city:"New York",type:"large_airport",timeZone:"America/New_York"},
   {code:"KZZZ",iata:"",icao:"KZZZ",name:"Example Municipal Airfield",country:"US",city:"Example Town",type:"small_airport",timeZone:""},
-  {code:"CYYZ",iata:"YYZ",icao:"CYYZ",name:"Toronto Pearson International Airport",country:"CA",city:"Toronto",type:"large_airport",timeZone:"America/Toronto"},
-  {code:"MMMX",iata:"MEX",icao:"MMMX",name:"Mexico City International Airport",country:"MX",city:"Mexico City",type:"large_airport",timeZone:"America/Mexico_City"}
+  {code:"YYZ",iata:"YYZ",icao:"CYYZ",name:"Toronto Pearson International Airport",country:"CA",city:"Toronto",type:"large_airport",timeZone:"America/Toronto"},
+  {code:"MEX",iata:"MEX",icao:"MMMX",name:"Mexico City International Airport",country:"MX",city:"Mexico City",type:"large_airport",timeZone:"America/Mexico_City"}
  ].filter(item=>item.country===country);
  return route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,status:"AIRPORTS_LIVE",airports:airports.slice(offset,offset+100),total:airports.length,limit:100,offset,license:"CC-BY-4.0"})});
 });
