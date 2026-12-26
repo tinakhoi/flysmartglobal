@@ -48,6 +48,8 @@ jobs:
           node --check src/index.js
           node --check src/legal-monitor.js
           node --check src/visa-engine.js
+          node --check src/global-visa-catalogue.js
+          node --check test/global-visa-catalogue.test.js
           node --check test/production-visa-smoke.mjs
           node --check test/production-visa-smoke.mjs
           node --check src/price-alerts.js
