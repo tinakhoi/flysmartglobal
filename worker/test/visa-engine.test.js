@@ -46,6 +46,14 @@ test("visa check validates required nationality, passport, destination and depar
   assert.equal(validateVisaCheckInput({...validInput,departureDate:"2027-02-31"}).ok,false);
   assert.equal(validateVisaCheckInput({...validInput,passportExpiry:"2027-04-09"}).ok,false,"passport expiry before departure must fail closed");
 });
+test("visa check preserves a selected airline flight number and rejects mismatched carrier prefixes",()=>{
+  assert.equal(validateVisaCheckInput({...validInput,flightNumber:"AA123"}).ok,true);
+  assert.equal(validateVisaCheckInput({...validInput,flightNumber:"AA123"}).value.flightNumber,"AA123");
+  assert.equal(validateVisaCheckInput({...validInput,flightNumber:"AA123",airlineCode:"BA"}).ok,false);
+  assert.equal(validateVisaCheckInput({...validInput,flightNumber:"not-a-flight"}).ok,false);
+  assert.equal(validateVisaCheckInput({...validInput,flightNumber:""}).ok,true);
+});
+
 test("visa rule query binds stay duration and effective dates to all SQL placeholders",async()=>{
   const calls=[];
   const db={prepare(sql){return {bind(...values){if(sql.includes("maximum_stay_days"))calls.push({sql,values});return {all:async()=>({results:[]})};}};}};
