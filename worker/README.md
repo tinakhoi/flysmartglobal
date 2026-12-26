@@ -73,3 +73,12 @@ The Pages bridge handles browser API requests. The separate Worker deployment is
 The public `POST /api/chat` and `POST /api/destination/intelligence` routes use the Cloudflare Workers AI binding (`AI`) with public Wikimedia (Wikipedia/Wikivoyage) and Open-Meteo evidence. Brave Search is an optional additional source when `BRAVE_SEARCH_API_KEY` is configured; it is not required for the basic destination intelligence path. The API returns source URLs, provider names, source status, AI status, destination context, weather context and a checked timestamp. It must not claim live fares, inventory, opening hours, legal eligibility or timetables unless a connected authoritative provider supplies those facts.
 
 The API health endpoint reports `capabilities.travelIntelligence` when the Workers AI binding is active. Deployment smoke tests require that capability and verify a real destination answer with source links. If adding Brave Search, set `BRAVE_SEARCH_API_KEY` as a Worker secret in both staging and production. Never expose the key in browser JavaScript or commit it to the repository.
+
+## Global Search & scheduled news intelligence
+
+- `POST /api/global-search` performs an on-demand, rate-limited web/news search using the existing `BRAVE_SEARCH_API_KEY` Worker secret. Results include original HTTPS URLs and are always marked unverified until a separate source-review workflow confirms their authority.
+- `GET /api/global-news?limit=20` returns the latest scheduled travel and immigration news references. These remain news references, not verified visa rules.
+- The Worker runs scheduled global news collection across five world regions every six hours. Results and query history are persisted in D1 tables `global_search_queries` and `global_search_results`.
+- The existing 15-minute cron checks retry deadlines. Transient provider failures use exponential backoff and are surfaced in the admin official-source dashboard.
+- The country-by-country law search retains direct Google Search and Google News links for browser-based discovery. Server-side results use Brave Search because the Google Custom Search JSON API is not available for new customers.
+- D1 migrations `0036`–`0038` add retry state, search history and scheduled news collection state. Apply migrations through the Worker deployment workflow before enabling the new API routes.
