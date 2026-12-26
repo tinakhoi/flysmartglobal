@@ -316,7 +316,7 @@ async function loadUpdates(){
 document.getElementById("loadMyTrips").addEventListener("click",loadMyAccountTrips);
 document.getElementById("saveVisaReportButton").addEventListener("click",saveVisaReportToMyTrips);
 document.getElementById("findApplicationRoute").addEventListener("click",loadVisaApplications);
-lang.addEventListener("change",()=>{paint();loadSources();loadUpdates();loadCoverage();});
+lang.addEventListener("change",()=>{paint();loadSources();loadUpdates();loadCoverage();document.querySelectorAll("[data-visa-document]").forEach(updateDocumentValidity);});
 document.getElementById("directoryCountry").addEventListener("change",loadSources);
 paint();loadSources();loadUpdates();loadCoverage();
 const prefill=new URLSearchParams(window.location.search),visaForm=document.getElementById("visaForm");
