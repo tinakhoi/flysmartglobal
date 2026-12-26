@@ -463,10 +463,12 @@ async function handle(request,env){
     const recent=await env.DB.prepare("SELECT COUNT(*) AS n FROM auth_attempts WHERE attempt_key=? AND attempted_at>datetime('now','-1 minute')").bind(rateKey).first();
     if(Number(recent?.n||0)>=20)return fail("Flight status lookup rate limit reached. Please wait before trying again.",429);
     await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) VALUES(?,?)").bind(randomId(),rateKey).run();
+    const refresh=url.searchParams.get("refresh")==="1";
     const cache=globalThis.caches?.default,cacheRequest=new Request(request.url);
-    if(cache){const cached=await cache.match(cacheRequest);if(cached)return new Response(cached.body,cached);}
+    if(cache&&!refresh){const cached=await cache.match(cacheRequest);if(cached)return new Response(cached.body,cached);}
     const providerUrl=new URL("https://api.flightbyte.dev/v1/flights/"+encodeURIComponent(carrier)+"/"+encodeURIComponent(flightNumber)+"/"+date);
     if(origin)providerUrl.searchParams.set("origin",origin);
+    if(refresh)providerUrl.searchParams.set("refresh","true");
     let providerResponse,payload;
     try{providerResponse=await fetch(providerUrl.toString(),{headers:{Accept:"application/json","x-api-key":env.FLIGHTBYTE_API_KEY},signal:AbortSignal.timeout(12000)});payload=await providerResponse.json();}
     catch{return json({ok:true,status:"FLIGHTBYTE_PROVIDER_UNAVAILABLE",flight:null,message:"Flight status provider is temporarily unavailable."},200,headers);}
@@ -474,8 +476,8 @@ async function handle(request,env){
     if(providerResponse.status===429)return json({ok:true,status:"FLIGHTBYTE_RATE_LIMITED",flight:null,retryAfterSeconds:Number(providerResponse.headers.get("Retry-After"))||60,message:"The free flight-status request limit has been reached. Please wait and try again."},200,headers);
     if(providerResponse.status===404)return json({ok:true,status:"FLIGHT_NOT_FOUND_OR_OUTSIDE_LIVE_WINDOW",flight:null,message:"No live record was found for this flight and date. FlightByte does not provide full future schedules or airport departure boards."},200,headers);
     if(!providerResponse.ok||payload?.error)return json({ok:true,status:"FLIGHTBYTE_PROVIDER_ERROR",flight:null,message:"The flight-status provider did not return a usable record."},200,headers);
-    const result=json({ok:true,status:"FLIGHT_STATUS_LIVE",flight:payload,checkedAt:new Date().toISOString(),source:"FlightByte"},200,{...headers,"Cache-Control":"private, max-age=60"});
-    if(cache){const copy=result.clone();await cache.put(cacheRequest,copy);}
+    const result=json({ok:true,status:"FLIGHT_STATUS_LIVE",flight:payload,checkedAt:new Date().toISOString(),source:"FlightByte",refreshed:refresh},200,{...headers,"Cache-Control":refresh?"no-store":"private, max-age=60"});
+    if(cache&&!refresh){const copy=result.clone();await cache.put(cacheRequest,copy);}
     return result;
   }
 
@@ -503,6 +505,11 @@ async function handle(request,env){
     const filtered=rows.map(normalizeAirline).filter(Boolean).filter(item=>(item.name+" "+item.iataCode+" "+item.icaoCode+" "+item.country+" "+item.callsign).toLowerCase().includes(q)).sort((a,b)=>a.name.localeCompare(b.name));
     const matches=filtered.slice(0,1500);
     return json({ok:true,status:matches.length?"LIVE_AIRLINE_RESULTS":"NO_AIRLINE_MATCHES",airlines:matches,totalMatches:filtered.length,datasetRecords:filtered.length,resultsLimit:1500,checkedAt:new Date().toISOString(),source:"OpenFlights-derived global community airline reference via staticdata.dev",license:"ODbL-1.0",attribution:"Airline data derived from OpenFlights and provided by staticdata.dev under the Open Database License (ODbL) 1.0. Database adaptations must comply with ODbL share-alike terms.",notice:"Community-maintained reference; codes and operating status can lag. Confirm current carrier designators with IATA or the airline. This is not a schedule or proof that a carrier operates a route."},200,{...headers,"Cache-Control":"public, max-age=300"});
+  }
+
+  if(path==="/api/aviation/providers"&&method==="GET"){
+    const flightAwareConfigured=isFlightAwareCommercialScheduleEnabled(env);
+    return json({ok:true,checkedAt:new Date().toISOString(),providers:{flightStatus:{name:"FlightByte",configured:!!env.FLIGHTBYTE_API_KEY,freePlan:{lookupsPerMonth:120,watchedFlightsPerMonth:3,commercialUse:true},supportsKnownFlightLookup:true,supportsChangeWebhooks:true,airportBoards:false,seatInventory:false,refreshSupported:true,setupSecret:"FLIGHTBYTE_API_KEY"},scheduledArrivals:{name:"FlightAware AeroAPI",configured:flightAwareConfigured,commercialLicenseRequired:true,setupSecret:"FLIGHTAWARE_API_KEY"},cachedFares:{name:"Travelpayouts Aviasales Data API",configured:!!env.TRAVELPAYOUTS_API_TOKEN,cachedOnly:true,liveOffersApiRequiresProviderApproval:true}},notice:"Flight status, published schedules, cached fares and bookable seat inventory are different data products. No provider status here confirms seats remain available."},200,{...headers,"Cache-Control":"no-store"});
   }
 
   if(path==="/api/aviation/schedule-provider-status"&&method==="GET"){
@@ -783,7 +790,7 @@ async function handle(request,env){
     await audit(env,user.id,"wallet.account.created","wallet",walletId,{assetCode});
     return json({ok:true,wallet:{id:walletId,asset_code:assetCode},created:true,moneyMovementEnabled:false},201,headers);
   }
-  const publicVisaReferenceRead=method==="GET"&&new Set(["/api/legal/coverage","/api/visa/global-catalogue","/api/visa/document-types","/api/visa/reference-data","/api/visa/official-portals","/api/aviation/airports","/api/aviation/airlines","/api/aviation/schedule-provider-status"]).has(path);
+  const publicVisaReferenceRead=method==="GET"&&new Set(["/api/legal/coverage","/api/visa/global-catalogue","/api/visa/document-types","/api/visa/reference-data","/api/visa/official-portals","/api/aviation/airports","/api/aviation/airlines","/api/aviation/providers","/api/aviation/schedule-provider-status"]).has(path);
   if(path.startsWith("/api/")&&!user&&!publicVisaReferenceRead&&!(path==="/api/partner/postback"&&method==="POST")&&!(path==="/api/partner/applications"&&method==="POST"))return fail("Authentication required.",401);
 
   // Account-owned opt-in flight price alerts. Email delivery is enabled only with verified Resend configuration.
