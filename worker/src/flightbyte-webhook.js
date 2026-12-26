@@ -1,3 +1,4 @@
+import { processFlightByteEvent } from "./flightbyte-trip-watches.js";
 const MAX_SKEW_SECONDS = 300;
 const MAX_BODY_BYTES = 1024 * 1024;
 
@@ -53,8 +54,14 @@ export async function receiveFlightByteWebhook(request, env) {
   if (event.type && event.type !== eventType) return new Response("Event type mismatch.", { status: 400 });
   if (event.subscriptionId && event.subscriptionId !== subscriptionId) return new Response("Subscription identity mismatch.", { status: 400 });
   try {
+    event.id = eventId;
+    event.type = eventType;
+    event.subscriptionId = subscriptionId;
     await env.DB.prepare("INSERT INTO flightbyte_webhook_events(event_id,event_type,subscription_id,flight_key,metadata_json,payload_json,received_at) VALUES(?,?,?,?,?,?,?) ON CONFLICT(event_id) DO NOTHING")
       .bind(eventId, eventType, subscriptionId, typeof event.flightKey === "string" ? event.flightKey : null, JSON.stringify(event.metadata ?? null), JSON.stringify(event), new Date().toISOString()).run();
+    await processFlightByteEvent(env, event, subscriptionId);
+    await env.DB.prepare("UPDATE flightbyte_webhook_events SET processed_at=COALESCE(processed_at,?) WHERE event_id=?")
+      .bind(new Date().toISOString(), eventId).run();
     return new Response(null, { status: 204 });
   } catch {
     return new Response("Webhook event could not be stored.", { status: 503 });
