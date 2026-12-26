@@ -38,5 +38,7 @@ jobs:
           node --check src/source-discovery.js
           node --check test/visa-engine.test.js
           node --check test/source-discovery.test.js
+      - name: Apply all D1 migrations to an isolated SQLite database
+        run: python3 test/migration-smoke.py
       - name: Run Worker regression suite
         run: npm test

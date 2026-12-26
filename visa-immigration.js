@@ -499,6 +499,7 @@ async function loadSources(){
    const sourceTitle=el("p","",x.title||x.topic);sourceTitle.dataset.fsgMachineTranslate="true";card.append(sourceTitle);
    card.append(el("small","",String(x.topic||"").replaceAll("_"," ")+" · "+(verified?t().countryLawVerified:t().countryLawPending)));
    addLink(card,x.url,t().officialSource);
+   if(verified&&x.verification_evidence_url){addLink(card,x.verification_evidence_url,lang.value==="vi"?"Bằng chứng xác minh độc lập":lang.value==="es"?"Evidencia de verificación independiente":"Independent verification evidence");card.append(el("small","", (lang.value==="vi"?"Bằng chứng được rà soát: ":lang.value==="es"?"Evidencia revisada: ":"Evidence reviewed: ")+(x.verification_checked_at||x.last_verified_at||"—")));}
    card.append(el("small","",t().lastChecked+": "+(x.last_checked_at||"—")+" · "+t().lastVerified+": "+(x.last_verified_at||"—")+" · "+(x.monitor_status||"pending")));
    law.append(card);
   });

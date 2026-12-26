@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { verifyFlightByteSignature } from "../src/flightbyte-webhook.js";
+import { verifyFlightByteSignature, retryPendingFlightByteEvents } from "../src/flightbyte-webhook.js";
 
 async function sign(secret, body, timestamp) {
   const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
@@ -50,10 +50,15 @@ test("receives and deduplicates a correctly signed webhook with matching timesta
     FLIGHTBYTE_WEBHOOK_SECRET: secret,
     DB: {
       prepare(sql) {
-        assert.match(sql, /INSERT INTO flightbyte_webhook_events/);
         return {
           bind(...values) {
-            return { async run() { stored.add(values[0]); return { success: true, meta: { changes: 1 } }; } };
+            return {
+              async first() { return null; },
+              async run() {
+                if (sql.includes("INSERT INTO flightbyte_webhook_events")) stored.add(values[0]);
+                return { success: true, meta: { changes: 1 } };
+              }
+            };
           }
         };
       }
@@ -92,4 +97,33 @@ test("rejects a timestamp header that does not match the signed timestamp", asyn
     DB: { prepare() { throw new Error("DB must not be reached for invalid timestamps"); } }
   });
   assert.equal(response.status, 401);
+});
+
+
+test("retries a durably stored FlightByte event and marks it processed", async () => {
+  const event = { id: "evt_retry_1", type: "subscription.test", subscriptionId: "sub_retry_1", createdAt: new Date().toISOString(), metadata: { watchId: "watch_retry_1" } };
+  let processedAt = false;
+  const db = {
+    prepare(sql) {
+      return {
+        bind(...values) {
+          return {
+            async all() {
+              return { results: [{ event_id: event.id, subscription_id: event.subscriptionId, payload_json: JSON.stringify(event) }] };
+            },
+            async first() {
+              return { id: "watch_retry_1", user_id: "user_1", trip_id: "trip_1", carrier: "AM", flight_number: "123", flight_date: "2026-12-27", status: "active" };
+            },
+            async run() {
+              if (sql.includes("UPDATE flightbyte_webhook_events")) processedAt = true;
+              return { success: true, meta: { changes: 1 } };
+            }
+          };
+        }
+      };
+    }
+  };
+  const result = await retryPendingFlightByteEvents({ DB: db });
+  assert.deepEqual(result, { scanned: 1, processed: 1 });
+  assert.equal(processedAt, true);
 });

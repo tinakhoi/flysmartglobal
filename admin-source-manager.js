@@ -25,11 +25,11 @@ document.head.append(style);
 function paint(){const x=t();document.getElementById("fsg-admin-source-title").textContent=x.title;document.getElementById("fsg-admin-source-intro").textContent=x.intro;document.getElementById("fsg-admin-source-load").textContent=x.load;document.getElementById("fsg-admin-source-changes-title").textContent=x.changes;document.getElementById("fsg-admin-source-changes-note").textContent=x.changeNote;document.getElementById("fsg-admin-ai-legal-title").textContent=x.aiTitle;document.getElementById("fsg-admin-discovery-title").textContent=x.discoveryTitle;document.getElementById("fsg-admin-coverage-title").textContent=x.coverageTitle;document.getElementById("fsg-admin-discovery-intro").textContent=x.discoveryIntro;document.getElementById("fsg-admin-discovery-run").textContent=x.discoveryRun;}
 function node(tag,cls,txt){const el=document.createElement(tag);if(cls)el.className=cls;if(txt!==undefined)el.textContent=txt;return el;}
 function statusLabel(x){return verificationStatusText(x);}
-async function updateSource(id,status,audience){
+async function updateSource(id,status,audience,evidenceUrl,evidenceNote){
  if(status==="verified"&&!window.confirm(t().confirmVerified))return;
  if(status==="inactive"&&!window.confirm(t().confirmRetire))return;
  try{
-  const r=await fetch("/api/admin/legal/sources/"+encodeURIComponent(id),{method:"PUT",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({verificationStatus:status,audience,confirmed:status==="verified"})});
+  const r=await fetch("/api/admin/legal/sources/"+encodeURIComponent(id),{method:"PUT",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({verificationStatus:status,audience,verificationEvidenceUrl:evidenceUrl,verificationEvidenceNote:evidenceNote,confirmed:status==="verified"})});
   const data=await r.json();if(!r.ok||!data.ok)throw new Error(data.error||"update failed");
   document.getElementById("fsg-admin-source-status").textContent=t().saved;await loadSources(false);
  }catch(e){document.getElementById("fsg-admin-source-status").textContent=t().failed;}
@@ -94,9 +94,13 @@ function renderSources(rows){
   if(x.last_error)card.append(node("p","",x.last_error));
   const label=node("label","",t().audience);card.append(label);
   const audience=node("input","");audience.type="text";audience.maxLength=500;audience.value=x.audience||"";audience.setAttribute("aria-label",t().audience);card.append(audience);
+  const evidenceLabel=node("label","",language?.value==="vi"?"URL bằng chứng chính thức độc lập":language?.value==="es"?"URL oficial independiente de evidencia":"Independent official evidence URL");card.append(evidenceLabel);
+  const evidenceUrl=node("input","");evidenceUrl.type="url";evidenceUrl.required=true;evidenceUrl.placeholder="https://www.gov.example/official-guidance";evidenceUrl.setAttribute("aria-label",evidenceLabel.textContent);card.append(evidenceUrl);
+  const noteLabel=node("label","",language?.value==="vi"?"Ghi chú rà soát thực chất (ít nhất 20 ký tự)":language?.value==="es"?"Nota sustantiva de revisión (mínimo 20 caracteres)":"Substantive review note (at least 20 characters)");card.append(noteLabel);
+  const evidenceNote=document.createElement("textarea");evidenceNote.required=true;evidenceNote.minLength=20;evidenceNote.maxLength=1200;evidenceNote.rows=3;evidenceNote.style.width="100%";evidenceNote.placeholder=language?.value==="vi"?"Nêu rõ nội dung, đối tượng áp dụng và phạm vi pháp lý đã đối chiếu.":language?.value==="es"?"Describe el contenido, público y jurisdicción revisados.":"Describe the current content, audience and jurisdiction reviewed.";evidenceNote.setAttribute("aria-label",noteLabel.textContent);card.append(evidenceNote);
   const actions=node("div","fsg-admin-source-actions");
   [["verified",t().saveVerified],["needs_recheck",t().saveRecheck],["inactive",t().retire]].forEach(([status,labelText])=>{
-   const b=node("button","",labelText);b.type="button";b.dataset.status=status;b.addEventListener("click",()=>updateSource(x.id,status,audience.value));actions.append(b);
+   const b=node("button","",labelText);b.type="button";b.dataset.status=status;b.addEventListener("click",()=>updateSource(x.id,status,audience.value,evidenceUrl.value,evidenceNote.value));actions.append(b);
   });
   card.append(actions);list.append(card);
  });

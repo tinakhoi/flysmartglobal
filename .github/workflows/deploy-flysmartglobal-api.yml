@@ -94,6 +94,8 @@ jobs:
           TRAVELPAYOUTS_API_TOKEN: ${{ secrets.TRAVELPAYOUTS_API_TOKEN }}
           FLIGHTAWARE_API_KEY: ${{ secrets.FLIGHTAWARE_API_KEY }}
           FLIGHTAWARE_COMMERCIAL_LICENSE_CONFIRMED: ${{ secrets.FLIGHTAWARE_COMMERCIAL_LICENSE_CONFIRMED }}
+          FLIGHTBYTE_API_KEY: ${{ secrets.FLIGHTBYTE_API_KEY }}
+          FLIGHTBYTE_WEBHOOK_SECRET: ${{ secrets.FLIGHTBYTE_WEBHOOK_SECRET }}
           GOOGLE_TRANSLATE_API_KEY: ${{ secrets.GOOGLE_TRANSLATE_API_KEY }}
           BRAVE_SEARCH_API_KEY: ${{ secrets.BRAVE_SEARCH_API_KEY }}
         run: |
@@ -115,6 +117,15 @@ jobs:
           if [[ -n "$GOOGLE_TRANSLATE_API_KEY" ]]; then printf '%s' "$GOOGLE_TRANSLATE_API_KEY" | npx wrangler secret put GOOGLE_TRANSLATE_API_KEY; fi
           if [[ -n "$BRAVE_SEARCH_API_KEY" ]]; then printf '%s' "$BRAVE_SEARCH_API_KEY" | npx wrangler secret put BRAVE_SEARCH_API_KEY; fi
           printf '%s' "${FLIGHTAWARE_COMMERCIAL_LICENSE_CONFIRMED:-false}" | npx wrangler secret put FLIGHTAWARE_COMMERCIAL_LICENSE_CONFIRMED
+          if [[ -n "$FLIGHTBYTE_API_KEY" && -n "$FLIGHTBYTE_WEBHOOK_SECRET" ]]; then
+            printf '%s' "$FLIGHTBYTE_API_KEY" | npx wrangler secret put FLIGHTBYTE_API_KEY
+            printf '%s' "$FLIGHTBYTE_WEBHOOK_SECRET" | npx wrangler secret put FLIGHTBYTE_WEBHOOK_SECRET
+          elif [[ -n "$FLIGHTBYTE_API_KEY" || -n "$FLIGHTBYTE_WEBHOOK_SECRET" ]]; then
+            echo "::error::Configure both FLIGHTBYTE_API_KEY and FLIGHTBYTE_WEBHOOK_SECRET together in GitHub Actions secrets."
+            exit 1
+          else
+            echo "::warning::FlightByte trip tracking is not activated: configure FLIGHTBYTE_API_KEY and FLIGHTBYTE_WEBHOOK_SECRET in GitHub Actions secrets."
+          fi
 
       - name: Apply D1 migrations
         if: ${{ github.event_name == 'push' || inputs.apply_migrations == true }}
@@ -132,6 +143,9 @@ jobs:
 
       - name: Smoke test deployed Worker API
         if: ${{ github.event_name == 'push' || inputs.deploy_worker == true }}
+        env:
+          FLIGHTBYTE_API_KEY: ${{ secrets.FLIGHTBYTE_API_KEY }}
+          FLIGHTBYTE_WEBHOOK_SECRET: ${{ secrets.FLIGHTBYTE_WEBHOOK_SECRET }}
         run: |
           node --input-type=module <<'NODE'
           let response, body = null;
@@ -178,6 +192,15 @@ jobs:
           console.log('Spanish AI chat and Vietnamese structured trip planner smoke tests passed.');
 
           console.log('Worker API health check passed:', body.service, body.time, body.capabilities);
+          if (Boolean(process.env.FLIGHTBYTE_API_KEY) !== Boolean(process.env.FLIGHTBYTE_WEBHOOK_SECRET)) {
+            console.error('FlightByte configuration is incomplete: both GitHub Actions secrets are required.');
+            process.exit(1);
+          }
+          if (process.env.FLIGHTBYTE_API_KEY && (body.capabilities.flightStatusLookup !== true || body.capabilities.flightByteWebhookReceiver !== true || body.capabilities.flightByteTripWatchNotifications !== true)) {
+            console.error('FlightByte trip-watch capabilities are not ready after deployment:', body.capabilities);
+            process.exit(1);
+          }
+          if (process.env.FLIGHTBYTE_API_KEY) console.log('FlightByte lookup, webhook receiver and trip notification storage are ready.');
           const alerts = await fetch('https://flysmartglobal-api.tinakhoi0303.workers.dev/api/flight-price-alerts', { headers: { accept: 'application/json' } });
           const alertBody = await alerts.json().catch(() => null);
           if (alerts.status !== 401 || alertBody?.ok !== false) {
