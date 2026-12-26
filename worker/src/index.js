@@ -135,7 +135,7 @@ async function runTravelIntelligence(env,input,language){
   const travelers=Math.max(1,Math.min(20,Number(input.travelers)||1));
   const interests=String(input.interests||"").trim().slice(0,500);
   const budget=String(input.budget||"").slice(0,80),currency=String(input.currency||"").slice(0,3);
-  const mode=String(input.mode||"destination").slice(0,24);
+  const mode=String(input.mode||"chat").slice(0,24);
   const subject=destination||question;
   if(subject.length<2)return {ok:false,error:"Enter a destination or a travel question.",status:400};
   const searchQuery=mode==="planner"
@@ -157,7 +157,7 @@ async function runTravelIntelligence(env,input,language){
       "Do not invent live prices, booking availability, opening hours, transport schedules, visa eligibility, safety conditions or events. If sources do not establish a fact, say it is not verified.",
       "Give specific, useful information for the exact destination, not generic travel advice. Distinguish verified source facts from practical suggestions and assumptions.",
       "Cite factual statements inline using [1], [2] matching the numbered evidence. Never invent citations. If evidence comes from Wikipedia/Wikivoyage or Open-Meteo, identify it as such, not as an official government source. If there are no sources, clearly say current evidence is unavailable.",
-      mode==="planner"?"Create a day-by-day itinerary tailored to the supplied trip dates, duration, origin, travelers, budget and interests. Include morning/afternoon/evening, area/attraction, why it fits, transport considerations and items to verify. Do not fabricate costs.":"Provide a concise destination intelligence brief: best-known attractions/areas, distinctive local experiences/food, practical transport/arrival context, useful planning cautions and suggested next searches. Use the evidence to name real places.",
+      mode==="planner"?"Create a day-by-day itinerary tailored to the supplied trip dates, duration, origin, travelers, budget and interests. Include morning/afternoon/evening, area/attraction, why it fits, transport considerations and items to verify. Do not fabricate costs.":mode==="destination"?"Provide a concise destination intelligence brief: best-known attractions/areas, distinctive local experiences/food, practical transport/arrival context, useful planning cautions and suggested next searches. Use the evidence to name real places.":"Answer the travel question directly. Use retrieved sources for factual claims, explain what is known versus not verified, and suggest the most useful next action.",
       "Traveler request and context: "+JSON.stringify({...details,destinationGeography:evidence.place,currentWeatherAndForecast:evidence.weather,availableEvidenceProviders:evidence.providers}),
       "WEB AND OPEN-DATA EVIDENCE:\n"+sources.map((x,i)=>"["+String(i+1)+"] "+JSON.stringify(x)).join("\n")
     ].join("\n\n");
