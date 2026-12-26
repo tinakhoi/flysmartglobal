@@ -78,7 +78,7 @@ The API health endpoint reports `capabilities.travelIntelligence` when the Worke
 
 - `POST /api/global-search` performs an on-demand, rate-limited web/news search using the existing `BRAVE_SEARCH_API_KEY` Worker secret. Results include original HTTPS URLs and are always marked unverified until a separate source-review workflow confirms their authority.
 - `GET /api/global-news?limit=20` returns the latest scheduled travel and immigration news references. These remain news references, not verified visa rules.
-- The Worker runs scheduled global news collection across five world regions every six hours. Results and query history are persisted in D1 tables `global_search_queries` and `global_search_results`.
+- The Worker runs scheduled global news collection across five world regions every six hours. If the Brave key's plan does not include the dedicated News Search product, collection falls back to the existing Brave Web Search endpoint with a news-focused query. Results and query history are persisted in D1 tables `global_search_queries` and `global_search_results`.
 - The existing 15-minute cron checks retry deadlines. Transient provider failures use exponential backoff and are surfaced in the admin official-source dashboard.
 - The country-by-country law search retains direct Google Search and Google News links for browser-based discovery. Server-side results use Brave Search because the Google Custom Search JSON API is not available for new customers.
 - D1 migrations `0036`–`0038` add retry state, search history and scheduled news collection state. Apply migrations through the Worker deployment workflow before enabling the new API routes.
