@@ -10,7 +10,7 @@ const validInput = {
   purpose:"tourism",
   departureDate:"2027-04-10",
   stayDays:10,
-  documents:[{issuerCountry:"US",documentType:"visa",visaCategory:"visitor",issuedOn:"2026-01-01",documentStatus:"valid",validUntil:"2027-12-31",entryCount:"multiple",entriesUsed:1,used:true}],
+  documents:[{issuerCountry:"US",documentType:"visa",visaCategory:"visitor",issuedOn:"2026-01-01",documentStatus:"valid",validUntil:"2027-12-31",entryCount:"multiple",entriesAllowed:3,entriesUsed:1,used:true}],
   routeLegs:[{countryCode:"US",airportCode:"JFK",transitMode:"airside",separateTicket:true,selfTransfer:false,baggageRecheck:false,airportChange:false,overnight:false}],
   airlineCode:"AA"
 };
@@ -120,11 +120,11 @@ test("coverage reports no global visa coverage when no verified rules exist",asy
 });
 
 test("third-country document entry-use count is validated and preserved",()=>{
-  const valid=validateVisaCheckInput({...validInput,documents:[{...validInput.documents[0],entriesUsed:2}]});
+  const valid=validateVisaCheckInput({...validInput,documents:[{...validInput.documents[0],entriesAllowed:3,entriesUsed:2}]});
   assert.equal(valid.ok,true);
   assert.equal(valid.value.documents[0].entriesUsed,2);
   const invalid=validateVisaCheckInput({...validInput,documents:[{...validInput.documents[0],entriesUsed:-1}]});
-  assert.equal(invalid.ok,false);
+  assert.equal(invalid.ok,false);\n  const overused=validateVisaCheckInput({...validInput,documents:[{...validInput.documents[0],entriesAllowed:1,entriesUsed:2}]});\n  assert.equal(overused.ok,false,"used entries cannot exceed the permitted entry count");
 });
 
 test("third-country visa recognition requires a matching issuer, document type and category",async()=>{
