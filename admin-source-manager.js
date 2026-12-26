@@ -40,45 +40,32 @@ function renderCoverage(data){
  const summary=document.getElementById("fsg-admin-coverage-summary"),list=document.getElementById("fsg-admin-coverage-countries");
  list.textContent="";
  if(!data?.ok){summary.textContent=t().coverageLoading;return;}
- const sources=data.officialSourceCatalog||{};
+ const c=data.coverage||{},g=data.globalReferenceSources||{},sync=data.globalReferenceSync||{};
  const stats=[
-  [t().coverageRules,Number(data.verifiedRuleCount||0)],
-  [t().coverageRoutes,Number(data.verifiedApplicationRouteCount||0)],
-  [t().coverageOffices,Number(data.verifiedConsularOfficeCount||0)],
-  [t().coverageSources,Number(sources.total||0)+" · "+Number(sources.verified||0)+" "+t().verified],
-  [t().coverageCountries,Number(sources.countries||0)],
-  [t().coverageCountriesWithSources,Number(sources.countriesWithSources||0)],
-  [t().coverageGapCount,Array.isArray(sources.coverageGaps)?sources.coverageGaps.filter(row=>(row.missingVerifiedTopics||[]).length>0).length:0]
+  [t().coverageRules,Number(c.verifiedVisaRules||0)],
+  [t().coverageRoutes,Number(c.verifiedApplicationRoutes||0)],
+  [t().coverageOffices,Number(c.verifiedConsularOffices||0)],
+  [t().coverageSources,Number(c.monitoredSources||0)],
+  [t().coverageCountriesWithSources,Number(c.countriesWithSources||0)],
+  ["External reference links (not verified)",Number(g.links||0)],
+  ["External reference countries (not verified)",Number(g.countries||0)],
+  ["Changes awaiting review",Number(c.changesAwaitingReview||0)],
+  ["Sources awaiting verification",Number(c.sourcesAwaitingVerification||0)]
  ];
  summary.textContent=stats.map(([label,value])=>label+": "+value).join(" | ")+"\n"+t().coverageNotEvidence;
- const heading=node("strong","",t().coverageByCountry);list.append(heading);
- const rows=Array.isArray(sources.byCountry)?sources.byCountry:[];
- if(!rows.length){list.append(node("p","",t().coverageNoSources));} else {
- rows.forEach(row=>list.append(node("p","",(localizedCountry(row.country_code,row.country_name)+" · ")+row.country_code+": "+row.source_count+" "+t().coverageUnitSources+" · "+row.verified_source_count+" "+t().coverageUnitVerified+" · "+row.needs_recheck_count+" "+t().coverageUnitNeedsReview))); }
- const topicHeading=node("strong","","");
- topicHeading.textContent=t().coverageTopics;
- list.append(topicHeading);
- const topicRows=Array.isArray(sources.byCountryAndTopic)?sources.byCountryAndTopic:[];
- const topicCountries=[...new Set(topicRows.map(row=>row.countryCode))].sort();
- topicCountries.forEach(country=>{
-  const items=topicRows.filter(row=>row.countryCode===country).sort((a,b)=>String(a.topic).localeCompare(String(b.topic)));
-  const card=node("div","fsg-admin-source-row");
-  const countryName=localizedCountry(country,items.find(item=>item.countryName)?.countryName||"");
-  card.append(node("strong","",(countryName?countryName+" · ":"")+country));
-  items.forEach(item=>card.append(node("p","",topicLabel(item.topic)+": "+Number(item.verifiedSourceCount||0)+" "+t().coverageUnitVerified+" / "+Number(item.sourceCount||0)+" "+t().coverageUnitTotal+" · "+Number(item.needsRecheckCount||0)+" "+t().coverageUnitNeedsReview)));
-  list.append(card);
- });
- const gapHeading=node("strong","","");
- gapHeading.textContent=t().coverageGaps;
- list.append(gapHeading);
- const gaps=Array.isArray(sources.coverageGaps)?sources.coverageGaps:[];
- if(!gaps.length){list.append(node("p","",t().coverageNoGaps));}
- else gaps.forEach(gap=>{
-  const missing=Array.isArray(gap.missingVerifiedTopics)?gap.missingVerifiedTopics.map(topicLabel):[];
-  const card=node("p","");
-  card.textContent=(localizedCountry(gap.countryCode,gap.countryName||"")?localizedCountry(gap.countryCode,gap.countryName||"")+" · ":"")+gap.countryCode+": "+(Number(gap.sourceCount||0)===0?t().coverageNoSources+". ":"")+(missing.length?t().coverageMissing+": "+missing.join(", "):t().coverageNoGaps);
-  list.append(card);
- });
+ const rows=[
+  ["TravelRequirements.info reference links",g.travelRequirementsLinks||0],
+  ["Passport Privilege portal candidates",g.passportPrivilegeLinks||0],
+  ["TravelRequirements countries",g.travelRequirementsCountries||0],
+  ["Portal-catalogue countries",g.passportPrivilegeCountries||0],
+  ["Reference sync destination inventory",sync.totalDestinations||0],
+  ["Next sync cursor",sync.nextIndex||0],
+  ["Failed sync records in current cycle",sync.cycleFailedCount||0],
+  ["Last sync",sync.lastSyncAt||"Not yet synchronized"],
+  ["Human-reviewed published updates",c.publishedUpdates||0]
+ ];
+ rows.forEach(([label,value])=>list.append(node("p","",label+": "+value)));
+ list.append(node("p","","External catalogue counts are discovery/reference coverage only. They do not represent verified visa rules or confirmed application routes."));
 }
 function renderSources(rows){
  cachedSources=rows||[];
@@ -243,7 +230,7 @@ async function loadSources(showLoading=true){
   if(!me.ok)throw new Error("auth unavailable");
   const auth=await me.json();
   if(!["admin","super_admin"].includes(auth.user?.role)){status.textContent=t().login;list.textContent="";return;}
-  const [response,changesResponse,candidatesResponse,coverageResponse]=await Promise.all([fetch("/api/admin/legal/sources",{headers:{Accept:"application/json"}}),fetch("/api/admin/legal/changes",{headers:{Accept:"application/json"}}),fetch("/api/admin/legal/source-candidates",{headers:{Accept:"application/json"}}),fetch("/api/visa/coverage",{headers:{Accept:"application/json"}})]);
+  const [response,changesResponse,candidatesResponse,coverageResponse]=await Promise.all([fetch("/api/admin/legal/sources",{headers:{Accept:"application/json"}}),fetch("/api/admin/legal/changes",{headers:{Accept:"application/json"}}),fetch("/api/admin/legal/source-candidates",{headers:{Accept:"application/json"}}),fetch("/api/legal/coverage",{headers:{Accept:"application/json"}})]);
   if(!response.ok||!changesResponse.ok||!candidatesResponse.ok||!coverageResponse.ok)throw new Error("registry unavailable");
   const [data,changes,candidates,coverage]=await Promise.all([response.json(),changesResponse.json(),candidatesResponse.json(),coverageResponse.json()]);renderSources(data.sources||[]);renderChanges(changes.changes||[]);renderDiscovery(candidates);renderCoverage(coverage);status.textContent="";
  }catch(e){status.textContent=t().error;list.textContent="";}
