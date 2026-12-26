@@ -96,7 +96,6 @@ jobs:
           FLIGHTAWARE_COMMERCIAL_LICENSE_CONFIRMED: ${{ secrets.FLIGHTAWARE_COMMERCIAL_LICENSE_CONFIRMED }}
           FLIGHTBYTE_API_KEY: ${{ secrets.FLIGHTBYTE_API_KEY }}
           FLIGHTBYTE_WEBHOOK_SECRET: ${{ secrets.FLIGHTBYTE_WEBHOOK_SECRET }}
-          GOOGLE_TRANSLATE_API_KEY: ${{ secrets.GOOGLE_TRANSLATE_API_KEY }}
           BRAVE_SEARCH_API_KEY: ${{ secrets.BRAVE_SEARCH_API_KEY }}
         run: |
           if [[ -z "$CLOUDFLARE_API_TOKEN" || -z "$CLOUDFLARE_ACCOUNT_ID" ]]; then
@@ -114,7 +113,6 @@ jobs:
           if [[ -n "$RESEND_FROM" ]]; then printf '%s' "$RESEND_FROM" | npx wrangler secret put RESEND_FROM; fi
           if [[ -n "$TRAVELPAYOUTS_API_TOKEN" ]]; then printf '%s' "$TRAVELPAYOUTS_API_TOKEN" | npx wrangler secret put TRAVELPAYOUTS_API_TOKEN; fi
           if [[ -n "$FLIGHTAWARE_API_KEY" ]]; then printf '%s' "$FLIGHTAWARE_API_KEY" | npx wrangler secret put FLIGHTAWARE_API_KEY; fi
-          if [[ -n "$GOOGLE_TRANSLATE_API_KEY" ]]; then printf '%s' "$GOOGLE_TRANSLATE_API_KEY" | npx wrangler secret put GOOGLE_TRANSLATE_API_KEY; fi
           if [[ -n "$BRAVE_SEARCH_API_KEY" ]]; then printf '%s' "$BRAVE_SEARCH_API_KEY" | npx wrangler secret put BRAVE_SEARCH_API_KEY; fi
           printf '%s' "${FLIGHTAWARE_COMMERCIAL_LICENSE_CONFIRMED:-false}" | npx wrangler secret put FLIGHTAWARE_COMMERCIAL_LICENSE_CONFIRMED
           if [[ -n "$FLIGHTBYTE_API_KEY" && -n "$FLIGHTBYTE_WEBHOOK_SECRET" ]]; then

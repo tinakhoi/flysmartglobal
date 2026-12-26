@@ -6,46 +6,65 @@ const ORIGIN="https://flysmartglobal.pages.dev";
 function request(path,method="GET",payload){
   return new Request(ORIGIN+path,{method,headers:{Origin:ORIGIN,Accept:"application/json",...(payload?{"Content-Type":"application/json"}:{})},body:payload?JSON.stringify(payload):undefined});
 }
-function env(key="translation-test-key"){
-  return {SITE_ORIGIN:ORIGIN,SESSION_SECRET:"translation-test-session-secret-with-more-than-32-characters",GOOGLE_TRANSLATE_API_KEY:key,DB:{prepare(sql){return {sql,bind(){return this},async first(){return {n:0}},async run(){return {success:true,meta:{changes:1}}}}}}};
-}
-const languagePayload={data:{languages:[{language:"en",name:"English"},{language:"es",name:"Spanish"},{language:"vi",name:"Vietnamese"},{language:"ja",name:"Japanese"},{language:"ko",name:"Korean"}]}};
-
-test("language catalogue is fetched server-side and never returns the API key",async()=>{
-  const original=globalThis.fetch;let calls=0;
-  globalThis.fetch=async url=>{calls++;assert.match(String(url),/translation\.googleapis\.com\/language\/translate\/v2\/languages/);assert.match(String(url),/target=en/);assert.match(String(url),/key=translation-test-key/);return new Response(JSON.stringify(languagePayload),{status:200,headers:{"content-type":"application/json"}})};
-  try{
-    const response=await worker.fetch(request("/api/translate/languages"),env());
-    const data=await response.json();
-    assert.equal(response.status,200);assert.equal(data.ok,true);assert.equal(data.count,5);
-    assert.ok(data.languages.some(x=>x.code==="ja"&&x.name==="Japanese"));
-    assert.equal(JSON.stringify(data).includes("translation-test-key"),false);
-    assert.match(response.headers.get("cache-control"),/max-age=3600/);
-    assert.equal(calls,1);
-  }finally{globalThis.fetch=original;}
-});
-
-test("translation accepts live catalogue languages and rejects unsupported language codes",async()=>{
-  const original=globalThis.fetch;let translateCalls=0;
-  globalThis.fetch=async(url,init)=>{
-    if(String(url).includes("/languages"))return new Response(JSON.stringify(languagePayload),{status:200,headers:{"content-type":"application/json"}});
-    translateCalls++;
-    const payload=JSON.parse(init.body);
-    assert.equal(payload.target,"ja");assert.equal(payload.source,"en");
-    return new Response(JSON.stringify({data:{translations:[{translatedText:"こんにちは",detectedSourceLanguage:"en"}]}}),{status:200,headers:{"content-type":"application/json"}});
+function env({ai=true,rate=0}={}){
+  const calls=[];
+  return {
+    SITE_ORIGIN:ORIGIN,
+    SESSION_SECRET:"translation-test-session-secret-with-more-than-32-characters",
+    AI:ai?{async run(model,input){calls.push({model,input});return {translated_text:input.target_lang==="ja"?"こんにちは":"Hola mundo"};}}:undefined,
+    DB:{prepare(sql){return {sql,bind(){return this},async first(){return {n:rate}},async run(){return {success:true,meta:{changes:1}}}}}},
+    __aiCalls:calls
   };
-  try{
-    const translated=await worker.fetch(request("/api/translate","POST",{texts:["Hello"],sourceLanguage:"en",targetLanguage:"ja"}),env("translation-post-key"));
-    const data=await translated.json();
-    assert.equal(translated.status,200);assert.equal(data.translations[0].text,"こんにちは");assert.equal(translateCalls,1);
-    const unsupported=await worker.fetch(request("/api/translate","POST",{texts:["Hello"],sourceLanguage:"en",targetLanguage:"xx"}),env("translation-post-key"));
-    const rejected=await unsupported.json();
-    assert.equal(unsupported.status,400);assert.equal(rejected.ok,false);assert.equal(translateCalls,1);
-  }finally{globalThis.fetch=original;}
+}
+
+test("language list is served locally without Google credentials or leaking secrets",async()=>{
+  const response=await worker.fetch(request("/api/translate/languages"),env());
+  const data=await response.json();
+  assert.equal(response.status,200);
+  assert.equal(data.ok,true);
+  assert.equal(data.provider,"Cloudflare Workers AI");
+  assert.equal(data.model,"@cf/meta/m2m100-1.2b");
+  assert.equal(new Set(data.languages.map(x=>x.code)).size,100);
+  assert.ok(data.languages.some(x=>x.code==="ja"&&x.name==="Japanese"));
+  assert.ok(data.languages.some(x=>x.code==="vi"&&x.name==="Vietnamese"));
+  assert.equal(data.count,100);
+  assert.equal(JSON.stringify(data).includes("GOOGLE_TRANSLATE_API_KEY"),false);
 });
 
-test("language catalogue fails closed when the Google API key is absent",async()=>{
-  const response=await worker.fetch(request("/api/translate/languages"),env(""));
+test("translation invokes Cloudflare Workers AI with ISO language codes",async()=>{
+  const bindings=env();
+  const response=await worker.fetch(request("/api/translate","POST",{texts:["Hello world"],sourceLanguage:"en",targetLanguage:"ja"}),bindings);
   const data=await response.json();
-  assert.equal(response.status,503);assert.equal(data.ok,false);
+  assert.equal(response.status,200);
+  assert.equal(data.provider,"Cloudflare Workers AI");
+  assert.equal(data.translations[0].text,"こんにちは");
+  assert.equal(bindings.__aiCalls.length,1);
+  assert.deepEqual(bindings.__aiCalls[0],{model:"@cf/meta/m2m100-1.2b",input:{text:"Hello world",source_lang:"en",target_lang:"ja"}});
+});
+
+test("automatic source mode documents its English fallback and still translates",async()=>{
+  const bindings=env();
+  const response=await worker.fetch(request("/api/translate","POST",{texts:["Good morning"],sourceLanguage:"auto",targetLanguage:"vi"}),bindings);
+  const data=await response.json();
+  assert.equal(response.status,200);
+  assert.equal(data.sourceLanguage,"en");
+  assert.match(data.sourceLanguageAssumption,/English fallback/);
+  assert.equal(bindings.__aiCalls[0].input.source_lang,"en");
+  assert.equal(bindings.__aiCalls[0].input.target_lang,"vi");
+});
+
+test("unsupported language codes are rejected before invoking the model",async()=>{
+  const bindings=env();
+  const response=await worker.fetch(request("/api/translate","POST",{texts:["Hello"],sourceLanguage:"en",targetLanguage:"xx"}),bindings);
+  const data=await response.json();
+  assert.equal(response.status,400);
+  assert.equal(data.ok,false);
+  assert.equal(bindings.__aiCalls.length,0);
+});
+
+test("translation fails closed when the Cloudflare AI binding is absent",async()=>{
+  const response=await worker.fetch(request("/api/translate","POST",{texts:["Hello"],sourceLanguage:"en",targetLanguage:"es"}),env({ai:false}));
+  const data=await response.json();
+  assert.equal(response.status,503);
+  assert.equal(data.ok,false);
 });
