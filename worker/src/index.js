@@ -1264,7 +1264,7 @@ async function handle(request,env,executionCtx){
     if(!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
     const url=new URL(request.url),limit=Math.max(1,Math.min(200,Number(url.searchParams.get("limit"))||50));
     const from=url.searchParams.get("from")||"",to=url.searchParams.get("to")||"",action=url.searchParams.get("action")||"",q=(url.searchParams.get("q")||"").trim().slice(0,100);
-    if((from&&!/^\\d{4}-\\d{2}-\\d{2}$/.test(from))||(to&&!/^\\d{4}-\\d{2}-\\d{2}$/.test(to)))return fail("Use valid YYYY-MM-DD date filters.");
+    if((from&&!/^\d{4}-\d{2}-\d{2}$/.test(from))||(to&&!/^\d{4}-\d{2}-\d{2}$/.test(to)))return fail("Use valid YYYY-MM-DD date filters.");
     const clauses=[],values=[];
     if(from){clauses.push("date(a.created_at)>=date(?)");values.push(from);}
     if(to){clauses.push("date(a.created_at)<=date(?)");values.push(to);}
@@ -1279,8 +1279,8 @@ async function handle(request,env,executionCtx){
     const rows=await env.DB.prepare("SELECT a.id,a.action,a.target_type,a.target_id,a.created_at,CASE WHEN r.audit_log_id IS NULL THEN 0 ELSE 1 END AS is_read FROM audit_logs a LEFT JOIN admin_notification_reads r ON r.audit_log_id=a.id AND r.user_id=? ORDER BY a.created_at DESC LIMIT 40").bind(user.id).all();
     return json({ok:true,notifications:rows.results,unread:rows.results.filter(x=>!x.is_read).length},200,headers);
   }
-  const adminNotificationRead=path.match(/^\\/api\\/admin\\/notifications\\/([0-9a-fA-F-]{36})\\/read$/);
-  if(/^[0-9a-fA-F-]{36}$/.test(adminNotificationRead)&&method==="POST"){
+  const adminNotificationRead=path.startsWith("/api/admin/notifications/")&&path.endsWith("/read")?path.split("/")[4]:"";
+  if(adminNotificationRead&&/^[0-9a-fA-F-]{36}$/.test(adminNotificationRead)&&method==="POST"){
     if(!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
     await env.DB.prepare("INSERT OR IGNORE INTO admin_notification_reads(user_id,audit_log_id) SELECT ?,id FROM audit_logs WHERE id=?").bind(user.id,adminNotificationRead).run();
     return json({ok:true},200,headers);
