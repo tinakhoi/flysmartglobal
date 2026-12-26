@@ -152,7 +152,7 @@ jobs:
             process.exit(1);
           }
           if (body?.capabilities?.travelIntelligence !== true) {
-            console.error('Global Travel Intelligence is not configured. Set BRAVE_SEARCH_API_KEY in GitHub Actions secrets and confirm the Workers AI binding.');
+            console.error('Global Travel Intelligence is not configured. Confirm the Cloudflare Workers AI binding; Brave Search is optional because Wikimedia and Open-Meteo are the default open-data sources.');
             process.exit(1);
           }
           const travel = await fetch('https://flysmartglobal-api.tinakhoi0303.workers.dev/api/destination/intelligence', { method:'POST', headers:{'content-type':'application/json',accept:'application/json',origin:'https://flysmartglobal.pages.dev'}, body:JSON.stringify({destination:'Kyoto, Japan',language:'en',mode:'destination'}) });
