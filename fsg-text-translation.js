@@ -1,0 +1,47 @@
+/* FLYSMARTGLOBAL — Google Cloud Translation client for dynamic search metadata.
+ * Original source text is retained in data attributes; machine translations are advisory.
+ */
+(function(window,document){
+ "use strict";
+ if(window.FSGTextTranslation)return;
+ const nodes=new Set();
+ const copy={
+  en:{label:"Google machine translation",unavailable:"Google translation is not configured; original text is shown."},
+  es:{label:"Traducción automática de Google",unavailable:"La traducción de Google no está configurada; se muestra el texto original."},
+  vi:{label:"Bản dịch máy của Google",unavailable:"Chưa cấu hình Google Translation; đang hiển thị nội dung gốc."}
+ };
+ function language(){const value=document.getElementById("language")?.value;return ["en","es","vi"].includes(value)?value:"en";}
+ async function translateElements(elements,target){
+  const lang=["en","es","vi"].includes(target)?target:language();
+  const list=Array.from(elements||[]).filter(node=>node&&node.nodeType===1);
+  list.forEach(node=>nodes.add(node));
+  const active=list.filter(node=>node.isConnected!==false);
+  if(lang==="en"){active.forEach(node=>{if(node.dataset.fsgOriginalText!==undefined)node.textContent=node.dataset.fsgOriginalText;node.dataset.fsgTranslationStatus="original";});return {status:"ORIGINAL",count:active.length};}
+  const pending=active.filter(node=>node.dataset.fsgOriginalText===undefined||node.dataset.fsgTranslatedLanguage!==lang);
+  if(!pending.length)return {status:"CACHED",count:active.length};
+  pending.forEach(node=>{if(node.dataset.fsgOriginalText===undefined)node.dataset.fsgOriginalText=node.textContent||"";});
+  const texts=pending.map(node=>node.dataset.fsgOriginalText).filter(Boolean);
+  if(!texts.length)return {status:"EMPTY",count:0};
+  try{
+   const response=await fetch("/api/translate",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},credentials:"same-origin",cache:"no-store",body:JSON.stringify({texts,targetLanguage:lang,sourceLanguage:"auto"})});
+   const data=await response.json().catch(()=>null);
+   if(!response.ok||!data?.ok||!Array.isArray(data.translations))throw new Error(data?.error||"Translation unavailable");
+   pending.forEach((node,index)=>{
+    const result=data.translations[index];
+    if(!result?.text)return;
+    node.textContent=result.text;
+    node.title=copy[lang].label+". Original: "+node.dataset.fsgOriginalText;
+    node.dataset.fsgTranslatedLanguage=lang;
+    node.dataset.fsgTranslationStatus="machine-translated";
+   });
+   return {status:"TRANSLATED",count:pending.length};
+  }catch(error){
+   pending.forEach(node=>{node.dataset.fsgTranslationStatus="not-configured";node.title=copy[lang].unavailable;});
+   return {status:"UNAVAILABLE",count:pending.length,message:error?.message||"Translation unavailable"};
+  }
+ }
+ async function refresh(){const lang=language();await translateElements(Array.from(nodes),lang);}
+ document.getElementById("language")?.addEventListener("change",refresh);
+ window.addEventListener("fsg:language-changed",refresh);
+ window.FSGTextTranslation=Object.freeze({language,translateElements,refresh});
+})(window,document);
