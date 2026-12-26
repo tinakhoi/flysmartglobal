@@ -84,7 +84,7 @@ if(!programmes.length)return '<section class="route"><h3>'+t("links")+'</h3><p c
 const government=programmes.filter(x=>x?.site_type==="government"&&safeHttps(x?.official_url));
 const other=programmes.filter(x=>x?.site_type!=="government"&&safeHttps(x?.official_url));
 const card=(item)=>'<b>'+esc(item.name||item.site_label||"Government portal reference")+'</b> · '+safeLink(item.official_url,item.official_url)+' '+(item.source_url?' · '+safeLink(item.source_url,t("source")):"")+' <span class="muted">('+esc(item.status||"reference")+')</span>';
-return '<section class="route"><h3>'+t("links")+'</h3><p class="warning">'+esc(data?.notice||"Portal catalogue references are candidates, not verified application instructions. Confirm the operator and filing eligibility with the destination authority.")+'</p><h4>Government-labelled portal candidates</h4>'+list(government,card)+'<h4>Other / third-party portal references — not government</h4>'+list(other,card)+'<p class="muted">'+t("source")+': '+safeLink("https://passpo,
+return '<section class="route"><h3>'+t("links")+'</h3><p class="warning">'+esc(data?.notice||"Portal catalogue references are candidates, not verified application instructions. Confirm the operator and filing eligibility with the destination authority.")+'</p><h4>Government-labelled portal candidates</h4>'+list(government,card)+'<h4>Other / third-party portal references — not government</h4>'+list(other,card)+'<p class="muted">'+t("source")+': '+safeLink("https://passportprivilege.co/data/official-visa-sites","Passport Privilege CC BY 4.0")+' · '+esc(data?.lastChecked||t("unknown"))+'</p></section>';
 fetch(API+"/api/visa/reference-data?destination="+encodeURIComponent(destination)+"&passport="+encodeURIComponent(val("fsg-vg-passport")),{headers:{Accept:"application/json"}}).then(r=>r.json()).catch(()=>({ok:false,error:"Passport-specific reference catalogue is temporarily unavailable."}))rtprivilege.co/data/official-visa-sites","Passport Privilege CC BY 4.0")+' · '+esc(data?.lastChecked||t("unknown"))+'</p></section>';
 }
 function safeHttps(value){try{return new URL(value).protocol==="https:"}catch{return false}}
@@ -100,6 +100,7 @@ const [routes,offices,portals,reference]=await Promise.all([
 fetch(API+"/api/visa/applications?"+p.toString(),{headers:{Accept:"application/json"}}).then(r=>r.json()),
 fetch(API+"/api/visa/application-offices?"+new URLSearchParams({destinationCountry:destination,residenceCountry:val("fsg-vg-residence")}),{headers:{Accept:"application/json"}}).then(r=>r.json()).catch(()=>({offices:[]})),
 fetch(API+"/api/visa/official-portals?destination="+encodeURIComponent(destination),{headers:{Accept:"application/json"}}).then(r=>r.json()).catch(()=>({ok:false,notice:"Official portal reference catalogue is temporarily unavailable. Use the destination authority's official directory."}))
+fetch(API+"/api/visa/reference-data?destination="+encodeURIComponent(destination)+"&passport="+encodeURIComponent(val("fsg-vg-passport")),{headers:{Accept:"application/json"}}).then(r=>r.json()).catch(()=>({ok:false,error:"Passport-specific reference catalogue is temporarily unavailable."}))
 ]);
 if(!routes.ok)throw new Error(routes.error||"Unable to search.");
 const officeNote=(offices.offices||[]).length?"":'<p class="warning">'+t("noOffice")+'</p>';
