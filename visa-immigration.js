@@ -111,7 +111,7 @@ function updateDocumentValidity(entry){
  let note=entry.querySelector("[data-validity-remaining]");if(!note){note=document.createElement("p");note.className="small wide";note.dataset.validityRemaining="";note.setAttribute("aria-live","polite");expiry.closest("label")?.after(note);}
  if(!expiry.value){note.textContent="";return;}
  const [year,month,day]=expiry.value.split("-").map(Number),end=new Date(year,month-1,day),today=new Date();today.setHours(0,0,0,0);
- const days=Math.round((end.getTime()-today.getTime())/86400000),locale=language().toLowerCase().slice(0,2);
+ const days=Math.round((end.getTime()-today.getTime())/86400000),locale=(lang?.value||"en").toLowerCase().slice(0,2);
  note.textContent=days<0?(locale==="vi"?"Đã hết hạn "+Math.abs(days)+" ngày":locale==="es"?"Caducó hace "+Math.abs(days)+" días":"Expired "+Math.abs(days)+" days ago"):(locale==="vi"?"Còn "+days+" ngày":locale==="es"?days+" días restantes":days+" days remaining");
 }
 document.addEventListener("input",event=>{if(event.target?.name==="documentExpiry")updateDocumentValidity(event.target.closest("[data-visa-document]"));});
