@@ -672,7 +672,7 @@ async function handle(request,env){
     if(!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
     return json(await adminLegalSources(env),200,headers);
   }
-  const legalSourceMatch=path.match(/^\\/api\\/admin\\/legal\\/sources\\/([a-z0-9-]+)$/);
+  const legalSourceMatch=path.match(/^\/api\/admin\/legal\/sources\/([a-z0-9-]+)$/);
   if(legalSourceMatch&&method==="PUT"){
     if(!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
     const input=await body(request),status=input?.verificationStatus;
