@@ -32,6 +32,8 @@
 - Free read-only MCP / open data; no API key; provider documents a 21-country scope and 120 requests/minute.
 - Registered as a source for change monitoring. It is not currently used to create FSG verified rules or to submit applications.
 
+- Migration `0028_require_human_review_for_published_updates.sql` moves legacy published records without an explicit reviewer and review timestamp back to draft. Public feeds and coverage counts include only updates with reviewer attribution and a review timestamp; internal reviewer IDs are not exposed to the public API.
+
 ## Classification and publication policy
 - `EXTERNAL_REFERENCE_NOT_FSG_VERIFIED`: reference data from a licensed third party. Display its source, licence, attribution, caveats and verification dates.
 - `PORTAL_LINK_CANDIDATE_NOT_FSG_VERIFIED`: application link candidate. Government and third-party portals remain visibly distinct.
