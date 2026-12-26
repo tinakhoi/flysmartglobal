@@ -93,7 +93,7 @@ export async function invalidateChangedLegalSource(env, source, checkedAt = now(
     ["UPDATE visa_rules SET status='draft',reviewer_id=NULL,last_verified_at=NULL,updated_at=? WHERE source_url=? AND destination_country=? AND status='verified'", [checkedAt,source.url,source.country_code]],
     ["UPDATE visa_application_routes SET status='draft',reviewer_id=NULL,last_verified_at=NULL,updated_at=? WHERE source_url=? AND destination_country=? AND status='verified'", [checkedAt,source.url,source.country_code]],
     ["UPDATE visa_application_offices SET status='draft',reviewer_id=NULL,last_verified_at=NULL,updated_at=? WHERE source_url=? AND destination_country=? AND status='verified'", [checkedAt,source.url,source.country_code]],
-    ["UPDATE legal_updates SET review_status='needs_review',reviewed_by=NULL,reviewed_at=NULL WHERE source_url=? AND country_code=? AND review_status='published'", [source.url,source.country_code]]
+    ["UPDATE legal_updates SET review_status='draft',reviewed_by=NULL,reviewed_at=NULL WHERE source_url=? AND country_code=? AND review_status='published'", [source.url,source.country_code]]
   ];
   const results = [];
   for (const [sql, values] of statements) {
