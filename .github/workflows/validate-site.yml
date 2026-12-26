@@ -140,6 +140,24 @@ jobs:
           }
           console.log("Pages preview visa APIs passed; monitored sources:", coverage.coverage.monitoredSources, "countries:", coverage.coverage.countriesWithSources, "global reference source candidates:", coverage.globalReferenceSources, "source sync cursor:", coverage.globalReferenceSync, "AI fail-closed.");
           NODE
+      - name: Verify Cloudflare Workers AI language catalogue through Pages preview API bridge
+        run: |
+          SOURCE_BRANCH="${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}"
+          if [ "$SOURCE_BRANCH" = "main" ]; then
+            PREVIEW_URL="https://flysmartglobal.pages.dev"
+          else
+            PREVIEW_SLUG="$(printf '%s' "$SOURCE_BRANCH" | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z0-9-]/-/g; s/--*/-/g; s/^-//; s/-$//' | cut -c1-28 | sed 's/-$//')"
+            PREVIEW_URL="https://$PREVIEW_SLUG.flysmartglobal.pages.dev"
+          fi
+          PREVIEW_URL="$PREVIEW_URL" node --input-type=module <<'NODE'
+          const base = process.env.PREVIEW_URL;
+          const response = await fetch(base + "/api/translate/languages?target=en", { headers: { accept: "application/json", "cache-control": "no-cache" } });
+          const data = await response.json();
+          if (!response.ok || !data?.ok || data.provider !== "Cloudflare Workers AI" || data.model !== "@cf/meta/m2m100-1.2b" || data.count !== 100 || !data.languages?.some(item => item.code === "ja") || !data.languages?.some(item => item.code === "vi")) {
+            throw new Error("M2M100 language catalogue API bridge failed: " + JSON.stringify({ status: response.status, provider: data?.provider, count: data?.count }));
+          }
+          console.log("Pages preview exposes the 100-language Cloudflare Workers AI catalogue.");
+          NODE
       - name: A2 Preview authentication integration
         timeout-minutes: 20
         if: github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'fix/a2-account-preview-integration'
