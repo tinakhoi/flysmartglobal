@@ -26,6 +26,14 @@ const offices=await request("/api/visa/application-offices?destinationCountry=GB
 if(!offices.response.ok||offices.body?.ok!==true||!Array.isArray(offices.body.offices)){
  console.error("Consular office lookup failed:",offices.response.status,offices.body);process.exit(1);
 }
+const scheduleDate=new Date(Date.now()+2*86400000).toISOString().slice(0,10);
+const schedule=await request("/api/aviation/airport-arrivals?airport=MEX&airline=AM&date="+scheduleDate);
+if(!schedule.response.ok||schedule.body?.ok!==true||!["SCHEDULE_PROVIDER_NOT_CONFIGURED","LIVE_SCHEDULE_RESULTS","NO_MATCHING_SCHEDULED_FLIGHTS","SCHEDULE_PROVIDER_UNAVAILABLE"].includes(schedule.body.status)||!Array.isArray(schedule.body.flights)){
+ console.error("Production aviation schedule lookup failed:",schedule.response.status,schedule.body);process.exit(1);
+}
+if(schedule.body.flights.some(flight=>!/^([A-Z0-9]{2,3})[0-9]{1,4}[A-Z]?$/.test(flight.flightNumber||"")||flight.arrivalAirport!=="MEX")){
+ console.error("Production aviation schedule returned an invalid or mismatched flight number:",schedule.body.flights);process.exit(1);
+}
 const assistant=await request("/api/visa/assistant",{method:"POST",body:JSON.stringify({
  question:"Summarize the latest human-reviewed official immigration update for the United Kingdom. State the effective date only if the reviewed source provides one.",
  countryCode:"GB",nationality:"VN",passportType:"ordinary",residenceCountry:"MX",purpose:"tourism",departureDate:"2027-02-01",stayDays:14
@@ -34,6 +42,7 @@ if(!assistant.response.ok||assistant.body?.ok!==true||!["ADVISORY_SOURCE_GROUNDE
  console.error("Immigration AI grounded-answer / safe-refusal check failed:",assistant.response.status,assistant.body);process.exit(1);
 }
 console.log("Production visa rule coverage passed:",coverage.body.coverageStatus,coverage.body.verifiedRuleCount);
+console.log("Production scheduled-flight lookup passed:",schedule.body.status,"verified schedule rows:",schedule.body.flights.length);
 console.log("Production visa check passed:",check.body.visaEligibility.status,check.body.transitReadiness.status,check.body.airlineBoardingReadiness.status,check.body.borderEntryReadiness.status);
 console.log("Production application route lookup passed:",application.body.status,"verified routes:",application.body.routes.length,"offices:",offices.body.offices.length);
 if(assistant.body.liveSearchStatus!=="LIVE_SEARCH_COMPLETED_UNVERIFIED"||!Array.isArray(assistant.body.liveSearchCandidates)||assistant.body.liveSearchCandidates.some(item=>{try{const url=new URL(item.url);return url.protocol!=="https:"||item.verificationStatus!=="UNVERIFIED_SEARCH_CANDIDATE"||item.authorityConfirmed!==false;}catch{return true;}})){console.error("Production Brave live visa search check failed: API key missing, search unavailable, or candidate safety labels invalid.",assistant.body.liveSearchStatus,assistant.body.liveSearchCandidates?.length);process.exit(1);}
