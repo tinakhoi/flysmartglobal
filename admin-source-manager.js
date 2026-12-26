@@ -88,7 +88,10 @@ function renderSources(rows){
   card.append(node("p","",t().lastVerified+": "+(x.last_verified_at||"—")+" · "+t().lastChecked+": "+(x.last_checked_at||"—")+" · "+t().http+": "+(x.last_http_status||"—")+" · "+t().monitor+": "+x.check_interval_hours+" h"));
   if(x.last_error)card.append(node("p","",x.last_error));
   const label=node("label","",t().audience);card.append(label);
-  const audience=node("input","");audience.type="text";audience.maxLength=500;audience.value=x.audience||"";audience.setAttribute("aria-label",t().audience);card.append(audience);\n   const evidenceUrl=node("input","");evidenceUrl.type="url";evidenceUrl.placeholder=t().evidenceUrl;evidenceUrl.value=x.verification_evidence_url||"";evidenceUrl.setAttribute("aria-label",t().evidenceUrl);card.append(evidenceUrl);\n   const evidenceNote=node("textarea","");evidenceNote.rows=3;evidenceNote.maxLength=1200;evidenceNote.placeholder=t().evidenceNote;evidenceNote.value=x.verification_evidence_note||"";evidenceNote.setAttribute("aria-label",t().evidenceNote);card.append(evidenceNote);\n   card.append(node("p","",t().evidenceHint));
+  const audience=node("input","");audience.type="text";audience.maxLength=500;audience.value=x.audience||"";audience.setAttribute("aria-label",t().audience);card.append(audience);
+   const evidenceUrl=node("input","");evidenceUrl.type="url";evidenceUrl.placeholder=t().evidenceUrl;evidenceUrl.value=x.verification_evidence_url||"";evidenceUrl.setAttribute("aria-label",t().evidenceUrl);card.append(evidenceUrl);
+   const evidenceNote=node("textarea","");evidenceNote.rows=3;evidenceNote.maxLength=1200;evidenceNote.placeholder=t().evidenceNote;evidenceNote.value=x.verification_evidence_note||"";evidenceNote.setAttribute("aria-label",t().evidenceNote);card.append(evidenceNote);
+   card.append(node("p","",t().evidenceHint));
   const actions=node("div","fsg-admin-source-actions");
   [["verified",t().saveVerified],["needs_recheck",t().saveRecheck],["inactive",t().retire]].forEach(([status,labelText])=>{
    const b=node("button","",labelText);b.type="button";b.dataset.status=status;b.addEventListener("click",()=>updateSource(x.id,status,audience.value,evidenceUrl.value,evidenceNote.value));actions.append(b);
