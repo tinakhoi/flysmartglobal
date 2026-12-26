@@ -311,7 +311,13 @@ async function handle(request,env){
     if(!/^[A-Z]{3}$/.test(airport)||!/^[A-Z0-9]{2,3}$/.test(airline)||!/^\d{4}-\d{2}-\d{2}$/.test(date))return fail("Choose a valid destination airport, airline and travel date.");
     const parsedDate=new Date(date+"T00:00:00Z");
     if(!Number.isFinite(parsedDate.getTime())||parsedDate.toISOString().slice(0,10)!==date)return fail("Enter a valid flight date.");
-    const today=new Date().toISOString().slice(0,10);
+    const timezone=String(url.searchParams.get("timezone")||"UTC").trim().slice(0,64);
+    let today;
+    try{
+      const parts=new Intl.DateTimeFormat("en-US",{timeZone:timezone,year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());
+      const values=Object.fromEntries(parts.filter(part=>part.type!=="literal").map(part=>[part.type,part.value]));
+      today=values.year+"-"+values.month+"-"+values.day;
+    }catch{return fail("Enter a valid IANA time zone for the travel date.");}
     if(date<today)return json({ok:true,status:"HISTORICAL_SCHEDULE_NOT_AVAILABLE",flights:[],message:"Historical flight numbers are not available through this schedule lookup."},200,headers);
     if(!env.AVIATIONSTACK_API_KEY)return json({ok:true,status:"SCHEDULE_PROVIDER_NOT_CONFIGURED",provider:"Aviationstack",flights:[],message:"Live scheduled flight numbers are not connected. Airline selection alone cannot verify a flight number."},200,headers);
     const rateKey=await sign("aviation-schedule|"+(request.headers.get("CF-Connecting-IP")||"unknown"),env.SESSION_SECRET);
