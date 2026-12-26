@@ -19,6 +19,8 @@ await page.route("**/api/aviation/airports**",route=>{
 });
 await page.route("https://raw.githubusercontent.com/jpatokal/openflights/master/data/airlines.dat",route=>route.fulfill({status:200,contentType:"text/plain",headers:{"access-control-allow-origin":"*"},body:'1,"Example Air",,AB,EXA,EXAMPLE,Exampleland,Y\n'}));
 page.on("pageerror",e=>errors.push(e.message));
+await page.route("**/api/legal/coverage",route=>route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,coverage:{monitoredSources:45,countriesWithSources:45,publishedUpdates:0,verifiedVisaRules:0,verifiedApplicationRoutes:0,verifiedConsularOffices:0,changesAwaitingReview:0,sourcesAwaitingVerification:45},definitions:{}})}));
+await page.route("**/api/visa/global-catalogue",route=>route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,classification:"GLOBAL_REFERENCE_CATALOGUE_NOT_FSG_LEGAL_VERIFICATION",coverage:{destinationCountries:199,passportNationalities:199,visaPortalDestinations:97,countriesWithGovernmentPortal:78},datasets:[{license:"CC-BY-4.0"}],countries:[{code:"MX",name:"Mexico",hasEntryRequirementsReference:true,passportNationalityAvailable:true}]})}));
 await page.route("**/api/legal/sources",route=>route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,sources:[
  {id:"mx-dir",country_code:"MX",topic:"consular_directory",agency:"SRE",title:"Mexico embassy directory",url:"https://portales.sre.gob.mx/directorio/embajadas-de-mexico-en-el-exterior",last_checked_at:"2026-12-25",last_verified_at:null},
  {id:"us-dir",country_code:"US",topic:"consular_directory",agency:"U.S. Department of State",title:"U.S. embassies",url:"https://www.usembassy.gov/"},
@@ -136,6 +138,8 @@ assert.ok((await page.locator("#visaResults").textContent()).includes("JFK"),"al
 assert.equal(await page.locator("#saveVisaReport").isVisible(),true);
 assert.ok((await page.locator("#visaResults").textContent()).includes("Visa required"));
 await page.waitForFunction(()=>document.querySelector("#applicationCards")?.textContent.includes("Standard Visitor"));
+await page.waitForFunction(()=>document.querySelector("#coverageNote")?.textContent.includes("199 destinations"));
+assert.ok((await page.locator("#coverageNote").textContent()).includes("199 passport nationalities"),"global visa reference coverage must be visible in the directory");
 await page.waitForFunction(()=>document.querySelector("#applicationCards")?.textContent.includes("CA"));
 assert.ok((await page.locator("#applicationCards").textContent()).includes("Alternative / dual-nationality passport"),"alternative passport must have its own application route section");
 assert.ok((await page.locator("#applicationCards").textContent()).includes("Mexico City"));
