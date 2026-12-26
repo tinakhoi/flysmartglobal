@@ -76,6 +76,7 @@ const prebooking = read("pre-booking-visa-check.js");
 const engine = read("worker/src/visa-engine.js");
 assert.ok(visa.includes("language:lang.value"), "Visa assistant must receive selected language");
 assert.ok(prebooking.includes("language:lang()"), "Pre-booking assistant must receive selected language");
+assert.ok(prebooking.includes("title.dataset.fsgMachineTranslate"), "Pre-booking assistant source titles must be translated in the selected language");
 assert.ok(visa.includes("item.acceptedLanguages") && visa.includes("item.apostille"), "Traveler application cards must display document-language and legalization requirements");
 assert.ok(engine.includes("Answer only in the requested interface language") && engine.includes("accepted document languages"), "AI must explain visa evidence in the selected language and include document translation rules");
 const languageAwareSearchCalls = engine.split("searchLiveVisaSources(env,{").slice(1).filter(part => part.slice(0, 160).includes("language}")).length;
