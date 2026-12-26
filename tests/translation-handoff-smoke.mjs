@@ -21,10 +21,10 @@ try {
   });
   await page.waitForFunction(() => {
     const link = document.getElementById("fsg-translation-test-link");
-    return link?.dataset.fsgTranslateReady === "1" && link.parentElement?.querySelector('[data-fsg-original-fallback="true"]');
+    return link?.dataset.fsgTranslateReady === "1" && link.nextElementSibling?.dataset.fsgOriginalFallback === "true";
   });
 
-  const originalHref = await page.locator("#fsg-translation-test-link").evaluate(node => node.parentElement.querySelector('[data-fsg-original-fallback="true"]').href);
+  const originalHref = await page.locator("#fsg-translation-test-link").evaluate(node => node.nextElementSibling.href);
   await page.evaluate(() => { window.__fsgOpenedUrls = []; window.open = url => { window.__fsgOpenedUrls.push(url); return null; }; });
   assert.equal(originalHref, "https://example.com/immigration?ref=affiliate-test&country=GB", "Original source URL or query parameters changed");
 
