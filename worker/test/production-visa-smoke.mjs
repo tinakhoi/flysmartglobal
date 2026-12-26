@@ -1,10 +1,16 @@
 const base=process.env.API_BASE_URL||"https://flysmartglobal-api.tinakhoi0303.workers.dev";
 async function request(path,options){const response=await fetch(base+path,{headers:{accept:"application/json","content-type":"application/json",...(options?.headers||{})},...options});const body=await response.json().catch(()=>null);return {response,body};}
 const health=await request("/api/health");
-if(!health.response.ok||health.body?.ok!==true||health.body?.capabilities?.legalAiMonitoring!==true||health.body?.capabilities?.visaApplicationEvidence!==true||typeof health.body?.capabilities?.globalSourceDiscovery!=="boolean"){
+if(!health.response.ok||health.body?.ok!==true||health.body?.capabilities?.legalAiMonitoring!==true||health.body?.capabilities?.visaApplicationEvidence!==true||typeof health.body?.capabilities?.globalSourceDiscovery!=="boolean"||typeof health.body?.capabilities?.flightStatusLookup!=="boolean"){
  console.error("Production AI, structured application evidence or global search configuration health check failed:",health.response.status,health.body);process.exit(1);
 }
-console.log("Production AI monitoring and structured visa evidence passed; worldwide search configured:",health.body.capabilities.globalSourceDiscovery);
+console.log("Production AI monitoring and structured visa evidence passed; worldwide search configured:",health.body.capabilities.globalSourceDiscovery,"FlightByte status lookup configured:",health.body.capabilities.flightStatusLookup);
+if(!health.body.capabilities.flightStatusLookup){
+ const date=new Date().toISOString().slice(0,10),unconfigured=await request("/api/aviation/flight-status?carrier=AM&flightNumber=AM123&date="+date+"&origin=MEX");
+ if(!unconfigured.response.ok||unconfigured.body?.status!=="FLIGHTBYTE_PROVIDER_NOT_CONFIGURED"){
+  console.error("FlightByte must fail closed without a key:",unconfigured.response.status,unconfigured.body);process.exit(1);
+ }
+}
 const legalCoverage=await request("/api/legal/coverage");
 if(!legalCoverage.response.ok||legalCoverage.body?.ok!==true||!Number.isFinite(legalCoverage.body.coverage?.monitoredSources)||!Number.isFinite(legalCoverage.body.coverage?.countriesWithSources)){
  console.error("Production Worker legal coverage endpoint failed:",legalCoverage.response.status,legalCoverage.body);process.exit(1);
