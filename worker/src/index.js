@@ -672,20 +672,20 @@ async function handle(request,env){
     if(!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
     return json(await adminLegalSources(env),200,headers);
   }
-  const travelSafetySourceMatch=path.match(/^\/api\/admin\/legal\/sources\/([a-z0-9-]+)$/);
-  if(travelSafetySourceMatch&&method==="PUT"){
+  const legalSourceMatch=path.match(/^\\/api\\/admin\\/legal\\/sources\\/([a-z0-9-]+)$/);
+  if(legalSourceMatch&&method==="PUT"){
     if(!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
     const input=await body(request),status=input?.verificationStatus;
     if(!["verified","needs_recheck","inactive"].includes(status))return fail("Invalid source verification status.",400);
-    const source=await env.DB.prepare("SELECT id,audience FROM legal_sources WHERE id=? AND topic LIKE 'travel_safety_%'").bind(travelSafetySourceMatch[1]).first();
-    if(!source)return fail("Travel safety source not found.",404);
-    const audience=typeof input.audience==="string"?input.audience.trim():source.audience;
-    if(!audience||audience.length>500)return fail("A clear audience and jurisdiction scope is required.",400);
-    if(status==="verified"&&input.confirmed!==true)return fail("Confirm that the official URL, page content and audience were reviewed.",400);
+    const source=await env.DB.prepare("SELECT id,audience,topic FROM legal_sources WHERE id=?").bind(legalSourceMatch[1]).first();
+    if(!source)return fail("Legal source not found.",404);
+    const audience=typeof input.audience==="string"?input.audience.trim():String(source.audience||"");
+    if(audience.length>500)return fail("Audience and jurisdiction scope is too long.",400);
+    if(status==="verified"&&(!audience||input.confirmed!==true))return fail("To verify, confirm the official URL, current page content and exact audience/jurisdiction scope.",400);
     const active=status==="inactive"?0:1,verifiedAt=status==="verified"?new Date().toISOString():null;
-    await env.DB.prepare("UPDATE legal_sources SET active=?,verification_status=?,audience=?,last_verified_at=COALESCE(?,last_verified_at),last_error=CASE WHEN ?='verified' THEN NULL ELSE last_error END WHERE id=?").bind(active,status,audience,verifiedAt,status,source.id).run();
-    await audit(env,user.id,"travel_safety.source_status.update","legal_source",source.id,{verification_status:status});
-    return json({ok:true,id:source.id,verificationStatus:status,lastVerifiedAt:verifiedAt},200,headers);
+    await env.DB.prepare("UPDATE legal_sources SET active=?,verification_status=?,audience=?,last_verified_at=COALESCE(?,last_verified_at),last_error=CASE WHEN ?='verified' THEN NULL ELSE last_error END WHERE id=?").bind(active,status,audience||null,verifiedAt,status,source.id).run();
+    await audit(env,user.id,"legal.source_status.update","legal_source",source.id,{verification_status:status,topic:source.topic});
+    return json({ok:true,id:source.id,topic:source.topic,verificationStatus:status,lastVerifiedAt:verifiedAt},200,headers);
   }
   if(path==="/api/admin/legal/source-candidates"&&method==="GET"){
     if(!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
