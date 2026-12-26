@@ -88,6 +88,7 @@ try {
     assert.match(await page.locator('#fsg-pv-form [data-validity-remaining]').first().textContent(),/days remaining|días restantes|Còn/i,"remaining document validity must be shown");
     await page.locator('#fsg-pv-form select[name="documentStatus"]').selectOption("valid");
     await page.locator('#fsg-pv-form select[name="documentEntries"]').selectOption("multiple");
+    await page.locator('#fsg-pv-form input[name="documentEntriesUsed"]').fill("1");
     await page.locator('#fsg-pv-form select[name="documentUsed"]').selectOption("yes");
     assert.match(await page.locator("#pv-docs-help").textContent(),/Add each document separately/);
     await page.locator("#pv-add-document").click();
