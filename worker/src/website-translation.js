@@ -5,7 +5,7 @@ export function safePublicHttps(value){
   let u;try{u=new URL(value)}catch{return null}
   if(u.protocol!=="https:"||u.username||u.password||!u.hostname||u.port&&u.port!=="443")return null;
   const h=u.hostname.toLowerCase().replace(/^\[|\]$/g,"");
-  if(h==="localhost"||h.endsWith(".localhost")||h.endsWith(".local")||h==="metadata.google.internal"||h==="169.254.169.254")return null;
+  if(h.includes(":")||h==="localhost"||h.endsWith(".")||h.endsWith(".localhost")||h.endsWith(".local")||h==="metadata.google.internal"||h==="169.254.169.254")return null;
   if(/^127\.|^10\.|^192\.168\.|^0\.|^169\.254\./.test(h)||/^172\.(1[6-9]|2\d|3[01])\./.test(h)||h==="::1"||h.startsWith("fc")||h.startsWith("fd")||h.startsWith("fe80"))return null;
   u.hash="";return u;
 }
