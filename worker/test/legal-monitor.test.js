@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { analyzeLegalChange, runLegalMonitor } from "../src/legal-monitor.js";
+import { analyzeLegalChange, runLegalMonitor, publicLegalUpdates } from "../src/legal-monitor.js";
 
 const source = {
   country_code:"MX",
@@ -106,4 +106,16 @@ test("admin source verification supports immigration sources but fails closed wi
   const retired=await updateLegalSourceStatus({DB},"mx-sre-foreign-visas",{verificationStatus:"inactive"});
   assert.equal(retired.ok,true);
   assert.equal(updates.length,2);
+});
+
+
+test("public legal updates require an explicit reviewer and review timestamp", async () => {
+  let sql = "";
+  const DB = { prepare(statement) { sql = statement; return { all: async () => ({ results: [] }) }; } };
+  const result = await publicLegalUpdates({ DB });
+  assert.deepEqual(result, { ok: true, updates: [] });
+  assert.match(sql, /review_status='published'/);
+  assert.match(sql, /reviewed_by IS NOT NULL/);
+  assert.match(sql, /trim\(reviewed_by\)!=''/);
+  assert.match(sql, /reviewed_at IS NOT NULL/);
 });
