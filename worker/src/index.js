@@ -64,7 +64,7 @@ async function handle(request,env){
     try{await env.DB.prepare("SELECT COUNT(*) AS n FROM flightbyte_webhook_events").first();flightByteWebhookReceiver=Boolean(env.FLIGHTBYTE_WEBHOOK_SECRET);}catch{}
     try{await env.DB.prepare("SELECT COUNT(*) AS n FROM visa_readiness_reports").first();visaReadinessReports=true;}catch{}
     try{await env.DB.prepare("SELECT COUNT(*) AS n FROM visa_application_routes").first();await env.DB.prepare("SELECT COUNT(*) AS n FROM visa_application_offices").first();visaApplicationIntelligence=true;await env.DB.prepare("SELECT forms_json,fee_items_json,payment_methods_json,originals_copies_json,application_steps_json,appointment_wait_min_days,appointment_wait_max_days FROM visa_application_routes LIMIT 1").first();visaApplicationEvidence=true;}catch{}
-    return json({ok:true,service:"flysmartglobal-api",time:new Date().toISOString(),capabilities:{partnerApplications,flightPriceAlerts:Boolean(env.TRAVELPAYOUTS_API_TOKEN&&env.RESEND_API_KEY&&env.RESEND_FROM),affiliateFinanceSync:Boolean(env.TRAVELPAYOUTS_API_TOKEN),affiliatePostbacks:Boolean(env.AFFILIATE_INGEST_SECRET),airportDirectory:true,flightStatusLookup:Boolean(env.FLIGHTBYTE_API_KEY),flightByteWebhookReceiver,legalAiMonitoring:Boolean(env.AI&&typeof env.AI.run==="function"),globalSourceDiscovery:Boolean(env.BRAVE_SEARCH_API_KEY),visaRuleEngine,visaReadinessReports,visaApplicationIntelligence,visaApplicationEvidence},...(env.ENVIRONMENT==="staging"?{environment:"staging"}:{})},200,headers);
+    return json({ok:true,service:"flysmartglobal-api",time:new Date().toISOString(),capabilities:{partnerApplications,flightPriceAlerts:Boolean(env.TRAVELPAYOUTS_API_TOKEN&&env.RESEND_API_KEY&&env.RESEND_FROM),affiliateFinanceSync:Boolean(env.TRAVELPAYOUTS_API_TOKEN),affiliatePostbacks:Boolean(env.AFFILIATE_INGEST_SECRET),airportDirectory:true,flightStatusLookup:Boolean(env.FLIGHTBYTE_API_KEY),flightByteWebhookReceiver,legalAiMonitoring:Boolean(env.AI&&typeof env.AI.run==="function"),globalSourceDiscovery:Boolean(env.BRAVE_SEARCH_API_KEY),googleCloudTranslation:Boolean(env.GOOGLE_TRANSLATE_API_KEY),visaRuleEngine,visaReadinessReports,visaApplicationIntelligence,visaApplicationEvidence},...(env.ENVIRONMENT==="staging"?{environment:"staging"}:{})},200,headers);
   }
   
   // Public emergency location lookup. Coordinates are processed transiently and are never written to D1.
@@ -598,6 +598,32 @@ async function handle(request,env){
     const result=await checkVisaReadiness(env,await body(request));
     if(!result.ok)return fail(result.error,result.status||400);
     return json(result,200,{...headers,"Cache-Control":"no-store"});
+  }
+
+  if(path==="/api/translate"&&method==="POST"){
+    if(!env.GOOGLE_TRANSLATE_API_KEY)return fail("Google Cloud Translation is not configured.",503);
+    const payload=await body(request);
+    const target=String(payload?.targetLanguage||"").toLowerCase();
+    const source=String(payload?.sourceLanguage||"auto").toLowerCase();
+    const texts=Array.isArray(payload?.texts)?payload.texts:null;
+    if(!["en","es","vi"].includes(target)||!["auto","en","es","vi"].includes(source)||!texts||texts.length<1||texts.length>20)return fail("Provide 1–20 text items and a supported EN/ES/VI language.",400);
+    const normalized=texts.map(value=>typeof value==="string"?value.trim():"");
+    const total=normalized.reduce((sum,value)=>sum+value.length,0);
+    if(normalized.some(value=>!value||value.length>3000)||total>12000)return fail("Translation text is empty or exceeds the request size limit.",413);
+    const rateKey=await sign("google-translate|"+(request.headers.get("CF-Connecting-IP")||"unknown"),env.SESSION_SECRET);
+    const recent=await env.DB.prepare("SELECT COUNT(*) AS n FROM auth_attempts WHERE attempt_key=? AND attempted_at>datetime('now','-1 minute')").bind(rateKey).first();
+    if(Number(recent?.n||0)>=20)return fail("Translation rate limit reached. Please wait before trying again.",429);
+    await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) VALUES(?,?)").bind(randomId(),rateKey).run();
+    const endpoint=new URL("https://translation.googleapis.com/language/translate/v2");
+    endpoint.searchParams.set("key",env.GOOGLE_TRANSLATE_API_KEY);
+    const requestBody={q:normalized,target,format:"text"};
+    if(source!=="auto")requestBody.source=source;
+    try{
+      const translated=await fetch(endpoint.toString(),{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify(requestBody),signal:AbortSignal.timeout(12000)});
+      const result=await translated.json().catch(()=>null);
+      if(!translated.ok||!Array.isArray(result?.data?.translations))return fail("Google Cloud Translation could not translate this content.",502);
+      return json({ok:true,provider:"Google Cloud Translation",targetLanguage:target,translations:result.data.translations.map(item=>({text:String(item.translatedText||""),detectedSourceLanguage:item.detectedSourceLanguage||null})),machineTranslated:true},200,{...headers,"Cache-Control":"no-store"});
+    }catch{return fail("Google Cloud Translation is temporarily unavailable.",502);}
   }
 
   if(path==="/api/visa/assistant"&&method==="POST"){
