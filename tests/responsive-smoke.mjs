@@ -20,6 +20,14 @@ try {
     const response = await page.goto(baseURL, { waitUntil: "domcontentloaded", timeout: 45000 });
     assert.ok(response && response.ok(), `HTTP response failed at ${viewport.name}`);
     await page.waitForTimeout(1800);
+    if (viewport.width <= 390) {
+      await page.waitForSelector("#fsg-global-law-search #gls-search", { timeout: 10000 });
+      const lawSearch = page.locator("#fsg-global-law-search #gls-search");
+      await lawSearch.fill("visa application requirements");
+      assert.equal(await lawSearch.inputValue(), "visa application requirements", "mobile global-law search input must accept text");
+      await lawSearch.focus();
+      assert.equal(await lawSearch.evaluate(el => document.activeElement === el), true, "mobile global-law search input must receive focus");
+    }
 
     const layout = await page.evaluate(() => {
       const root = document.documentElement;
