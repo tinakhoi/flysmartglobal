@@ -98,8 +98,8 @@ try {
     await page.waitForFunction(()=>Array.from(document.querySelector('#fsg-pv-form select[name="scheduledFlightNumber"]').options).some(option=>option.value==="AB123"));
     const icaoScheduleResponse=page.waitForResponse(response=>response.url().includes("/api/aviation/airport-arrivals")&&new URL(response.url()).searchParams.get("airlineIcao")==="NIA");
     await page.locator('#fsg-pv-form select[name="airlineCode"]').selectOption("NIA");
-    await icaoScheduleResponse;
-    assert.equal(new URL(icaoScheduleResponse.then? "https://example.com" : "https://example.com").hostname,"example.com");
+    const icaoResponse=await icaoScheduleResponse;
+    assert.equal(new URL(icaoResponse.url()).searchParams.get("airlineIcao"),"NIA","ICAO-only airlines must use the airlineIcao query parameter");
     const iataScheduleResponse=page.waitForResponse(response=>response.url().includes("/api/aviation/airport-arrivals")&&new URL(response.url()).searchParams.get("airline")==="AB");
     await page.locator('#fsg-pv-form select[name="airlineCode"]').selectOption("AB");
     await iataScheduleResponse;
