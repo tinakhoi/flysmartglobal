@@ -1148,7 +1148,7 @@ async function handle(request,env,executionCtx){
     await audit(env,user.id,"wallet.account.created","wallet",walletId,{assetCode});
     return json({ok:true,wallet:{id:walletId,asset_code:assetCode},created:true,moneyMovementEnabled:false},201,headers);
   }
-  const publicVisaReferenceRead=method==="GET"&&new Set(["/api/legal/coverage","/api/visa/global-catalogue","/api/visa/document-types","/api/visa/crosscheck","/api/visa/reference-data","/api/visa/official-portals","/api/aviation/airports","/api/aviation/airlines","/api/aviation/providers","/api/aviation/schedule-provider-status"]).has(path);
+  const publicVisaReferenceRead=method==="GET"&&new Set(["/api/legal/coverage","/api/visa/global-catalogue","/api/visa/document-types","/api/visa/crosscheck","/api/visa/reference-data","/api/visa/official-portals","/api/aviation/airports","/api/aviation/airlines","/api/aviation/flight-status","/api/aviation/providers","/api/aviation/schedule-provider-status"]).has(path);
   if(path.startsWith("/api/")&&!user&&!publicVisaReferenceRead&&!(path==="/api/partner/postback"&&method==="POST")&&!(path==="/api/partner/applications"&&method==="POST"))return fail("Authentication required.",401);
 
   const withCors = (response) => new Response(response.body, { status: response.status, statusText: response.statusText, headers: { ...Object.fromEntries(response.headers.entries()), ...headers } });
