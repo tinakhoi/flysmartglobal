@@ -22,6 +22,19 @@ test("global airline directory search requires a meaningful query",async()=>{
   assert.equal(response.status,400);
   assert.match((await response.json()).error,/at least two characters/i);
 });
+test("global airline directory can return the full active carrier list for the native dropdown",async()=>{
+  const originalFetch=globalThis.fetch;
+  globalThis.fetch=async url=>{assert.match(String(url),/staticdata\.dev\/v1\/airlines\.json/);return new Response(JSON.stringify([{name:"Alpha Air",iata:"AA",icao:"AAA",country:"Aland",active:true},{name:"Inactive Air",iata:"ZZ",icao:"ZZZ",active:false}]),{status:200,headers:{"content-type":"application/json"}});};
+  try{
+    const response=await worker.fetch(new Request("https://api.example.test/api/aviation/airlines?all=1"),envWithDb());
+    const body=await response.json();
+    assert.equal(response.status,200);
+    assert.equal(body.status,"LIVE_AIRLINE_RESULTS");
+    assert.equal(body.airlines.length,1);
+    assert.equal(body.datasetRecords,1);
+    assert.equal(body.airlines[0].name,"Alpha Air");
+  }finally{globalThis.fetch=originalFetch;}
+});
 test("global airline directory searches the ODbL community catalogue without paid Aviationstack",async()=>{
   const originalFetch=globalThis.fetch;let requested="";
   globalThis.fetch=async url=>{requested=String(url);return new Response(JSON.stringify([{name:"Example Air",iata:"EA",icao:"EXA",country:"Exampleland",callsign:"EXAMPLE",active:true},{name:"Closed Air",iata:"CA",icao:"CLA",active:false}]),{status:200,headers:{"content-type":"application/json"}});};
