@@ -12,6 +12,23 @@ if(!coverage.response.ok||coverage.body?.ok!==true||!["LIMITED_VERIFIED_RULE_COV
  }
  console.error("Visa rule coverage endpoint failed:",coverage.response.status,coverage.body);process.exit(1);
 }
+const legalCoverage=await request("/api/legal/coverage");
+if(!legalCoverage.response.ok||legalCoverage.body?.ok!==true||!["monitoredSources","countriesWithSources","publishedUpdates","verifiedVisaRules","verifiedApplicationRoutes","verifiedConsularOffices","changesAwaitingReview","sourcesAwaitingVerification"].every(key=>Number.isFinite(legalCoverage.body.coverage?.[key]))){
+ console.error("Production Global Visa Intelligence coverage endpoint failed:",legalCoverage.response.status,legalCoverage.body);process.exit(1);
+}
+const publicUpdates=await request("/api/legal/updates");
+if(!publicUpdates.response.ok||publicUpdates.body?.ok!==true||!Array.isArray(publicUpdates.body.updates)||publicUpdates.body.updates.some(item=>!item.reviewed_at||item.reviewed_by!==undefined)){
+ console.error("Production public legal updates exposed unreviewed records or internal reviewer identifiers:",publicUpdates.response.status,publicUpdates.body);process.exit(1);
+}
+const portals=await request("/api/visa/official-portals?country=MX");
+if(!portals.response.ok||portals.body?.ok!==true||portals.body.classification!=="PORTAL_LINK_CANDIDATE_NOT_FSG_VERIFIED"||!Array.isArray(portals.body.destination?.programmes)){
+ console.error("Production official visa portal reference endpoint failed:",portals.response.status,portals.body);process.exit(1);
+}
+const reference=await request("/api/visa/reference-data?destination=MX");
+if(!reference.response.ok||reference.body?.ok!==true||reference.body.classification!=="EXTERNAL_REFERENCE_NOT_FSG_VERIFIED"||reference.body.license!=="CC-BY-4.0"||!reference.body.destination||!reference.body.record||!reference.body.attribution){
+ console.error("Production entry-requirements reference endpoint failed:",reference.response.status,reference.body);process.exit(1);
+}
+console.log("Production Global Visa Intelligence reference APIs passed:",legalCoverage.body.coverage,portals.body.destination.programmes.length+" portal programmes",reference.body.datasetVersion);
 const check=await request("/api/visa/check",{method:"POST",body:JSON.stringify({
  passportNationality:"VN",passportType:"ordinary",passportExpiry:"2028-12-31",residenceCountry:"MX",destinationCountry:"MX",purpose:"tourism",departureDate:"2027-02-01",stayDays:7,documents:[],routeLegs:[],airlineCode:""
 })});
