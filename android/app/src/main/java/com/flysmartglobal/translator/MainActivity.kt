@@ -457,7 +457,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 override fun onRmsChanged(rmsdB: Float) {}
                 override fun onBufferReceived(buffer: ByteArray?) {}
                 override fun onEndOfSpeech() { updateStatus("Processing speech…") }
-                override fun onError(error: Int) { liveConversation = false; updateStatus("Speech recognition error: $error. Device offline language support may be unavailable.") }
+                override fun onError(error: Int) { liveConversation = false; liveConversationOnline = false; speechTranslationOnline = false; updateStatus(if (preferOffline) "Speech recognition error: $error. Check that this language pack is installed for offline use." else "Online speech service error: $error. Check Internet access and the Android speech provider for this language.") }
                 override fun onResults(results: Bundle?) {
                     val spoken = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull().orEmpty()
                     if (spoken.isNotBlank()) {
