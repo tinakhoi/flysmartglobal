@@ -92,7 +92,7 @@ await page.locator("#visaForm button[type=submit]").click();
 await page.waitForSelector("#visaResults .result-card");
 assert.equal(checkPayload.additionalNationality,"CA");
 assert.equal(checkPayload.destinationAirportCode,"LHR");
-assert.match(await page.locator('select[name="destinationAirportCode"] option:checked').textContent(),/LHR \/ EGLL/);
+assert.match(await page.locator('select[name="destinationAirportCode"] option:checked').textContent(),/IATA LHR · ICAO EGLL/);
 assert.equal(checkPayload.documents[0].issuedOn,"2025-01-01");
 assert.equal(checkPayload.documents[0].documentStatus,"valid");
 assert.equal(checkPayload.documents[0].visaCategory,"Standard Visitor");
