@@ -22,7 +22,7 @@ test("accepts a valid FlightByte signature over raw bytes", async () => {
 test("rejects a modified body", async () => {
   const secret = "whsec_test_only";
   const body = new TextEncoder().encode('{"id":"evt_1"}');
-  const timestamp = 1787712000;
+  const timestamp = Math.floor(Date.now() / 1000);
   const signature = await sign(secret, body, timestamp);
   assert.equal(await verifyFlightByteSignature(secret, signature, new TextEncoder().encode('{"id":"evt_2"}'), timestamp), false);
 });
@@ -37,7 +37,7 @@ test("rejects stale signatures and malformed headers", async () => {
 test("receives and deduplicates a correctly signed webhook with matching timestamp header", async () => {
   const { receiveFlightByteWebhook } = await import("../src/flightbyte-webhook.js");
   const secret = "whsec_test_only";
-  const timestamp = 1787712000;
+  const timestamp = Math.floor(Date.now() / 1000);
   const raw = new TextEncoder().encode(JSON.stringify({
     id: "evt_delivery_1",
     type: "flight.updated",
@@ -78,7 +78,7 @@ test("receives and deduplicates a correctly signed webhook with matching timesta
 test("rejects a timestamp header that does not match the signed timestamp", async () => {
   const { receiveFlightByteWebhook } = await import("../src/flightbyte-webhook.js");
   const secret = "whsec_test_only";
-  const timestamp = 1787712000;
+  const timestamp = Math.floor(Date.now() / 1000);
   const raw = new TextEncoder().encode(JSON.stringify({ id: "evt_2", type: "flight.updated", subscriptionId: "sub_2" }));
   const headers = {
     "x-flightbyte-signature": await sign(secret, raw, timestamp),
