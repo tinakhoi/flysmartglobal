@@ -29,14 +29,15 @@ ML Kit Translation supports 50+ languages. The ML Kit Basic Speech Recognition m
 
 ## Voice behavior
 
-- Android speech recognition requests offline mode, but the platform may ignore the offline preference. Availability must be checked on each device.
+- Offline speech recognition uses on-device ML Kit on Android 12+ for supported locales. On Android 8–11 it asks the Android speech provider to prefer offline mode, but the provider may ignore that preference.
+- Online speech mode asks Android SpeechRecognizer to prefer online recognition with EXTRA_PREFER_OFFLINE=false. The Android provider, connection requirements and locale coverage vary by device; FLYSMARTGLOBAL does not host raw-audio transcription in this mode.
 - The speaker selector prioritizes local TTS voices. Users can open Android TTS voice-data settings to install offline voices. If no local voice exists for the chosen language, Android may require a network voice; the status message discloses this.
 - Live conversation is turn-based, not simultaneous duplex interpretation. Use headphones to prevent the speaker output from being re-captured by the microphone.
 
 ## Current limitations before public release
 
 - This repository does not yet contain an iOS project.
-- DOCX layout-preserving translation, PDF layout reconstruction and live video OCR are not implemented in this Android module. Semantic image-scene explanation is online-only through the Cloudflare visual assistant; offline mode provides OCR plus ML Kit text translation, not offline visual reasoning.
+- DOCX layout-preserving translation, PDF layout reconstruction and live video OCR are not implemented in this Android module. Semantic image-scene explanation is online-only through the Cloudflare visual assistant; offline mode provides basic ML Kit object/scene labels, OCR and downloaded ML Kit text translation, not full offline visual reasoning.
 - The APK produced by CI is an unsigned debug build for internal device acceptance. A signed release APK/AAB, package-signing keys, Play Store listing, privacy review and real-device offline acceptance are still required before public distribution.
 - Browser voice and browser speech playback are separate convenience features and are not a substitute for the native offline engine.
 
