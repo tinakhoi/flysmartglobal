@@ -124,7 +124,9 @@ test("third-country document entry-use count is validated and preserved",()=>{
   assert.equal(valid.ok,true);
   assert.equal(valid.value.documents[0].entriesUsed,2);
   const invalid=validateVisaCheckInput({...validInput,documents:[{...validInput.documents[0],entriesUsed:-1}]});
-  assert.equal(invalid.ok,false);\n  const overused=validateVisaCheckInput({...validInput,documents:[{...validInput.documents[0],entriesAllowed:1,entriesUsed:2}]});\n  assert.equal(overused.ok,false,"used entries cannot exceed the permitted entry count");
+  assert.equal(invalid.ok,false);
+  const overused=validateVisaCheckInput({...validInput,documents:[{...validInput.documents[0],entriesAllowed:1,entriesUsed:2}]});
+  assert.equal(overused.ok,false,"used entries cannot exceed the permitted entry count");
 });
 
 test("third-country visa recognition requires a matching issuer, document type and category",async()=>{
