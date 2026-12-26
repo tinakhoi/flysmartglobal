@@ -35,7 +35,7 @@ if(airlineDirectory.body.airlines.some(item=>!item.name||(!item.iataCode&&!item.
 }
 const scheduleDate=new Date(Date.now()+2*86400000).toISOString().slice(0,10);
 const schedule=await request("/api/aviation/airport-arrivals?airport=MEX&airline=AM&date="+scheduleDate);
-if(!schedule.response.ok||schedule.body?.ok!==true||!["SCHEDULE_PROVIDER_NOT_CONFIGURED","LIVE_SCHEDULE_RESULTS","NO_MATCHING_SCHEDULED_FLIGHTS","SCHEDULE_PROVIDER_UNAVAILABLE"].includes(schedule.body.status)||!Array.isArray(schedule.body.flights)){
+if(!schedule.response.ok||schedule.body?.ok!==true||!["SCHEDULE_PROVIDER_NOT_CONFIGURED","SCHEDULE_RATE_LIMITED","LIVE_SCHEDULE_RESULTS","NO_MATCHING_SCHEDULED_FLIGHTS","SCHEDULE_PROVIDER_UNAVAILABLE"].includes(schedule.body.status)||!Array.isArray(schedule.body.flights)){
  console.error("Production aviation schedule lookup failed:",schedule.response.status,schedule.body);process.exit(1);
 }
 if(schedule.body.flights.some(flight=>!/^([A-Z0-9]{2,3})[0-9]{1,4}[A-Z]?$/.test(flight.flightNumber||"")||flight.arrivalAirport!=="MEX")){
