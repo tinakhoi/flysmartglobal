@@ -92,7 +92,7 @@ function renderReferenceAirlines(query=""){
  const select=$("fsg-pv-form").elements.airlineCode,current=select.value,q=query.trim().toLowerCase();
  const matches=q?referenceAirlineOptions.filter(item=>(item.name+" "+item.code+" "+item.codeType+" "+item.country).toLowerCase().includes(q)):referenceAirlineOptions;
  select.replaceChildren();const blank=document.createElement("option");blank.value="";blank.textContent="Choose airline";select.appendChild(blank);
- matches.forEach(item=>{const option=document.createElement("option");option.value=item.code;option.textContent=item.name+" ("+item.code+" · "+item.codeType+")"+(item.country?" — "+item.country:"");select.appendChild(option);});
+ matches.forEach(item=>{const option=document.createElement("option");option.value=item.code;option.dataset.codeType=item.codeType;option.textContent=item.name+" ("+item.code+" · "+item.codeType+")"+(item.country?" — "+item.country:"");select.appendChild(option);});
  if(current&&matches.some(item=>item.code===current))select.value=current;
  select.disabled=!matches.length;
  return matches.length;
@@ -130,7 +130,7 @@ async function searchGlobalAirlines(){
   if(data.status==="AIRLINE_PROVIDER_NOT_CONFIGURED"){const count=renderReferenceAirlines(query);status.textContent=scheduleText("airlineSearchOff")+" "+count+".";return;}
   if(data.status!=="LIVE_AIRLINE_RESULTS"){const count=renderReferenceAirlines(query);status.textContent=count?scheduleText("airlineSearchOff")+" "+count+".":data.status==="NO_AIRLINE_MATCHES"?scheduleText("airlineSearchNone"):scheduleText("airlineSearchError");return;}
   const current=select.value,existing=new Set(Array.from(select.options).map(option=>option.value));
-  data.airlines.forEach(airline=>{const code=airline.iataCode||airline.icaoCode;if(!code||existing.has(code))return;const option=document.createElement("option");option.value=code;option.textContent=airline.name+" ("+code+" · "+(airline.iataCode?"IATA":"ICAO")+")"+(airline.country?" — "+airline.country:"");select.appendChild(option);existing.add(code);});
+  data.airlines.forEach(airline=>{const code=airline.iataCode||airline.icaoCode;if(!code||existing.has(code))return;const option=document.createElement("option");option.value=code;option.dataset.codeType=airline.iataCode?"IATA":"ICAO";option.textContent=airline.name+" ("+code+" · "+(airline.iataCode?"IATA":"ICAO")+")"+(airline.country?" — "+airline.country:"");select.appendChild(option);existing.add(code);});
   if(current)select.value=current;
   status.textContent=scheduleText("airlineSearchResults")+" "+data.airlines.length+" · "+(data.checkedAt||"");
  }catch{status.textContent=scheduleText("airlineSearchError");}
@@ -138,13 +138,13 @@ async function searchGlobalAirlines(){
 async function loadScheduledFlightNumbers(){
  const form=$("fsg-pv-form"),select=form.elements.scheduledFlightNumber,status=$("pv-schedule-status");
  const previousScheduled=select.value;if(previousScheduled&&form.elements.flightNumber.value===previousScheduled)form.elements.flightNumber.value="";
- const airline=form.elements.airlineCode.value.trim().toUpperCase(),airport=form.elements.destinationAirport.selectedOptions[0]?.dataset.iata||"",date=form.elements.departureDate.value;
+ const airlineOption=form.elements.airlineCode.selectedOptions[0],airline=form.elements.airlineCode.value.trim().toUpperCase(),airlineCodeType=airlineOption?.dataset.codeType||"IATA",airport=form.elements.destinationAirport.selectedOptions[0]?.dataset.iata||"",date=form.elements.departureDate.value;
  select.replaceChildren();const first=document.createElement("option");first.value="";first.textContent=scheduleText("choose");select.appendChild(first);select.disabled=true;status.textContent=scheduleText("missing");
  if(airline&&form.elements.destinationAirport.value&&!airport){status.textContent=scheduleText("noIata");select.firstChild.textContent=scheduleText("noIata");return;}
  if(!airline||!airport||!date)return;
  first.textContent=scheduleText("loading");status.textContent=scheduleText("loading");
  try{
-  const timezone=Intl.DateTimeFormat().resolvedOptions().timeZone||"UTC",query=new URLSearchParams({airline,airport,date,timezone}),response=await fetch("/api/aviation/airport-arrivals?"+query.toString(),{headers:{Accept:"application/json"},cache:"no-store"}),data=await response.json().catch(()=>null);
+  const timezone=Intl.DateTimeFormat().resolvedOptions().timeZone||"UTC",query=new URLSearchParams({airport,date,timezone});if(airlineCodeType==="ICAO")query.set("airlineIcao",airline);else query.set("airline",airline);const response=await fetch("/api/aviation/airport-arrivals?"+query.toString(),{headers:{Accept:"application/json"},cache:"no-store"}),data=await response.json().catch(()=>null);
   if(!response.ok||!data?.ok)throw new Error("Schedule lookup failed");
   if(data.status==="SCHEDULE_PROVIDER_NOT_CONFIGURED"){status.textContent=scheduleText("off");first.textContent=scheduleText("off");return;}
   if(data.status==="SCHEDULE_RATE_LIMITED"){status.textContent=scheduleText("rateLimit");first.textContent=scheduleText("rateLimit");return;}
