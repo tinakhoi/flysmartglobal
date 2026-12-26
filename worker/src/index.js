@@ -766,7 +766,7 @@ async function handle(request,env,executionCtx){
     const source=String(payload?.sourceLanguage||"auto").toLowerCase();
     const texts=Array.isArray(payload?.texts)?payload.texts:null;
     
-    if(!LANGUAGE_CODES.has(target)||!(source==="auto"||LANGUAGE_CODES.has(source))||!texts||texts.length<1||texts.length>20)return fail("Provide 1–20 text items and select English, Spanish or Vietnamese.",400);
+    if(!LANGUAGE_CODES.has(target)||!(source==="auto"||LANGUAGE_CODES.has(source))||!texts||texts.length<1||texts.length>20)return fail("Provide 1–20 text items and select a supported M2M100 language.",400);
     const normalized=texts.map(value=>typeof value==="string"?value.trim():"");
     const total=normalized.reduce((sum,value)=>sum+value.length,0);
     if(normalized.some(value=>!value||value.length>3000)||total>12000)return fail("Translation text is empty or exceeds the request size limit.",413);
