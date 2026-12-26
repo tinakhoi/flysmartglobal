@@ -31,6 +31,9 @@ on:
       - "immigration-dmv-center.js"
       - "visa-application-guide.js"
       - "visa-immigration/**"
+      - "ai-translator/**"
+      - "traveler-navigation.js"
+      - "tests/step-5-2-translator-smoke.mjs"
       - "functions/api/**"
       - "_worker.js"
       - "_routes.json"
@@ -400,6 +403,22 @@ jobs:
             grep -Fq "$token" /tmp/fsg-visa-application-guide.js || { echo "::error::Published Step 5.1 guide is missing: $token"; exit 1; }
           done
           echo "Published Step 5.1 application guide, mandatory passport/destination/residence/purpose selectors, application APIs and tracker verified."
+
+      - name: Verify published Step 5.2 translator foundation
+        shell: bash
+        run: |
+          set -euo pipefail
+          BASE="https://flysmartglobal.pages.dev"
+          curl -fsSL --max-time 30 "$BASE/ai-translator/?fsg-smoke=${GITHUB_SHA}" -o /tmp/fsg-translator.html
+          curl -fsSL --max-time 30 "$BASE/ai-translator/translator.js?v=step52-foundation-1&fsg-smoke=${GITHUB_SHA}" -o /tmp/fsg-translator.js
+          grep -Fq 'id="sourceText"' /tmp/fsg-translator.html
+          grep -Fq 'id="voiceSource"' /tmp/fsg-translator.html
+          grep -Fq 'id="startCamera"' /tmp/fsg-translator.html
+          grep -Fq 'id="documentFile"' /tmp/fsg-translator.html
+          grep -Fq 'not available in this website' /tmp/fsg-translator.html
+          grep -Fq 'fetch("/api/translate"' /tmp/fsg-translator.js
+          grep -Fq 'TextDetector' /tmp/fsg-translator.js
+          echo "Published Step 5.2 translator page and honest capability disclosures verified."
 
       - name: Verify published PWA service worker
         shell: bash
