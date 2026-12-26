@@ -9,7 +9,7 @@ import { checkVisaReadiness, getVisaRuleCoverage, answerVisaQuestion } from "./v
 import { runFlightPriceAlerts, validateAlertInput } from "./price-alerts.js";
 import { validateAffiliateEvent } from "./affiliate-events.js";
 import { syncTravelpayoutsFinance } from "./travelpayouts-finance.js";
-import { normalizeAirport, validateFlightLookup } from "./aviation.js";
+import { normalizeAirport, normalizeAirline, validateFlightLookup } from "./aviation.js";
 const SESSION_SECONDS = 60 *  60 * 24 * 14;
 const COOKIE = "__Host-fsg_session";
 const JSON_HEADERS = {"content-type":"application/json; charset=utf-8","cache-control":"no-store"};
@@ -471,11 +471,28 @@ async function handle(request,env){
     return result;
   }
 
-  // No paid Aviationstack service is used in this free-only implementation.
+  // Global airline reference search. The upstream OpenFlights-derived catalogue is ODbL-1.0;
+  // this is a discovery reference, not an official IATA registry or a live operating schedule.
   if(path==="/api/aviation/airlines"&&method==="GET"){
     const search=String(url.searchParams.get("search")||"").trim().slice(0,80);
     if(search.length<2)return fail("Enter at least two characters to search airline names or codes.");
-    return json({ok:true,status:"AIRLINE_PROVIDER_NOT_CONFIGURED",airlines:[],message:"Only the locally hosted CC0 carrier reference list is enabled. No paid airline directory is called."},200,headers);
+    const cache=globalThis.caches?.default,cacheRequest=new Request("https://flysmartglobal-api.tinakhoi0303.workers.dev/__cache/airline-directory-v1");
+    let rows=null;
+    if(cache){const cached=await cache.match(cacheRequest);if(cached){try{rows=await cached.json();}catch{rows=null;}}}
+    if(!Array.isArray(rows)){
+      try{
+        const upstream=await fetch("https://staticdata.dev/v1/airlines.json",{headers:{Accept:"application/json"},signal:AbortSignal.timeout(12000)});
+        const payload=upstream.ok?await upstream.json():null;
+        rows=Array.isArray(payload)?payload:Array.isArray(payload?.airlines)?payload.airlines:null;
+        if(!rows)throw new Error("Invalid airline dataset response");
+        if(cache)await cache.put(cacheRequest,new Response(JSON.stringify(rows),{headers:{"content-type":"application/json","cache-control":"public, max-age=21600"}}));
+      }catch{
+        return json({ok:true,status:"AIRLINE_REFERENCE_UNAVAILABLE",airlines:[],message:"The global community airline reference is temporarily unavailable. The local CC0 carrier reference may still be used.",license:"ODbL-1.0",attribution:"OpenFlights-derived airline dataset via staticdata.dev; Open Database License (ODbL) 1.0."},200,headers);
+      }
+    }
+    const q=search.toLowerCase();
+    const matches=rows.map(normalizeAirline).filter(Boolean).filter(item=>(item.name+" "+item.iataCode+" "+item.icaoCode+" "+item.country+" "+item.callsign).toLowerCase().includes(q)).sort((a,b)=>a.name.localeCompare(b.name)).slice(0,100);
+    return json({ok:true,status:matches.length?"LIVE_AIRLINE_RESULTS":"NO_AIRLINE_MATCHES",airlines:matches,totalMatches:matches.length,checkedAt:new Date().toISOString(),source:"OpenFlights-derived global community airline reference via staticdata.dev",license:"ODbL-1.0",attribution:"Airline data derived from OpenFlights and provided by staticdata.dev under the Open Database License (ODbL) 1.0. Database adaptations must comply with ODbL share-alike terms.",notice:"Community-maintained reference; codes and operating status can lag. Confirm current carrier designators with IATA or the airline. This is not a schedule or proof that a carrier operates a route."},200,{...headers,"Cache-Control":"public, max-age=300"});
   }
 
   // Free-only policy: global date-specific schedules are unavailable until a commercially permitted free source exists.
@@ -722,7 +739,7 @@ async function handle(request,env){
     await audit(env,user.id,"wallet.account.created","wallet",walletId,{assetCode});
     return json({ok:true,wallet:{id:walletId,asset_code:assetCode},created:true,moneyMovementEnabled:false},201,headers);
   }
-  const publicVisaReferenceRead=method==="GET"&&new Set(["/api/legal/coverage","/api/visa/global-catalogue","/api/visa/reference-data","/api/visa/official-portals"]).has(path);
+  const publicVisaReferenceRead=method==="GET"&&new Set(["/api/legal/coverage","/api/visa/global-catalogue","/api/visa/reference-data","/api/visa/official-portals","/api/aviation/airports","/api/aviation/airlines"]).has(path);
   if(path.startsWith("/api/")&&!user&&!publicVisaReferenceRead&&!(path==="/api/partner/postback"&&method==="POST")&&!(path==="/api/partner/applications"&&method==="POST"))return fail("Authentication required.",401);
 
   // Account-owned opt-in flight price alerts. Email delivery is enabled only with verified Resend configuration.
