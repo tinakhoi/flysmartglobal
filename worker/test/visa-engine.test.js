@@ -310,3 +310,19 @@ test("coverage separates monitored official sources from verified legal rules an
   assert.equal(result.coverageStatus,"NO_VERIFIED_VISA_RULES_YET");
   assert.match(result.coverageLimitations[3],/not a visa rule/);
 });
+
+test("specific visa class is retained separately from broad recognition category",()=>{
+  const input={...validInput,documents:[{issuerCountry:"US",documentType:"permanent_residence",visaCategory:"immigration",visaCategoryDetail:"us_green_card",documentStatus:"valid",validUntil:"2030-01-01",entryCount:"multiple",entriesAllowed:null,entriesUsed:0,used:true}]};
+  const result=validateVisaCheckInput(input);
+  assert.equal(result.ok,true);
+  assert.equal(result.value.documents[0].visaCategory,"immigration");
+  assert.equal(result.value.documents[0].visaCategoryDetail,"us_green_card");
+  assert.equal(result.value.documents[0].documentType,"permanent_residence");
+});
+test("visa document status accepts refused, suspended and lost states without treating them as valid",()=>{
+  for(const documentStatus of ["refused","suspended","lost"]){
+    const result=validateVisaCheckInput({...validInput,documents:[{...validInput.documents[0],documentStatus}]});
+    assert.equal(result.ok,true);
+    assert.equal(result.value.documents[0].documentStatus,documentStatus);
+  }
+});
