@@ -61,7 +61,6 @@ try {
     await page.locator('#fsg-pv-form input[name="stayDays"]').fill("14");
     await page.locator('#fsg-pv-form select[name="airlineCode"]').selectOption("AB");
     await page.locator('#fsg-pv-form select[name="transitMode"]').selectOption("landside");
-    await page.locator('#fsg-pv-form textarea[name="documentDetails"]').fill("U.S. permanent residence card; valid through 2028; multiple entry.");
     await page.locator('#fsg-pv-form select[name="destination"]').selectOption("MX");
     await page.locator('#fsg-pv-form select[name="destinationAirport"]').selectOption("MEX",{timeout:15000});
     await page.locator('#fsg-pv-form select[name="transitAirportCountry"]').selectOption("US");
