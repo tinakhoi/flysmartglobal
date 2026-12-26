@@ -515,7 +515,13 @@ async function loadCoverage(){
       ? "Referencia global: "+global.destinationCountries+" destinos · "+global.passportNationalities+" nacionalidades de pasaporte · "+global.matrixRows+" pares pasaporte/destino · "+global.datasetSources+" referencias de fuentes · "+global.visaPortalDestinations+" destinos con catálogo eVisa/eTA · "+global.countriesWithGovernmentPortal+" con al menos un portal gubernamental clasificado"
       : "Global reference data: "+global.destinationCountries+" destinations · "+global.passportNationalities+" passport nationalities · "+global.matrixRows+" passport/destination matrix rows · "+global.datasetSources+" cited source references · "+global.visaPortalDestinations+" destinations with eVisa/eTA catalogue · "+global.countriesWithGovernmentPortal+" with at least one classified government portal")
    : (lang.value==="vi"?"Danh mục tham khảo toàn cầu hiện không tải được.":lang.value==="es"?"El catálogo global de referencia no está disponible.":"Global reference catalogue is currently unavailable.");
-  node.textContent=globalLabel+" · "+monitored+" · "+(t().coverageLimit||"Monitored source links are not the same as verified legal rules.");
+  const imported=data.globalReferenceSources||{},sync=data.globalReferenceSync||{};
+  const syncLabel=lang.value==="vi"
+   ?"Nguồn chính phủ / liên chính phủ đã nhập vào danh sách chờ rà soát: "+Number(imported.countries||0)+" quốc gia · "+Number(imported.links||0)+" liên kết · tiến độ đồng bộ "+Number(sync.nextIndex||0)+"/"+Number(sync.totalDestinations||0)
+   :lang.value==="es"
+   ?"Fuentes gubernamentales / intergubernamentales importadas para revisión: "+Number(imported.countries||0)+" países · "+Number(imported.links||0)+" enlaces · sincronización "+Number(sync.nextIndex||0)+"/"+Number(sync.totalDestinations||0)
+   :"Government / intergovernmental source candidates queued for review: "+Number(imported.countries||0)+" countries · "+Number(imported.links||0)+" links · sync cursor "+Number(sync.nextIndex||0)+"/"+Number(sync.totalDestinations||0);
+  node.textContent=globalLabel+" · "+syncLabel+" · "+monitored+" · "+(t().coverageLimit||"Monitored source links are not the same as verified legal rules.");
  }catch{node.textContent=t().coverageNote+" "+t().error;}
 }
 async function loadUpdates(){
