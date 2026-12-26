@@ -870,7 +870,7 @@ async function handle(request,env,executionCtx){
     await env.DB.prepare("INSERT INTO global_search_queries(id,query_text,country_code,passport_country_code,traveler_profile,topic,language,provider,status,requester_hash) VALUES(?,?,?,?,?,?,?,?,?,?)").bind(queryId,searchQuery,country||null,passport||null,profile,topic,language,"Brave Search",env.BRAVE_SEARCH_API_KEY?"pending":"not_configured",requesterHash).run();
     if(!env.BRAVE_SEARCH_API_KEY)return json({ok:false,error:"Live web search is not configured. The Google Search links remain available; configure BRAVE_SEARCH_API_KEY in Cloudflare to enable server-side results.",queryId,results:[]},503,headers);
     const endpoint=new URL(topic==="news"?"https://api.search.brave.com/res/v1/news/search":"https://api.search.brave.com/res/v1/web/search");
-    endpoint.searchParams.set("q",searchQuery);endpoint.searchParams.set("country","ALL");endpoint.searchParams.set("search_lang",language==="vi"?"en":language);endpoint.searchParams.set("count","10");endpoint.searchParams.set("extra_snippets","true");endpoint.searchParams.set("text_decorations","false");
+    endpoint.searchParams.set("q",searchQuery);endpoint.searchParams.set("country","ALL");endpoint.searchParams.set("search_lang",language==="vi"?"en":language);endpoint.searchParams.set("count","10");if(topic==="news")endpoint.searchParams.set("freshness","pw");endpoint.searchParams.set("extra_snippets","true");endpoint.searchParams.set("text_decorations","false");
     let upstream=null;
     for(let attempt=1;attempt<=3;attempt++){
       try{upstream=await fetch(endpoint.toString(),{headers:{Accept:"application/json","X-Subscription-Token":env.BRAVE_SEARCH_API_KEY},signal:AbortSignal.timeout(12000)});}
@@ -887,7 +887,7 @@ async function handle(request,env,executionCtx){
       let u;try{u=new URL(String(item.url||""));}catch{continue;}
       if(u.protocol!=="https:"||u.username||u.password||!u.hostname||u.port&&u.port!=="443")continue;
       u.hash="";const link=u.toString();if(seen.has(link))continue;seen.add(link);
-      const result={id:randomId(),title:String(item.title||u.hostname).slice(0,240),url:link,domain:u.hostname.toLowerCase(),description:String(item.description||"").replace(/<[^>]*>/g," ").slice(0,1200),publishedAt:String(item.age||"").slice(0,80),provider:"Brave Search",verifiedOfficial:false};
+      const result={id:randomId(),title:String(item.title||u.hostname).slice(0,240),url:link,domain:u.hostname.toLowerCase(),description:String(item.description||"").replace(/<[^>]*>/g," ").slice(0,1200),publishedAt:String(item.age||"").slice(0,80),provider:topic==="news"?"Brave News":"Brave Search",verifiedOfficial:false};
       results.push(result);
       await env.DB.prepare("INSERT OR IGNORE INTO global_search_results(id,query_id,title,url,domain,snippet,published_at,provider,is_official_verified) VALUES(?,?,?,?,?,?,?,?,0)").bind(result.id,queryId,result.title,result.url,result.domain,result.description,result.publishedAt||null,result.provider).run();
       if(results.length>=10)break;
