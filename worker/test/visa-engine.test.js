@@ -211,3 +211,21 @@ test("AI visa assistant returns live Brave search leads as unverified and never 
     assert.match(result.answer,/unverified leads/);
   }finally{globalThis.fetch=originalFetch;}
 });
+
+
+test("AI-unavailable visa assistant still returns safe live-search leads and includes the traveler question",async()=>{
+  const originalFetch=globalThis.fetch;
+  let requestedUrl="";
+  globalThis.fetch=async url=>{
+    requestedUrl=String(url);
+    return new Response(JSON.stringify({web:{results:[{title:"Official immigration portal",url:"https://immigration.example.gov/entry",description:"Candidate only."}]}}),{status:200,headers:{"content-type":"application/json"}});
+  };
+  try{
+    const result=await (await import("../src/visa-engine.js")).answerVisaQuestion({BRAVE_SEARCH_API_KEY:"test-only"},{question:"Do I need a visa for tourism?",countryCode:"GB",nationality:"VN",residenceCountry:"MX",purpose:"tourism"});
+    assert.equal(result.status,"ASSISTANT_UNAVAILABLE");
+    assert.equal(result.liveSearchStatus,"LIVE_SEARCH_COMPLETED_UNVERIFIED");
+    assert.equal(result.liveSearchCandidates.length,1);
+    assert.equal(result.liveSearchCandidates[0].authorityConfirmed,false);
+    assert.match(decodeURIComponent(new URL(requestedUrl).searchParams.get("q")),/Do I need a visa for tourism/);
+  }finally{globalThis.fetch=originalFetch;}
+});
