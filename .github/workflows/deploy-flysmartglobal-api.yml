@@ -95,6 +95,7 @@ jobs:
           FLIGHTAWARE_API_KEY: ${{ secrets.FLIGHTAWARE_API_KEY }}
           FLIGHTAWARE_COMMERCIAL_LICENSE_CONFIRMED: ${{ secrets.FLIGHTAWARE_COMMERCIAL_LICENSE_CONFIRMED }}
           GOOGLE_TRANSLATE_API_KEY: ${{ secrets.GOOGLE_TRANSLATE_API_KEY }}
+          BRAVE_SEARCH_API_KEY: ${{ secrets.BRAVE_SEARCH_API_KEY }}
         run: |
           if [[ -z "$CLOUDFLARE_API_TOKEN" || -z "$CLOUDFLARE_ACCOUNT_ID" ]]; then
             echo "::error::Set CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID in GitHub repository Actions secrets. Do not paste them into chat."
@@ -112,6 +113,7 @@ jobs:
           if [[ -n "$TRAVELPAYOUTS_API_TOKEN" ]]; then printf '%s' "$TRAVELPAYOUTS_API_TOKEN" | npx wrangler secret put TRAVELPAYOUTS_API_TOKEN; fi
           if [[ -n "$FLIGHTAWARE_API_KEY" ]]; then printf '%s' "$FLIGHTAWARE_API_KEY" | npx wrangler secret put FLIGHTAWARE_API_KEY; fi
           if [[ -n "$GOOGLE_TRANSLATE_API_KEY" ]]; then printf '%s' "$GOOGLE_TRANSLATE_API_KEY" | npx wrangler secret put GOOGLE_TRANSLATE_API_KEY; fi
+          if [[ -n "$BRAVE_SEARCH_API_KEY" ]]; then printf '%s' "$BRAVE_SEARCH_API_KEY" | npx wrangler secret put BRAVE_SEARCH_API_KEY; fi
           printf '%s' "${FLIGHTAWARE_COMMERCIAL_LICENSE_CONFIRMED:-false}" | npx wrangler secret put FLIGHTAWARE_COMMERCIAL_LICENSE_CONFIRMED
 
       - name: Apply D1 migrations
@@ -149,6 +151,25 @@ jobs:
             console.error('Worker health check failed:', response.status, body);
             process.exit(1);
           }
+          if (body?.capabilities?.travelIntelligence !== true) {
+            console.error('Global Travel Intelligence is not configured. Confirm the Cloudflare Workers AI binding; Brave Search is optional because Wikimedia and Open-Meteo are the default open-data sources.');
+            process.exit(1);
+          }
+          const travel = await fetch('https://flysmartglobal-api.tinakhoi0303.workers.dev/api/destination/intelligence', { method:'POST', headers:{'content-type':'application/json',accept:'application/json',origin:'https://flysmartglobal.pages.dev'}, body:JSON.stringify({destination:'Kyoto, Japan',language:'en',mode:'destination'}) });
+          const travelBody = await travel.json().catch(()=>null);
+          if (!travel.ok || travelBody?.ok !== true || travelBody?.aiStatus !== 'generated' || travelBody?.sourceStatus !== 'web_evidence_found' || !travelBody?.sources?.length) {
+            console.error('Global Travel Intelligence smoke test failed:', travel.status, travelBody);
+            process.exit(1);
+          }
+          console.log('Global Travel Intelligence returned an AI answer with', travelBody.sources.length, 'web sources.');
+          const chat = await fetch('https://flysmartglobal-api.tinakhoi0303.workers.dev/api/chat', { method:'POST', headers:{'content-type':'application/json',accept:'application/json',origin:'https://flysmartglobal.pages.dev'}, body:JSON.stringify({message:'¿Cuáles son dos lugares distintivos para visitar en Kioto, Japón?',language:'es'}) });
+          const chatBody = await chat.json().catch(()=>null);
+          if (!chat.ok || chatBody?.ok !== true || chatBody?.aiStatus !== 'generated' || !chatBody?.sources?.length) { console.error('Spanish AI chat smoke test failed:',chat.status,chatBody); process.exit(1); }
+          const planner = await fetch('https://flysmartglobal-api.tinakhoi0303.workers.dev/api/chat', { method:'POST', headers:{'content-type':'application/json',accept:'application/json',origin:'https://flysmartglobal.pages.dev'}, body:JSON.stringify({message:'Lập lịch trình 3 ngày ở Kyoto cho hai người, ưu tiên văn hóa và ẩm thực.',language:'vi',mode:'planner',destination:'Kyoto, Japan',origin:'Mexico City',start:'2027-03-10',end:'2027-03-13',days:3,travelers:2,interests:'Văn hóa, đền chùa, ẩm thực',budget:'moderate',currency:'USD'}) });
+          const plannerBody = await planner.json().catch(()=>null);
+          if (!planner.ok || plannerBody?.ok !== true || plannerBody?.aiStatus !== 'generated' || !plannerBody?.sources?.length) { console.error('Vietnamese trip planner smoke test failed:',planner.status,plannerBody); process.exit(1); }
+          console.log('Spanish AI chat and Vietnamese structured trip planner smoke tests passed.');
+
           console.log('Worker API health check passed:', body.service, body.time, body.capabilities);
           const alerts = await fetch('https://flysmartglobal-api.tinakhoi0303.workers.dev/api/flight-price-alerts', { headers: { accept: 'application/json' } });
           const alertBody = await alerts.json().catch(() => null);

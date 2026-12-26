@@ -49,6 +49,11 @@ await page.route("https://api.open-meteo.com/v1/forecast**", async route => {
     });
   } catch { /* A superseded weather request may be aborted intentionally. */ }
 });
+const intelligenceCalls=[];
+await page.route("**/api/destination/intelligence",async route=>{
+  const payload=route.request().postDataJSON();intelligenceCalls.push(payload);
+  await route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,reply:"Kyoto destination research ("+payload.language+"): visit Fushimi Inari and the Higashiyama district. [1]",sources:[{title:"Kyoto Official Travel Guide",url:"https://kyoto.travel/en/",domain:"kyoto.travel",description:"Official destination information."}],sourceStatus:"web_evidence_found",aiStatus:"generated",language:payload.language,checkedAt:"2026-12-26T12:00:00.000Z"})});
+});
 await page.route("https://api.frankfurter.dev/v2/rate/**", async route => {
   await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ date: "2026-12-24", base: "USD", quote: "JPY", rate: 150.5 }) });
 });
@@ -72,6 +77,13 @@ try {
   await mainInput.press("ArrowDown");
   await mainInput.press("Enter");
   await page.waitForFunction(() => document.querySelector("#fsg-dd-result")?.textContent.includes("Kyoto, Kyoto Prefecture, Japan"));
+  await page.locator("#fsg-dd-intelligence-answer").getByText(/Kyoto destination research/).waitFor({state:"visible"});
+  assert.equal(intelligenceCalls.at(-1)?.destination,"Kyoto, Kyoto Prefecture, Japan","Destination discovery must query the canonical selected city");
+  assert.equal(intelligenceCalls.at(-1)?.latitude,35.0116,"Destination intelligence must use the selected city's exact coordinates");
+  assert.equal(intelligenceCalls.at(-1)?.longitude,135.7681,"Destination intelligence must use the selected city's exact coordinates");
+  assert.equal(intelligenceCalls.at(-1)?.language,"en","Destination intelligence must use the selected language");
+  assert.equal(await page.locator("#fsg-dd-intelligence a").first().getAttribute("href"),"https://kyoto.travel/en/","Destination results must show the underlying source link");
+  assert.equal(await page.locator("#fsg-dd-intelligence a").first().getAttribute("data-fsg-translate"),"true","Destination source links must offer Google website translation in the selected language");
   await page.waitForFunction(() => document.querySelector("#fsg-destination-dashboard")?.textContent.includes("Kyoto, Kyoto Prefecture, Japan"));
   await page.waitForFunction(() => document.querySelector("#fsg-destination-local-time")?.textContent.includes("Asia/Tokyo"));
   assert.equal(await mainInput.inputValue(), "Kyoto, Kyoto Prefecture, Japan");
@@ -85,9 +97,13 @@ try {
   await page.locator("#fsg-fx-convert").click();
   await page.locator("#fsg-fx-result").filter({ hasText: "2026-12-24" }).waitFor({ state: "visible" });
   await page.locator("#language").selectOption("es");
+  await page.locator("#fsg-dd-intelligence-answer").getByText(/Kyoto destination research \(es\)/).waitFor({state:"visible"});
+  assert.equal(intelligenceCalls.at(-1)?.language,"es","Destination intelligence must refresh in Spanish");
   await page.locator("#fsg-ddash-results").getByText(/Hora de observación: 2026-12-24T10:00/).waitFor({ state: "visible" });
   assert.match(await page.locator("#fsg-ddash-results").textContent(), /Fuente: Open-Meteo.*Hora de observación/);
   await page.locator("#language").selectOption("vi");
+  await page.locator("#fsg-dd-intelligence-answer").getByText(/Kyoto destination research \(vi\)/).waitFor({state:"visible"});
+  assert.equal(intelligenceCalls.at(-1)?.language,"vi","Destination intelligence must refresh in Vietnamese");
   await page.locator("#fsg-ddash-results").getByText(/Thời điểm quan trắc: 2026-12-24T10:00/).waitFor({ state: "visible" });
   assert.match(await page.locator("#fsg-ddash-results").textContent(), /Nguồn: Open-Meteo.*Thời điểm quan trắc/);
   await page.locator("#language").selectOption("en");

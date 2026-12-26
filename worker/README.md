@@ -66,3 +66,10 @@ The Pages bridge handles browser API requests. The separate Worker deployment is
 - Partner reporting is real only after each affiliate network is configured to send verified postbacks/API imports. This endpoint does not fabricate bookings or commissions and is not a substitute for partner reconciliation.
 - Currency display must remain informational. Never rewrite supplier checkout amounts, provider prices, or affiliate deep-link parameters. Keep provider amount/currency as the source of truth.
 - Worker API is a separate deployment; this repository change alone does not create the D1 database, secrets, DNS route, or deploy the Worker.
+
+
+## Global Travel Intelligence
+
+The public `POST /api/chat` and `POST /api/destination/intelligence` routes use the Cloudflare Workers AI binding (`AI`) with public Wikimedia (Wikipedia/Wikivoyage) and Open-Meteo evidence. Brave Search is an optional additional source when `BRAVE_SEARCH_API_KEY` is configured; it is not required for the basic destination intelligence path. The API returns source URLs, provider names, source status, AI status, destination context, weather context and a checked timestamp. It must not claim live fares, inventory, opening hours, legal eligibility or timetables unless a connected authoritative provider supplies those facts.
+
+The API health endpoint reports `capabilities.travelIntelligence` when the Workers AI binding is active. Deployment smoke tests require that capability and verify a real destination answer with source links. If adding Brave Search, set `BRAVE_SEARCH_API_KEY` as a Worker secret in both staging and production. Never expose the key in browser JavaScript or commit it to the repository.

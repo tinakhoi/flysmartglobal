@@ -71,6 +71,20 @@ assert.ok(worker.includes('path==="/api/translate"'), "Google Cloud Translation 
 assert.ok(worker.includes("env.GOOGLE_TRANSLATE_API_KEY"), "Google API key must remain server-side");
 assert.ok(worker.includes('targetLanguage') && worker.includes('translationRequirementValues'), "Worker must validate translation language and visa-document translation requirements");
 assert.ok(worker.includes("julianday(attempted_at)>julianday('now','-1 minute')"), "Translation rate limit must compare stored ISO timestamps safely");
+assert.ok(worker.includes('path==="/api/chat"')&&worker.includes('path==="/api/destination/intelligence"'), "AI chat and destination intelligence must be routed through the production API Worker");
+assert.ok(worker.includes("api.search.brave.com/res/v1/web/search")&&worker.includes("X-Subscription-Token"), "Travel intelligence must retrieve real web evidence server-side");
+assert.ok(worker.includes("wikiTravelEvidence")&&worker.includes("en.wikivoyage.org")&&worker.includes("open-meteo.com/v1/forecast"), "Travel intelligence must work with free Wikimedia and Open-Meteo sources without a Brave key");
+assert.ok(worker.includes("TRAVEL_INTELLIGENCE_MODEL")&&worker.includes("WEB AND OPEN-DATA EVIDENCE"), "AI travel answers must be grounded in retrieved evidence");
+assert.ok(worker.includes("TRAVEL_INTELLIGENCE_FALLBACK_MODEL")&&worker.includes("@cf/meta/llama-3.3-70b-instruct-fp8-fast"), "Travel intelligence must have a documented fallback AI model");
+assert.ok(worker.includes("sourceStatus")&&worker.includes("aiStatus")&&worker.includes("checkedAt"), "Travel intelligence must expose evidence, AI and freshness status");
+const destination = read("destination-discovery.js");
+assert.ok(destination.includes('fetch("/api/destination/intelligence"')&&destination.includes("data.sources")&&destination.includes('dataset.fsgTranslate="true"'), "Destination discovery must show researched results, source links and selected-language translation");
+const planner = read("trip-planning.js");
+assert.ok(planner.includes('mode:"planner"')&&planner.includes("renderPlannerSources(data.sources")&&planner.includes('dataset.fsgTranslate="true"'), "AI trip plans must retrieve, display and translate destination research sources");
+assert.ok(planner.includes("destination,origin,start,end,days,travelers,budget,currency,interests"), "Trip planner must pass structured traveler context to the AI backend");
+assert.ok(index.includes("siteLanguage.addEventListener('change'"), "AI assistant language must stay synchronized with the site-wide EN/ES/VI selector");
+assert.ok(index.includes("data.sources.slice(0,8)")&&index.includes("fsg-ai-sources"), "Floating AI assistant must display its source links");
+assert.ok(index.includes("Fuentes de investigación")&&index.includes("Nguồn nghiên cứu"), "AI assistant source labels must be localized in EN/ES/VI");
 
 const visa = read("visa-immigration.js");
 const prebooking = read("pre-booking-visa-check.js");
