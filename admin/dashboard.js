@@ -12,7 +12,14 @@ function excel(rows,filename){
  const xml='<?xml version="1.0" encoding="UTF-8"?><?mso-application progid="Excel.Sheet"?><Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet"><Worksheet ss:Name="FLYSMARTGLOBAL"><Table><Row>'+cols.map(cell).join("")+'</Row>'+rows.map(row=>'<Row>'+cols.map(key=>cell(row[key])).join("")+'</Row>').join("")+'</Table></Worksheet></Workbook>';
  const url=URL.createObjectURL(new Blob([xml],{type:"application/vnd.ms-excel;charset=utf-8"})),a=document.createElement("a");a.href=url;a.download=filename;a.click();URL.revokeObjectURL(url);
 }
-function currentExportRows(){
+async function fetchAllPages(path,params,field){
+ const rows=[],pageSize=100;let page=1,total=Infinity;
+ while(rows.length<total&&page<=1000){const query=new URLSearchParams(params);query.set("page",String(page));query.set("pageSize",String(pageSize));const data=await api(path+"?"+query.toString());const batch=data[field]||[];rows.push(...batch);total=Number(data.total??batch.length);if(!batch.length)break;page++;}
+ return rows;
+}
+function usersExportParams(){const p={sort:$("#userSort").value,direction:$("#userDirection").value};if($("#userSearch").value.trim())p.q=$("#userSearch").value.trim();if($("#roleFilter").value)p.role=$("#roleFilter").value;if($("#statusFilter").value)p.status=$("#statusFilter").value;return p;}
+function auditExportParams(){const p={sort:$("#auditSort").value,direction:$("#auditDirection").value};if($("#auditFrom").value)p.from=$("#auditFrom").value;if($("#auditTo").value)p.to=$("#auditTo").value;if($("#auditSearch").value.trim())p.q=$("#auditSearch").value.trim();return p;}
+async function currentExportRows(){
  if(state.activeView==="overview"){
   const d=state.overview||{},rows=[{section:"Summary",metric:"Registered users",value:d.users||0},{section:"Summary",metric:"Saved trips",value:d.trips||0},{section:"Summary",metric:"Affiliate clicks",value:d.affiliateClicks||0},{section:"Summary",metric:"Partner events",value:d.affiliateEvents||0}];
   (state.report?.series||[]).forEach(x=>rows.push({section:"Report",...x}));
@@ -20,8 +27,8 @@ function currentExportRows(){
   (d.affiliateFinanceSnapshots||[]).forEach(x=>rows.push({section:"Finance snapshots",...x}));
   return rows;
  }
- if(state.activeView==="users")return state.users;
- if(state.activeView==="activity")return state.audit;
+ if(state.activeView==="users")return await fetchAllPages("/api/admin/users",usersExportParams(),"users");
+ if(state.activeView==="activity")return await fetchAllPages("/api/admin/audit-logs",auditExportParams(),"logs");
  if(state.activeView==="notifications")return state.notifications;
  if(state.activeView==="settings")return Object.entries(state.settings).map(([setting,value])=>({setting,value}));
  const root=$("#view-sources"),rows=[];
@@ -91,11 +98,11 @@ $("#filterAudit").addEventListener("click",()=>{state.auditPage=1;loadAudit().ca
 $("#auditPrev").addEventListener("click",()=>{state.auditPage=Math.max(1,state.auditPage-1);loadAudit().catch(e=>say(e.message))});$("#auditNext").addEventListener("click",()=>{state.auditPage++;loadAudit().catch(e=>say(e.message))});
 $("#refreshNotifications").addEventListener("click",()=>loadNotifications().catch(e=>say(e.message)));
 $("#settingsForm").addEventListener("submit",async e=>{e.preventDefault();if(state.user.role!=="super_admin")return;const form=e.currentTarget;try{for(const key of ["default_language","theme","notification_digest","report_timezone"]){await api("/api/admin/settings",{method:"PUT",body:JSON.stringify({key,value:form.elements[key].value})});}$("#settingsStatus").textContent="Preferences saved to D1.";await loadSettings();}catch(err){$("#settingsStatus").textContent=err.message;}});
-$("#exportUsers").addEventListener("click",()=>csv(state.users,"flysmartglobal-users.csv"));
-$("#exportAudit").addEventListener("click",()=>csv(state.audit,"flysmartglobal-audit-log.csv"));
+$("#exportUsers").addEventListener("click",async()=>{try{csv(await fetchAllPages("/api/admin/users",usersExportParams(),"users"),"flysmartglobal-users.csv");say("All matching user records exported.");}catch(e){say(e.message)}});
+$("#exportAudit").addEventListener("click",async()=>{try{csv(await fetchAllPages("/api/admin/audit-logs",auditExportParams(),"logs"),"flysmartglobal-audit-log.csv");say("All matching audit records exported.");}catch(e){say(e.message)}});
 $("#exportAuditOverview").addEventListener("click",()=>csv(state.audit,"flysmartglobal-recent-activity.csv"));
 $("#exportClicks").addEventListener("click",()=>csv(state.overview?.clicksByProvider||[],"flysmartglobal-affiliate-clicks.csv"));
-$("#exportExcel").addEventListener("click",()=>excel(currentExportRows(),"flysmartglobal-"+state.activeView+".xls"));
+$("#exportExcel").addEventListener("click",async()=>{try{excel(await currentExportRows(),"flysmartglobal-"+state.activeView+".xls");say("Current dashboard section exported to Excel-compatible workbook.");}catch(e){say(e.message)}});
 $("#exportPdf").addEventListener("click",printCurrentView);
 (async()=>{try{const d=await api("/api/auth/me");if(d.user)await enter(d.user);}catch(e){$("#loginStatus").textContent=e.message;}})();
 })();
