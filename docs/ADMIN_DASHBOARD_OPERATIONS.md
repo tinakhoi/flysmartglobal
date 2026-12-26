@@ -21,7 +21,7 @@ All protected API routes must enforce authorization in the Worker; hiding a butt
 | Method | Endpoint | Purpose |
 |---|---|---|
 | GET | `/api/admin/overview` | Summary metrics, partner clicks, confirmed affiliate events, payouts and provider finance snapshots. Optional `from` and `to` date filters use `YYYY-MM-DD`. |
-| GET | `/api/admin/reports` | D1-backed daily, monthly or yearly counts for users, trips, affiliate clicks and partner events. Query: `groupBy=daily\|monthly\|yearly`, optional `from`, `to`. |
+| GET | `/api/admin/reports` | D1-backed daily, weekly, monthly or yearly counts for users, trips, affiliate clicks and partner events. Query: `groupBy=daily\|weekly\|monthly\|yearly`, optional `from`, `to`. |
 | GET | `/api/admin/users` | Search/filter/sort/paginate user accounts. Query: `page`, `pageSize` (10–100), `q`, `role`, `status`, `sort`, `direction`. |
 | POST | `/api/admin/users/role` | Super Admin changes a user's role. |
 | POST | `/api/admin/users/status` | Super Admin activates/suspends an account; suspension revokes active sessions. |
