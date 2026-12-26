@@ -369,16 +369,16 @@ async function loadCoverage(){
  const node=document.getElementById("coverageNote");
  try{
   const response=await fetch("/api/legal/coverage",{headers:{Accept:"application/json"},cache:"no-store"});
-  if(!response.ok)throw new Error();
-  const data=await response.json();
-  const count=Number(data.verifiedRuleCount||0),pairs=Number(data.verifiedRuleProfilePairs||0);
-  const routes=Number(data.verifiedApplicationRouteCount||0),routePairs=Number(data.applicationRouteProfilePairs||0);
-  const offices=Number(data.verifiedConsularOfficeCount||0);
-  const parts=[t().coverageNote,count?t().verifiedRules.replace("{n}",String(count)):t().noVerifiedRules,
-   t().verifiedPairs.replace("{n}",String(pairs)),t().verifiedRoutes.replace("{n}",String(routes)),
-   t().verifiedRoutePairs.replace("{n}",String(routePairs)),t().verifiedOffices.replace("{n}",String(offices)),t().coverageLimit];
-  node.textContent=parts.join(" ");
- }catch{node.textContent=t().coverageNote+" "+t().noVerifiedRules+" "+t().coverageLimit;}
+  if(!response.ok)throw new Error(t().error);
+  const data=await response.json(),c=data.coverage||{};
+  const labels={
+   vi:["Nguồn đang theo dõi","quốc gia có nguồn","cập nhật đã duyệt","quy tắc visa đã xác minh","lộ trình nộp hồ sơ đã xác minh","văn phòng lãnh sự đã xác minh","thay đổi chờ duyệt","nguồn chờ xác minh"],
+   es:["fuentes monitorizadas","países con fuentes","actualizaciones publicadas y revisadas","reglas de visa verificadas","rutas de solicitud verificadas","oficinas consulares verificadas","cambios pendientes de revisión","fuentes pendientes de verificación"],
+   en:["monitored sources","countries with sources","reviewed published updates","verified visa rules","verified application routes","verified consular offices","changes awaiting review","sources awaiting verification"]
+  }[lang.value]||["monitored sources","countries with sources","reviewed published updates","verified visa rules","verified application routes","verified consular offices","changes awaiting review","sources awaiting verification"];
+  const values=[c.monitoredSources,c.countriesWithSources,c.publishedUpdates,c.verifiedVisaRules,c.verifiedApplicationRoutes,c.verifiedConsularOffices,c.changesAwaitingReview,c.sourcesAwaitingVerification];
+  node.textContent=labels.map((label,i)=>label+": "+Number(values[i]||0)).join(" · ")+" · "+(t().coverageLimit||"Monitored source links are not the same as verified legal rules.");
+ }catch{node.textContent=t().coverageNote+" "+t().error;}
 }
 async function loadUpdates(){
  const list=document.getElementById("updateCards");list.textContent=t().loading;
