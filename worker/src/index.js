@@ -672,10 +672,10 @@ async function handle(request,env){
     if(!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
     return json(await adminLegalSources(env),200,headers);
   }
-  const legalSourceMatch=path.match(/^\/api\/admin\/legal\/sources\/([a-z0-9-]+)$/);
-  if(legalSourceMatch&&method==="PUT"){
+  const travelSafetySourceMatch=path.match(/^\/api\/admin\/legal\/sources\/([a-z0-9-]+)$/);
+  if(travelSafetySourceMatch&&method==="PUT"){
     if(!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
-    const result=await updateLegalSourceStatus(env,legalSourceMatch[1],await body(request));
+    const result=await updateLegalSourceStatus(env,travelSafetySourceMatch[1],await body(request));
     if(!result.ok)return fail(result.error,result.status||400);
     await audit(env,user.id,"legal.source_status.update","legal_source",result.id,{verification_status:result.verificationStatus,topic:result.topic});
     return json(result,200,headers);
