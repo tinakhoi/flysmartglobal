@@ -17,10 +17,10 @@
   list.forEach(node=>nodes.add(node));
   const active=list.filter(node=>node.isConnected!==false);
   if(lang==="en"){active.forEach(node=>{if(node.dataset.fsgOriginalText!==undefined)node.textContent=node.dataset.fsgOriginalText;node.dataset.fsgTranslationStatus="original";});return {status:"ORIGINAL",count:active.length};}
-  const pending=active.filter(node=>node.dataset.fsgOriginalText===undefined||node.dataset.fsgTranslatedLanguage!==lang);
+  active.forEach(node=>{if(node.dataset.fsgOriginalText===undefined)node.dataset.fsgOriginalText=node.textContent||"";});
+  const pending=active.filter(node=>node.dataset.fsgTranslatedLanguage!==lang&&node.dataset.fsgOriginalText.trim());
   if(!pending.length)return {status:"CACHED",count:active.length};
-  pending.forEach(node=>{if(node.dataset.fsgOriginalText===undefined)node.dataset.fsgOriginalText=node.textContent||"";});
-  const texts=pending.map(node=>node.dataset.fsgOriginalText).filter(Boolean);
+  const texts=pending.map(node=>node.dataset.fsgOriginalText);
   if(!texts.length)return {status:"EMPTY",count:0};
   try{
    const response=await fetch("/api/translate",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},credentials:"same-origin",cache:"no-store",body:JSON.stringify({texts,targetLanguage:lang,sourceLanguage:"auto"})});
