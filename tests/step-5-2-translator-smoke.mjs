@@ -20,3 +20,16 @@ assert.ok(read("worker/src/website-translation.js").includes('source_lang:source
 
 assert.ok(read("website-translation/index.html").includes("const transactional=href"),"Translated reader must leave transactional links on the original provider");
 assert.ok(read("worker/src/website-translation.js").includes("sourceLanguageDetected"),"Website reader must disclose page-language detection/fallback");
+
+const android=read("android/app/src/main/java/com/flysmartglobal/translator/MainActivity.kt");
+const gradle=read("android/app/build.gradle.kts");
+const manifest=read("android/app/src/main/AndroidManifest.xml");
+assert.ok(page.includes('data-tab="conversation"')&&page.includes('id="conversationStart"')&&page.includes('id="voiceSpeaker"'),"Live conversation and speaker selector UI are required");
+assert.ok(js.includes("speechSynthesis.getVoices()")&&js.includes("localService")&&js.includes("liveConversation")&&js.includes("conversationRecognition"),"Browser voice output and turn-based live conversation must be implemented");
+assert.ok(js.includes('source=String(source||"auto").toLowerCase().split("-")[0]'),"Voice locale tags must be normalized to ISO language codes before Worker translation");
+assert.ok(android.includes("com.google.mlkit:translate")===false,"Android source must not hard-code dependency coordinates");
+assert.ok(gradle.includes('com.google.mlkit:translate:17.0.3')&&gradle.includes('com.google.mlkit:language-id:17.0.6')&&gradle.includes('com.google.mlkit:text-recognition:16.0.1'),"Native ML Kit translation, language identification and OCR dependencies are required");
+for(const token of ["downloadModelIfNeeded","isModelDownloaded","TranslateRemoteModel","translateOffline","LanguageIdentification","TextRecognition","PdfRenderer","EXTRA_PREFER_OFFLINE","isNetworkConnectionRequired","Start live two-way conversation"])assert.ok(android.includes(token),"Missing native offline capability: "+token);
+assert.ok(manifest.includes("android.permission.RECORD_AUDIO")&&manifest.includes("android.speech.RecognitionService"),"Android microphone permission and speech service visibility are required");
+assert.ok(android.includes("No text is sent to the server"),"Offline translation must run on-device without sending source text to the Worker");
+console.log("Step 5.2 native Android offline ML Kit, voice, speaker, OCR and PDF capability checks passed.");
