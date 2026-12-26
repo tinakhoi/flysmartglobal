@@ -6,12 +6,32 @@ async function api(path,options={}){const response=await fetch(path,{credentials
 function safeCsvValue(value){const raw=value&&typeof value==="object"?JSON.stringify(value):String(value??"");return /^[\u0000-\u0020]*[=+@-]/.test(raw)?"'"+raw:raw;}
 function csv(rows,filename){if(!rows.length){say("No data to export.");return;}const cols=[...new Set(rows.flatMap(x=>Object.keys(x)))];const quote=v=>'"'+safeCsvValue(v).replace(/"/g,'""')+'"';const content=[cols.map(quote).join(","),...rows.map(row=>cols.map(k=>quote(row[k])).join(","))].join("\r\n");const url=URL.createObjectURL(new Blob(["\uFEFF"+content],{type:"text/csv;charset=utf-8"}));const a=document.createElement("a");a.href=url;a.download=filename;a.click();URL.revokeObjectURL(url);}
 function xmlEscape(value){return String(value??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&apos;");}
+function zipStore(files){
+ const encoder=new TextEncoder(),local=[],central=[];let offset=0;
+ const crc32=bytes=>{let crc=0xffffffff;for(const byte of bytes){crc^=byte;for(let bit=0;bit<8;bit++)crc=(crc>>>1)^((crc&1)?0xedb88320:0);}return (crc^0xffffffff)>>>0;};
+ for(const file of files){
+  const name=encoder.encode(file.name),data=encoder.encode(file.content),crc=crc32(data),lh=new Uint8Array(30+name.length+data.length),lv=new DataView(lh.buffer);
+  lv.setUint32(0,0x04034b50,true);lv.setUint16(4,20,true);lv.setUint16(6,0x0800,true);lv.setUint16(8,0,true);lv.setUint16(10,0,true);lv.setUint16(12,0x21,true);lv.setUint32(14,crc,true);lv.setUint32(18,data.length,true);lv.setUint32(22,data.length,true);lv.setUint16(26,name.length,true);lv.setUint16(28,0,true);lh.set(name,30);lh.set(data,30+name.length);local.push(lh);
+  const ch=new Uint8Array(46+name.length),cv=new DataView(ch.buffer);cv.setUint32(0,0x02014b50,true);cv.setUint16(4,20,true);cv.setUint16(6,20,true);cv.setUint16(8,0x0800,true);cv.setUint16(10,0,true);cv.setUint16(12,0,true);cv.setUint16(14,0x21,true);cv.setUint32(16,crc,true);cv.setUint32(20,data.length,true);cv.setUint32(24,data.length,true);cv.setUint16(28,name.length,true);cv.setUint16(30,0,true);cv.setUint16(32,0,true);cv.setUint16(34,0,true);cv.setUint16(36,0,true);cv.setUint32(38,0,true);cv.setUint32(42,offset,true);ch.set(name,46);central.push(ch);offset+=lh.length;
+ }
+ const centralSize=central.reduce((sum,x)=>sum+x.length,0),end=new Uint8Array(22),ev=new DataView(end.buffer);ev.setUint32(0,0x06054b50,true);ev.setUint16(4,0,true);ev.setUint16(6,0,true);ev.setUint16(8,files.length,true);ev.setUint16(10,files.length,true);ev.setUint32(12,centralSize,true);ev.setUint32(16,offset,true);ev.setUint16(20,0,true);
+ return new Blob([...local,...central,end],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
+}
+function excelColumn(index){let name="";for(let n=index+1;n>0;n=Math.floor((n-1)/26))name=String.fromCharCode(65+(n-1)%26)+name;return name;}
 function excel(rows,filename){
  if(!rows.length){say("No data to export.");return;}
  const cols=[...new Set(rows.flatMap(row=>Object.keys(row)))];
- const cell=value=>{const v=value&&typeof value==="object"?JSON.stringify(value):value;return '<Cell><Data ss:Type="'+(typeof v==="number"&&Number.isFinite(v)?"Number":"String")+'">'+xmlEscape(v)+'</Data></Cell>';};
- const xml='<?xml version="1.0" encoding="UTF-8"?><?mso-application progid="Excel.Sheet"?><Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet"><Worksheet ss:Name="FLYSMARTGLOBAL"><Table><Row>'+cols.map(cell).join("")+'</Row>'+rows.map(row=>'<Row>'+cols.map(key=>cell(row[key])).join("")+'</Row>').join("")+'</Table></Worksheet></Workbook>';
- const url=URL.createObjectURL(new Blob([xml],{type:"application/vnd.ms-excel;charset=utf-8"})),a=document.createElement("a");a.href=url;a.download=filename;a.click();URL.revokeObjectURL(url);
+ const cell=(value,reference)=>{const v=value&&typeof value==="object"?JSON.stringify(value):value;if(typeof v==="number"&&Number.isFinite(v))return '<c r="'+reference+'"><v>'+v+'</v></c>';return '<c r="'+reference+'" t="inlineStr"><is><t xml:space="preserve">'+xmlEscape(v)+'</t></is></c>';};
+ const rowXml=(values,rowNumber)=>'<row r="'+rowNumber+'">'+values.map((value,index)=>cell(value,excelColumn(index)+rowNumber)).join("")+'</row>';
+ const sheet='<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>'+rowXml(cols,1)+rows.map((row,index)=>rowXml(cols.map(key=>row[key]),index+2)).join("")+'</sheetData></worksheet>';
+ const files=[
+  {name:"[Content_Types].xml",content:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>'},
+  {name:"_rels/.rels",content:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'},
+  {name:"xl/workbook.xml",content:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="FLYSMARTGLOBAL" sheetId="1" r:id="rId1"/></sheets></workbook>'},
+  {name:"xl/_rels/workbook.xml.rels",content:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>'},
+  {name:"xl/worksheets/sheet1.xml",content:sheet}
+ ];
+ const url=URL.createObjectURL(zipStore(files)),a=document.createElement("a");a.href=url;a.download=filename.replace(/\.xls$/i,".xlsx");a.click();URL.revokeObjectURL(url);
 }
 async function fetchAllPages(path,params,field){
  const rows=[],pageSize=100;let page=1,total=Infinity;
@@ -103,7 +123,7 @@ $("#exportUsers").addEventListener("click",async()=>{try{csv(await fetchAllPages
 $("#exportAudit").addEventListener("click",async()=>{try{csv(await fetchAllPages("/api/admin/audit-logs",auditExportParams(),"logs"),"flysmartglobal-audit-log.csv");say("All matching audit records exported.");}catch(e){say(e.message)}});
 $("#exportAuditOverview").addEventListener("click",()=>csv(state.audit,"flysmartglobal-recent-activity.csv"));
 $("#exportClicks").addEventListener("click",()=>csv(state.overview?.clicksByProvider||[],"flysmartglobal-affiliate-clicks.csv"));
-$("#exportExcel").addEventListener("click",async()=>{try{excel(await currentExportRows(),"flysmartglobal-"+state.activeView+".xls");say("Current dashboard section exported to Excel-compatible workbook.");}catch(e){say(e.message)}});
+$("#exportExcel").addEventListener("click",async()=>{try{excel(await currentExportRows(),"flysmartglobal-"+state.activeView+".xlsx");say("Current dashboard section exported to Excel-compatible workbook.");}catch(e){say(e.message)}});
 $("#exportPdf").addEventListener("click",printCurrentView);
 (async()=>{try{const d=await api("/api/auth/me");if(d.user)await enter(d.user);}catch(e){$("#loginStatus").textContent=e.message;}})();
 })();
