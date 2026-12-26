@@ -41,9 +41,9 @@ export function validateVisaCheckInput(raw) {
   for (const doc of documents) {
     if (!doc || typeof doc!=="object") return {ok:false,error:"Invalid third-country document description."};
     const issuer=iso2(doc.issuerCountry), type=String(doc.documentType||""), category=String(doc.visaCategory||"").trim().slice(0,80);
-    const issuedOn=doc.issuedOn||null,documentStatus=["unknown","valid","expired","pending","revoked"].includes(doc.documentStatus)?doc.documentStatus:"unknown";
-    if (!issuer || !DOC_TYPES.has(type) || !category || (doc.validUntil&&!validDate(doc.validUntil)) || (issuedOn&&!validDate(issuedOn)) || (issuedOn&&issuedOn>departureDate) || (issuedOn&&doc.validUntil&&issuedOn>doc.validUntil)) return {ok:false,error:"A third-country document needs an issuing country, document type, category and valid issue/expiry dates."};
-    cleanDocs.push({issuerCountry:issuer,documentType:type,visaCategory:category,issuedOn,documentStatus,validUntil:doc.validUntil||null,entryCount:["single","multiple","unknown"].includes(doc.entryCount)?doc.entryCount:"unknown",used:typeof doc.used==="boolean"?doc.used:null});
+    const issuedOn=doc.issuedOn||null,documentStatus=["unknown","valid","expired","pending","revoked"].includes(doc.documentStatus)?doc.documentStatus:"unknown",entriesUsed=doc.entriesUsed===null||doc.entriesUsed===undefined||doc.entriesUsed===""?null:Number(doc.entriesUsed);
+    if ((entriesUsed!==null&&(!Number.isInteger(entriesUsed)||entriesUsed<0||entriesUsed>100)) || !issuer || !DOC_TYPES.has(type) || !category || (doc.validUntil&&!validDate(doc.validUntil)) || (issuedOn&&!validDate(issuedOn)) || (issuedOn&&issuedOn>departureDate) || (issuedOn&&doc.validUntil&&issuedOn>doc.validUntil)) return {ok:false,error:"A third-country document needs an issuing country, document type, category and valid issue/expiry dates."};
+    cleanDocs.push({issuerCountry:issuer,documentType:type,visaCategory:category,issuedOn,documentStatus,validUntil:doc.validUntil||null,entryCount:["single","multiple","unknown"].includes(doc.entryCount)?doc.entryCount:"unknown",entriesUsed,used:typeof doc.used==="boolean"?doc.used:null});
   }
   const legs=Array.isArray(raw.routeLegs)?raw.routeLegs:[];
   if(legs.length>12)return {ok:false,error:"A route can contain up to 12 transit legs."};
