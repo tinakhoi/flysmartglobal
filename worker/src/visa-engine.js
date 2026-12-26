@@ -90,7 +90,7 @@ async function rulesFor(env, type, profile, destination, extra={}) {
     if(rule.maximum_stay_days&&profile.stayDays&&profile.stayDays>rule.maximum_stay_days)return false;
     if(rule.minimum_passport_validity_days!==null&&rule.minimum_passport_validity_days!==undefined){if(!profile.passportExpiry)return false;const passportDays=Math.floor((Date.parse(profile.passportExpiry+"T00:00:00Z")-Date.parse(profile.departureDate+"T00:00:00Z"))/86400000);if(passportDays<rule.minimum_passport_validity_days)return false;}
     for(const [field,condition] of [["separateTicket","separate_ticket_allowed"],["selfTransfer","self_transfer_allowed"],["baggageRecheck","baggage_recheck_allowed"],["airportChange","airport_change_allowed"],["overnight","overnight_allowed"]]){
-      if(extra[field]===true&&rule[condition]===0)return false;
+      if(extra[field]===true&&rule[condition]!==1)return false;
     }
     if(rule.recognition_basis==="third_country_visa"||rule.recognition_basis==="residence_permit"){
       const typeNeeded=rule.recognition_basis==="residence_permit"?"residence_permit":rule.recognized_document_type;
