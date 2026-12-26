@@ -77,7 +77,8 @@ try {
     const result = await window.FSGTextTranslation.translateElements([node], "vi");
     return { text: node.textContent, original: node.dataset.fsgOriginalText, status: node.dataset.fsgTranslationStatus, result };
   });
-  assert.equal(translated.text, "VI: Visa application source summary");
+  assert.ok(translated.text.startsWith("VI: Visa application source summary"), "Search text should be translated");
+  assert.ok(translated.text.includes("Bản dịch máy của Google"), "Translated text must carry a visible machine-translation label");
   assert.equal(translated.original, "Visa application source summary");
   assert.equal(translated.status, "machine-translated");
   assert.equal(translated.result.status, "TRANSLATED");
