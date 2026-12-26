@@ -50,6 +50,35 @@ function render(){
  });
 }
 function linkFor(id){return partners.find(p=>p.id===id);}
+const intelligenceCopy={
+ en:{title:"Destination intelligence",loading:"Searching current destination information…",error:"Destination research is temporarily unavailable. Try again shortly.",noEvidence:"No matching web sources were returned. This is not a verified destination guide.",sources:"Web sources",checked:"Checked",aiUnavailable:"AI summary unavailable; open the sources below to verify details."},
+ es:{title:"Inteligencia del destino",loading:"Buscando información actual del destino…",error:"La investigación del destino no está disponible temporalmente. Inténtalo de nuevo.",noEvidence:"No se encontraron fuentes web coincidentes. Esta no es una guía verificada del destino.",sources:"Fuentes web",checked:"Consultado",aiUnavailable:"El resumen de IA no está disponible; abre las fuentes para verificar los detalles."},
+ vi:{title:"Thông tin chuyên sâu điểm đến",loading:"Đang tìm thông tin điểm đến mới nhất…",error:"Tạm thời chưa thể nghiên cứu điểm đến. Vui lòng thử lại sau.",noEvidence:"Không tìm thấy nguồn web phù hợp. Đây chưa phải hướng dẫn điểm đến đã được xác minh.",sources:"Nguồn thông tin trên web",checked:"Thời điểm tra cứu",aiUnavailable:"AI chưa tạo được phần tổng hợp; hãy mở các nguồn bên dưới để kiểm tra."}
+};
+let intelligenceRequest=0;
+async function loadDestinationIntelligence(destination,detail){
+ const id=++intelligenceRequest,t=intelligenceCopy[currentLang()];
+ let panel=root.querySelector("#fsg-dd-intelligence");
+ if(!panel){panel=document.createElement("section");panel.id="fsg-dd-intelligence";panel.className="fsg-dd-intelligence";const result=el("fsg-dd-result");result.insertAdjacentElement("afterend",panel);}
+ panel.replaceChildren();const heading=document.createElement("h3");heading.textContent=t.title;const status=document.createElement("p");status.setAttribute("role","status");status.textContent=t.loading;panel.append(heading,status);
+ try{
+  const response=await fetch("/api/destination/intelligence",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",cache:"no-store",body:JSON.stringify({destination,language:currentLang(),mode:"destination"})});
+  const data=await response.json();
+  if(id!==intelligenceRequest||safeText(el("fsg-dd-input").value)!==destination)return;
+  panel.replaceChildren();panel.append(heading);
+  if(!response.ok||!data.ok){status.textContent=t.error;panel.append(status);return;}
+  const answer=document.createElement("p");answer.className="fsg-dd-intelligence-answer";answer.textContent=data.reply||t.noEvidence;panel.append(answer);
+  if(data.sourceStatus!=="web_evidence_found"||!data.sources?.length){const note=document.createElement("p");note.className="fsg-dd-intelligence-note";note.textContent=t.noEvidence;panel.append(note);}
+  if(data.sources?.length){
+   const label=document.createElement("strong");label.textContent=t.sources;panel.append(label);
+   const list=document.createElement("ol");list.className="fsg-dd-intelligence-sources";
+   data.sources.forEach(source=>{const item=document.createElement("li"),link=document.createElement("a"),description=document.createElement("p");link.href=source.url;link.target="_blank";link.rel="noopener noreferrer";link.textContent=source.title;description.textContent=[source.domain,source.description].filter(Boolean).join(" — ");item.append(link,description);list.append(item);});
+   panel.append(list);
+  }else if(data.sourceStatus==="search_not_configured"){const note=document.createElement("p");note.className="fsg-dd-intelligence-note";note.textContent=t.noEvidence;panel.append(note);}
+  const checked=document.createElement("small");checked.textContent=t.checked+": "+new Date(data.checkedAt).toLocaleString(currentLang());panel.append(checked);
+  if(data.aiStatus!=="generated"){const note=document.createElement("p");note.className="fsg-dd-intelligence-note";note.textContent=t.aiUnavailable;panel.append(note);}
+ }catch(error){if(id!==intelligenceRequest)return;panel.replaceChildren(heading);status.textContent=t.error;panel.append(status);}
+}
 function build(){
  const t=copy[currentLang()], destination=safeText(el("fsg-dd-input").value);
  if(!destination){el("fsg-dd-result").textContent=t.empty;return;}
@@ -57,6 +86,7 @@ function build(){
  refreshShareLinks();
  const detail=selectedPlace&&String(selectedPlace.destination||"")===destination?{...selectedPlace,destination}:{destination};
  window.dispatchEvent(new CustomEvent("fsg:destination-selected",{detail}));
+ loadDestinationIntelligence(destination,detail);
  ["tours","transport","stay","esim"].forEach(id=>{
   const p=linkFor(id),a=el("fsg-dd-"+id+"-button");
   if(a&&p){a.href=p.url;a.target="_self";a.rel="sponsored nofollow";a.textContent=t.go+" · "+p.name;}
