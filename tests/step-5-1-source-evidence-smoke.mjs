@@ -8,6 +8,8 @@ const worker = await readFile(new URL("../worker/src/legal-monitor.js", import.m
 test("admin legal source review preloads previously recorded verification evidence", () => {
   assert.match(source, /evidenceUrl\.value=x\.verification_evidence_url\|\|""/);
   assert.match(source, /evidenceNote\.value=x\.verification_evidence_note\|\|""/);
+  assert.match(source, /x\.verification_checked_at/);
+  assert.match(source, /x\.verification_checked_by\|\|"—"/);
   assert.match(worker, /verification_evidence_url,verification_evidence_note,verification_checked_at,verification_checked_by/);
 });
 
