@@ -367,7 +367,7 @@ async function handle(request,env){
     const airport=String(url.searchParams.get("airport")||"").trim().toUpperCase();
     const airline=String(url.searchParams.get("airline")||"").trim().toUpperCase();
     const date=String(url.searchParams.get("date")||"").trim();
-    if(!/^[A-Z]{3}$/.test(airport)||!/^[A-Z0-9]{2,3}$/.test(airline)||!/^\\d{4}-\\d{2}-\\d{2}$/.test(date)||!validDate(date))return fail("Choose a valid destination airport, airline and travel date.");
+    if(!/^[A-Z]{3}$/.test(airport)||!/^[A-Z0-9]{2,3}$/.test(airline)||!/^\d{4}-\d{2}-\d{2}$/.test(date)||!validDate(date))return fail("Choose a valid destination airport, airline and travel date.");
     return json({ok:true,status:"SCHEDULE_PROVIDER_NOT_CONFIGURED",provider:null,flights:[],message:"No verified, commercially permitted free global schedule source is connected. No flight numbers are guessed."},200,headers);
   }
 
