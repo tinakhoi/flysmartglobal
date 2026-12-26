@@ -32,6 +32,13 @@ try {
   assert.ok(response?.ok(), "Translator page must load");
   await page.waitForFunction(() => document.querySelector("#textStatus")?.textContent.includes("Cloudflare Workers AI language options loaded: 3 languages."));
   assert.equal(await page.locator("#target option").count(), 3, "Target language selector must match the supported Cloudflare AI language list");
+  await page.locator('[data-tab="conversation"]').click();
+  await page.locator("#conversationStart").click();
+  await page.waitForFunction(() => document.querySelector("#conversationStatus")?.textContent.includes("Listening in Spanish"));
+  assert.equal(translationCalls[0]?.sourceLanguage,"en","Speech locale tags must be normalized to ISO source codes");
+  assert.equal(translationCalls[0]?.targetLanguage,"es","Live conversation must send the selected target language");
+  await page.locator("#conversationStop").click();
+  assert.match(await page.locator("#conversationStatus").textContent(),/stopped/i);
   await page.locator('[data-tab="camera"]').click();
   await page.locator("#startCamera").click();
   await page.waitForFunction(() => document.querySelector("#cameraStatus")?.textContent.includes("Camera active"));
