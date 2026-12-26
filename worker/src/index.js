@@ -1395,7 +1395,7 @@ async function handle(request,env,executionCtx){
     const today=dateKeyInZone(new Date(),timezone),to=params.searchParams.get("to")||today;
     let from=params.searchParams.get("from")||"";
     if(!validDate(to)||(from&&!validDate(from)))return fail("Use valid YYYY-MM-DD report dates.",400);
-    if(!from){const startDate=new Date(to+"T00:00:00.000Z");if(groupBy==="daily")startDate.setUTCDate(startDate.getUTCDate()-29);else if(groupBy==="weekly")startDate.setUTCDate(startDate.getUTCDate()-83);else if(groupBy==="monthly")startDate.setUTCMonth(startDate.getUTCMonth()-11);else startDate.setUTCFullYear(startDate.getUTCFullYear()-4);from=startDate.toISOString().slice(0,10);}
+    if(!from){const endDate=new Date(to+"T00:00:00.000Z");let startDate;if(groupBy==="daily"){startDate=new Date(endDate);startDate.setUTCDate(startDate.getUTCDate()-29);}else if(groupBy==="weekly"){startDate=new Date(endDate);startDate.setUTCDate(startDate.getUTCDate()-83);}else if(groupBy==="monthly"){startDate=new Date(Date.UTC(endDate.getUTCFullYear(),endDate.getUTCMonth()-11,1));}else{startDate=new Date(Date.UTC(endDate.getUTCFullYear()-4,0,1));}from=startDate.toISOString().slice(0,10);}
     if(from>to)return fail("Report start date must not be after its end date.",400);
     const buckets=reportPeriodBuckets(from,to,groupBy,timezone);
     const bucketLimit=groupBy==="daily"?366:groupBy==="weekly"?260:groupBy==="monthly"?120:50;
