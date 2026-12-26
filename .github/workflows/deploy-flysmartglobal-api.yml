@@ -134,6 +134,17 @@ jobs:
           node --input-type=module <<'NODE'
           const response = await fetch('https://flysmartglobal-api.tinakhoi0303.workers.dev/api/health', { headers: { accept: 'application/json' } });
           const body = await response.json().catch(() => null);
+          if (body?.capabilities?.googleCloudTranslation) {
+            const translationResponse = await fetch('https://flysmartglobal-api.tinakhoi0303.workers.dev/api/translate', { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json', origin: 'https://flysmartglobal.pages.dev' }, body: JSON.stringify({ texts: ['Visa application requirements must be checked with the official authority.'], sourceLanguage: 'en', targetLanguage: 'vi' }) });
+            const translationBody = await translationResponse.json().catch(() => null);
+            if (!translationResponse.ok || translationBody?.ok !== true || !translationBody.translations?.[0]?.text) {
+              console.error('Google Cloud Translation production smoke test failed:', translationResponse.status, translationBody);
+              process.exit(1);
+            }
+            console.log('Google Cloud Translation EN→VI smoke test passed.');
+          } else {
+            console.log('Google Cloud Translation secret is not configured; API activation remains pending.');
+          }
           if (!response.ok || body?.ok !== true || body?.service !== 'flysmartglobal-api' || body?.capabilities?.partnerApplications !== true || body?.capabilities?.affiliateFinanceSync !== true || body?.capabilities?.legalAiMonitoring !== true || body?.capabilities?.visaRuleEngine !== true || body?.capabilities?.visaReadinessReports !== true || body?.capabilities?.visaApplicationIntelligence !== true || body?.capabilities?.visaApplicationEvidence !== true) {
             console.error('Worker health check failed:', response.status, body);
             process.exit(1);
