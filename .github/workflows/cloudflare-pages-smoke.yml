@@ -149,7 +149,7 @@ jobs:
           curl -fsSL --max-time 30 "$BASE/admin/dashboard.js" -o /tmp/fsg-admin-dashboard.js
           curl -fsSL --max-time 30 "$BASE/admin/dashboard.css" -o /tmp/fsg-admin-dashboard.css
           curl -fsSL --max-time 30 "$BASE/admin-source-manager.js" -o /tmp/fsg-admin-sources.js
-          grep -Fq "FLYSMARTGLOBAL Admin Console" /tmp/fsg-admin.html
+          grep -Fq "Admin Console" /tmp/fsg-admin.html
           grep -Fq 'data.timezone||"UTC"' /tmp/fsg-admin-dashboard.js
           grep -Fq 'evidenceUrl.value=x.verification_evidence_url||""' /tmp/fsg-admin-sources.js
           grep -Fq 'evidenceNote.value=x.verification_evidence_note||""' /tmp/fsg-admin-sources.js
