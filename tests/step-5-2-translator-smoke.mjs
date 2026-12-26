@@ -16,6 +16,7 @@ assert.ok(js.includes('if(!window.speechSynthesis||!window.SpeechSynthesisUttera
 console.log("Step 5.2 translator foundation and camera/privacy hardening checks passed.");
 assert.ok(worker.includes('source_lang:sourceCode,target_lang:target'),"M2M100 must receive ISO language codes");
 assert.ok(worker.includes('path==="/api/website-translation"')&&worker.includes("translateWebsitePage"),"Expose the public website translation reader gateway");
+assert.ok(worker.includes('path==="/api/vision/assistant"')&&worker.includes("@cf/moondream/moondream3.1-9B-A2B")&&worker.includes("fsg-vision-assistant|"),"Expose a rate-limited online visual travel assistant without a browser-exposed API key");
 assert.ok(read("worker/src/website-translation.js").includes('source_lang:sourceLanguage,target_lang:target'),"Website reader must use model language codes");
 
 assert.ok(read("website-translation/index.html").includes("const transactional=href"),"Translated reader must leave transactional links on the original provider");
