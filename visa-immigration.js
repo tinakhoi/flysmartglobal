@@ -111,12 +111,13 @@ function updateDocumentValidity(entry){
  const expiry=entry.querySelector('[name="documentExpiry"]');if(!expiry)return;
  let note=entry.querySelector("[data-validity-remaining]");if(!note){note=document.createElement("p");note.className="small wide";note.dataset.validityRemaining="";note.setAttribute("aria-live","polite");expiry.closest("label")?.after(note);}
  if(!expiry.value){note.textContent="";return;}
- const [year,month,day]=expiry.value.split("-").map(Number),end=new Date(year,month-1,day),today=new Date();today.setHours(0,0,0,0);
- const days=Math.round((end.getTime()-today.getTime())/86400000),locale=(lang?.value||"en").toLowerCase().slice(0,2);
- note.textContent=days<0?(locale==="vi"?"Đã hết hạn "+Math.abs(days)+" ngày":locale==="es"?"Caducó hace "+Math.abs(days)+" días":"Expired "+Math.abs(days)+" days ago"):(locale==="vi"?"Còn "+days+" ngày":locale==="es"?days+" días restantes":days+" days remaining");
+ const [year,month,day]=expiry.value.split("-").map(Number),end=new Date(year,month-1,day),departureInput=document.querySelector('[name="departureDate"]'),departureDate=departureInput?.value?new Date(...departureInput.value.split("-").map((value,index)=>index===1?Number(value)-1:Number(value))):new Date();
+ departureDate.setHours(0,0,0,0);
+ const days=Math.round((end.getTime()-departureDate.getTime())/86400000),locale=(lang?.value||"en").toLowerCase().slice(0,2),atDeparture=Boolean(departureInput?.value);
+ note.textContent=days<0?(locale==="vi"?"Hết hạn trước ngày khởi hành dự kiến "+Math.abs(days)+" ngày":locale==="es"?"Caduca "+Math.abs(days)+" días antes de la salida prevista":"Expires "+Math.abs(days)+" days before planned departure"):(locale==="vi"?(atDeparture?"Còn hiệu lực "+days+" ngày vào ngày khởi hành":"Còn "+days+" ngày từ hôm nay"):locale==="es"?(atDeparture?days+" días de vigencia en la fecha de salida":days+" días restantes desde hoy"):(atDeparture?days+" days valid on planned departure":days+" days remaining from today"));
 }
 document.addEventListener("input",event=>{if(event.target?.name==="documentExpiry")updateDocumentValidity(event.target.closest("[data-visa-document]"));});
-document.addEventListener("change",event=>{if(event.target?.name==="documentExpiry")updateDocumentValidity(event.target.closest("[data-visa-document]"));});
+document.addEventListener("change",event=>{if(event.target?.name==="documentExpiry")updateDocumentValidity(event.target.closest("[data-visa-document]"));});document.addEventListener("change",event=>{if(event.target?.name==="departureDate")document.querySelectorAll("[data-visa-document]").forEach(updateDocumentValidity);});
 function parseLegs(raw,form){
  const parts=String(raw||"").split(",").map(x=>x.trim()).filter(Boolean),flags={separateTicket:form.elements.separateTicket.checked,selfTransfer:form.elements.selfTransfer.checked,baggageRecheck:form.elements.baggageRecheck.checked,airportChange:form.elements.airportChange.checked,overnight:form.elements.overnight.checked};
  const legs=[];for(const part of parts){const m=part.match(/^([A-Z]{2})(?::([A-Z0-9]{3,4}))?$/i);if(!m)return null;legs.push({countryCode:m[1].toUpperCase(),airportCode:(m[2]||"").toUpperCase(),transitMode:form.elements.transitMode.value,...flags});}
