@@ -89,3 +89,18 @@ The existing legal monitor has a limited curated starting inventory including Me
 
 ## Ownership and boundaries
 FLYSMARTGLOBAL controls its source code, schema, business logic and curated metadata. Official-source content and licensed feeds remain subject to their reuse terms. FSG is not an immigration authority, airline or legal representative; border authorities decide admission and carriers decide boarding.
+
+## Country-specific visa law directory (Step 5.1)
+
+The Immigration Intelligence country selector now drives a dedicated country-law panel. For the selected destination it filters the existing legal-source registry to that country's visa, immigration, border-entry, and legislation sources. Each source card shows the issuing agency/jurisdiction, topic, original source link, monitor state, last checked time, and human-verification timestamp when present. The official consular/VAC directory and fee/processing-time sources remain separate panels. Published legal updates are filtered to the selected destination as well.
+
+This is a jurisdiction-first legal-source directory, not a generated summary of law and not a legal verdict. Imported government / intergovernmental source candidates remain labelled as not human-verified until an administrator verifies them with the required evidence. A country with no registered link is shown as "no source registered", never interpreted as visa-free or as having no immigration law. The traveler eligibility engine continues to use only exact, human-verified rules for passport type, nationality, residence, purpose, date and route.
+
+### Free-data policy for country laws
+
+- Prefer each destination's own immigration authority, Ministry of Foreign Affairs, official gazette / legislation database, and government-operated eVisa portal.
+- Keep one source record per issuing jurisdiction and topic; do not substitute another country's embassy summary for the destination's own law where a primary source exists.
+- Free third-party reference datasets are discovery/cross-check layers only, with licence, snapshot date, per-row source and verification date preserved.
+- PassportBase advertises a no-card sandbox of 100 requests/month, but production starts at USD 99/month; it is not treated as a permanently free production API.
+- Visa Map publishes a free attributed dataset, but the published snapshot is May 2026 and includes Wikipedia-derived rows. It is not promoted to verified legal rules.
+- No third-party source is automatically promoted into FLYSMARTGLOBAL's verified rule registry.
