@@ -208,21 +208,23 @@ async function handle(request,env){
   // Coverage dashboard: source monitoring is deliberately separate from verified legal records.
   if(path==="/api/legal/coverage"&&method==="GET"){
     try{
-      const [sources,updates,rules,routes,offices,pendingChanges,pendingSources]=await Promise.all([
+      const [sources,updates,rules,routes,offices,pendingChanges,pendingSources,globalReferenceSources,globalReferenceSync]=await Promise.all([
         env.DB.prepare("SELECT COUNT(*) AS n,COUNT(DISTINCT country_code) AS countries FROM legal_sources WHERE active=1 AND topic NOT LIKE 'travel_safety_%'").first(),
         env.DB.prepare("SELECT COUNT(*) AS n FROM legal_updates WHERE review_status='published' AND reviewed_by IS NOT NULL AND trim(reviewed_by)!='' AND reviewed_at IS NOT NULL").first(),
         env.DB.prepare("SELECT COUNT(*) AS n FROM visa_rules WHERE status='verified' AND last_verified_at IS NOT NULL AND reviewer_id IS NOT NULL").first(),
         env.DB.prepare("SELECT COUNT(*) AS n FROM visa_application_routes WHERE status='verified' AND last_verified_at IS NOT NULL AND reviewer_id IS NOT NULL").first(),
         env.DB.prepare("SELECT COUNT(*) AS n FROM visa_application_offices WHERE status='verified' AND last_verified_at IS NOT NULL AND reviewer_id IS NOT NULL").first(),
         env.DB.prepare("SELECT COUNT(*) AS n FROM legal_source_changes WHERE review_status='needs_review'").first(),
-        env.DB.prepare("SELECT COUNT(*) AS n FROM legal_sources WHERE active=1 AND verification_status!='verified' AND topic NOT LIKE 'travel_safety_%'").first()
+        env.DB.prepare("SELECT COUNT(*) AS n FROM legal_sources WHERE active=1 AND verification_status!='verified' AND topic NOT LIKE 'travel_safety_%'").first(),
+        env.DB.prepare("SELECT COUNT(*) AS links,COUNT(DISTINCT country_code) AS countries FROM legal_sources WHERE active=1 AND id LIKE 'global-tr-%'").first(),
+        env.DB.prepare("SELECT total_destinations,next_index,last_sync_at FROM visa_reference_sync_state WHERE sync_key=?").bind("travelrequirements-primary-sources").first()
       ]);
       return json({ok:true,asOf:new Date().toISOString(),coverage:{
         monitoredSources:Number(sources?.n||0),countriesWithSources:Number(sources?.countries||0),
         publishedUpdates:Number(updates?.n||0),verifiedVisaRules:Number(rules?.n||0),
         verifiedApplicationRoutes:Number(routes?.n||0),verifiedConsularOffices:Number(offices?.n||0),
         changesAwaitingReview:Number(pendingChanges?.n||0),sourcesAwaitingVerification:Number(pendingSources?.n||0)
-      },definitions:{monitoredSources:"Active source links; not proof of verified visa rules.",publishedUpdates:"Human-reviewed and published official-source updates.",verifiedVisaRules:"Only rules with verified status, reviewer and verification timestamp.",verifiedApplicationRoutes:"Only routes with verified status, reviewer and verification timestamp.",verifiedConsularOffices:"Only offices with verified status, reviewer and verification timestamp."}},200,{...headers,"Cache-Control":"public, max-age=120"});
+      },globalReferenceSources:{links:Number(globalReferenceSources?.links||0),countries:Number(globalReferenceSources?.countries||0)},globalReferenceSync:{totalDestinations:Number(globalReferenceSync?.total_destinations||0),nextIndex:Number(globalReferenceSync?.next_index||0),lastSyncAt:globalReferenceSync?.last_sync_at||null},definitions:{monitoredSources:"Active source links; not proof of verified visa rules.",publishedUpdates:"Human-reviewed and published official-source updates.",verifiedVisaRules:"Only rules with verified status, reviewer and verification timestamp.",verifiedApplicationRoutes:"Only routes with verified status, reviewer and verification timestamp.",verifiedConsularOffices:"Only offices with verified status, reviewer and verification timestamp.",globalReferenceSources:"Imported government / IGO primary-source candidates; not human-verified legal rules."}},200,{...headers,"Cache-Control":"public, max-age=120"});
     }catch{return fail("Visa coverage dashboard is not configured yet.",503);}
   }
 
