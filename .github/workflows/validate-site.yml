@@ -125,7 +125,7 @@ jobs:
           } else if (!assistantResponse.ok || assistant?.status !== "NO_VERIFIED_EVIDENCE" || assistant.sources?.length !== 0) {
             throw new Error("Pages preview AI assistant must fail closed: HTTP " + assistantResponse.status + " " + JSON.stringify(assistant));
           }
-          console.log("Pages preview visa APIs passed; monitored sources:", coverage.coverage.monitoredSources, "countries:", coverage.coverage.countriesWithSources, "AI fail-closed.");
+          console.log("Pages preview visa APIs passed; monitored sources:", coverage.coverage.monitoredSources, "countries:", coverage.coverage.countriesWithSources, "global reference source candidates:", coverage.globalReferenceSources, "source sync cursor:", coverage.globalReferenceSync, "AI fail-closed.");
           NODE
       - name: A2 Preview authentication integration
         timeout-minutes: 20
