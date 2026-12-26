@@ -30,6 +30,7 @@ jobs:
         run: |
           python scripts/validate_site.py
           python scripts/validate_emergency.py
+          node --check _worker.js
           node --check worker/src/index.js
           node --check admin-partner-applications.js
           node --check flight-price-alerts.js
