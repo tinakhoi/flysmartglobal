@@ -20,7 +20,6 @@
   active.forEach(node=>{if(node.dataset.fsgOriginalText===undefined)node.dataset.fsgOriginalText=node.textContent||"";});
   const pending=active.filter(node=>node.dataset.fsgTranslatedLanguage!==lang&&node.dataset.fsgOriginalText.trim());
   if(!pending.length)return {status:"CACHED",count:active.length};
-  if(!texts.length)return {status:"EMPTY",count:0};
   const batches=[];let batch=[],chars=0;
   pending.forEach(node=>{const length=node.dataset.fsgOriginalText.length;if(length>3000){node.dataset.fsgTranslationStatus="too-long";node.title=copy[lang].unavailable;return;}if(batch.length>=20||chars+length>12000){batches.push(batch);batch=[];chars=0;}batch.push(node);chars+=length;});
   if(batch.length)batches.push(batch);
