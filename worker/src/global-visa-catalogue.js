@@ -36,7 +36,7 @@ async function stableSourceId(countryCode, url, provider = "tr") {
 
 export async function syncGlobalVisaSources(env, options = {}) {
   if (!env?.DB) throw new Error("D1 binding DB is required for global visa source sync.");
-  const batchSize = Math.max(1, Math.min(30, Number(options.batchSize) || 30));
+  const batchSize = Math.max(1, Math.min(60, Number(options.batchSize) || 60));
   const response = await fetch(INDEX_URL, { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(12000) });
   if (!response.ok) throw new Error("Global visa reference index returned HTTP " + response.status);
   const index = await response.json();
