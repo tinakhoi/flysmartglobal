@@ -1,0 +1,109 @@
+/* FLYSMARTGLOBAL Universal Website Language Bridge.
+ * Reads the platform locale and hands off partner links using only verified,
+ * provider-native locale paths. Opaque affiliate short links are never changed.
+ * No translation proxy, paid translation API, cookie injection, or URL tracking loss.
+ */
+(function (root, factory) {
+  "use strict";
+  const api = factory();
+  if (typeof module === "object" && module.exports) module.exports = api;
+  if (root && root.document) api.install(root);
+})(typeof window !== "undefined" ? window : null, function () {
+  "use strict";
+  const SUPPORTED = Object.freeze(["en", "es", "vi"]);
+  const VERSION = "1.0.0";
+  const SHORT_LINK_HOSTS = Object.freeze(["tpo.li"]);
+  // Only strategies with a verified native locale route are enabled.
+  const PROVIDERS = Object.freeze({
+    kkday: Object.freeze({hosts:Object.freeze(["kkday.com"]),locales:Object.freeze({en:"en",vi:"vi"}),strategy:"root-path-only"}),
+    tiqets: Object.freeze({hosts:Object.freeze(["tiqets.com"]),locales:Object.freeze({en:"en",es:"es"}),strategy:"leading-locale-path"}),
+    klook: Object.freeze({hosts:Object.freeze(["klook.com"]),strategy:"manual-selector"}),
+    airalo: Object.freeze({hosts:Object.freeze(["airalo.com"]),strategy:"unverified-url-locale"}),
+    localrent: Object.freeze({hosts:Object.freeze(["localrent.com"]),strategy:"unverified-url-locale"}),
+    kiwitaxi: Object.freeze({hosts:Object.freeze(["kiwitaxi.com"]),strategy:"unverified-url-locale"})
+  });
+  function normalizeLanguage(value) {
+    const lang=String(value||"").trim().toLowerCase().split(/[-_]/)[0];
+    return SUPPORTED.includes(lang)?lang:"en";
+  }
+  function hostnameMatches(hostname,domain) {
+    const host=String(hostname||"").toLowerCase().replace(/^www\./,"");
+    return host===domain||host.endsWith("."+domain);
+  }
+  function isShortLink(hostname) { return SHORT_LINK_HOSTS.some(domain=>hostnameMatches(hostname,domain)); }
+  function providerForHost(hostname) {
+    if(isShortLink(hostname))return "affiliate-shortlink";
+    for(const [name,provider] of Object.entries(PROVIDERS))
+      if(provider.hosts.some(domain=>hostnameMatches(hostname,domain)))return name;
+    return "";
+  }
+  function setLeadingLocale(pathname,locale) {
+    const segments=String(pathname||"/").split("/");
+    if(segments.length>1&&/^(en|es|vi|en-us|en-gb)$/i.test(segments[1])){segments[1]=locale;return segments.join("/")||"/";}
+    if(pathname===""||pathname==="/")return "/"+locale+"/";
+    return null;
+  }
+  function resolvePartnerUrl(input,requestedLanguage) {
+    const language=normalizeLanguage(requestedLanguage);
+    let url;
+    try{url=new URL(String(input));}catch(_){return {url:String(input),changed:false,provider:"",language,reason:"invalid-url"};}
+    if(url.protocol!=="https:"&&url.protocol!=="http:")return {url:url.href,changed:false,provider:"",language,reason:"non-web-url"};
+    const providerName=providerForHost(url.hostname);
+    if(!providerName)return {url:url.href,changed:false,provider:"",language,reason:"not-a-known-partner"};
+    if(providerName==="affiliate-shortlink")return {url:url.href,changed:false,provider:providerName,language,reason:"opaque-affiliate-shortlink"};
+    const provider=PROVIDERS[providerName];
+    if(!provider.locales||!provider.locales[language])return {url:url.href,changed:false,provider:providerName,language,reason:"locale-not-verified"};
+    const locale=provider.locales[language];let nextPath=null;
+    if(provider.strategy==="root-path-only"){
+      // KKday /vi is verified. Do not guess product deep-link paths or slugs.
+      if(url.pathname==="/"||/^\/(en|vi)\/?$/i.test(url.pathname))nextPath="/"+locale;
+    }else if(provider.strategy==="leading-locale-path")nextPath=setLeadingLocale(url.pathname,locale);
+    if(!nextPath||nextPath===url.pathname)return {url:url.href,changed:false,provider:providerName,language,reason:"no-safe-native-route"};
+    const original=url.href;url.pathname=nextPath;
+    return {url:url.href,changed:url.href!==original,provider:providerName,language,reason:url.href!==original?"native-locale-path":"already-localized"};
+  }
+  function install(win) {
+    if(!win||!win.document||win.__FSG_UNIVERSAL_WEBSITE_LANGUAGE_BRIDGE__)return win&&win.FSGUniversalWebsiteLanguageBridge;
+    const doc=win.document,storageKey="fsg_language";
+    function currentLanguage(){
+      const select=doc.getElementById("language");
+      if(select&&SUPPORTED.includes(String(select.value).toLowerCase()))return normalizeLanguage(select.value);
+      try{const saved=win.localStorage&&win.localStorage.getItem(storageKey);if(saved&&SUPPORTED.includes(String(saved).toLowerCase()))return normalizeLanguage(saved);}catch(_){}
+      return "en";
+    }
+    function prepare(link){
+      if(!link||!link.getAttribute||!link.getAttribute("href"))return null;
+      if(link.dataset&&link.dataset.fsgBridgeSkip==="true")return null;
+      let original;try{original=new URL(link.getAttribute("href"),win.location.href);}catch(_){return null;}
+      if(original.origin===win.location.origin)return null;
+      if(link.hasAttribute("download")||link.closest('[translate="no"],.notranslate'))return null;
+      const base=link.dataset&&link.dataset.fsgBridgeOriginal?link.dataset.fsgBridgeOriginal:original.href;
+      const result=resolvePartnerUrl(base,currentLanguage());
+      if(link.dataset){link.dataset.fsgBridgeOriginal=base;link.dataset.fsgBridgeProvider=result.provider;link.dataset.fsgBridgeLanguage=result.language;link.dataset.fsgBridgeStatus=result.reason;}
+      if(result.changed&&result.url!==link.href)link.href=result.url;
+      else if(!result.changed&&link.href!==base&&link.dataset&&link.dataset.fsgBridgeOriginal)link.href=base;
+      return result;
+    }
+    function scan(rootNode){
+      const scope=rootNode||doc;
+      if(scope.matches&&scope.matches("a[href]"))prepare(scope);
+      if(scope.querySelectorAll)scope.querySelectorAll("a[href]").forEach(prepare);
+    }
+    function refresh(){scan(doc);return currentLanguage();}
+    const api=Object.freeze({version:VERSION,supportedLanguages:SUPPORTED,language:currentLanguage,resolve:resolvePartnerUrl,providerForHost,scan,refresh,adapters:PROVIDERS});
+    win.__FSG_UNIVERSAL_WEBSITE_LANGUAGE_BRIDGE__=true;
+    win.FSGUniversalWebsiteLanguageBridge=api;
+    // Backward-compatible API name; no external-page translation or URL proxying.
+    win.FSGExternalSourceTranslation=Object.freeze({language:currentLanguage,resolve:resolvePartnerUrl,scan,refresh});
+    const select=doc.getElementById("language");
+    if(select)select.addEventListener("change",refresh);
+    win.addEventListener("fsg:language-changed",refresh);
+    if(doc.readyState==="loading")doc.addEventListener("DOMContentLoaded",()=>scan(doc),{once:true});else scan(doc);
+    if(typeof win.MutationObserver==="function"&&doc.documentElement){
+      const observer=new win.MutationObserver(records=>records.forEach(record=>record.addedNodes.forEach(node=>{if(node&&node.nodeType===1)scan(node);})));
+      observer.observe(doc.documentElement,{childList:true,subtree:true});
+    }
+    return api;
+  }
+  return Object.freeze({version:VERSION,supportedLanguages:SUPPORTED,normalizeLanguage,providerForHost,resolvePartnerUrl,install,adapters:PROVIDERS});
+});
