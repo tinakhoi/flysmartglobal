@@ -77,9 +77,9 @@ assert.ok(worker.includes("wikiTravelEvidence")&&worker.includes("en.wikivoyage.
 assert.ok(worker.includes("TRAVEL_INTELLIGENCE_MODEL")&&worker.includes("WEB AND OPEN-DATA EVIDENCE"), "AI travel answers must be grounded in retrieved evidence");
 assert.ok(worker.includes("sourceStatus")&&worker.includes("aiStatus")&&worker.includes("checkedAt"), "Travel intelligence must expose evidence, AI and freshness status");
 const destination = read("destination-discovery.js");
-assert.ok(destination.includes('fetch("/api/destination/intelligence"')&&destination.includes("data.sources"), "Destination discovery must show researched results and source links, not only echo the input");
+assert.ok(destination.includes('fetch("/api/destination/intelligence"')&&destination.includes("data.sources")&&destination.includes('dataset.fsgTranslate="true"'), "Destination discovery must show researched results, source links and selected-language translation");
 const planner = read("trip-planning.js");
-assert.ok(planner.includes('mode:"planner"')&&planner.includes("renderPlannerSources(data.sources"), "AI trip plans must retrieve and display destination research sources");
+assert.ok(planner.includes('mode:"planner"')&&planner.includes("renderPlannerSources(data.sources")&&planner.includes('dataset.fsgTranslate="true"'), "AI trip plans must retrieve, display and translate destination research sources");
 assert.ok(planner.includes("destination,origin,start,end,days,travelers,budget,currency,interests"), "Trip planner must pass structured traveler context to the AI backend");
 assert.ok(index.includes("siteLanguage.addEventListener('change'"), "AI assistant language must stay synchronized with the site-wide EN/ES/VI selector");
 
