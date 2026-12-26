@@ -1,0 +1,55 @@
+import { chromium } from "playwright";
+import assert from "node:assert/strict";
+
+const baseURL = process.env.RESPONSIVE_BASE_URL || "http://127.0.0.1:4173/";
+const browser = await chromium.launch({ headless: true });
+const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+const pageErrors = [];
+page.on("pageerror", error => pageErrors.push(error.message));
+try {
+  await page.route("**/api/translate/languages*", route => route.fulfill({
+    status: 200,
+    contentType: "application/json",
+    body: JSON.stringify({ ok: true, count: 4, languages: [
+      { code: "en", name: "English" }, { code: "es", name: "Spanish" },
+      { code: "vi", name: "Vietnamese" }, { code: "ja", name: "Japanese" }
+    ] })
+  }));
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "mediaDevices", {
+      configurable: true,
+      value: { getUserMedia: async () => new MediaStream() }
+    });
+  });
+  const response = await page.goto(baseURL + "ai-translator/", { waitUntil: "domcontentloaded" });
+  assert.ok(response?.ok(), "Translator page must load");
+  await page.waitForFunction(() => document.querySelector('#source option[value="ja"]'));
+  assert.equal(await page.locator("#target option").count(), 4, "Target language selector must be populated from the live catalogue");
+  await page.locator('[data-tab="camera"]').click();
+  await page.locator("#startCamera").click();
+  await page.waitForFunction(() => document.querySelector("#cameraStatus")?.textContent.includes("Camera active"));
+  assert.equal(await page.locator("#camera").isVisible(), true, "Camera preview should appear after permission");
+  await page.locator("#stopCamera").click();
+  assert.equal(await page.locator("#camera").isVisible(), false, "Stop camera must hide the preview");
+  assert.match(await page.locator("#cameraStatus").textContent(), /Camera stopped/);
+  await page.locator("#photo").setInputFiles({
+    name: "oversized.png", mimeType: "image/png",
+    buffer: Buffer.alloc(10 * 1024 * 1024 + 1)
+  });
+  assert.match(await page.locator("#cameraStatus").textContent(), /under 10 MB/);
+  await page.evaluate(() => {
+    Object.defineProperty(window, "speechSynthesis", { configurable: true, value: undefined });
+    Object.defineProperty(window, "SpeechSynthesisUtterance", { configurable: true, value: undefined });
+    document.querySelector("#translatedText").textContent = "Hola";
+  });
+  await page.locator('[data-tab="text"]').click();
+  await page.locator("#speak").click();
+  assert.match(await page.locator("#textStatus").textContent(), /not supported/);
+  await page.locator('[data-tab="offline"]').click();
+  assert.match(await page.locator('[data-panel="offline"]').textContent(), /not available in this website/i);
+  assert.deepEqual(pageErrors, [], "Translator browser runtime must not throw");
+  console.log("Step 5.2 browser smoke passed: dynamic languages, camera stop, oversized-photo rejection, speech fallback and honest offline state.");
+} finally {
+  await page.close();
+  await browser.close();
+}
