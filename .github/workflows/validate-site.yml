@@ -32,6 +32,8 @@ jobs:
           python scripts/validate_emergency.py
           node --check _worker.js
           node --check worker/src/index.js
+          node --check worker/src/report-timezone.js
+          node --test tests/admin-report-timezone.test.mjs
           node --check admin-partner-applications.js
           node --check flight-price-alerts.js
           node --check pre-booking-visa-check.js
