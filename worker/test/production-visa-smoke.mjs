@@ -10,6 +10,18 @@ if(!legalCoverage.response.ok||legalCoverage.body?.ok!==true||!Number.isFinite(l
  console.error("Production Worker legal coverage endpoint failed:",legalCoverage.response.status,legalCoverage.body);process.exit(1);
 }
 console.log("Production Worker legal coverage passed:",legalCoverage.body.coverage.monitoredSources,"monitored sources across",legalCoverage.body.coverage.countriesWithSources,"countries.");
+const airportDirectory=await request("/api/aviation/airports?country=US");
+if(!airportDirectory.response.ok||airportDirectory.body?.ok!==true||!["AIRPORTS_LIVE","AIRPORT_PROVIDER_UNAVAILABLE","AIRPORT_PROVIDER_ERROR"].includes(airportDirectory.body.status)){
+ console.error("Production public airport directory failed:",airportDirectory.response.status,airportDirectory.body);process.exit(1);
+}
+const airlineDirectory=await request("/api/aviation/airlines?search=american");
+if(!airlineDirectory.response.ok||airlineDirectory.body?.ok!==true||!["LIVE_AIRLINE_RESULTS","NO_AIRLINE_MATCHES","AIRLINE_REFERENCE_UNAVAILABLE"].includes(airlineDirectory.body.status)){
+ console.error("Production public global airline directory failed:",airlineDirectory.response.status,airlineDirectory.body);process.exit(1);
+}
+if(airlineDirectory.body.status==="LIVE_AIRLINE_RESULTS"&&!airlineDirectory.body.airlines.some(item=>item.iataCode||item.icaoCode)){
+ console.error("Production airline directory returned records without IATA / ICAO identifiers.");process.exit(1);
+}
+console.log("Production public airport and worldwide airline directory routes passed:",airportDirectory.body.status,airlineDirectory.body.status,airlineDirectory.body.datasetRecords||0);
 const globalCatalogue=await request("/api/visa/global-catalogue");
 if(!globalCatalogue.response.ok||globalCatalogue.body?.ok!==true||globalCatalogue.body.classification!=="GLOBAL_REFERENCE_CATALOGUE_NOT_FSG_LEGAL_VERIFICATION"||globalCatalogue.body.coverage?.destinationCountries<120||globalCatalogue.body.coverage?.passportNationalities<120||!Array.isArray(globalCatalogue.body.countries)||globalCatalogue.body.countries.length<120||!globalCatalogue.body.datasets?.some(x=>x.license==="CC-BY-4.0")){
  console.error("Production global visa catalogue must expose at least 120 destinations and passport nationalities with CC BY attribution:",globalCatalogue.response.status,globalCatalogue.body?.coverage);process.exit(1);
