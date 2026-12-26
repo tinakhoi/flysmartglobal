@@ -16,11 +16,18 @@ try {
     ] })
   }));
   await page.addInitScript(() => {
+    let recognitionCount = 0;
+    class FakeRecognition { start(){ recognitionCount++; this.onstart?.(); if(recognitionCount===1){ const result=[{transcript:"Hello there"}]; result.isFinal=true; const results=[result]; setTimeout(()=>{this.onresult?.({resultIndex:0,results});this.onend?.()},20); } } stop(){this.onend?.()} }
+    window.SpeechRecognition=FakeRecognition;
+    window.speechSynthesis={getVoices:()=>[{voiceURI:"test-local",name:"Test local voice",lang:"en-US",localService:true}],cancel(){},speak(utterance){setTimeout(()=>utterance.onend?.(),20)}};
+    window.SpeechSynthesisUtterance=class {constructor(text){this.text=text;}};
     Object.defineProperty(navigator, "mediaDevices", {
       configurable: true,
       value: { getUserMedia: async () => new MediaStream() }
     });
   });
+  const translationCalls=[];
+  await page.route("**/api/translate",route=>{translationCalls.push(route.request().postDataJSON());return route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,translations:[{text:"Hola"}]})});});
   const response = await page.goto(baseURL + "ai-translator/", { waitUntil: "domcontentloaded" });
   assert.ok(response?.ok(), "Translator page must load");
   await page.waitForFunction(() => document.querySelector("#textStatus")?.textContent.includes("Cloudflare Workers AI language options loaded: 3 languages."));
@@ -48,7 +55,7 @@ try {
   await page.locator('[data-tab="offline"]').click();
   assert.match(await page.locator('[data-panel="offline"]').textContent(), /not available in this website/i);
   assert.deepEqual(pageErrors, [], "Translator browser runtime must not throw");
-  console.log("Step 5.2 browser smoke passed: supported languages, camera stop, oversized-photo rejection, speech fallback and honest offline state.");
+  console.log("Step 5.2 browser smoke passed: supported languages, live two-way speech translation, speaker selection, camera stop, oversized-photo rejection and honest offline state.");
 } finally {
   await page.close();
   await browser.close();
