@@ -73,7 +73,7 @@ async function loadDestinationIntelligence(destination,detail){
   if(data.sources?.length){
    const label=document.createElement("strong");label.textContent=t.sources;panel.append(label);
    const list=document.createElement("ol");list.className="fsg-dd-intelligence-sources";
-   data.sources.forEach(source=>{const item=document.createElement("li"),link=document.createElement("a"),description=document.createElement("p");link.href=source.url;link.target="_blank";link.rel="noopener noreferrer";link.textContent=source.title;description.textContent=[source.domain,source.description].filter(Boolean).join(" — ");item.append(link,description);list.append(item);});
+   data.sources.forEach(source=>{const item=document.createElement("li"),link=document.createElement("a"),description=document.createElement("p");link.href=source.url;link.target="_blank";link.rel="noopener noreferrer";link.dataset.fsgTranslate="true";link.classList.add("fsg-translate-source");link.textContent=source.title;description.textContent=[source.domain,source.description].filter(Boolean).join(" — ");item.append(link,description);list.append(item);});
    panel.append(list);
   }else if(data.sourceStatus==="search_not_configured"){const note=document.createElement("p");note.className="fsg-dd-intelligence-note";note.textContent=t.noEvidence;panel.append(note);}
   const checked=document.createElement("small");checked.textContent=t.checked+": "+new Date(data.checkedAt).toLocaleString(currentLang());panel.append(checked);
