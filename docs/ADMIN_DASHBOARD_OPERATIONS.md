@@ -37,7 +37,7 @@ Visa source, visa-rule, application-route, consular-office and partner-applicati
 
 - Reports aggregate persisted D1 rows; they are not fabricated sample values.
 - Finance snapshots and commissions remain grouped by currency. Do not add unlike currencies into one total.
-- CSV export uses UTF-8 with BOM for spreadsheet compatibility.
+- CSV export uses UTF-8 with BOM for spreadsheet compatibility and prefixes formula-leading untrusted cell values to prevent spreadsheet formula injection.
 - Excel export currently produces an Excel-compatible SpreadsheetML `.xls` workbook, not a modern zipped `.xlsx` file.
 - PDF action opens the browser print dialog with a print-specific layout; the administrator selects “Save as PDF”. It is not a server-generated PDF download.
 - User and audit exports retrieve all matching pages for the active filters rather than exporting only the visible page.
