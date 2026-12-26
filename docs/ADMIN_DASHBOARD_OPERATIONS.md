@@ -52,9 +52,8 @@ Visa source, visa-rule, application-route, consular-office and partner-applicati
 ## Known acceptance gaps to close before final handover
 
 1. A native PDF generation/download flow is not implemented; current PDF output uses browser print-to-PDF.
-2. Excel output is legacy SpreadsheetML `.xls`, not `.xlsx`.
-3. In-app D1 backup/restore and a scheduled off-account backup verification are not implemented.
-4. The dashboard's report date grouping currently uses UTC; the saved report-timezone preference is not yet applied to aggregation.
-5. The Admin Console currently supports the implemented account status/role and source-review actions; it is not a generic CRUD interface for every database table.
+2. In-app D1 backup/restore and a scheduled off-account backup verification are not implemented.
+3. The dashboard's report date grouping currently uses UTC; the saved report-timezone preference is not yet applied to aggregation.
+4. The Admin Console currently supports the implemented account status/role and source-review actions; it is not a generic CRUD interface for every database table.
 
 These limitations must remain visible in acceptance notes until the relevant implementation and recovery tests are completed.
