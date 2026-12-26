@@ -99,7 +99,7 @@ try{
 const [routes,offices,portals,reference]=await Promise.all([
 fetch(API+"/api/visa/applications?"+p.toString(),{headers:{Accept:"application/json"}}).then(r=>r.json()),
 fetch(API+"/api/visa/application-offices?"+new URLSearchParams({destinationCountry:destination,residenceCountry:val("fsg-vg-residence")}),{headers:{Accept:"application/json"}}).then(r=>r.json()).catch(()=>({offices:[]})),
-fetch(API+"/api/visa/official-portals?destination="+encodeURIComponent(destination),{headers:{Accept:"application/json"}}).then(r=>r.json()).catch(()=>({ok:false,notice:"Official portal reference catalogue is temporarily unavailable. Use the destination authority's official directory."}))
+fetch(API+"/api/visa/official-portals?destination="+encodeURIComponent(destination),{headers:{Accept:"application/json"}}).then(r=>r.json()).catch(()=>({ok:false,notice:"Official portal reference catalogue is temporarily unavailable. Use the destination authority's official directory."})),
 fetch(API+"/api/visa/reference-data?destination="+encodeURIComponent(destination)+"&passport="+encodeURIComponent(val("fsg-vg-passport")),{headers:{Accept:"application/json"}}).then(r=>r.json()).catch(()=>({ok:false,error:"Passport-specific reference catalogue is temporarily unavailable."}))
 ]);
 if(!routes.ok)throw new Error(routes.error||"Unable to search.");
