@@ -3,7 +3,7 @@ const $=s=>document.querySelector(s),state={user:null,users:[],usersPage:1,users
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const say=(message)=>$("#notice").textContent=message;
 async function api(path,options={}){const response=await fetch(path,{credentials:"same-origin",headers:{"content-type":"application/json",...(options.headers||{})},...options});const data=await response.json().catch(()=>({ok:false,error:"Invalid server response"}));if(!response.ok||data.ok===false)throw new Error(data.error||"Request failed ("+response.status+")");return data;}
-function safeCsvValue(value){const raw=value&&typeof value==="object"?JSON.stringify(value):String(value??"");return /^[\u0000-\u0020]*[=+@-]/.test(raw)?"'"+raw:raw;}
+function safeCsvValue(value){const textValue=typeof value==="string"||(value!==null&&typeof value==="object"),raw=value&&typeof value==="object"?JSON.stringify(value):String(value??"");return textValue&&/^[\u0000-\u0020]*[=+@-]/.test(raw)?"'"+raw:raw;}
 function csv(rows,filename){if(!rows.length){say("No data to export.");return;}const cols=[...new Set(rows.flatMap(x=>Object.keys(x)))];const quote=v=>'"'+safeCsvValue(v).replace(/"/g,'""')+'"';const content=[cols.map(quote).join(","),...rows.map(row=>cols.map(k=>quote(row[k])).join(","))].join("\r\n");const url=URL.createObjectURL(new Blob(["\uFEFF"+content],{type:"text/csv;charset=utf-8"}));const a=document.createElement("a");a.href=url;a.download=filename;a.click();URL.revokeObjectURL(url);}
 function xmlEscape(value){return String(value??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&apos;");}
 function zipStore(files){
