@@ -1280,9 +1280,9 @@ async function handle(request,env,executionCtx){
     return json({ok:true,notifications:rows.results,unread:rows.results.filter(x=>!x.is_read).length},200,headers);
   }
   const adminNotificationRead=path.match(/^\\/api\\/admin\\/notifications\\/([0-9a-fA-F-]{36})\\/read$/);
-  if(adminNotificationRead&&method==="POST"){
+  if(/^[0-9a-fA-F-]{36}$/.test(adminNotificationRead)&&method==="POST"){
     if(!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
-    await env.DB.prepare("INSERT OR IGNORE INTO admin_notification_reads(user_id,audit_log_id) SELECT ?,id FROM audit_logs WHERE id=?").bind(user.id,adminNotificationRead[1]).run();
+    await env.DB.prepare("INSERT OR IGNORE INTO admin_notification_reads(user_id,audit_log_id) SELECT ?,id FROM audit_logs WHERE id=?").bind(user.id,adminNotificationRead).run();
     return json({ok:true},200,headers);
   }
   if(path==="/api/admin/settings"&&method==="GET"){
