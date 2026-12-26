@@ -50,10 +50,15 @@ test("receives and deduplicates a correctly signed webhook with matching timesta
     FLIGHTBYTE_WEBHOOK_SECRET: secret,
     DB: {
       prepare(sql) {
-        assert.match(sql, /INSERT INTO flightbyte_webhook_events/);
         return {
           bind(...values) {
-            return { async run() { stored.add(values[0]); return { success: true, meta: { changes: 1 } }; } };
+            return {
+              async first() { return null; },
+              async run() {
+                if (sql.includes("INSERT INTO flightbyte_webhook_events")) stored.add(values[0]);
+                return { success: true, meta: { changes: 1 } };
+              }
+            };
           }
         };
       }
