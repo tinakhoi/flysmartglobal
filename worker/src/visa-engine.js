@@ -7,7 +7,7 @@ const ISO2 = /^[A-Z]{2}$/;
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 const AIRPORT = /^[A-Z0-9]{3,4}$/;
 const TYPES = new Set(["ordinary","diplomatic","official","refugee","other"]);
-const PURPOSES = new Set(["tourism","business","study","work","transit","family_visit","fiance","family_sponsorship","family_reunification","sibling_sponsorship","asylum","other"]);
+const PURPOSES = new Set(["tourism","business","study","work","transit","family_visit","fiance","family_sponsorship","family_reunification","sibling_sponsorship","permanent_residence","medical","asylum","other"]);
 const DOC_TYPES = new Set(["visa","residence_permit","permanent_residence","other"]);
 const ROUTE_MODES = new Set(["airside","landside","unknown"]);
 const bool = value => value === true || value === 1;
@@ -215,7 +215,7 @@ export async function answerVisaQuestion(env, raw) {
   const nationality=iso2(raw?.nationality,true);
   const passportType=raw?.passportType&&["ordinary","diplomatic","official","refugee","other"].includes(raw.passportType)?raw.passportType:"*";
   const residence=iso2(raw?.residenceCountry,true);
-  const purpose=typeof raw?.purpose==="string"&&["tourism","business","study","work","transit","other"].includes(raw.purpose)?raw.purpose:"*";
+  const purpose=typeof raw?.purpose==="string"&&["tourism","business","study","work","transit","family_visit","fiance","family_sponsorship","family_reunification","sibling_sponsorship","permanent_residence","medical","asylum","other"].includes(raw.purpose)?raw.purpose:"*";
   const departureDate=validDate(raw?.departureDate)?raw.departureDate:new Date().toISOString().slice(0,10);
   const stayDays=Number.isInteger(raw?.stayDays)&&raw.stayDays>=1&&raw.stayDays<=3650?raw.stayDays:null;
   if(question.length<8||question.length>1200||country===null||nationality===null)return {ok:false,error:localized.invalid,status:400};
