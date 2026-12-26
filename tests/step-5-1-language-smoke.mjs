@@ -74,7 +74,7 @@ assert.ok(worker.includes("julianday(attempted_at)>julianday('now','-1 minute')"
 assert.ok(worker.includes('path==="/api/chat"')&&worker.includes('path==="/api/destination/intelligence"'), "AI chat and destination intelligence must be routed through the production API Worker");
 assert.ok(worker.includes("api.search.brave.com/res/v1/web/search")&&worker.includes("X-Subscription-Token"), "Travel intelligence must retrieve real web evidence server-side");
 assert.ok(worker.includes("wikiTravelEvidence")&&worker.includes("en.wikivoyage.org")&&worker.includes("open-meteo.com/v1/forecast"), "Travel intelligence must work with free Wikimedia and Open-Meteo sources without a Brave key");
-assert.ok(worker.includes("TRAVEL_INTELLIGENCE_MODEL")&&worker.includes("WEB EVIDENCE"), "AI travel answers must be grounded in retrieved evidence");
+assert.ok(worker.includes("TRAVEL_INTELLIGENCE_MODEL")&&worker.includes("WEB AND OPEN-DATA EVIDENCE"), "AI travel answers must be grounded in retrieved evidence");
 assert.ok(worker.includes("sourceStatus")&&worker.includes("aiStatus")&&worker.includes("checkedAt"), "Travel intelligence must expose evidence, AI and freshness status");
 const destination = read("destination-discovery.js");
 assert.ok(destination.includes('fetch("/api/destination/intelligence"')&&destination.includes("data.sources"), "Destination discovery must show researched results and source links, not only echo the input");
