@@ -144,7 +144,7 @@ $("pv-ai-ask").addEventListener("click",async()=>{
  const destination=toCountryCode($("fsg-pv-form").elements.destination.value),nationality=toCountryCode($("fsg-pv-form").elements.nationality.value);
  $("pv-ai-answer").textContent=d.aiLoading;
  try{
-  const response=await fetch("/api/visa/assistant",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({question,countryCode:destination,nationality}),cache:"no-store"});
+  const response=await fetch("/api/visa/assistant",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({question,countryCode:destination,nationality,language:lang()}),cache:"no-store"});
   const data=await response.json().catch(()=>null);
   if(!response.ok||!data?.ok)throw new Error(data?.error||"Assistant unavailable.");
   const output=document.createElement("div"),answer=document.createElement("p");answer.textContent=data.answer||d.aiNoEvidence;output.append(answer);
