@@ -758,6 +758,36 @@ async function handle(request,env,executionCtx){
     return json({ok:true,provider:"Cloudflare Workers AI",model:"@cf/meta/m2m100-1.2b",languages,count:languages.length,languageNamesLanguage:"en",catalogueType:"M2M100-100-language-model-card-list",checkedAt:new Date().toISOString()},200,{...headers,"Cache-Control":"public, max-age=3600"});
   }
 
+  if(path==="/api/vision/assistant"&&method==="POST"){
+    if(!env.AI||typeof env.AI.run!=="function")return fail("Cloudflare Workers AI binding is unavailable.",503);
+    if(!env.DB||!env.SESSION_SECRET)return fail("Vision assistant security services are not configured.",503);
+    const declaredSize=Number(request.headers.get("content-length")||0);
+    if(declaredSize>4400000)return fail("Image request exceeds the 4.4 MB limit. Resize the photo and try again.",413);
+    const payload=await body(request);
+    const image=typeof payload?.image==="string"?payload.image:"";
+    const match=image.match(/^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/]+={0,2})$/);
+    if(!match||image.length>4200000)return fail("Provide one JPEG, PNG or WebP image under the size limit.",400);
+    const target=String(payload?.language||"en").toLowerCase();
+    if(!LANGUAGE_CODES.has(target))return fail("Choose a supported FLYSMARTGLOBAL output language.",400);
+    const question=String(payload?.question||"").trim().slice(0,400);
+    const languageName=LANGUAGES.find(item=>item.code===target)?.name||target;
+    const rateKey=await sign("fsg-vision-assistant|"+(request.headers.get("CF-Connecting-IP")||"unknown"),env.SESSION_SECRET);
+    await env.DB.prepare("DELETE FROM auth_attempts WHERE attempt_key=? AND julianday(attempted_at)<julianday('now','-1 day')").bind(rateKey).run();
+    const recent=await env.DB.prepare("SELECT COUNT(*) AS n FROM auth_attempts WHERE attempt_key=? AND julianday(attempted_at)>julianday('now','-1 minute')").bind(rateKey).first();
+    if(Number(recent?.n||0)>=3)return fail("Image assistant rate limit reached. Please wait before analyzing another image.",429);
+    await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) VALUES(?,?)").bind(randomId(),rateKey).run();
+    try{
+      const prompt="You are FLYSMARTGLOBAL's visual travel assistant. Answer in "+languageName+". Read and translate visible signs, menus, labels and travel text when possible. Explain relevant travel meaning and visible objects. Be concise. Clearly state uncertainty. Never invent a location, price, opening time, law, visa rule or safety fact. User request: "+(question||"Read and translate visible text and explain the travel context.");
+      const result=await env.AI.run("@cf/moondream/moondream3.1-9B-A2B",{task:"query",image,question:prompt,max_tokens:550,temperature:0.2});
+      const answer=typeof result?.answer==="string"?result.answer:typeof result?.response==="string"?result.response:"";
+      if(!answer.trim())return fail("The visual model did not return an answer. Try a clearer photo.",502);
+      return json({ok:true,provider:"Cloudflare Workers AI",model:"@cf/moondream/moondream3.1-9B-A2B",language:target,answer:answer.trim(),imageProcessed:true,onlineOnly:true,notice:"AI image interpretation can be wrong. Verify important travel, legal, health and safety information with an authoritative source. The image is processed for this request and is not stored by this endpoint."},200,{...headers,"Cache-Control":"no-store"});
+    }catch(error){
+      console.error("FSG visual travel assistant failed:",String(error?.message||error).slice(0,240));
+      return fail("The online visual assistant is temporarily unavailable. You can still use on-device OCR where supported.",502);
+    }
+  }
+
   if(path==="/api/translate"&&method==="POST"){
     if(!env.AI||typeof env.AI.run!=="function")return fail("Cloudflare Workers AI binding is unavailable. Check the Worker AI binding.",503);
     if(!env.DB||!env.SESSION_SECRET)return fail("Translation rate-limit security services are not configured.",503);
