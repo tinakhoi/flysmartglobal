@@ -66,7 +66,7 @@
 <label class="field"><span id="lDocIssueDate">Visa / permit issue date</span><input name="documentIssueDate" type="date"></label>
 <label class="field"><span id="lDocExpiry">Document expiry</span><input name="documentExpiry" type="date"></label><p class="small wide" data-validity-remaining aria-live="polite"></p>
 <label class="field"><span id="lDocumentStatus">Visa / permit status</span><select name="documentStatus"><option value="unknown">Not sure</option><option value="valid">Valid / active</option><option value="expired">Expired</option><option value="pending">Application pending</option><option value="revoked">Cancelled / revoked</option></select></label>
-<label class="field"><span id="lEntries">Entry count</span><select name="entryCount"><option value="unknown">Unknown</option><option value="single">Single</option><option value="multiple">Multiple</option></select></label>
+<label class="field"><span id="lEntries">Entry count</span><select name="entryCount"><option value="unknown">Unknown</option><option value="single">Single</option><option value="multiple">Multiple</option></select></label><label class="field"><span id="lEntriesUsed">Number of entries already used</span><input name="entriesUsed" type="number" min="0" max="100" step="1" inputmode="numeric"></label>
 <label class="field"><span id="lUsed">Has this document been used?</span><select name="documentUsed"><option value="unknown">Unknown</option><option value="yes">Yes</option><option value="no">No</option></select></label>
 </div></div>
 <div class="actions"><button class="secondary" type="button" id="addVisaDocument">Add another visa / residence permit</button></div>
