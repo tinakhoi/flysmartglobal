@@ -89,7 +89,7 @@ jobs:
           const base=process.env.STAGING_API_URL,origin=process.env.TEST_ORIGIN;
           const healthResponse=await fetch(base+'/api/health',{headers:{origin,accept:'application/json'}});
           const health=await healthResponse.json().catch(()=>null);
-          if(!healthResponse.ok||health?.capabilities?.travelIntelligence!==true){console.error('Staging Workers AI / Brave Search is not configured:',healthResponse.status,health);process.exit(1);}
+          if(!healthResponse.ok||health?.capabilities?.travelIntelligence!==true){console.error('Staging Workers AI or public destination-data sources are not available:',healthResponse.status,health);process.exit(1);}
           const response=await fetch(base+'/api/destination/intelligence',{method:'POST',headers:{origin,'content-type':'application/json',accept:'application/json'},body:JSON.stringify({destination:'Kyoto, Japan',language:'en',mode:'destination'})});
           const data=await response.json().catch(()=>null);
           if(!response.ok||data?.ok!==true||data?.aiStatus!=='generated'||data?.sourceStatus!=='web_evidence_found'||!Array.isArray(data.sources)||!data.sources.length){console.error('Staging destination intelligence failed:',response.status,data);process.exit(1);}
