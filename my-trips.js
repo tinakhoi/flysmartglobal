@@ -23,7 +23,7 @@
       invalid: "Enter a destination and check that the return date is not before departure.",
       storage: "This browser could not save your trip. Check browser storage settings and try again.",
       editButton: "Edit", deleteButton: "Delete", from: "From", to: "To", dates: "Dates not set",
-      noReturn: "One-way / return date not set", confirmDelete: "Delete this saved trip?", visaReportsTitle:"Visa readiness reports",visaReportsIntro:"Only the summary you explicitly chose to save is stored. Passport or document numbers and document images are never stored.",visaAlertsTitle:"Official immigration change alerts",visaRefresh:"Refresh visa reports and alerts",visaSignIn:"Sign in to view saved visa reports and official change alerts.",visaNoReports:"No visa readiness reports saved yet.",visaNoAlerts:"No new official immigration alerts.",visaRead:"Mark as read",visaAlertsOn:"Official update alerts enabled",visaAlertsOff:"Alerts are off",visaOfficialSource:"Official source",confirmDeleteVisaReport:"Delete this saved visa-readiness report?",visaLoadFailed:"Could not load visa readiness reports or alerts."
+      noReturn: "One-way / return date not set", confirmDelete: "Delete this saved trip?", visaReportsTitle:"Visa readiness reports",visaReportsIntro:"Only the summary you explicitly chose to save is stored. Passport or document numbers and document images are never stored.",visaAlertsTitle:"Official immigration change alerts",visaRefresh:"Refresh visa reports and alerts",visaSignIn:"Sign in to view saved visa reports and official change alerts.",visaNoReports:"No visa readiness reports saved yet.",visaNoAlerts:"No new official immigration alerts.",visaRead:"Mark as read",visaAlertsOn:"Official update alerts enabled",visaAlertsOff:"Alerts are off",visaOfficialSource:"Official source",confirmDeleteVisaReport:"Delete this saved visa-readiness report?",visaLoadFailed:"Could not load visa readiness reports or alerts.",flightTitle:"Flight tracking",flightIntro:"Track a flight linked to this saved trip. FlightByte Free currently supports tracking up to 7 days before departure and has a limited monthly allowance.",flightCarrier:"Airline IATA code",flightNumber:"Flight number",flightDate:"Departure date",flightOrigin:"Origin airport (optional)",flightDestination:"Destination airport (optional)",flightWatch:"Track flight",flightNeedSync:"Sync this trip to your account before adding flight tracking.",flightNone:"No flights are being tracked for this trip.",flightCancel:"Stop tracking",flightNotifications:"Flight notifications",flightNoNotifications:"No flight updates yet.",flightSignIn:"Sign in to view flight tracking and notifications.",flightLoadError:"Could not load flight tracking.",flightCreated:"Flight tracking started.",flightCancelled:"Flight tracking stopped.",flightDateLimit:"FlightByte Free supports tracking within 7 days of departure."
     },
     es: {
       add: "Añadir un viaje", edit: "Editar viaje", origin: "Origen (opcional)", destination: "Destino *",
@@ -36,7 +36,7 @@
       invalid: "Introduce un destino y comprueba que el regreso no sea anterior a la salida.",
       storage: "Este navegador no pudo guardar el viaje. Revisa el almacenamiento e inténtalo de nuevo.",
       editButton: "Editar", deleteButton: "Eliminar", from: "Desde", to: "Hasta", dates: "Fechas no establecidas",
-      noReturn: "Solo ida / sin fecha de regreso", confirmDelete: "¿Eliminar este viaje guardado?", visaReportsTitle:"Informes de preparación migratoria",visaReportsIntro:"Solo se guarda el resumen que aceptaste guardar. Nunca se almacenan números de pasaporte/documentos ni imágenes.",visaAlertsTitle:"Alertas oficiales de cambios migratorios",visaRefresh:"Actualizar informes y alertas",visaSignIn:"Inicia sesión para ver informes guardados y alertas oficiales.",visaNoReports:"Todavía no hay informes de visa guardados.",visaNoAlerts:"No hay nuevas alertas migratorias oficiales.",visaRead:"Marcar como leída",visaAlertsOn:"Alertas oficiales activadas",visaAlertsOff:"Alertas desactivadas",visaOfficialSource:"Fuente oficial",confirmDeleteVisaReport:"¿Eliminar este informe migratorio guardado?",visaLoadFailed:"No se pudieron cargar los informes ni las alertas."
+      noReturn: "Solo ida / sin fecha de regreso", confirmDelete: "¿Eliminar este viaje guardado?", visaReportsTitle:"Informes de preparación migratoria",visaReportsIntro:"Solo se guarda el resumen que aceptaste guardar. Nunca se almacenan números de pasaporte/documentos ni imágenes.",visaAlertsTitle:"Alertas oficiales de cambios migratorios",visaRefresh:"Actualizar informes y alertas",visaSignIn:"Inicia sesión para ver informes guardados y alertas oficiales.",visaNoReports:"Todavía no hay informes de visa guardados.",visaNoAlerts:"No hay nuevas alertas migratorias oficiales.",visaRead:"Marcar como leída",visaAlertsOn:"Alertas oficiales activadas",visaAlertsOff:"Alertas desactivadas",visaOfficialSource:"Fuente oficial",confirmDeleteVisaReport:"¿Eliminar este informe migratorio guardado?",visaLoadFailed:"No se pudieron cargar los informes ni las alertas.",flightTitle:"Seguimiento de vuelos",flightIntro:"Vincula un vuelo a este viaje guardado. FlightByte Free permite seguimiento hasta 7 días antes de la salida y tiene una cuota mensual limitada.",flightCarrier:"Código IATA de aerolínea",flightNumber:"Número de vuelo",flightDate:"Fecha de salida",flightOrigin:"Aeropuerto de origen (opcional)",flightDestination:"Aeropuerto de destino (opcional)",flightWatch:"Seguir vuelo",flightNeedSync:"Sincroniza este viaje con tu cuenta antes de añadir el seguimiento.",flightNone:"No hay vuelos en seguimiento para este viaje.",flightCancel:"Dejar de seguir",flightNotifications:"Notificaciones de vuelos",flightNoNotifications:"Aún no hay actualizaciones de vuelos.",flightSignIn:"Inicia sesión para ver el seguimiento y las notificaciones.",flightLoadError:"No se pudo cargar el seguimiento de vuelos.",flightCreated:"Seguimiento de vuelo iniciado.",flightCancelled:"Seguimiento de vuelo detenido.",flightDateLimit:"FlightByte Free permite seguimiento dentro de los 7 días previos a la salida."
     },
     vi: {
       add: "Thêm chuyến đi", edit: "Chỉnh sửa chuyến đi", origin: "Điểm khởi hành (không bắt buộc)", destination: "Điểm đến *",
@@ -49,7 +49,7 @@
       invalid: "Hãy nhập điểm đến và kiểm tra ngày trở về không trước ngày khởi hành.",
       storage: "Trình duyệt không lưu được chuyến đi. Hãy kiểm tra cài đặt bộ nhớ rồi thử lại.",
       editButton: "Sửa", deleteButton: "Xóa", from: "Từ", to: "Đến", dates: "Chưa chọn ngày",
-      noReturn: "Một chiều / chưa chọn ngày về", confirmDelete: "Bạn có muốn xóa chuyến đi đã lưu này không?", visaReportsTitle:"Báo cáo sẵn sàng visa",visaReportsIntro:"Chỉ lưu phần tóm tắt bạn đã chủ động đồng ý. Không lưu số hộ chiếu, số giấy tờ hoặc ảnh giấy tờ.",visaAlertsTitle:"Cảnh báo thay đổi di trú chính thức",visaRefresh:"Làm mới báo cáo và cảnh báo",visaSignIn:"Đăng nhập để xem báo cáo visa đã lưu và cảnh báo chính thức.",visaNoReports:"Chưa lưu báo cáo visa nào.",visaNoAlerts:"Không có cảnh báo di trú chính thức mới.",visaRead:"Đánh dấu đã đọc",visaAlertsOn:"Đã bật cảnh báo cập nhật chính thức",visaAlertsOff:"Đang tắt cảnh báo",visaOfficialSource:"Nguồn chính thức",confirmDeleteVisaReport:"Xóa báo cáo visa đã lưu này?",visaLoadFailed:"Không tải được báo cáo visa hoặc cảnh báo."
+      noReturn: "Một chiều / chưa chọn ngày về", confirmDelete: "Bạn có muốn xóa chuyến đi đã lưu này không?", visaReportsTitle:"Báo cáo sẵn sàng visa",visaReportsIntro:"Chỉ lưu phần tóm tắt bạn đã chủ động đồng ý. Không lưu số hộ chiếu, số giấy tờ hoặc ảnh giấy tờ.",visaAlertsTitle:"Cảnh báo thay đổi di trú chính thức",visaRefresh:"Làm mới báo cáo và cảnh báo",visaSignIn:"Đăng nhập để xem báo cáo visa đã lưu và cảnh báo chính thức.",visaNoReports:"Chưa lưu báo cáo visa nào.",visaNoAlerts:"Không có cảnh báo di trú chính thức mới.",visaRead:"Đánh dấu đã đọc",visaAlertsOn:"Đã bật cảnh báo cập nhật chính thức",visaAlertsOff:"Đang tắt cảnh báo",visaOfficialSource:"Nguồn chính thức",confirmDeleteVisaReport:"Xóa báo cáo visa đã lưu này?",visaLoadFailed:"Không tải được báo cáo visa hoặc cảnh báo.",flightTitle:"Theo dõi chuyến bay",flightIntro:"Theo dõi chuyến bay gắn với chuyến đi đã lưu. FlightByte Free hiện hỗ trợ theo dõi trong vòng 7 ngày trước ngày khởi hành và có hạn mức hàng tháng.",flightCarrier:"Mã IATA hãng hàng không",flightNumber:"Số hiệu chuyến bay",flightDate:"Ngày khởi hành",flightOrigin:"Sân bay đi (không bắt buộc)",flightDestination:"Sân bay đến (không bắt buộc)",flightWatch:"Theo dõi chuyến bay",flightNeedSync:"Hãy đồng bộ chuyến đi vào tài khoản trước khi thêm theo dõi chuyến bay.",flightNone:"Chưa có chuyến bay nào được theo dõi cho hành trình này.",flightCancel:"Dừng theo dõi",flightNotifications:"Thông báo chuyến bay",flightNoNotifications:"Chưa có cập nhật chuyến bay.",flightSignIn:"Đăng nhập để xem theo dõi và thông báo chuyến bay.",flightLoadError:"Không tải được thông tin theo dõi chuyến bay.",flightCreated:"Đã bắt đầu theo dõi chuyến bay.",flightCancelled:"Đã dừng theo dõi chuyến bay.",flightDateLimit:"FlightByte Free hỗ trợ theo dõi trong vòng 7 ngày trước ngày khởi hành."
     }
   };
 
@@ -67,6 +67,11 @@
   visaPanel.style.cssText="margin:14px 0;padding:16px;border:1px solid #dce5f0;border-radius:14px;background:#f8fbff";
   visaPanel.innerHTML='<h3 id="fsg-trip-visa-title"></h3><p id="fsg-trip-visa-intro"></p><button type="button" id="fsg-trip-visa-refresh"></button><div id="fsg-trip-visa-reports"></div><h4 id="fsg-trip-visa-alerts-title"></h4><div id="fsg-trip-visa-alerts"></div><p><a id="fsg-trip-visa-link" href="/visa-immigration/"></a></p>';
   syncButton.insertAdjacentElement("afterend",visaPanel);
+  const flightPanel=document.createElement("section");
+  flightPanel.id="fsg-trip-flight-panel";
+  flightPanel.style.cssText="margin:14px 0;padding:16px;border:1px solid #dce5f0;border-radius:14px;background:#f8fbff";
+  flightPanel.innerHTML='<h3 id="fsg-trip-flight-title"></h3><p id="fsg-trip-flight-intro"></p><h4 id="fsg-trip-flight-notifications-title"></h4><div id="fsg-trip-flight-notifications"></div>';
+  visaPanel.insertAdjacentElement("afterend",flightPanel);
 
 
   const lang = () => copy[languageSelect?.value] ? languageSelect.value : "en";
@@ -106,6 +111,7 @@
     modal.setAttribute("aria-hidden", "false");
     render();
     loadVisaPanel();
+    loadFlightNotifications();
     setTimeout(() => el("fsg-trip-destination")?.focus(), 0);
   }
 
@@ -138,6 +144,9 @@
     el("fsg-trip-visa-refresh").textContent=words.visaRefresh;
     el("fsg-trip-visa-alerts-title").textContent=words.visaAlertsTitle;
     el("fsg-trip-visa-link").textContent=words.visaReportsTitle;
+    el("fsg-trip-flight-title").textContent=words.flightTitle;
+    el("fsg-trip-flight-intro").textContent=words.flightIntro;
+    el("fsg-trip-flight-notifications-title").textContent=words.flightNotifications;
     el("fsg-trip-form-title").textContent = editingId ? words.edit : words.add;
     el("fsg-trip-origin-label").textContent = words.origin;
     el("fsg-trip-destination-label").textContent = words.destination;
@@ -201,8 +210,68 @@
         actions.append(deleteAccount);
       }
       card.append(actions);
+      const flightBox=document.createElement("section");
+      flightBox.className="fsg-trip-flight-watch";
+      flightBox.style.cssText="margin-top:14px;padding:13px;border:1px solid #e1e8f0;border-radius:12px;background:#fbfdff";
+      const flightHeading=document.createElement("h4");flightHeading.textContent=words.flightTitle;flightBox.append(flightHeading);
+      if(!trip.remoteId){
+        const syncHint=document.createElement("p");syncHint.textContent=words.flightNeedSync;flightBox.append(syncHint);
+      }else{
+        const watchForm=document.createElement("form");
+        watchForm.style.cssText="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:10px 0";
+        const makeField=(type,placeholder,name,required=false)=>{const input=document.createElement("input");input.type=type;input.name=name;input.placeholder=placeholder;input.setAttribute("aria-label",placeholder);input.required=required;input.style.cssText="min-width:0;width:100%;padding:9px;border:1px solid #cbd5e1;border-radius:8px;background:#fff";if(type==="text")input.maxLength=12;if(type==="date"){input.min=new Date().toISOString().slice(0,10);input.max=new Date(Date.now()+7*86400000).toISOString().slice(0,10);input.value=trip.start&&trip.start>=input.min&&trip.start<=input.max?trip.start:"";}return input;};
+        watchForm.append(makeField("text",words.flightCarrier,"carrier",true),makeField("text",words.flightNumber,"flightNumber",true),makeField("date",words.flightDate,"date",true),makeField("text",words.flightOrigin,"origin"),makeField("text",words.flightDestination,"destination"));
+        const watchButton=document.createElement("button");watchButton.type="submit";watchButton.textContent=words.flightWatch;watchButton.style.cssText="padding:10px 14px;border:0;border-radius:8px;background:#1769e0;color:white;font-weight:700;cursor:pointer";watchForm.append(watchButton);
+        watchForm.addEventListener("submit",async event=>{event.preventDefault();watchButton.disabled=true;try{const values=Object.fromEntries(new FormData(watchForm).entries());const response=await fetch("/api/trips/"+encodeURIComponent(String(trip.remoteId))+"/flight-watches",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify(values)});const data=await response.json().catch(()=>null);if(!response.ok||!data?.ok)throw new Error(data?.error||words.flightLoadError);setStatus(words.flightCreated);watchForm.reset();await loadFlightWatches(trip,watchList);await loadFlightNotifications();}catch(error){setStatus(error.message||words.flightLoadError,true);}finally{watchButton.disabled=false;}});
+        const watchList=document.createElement("div");watchList.className="fsg-trip-flight-watch-list";
+        flightBox.append(watchForm,watchList);loadFlightWatches(trip,watchList);
+      }
+      card.append(flightBox);
       list.append(card);
     });
+  }
+
+  async function loadFlightWatches(trip,box) {
+    if(!modal.classList.contains("fsg-trips-open")||!trip.remoteId||!box)return;
+    box.textContent="…";
+    try{
+      const response=await fetch("/api/trips/"+encodeURIComponent(String(trip.remoteId))+"/flight-watches",{credentials:"same-origin"});
+      const data=await response.json().catch(()=>null);
+      if(response.status===401){box.textContent=t().flightSignIn;return;}
+      if(!response.ok||!data?.ok)throw new Error();
+      box.replaceChildren();
+      if(!data.watches?.length){box.textContent=t().flightNone;return;}
+      (data.watches||[]).forEach(watch=>{
+        const item=document.createElement("article");item.style.cssText="padding:10px 0;border-top:1px solid #e2e8f0";
+        const title=document.createElement("strong");title.textContent=(watch.flight_key||watch.carrier+watch.flight_number)+" · "+watch.flight_date+" · "+watch.status;
+        const detail=document.createElement("p");detail.textContent=watch.last_event_at?new Date(watch.last_event_at).toLocaleString():"";
+        item.append(title,detail);
+        if(!["cancelled","completed","failed"].includes(watch.status)){const stop=document.createElement("button");stop.type="button";stop.textContent=t().flightCancel;stop.addEventListener("click",async()=>{stop.disabled=true;try{const result=await fetch("/api/flight-watches/"+encodeURIComponent(watch.id),{method:"DELETE",credentials:"same-origin"});if(!result.ok)throw new Error();setStatus(t().flightCancelled);await loadFlightWatches(trip,box);}catch{setStatus(t().flightLoadError,true);}finally{stop.disabled=false;}});item.append(stop);}
+        box.append(item);
+      });
+    }catch{box.textContent=t().flightLoadError;}
+  }
+
+  async function loadFlightNotifications() {
+    if(!modal.classList.contains("fsg-trips-open"))return;
+    const box=el("fsg-trip-flight-notifications");box.textContent="…";
+    try{
+      const response=await fetch("/api/flight-notifications",{credentials:"same-origin"});
+      const data=await response.json().catch(()=>null);
+      if(response.status===401){box.textContent=t().flightSignIn;return;}
+      if(!response.ok||!data?.ok)throw new Error();
+      box.replaceChildren();
+      if(!data.notifications?.length){box.textContent=t().flightNoNotifications;return;}
+      (data.notifications||[]).forEach(notice=>{
+        const item=document.createElement("article");item.style.cssText="padding:10px 0;border-top:1px solid #e2e8f0";
+        const title=document.createElement("strong");title.textContent=notice.title;
+        const message=document.createElement("p");message.textContent=notice.message;
+        const date=document.createElement("small");date.textContent=new Date(notice.created_at).toLocaleString();
+        item.append(title,message,date);
+        if(!notice.read_at){const read=document.createElement("button");read.type="button";read.textContent=t().visaRead;read.addEventListener("click",async()=>{try{const result=await fetch("/api/flight-notifications/"+encodeURIComponent(notice.id)+"/read",{method:"POST",credentials:"same-origin"});if(!result.ok)throw new Error();await loadFlightNotifications();}catch{setStatus(t().flightLoadError,true);}});item.append(read);}
+        box.append(item);
+      });
+    }catch{box.textContent=t().flightLoadError;}
   }
 
   async function loadVisaPanel() {
@@ -386,6 +455,7 @@
   el("fsg-trip-cancel").addEventListener("click", () => { resetForm(); render(); });
   syncButton.addEventListener("click", syncTrips);
   el("fsg-trip-visa-refresh").addEventListener("click",loadVisaPanel);
+  languageSelect?.addEventListener("change",loadFlightNotifications);
   openButton?.addEventListener("click", openModal);
   closeButton?.addEventListener("click", closeModal);
   modal.addEventListener("click", event => { if (event.target === modal) closeModal(); });
