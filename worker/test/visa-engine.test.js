@@ -10,7 +10,7 @@ const validInput = {
   purpose:"tourism",
   departureDate:"2027-04-10",
   stayDays:10,
-  documents:[{issuerCountry:"US",documentType:"visa",visaCategory:"visitor",issuedOn:"2026-01-01",documentStatus:"valid",validUntil:"2027-12-31",entryCount:"multiple",used:true}],
+  documents:[{issuerCountry:"US",documentType:"visa",visaCategory:"visitor",issuedOn:"2026-01-01",documentStatus:"valid",validUntil:"2027-12-31",entryCount:"multiple",entriesUsed:1,used:true}],
   routeLegs:[{countryCode:"US",airportCode:"JFK",transitMode:"airside",separateTicket:true,selfTransfer:false,baggageRecheck:false,airportChange:false,overnight:false}],
   airlineCode:"AA"
 };
@@ -119,7 +119,7 @@ test("coverage reports no global visa coverage when no verified rules exist",asy
   assert.equal(result.coverageStatus,"NO_VERIFIED_VISA_RULES_YET");
 });
 
-test("third-country visa recognition requires a matching issuer, document type and category",async()=>{
+test("third-country document entry-use count is validated and preserved",()=>{\n  const valid=validateVisaCheckInput({...validInput,documents:[{...validInput.documents[0],entriesUsed:2}]});\n  assert.equal(valid.ok,true);\n  assert.equal(valid.value.documents[0].entriesUsed,2);\n  const invalid=validateVisaCheckInput({...validInput,documents:[{...validInput.documents[0],entriesUsed:-1}]});\n  assert.equal(invalid.ok,false);\n});\n\ntest("third-country visa recognition requires a matching issuer, document type and category",async()=>{
   const row={id:"recognition-1",rule_version:1,rule_type:"third_country_recognition",passport_nationality:"VN",passport_type:"ordinary",residence_country:"MX",destination_country:"GB",purpose:"tourism",recognition_basis:"third_country_visa",recognized_issuer:"US",recognized_document_type:"visa",visa_category:"visitor",minimum_remaining_validity_days:30,entry_count_condition:"multiple",must_be_used:1,effective_from:"2027-01-01",effective_to:null,source_url:"https://www.gov.uk/visit-uk",last_verified_at:"2027-02-01T00:00:00Z",summary:"Reviewed third-country document rule"};
   const db={prepare(sql){return {bind(type){return {all:async()=>({results:type==="third_country_recognition"?[row]:[]})}}};}};
   const matched=await checkVisaReadiness({DB:db},validInput);
