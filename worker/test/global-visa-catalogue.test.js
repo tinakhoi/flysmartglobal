@@ -37,8 +37,8 @@ test("global visa source sync processes a bounded country batch and never verifi
     assert.equal(result.sourceLinksRegistered,4);
     assert.equal(result.nextIndex,2);
     assert.equal(inserts.length,4);
-    assert.equal(countryInventory.length,2,"every country in the current batch must be recorded even before source verification");
-    assert.deepEqual(countryInventory.map(item=>item.values[0]),["US","CA"]);
+    assert.equal(countryInventory.length,3,"the full deduplicated country inventory must be recorded in the first sync cycle, not only the source batch");
+    assert.deepEqual(countryInventory.map(item=>item.values[0]),["US","CA","AA"]);
     assert.ok(countryInventory.every(item=>item.sql.includes("ON CONFLICT(country_code) DO UPDATE")));
     assert.ok(inserts.every(item=>item.sql.includes("INSERT OR IGNORE")));
     assert.ok(inserts.every(item=>item.values[3]==="visa"));
