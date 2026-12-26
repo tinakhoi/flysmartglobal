@@ -131,7 +131,11 @@ jobs:
           if (reference.classification !== "EXTERNAL_REFERENCE_NOT_FSG_VERIFIED" || reference.license !== "CC-BY-4.0" || !reference.destination || !reference.record || !reference.attribution) throw new Error("Entry reference dataset response is incomplete or incorrectly classified.");
           const invalid = await fetch(base + "/api/visa/reference-data?destination=NOT-A-COUNTRY");
           if (invalid.status !== 400) throw new Error("Invalid ISO country input should return HTTP 400, got " + invalid.status);
-          console.log("Global Visa Intelligence staging APIs passed:", coverage.coverage, portals.destination.programmes.length + " portal programmes", reference.datasetVersion);
+          const assistantResponse = await fetch(base + "/api/visa/assistant", { method: "POST", headers: { accept: "application/json", "content-type": "application/json" }, body: JSON.stringify({ question: "Can I enter the United Kingdom as a visitor?", countryCode: "GB", nationality: "VN", residenceCountry: "MX", purpose: "tourism", departureDate: "2027-02-01", stayDays: 7 }) });
+          const assistant = await assistantResponse.json().catch(() => null);
+          if (!assistantResponse.ok || assistant?.status !== "NO_VERIFIED_EVIDENCE" || !Array.isArray(assistant.sources) || assistant.sources.length !== 0) throw new Error("AI assistant must fail closed when no explicitly reviewed evidence exists: HTTP " + assistantResponse.status + " " + JSON.stringify(assistant));
+          console.log("Global Visa Intelligence staging APIs passed:", coverage.coverage, portals.destination.programmes.length + " portal programmes", reference.datasetVersion, "AI fail-closed");
+
           NODE
 
       - name: Smoke test staging API
