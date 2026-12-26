@@ -86,9 +86,11 @@ jobs:
           fi
           RESPONSIVE_BASE_URL="$PREVIEW_URL/" node tests/destination-search-smoke.mjs
       - name: Verify Global Visa Intelligence through the matching Pages preview API bridge
-        env:
-          PREVIEW_URL: https://feat-step-5-1-visa-intellige.flysmartglobal.pages.dev
         run: |
+          SOURCE_BRANCH="${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}"
+          PREVIEW_SLUG="$(printf '%s' "$SOURCE_BRANCH" | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z0-9-]/-/g; s/--*/-/g; s/^-//; s/-$//' | cut -c1-28 | sed 's/-$//')"
+          PREVIEW_URL="https://$PREVIEW_SLUG.flysmartglobal.pages.dev"
+          export PREVIEW_URL
           node --input-type=module <<'NODE'
           const base = process.env.PREVIEW_URL;
           async function get(path) {
