@@ -216,6 +216,13 @@ jobs:
             process.exit(1);
           }
           console.log('Global news API and D1 history endpoint passed; scheduled collection readiness:', body.capabilities.globalNewsDiscovery);
+          const liveSearch = await fetch('https://flysmartglobal-api.tinakhoi0303.workers.dev/api/global-search', { method:'POST', headers:{'content-type':'application/json',accept:'application/json',origin:'https://flysmartglobal.pages.dev'}, body:JSON.stringify({query:'Japan official travel advisory and entry updates',countryCode:'JP',passportCountryCode:'MX',profile:'visitor',topic:'news',language:'en'}) });
+          const liveSearchBody = await liveSearch.json().catch(()=>null);
+          if (!liveSearch.ok || liveSearchBody?.ok !== true || !liveSearchBody?.queryId || !Array.isArray(liveSearchBody.results)) {
+            console.error('Global live search production smoke test failed:', liveSearch.status, liveSearchBody);
+            process.exit(1);
+          }
+          console.log('Global live news search API passed with', liveSearchBody.results.length, 'results; all remain explicitly unverified.');
           const alerts = await fetch('https://flysmartglobal-api.tinakhoi0303.workers.dev/api/flight-price-alerts', { headers: { accept: 'application/json' } });
           const alertBody = await alerts.json().catch(() => null);
           if (alerts.status !== 401 || alertBody?.ok !== false) {
