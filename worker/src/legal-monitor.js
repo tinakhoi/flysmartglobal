@@ -234,6 +234,9 @@ export async function updateLegalSourceStatus(env, sourceId, input, admin = null
   let evidenceUrl = "";
   let evidenceNote = "";
   if (input.verificationStatus === "verified") {
+    if (typeof admin?.id !== "string" || !admin.id.trim()) {
+      return { ok:false,error:"An authenticated administrator identity is required to verify a legal source.",status:403 };
+    }
     let sourceUrl = "";
     try {
       sourceUrl = normalizeHttpsUrl(source.url);
