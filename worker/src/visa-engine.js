@@ -251,17 +251,20 @@ export async function answerVisaQuestion(env, raw) {
   }
 }
 export async function getVisaRuleCoverage(env) {
-  const [rows,pairSummary,routes,offices]=await Promise.all([
+  const [rows,pairSummary,routes,offices,sourceSummary,sourceCountries]=await Promise.all([
     env.DB.prepare("SELECT rule_type,COUNT(*) AS rule_count,COUNT(DISTINCT destination_country) AS destination_count,COUNT(DISTINCT CASE WHEN passport_nationality<>'*' THEN passport_nationality END) AS nationality_count,COUNT(DISTINCT CASE WHEN passport_nationality<>'*' THEN passport_nationality || ':' || destination_country END) AS verified_profile_pairs,MAX(last_verified_at) AS last_verified_at FROM visa_rules WHERE status='verified' AND effective_from<=date('now') AND (effective_to IS NULL OR effective_to>=date('now')) GROUP BY rule_type ORDER BY rule_type").all(),
     env.DB.prepare("SELECT COUNT(*) AS pair_count FROM (SELECT DISTINCT passport_nationality,destination_country FROM visa_rules WHERE status='verified' AND effective_from<=date('now') AND (effective_to IS NULL OR effective_to>=date('now')) AND passport_nationality<>'*')").first(),
     env.DB.prepare("SELECT COUNT(*) AS count,COUNT(DISTINCT destination_country) AS countries,COUNT(DISTINCT CASE WHEN passport_nationality<>'*' THEN passport_nationality END) AS nationalities,COUNT(DISTINCT CASE WHEN passport_nationality<>'*' THEN passport_nationality || ':' || destination_country END) AS verified_profile_pairs,MAX(last_verified_at) AS last_verified_at FROM visa_application_routes WHERE status='verified' AND effective_from<=date('now') AND (effective_to IS NULL OR effective_to>=date('now'))").first(),
-    env.DB.prepare("SELECT COUNT(*) AS count,COUNT(DISTINCT destination_country) AS countries,COUNT(DISTINCT host_country) AS host_countries FROM visa_application_offices WHERE status='verified' AND effective_from<=date('now') AND (effective_to IS NULL OR effective_to>=date('now'))").first()
+    env.DB.prepare("SELECT COUNT(*) AS count,COUNT(DISTINCT destination_country) AS countries,COUNT(DISTINCT host_country) AS host_countries FROM visa_application_offices WHERE status='verified' AND effective_from<=date('now') AND (effective_to IS NULL OR effective_to>=date('now'))").first(),
+    env.DB.prepare("SELECT COUNT(*) AS total_sources,COUNT(DISTINCT country_code) AS source_countries,SUM(CASE WHEN active=1 AND verification_status='verified' THEN 1 ELSE 0 END) AS verified_sources,SUM(CASE WHEN active=1 AND verification_status='needs_recheck' THEN 1 ELSE 0 END) AS needs_recheck_sources,SUM(CASE WHEN active=1 THEN 1 ELSE 0 END) AS active_sources FROM legal_sources").first(),
+    env.DB.prepare("SELECT country_code,COUNT(*) AS source_count,SUM(CASE WHEN active=1 AND verification_status='verified' THEN 1 ELSE 0 END) AS verified_source_count,SUM(CASE WHEN active=1 AND verification_status='needs_recheck' THEN 1 ELSE 0 END) AS needs_recheck_count FROM legal_sources GROUP BY country_code ORDER BY country_code").all()
   ]);
   const types=rows.results||[];
   const total=types.reduce((sum,row)=>sum+Number(row.rule_count||0),0);
   const rulePairs=Number(pairSummary?.pair_count||0);
   const routeCount=Number(routes?.count||0);
   const officeCount=Number(offices?.count||0);
+  const sourceCatalog=sourceSummary||{};
   return {
     ok:true,
     verifiedRuleCount:total,
@@ -275,12 +278,20 @@ export async function getVisaRuleCoverage(env) {
     consularOfficeCountries:Number(offices?.countries||0),
     consularOfficeHostCountries:Number(offices?.host_countries||0),
     lastApplicationRouteVerifiedAt:routes?.last_verified_at||null,
+    officialSourceCatalog:{
+      total:Number(sourceCatalog.total_sources||0),
+      active:Number(sourceCatalog.active_sources||0),
+      verified:Number(sourceCatalog.verified_sources||0),
+      needsRecheck:Number(sourceCatalog.needs_recheck_sources||0),
+      countries:Number(sourceCatalog.source_countries||0),
+      byCountry:sourceCountries?.results||[]
+    },
     coverageStatus:total&&routeCount?"LIMITED_VERIFIED_VISA_AND_APPLICATION_COVERAGE":total?"LIMITED_VERIFIED_RULE_COVERAGE":routeCount?"LIMITED_VERIFIED_APPLICATION_COVERAGE":"NO_VERIFIED_VISA_RULES_YET",
     coverageLimitations:[
       "Counts describe exact verified database records, not the percentage of the world's travelers or country pairs covered.",
       "Nationality-destination profile pairs are not interchangeable across passport type, residence, purpose, stay length, route, document validity or effective date.",
       "Consular office counts do not prove that an office accepts every nationality or third-country resident; check its verified jurisdiction conditions.",
-      "Source-catalogue and discovered-candidate counts are excluded because a source link is not a visa rule or application procedure."
+      "Official source-catalogue counts are monitoring references only. A verified source link is not a visa rule, application route, fee, processing estimate or consular-office acceptance."
     ],
     note:"Coverage is limited to exact human-verified records and their conditions. An empty or unmatched result is NOT YET VERIFIED, never visa-free, permission to board, permission to enter or permission to apply in a third country."
   };

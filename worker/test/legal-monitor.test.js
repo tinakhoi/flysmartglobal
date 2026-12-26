@@ -86,3 +86,24 @@ test("scheduled source query prioritizes visa, immigration, consular, fee and pr
   for(const topic of ["immigration","visa%","border%","consular%","fees%","processing_times%","travel_safety_%"]){assert.ok(due.includes(topic),`missing priority topic ${topic}`);}
   assert.match(due,/LIMIT 60$/);
 });
+
+test("admin source verification supports immigration sources but fails closed without scope confirmation", async () => {
+  const updates=[];
+  const DB={prepare(sql){return {bind(...args){return {first:async()=>({id:"mx-sre-foreign-visas",audience:null,topic:"visa"}),run:async()=>{updates.push({sql,args});return {meta:{changes:1}};}};}};}};
+  const { updateLegalSourceStatus } = await import("../src/legal-monitor.js");
+  const missingScope=await updateLegalSourceStatus({DB},"mx-sre-foreign-visas",{verificationStatus:"verified",confirmed:true});
+  assert.equal(missingScope.ok,false);
+  assert.equal(missingScope.status,400);
+  const unconfirmed=await updateLegalSourceStatus({DB},"mx-sre-foreign-visas",{verificationStatus:"verified",audience:"Visitors applying for a visa to Mexico",confirmed:false});
+  assert.equal(unconfirmed.ok,false);
+  assert.equal(unconfirmed.status,400);
+  const verified=await updateLegalSourceStatus({DB},"mx-sre-foreign-visas",{verificationStatus:"verified",audience:"Foreign nationals applying for a visa to Mexico; check consular jurisdiction",confirmed:true});
+  assert.equal(verified.ok,true);
+  assert.equal(verified.topic,"visa");
+  assert.equal(updates.length,1);
+  assert.match(updates[0].sql,/UPDATE legal_sources SET active=\?,verification_status=\?/);
+  assert.equal(updates[0].args[1],"verified");
+  const retired=await updateLegalSourceStatus({DB},"mx-sre-foreign-visas",{verificationStatus:"inactive"});
+  assert.equal(retired.ok,true);
+  assert.equal(updates.length,2);
+});

@@ -193,6 +193,28 @@ export async function adminLegalSources(env) {
   return { ok:true, sources:rows.results };
 }
 
+
+export async function updateLegalSourceStatus(env, sourceId, input) {
+  if (typeof sourceId !== "string" || !/^[a-z0-9-]{1,100}$/.test(sourceId) || !input || !["verified","needs_recheck","inactive"].includes(input.verificationStatus)) {
+    return { ok:false,error:"Invalid legal-source status request.",status:400 };
+  }
+  const source = await env.DB.prepare(
+    "SELECT id,audience,topic FROM legal_sources WHERE id=?"
+  ).bind(sourceId).first();
+  if (!source) return { ok:false,error:"Legal source not found.",status:404 };
+  const audience = typeof input.audience === "string" ? input.audience.trim() : String(source.audience || "");
+  if (audience.length > 500) return { ok:false,error:"Audience and jurisdiction scope is too long.",status:400 };
+  if (input.verificationStatus === "verified" && (!audience || input.confirmed !== true)) {
+    return { ok:false,error:"To verify, confirm the official URL, current page content and exact audience/jurisdiction scope.",status:400 };
+  }
+  const active = input.verificationStatus === "inactive" ? 0 : 1;
+  const verifiedAt = input.verificationStatus === "verified" ? now() : null;
+  await env.DB.prepare(
+    "UPDATE legal_sources SET active=?,verification_status=?,audience=?,last_verified_at=COALESCE(?,last_verified_at),last_error=CASE WHEN ?='verified' THEN NULL ELSE last_error END WHERE id=?"
+  ).bind(active,input.verificationStatus,audience || null,verifiedAt,input.verificationStatus,source.id).run();
+  return { ok:true,id:source.id,topic:source.topic,verificationStatus:input.verificationStatus,lastVerifiedAt:verifiedAt };
+}
+
 export async function reviewLegalChange(env, admin, input) {
   if (!input || typeof input.changeId !== "string" || !["publish","dismiss"].includes(input.decision)) {
     return { ok:false,error:"Invalid legal-source review request.",status:400 };
