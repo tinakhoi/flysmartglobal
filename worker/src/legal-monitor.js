@@ -194,6 +194,13 @@ export async function adminLegalSources(env) {
 }
 
 
+function normalizeHttpsUrl(value) {
+  const parsed = new URL(String(value || ""));
+  if (parsed.protocol !== "https:" || parsed.username || parsed.password || (parsed.port && parsed.port !== "443")) throw new Error("invalid");
+  parsed.hash = "";
+  return parsed.toString();
+}
+
 export async function updateLegalSourceStatus(env, sourceId, input, admin = null) {
   if (typeof sourceId !== "string" || !/^[a-z0-9-]{1,100}$/.test(sourceId) || !input || !["verified","needs_recheck","inactive"].includes(input.verificationStatus)) {
     return { ok:false,error:"Invalid legal-source status request.",status:400 };
@@ -207,16 +214,15 @@ export async function updateLegalSourceStatus(env, sourceId, input, admin = null
   let evidenceUrl = "";
   let evidenceNote = "";
   if (input.verificationStatus === "verified") {
+    let sourceUrl = "";
     try {
-      const parsed = new URL(String(input.verificationEvidenceUrl || ""));
-      if (parsed.protocol !== "https:" || parsed.username || parsed.password || (parsed.port && parsed.port !== "443")) throw new Error("invalid");
-      parsed.hash = "";
-      evidenceUrl = parsed.toString();
+      sourceUrl = normalizeHttpsUrl(source.url);
+      evidenceUrl = normalizeHttpsUrl(input.verificationEvidenceUrl);
     } catch {
-      return { ok:false,error:"To verify, provide a separate HTTPS official-government evidence URL.",status:400 };
+      return { ok:false,error:"To verify, provide a valid HTTPS source URL and a separate HTTPS official-government evidence URL.",status:400 };
     }
     evidenceNote = typeof input.verificationEvidenceNote === "string" ? input.verificationEvidenceNote.trim() : "";
-    if (!audience || input.confirmed !== true || !evidenceNote || evidenceNote.length < 20 || evidenceNote.length > 1200 || evidenceUrl === source.url) {
+    if (!audience || input.confirmed !== true || !evidenceNote || evidenceNote.length < 20 || evidenceNote.length > 1200 || evidenceUrl === sourceUrl) {
       return { ok:false,error:"Verification requires a separate official evidence URL, a 20–1,200 character review note, exact audience/jurisdiction scope and explicit confirmation.",status:400 };
     }
   }
