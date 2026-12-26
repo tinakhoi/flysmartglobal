@@ -323,7 +323,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private fun speechLocale(code: String): Locale {
         val tag = when (code) {
             "en" -> "en-US"; "es" -> "es-ES"; "vi" -> "vi-VN"; "fr" -> "fr-FR"
-            "de" -> "de-DE"; "it" -> "it-IT"; "pt" -> "pt-PT"; "ja" -> "ja-JP"
+            "de" -> "de-DE"; "it" -> "it-IT"; "pt" -> "pt-BR"; "ja" -> "ja-JP"
             "ko" -> "ko-KR"; "zh" -> "cmn-Hans-CN"; "ar" -> "ar-SA"; "hi" -> "hi-IN"
             "id" -> "id-ID"; "nl" -> "nl-NL"; "pl" -> "pl-PL"; "ru" -> "ru-RU"
             "th" -> "th-TH"; "tr" -> "tr-TR"; "sv" -> "sv-SE"; "da" -> "da-DK"
