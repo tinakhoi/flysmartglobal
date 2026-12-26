@@ -15,7 +15,7 @@ The API accepts up to 10 third-country documents and 12 transit legs. Sensitive 
 
 ## Aviation reference data and limitations
 
-Airport picker currently consumes the public OurAirports CSV and filters airports with an IATA code. It is a useful public reference dataset, not an official IATA location database and not a guarantee that every operational airport or code is present. Verify codes against authoritative IATA/ICAO references before operational or legal reliance.
+Airport picker currently consumes the public OurAirports CSV and includes active airport facility records that have either an IATA or ICAO code. The country-first lists show both identifiers where available; an ICAO-only airport remains selectable for itinerary context, but date-specific schedule lookup is enabled only when an IATA code is available. This is a useful public reference dataset, not an official IATA location database and not a guarantee that every operational airport or code is present. Verify codes against authoritative IATA/ICAO references before operational or legal reliance.
 
 The airline picker currently consumes the community-maintained OpenFlights airlines.dat active-carrier records with two-character IATA codes. It is a discovery/reference list, not an official complete daily IATA airline-code feed. ICAO identifies its API Data Service as the official source for ICAO airline designators (DOC 8585) and airport location indicators (DOC 7910); API/data downloads require an API key. IATA's Airline Coding Database states it covers over 1,100 records and is updated daily.
 
