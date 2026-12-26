@@ -15,6 +15,7 @@ import { getVisaDocumentTypes, syncGlobalVisaSources } from "./global-visa-catal
 import { receiveFlightByteWebhook, retryPendingFlightByteEvents } from "./flightbyte-webhook.js";
 import { createFlightWatch, listFlightWatches, cancelFlightWatch, listFlightNotifications, markFlightNotificationRead } from "./flightbyte-trip-watches.js";
 import { translateWebsitePage } from "./website-translation.js";
+import { LANGUAGES, LANGUAGE_CODES } from "./translation-languages.js";
 const SESSION_SECONDS = 60 *  60 * 24 * 14;
 const COOKIE = "__Host-fsg_session";
 const JSON_HEADERS = {"content-type":"application/json; charset=utf-8","cache-control":"no-store"};
@@ -753,8 +754,8 @@ async function handle(request,env,executionCtx){
   if(path==="/api/website-translation"&&method==="GET")return translateWebsitePage(request,env);
 
   if(path==="/api/translate/languages"&&method==="GET"){
-    const languages=[{code:"en",name:"English"},{code:"es",name:"Spanish"},{code:"vi",name:"Vietnamese"}];
-    return json({ok:true,provider:"Cloudflare Workers AI",model:"@cf/meta/m2m100-1.2b",languages,count:languages.length,languageNamesLanguage:"en",catalogueType:"built-in-supported-language-list",checkedAt:new Date().toISOString()},200,{...headers,"Cache-Control":"public, max-age=3600"});
+    const languages=LANGUAGES;
+    return json({ok:true,provider:"Cloudflare Workers AI",model:"@cf/meta/m2m100-1.2b",languages,count:languages.length,languageNamesLanguage:"en",catalogueType:"M2M100-100-language-model-card-list",checkedAt:new Date().toISOString()},200,{...headers,"Cache-Control":"public, max-age=3600"});
   }
 
   if(path==="/api/translate"&&method==="POST"){
@@ -764,8 +765,8 @@ async function handle(request,env,executionCtx){
     const target=String(payload?.targetLanguage||"").toLowerCase();
     const source=String(payload?.sourceLanguage||"auto").toLowerCase();
     const texts=Array.isArray(payload?.texts)?payload.texts:null;
-    const languageCodes=new Set(["en","es","vi"]);
-    if(!languageCodes.has(target)||!(source==="auto"||languageCodes.has(source))||!texts||texts.length<1||texts.length>20)return fail("Provide 1–20 text items and select English, Spanish or Vietnamese.",400);
+    
+    if(!LANGUAGE_CODES.has(target)||!(source==="auto"||LANGUAGE_CODES.has(source))||!texts||texts.length<1||texts.length>20)return fail("Provide 1–20 text items and select English, Spanish or Vietnamese.",400);
     const normalized=texts.map(value=>typeof value==="string"?value.trim():"");
     const total=normalized.reduce((sum,value)=>sum+value.length,0);
     if(normalized.some(value=>!value||value.length>3000)||total>12000)return fail("Translation text is empty or exceeds the request size limit.",413);
