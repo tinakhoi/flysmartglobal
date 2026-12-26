@@ -162,7 +162,7 @@ function applySelectedVisaType(entry){
    let sourceUrl="";
    try{const parsed=new URL(option.dataset.sourceUrl||"");if(parsed.protocol==="https:")sourceUrl=parsed.toString();}catch{}
    if(sourceUrl){
-    const link=document.createElement("a");link.href=sourceUrl;link.textContent=option.dataset.sourceName||option.dataset.sourceType||"Reference source";link.target="_blank";link.rel="noopener noreferrer";note.append(link);
+    const link=document.createElement("a");link.href=sourceUrl;link.textContent=option.dataset.sourceName||option.dataset.sourceType||"Reference source";link.target="_blank";link.rel="noopener noreferrer";link.classList.add("fsg-translate-source");link.dataset.fsgTranslate="true";note.append(link);
    }
    if(option.dataset.lastVerified)note.append(document.createTextNode(" · External dataset last checked: "+option.dataset.lastVerified));
    note.style.display="block";
@@ -392,7 +392,7 @@ function appendField(card,label,value){
  const row=el("p","");const strong=el("strong","",label+": ");row.append(strong,document.createTextNode(value||t().appUnknown));card.append(row);
 }
 function appendOfficialLink(card,url,label){
- if(!url)return;const link=el("a","",label);link.href=url;link.target="_blank";link.rel="noopener noreferrer";card.append(link);
+ if(!url)return;const link=el("a","",label);link.href=url;link.target="_blank";link.rel="noopener noreferrer";link.classList.add("fsg-translate-source");link.dataset.fsgTranslate="true";card.append(link);
 }
 function renderApplicationRoute(route){
  const card=el("article","source-card");
