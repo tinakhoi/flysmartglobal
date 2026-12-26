@@ -35,6 +35,12 @@ if(!passportReference.response.ok||passportReference.body?.ok!==true||passportRe
  console.error("Production passport-specific 199 x 199 visa reference failed:",passportReference.response.status,passportReference.body);process.exit(1);
 }
 console.log("Production passport-specific reference passed:",passportReference.body.passportNationality,"→",passportReference.body.destination.iso2,passportReference.body.passportAssessment.requirement,"visa types:",passportReference.body.matchingVisaTypes.length);
+
+const issuerDocumentTypes=await request("/api/visa/document-types?issuer=US");
+if(!issuerDocumentTypes.response.ok||issuerDocumentTypes.body?.ok!==true||issuerDocumentTypes.body?.issuerCountry!=="US"||!Array.isArray(issuerDocumentTypes.body.types)||issuerDocumentTypes.body.classification!=="EXTERNAL_REFERENCE_NOT_FSG_VERIFIED"){
+ console.error("Country-specific visa / residence document type catalogue failed or was mislabelled:",issuerDocumentTypes.response.status,issuerDocumentTypes.body);process.exit(1);
+}
+console.log("Country-specific U.S. visa / residence document type catalogue passed:",issuerDocumentTypes.body.types.length,"external reference names; not treated as verified law.");
 const coverage=await request("/api/visa/coverage");
 if(!coverage.response.ok||coverage.body?.ok!==true||!["LIMITED_VERIFIED_RULE_COVERAGE","LIMITED_VERIFIED_APPLICATION_COVERAGE","LIMITED_VERIFIED_VISA_AND_APPLICATION_COVERAGE","NO_VERIFIED_VISA_RULES_YET"].includes(coverage.body.coverageStatus)){
  if(!Array.isArray(coverage.body?.officialSourceCatalog?.byCountryAndTopic)||!Array.isArray(coverage.body?.officialSourceCatalog?.coverageGaps)||!Array.isArray(coverage.body?.officialSourceCatalog?.requiredTopics)||coverage.body.officialSourceCatalog.requiredTopics.length!==6){
@@ -63,6 +69,14 @@ if(!airlineDirectory.response.ok||airlineDirectory.body?.ok!==true||!["AIRLINE_P
 if(airlineDirectory.body.airlines.some(item=>!item.name||(!item.iataCode&&!item.icaoCode))){
  console.error("Production global airline directory returned an incomplete carrier:",airlineDirectory.body.airlines);process.exit(1);
 }
+const fullAirlineDirectory=await request("/api/aviation/airlines?all=1");
+if(!fullAirlineDirectory.response.ok||fullAirlineDirectory.body?.ok!==true||!Array.isArray(fullAirlineDirectory.body.airlines)||!["LIVE_AIRLINE_RESULTS","AIRLINE_REFERENCE_UNAVAILABLE"].includes(fullAirlineDirectory.body.status)){
+ console.error("Production full airline reference directory failed:",fullAirlineDirectory.response.status,fullAirlineDirectory.body);process.exit(1);
+}
+if(fullAirlineDirectory.body.airlines.some(item=>!item.name||(!item.iataCode&&!item.icaoCode))){
+ console.error("Full airline reference directory contains invalid carrier codes:",fullAirlineDirectory.body.airlines);process.exit(1);
+}
+console.log("Production full airline directory passed:",fullAirlineDirectory.body.status,"records:",fullAirlineDirectory.body.airlines.length,"license:",fullAirlineDirectory.body.license||"not returned");
 const scheduleDate=new Date(Date.now()+2*86400000).toISOString().slice(0,10);
 const schedule=await request("/api/aviation/airport-arrivals?airport=MEX&airline=AM&date="+scheduleDate);
 if(!schedule.response.ok||schedule.body?.ok!==true||!["SCHEDULE_PROVIDER_NOT_CONFIGURED","SCHEDULE_RATE_LIMITED","LIVE_SCHEDULE_RESULTS","NO_MATCHING_SCHEDULED_FLIGHTS","SCHEDULE_PROVIDER_UNAVAILABLE"].includes(schedule.body.status)||!Array.isArray(schedule.body.flights)){
