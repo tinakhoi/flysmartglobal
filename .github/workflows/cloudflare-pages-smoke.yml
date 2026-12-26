@@ -241,6 +241,12 @@ jobs:
               exit 1
             fi
           done
+          AIRLINE_STATUS=$(curl -sS --max-time 35 "$BASE/api/aviation/airlines?all=1" -o /tmp/fsg-airlines.json -w '%{http_code}')
+          [[ "$AIRLINE_STATUS" == "200" ]] || { echo "::error::Global airline directory API failed with HTTP $AIRLINE_STATUS"; cat /tmp/fsg-airlines.json; exit 1; }
+          node -e 'const d=JSON.parse(require("fs").readFileSync("/tmp/fsg-airlines.json","utf8"));if(!d.ok||!Array.isArray(d.airlines)||d.airlines.length<100||d.license!=="ODbL-1.0")process.exit(1);console.log("Global airline dropdown API:",d.airlines.length,"records; dataset:",d.datasetRecords,"; ODbL-1.0")'
+          SCHEDULE_STATUS=$(curl -sS --max-time 35 "$BASE/api/aviation/airport-arrivals?airport=LHR&airline=BA&airlineIcao=BAW&date=2026-12-26" -o /tmp/fsg-schedule.json -w '%{http_code}')
+          [[ "$SCHEDULE_STATUS" == "200" ]] || { echo "::error::Schedule provider gate API failed with HTTP $SCHEDULE_STATUS"; cat /tmp/fsg-schedule.json; exit 1; }
+          node -e 'const d=JSON.parse(require("fs").readFileSync("/tmp/fsg-schedule.json","utf8"));if(!d.ok||d.status!=="SCHEDULE_PROVIDER_NOT_CONFIGURED"||!Array.isArray(d.flights)||d.flights.length!==0)process.exit(1);console.log("Flight schedule provider correctly disabled without commercial license/key; no fabricated flight numbers.")'
           echo "Published Emergency Assistance UI and both same-origin API routes verified."
           STATUS=$(curl -sS --max-time 35 -X POST -H 'Content-Type: application/json' --data '{"q":"Mexico City"}' -o /tmp/fsg-emergency-geocode.json -w '%{http_code}' "$BASE/api/emergency/geocode")
           if [[ "$STATUS" == "200" ]]; then
