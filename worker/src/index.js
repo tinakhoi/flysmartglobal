@@ -357,11 +357,17 @@ async function handle(request,env){
 
   // No paid Aviationstack service is used in this free-only implementation.
   if(path==="/api/aviation/airlines"&&method==="GET"){
+    const search=String(url.searchParams.get("search")||"").trim().slice(0,80);
+    if(search.length<2)return fail("Enter at least two characters to search airline names or codes.");
     return json({ok:true,status:"AIRLINE_PROVIDER_NOT_CONFIGURED",airlines:[],message:"Only the locally hosted CC0 carrier reference list is enabled. No paid airline directory is called."},200,headers);
   }
 
   // Free-only policy: global date-specific schedules are unavailable until a commercially permitted free source exists.
   if(path==="/api/aviation/airport-arrivals"&&method==="GET"){
+    const airport=String(url.searchParams.get("airport")||"").trim().toUpperCase();
+    const airline=String(url.searchParams.get("airline")||"").trim().toUpperCase();
+    const date=String(url.searchParams.get("date")||"").trim();
+    if(!/^[A-Z]{3}$/.test(airport)||!/^[A-Z0-9]{2,3}$/.test(airline)||!/^\\d{4}-\\d{2}-\\d{2}$/.test(date)||!validDate(date))return fail("Choose a valid destination airport, airline and travel date.");
     return json({ok:true,status:"SCHEDULE_PROVIDER_NOT_CONFIGURED",provider:null,flights:[],message:"No verified, commercially permitted free global schedule source is connected. No flight numbers are guessed."},200,headers);
   }
 
