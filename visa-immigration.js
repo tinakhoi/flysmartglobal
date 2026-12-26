@@ -333,17 +333,20 @@ async function loadSources(){
 async function loadExternalVisaPortals(country){
  const directory=document.getElementById("directoryCards");
  if(!country)return;
+ const form=document.getElementById("visaForm");
+ const passport=form?.elements?.passportNationality?.value||"";
  try{
+  const referencePath="/api/visa/reference-data?destination="+encodeURIComponent(country)+(passport?"&passport="+encodeURIComponent(passport):"");
   const [portalResponse,referenceResponse]=await Promise.all([
    fetch("/api/visa/official-portals?country="+encodeURIComponent(country),{headers:{Accept:"application/json"},cache:"no-store"}),
-   fetch("/api/visa/reference-data?destination="+encodeURIComponent(country),{headers:{Accept:"application/json"},cache:"no-store"})
+   fetch(referencePath,{headers:{Accept:"application/json"},cache:"no-store"})
   ]);
   const [portalData,referenceData]=await Promise.all([portalResponse.json().catch(()=>null),referenceResponse.json().catch(()=>null)]);
   const portal=portalData?.destination;
+  const portalCard=el("article","source-card");
+  portalCard.append(el("strong","",lang.value==="vi"?"Cổng eVisa / eTA tham khảo":lang.value==="es"?"Portales eVisa / eTA de referencia":"eVisa / eTA application portals"));
+  portalCard.append(el("p","",lang.value==="vi"?"Danh mục CC BY 4.0. Phân biệt cổng chính phủ và bên thứ ba. Kiểm tra nguồn đối chiếu và đơn vị vận hành trước khi nộp hồ sơ.":lang.value==="es"?"Catálogo CC BY 4.0. Distingue portales gubernamentales y de terceros. Comprueba la fuente y el operador antes de solicitar.":"CC BY 4.0 catalogue. Government and third-party portals are distinguished. Check the supporting source and operator before applying."));
   if(portal?.programmes?.length){
-   const card=el("article","source-card");
-   card.append(el("strong","",lang.value==="vi"?"Cổng eVisa / eTA tham khảo":lang.value==="es"?"Portales eVisa / eTA de referencia":"eVisa / eTA application portals"));
-   card.append(el("p","",lang.value==="vi"?"Danh mục CC BY 4.0. Phân biệt rõ cổng chính phủ và cổng bên thứ ba; hãy kiểm tra nguồn chính phủ dẫn tới trước khi nộp hồ sơ.":lang.value==="es"?"Catálogo CC BY 4.0. Distingue los portales gubernamentales de terceros y confirma el enlace en la fuente oficial antes de solicitar.":"CC BY 4.0 catalogue. Government and third-party portals are distinguished; verify the government source before applying."));
    portal.programmes.forEach(item=>{
     const row=el("p","");
     const label=(item.name||"Application portal")+" · "+(item.site_type==="government"?"Government":(item.site_label||"Third-party portal"))+" · "+(item.last_checked||"");
@@ -352,20 +355,63 @@ async function loadExternalVisaPortals(country){
     if(item.note)row.append(el("small","", " · "+item.note));
     if(item.link_check)row.append(el("small","", " · "+(lang.value==="vi"?"Kiểm tra liên kết: ":lang.value==="es"?"Comprobación del enlace: ":"Link check: ")+item.link_check));
     if(item.source_url)addLink(row,item.source_url,lang.value==="vi"?"Nguồn đối chiếu":lang.value==="es"?"Fuente de referencia":"Reference source");
-    card.append(row);
+    portalCard.append(row);
    });
-   card.append(el("small","", "Passport Privilege · CC BY 4.0 · "+(portalData.lastChecked||"")));
+  }else portalCard.append(el("p","",lang.value==="vi"?"Chưa có liên kết cổng nộp hồ sơ trong danh mục này. Điều đó không có nghĩa là quốc gia không yêu cầu visa.":lang.value==="es"?"No hay un enlace de portal en este catálogo. Esto no significa que el país no exija visa.":"No portal link is listed in this catalogue. This does not mean the destination is visa-free."));
+  portalCard.append(el("small","", "Passport Privilege · CC BY 4.0 · "+(portalData?.lastChecked||"")));
+  directory.append(portalCard);
+
+  if(referenceData?.record){
+   const record=referenceData.record,assessment=referenceData.passportAssessment,card=el("article","source-card");
+   card.append(el("strong","",lang.value==="vi"?"Tham khảo điều kiện nhập cảnh theo hộ chiếu":lang.value==="es"?"Referencia de entrada según pasaporte":"Passport-specific entry reference"));
+   card.append(el("p","",record.names?.common||referenceData.destination?.name||country));
+   if(record.summary)card.append(el("p","",record.summary));
+   const statusNames={
+    "visa-free":lang.value==="vi"?"Miễn visa theo dữ liệu tham khảo":lang.value==="es"?"Exención de visa (referencia)":"Visa-free reference",
+    "embassy-visa":lang.value==="vi"?"Cần visa qua đại sứ quán/lãnh sự (tham khảo)":lang.value==="es"?"Visa consular (referencia)":"Embassy / consular visa reference",
+    "evisa":lang.value==="vi"?"Visa điện tử (tham khảo)":lang.value==="es"?"eVisa (referencia)":"eVisa reference",
+    "eta":lang.value==="vi"?"Giấy phép đi lại điện tử (tham khảo)":lang.value==="es"?"Autorización electrónica (referencia)":"Electronic travel authorisation reference",
+    "visa-on-arrival":lang.value==="vi"?"Visa tại cửa khẩu (tham khảo)":lang.value==="es"?"Visa a la llegada (referencia)":"Visa on arrival reference",
+    "freedom-of-movement":lang.value==="vi"?"Quyền tự do đi lại (tham khảo)":lang.value==="es"?"Libre circulación (referencia)":"Freedom of movement reference"
+   };
+   if(passport){
+    if(assessment){
+     card.append(el("strong","", (lang.value==="vi"?"Hộ chiếu ":lang.value==="es"?"Pasaporte ":"Passport ")+passport+" · "+(statusNames[assessment.requirement]||String(assessment.requirement||"Requirement not specified"))));
+     if(assessment.notes)card.append(el("p","",assessment.notes));
+     if(assessment.maxStayDays)card.append(el("p","",(lang.value==="vi"?"Thời gian lưu trú tối đa tham khảo: ":lang.value==="es"?"Estancia máxima de referencia: ":"Reference maximum stay: ")+assessment.maxStayDays+" days"));
+     const evidence=assessment.source||assessment.quote||assessment.evidence;
+     if(evidence?.url)addLink(card,evidence.url,lang.value==="vi"?"Nguồn bằng chứng của dữ liệu":lang.value==="es"?"Fuente de evidencia":"Dataset evidence source");
+     if(assessment.quote?.text)card.append(el("blockquote","",assessment.quote.text));
+     (referenceData.matchingVisaTypes||[]).forEach(item=>{
+      const row=el("div","source-card");
+      row.append(el("strong","",item.name||item.id||"Visa category"));
+      const facts=[item.category,item.method,item.stayDays?((lang.value==="vi"?"Lưu trú tối đa ":lang.value==="es"?"Estancia máxima ":"Stay up to ")+item.stayDays+" days"):"",item.validityDays?((lang.value==="vi"?"Hiệu lực ":lang.value==="es"?"Validez ":"Validity ")+item.validityDays+" days"):"",item.entries?((lang.value==="vi"?"Số lần nhập cảnh: ":lang.value==="es"?"Entradas: ":"Entries: ")+item.entries):"",item.fee?.amount!==undefined?("Fee: "+item.fee.amount+" "+(item.fee.currency||"")):""].filter(Boolean);
+      if(facts.length)row.append(el("p","",facts.join(" · ")));
+      if(item.feeText)row.append(el("p","",item.feeText));
+      addLink(row,item.applyUrl,lang.value==="vi"?"Liên kết nộp hồ sơ được dữ liệu liệt kê":lang.value==="es"?"Enlace de solicitud listado":"Application link listed by dataset");
+      if(item.source?.url)addLink(row,item.source.url,lang.value==="vi"?"Nguồn chính sách/visa":lang.value==="es"?"Fuente de visa":"Visa source");
+      if(item.source?.lastVerified)row.append(el("small","",(lang.value==="vi"?"Nguồn được kiểm tra: ":lang.value==="es"?"Fuente verificada: ":"Source checked: ")+item.source.lastVerified));
+      card.append(row);
+     });
+     if(!(referenceData.matchingVisaTypes||[]).length)card.append(el("p","",lang.value==="vi"?"Bản ghi hộ chiếu này không liệt kê loại visa cụ thể. Không suy luận thêm từ dữ liệu thiếu.":lang.value==="es"?"El registro no enumera una categoría de visa concreta. No se infiere nada de los datos ausentes.":"No specific visa category is listed for this passport record; no inference is made from missing data."));
+    }else card.append(el("p","",lang.value==="vi"?"Không có bản ghi riêng cho hộ chiếu này trong dữ liệu tham khảo. Đây không phải bằng chứng miễn visa.":lang.value==="es"?"No hay un registro específico para este pasaporte. Esto no demuestra una exención de visa.":"No passport-specific assessment is listed. This is not evidence of visa-free entry."));
+   }else card.append(el("p","",lang.value==="vi"?"Chọn quốc tịch hộ chiếu trong phần Kiểm tra hộ chiếu & visa để xem đối chiếu theo từng hộ chiếu.":lang.value==="es"?"Selecciona la nacionalidad del pasaporte en el comprobador para ver la referencia específica.":"Select a passport nationality in the Passport & Visa Check to see the passport-specific reference."));
+   const entry=record.entryRequirements||{};
+   const entryLabels={passportValidity:lang.value==="vi"?"Hiệu lực hộ chiếu":lang.value==="es"?"Validez del pasaporte":"Passport validity",travelInsurance:lang.value==="vi"?"Bảo hiểm du lịch":lang.value==="es"?"Seguro de viaje":"Travel insurance",onwardTicket:lang.value==="vi"?"Vé khứ hồi / vé đi tiếp":lang.value==="es"?"Billete de salida":"Onward ticket",proofOfFunds:lang.value==="vi"?"Chứng minh tài chính":lang.value==="es"?"Medios económicos":"Proof of funds"};
+   for(const [key,label] of Object.entries(entryLabels)){
+    const item=entry[key];if(!item?.text)continue;
+    card.append(el("p","",label+": "+item.text));
+    if(item.source?.url)addLink(card,item.source.url,lang.value==="vi"?"Nguồn đối chiếu":lang.value==="es"?"Fuente":"Source");
+   }
+   if(Array.isArray(entry.declarations))entry.declarations.slice(0,5).forEach(item=>{if(item?.text){card.append(el("p","",(item.name||"Declaration")+": "+item.text));addLink(card,item.url||item.source?.url,lang.value==="vi"?"Hướng dẫn chính thức":lang.value==="es"?"Instrucciones":"Instructions");}});
+   card.append(el("small","", "TravelRequirements.info · CC BY 4.0 · "+(record.meta?.lastUpdated||referenceData.datasetModified||"")+" · "+(referenceData.attribution||"")));
+   card.append(el("p","",lang.value==="vi"?"Lưu ý: dữ liệu bên thứ ba, không phải kết luận pháp lý đã được FLYSMARTGLOBAL xác minh. Không có bản ghi không đồng nghĩa được miễn visa.":lang.value==="es"?"Aviso: referencia de terceros, no una conclusión legal verificada por FLYSMARTGLOBAL. La ausencia de datos no significa exención.":"Third-party reference only; not a legal determination verified by FLYSMARTGLOBAL. Missing data does not mean visa-free."));
+   addLink(card,referenceData.destination?.page,"TravelRequirements.info — "+(referenceData.destination?.name||country));
    directory.append(card);
   }
-  if(referenceData?.destination?.page){
-   const card=el("article","source-card");
-   card.append(el("strong","",lang.value==="vi"?"Dữ liệu yêu cầu nhập cảnh tham khảo (199 × 199)":lang.value==="es"?"Datos de requisitos de entrada de referencia (199 × 199)":"Entry-requirements reference dataset (199 × 199)"));
-   card.append(el("p","",lang.value==="vi"?"Dữ liệu CC BY 4.0, có nguồn và ngày xác minh theo từng thông tin. Đây là nguồn tham khảo độc lập, không thay thế quy tắc đã được FLYSMARTGLOBAL duyệt.":lang.value==="es"?"Datos CC BY 4.0 con fuente y fecha de verificación por hecho. Es una referencia independiente, no sustituye las reglas aprobadas por FLYSMARTGLOBAL.":"CC BY 4.0 data with source and verification date per fact. Independent reference only; it does not replace FLYSMARTGLOBAL human-approved rules."));
-   addLink(card,referenceData.destination.page,"TravelRequirements.info — "+referenceData.destination.name);
-   card.append(el("small","",referenceData.attribution||"TravelRequirements.info · CC BY 4.0"));
-   directory.append(card);
-  }
- }catch{}
+ }catch(error){
+  directory.append(el("p","",lang.value==="vi"?"Không tải được dữ liệu tham khảo cho quốc gia này. Hãy thử lại sau.":lang.value==="es"?"No se pudieron cargar las referencias de este país. Inténtalo de nuevo.":"Could not load reference data for this country. Try again later."));
+ }
 }
 async function loadCoverage(){
  const node=document.getElementById("coverageNote");
