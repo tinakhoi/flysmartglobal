@@ -897,7 +897,7 @@ async function handle(request,env,executionCtx){
       const cached=await env.DB.prepare("SELECT r.id,r.title,r.url,r.domain,r.snippet AS description,r.published_at AS publishedAt,r.provider,q.searched_at AS collectedAt FROM global_search_results r JOIN global_search_queries q ON q.id=r.query_id WHERE q.topic='news' AND r.provider='Brave News' ORDER BY q.searched_at DESC LIMIT 10").all();
       for(const row of cached.results||[]){if(seen.has(row.url))continue;seen.add(row.url);results.push({...row,verifiedOfficial:false,scheduledCollection:true});}
     }
-    return json({ok:true,queryId,query:searchQuery,provider:topic==="news"?"Brave News + Brave Search":"Brave Search",searchedAt:new Date().toISOString(),results:results.slice(0,20)},200,headers);
+    return json({ok:true,queryId,query:searchQuery,provider:topic==="news"?"Brave News":"Brave Search",searchedAt:new Date().toISOString(),results:results.slice(0,20)},200,headers);
   }
 
   if((path==="/api/chat"||path==="/api/destination/intelligence")&&method==="POST"){
