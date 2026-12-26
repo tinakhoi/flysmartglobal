@@ -94,7 +94,7 @@
       return "/website-translation/?url="+encodeURIComponent(original.href)+"&lang="+encodeURIComponent(currentLanguage());
     }
     function shouldOpenOriginal(url){
-      return /(?:^|\\/)(?:login|signin|sign-in|checkout|payment|payments|booking|bookings|reservation|reservations|cart|account|register)(?:\\/|$)/i.test(url.pathname);
+      return ["login","signin","sign-in","checkout","payment","payments","booking","bookings","reservation","reservations","cart","account","register"].some(part=>url.pathname.toLowerCase().split("/").includes(part));
     }
     function handleExternalClick(event){
       if(event.defaultPrevented||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
