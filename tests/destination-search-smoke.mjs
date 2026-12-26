@@ -79,6 +79,8 @@ try {
   await page.waitForFunction(() => document.querySelector("#fsg-dd-result")?.textContent.includes("Kyoto, Kyoto Prefecture, Japan"));
   await page.locator("#fsg-dd-intelligence-answer").getByText(/Kyoto destination research/).waitFor({state:"visible"});
   assert.equal(intelligenceCalls.at(-1)?.destination,"Kyoto, Kyoto Prefecture, Japan","Destination discovery must query the canonical selected city");
+  assert.equal(intelligenceCalls.at(-1)?.latitude,35.0116,"Destination intelligence must use the selected city's exact coordinates");
+  assert.equal(intelligenceCalls.at(-1)?.longitude,135.7681,"Destination intelligence must use the selected city's exact coordinates");
   assert.equal(intelligenceCalls.at(-1)?.language,"en","Destination intelligence must use the selected language");
   assert.equal(await page.locator("#fsg-dd-intelligence a").first().getAttribute("href"),"https://kyoto.travel/en/","Destination results must show the underlying source link");
   await page.waitForFunction(() => document.querySelector("#fsg-destination-dashboard")?.textContent.includes("Kyoto, Kyoto Prefecture, Japan"));
