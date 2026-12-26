@@ -40,7 +40,7 @@ test("global airline directory search clearly reports missing licensed provider"
 test("global airline directory normalizes IATA and ICAO carrier codes",async()=>{
   const originalFetch=globalThis.fetch;
   globalThis.fetch=async url=>{
-    assert.match(String(url),/\\/airlines\\?/);
+    assert.match(String(url),/\/airlines\?/);
     return new Response(JSON.stringify({data:[
       {airline_name:"Example Air",iata_code:"AB",icao_code:"EXA",country_name:"Exampleland"},
       {name:"Regional Example",iata_code:null,icao_code:"REX",country:"Exampleland"}
