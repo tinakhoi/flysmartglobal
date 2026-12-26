@@ -42,3 +42,15 @@ test("global visa source sync processes a bounded country batch and never verifi
     assert.equal(updates.length,1);
   }finally{globalThis.fetch=originalFetch;}
 });
+
+test("global visa source sync pauses after a complete weekly pass",async()=>{
+  const originalFetch=globalThis.fetch;let requested=0;
+  globalThis.fetch=async()=>{requested++;return new Response(JSON.stringify({destinations:Array.from({length:120},(_,i)=>({iso2:"US",name:"United States",url:"https://travelrequirements.info/data/destinations/"+i+".json"}))}),{status:200,headers:{"content-type":"application/json"}});};
+  const DB={prepare(){return {bind(){return this;},async first(){return {next_index:0,last_sync_at:new Date().toISOString()};},async run(){throw new Error("fresh catalogue should not write");}};}};
+  try{
+    const result=await syncGlobalVisaSources({DB});
+    assert.equal(result.skipped,true);
+    assert.equal(result.reason,"GLOBAL_REFERENCE_SYNC_FRESH");
+    assert.equal(requested,1,"only the small catalogue index is checked before the weekly pause");
+  }finally{globalThis.fetch=originalFetch;}
+});
