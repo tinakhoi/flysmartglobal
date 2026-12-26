@@ -83,6 +83,7 @@ try {
   assert.equal(intelligenceCalls.at(-1)?.longitude,135.7681,"Destination intelligence must use the selected city's exact coordinates");
   assert.equal(intelligenceCalls.at(-1)?.language,"en","Destination intelligence must use the selected language");
   assert.equal(await page.locator("#fsg-dd-intelligence a").first().getAttribute("href"),"https://kyoto.travel/en/","Destination results must show the underlying source link");
+  assert.equal(await page.locator("#fsg-dd-intelligence a").first().getAttribute("data-fsg-translate"),"true","Destination source links must offer Google website translation in the selected language");
   await page.waitForFunction(() => document.querySelector("#fsg-destination-dashboard")?.textContent.includes("Kyoto, Kyoto Prefecture, Japan"));
   await page.waitForFunction(() => document.querySelector("#fsg-destination-local-time")?.textContent.includes("Asia/Tokyo"));
   assert.equal(await mainInput.inputValue(), "Kyoto, Kyoto Prefecture, Japan");
