@@ -78,7 +78,7 @@ try {
     await page.locator("#pv-add-transit-stop").click();
     await page.locator('#pv-transit-stops .check select').nth(1).selectOption("airside");
     await page.locator('#fsg-pv-form input[name="departureDate"]').fill("2027-04-10");
-    await page.locator('#fsg-pv-form select[name="scheduledFlightNumber"] option[value="AB123"]').waitFor();
+    await page.waitForFunction(()=>Array.from(document.querySelector('#fsg-pv-form select[name="scheduledFlightNumber"]').options).some(option=>option.value==="AB123"));
     await page.locator('#fsg-pv-form select[name="scheduledFlightNumber"]').selectOption("AB123");
     await page.locator('#fsg-pv-form select[name="documentIssuer"]').selectOption("US");
     await page.locator('#fsg-pv-form select[name="documentCategory"]').selectOption("tourism");
