@@ -10,7 +10,7 @@ try {
     const errors = [];
     page.on("pageerror", error => errors.push(error.message));
     await page.route("https://raw.githubusercontent.com/davidmegginson/ourairports-data/main/airports.csv", route => route.fulfill({status:200,contentType:"text/csv",body:"type,name,iso_country,iata_code,municipality\nlarge_airport,Mexico City International Airport,MX,MEX,Mexico City\nlarge_airport,John F Kennedy International Airport,US,JFK,New York\nlarge_airport,Toronto Pearson International Airport,CA,YYZ,Toronto\n"}));
-    await page.route("https://raw.githubusercontent.com/jpatokal/openflights/master/data/airlines.dat", route => route.fulfill({status:200,contentType:"text/plain",body:'1,"Example Air",,AB,EXA,EXAMPLE,Exampleland,Y\n'}));
+    await page.route("https://raw.githubusercontent.com/jpatokal/openflights/master/data/airlines.dat", route => route.fulfill({status:200,contentType:"text/plain",headers:{"access-control-allow-origin":"*"},body:'1,"Example Air",,AB,EXA,EXAMPLE,Exampleland,Y\n'}));
     let submittedPayload=null;
     await page.route("**/api/legal/sources", route => route.fulfill({
       status: 200,
