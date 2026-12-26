@@ -259,10 +259,17 @@ export async function reviewLegalChange(env, admin, input) {
     return { ok:false,error:"Invalid legal-source review request.",status:400 };
   }
   const change = await env.DB.prepare(
-    "SELECT c.id,c.source_id,c.detected_at,s.country_code,s.jurisdiction,s.topic,s.url FROM legal_source_changes c JOIN legal_sources s ON s.id=c.source_id WHERE c.id=? AND c.review_status='needs_review'"
+    "SELECT c.id,c.source_id,c.detected_at,s.country_code,s.jurisdiction,s.topic,s.url,s.verification_status,s.verification_evidence_url,s.verification_evidence_note,s.verification_checked_at,s.verification_checked_by FROM legal_source_changes c JOIN legal_sources s ON s.id=c.source_id WHERE c.id=? AND c.review_status='needs_review'"
   ).bind(input.changeId).first();
   if (!change) return { ok:false,error:"Change not found or already reviewed.",status:404 };
   if (input.decision === "publish") {
+    if (change.verification_status !== "verified" ||
+        !String(change.verification_evidence_url || "").trim() ||
+        String(change.verification_evidence_note || "").trim().length < 20 ||
+        !change.verification_checked_at ||
+        !String(change.verification_checked_by || "").trim()) {
+      return { ok:false,error:"This legal update cannot be published until its source has current, evidence-backed human verification.",status:409 };
+    }
     const langs = ["en","es","vi"];
     const title = input.title || {}, summary = input.summary || {};
     if (langs.some(l => typeof title[l] !== "string" || !title[l].trim() || title[l].length > 180 || typeof summary[l] !== "string" || !summary[l].trim() || summary[l].length > 900)) {
