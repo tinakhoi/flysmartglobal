@@ -14,6 +14,21 @@ import { normalizeAirport, normalizeAirline, normalizeFlightAwareSchedule, isFli
 import { getVisaDocumentTypes, syncGlobalVisaSources } from "./global-visa-catalogue.js";
 import { receiveFlightByteWebhook, retryPendingFlightByteEvents } from "./flightbyte-webhook.js";
 import { createFlightWatch, listFlightWatches, cancelFlightWatch, listFlightNotifications, markFlightNotificationRead } from "./flightbyte-trip-watches.js";
+let googleTranslationLanguagesCache=null,googleTranslationLanguagesCacheAt=0,googleTranslationLanguagesCacheKey="";
+async function loadGoogleTranslationLanguages(env){
+  const key=String(env.GOOGLE_TRANSLATE_API_KEY||"");
+  if(!key)throw new Error("Google Cloud Translation is not configured.");
+  if(googleTranslationLanguagesCache&&googleTranslationLanguagesCacheKey===key&&Date.now()-googleTranslationLanguagesCacheAt<3600000)return googleTranslationLanguagesCache;
+  const endpoint=new URL("https://translation.googleapis.com/language/translate/v2/languages");
+  endpoint.searchParams.set("key",key);endpoint.searchParams.set("target","en");
+  const response=await fetch(endpoint.toString(),{headers:{Accept:"application/json"},signal:AbortSignal.timeout(10000)});
+  const data=await response.json().catch(()=>null);
+  if(!response.ok||!Array.isArray(data?.data?.languages))throw new Error("Google Cloud Translation language catalogue is unavailable.");
+  const languages=data.data.languages.map(item=>({code:String(item.language||"").toLowerCase(),name:String(item.name||item.language||"")})).filter(item=>/^[a-z]{2,3}(?:-[a-z0-9]{2,8})?$/.test(item.code)&&item.name.length>0).sort((a,b)=>a.name.localeCompare(b.name));
+  if(!languages.some(item=>item.code==="en")||!languages.some(item=>item.code==="es")||!languages.some(item=>item.code==="vi"))throw new Error("Google Cloud Translation returned an incomplete language catalogue.");
+  googleTranslationLanguagesCache=languages;googleTranslationLanguagesCacheAt=Date.now();googleTranslationLanguagesCacheKey=key;
+  return languages;
+}
 const SESSION_SECONDS = 60 *  60 * 24 * 14;
 const COOKIE = "__Host-fsg_session";
 const JSON_HEADERS = {"content-type":"application/json; charset=utf-8","cache-control":"no-store"};
@@ -749,13 +764,22 @@ async function handle(request,env,executionCtx){
     return json(result,200,{...headers,"Cache-Control":"no-store"});
   }
 
+  if(path==="/api/translate/languages"&&method==="GET"){
+    const requested=String(url.searchParams.get("target")||"en").toLowerCase();
+    if(requested!=="en")return fail("Language names are currently returned in English.",400);
+    try{const languages=await loadGoogleTranslationLanguages(env);return json({ok:true,provider:"Google Cloud Translation",languages,count:languages.length,languageNamesLanguage:"en",checkedAt:new Date().toISOString()},200,{...headers,"Cache-Control":"public, max-age=3600"});}
+    catch(error){return fail(error.message||"Google Cloud Translation language catalogue is unavailable.",503);}
+  }
+
   if(path==="/api/translate"&&method==="POST"){
     if(!env.GOOGLE_TRANSLATE_API_KEY)return fail("Google Cloud Translation is not configured.",503);
     const payload=await body(request);
     const target=String(payload?.targetLanguage||"").toLowerCase();
     const source=String(payload?.sourceLanguage||"auto").toLowerCase();
     const texts=Array.isArray(payload?.texts)?payload.texts:null;
-    if(!["en","es","vi"].includes(target)||!["auto","en","es","vi"].includes(source)||!texts||texts.length<1||texts.length>20)return fail("Provide 1–20 text items and a supported EN/ES/VI language.",400);
+    if(!/^[a-z]{2,3}(?:-[a-z0-9]{2,8})?$/.test(target)||!(source==="auto"||/^[a-z]{2,3}(?:-[a-z0-9]{2,8})?$/.test(source))||!texts||texts.length<1||texts.length>20)return fail("Provide 1–20 text items and valid Google Cloud Translation language codes.",400);
+    let supportedLanguages;try{supportedLanguages=new Set((await loadGoogleTranslationLanguages(env)).map(item=>item.code));}catch(error){return fail(error.message||"Translation language catalogue is unavailable.",503);}
+    if(!supportedLanguages.has(target)||(source!=="auto"&&!supportedLanguages.has(source)))return fail("The selected source or target language is not currently supported by Google Cloud Translation.",400);
     const normalized=texts.map(value=>typeof value==="string"?value.trim():"");
     const total=normalized.reduce((sum,value)=>sum+value.length,0);
     if(normalized.some(value=>!value||value.length>3000)||total>12000)return fail("Translation text is empty or exceeds the request size limit.",413);
