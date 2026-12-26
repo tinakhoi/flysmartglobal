@@ -1437,13 +1437,11 @@ async function handle(request,env,executionCtx){
     if(from>to)return fail("Report start date must not be after its end date.",400);
     const buckets=reportPeriodBuckets(from,to,groupBy,timezone);
     if(!buckets.length)return fail("The selected report range is too large.",400);
-    const periodCase="CASE "+buckets.map(()=> "WHEN {column}>=? AND {column}<? THEN '"+ "'").join(" ")+" END";
     const makeCase=column=>"CASE "+buckets.map(bucket=>"WHEN "+column+">=? AND "+column+"<? THEN '"+bucket.period+"'").join(" ")+" END";
     const grouped=async(table,column)=>{
-      const clauses=buckets.map(()=>column+">=? AND "+column+"<?");
       const values=buckets.flatMap(bucket=>[bucket.start,bucket.end]);
       const expression=makeCase(column);
-      const result=await env.DB.prepare("SELECT "+expression+" AS period,COUNT(*) AS total FROM "+table+" WHERE ("+clauses.join(" OR ")+") GROUP BY period ORDER BY period ASC").bind(...values).all();
+      const result=await env.DB.prepare("SELECT "+expression+" AS period,COUNT(*) AS total FROM "+table+" WHERE "+column+">=? AND "+column+"<? GROUP BY period ORDER BY period ASC").bind(...values,buckets[0].start,buckets[buckets.length-1].end).all();
       return result;
     };
     const [users,trips,clicks,events]=await Promise.all([grouped("users","created_at"),grouped("trips","created_at"),grouped("affiliate_clicks","clicked_at"),grouped("affiliate_events","received_at")]);
