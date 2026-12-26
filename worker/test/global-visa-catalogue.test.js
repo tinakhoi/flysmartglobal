@@ -54,3 +54,25 @@ test("global visa source sync pauses after a complete weekly pass",async()=>{
     assert.equal(requested,1,"only the small catalogue index is checked before the weekly pause");
   }finally{globalThis.fetch=originalFetch;}
 });
+
+test("global visa source sync advances past a failed country instead of blocking 120+ coverage",async()=>{
+  const originalFetch=globalThis.fetch;
+  const destinations=Array.from({length:120},(_,i)=>({iso2:i===0?"US":i===1?"CA":"MX",name:"Country "+i,url:"https://travelrequirements.info/data/destinations/"+i+".json"}));
+  const updates=[];
+  const DB={prepare(sql){const statement={values:[],bind(...values){this.values=values;return this;},async first(){return {next_index:0};},async run(){if(sql.startsWith("UPDATE visa_reference_sync_state"))updates.push(this.values);return {meta:{changes:1}};}};return statement;}};
+  globalThis.fetch=async url=>{
+    const value=String(url);
+    if(value==="https://travelrequirements.info/data/index.json")return new Response(JSON.stringify({destinations}),{status:200,headers:{"content-type":"application/json"}});
+    if(value.endsWith("/0.json"))return new Response("unavailable",{status:503});
+    return new Response(JSON.stringify({iso2:"CA",meta:{primarySources:[{type:"government",name:"Canada Immigration",url:"https://canada.example/immigration"}]}}),{status:200,headers:{"content-type":"application/json"}});
+  };
+  try{
+    const result=await syncGlobalVisaSources({DB},{batchSize:2});
+    assert.equal(result.failed,1);
+    assert.equal(result.countriesProcessed,2);
+    assert.equal(result.nextIndex,2,"the cursor must move past a failed country");
+    assert.equal(updates.length,1);
+    assert.equal(updates[0][0],2);
+    assert.equal(updates[0][2],null,"a failed partial pass must not be marked as a completed weekly sync");
+  }finally{globalThis.fetch=originalFetch;}
+});
