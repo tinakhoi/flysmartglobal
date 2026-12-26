@@ -49,6 +49,8 @@ let referenceAirlineOptions=[];
 let lastScheduleStatus="missing",lastScheduleCheckedAt="";
 let airlineSearchTimer=null;
 let visaDocumentTypes=[];
+let visaDocumentTypesByIssuer=Object.create(null);
+let visaDocumentTypesLoading=Object.create(null);
 let visaDocumentTypesLoaded=false;
 function renderReferenceAirlines(query=""){
  const select=document.querySelector('[name="airlineCode"]'),current=select.value,q=query.trim().toLowerCase();
@@ -59,34 +61,108 @@ function renderReferenceAirlines(query=""){
  select.disabled=false;
  return matches.length;
 }
+function visaCategoryFromExternal(category){
+ const value=String(category||"").toLowerCase();
+ if(value.includes("tour"))return "tourism";
+ if(value.includes("business"))return "business";
+ if(value.includes("work")||value.includes("employment"))return "work";
+ if(value.includes("study")||value.includes("student"))return "study";
+ if(value.includes("transit"))return "transit";
+ if(value.includes("family")||value.includes("dependent"))return "family";
+ return "other";
+}
 function renderVisaTypeOptions(entry){
  const select=entry.querySelector('[name="visaCategoryDetail"]');
  if(!select||!visaDocumentTypesLoaded||!visaDocumentTypes.length)return;
  const issuer=entry.querySelector('[name="issuerCountry"]')?.value||"",current=select.value;
- const available=visaDocumentTypes.filter(item=>item.countries?.includes("*")||(!issuer?false:item.countries?.includes(issuer)));
+ const staticOptions=visaDocumentTypes.filter(item=>item.countries?.includes("*")||(!issuer?false:item.countries?.includes(issuer)));
+ const externalOptions=issuer?(visaDocumentTypesByIssuer[issuer]||[]):[];
+ const seen=new Set(),available=[...staticOptions,...externalOptions].filter(item=>{
+  const key=String(item.en||item.name||"").trim().toLowerCase();
+  if(!key||seen.has(key))return false;seen.add(key);return true;
+ });
  select.replaceChildren();
  const blank=el("option","","");
  blank.value="";blank.textContent=t().visaTypeChoose;select.append(blank);
  const locale=lang.value==="vi"?"vi":lang.value==="es"?"es":"en";
- available.sort((a,b)=>Number(b.countries?.includes(issuer))-Number(a.countries?.includes(issuer))||a[locale].localeCompare(b[locale])).forEach(item=>{
-  const option=el("option","",item[locale]||item.en);option.value=item.id;option.dataset.group=item.group;option.dataset.documentType=item.documentType;select.append(option);
+ available.sort((a,b)=>Number(Boolean(b.external))-Number(Boolean(a.external))||a[locale].localeCompare(b[locale])).forEach(item=>{
+  const method=item.method&&item.method!=="unknown"?" · "+item.method.replaceAll("-"," "):"";
+  const option=el("option","",(item[locale]||item.en||item.name)+method);
+  option.value=item.id;option.dataset.group=item.group||"other";option.dataset.documentType=item.documentType||"visa";
+  if(item.sourceUrl)option.dataset.sourceUrl=item.sourceUrl;
+  if(item.sourceName)option.dataset.sourceName=item.sourceName;
+  if(item.sourceType)option.dataset.sourceType=item.sourceType;
+  if(item.lastVerified)option.dataset.lastVerified=item.lastVerified;
+  if(item.external)option.dataset.external="true";
+  select.append(option);
  });
  if(current&&available.some(item=>item.id===current))select.value=current;
+}
+async function loadIssuerVisaTypes(entry){
+ const issuer=entry.querySelector('[name="issuerCountry"]')?.value||"";
+ if(!issuer){renderVisaTypeOptions(entry);return;}
+ if(visaDocumentTypesByIssuer[issuer]){renderVisaTypeOptions(entry);applySelectedVisaType(entry);return;}
+ if(visaDocumentTypesLoading[issuer])return;
+ visaDocumentTypesLoading[issuer]=true;
+ try{
+  const response=await fetch("/api/visa/document-types?issuer="+encodeURIComponent(issuer),{headers:{Accept:"application/json"},cache:"no-store"});
+  const data=await response.json().catch(()=>null);
+  if(!response.ok||!data?.ok||!Array.isArray(data.types))throw new Error("Country-specific visa names unavailable");
+  const mapped=data.types.map(item=>{
+   const method=String(item.method||"unknown").toLowerCase();
+   return {
+    id:"external:"+issuer+":"+String(item.id||""),
+    en:String(item.name||"").trim(),es:String(item.name||"").trim(),vi:String(item.name||"").trim(),
+    countries:[issuer],group:visaCategoryFromExternal(item.category),
+    documentType:method==="eta"?"other":"visa",method,external:true,
+    sourceUrl:String(item.sourceUrl||""),sourceName:String(item.sourceName||""),
+    sourceType:String(item.sourceType||"unknown"),lastVerified:String(item.lastVerified||"")
+   };
+  }).filter(item=>item.en);
+  visaDocumentTypesByIssuer[issuer]=mapped;
+  entry.querySelectorAll(".visa-type-coverage-note").forEach(node=>{
+   if(data.status==="COUNTRY_VISA_TYPES_AVAILABLE")node.textContent=t().visaTypeCoverageNote+" "+mapped.length+" country-specific names loaded for "+(data.countryName||issuer)+".";
+  });
+ }catch{
+  visaDocumentTypesByIssuer[issuer]=[];
+ }finally{
+  delete visaDocumentTypesLoading[issuer];
+  renderVisaTypeOptions(entry);
+  applySelectedVisaType(entry);
+ }
 }
 async function loadVisaTypeCatalogue(){
  if(!visaDocumentTypesLoaded){
   try{const response=await fetch("/data/visa-document-types-global.json",{cache:"no-cache"});if(!response.ok)throw new Error("Global visa type catalogue unavailable");const rows=await response.json();if(!Array.isArray(rows)||rows.length<30)throw new Error("Global visa type catalogue incomplete");visaDocumentTypes=rows.filter(item=>item&&typeof item.id==="string"&&Array.isArray(item.countries)&&item.en&&item.es&&item.vi);visaDocumentTypesLoaded=true;}
   catch{visaDocumentTypes=[];}
  }
- document.querySelectorAll("[data-visa-document]").forEach(renderVisaTypeOptions);
- document.querySelectorAll(".visa-type-coverage-note").forEach(node=>node.textContent=t().visaTypeCoverageNote);
+ document.querySelectorAll("[data-visa-document]").forEach(entry=>{
+  renderVisaTypeOptions(entry);
+  if(entry.querySelector('[name="issuerCountry"]')?.value)loadIssuerVisaTypes(entry);
+  else applySelectedVisaType(entry);
+ });
+ document.querySelectorAll(".visa-type-coverage-note").forEach(node=>{if(!node.textContent.includes("country-specific names loaded"))node.textContent=t().visaTypeCoverageNote;});
 }
 function applySelectedVisaType(entry){
  const select=entry.querySelector('[name="visaCategoryDetail"]'),option=select?.selectedOptions?.[0];
- if(!option?.value)return;
+ const note=entry.querySelector(".visa-type-source-note");
+ if(!option?.value){if(note){note.replaceChildren();note.style.display="none";}return;}
  const category=entry.querySelector('[name="visaCategory"]'),type=entry.querySelector('[name="documentType"]');
  if(category&&option.dataset.group)category.value=option.dataset.group;
  if(type&&option.dataset.documentType)type.value=option.dataset.documentType;
+ if(note){
+  note.replaceChildren();
+  if(option.dataset.external==="true"){
+   const disclaimer=document.createElement("span");disclaimer.textContent=t().visaTypeSourcePending+" ";note.append(disclaimer);
+   let sourceUrl="";
+   try{const parsed=new URL(option.dataset.sourceUrl||"");if(parsed.protocol==="https:")sourceUrl=parsed.toString();}catch{}
+   if(sourceUrl){
+    const link=document.createElement("a");link.href=sourceUrl;link.textContent=option.dataset.sourceName||option.dataset.sourceType||"Reference source";link.target="_blank";link.rel="noopener noreferrer";note.append(link);
+   }
+   if(option.dataset.lastVerified)note.append(document.createTextNode(" · External dataset last checked: "+option.dataset.lastVerified));
+   note.style.display="block";
+  }else{note.style.display="none";}
+ }
 }
 async function loadAirlineDirectory(){
  const select=document.querySelector('[name="airlineCode"]');if(select.dataset.loaded==="1")return;select.disabled=true;
