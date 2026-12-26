@@ -6,7 +6,17 @@ const browser=await chromium.launch({headless:true});
 const page=await browser.newPage({viewport:{width:390,height:844}});
 const errors=[];
 let checkPayload=null;
-await page.route("https://raw.githubusercontent.com/davidmegginson/ourairports-data/main/airports.csv",route=>route.fulfill({status:200,contentType:"text/csv",headers:{"access-control-allow-origin":"*"},body:"type,name,iso_country,iata_code,icao_code,municipality\nlarge_airport,London Heathrow Airport,GB,LHR,EGLL,London\nlarge_airport,John F Kennedy International Airport,US,JFK,KJFK,New York\nsmall_airport,Example Municipal Airfield,US,,KZZZ,Example Town\nlarge_airport,Toronto Pearson International Airport,CA,YYZ,CYYZ,Toronto\nlarge_airport,Mexico City International Airport,MX,MEX,MMMX,Mexico City\n"}));
+await page.route("**/api/aviation/airports**",route=>{
+ const url=new URL(route.request().url()),country=url.searchParams.get("country"),offset=Number(url.searchParams.get("offset")||0);
+ const airports=[
+  {code:"LHR",iata:"LHR",icao:"EGLL",name:"London Heathrow Airport",country:"GB",city:"London",type:"large_airport",timeZone:"Europe/London"},
+  {code:"JFK",iata:"JFK",icao:"KJFK",name:"John F Kennedy International Airport",country:"US",city:"New York",type:"large_airport",timeZone:"America/New_York"},
+  {code:"KZZZ",iata:"",icao:"KZZZ",name:"Example Municipal Airfield",country:"US",city:"Example Town",type:"small_airport",timeZone:""},
+  {code:"YYZ",iata:"YYZ",icao:"CYYZ",name:"Toronto Pearson International Airport",country:"CA",city:"Toronto",type:"large_airport",timeZone:"America/Toronto"},
+  {code:"MEX",iata:"MEX",icao:"MMMX",name:"Mexico City International Airport",country:"MX",city:"Mexico City",type:"large_airport",timeZone:"America/Mexico_City"}
+ ].filter(item=>item.country===country);
+ return route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,status:"AIRPORTS_LIVE",airports:airports.slice(offset,offset+100),total:airports.length,limit:100,offset,license:"CC-BY-4.0"})});
+});
 await page.route("https://raw.githubusercontent.com/jpatokal/openflights/master/data/airlines.dat",route=>route.fulfill({status:200,contentType:"text/plain",headers:{"access-control-allow-origin":"*"},body:'1,"Example Air",,AB,EXA,EXAMPLE,Exampleland,Y\n'}));
 page.on("pageerror",e=>errors.push(e.message));
 await page.route("**/api/legal/sources",route=>route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,sources:[
@@ -119,7 +129,7 @@ assert.equal(checkPayload.routeLegs.find(leg=>leg.countryCode==="US"&&leg.airpor
 assert.equal(checkPayload.routeLegs.find(leg=>leg.countryCode==="CA"&&leg.airportCode==="YYZ").transitMode,"landside");
 assert.equal(checkPayload.airlineCode,"AB");
 assert.equal(checkPayload.flightNumber,"AB123");
-assert.match(await page.locator("#scheduledFlightStatus").textContent(),/Aviationstack/);
+assert.match(await page.locator("#scheduledFlightStatus").textContent(),/verified flight schedule provider/);
 assert.equal(await page.locator("#visaResults .result-card").count(),5);
 assert.ok((await page.locator("#visaResults").textContent()).includes("CA"),"alternative passport readiness must be visible");
 assert.ok((await page.locator("#visaResults").textContent()).includes("JFK"),"alternative passport transit legs must be visible");

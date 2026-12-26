@@ -9,6 +9,7 @@ import { checkVisaReadiness, getVisaRuleCoverage, answerVisaQuestion } from "./v
 import { runFlightPriceAlerts, validateAlertInput } from "./price-alerts.js";
 import { validateAffiliateEvent } from "./affiliate-events.js";
 import { syncTravelpayoutsFinance } from "./travelpayouts-finance.js";
+import { normalizeAirport, validateFlightLookup } from "./aviation.js";
 const SESSION_SECONDS = 60 *  60 * 24 * 14;
 const COOKIE = "__Host-fsg_session";
 const JSON_HEADERS = {"content-type":"application/json; charset=utf-8","cache-control":"no-store"};
@@ -59,7 +60,7 @@ async function handle(request,env){
     try{await env.DB.prepare("SELECT COUNT(*) AS n FROM visa_rules").first();visaRuleEngine=true;}catch{}
     try{await env.DB.prepare("SELECT COUNT(*) AS n FROM visa_readiness_reports").first();visaReadinessReports=true;}catch{}
     try{await env.DB.prepare("SELECT COUNT(*) AS n FROM visa_application_routes").first();await env.DB.prepare("SELECT COUNT(*) AS n FROM visa_application_offices").first();visaApplicationIntelligence=true;await env.DB.prepare("SELECT forms_json,fee_items_json,payment_methods_json,originals_copies_json,application_steps_json,appointment_wait_min_days,appointment_wait_max_days FROM visa_application_routes LIMIT 1").first();visaApplicationEvidence=true;}catch{}
-    return json({ok:true,service:"flysmartglobal-api",time:new Date().toISOString(),capabilities:{partnerApplications,flightPriceAlerts:Boolean(env.TRAVELPAYOUTS_API_TOKEN&&env.RESEND_API_KEY&&env.RESEND_FROM),affiliateFinanceSync:Boolean(env.TRAVELPAYOUTS_API_TOKEN),affiliatePostbacks:Boolean(env.AFFILIATE_INGEST_SECRET),legalAiMonitoring:Boolean(env.AI&&typeof env.AI.run==="function"),globalSourceDiscovery:Boolean(env.BRAVE_SEARCH_API_KEY),visaRuleEngine,visaReadinessReports,visaApplicationIntelligence,visaApplicationEvidence},...(env.ENVIRONMENT==="staging"?{environment:"staging"}:{})},200,headers);
+    return json({ok:true,service:"flysmartglobal-api",time:new Date().toISOString(),capabilities:{partnerApplications,flightPriceAlerts:Boolean(env.TRAVELPAYOUTS_API_TOKEN&&env.RESEND_API_KEY&&env.RESEND_FROM),affiliateFinanceSync:Boolean(env.TRAVELPAYOUTS_API_TOKEN),affiliatePostbacks:Boolean(env.AFFILIATE_INGEST_SECRET),airportDirectory:true,flightStatusLookup:Boolean(env.FLIGHTBYTE_API_KEY),legalAiMonitoring:Boolean(env.AI&&typeof env.AI.run==="function"),globalSourceDiscovery:Boolean(env.BRAVE_SEARCH_API_KEY),visaRuleEngine,visaReadinessReports,visaApplicationIntelligence,visaApplicationEvidence},...(env.ENVIRONMENT==="staging"?{environment:"staging"}:{})},200,headers);
   }
   
   // Public emergency location lookup. Coordinates are processed transiently and are never written to D1.
@@ -303,85 +304,71 @@ async function handle(request,env){
     return json({ok:true,id:office.id,status,lastVerifiedAt:verifiedAt},200,headers);
   }
 
-  // Search the provider's global airline directory on demand; never expose the provider key to the browser.
+  // FreeAirportDB: community-maintained CC-BY-4.0 airport reference data. API key is not required.
+  if(path==="/api/aviation/airports"&&method==="GET"){
+    const country=String(url.searchParams.get("country")||"").trim().toUpperCase();
+    const offsetRaw=url.searchParams.get("offset")||"0",offset=Number(offsetRaw);
+    if(!/^[A-Z]{2}$/.test(country)||!/^\d{1,6}$/.test(offsetRaw)||!Number.isSafeInteger(offset)||offset<0||offset>100000)return fail("Choose a valid ISO-2 country and airport result offset.");
+    const rateKey=await sign("freeairportdb|"+(request.headers.get("CF-Connecting-IP")||"unknown"),env.SESSION_SECRET);
+    const recent=await env.DB.prepare("SELECT COUNT(*) AS n FROM auth_attempts WHERE attempt_key=? AND attempted_at>datetime('now','-1 minute')").bind(rateKey).first();
+    if(Number(recent?.n||0)>=60)return fail("Airport directory rate limit reached. Please wait before loading more results.",429);
+    await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) VALUES(?,?)").bind(randomId(),rateKey).run();
+    const cache=globalThis.caches?.default,cacheRequest=new Request(request.url);
+    if(cache){const cached=await cache.match(cacheRequest);if(cached)return new Response(cached.body,cached);}
+    const upstream=new URL("https://api.freeairportdb.com/v1/airports");
+    upstream.searchParams.set("country",country);upstream.searchParams.set("limit","100");upstream.searchParams.set("offset",String(offset));
+    let upstreamResponse,payload;
+    try{upstreamResponse=await fetch(upstream.toString(),{headers:{Accept:"application/json"},signal:AbortSignal.timeout(12000)});payload=await upstreamResponse.json();}
+    catch{return json({ok:true,status:"AIRPORT_PROVIDER_UNAVAILABLE",airports:[],message:"The airport reference source is temporarily unavailable."},200,headers);}
+    if(!upstreamResponse.ok||!Array.isArray(payload?.data))return json({ok:true,status:"AIRPORT_PROVIDER_ERROR",airports:[],message:"The airport reference source returned an unusable response."},200,headers);
+    const airports=payload.data.map(row=>normalizeAirport(row,country)).filter(Boolean);
+    const result=json({ok:true,status:"AIRPORTS_LIVE",airports,total:Number(payload.total)||airports.length,limit:100,offset,hasMore:offset+100<(Number(payload.total)||airports.length),source:"FreeAirportDB / OurAirports community dataset",license:"CC-BY-4.0",attribution:"Airport data © FreeAirportDB; primary airport data from OurAirports. CC-BY-4.0."},200,{...headers,"Cache-Control":"public, max-age=86400"});
+    if(cache){const copy=result.clone();await cache.put(cacheRequest,copy);}
+    return result;
+  }
+
+  // FlightByte Free: lookup a flight the traveller already knows. Never create a guessed flight number.
+  if(path==="/api/aviation/flight-status"&&method==="GET"){
+    const carrier=String(url.searchParams.get("carrier")||"").trim().toUpperCase();
+    const flightNumber=String(url.searchParams.get("flightNumber")||"").trim().toUpperCase();
+    const date=String(url.searchParams.get("date")||"").trim();
+    const origin=String(url.searchParams.get("origin")||"").trim().toUpperCase();
+    if(!validateFlightLookup({carrier,flightNumber,date,origin})||!validDate(date))return fail("Choose a valid carrier, flight number, departure date and optional origin IATA code.");
+    if(!env.FLIGHTBYTE_API_KEY)return json({ok:true,status:"FLIGHTBYTE_PROVIDER_NOT_CONFIGURED",flight:null,message:"Flight status lookup is not connected. Add the FlightByte Free API key as a Cloudflare Worker secret to enable it."},200,headers);
+    const rateKey=await sign("flightbyte-lookup|"+(request.headers.get("CF-Connecting-IP")||"unknown"),env.SESSION_SECRET);
+    const recent=await env.DB.prepare("SELECT COUNT(*) AS n FROM auth_attempts WHERE attempt_key=? AND attempted_at>datetime('now','-1 minute')").bind(rateKey).first();
+    if(Number(recent?.n||0)>=20)return fail("Flight status lookup rate limit reached. Please wait before trying again.",429);
+    await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) VALUES(?,?)").bind(randomId(),rateKey).run();
+    const cache=globalThis.caches?.default,cacheRequest=new Request(request.url);
+    if(cache){const cached=await cache.match(cacheRequest);if(cached)return new Response(cached.body,cached);}
+    const providerUrl=new URL("https://api.flightbyte.dev/v1/flights/"+encodeURIComponent(carrier)+"/"+encodeURIComponent(flightNumber)+"/"+date);
+    if(origin)providerUrl.searchParams.set("origin",origin);
+    let providerResponse,payload;
+    try{providerResponse=await fetch(providerUrl.toString(),{headers:{Accept:"application/json","x-api-key":env.FLIGHTBYTE_API_KEY},signal:AbortSignal.timeout(12000)});payload=await providerResponse.json();}
+    catch{return json({ok:true,status:"FLIGHTBYTE_PROVIDER_UNAVAILABLE",flight:null,message:"Flight status provider is temporarily unavailable."},200,headers);}
+    if(providerResponse.status===402)return json({ok:true,status:"FLIGHTBYTE_FREE_QUOTA_REACHED",flight:null,message:"The FlightByte Free monthly lookup or watched-flight allowance has been reached. No paid usage was requested."},200,headers);
+    if(providerResponse.status===429)return json({ok:true,status:"FLIGHTBYTE_RATE_LIMITED",flight:null,retryAfterSeconds:Number(providerResponse.headers.get("Retry-After"))||60,message:"The free flight-status request limit has been reached. Please wait and try again."},200,headers);
+    if(providerResponse.status===404)return json({ok:true,status:"FLIGHT_NOT_FOUND_OR_OUTSIDE_LIVE_WINDOW",flight:null,message:"No live record was found for this flight and date. FlightByte does not provide full future schedules or airport departure boards."},200,headers);
+    if(!providerResponse.ok||payload?.error)return json({ok:true,status:"FLIGHTBYTE_PROVIDER_ERROR",flight:null,message:"The flight-status provider did not return a usable record."},200,headers);
+    const result=json({ok:true,status:"FLIGHT_STATUS_LIVE",flight:payload,checkedAt:new Date().toISOString(),source:"FlightByte"},200,{...headers,"Cache-Control":"private, max-age=60"});
+    if(cache){const copy=result.clone();await cache.put(cacheRequest,copy);}
+    return result;
+  }
+
+  // No paid Aviationstack service is used in this free-only implementation.
   if(path==="/api/aviation/airlines"&&method==="GET"){
     const search=String(url.searchParams.get("search")||"").trim().slice(0,80);
     if(search.length<2)return fail("Enter at least two characters to search airline names or codes.");
-    if(!env.AVIATIONSTACK_API_KEY)return json({ok:true,status:"AIRLINE_PROVIDER_NOT_CONFIGURED",airlines:[],message:"The licensed global airline directory is not connected."},200,headers);
-    const rateKey=await sign("aviation-airline-search|"+(request.headers.get("CF-Connecting-IP")||"unknown"),env.SESSION_SECRET);
-    const recent=await env.DB.prepare("SELECT COUNT(*) AS n FROM auth_attempts WHERE attempt_key=? AND attempted_at>datetime('now','-1 minute')").bind(rateKey).first();
-    if(Number(recent?.n||0)>=20)return fail("Airline directory search rate limit reached. Please wait before trying again.",429);
-    await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) VALUES(?,?)").bind(randomId(),rateKey).run();
-    const providerUrl=new URL("https://api.aviationstack.com/v1/airlines");
-    providerUrl.searchParams.set("access_key",env.AVIATIONSTACK_API_KEY);
-    providerUrl.searchParams.set("search",search);
-    providerUrl.searchParams.set("limit","100");
-    providerUrl.searchParams.set("offset","0");
-    let providerResponse,providerBody;
-    try{
-      providerResponse=await fetch(providerUrl.toString(),{headers:{Accept:"application/json"},signal:AbortSignal.timeout(12000)});
-      providerBody=await providerResponse.json();
-    }catch{return json({ok:true,status:"AIRLINE_PROVIDER_UNAVAILABLE",airlines:[],message:"The global airline directory could not be reached."},200,headers);}
-    if(!providerResponse.ok||providerBody?.error)return json({ok:true,status:"AIRLINE_PROVIDER_ERROR",airlines:[],message:"The global airline directory did not return usable data."},200,headers);
-    const rows=Array.isArray(providerBody?.data)?providerBody.data:[];
-    const airlines=rows.map(row=>{
-      const iataCode=String(row?.iata_code||row?.iataCode||row?.iata||"").toUpperCase();
-      const icaoCode=String(row?.icao_code||row?.icaoCode||row?.icao||"").toUpperCase();
-      const name=String(row?.airline_name||row?.name||"").trim();
-      return {name,iataCode:/^[A-Z0-9]{2}$/.test(iataCode)?iataCode:"",icaoCode:/^[A-Z0-9]{3}$/.test(icaoCode)?icaoCode:"",country:String(row?.country_name||row?.country||"").trim()};
-    }).filter(row=>row.name&&(row.iataCode||row.icaoCode));
-    return json({ok:true,status:airlines.length?"LIVE_AIRLINE_RESULTS":"NO_AIRLINE_MATCHES",airlines,checkedAt:new Date().toISOString(),source:"Aviationstack airline directory"},200,{...headers,"Cache-Control":"private, max-age=900"});
+    return json({ok:true,status:"AIRLINE_PROVIDER_NOT_CONFIGURED",airlines:[],message:"Only the locally hosted CC0 carrier reference list is enabled. No paid airline directory is called."},200,headers);
   }
 
-  // Aviation schedule lookup. Provider credentials stay server-side; community airline lists never create flight numbers.
+  // Free-only policy: global date-specific schedules are unavailable until a commercially permitted free source exists.
   if(path==="/api/aviation/airport-arrivals"&&method==="GET"){
     const airport=String(url.searchParams.get("airport")||"").trim().toUpperCase();
     const airline=String(url.searchParams.get("airline")||"").trim().toUpperCase();
     const date=String(url.searchParams.get("date")||"").trim();
-    if(!/^[A-Z]{3}$/.test(airport)||!/^[A-Z0-9]{2,3}$/.test(airline)||!/^\d{4}-\d{2}-\d{2}$/.test(date))return fail("Choose a valid destination airport, airline and travel date.");
-    const parsedDate=new Date(date+"T00:00:00Z");
-    if(!Number.isFinite(parsedDate.getTime())||parsedDate.toISOString().slice(0,10)!==date)return fail("Enter a valid flight date.");
-    const timezone=String(url.searchParams.get("timezone")||"UTC").trim().slice(0,64);
-    let today;
-    try{
-      const parts=new Intl.DateTimeFormat("en-US",{timeZone:timezone,year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());
-      const values=Object.fromEntries(parts.filter(part=>part.type!=="literal").map(part=>[part.type,part.value]));
-      today=values.year+"-"+values.month+"-"+values.day;
-    }catch{return fail("Enter a valid IANA time zone for the travel date.");}
-    if(date<today)return json({ok:true,status:"HISTORICAL_SCHEDULE_NOT_AVAILABLE",flights:[],message:"Historical flight numbers are not available through this schedule lookup."},200,headers);
-    if(!env.AVIATIONSTACK_API_KEY)return json({ok:true,status:"SCHEDULE_PROVIDER_NOT_CONFIGURED",provider:"Aviationstack",flights:[],message:"Live scheduled flight numbers are not connected. Airline selection alone cannot verify a flight number."},200,headers);
-    const scheduleCache=globalThis.caches?.default,cacheKey=new Request(request.url,{method:"GET"});
-    if(scheduleCache){const cached=await scheduleCache.match(cacheKey);if(cached)return cached;}
-    // Atomic D1 gate: Aviationstack timetable/future-flight calls are limited to one request every 10 seconds per provider account.
-    const providerGate=await env.DB.prepare("INSERT INTO aviation_provider_rate_limits(provider,last_request_at) VALUES('aviationstack_schedule',datetime('now')) ON CONFLICT(provider) DO UPDATE SET last_request_at=excluded.last_request_at WHERE aviation_provider_rate_limits.last_request_at<=datetime('now','-10 seconds') RETURNING last_request_at").first();
-    if(!providerGate)return json({ok:true,status:"SCHEDULE_RATE_LIMITED",provider:"Aviationstack",flights:[],retryAfterSeconds:10,message:"The schedule provider allows one timetable request every 10 seconds. Please wait and retry."},200,headers);
-    const isToday=date===today;
-    const providerUrl=new URL("https://api.aviationstack.com/v1/"+(isToday?"timetable":"flightsFuture"));
-    providerUrl.searchParams.set("access_key",env.AVIATIONSTACK_API_KEY);
-    providerUrl.searchParams.set("iataCode",airport);
-    providerUrl.searchParams.set("type","arrival");
-    if(/^[A-Z0-9]{2}$/.test(airline))providerUrl.searchParams.set("airline_iata",airline);
-    else providerUrl.searchParams.set("airline_icao",airline);
-    if(isToday)providerUrl.searchParams.set("status","scheduled");
-    else providerUrl.searchParams.set("date",date);
-    let providerResponse,providerBody;
-    try{
-      providerResponse=await fetch(providerUrl.toString(),{headers:{Accept:"application/json"},signal:AbortSignal.timeout(12000)});
-      providerBody=await providerResponse.json();
-    }catch{return json({ok:true,status:"SCHEDULE_PROVIDER_UNAVAILABLE",provider:"Aviationstack",flights:[],message:"The schedule provider could not be reached. No flight number has been assumed."},200,headers);}
-    if(!providerResponse.ok||providerBody?.error)return json({ok:true,status:"SCHEDULE_PROVIDER_ERROR",provider:"Aviationstack",flights:[],message:"The schedule provider did not return a usable schedule.",providerStatus:providerResponse.status},200,headers);
-    const rows=Array.isArray(providerBody?.data)?providerBody.data:[];
-    const flights=rows.filter(row=>String(row?.airline?.iataCode||row?.airline?.iata||"").toUpperCase()===airline||String(row?.airline?.icaoCode||row?.airline?.icao||"").toUpperCase()===airline).map(row=>({
-      flightNumber:String((String(row?.airline?.iataCode||row?.airline?.iata||"").toUpperCase()===airline?(row?.flight?.iataNumber||row?.flight?.iata):(row?.flight?.icaoNumber||row?.flight?.icao))||row?.flight?.iataNumber||row?.flight?.icaoNumber||"").toUpperCase(),
-      airlineName:String(row?.airline?.name||""),
-      departureAirport:String(row?.departure?.iataCode||row?.departure?.iata||"").toUpperCase(),
-      arrivalAirport:String(row?.arrival?.iataCode||row?.arrival?.iata||airport).toUpperCase(),
-      departureTime:row?.departure?.scheduledTime||row?.departure?.scheduled||null,
-      arrivalTime:row?.arrival?.scheduledTime||row?.arrival?.scheduled||null,
-      aircraft:String(row?.aircraft?.modelText||row?.aircraft?.model||"")
-    })).filter(row=>row.flightNumber&&row.arrivalAirport===airport).sort((a,b)=>String(a.departureTime||"").localeCompare(String(b.departureTime||"")));
-    const unique=[...new Map(flights.map(row=>[row.flightNumber,row])).values()];
-    const scheduleResponse=json({ok:true,status:unique.length?"LIVE_SCHEDULE_RESULTS":"NO_MATCHING_SCHEDULED_FLIGHTS",provider:"Aviationstack",airport,airline,date,checkedAt:new Date().toISOString(),flights:unique,source:"Aviationstack scheduled flight data"},200,{...headers,"Cache-Control":"public, max-age=300"});if(scheduleCache)await scheduleCache.put(cacheKey,scheduleResponse.clone());return scheduleResponse;
+    if(!/^[A-Z]{3}$/.test(airport)||!/^[A-Z0-9]{2,3}$/.test(airline)||!/^\d{4}-\d{2}-\d{2}$/.test(date)||!validDate(date))return fail("Choose a valid destination airport, airline and travel date.");
+    return json({ok:true,status:"SCHEDULE_PROVIDER_NOT_CONFIGURED",provider:null,flights:[],message:"No verified, commercially permitted free global schedule source is connected. No flight numbers are guessed."},200,headers);
   }
 
   // Visa / transit rule coverage and checks. Traveler inputs are transient and never stored.
