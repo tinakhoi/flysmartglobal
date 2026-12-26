@@ -51,6 +51,7 @@ async function audit(env,actor,action,targetType=null,targetId=null,details={}){
 function validEmail(s){return typeof s==="string"&&s.length<=254&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);}
 function validDate(s){if(!s)return true;if(typeof s!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(s))return false;const [y,m,d]=s.split("-").map(Number);const date=new Date(Date.UTC(y,m-1,d));return date.getUTCFullYear()===y&&date.getUTCMonth()===m-1&&date.getUTCDate()===d;}
 const TRAVEL_INTELLIGENCE_MODEL="@cf/google/gemma-4-26b-a4b-it";
+const TRAVEL_INTELLIGENCE_FALLBACK_MODEL="@cf/meta/llama-3.3-70b-instruct-fp8-fast";
 function safeTravelSource(value){
   try{const u=new URL(value);if(u.protocol!=="https:"||u.username||u.password||!u.hostname||u.hostname==="localhost"||u.hostname.endsWith(".localhost"))return null;u.hash="";return u.toString();}catch{return null;}
 }
@@ -160,11 +161,14 @@ async function runTravelIntelligence(env,input,language){
       "Traveler request and context: "+JSON.stringify({...details,destinationGeography:evidence.place,currentWeatherAndForecast:evidence.weather,availableEvidenceProviders:evidence.providers}),
       "WEB AND OPEN-DATA EVIDENCE:\n"+sources.map((x,i)=>"["+String(i+1)+"] "+JSON.stringify(x)).join("\n")
     ].join("\n\n");
-    try{
-      const result=await env.AI.run(TRAVEL_INTELLIGENCE_MODEL,{messages:[{role:"system",content:"You produce source-grounded travel intelligence. Do not fabricate current facts, prices, opening hours or citations."},{role:"user",content:prompt}],temperature:0.2,max_tokens:1800,chat_template_kwargs:{enable_thinking:false}});
-      reply=typeof result?.response==="string"?result.response:typeof result?.result?.response==="string"?result.result.response:"";
-      aiGenerated=Boolean(reply);
-    }catch{}
+    for(const model of [TRAVEL_INTELLIGENCE_MODEL,TRAVEL_INTELLIGENCE_FALLBACK_MODEL]){
+      try{
+        const result=await env.AI.run(model,{messages:[{role:"system",content:"You produce source-grounded travel intelligence. Do not fabricate current facts, prices, opening hours or citations."},{role:"user",content:prompt}],temperature:0.2,max_tokens:1800,chat_template_kwargs:{enable_thinking:false}});
+        reply=typeof result?.response==="string"?result.response:typeof result?.result?.response==="string"?result.result.response:"";
+        if(reply){aiGenerated=true;break;}
+        console.error("Global travel AI model returned an empty response:",model);
+      }catch(error){console.error("Global travel AI model failed:",model,String(error?.message||error).slice(0,300));}
+    }
   }
   if(!reply&&sources.length){
     reply=language==="vi"?"Tôi tìm thấy các nguồn thông tin liên quan bên dưới. Dịch vụ AI hiện chưa tạo được phần tổng hợp; bạn có thể mở nguồn để kiểm tra trực tiếp.":language==="es"?"Encontré las fuentes relacionadas que aparecen abajo. La IA no pudo generar el resumen; puedes abrir las fuentes para comprobarlas.":"I found the related sources below. The AI summary is temporarily unavailable; open the sources to verify the information.";
@@ -172,7 +176,7 @@ async function runTravelIntelligence(env,input,language){
   if(!reply){
     reply=language==="vi"?"Chưa thể xác minh thông tin trực tuyến cho yêu cầu này. Kết nối tìm kiếm toàn cầu chưa được cấu hình hoặc nguồn đang tạm thời không khả dụng; FLYSMARTGLOBAL không hiển thị câu trả lời giả định như dữ liệu đã kiểm chứng.":language==="es"?"No se pudo verificar información en línea para esta consulta. La búsqueda global no está configurada o la fuente no está disponible; FLYSMARTGLOBAL no presentará suposiciones como datos verificados.":"Current web information could not be verified for this request. Global search is not configured or temporarily unavailable; FLYSMARTGLOBAL will not present guesses as verified facts.";
   }
-  return {ok:true,reply,sources,sourceStatus:sources.length?"web_evidence_found":"no_results",evidenceProviders:evidence.providers,destinationContext:evidence.place?{name:evidence.place.name,country:evidence.place.country,timezone:evidence.place.timezone}:null,weather:evidence.weather,aiStatus:aiGenerated?"generated":"unavailable",language,checkedAt:new Date().toISOString(),mode};
+  return {ok:true,reply,sources,sourceStatus:sources.length?"web_evidence_found":"no_results",evidenceProviders:evidence.providers,destinationContext:evidence.place?{name:evidence.place.name,country:evidence.place.country,timezone:evidence.place.timezone}:null,weather:evidence.weather,aiStatus:aiGenerated?"generated":"unavailable",aiModel:aiGenerated?(reply&&reply.length? "Cloudflare Workers AI":"unavailable"):null,language,checkedAt:new Date().toISOString(),mode};
 }
 async function handle(request,env){
   if(!env.DB||!env.SESSION_SECRET||!env.SITE_ORIGIN)return fail("API is not configured",503);
