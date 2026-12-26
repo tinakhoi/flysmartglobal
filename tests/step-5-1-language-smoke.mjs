@@ -59,8 +59,8 @@ const bridge = read("universal-website-language-bridge.js");
 for (const token of ['localStorage.getItem(storageKey)', 'fsg:language-changed', 'resolvePartnerUrl', 'affiliate-shortlink', 'locale-not-verified']) {
   assert.ok(bridge.includes(token), "Universal Website Language Bridge is missing " + token);
 }
-assert.ok(!bridge.includes("translate.google.com") && !bridge.includes('fetch("/api/translate"'), "Website link handoff must not call Google Translate or the paid translation API");
-assert.ok(bridge.includes("link.href=result.url") && bridge.includes("link.dataset.fsgBridgeOriginal"), "Native locale handoff must retain and restore the original affiliate URL");
+assert.ok(!bridge.includes("translate.google.com") && bridge.includes("handleExternalClick") && bridge.includes("/website-translation/"), "External links must route through the FSG reader");
+assert.ok(bridge.includes("link.href=result.url") && bridge.includes("link.dataset.fsgBridgeOriginal") && bridge.includes("readerUrl"), "Reader handoff must preserve original URL and locale");
 
 const external = read("external-link-translation.js");
 assert.ok(!external.includes("translate.google.com") && !external.includes("sl=auto"), "Legacy external Google Translate behavior must be retired");
