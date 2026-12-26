@@ -18,10 +18,10 @@ This implementation uses only sources with published free/commercial-use terms a
 - Free plan: 120 lookups/month, 3 watched flights/month, 30 requests/minute; provider states commercial use is allowed.
 - This implementation performs single-flight lookups only. It does not create watched-flight subscriptions or webhook alerts yet.
 - A lookup is not a schedule search: the traveller must already know the airline, flight number and departure date. Records cover only a short live window around the travel date.
-- The free key is not committed to GitHub or exposed to browsers. Configure it on the production Worker with:
-  `cd worker`
-  `npx wrangler secret put FLIGHTBYTE_API_KEY`
-- Do not configure a paid plan or prepaid credits. The Worker maps HTTP 402 and 429 to explicit no-paid-use states.
+- The free key is not committed to GitHub or exposed to browsers.
+- Production API requests execute through the Cloudflare Pages Function in `functions/api/[[path]].js`. Add `FLIGHTBYTE_API_KEY` as a **Production secret** in Cloudflare Dashboard → Workers & Pages → Pages → `flysmartglobal` → Settings → Variables and Secrets. Do not place it in browser code or GitHub.
+- Pages Preview requests proxy to the separate staging Worker; a preview key, if needed, must be configured as a secret on that staging Worker, not the production Pages secret.
+- Do not configure a paid plan or prepaid credits. The Worker adapter maps HTTP 402 and 429 to explicit no-paid-use states.
 - Worker endpoint: GET /api/aviation/flight-status?carrier=AA&flightNumber=123&date=2027-01-15
 
 ## Explicitly disabled
