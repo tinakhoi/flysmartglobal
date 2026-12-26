@@ -155,24 +155,19 @@ jobs:
             await new Promise(resolve => setTimeout(resolve, 3000));
           }
           console.log('Production Worker capabilities after deployment:', body?.capabilities);
-          if (body?.capabilities?.googleCloudTranslation) {
-            const languageResponse = await fetch('https://flysmartglobal-api.tinakhoi0303.workers.dev/api/translate/languages', { headers: { accept: 'application/json', 'cache-control': 'no-cache' } });
-            const languageBody = await languageResponse.json().catch(() => null);
-            if (!languageResponse.ok || languageBody?.ok !== true || !Array.isArray(languageBody.languages) || languageBody.languages.length < 50 || !['en','es','vi'].every(code => languageBody.languages.some(item => item.code === code))) {
-              console.error('Google Cloud Translation language catalogue smoke test failed:', languageResponse.status, languageBody);
-              process.exit(1);
-            }
-            console.log('Google Cloud Translation language catalogue smoke test passed:', languageBody.count, 'languages.');
-            const translationResponse = await fetch('https://flysmartglobal-api.tinakhoi0303.workers.dev/api/translate', { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json', origin: 'https://flysmartglobal.pages.dev' }, body: JSON.stringify({ texts: ['Visa application requirements must be checked with the official authority.'], sourceLanguage: 'en', targetLanguage: 'vi' }) });
-            const translationBody = await translationResponse.json().catch(() => null);
-            if (!translationResponse.ok || translationBody?.ok !== true || !translationBody.translations?.[0]?.text) {
-              console.error('Google Cloud Translation production smoke test failed:', translationResponse.status, translationBody);
-              process.exit(1);
-            }
-            console.log('Google Cloud Translation EN→VI smoke test passed.');
-          } else {
-            console.log('Google Cloud Translation secret is not configured; API activation remains pending.');
+          const languageResponse = await fetch('https://flysmartglobal-api.tinakhoi0303.workers.dev/api/translate/languages', { headers: { accept: 'application/json', 'cache-control': 'no-cache' } });
+          const languageBody = await languageResponse.json().catch(() => null);
+          if (!languageResponse.ok || languageBody?.ok !== true || languageBody?.provider !== 'Cloudflare Workers AI' || !Array.isArray(languageBody.languages) || languageBody.languages.length < 50 || !['en','es','vi'].every(code => languageBody.languages.some(item => item.code === code))) {
+            console.error('Cloudflare Workers AI language catalogue smoke test failed:', languageResponse.status, languageBody);
+            process.exit(1);
           }
+          const translationResponse = await fetch('https://flysmartglobal-api.tinakhoi0303.workers.dev/api/translate', { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json', origin: 'https://flysmartglobal.pages.dev' }, body: JSON.stringify({ texts: ['Visa application requirements must be checked with the official authority.'], sourceLanguage: 'en', targetLanguage: 'vi' }) });
+          const translationBody = await translationResponse.json().catch(() => null);
+          if (!translationResponse.ok || translationBody?.ok !== true || !translationBody.translations?.[0]?.text) {
+            console.error('Cloudflare Workers AI EN→VI translation smoke test failed:', translationResponse.status, translationBody);
+            process.exit(1);
+          }
+          console.log('Cloudflare Workers AI EN→VI translation smoke test passed:', languageBody.count, 'languages.');
           if (!response.ok || body?.ok !== true || body?.service !== 'flysmartglobal-api' || body?.capabilities?.partnerApplications !== true || body?.capabilities?.affiliateFinanceSync !== true || body?.capabilities?.legalAiMonitoring !== true || body?.capabilities?.visaRuleEngine !== true || body?.capabilities?.visaReadinessReports !== true || body?.capabilities?.visaApplicationIntelligence !== true || body?.capabilities?.visaApplicationEvidence !== true) {
             console.error('Worker health check failed:', response.status, body);
             process.exit(1);
