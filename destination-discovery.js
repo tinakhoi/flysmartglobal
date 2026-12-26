@@ -59,6 +59,7 @@ let intelligenceRequest=0;
 async function loadDestinationIntelligence(destination,detail){
  const id=++intelligenceRequest,t=intelligenceCopy[currentLang()];
  let panel=root.querySelector("#fsg-dd-intelligence");
+ if(!document.getElementById("fsg-dd-intelligence-style")){const style=document.createElement("style");style.id="fsg-dd-intelligence-style";style.textContent="#fsg-dd-intelligence{margin:14px 0;padding:16px;border:1px solid #dce5f0;border-radius:14px;background:#fff;color:#17243a}#fsg-dd-intelligence h3{margin:0 0 10px;font-size:17px}#fsg-dd-intelligence-answer{line-height:1.65;white-space:pre-wrap}#fsg-dd-intelligence ol{padding-left:22px}#fsg-dd-intelligence li{margin:9px 0}#fsg-dd-intelligence li p{margin:3px 0;color:#637187;font-size:12px;line-height:1.5}#fsg-dd-intelligence a{overflow-wrap:anywhere;font-weight:700}#fsg-dd-intelligence-note{color:#8a5a13;font-size:12px}";document.head.appendChild(style);}
  if(!panel){panel=document.createElement("section");panel.id="fsg-dd-intelligence";panel.className="fsg-dd-intelligence";const result=el("fsg-dd-result");result.insertAdjacentElement("afterend",panel);}
  panel.replaceChildren();const heading=document.createElement("h3");heading.textContent=t.title;const status=document.createElement("p");status.setAttribute("role","status");status.textContent=t.loading;panel.append(heading,status);
  try{
@@ -67,8 +68,8 @@ async function loadDestinationIntelligence(destination,detail){
   if(id!==intelligenceRequest||safeText(el("fsg-dd-input").value)!==destination)return;
   panel.replaceChildren();panel.append(heading);
   if(!response.ok||!data.ok){status.textContent=t.error;panel.append(status);return;}
-  const answer=document.createElement("p");answer.className="fsg-dd-intelligence-answer";answer.textContent=data.reply||t.noEvidence;panel.append(answer);
-  if(data.sourceStatus!=="web_evidence_found"||!data.sources?.length){const note=document.createElement("p");note.className="fsg-dd-intelligence-note";note.textContent=t.noEvidence;panel.append(note);}
+  const answer=document.createElement("p");answer.id="fsg-dd-intelligence-answer";answer.className="fsg-dd-intelligence-answer";answer.textContent=data.reply||t.noEvidence;panel.append(answer);
+  if(data.sourceStatus!=="web_evidence_found"||!data.sources?.length){const note=document.createElement("p");note.id="fsg-dd-intelligence-note";note.className="fsg-dd-intelligence-note";note.textContent=t.noEvidence;panel.append(note);}
   if(data.sources?.length){
    const label=document.createElement("strong");label.textContent=t.sources;panel.append(label);
    const list=document.createElement("ol");list.className="fsg-dd-intelligence-sources";
