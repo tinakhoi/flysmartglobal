@@ -106,6 +106,7 @@ try {
     assert.equal(submittedPayload.destinationAirportCode,"MEX");
     assert.equal(submittedPayload.additionalNationality,"CA");
     assert.equal(submittedPayload.documents[0].issuedOn,"2025-01-01");
+    assert.equal(submittedPayload.documents[0].entriesUsed,1);
     assert.equal(submittedPayload.documents[0].documentStatus,"valid");
     assert.equal(submittedPayload.documents[0].visaCategory,"Standard Visitor");
     assert.equal(submittedPayload.documents.length,2,"multiple third-country visas and residence permits must be submitted");
