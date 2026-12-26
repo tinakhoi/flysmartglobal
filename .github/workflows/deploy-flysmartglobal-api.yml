@@ -94,6 +94,8 @@ jobs:
           TRAVELPAYOUTS_API_TOKEN: ${{ secrets.TRAVELPAYOUTS_API_TOKEN }}
           FLIGHTAWARE_API_KEY: ${{ secrets.FLIGHTAWARE_API_KEY }}
           FLIGHTAWARE_COMMERCIAL_LICENSE_CONFIRMED: ${{ secrets.FLIGHTAWARE_COMMERCIAL_LICENSE_CONFIRMED }}
+          FLIGHTBYTE_API_KEY: ${{ secrets.FLIGHTBYTE_API_KEY }}
+          FLIGHTBYTE_WEBHOOK_SECRET: ${{ secrets.FLIGHTBYTE_WEBHOOK_SECRET }}
         run: |
           if [[ -z "$CLOUDFLARE_API_TOKEN" || -z "$CLOUDFLARE_ACCOUNT_ID" ]]; then
             echo "::error::Set CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID in GitHub repository Actions secrets. Do not paste them into chat."
@@ -111,6 +113,15 @@ jobs:
           if [[ -n "$TRAVELPAYOUTS_API_TOKEN" ]]; then printf '%s' "$TRAVELPAYOUTS_API_TOKEN" | npx wrangler secret put TRAVELPAYOUTS_API_TOKEN; fi
           if [[ -n "$FLIGHTAWARE_API_KEY" ]]; then printf '%s' "$FLIGHTAWARE_API_KEY" | npx wrangler secret put FLIGHTAWARE_API_KEY; fi
           printf '%s' "${FLIGHTAWARE_COMMERCIAL_LICENSE_CONFIRMED:-false}" | npx wrangler secret put FLIGHTAWARE_COMMERCIAL_LICENSE_CONFIRMED
+          if [[ -n "$FLIGHTBYTE_API_KEY" && -n "$FLIGHTBYTE_WEBHOOK_SECRET" ]]; then
+            printf '%s' "$FLIGHTBYTE_API_KEY" | npx wrangler secret put FLIGHTBYTE_API_KEY
+            printf '%s' "$FLIGHTBYTE_WEBHOOK_SECRET" | npx wrangler secret put FLIGHTBYTE_WEBHOOK_SECRET
+          elif [[ -n "$FLIGHTBYTE_API_KEY" || -n "$FLIGHTBYTE_WEBHOOK_SECRET" ]]; then
+            echo "::error::Configure both FLIGHTBYTE_API_KEY and FLIGHTBYTE_WEBHOOK_SECRET together in GitHub Actions secrets."
+            exit 1
+          else
+            echo "::warning::FlightByte trip tracking is not activated: configure FLIGHTBYTE_API_KEY and FLIGHTBYTE_WEBHOOK_SECRET in GitHub Actions secrets."
+          fi
 
       - name: Apply D1 migrations
         if: ${{ github.event_name == 'push' || inputs.apply_migrations == true }}
