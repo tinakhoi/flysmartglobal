@@ -67,7 +67,7 @@ async function loadScheduledFlightNumbers(){
  if(!airline||!airport||!date)return;
  first.textContent=scheduleText("loading");status.textContent=scheduleText("loading");
  try{
-  const query=new URLSearchParams({airline,airport,date}),response=await fetch("/api/aviation/airport-arrivals?"+query.toString(),{headers:{Accept:"application/json"},cache:"no-store"}),data=await response.json().catch(()=>null);
+  const timezone=Intl.DateTimeFormat().resolvedOptions().timeZone||"UTC",query=new URLSearchParams({airline,airport,date,timezone}),response=await fetch("/api/aviation/airport-arrivals?"+query.toString(),{headers:{Accept:"application/json"},cache:"no-store"}),data=await response.json().catch(()=>null);
   if(!response.ok||!data?.ok)throw new Error("Schedule lookup failed");
   if(data.status==="SCHEDULE_PROVIDER_NOT_CONFIGURED"){status.textContent=scheduleText("off");first.textContent=scheduleText("off");return;}
   if(["SCHEDULE_PROVIDER_UNAVAILABLE","SCHEDULE_PROVIDER_ERROR","HISTORICAL_SCHEDULE_NOT_AVAILABLE"].includes(data.status)){status.textContent=scheduleText("error");first.textContent=scheduleText("error");return;}
