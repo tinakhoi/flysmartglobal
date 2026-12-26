@@ -58,8 +58,9 @@ function renderReferenceAirlines(query=""){
  return matches.length;
 }
 function renderVisaTypeOptions(entry){
- const select=entry.querySelector('[name="visaCategoryDetail"]'),issuer=entry.querySelector('[name="issuerCountry"]')?.value||"",current=select.value;
- if(!select)return;
+ const select=entry.querySelector('[name="visaCategoryDetail"]');
+ if(!select||!visaDocumentTypesLoaded||!visaDocumentTypes.length)return;
+ const issuer=entry.querySelector('[name="issuerCountry"]')?.value||"",current=select.value;
  const available=visaDocumentTypes.filter(item=>item.countries?.includes("*")||(!issuer?false:item.countries?.includes(issuer)));
  select.replaceChildren();
  const blank=el("option","","");
