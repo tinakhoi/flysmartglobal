@@ -17,6 +17,8 @@ const purposes=[
 ["family_sponsorship","Bảo lãnh vợ/chồng, con, cha mẹ","Family sponsorship"],
 ["family_reunification","Đoàn tụ gia đình","Family reunification"],
 ["sibling_sponsorship","Bảo lãnh anh chị em","Sibling sponsorship"],
+["permanent_residence","Định cư / thường trú nhân","Permanent residence / immigration"],
+["medical","Khám chữa bệnh","Medical treatment"],
 ["asylum","Tị nạn / bảo hộ","Asylum / protection"],
 ["transit","Quá cảnh","Transit"],
 ["other","Diện khác","Other"]
