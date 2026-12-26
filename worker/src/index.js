@@ -53,6 +53,46 @@ async function body(request){try{return await request.json();}catch{return null;
 async function currentUser(request,env){const token=cookieValue(request);if(!token)return null;const [sid,signature]=token.split(".");if(!sid||!signature)return null;const expected=await sign(sid,env.SESSION_SECRET);if(signature!==expected)return null;const row=await env.DB.prepare("SELECT u.id,u.email,u.role,u.status,s.id AS session_id FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.id=? AND s.token_hash=? AND s.expires_at>?").bind(sid,await sha(token),new Date().toISOString()).first();return row&&row.status==="active"?row:null;}
 async function audit(env,actor,action,targetType=null,targetId=null,details={}){await env.DB.prepare("INSERT INTO audit_logs(id,actor_user_id,action,target_type,target_id,details_json) VALUES(?,?,?,?,?,?)").bind(randomId(),actor||null,action,targetType,targetId,JSON.stringify(details)).run();}
 function validEmail(s){return typeof s==="string"&&s.length<=254&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);}
+
+function dateKeyInZone(date,timezone){
+  const parts=new Intl.DateTimeFormat("en-CA",{timeZone:timezone,year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(date);
+  const values=Object.fromEntries(parts.map(part=>[part.type,part.value]));
+  return values.year+"-"+values.month+"-"+values.day;
+}
+function zonedDateStartUtc(dateKey,timezone){
+  const [year,month,day]=dateKey.split("-").map(Number);
+  const target=Date.UTC(year,month-1,day);
+  let guess=target;
+  const formatter=new Intl.DateTimeFormat("en-GB",{timeZone:timezone,year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"});
+  for(let attempt=0;attempt<4;attempt++){
+    const parts=Object.fromEntries(formatter.formatToParts(new Date(guess)).map(part=>[part.type,part.value]));
+    const represented=Date.UTC(Number(parts.year),Number(parts.month)-1,Number(parts.day),Number(parts.hour),Number(parts.minute),Number(parts.second));
+    const correction=target-represented;
+    if(correction===0)break;
+    guess+=correction;
+  }
+  return new Date(guess).toISOString();
+}
+function reportPeriodBuckets(from,to,groupBy,timezone){
+  const parse=value=>{const [y,m,d]=value.split("-").map(Number);return new Date(Date.UTC(y,m-1,d));};
+  const key=date=>date.toISOString().slice(0,10);
+  const addDays=(date,n)=>new Date(date.getTime()+n*86400000);
+  const start=parse(from),end=parse(to);
+  let cursor=new Date(start);
+  if(groupBy==="weekly"){const offset=(cursor.getUTCDay()+6)%7;cursor=addDays(cursor,-offset);}
+  else if(groupBy==="monthly")cursor=new Date(Date.UTC(cursor.getUTCFullYear(),cursor.getUTCMonth(),1));
+  else if(groupBy==="yearly")cursor=new Date(Date.UTC(cursor.getUTCFullYear(),0,1));
+  const buckets=[];
+  while(cursor<=end&&buckets.length<400){
+    const next=groupBy==="daily"?addDays(cursor,1):groupBy==="weekly"?addDays(cursor,7):groupBy==="monthly"?new Date(Date.UTC(cursor.getUTCFullYear(),cursor.getUTCMonth()+1,1)):new Date(Date.UTC(cursor.getUTCFullYear()+1,0,1));
+    const bucketStart=cursor<start?start:cursor;
+    const bucketEnd=next>addDays(end,1)?addDays(end,1):next;
+    const label=groupBy==="monthly"?key(cursor).slice(0,7):groupBy==="yearly"?String(cursor.getUTCFullYear()):key(cursor);
+    buckets.push({period:label,start:zonedDateStartUtc(key(bucketStart),timezone),end:zonedDateStartUtc(key(bucketEnd),timezone)});
+    cursor=next;
+  }
+  return buckets;
+}
 function validDate(s){if(!s)return true;if(typeof s!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(s))return false;const [y,m,d]=s.split("-").map(Number);const date=new Date(Date.UTC(y,m-1,d));return date.getUTCFullYear()===y&&date.getUTCMonth()===m-1&&date.getUTCDate()===d;}
 const TRAVEL_INTELLIGENCE_MODEL="@cf/zai-org/glm-4.7-flash";
 const TRAVEL_INTELLIGENCE_FALLBACK_MODEL="@cf/google/gemma-4-26b-a4b-it";
@@ -1386,18 +1426,30 @@ async function handle(request,env,executionCtx){
     if(!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
     const params=new URL(request.url),groupBy=params.searchParams.get("groupBy")||"daily";
     if(!["daily","weekly","monthly","yearly"].includes(groupBy))return fail("Choose daily, weekly, monthly or yearly reporting.",400);
-    const today=new Date().toISOString().slice(0,10),to=params.searchParams.get("to")||today;
+    const setting=await env.DB.prepare("SELECT setting_value FROM admin_system_settings WHERE setting_key='report_timezone'").first();
+    const timezone=String(setting?.setting_value||"UTC");
+    const allowedTimezones=["UTC","America/Mexico_City","America/New_York","Europe/London","Asia/Tokyo"];
+    if(!allowedTimezones.includes(timezone))return fail("Configured report timezone is not supported.",500);
+    const today=dateKeyInZone(new Date(),timezone),to=params.searchParams.get("to")||today;
     let from=params.searchParams.get("from")||"";
-    if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(to)||(from&&!/^\\d{4}-\\d{2}-\\d{2}$/.test(from)))return fail("Use valid YYYY-MM-DD report dates.",400);
-    if(!from){const start=new Date(to+"T00:00:00.000Z");if(groupBy==="daily")start.setUTCDate(start.getUTCDate()-29);else if(groupBy==="weekly")start.setUTCDate(start.getUTCDate()-83);else if(groupBy==="monthly")start.setUTCMonth(start.getUTCMonth()-11);else start.setUTCFullYear(start.getUTCFullYear()-4);from=start.toISOString().slice(0,10);}
+    if(!validDate(to)||(from&&!validDate(from)))return fail("Use valid YYYY-MM-DD report dates.",400);
+    if(!from){const startDate=new Date(to+"T00:00:00.000Z");if(groupBy==="daily")startDate.setUTCDate(startDate.getUTCDate()-29);else if(groupBy==="weekly")startDate.setUTCDate(startDate.getUTCDate()-83);else if(groupBy==="monthly")startDate.setUTCMonth(startDate.getUTCMonth()-11);else startDate.setUTCFullYear(startDate.getUTCFullYear()-4);from=startDate.toISOString().slice(0,10);}
     if(from>to)return fail("Report start date must not be after its end date.",400);
-    const periodExpression=groupBy==="daily"?"date({column})":groupBy==="weekly"?"date({column}, 'weekday 0', '-6 days')":groupBy==="monthly"?"strftime('%Y-%m',{column})":"strftime('%Y',{column})";
-    const limit=groupBy==="daily"?366:groupBy==="weekly"?260:groupBy==="monthly"?120:50;
-    const grouped=async(table,column)=>env.DB.prepare("SELECT "+periodExpression.replaceAll("{column}",column)+" AS period,COUNT(*) AS total FROM "+table+" WHERE date("+column+")>=date(?) AND date("+column+")<=date(?) GROUP BY period ORDER BY period ASC LIMIT ?").bind(from,to,limit).all();
+    const buckets=reportPeriodBuckets(from,to,groupBy,timezone);
+    if(!buckets.length)return fail("The selected report range is too large.",400);
+    const periodCase="CASE "+buckets.map(()=> "WHEN {column}>=? AND {column}<? THEN '"+ "'").join(" ")+" END";
+    const makeCase=column=>"CASE "+buckets.map(bucket=>"WHEN "+column+">=? AND "+column+"<? THEN '"+bucket.period+"'").join(" ")+" END";
+    const grouped=async(table,column)=>{
+      const clauses=buckets.map(()=>column+">=? AND "+column+"<?");
+      const values=buckets.flatMap(bucket=>[bucket.start,bucket.end]);
+      const expression=makeCase(column);
+      const result=await env.DB.prepare("SELECT "+expression+" AS period,COUNT(*) AS total FROM "+table+" WHERE ("+clauses.join(" OR ")+") GROUP BY period ORDER BY period ASC").bind(...values).all();
+      return result;
+    };
     const [users,trips,clicks,events]=await Promise.all([grouped("users","created_at"),grouped("trips","created_at"),grouped("affiliate_clicks","clicked_at"),grouped("affiliate_events","received_at")]);
-    const byPeriod=new Map();
-    for(const [key,result] of [["users",users],["trips",trips],["affiliateClicks",clicks],["affiliateEvents",events]])for(const row of result.results||[]){const period=String(row.period||"");if(!period)continue;if(!byPeriod.has(period))byPeriod.set(period,{period,users:0,trips:0,affiliateClicks:0,affiliateEvents:0});byPeriod.get(period)[key]=Number(row.total||0);}
-    return json({ok:true,groupBy,from,to,series:[...byPeriod.values()].sort((a,b)=>a.period.localeCompare(b.period)),metrics:["users","trips","affiliateClicks","affiliateEvents"],note:"Counts are grouped from persisted D1 records; finance values remain separated by currency in the overview endpoint."},200,headers);
+    const byPeriod=new Map(buckets.map(bucket=>[bucket.period,{period:bucket.period,users:0,trips:0,affiliateClicks:0,affiliateEvents:0}]));
+    for(const [key,result] of [["users",users],["trips",trips],["affiliateClicks",clicks],["affiliateEvents",events]])for(const row of result.results||[]){const period=String(row.period||"");if(byPeriod.has(period))byPeriod.get(period)[key]=Number(row.total||0);}
+    return json({ok:true,groupBy,from,to,timezone,series:[...byPeriod.values()],metrics:["users","trips","affiliateClicks","affiliateEvents"],note:"Counts are grouped from persisted D1 records using the configured IANA report timezone; weekly periods start Monday. Finance values remain separated by currency in the overview endpoint."},200,headers);
   }
   if(path==="/api/admin/overview"&&method==="GET"){
     if(!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
