@@ -61,6 +61,7 @@ const scheduleCopy={
 const scheduleText=key=>(scheduleCopy[language()]||scheduleCopy.en)[key]||scheduleCopy.en[key];
 async function loadScheduledFlightNumbers(){
  const form=$("fsg-pv-form"),select=form.elements.scheduledFlightNumber,status=$("pv-schedule-status");
+ const previousScheduled=select.value;if(previousScheduled&&form.elements.flightNumber.value===previousScheduled)form.elements.flightNumber.value="";
  const airline=form.elements.airlineCode.value.trim().toUpperCase(),airport=form.elements.destinationAirport.value.trim().toUpperCase(),date=form.elements.departureDate.value;
  select.replaceChildren();const first=document.createElement("option");first.value="";first.textContent=scheduleText("choose");select.appendChild(first);select.disabled=true;status.textContent=scheduleText("missing");
  if(!airline||!airport||!date)return;
