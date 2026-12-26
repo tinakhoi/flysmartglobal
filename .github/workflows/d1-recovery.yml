@@ -84,7 +84,8 @@ jobs:
             echo "::error::Provide an ISO-8601 restore_timestamp, for example 2026-12-26T12:00:00Z."
             exit 1
           fi
-          npx wrangler d1 time-travel info flysmartglobal --timestamp="$RESTORE_TIMESTAMP" --json > "$RUNNER_TEMP/fsg-restore-bookmark.json"
+          RESTORE_UNIX=$(date -u -d "$RESTORE_TIMESTAMP" +%s)
+          npx wrangler d1 time-travel info flysmartglobal --timestamp="$RESTORE_UNIX" --json > "$RUNNER_TEMP/fsg-restore-bookmark.json"
           node --input-type=module <<'NODE'
           import fs from "node:fs";
           const data = JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP + "/fsg-restore-bookmark.json", "utf8"));
@@ -97,7 +98,8 @@ jobs:
         run: |
           set -euo pipefail
           echo "::warning::Restoring D1 overwrites current production data and cancels in-flight database queries."
-          npx wrangler d1 time-travel restore flysmartglobal --timestamp="$RESTORE_TIMESTAMP" --force
+          RESTORE_UNIX=$(date -u -d "$RESTORE_TIMESTAMP" +%s)
+          npx wrangler d1 time-travel restore flysmartglobal --timestamp="$RESTORE_UNIX" --force
           npx wrangler d1 migrations apply flysmartglobal --remote
           npx wrangler d1 execute flysmartglobal --remote --command "SELECT (SELECT COUNT(*) FROM users) AS users,(SELECT COUNT(*) FROM visa_rules) AS visa_rules,(SELECT COUNT(*) FROM legal_sources) AS legal_sources;"
           curl -fsS --max-time 30 "https://flysmartglobal-api.tinakhoi0303.workers.dev/api/health?restore-smoke=$(date -u +%s)" -H 'Cache-Control: no-cache' -o "$RUNNER_TEMP/fsg-health.json"
