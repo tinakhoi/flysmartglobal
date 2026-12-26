@@ -44,12 +44,48 @@ const ISO_COUNTRIES="AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE
 const countryDisplay=()=>new Intl.DisplayNames([language()],{type:"region"});
 function fillCountrySelect(select,blankLabel){const keep=select.value;select.replaceChildren();const blank=document.createElement("option");blank.value="";blank.textContent=blankLabel;select.appendChild(blank);const dn=countryDisplay();ISO_COUNTRIES.map(code=>({code,name:dn.of(code)})).filter(x=>x.name&&x.name!==x.code).sort((a,b)=>a.name.localeCompare(b.name,language())).forEach(x=>{const option=document.createElement("option");option.value=x.code;option.textContent=x.name+" ("+x.code+")";select.appendChild(option);});if(keep&&ISO_COUNTRIES.includes(keep))select.value=keep;}
 function populateCountrySelects(){const f=$("fsg-pv-form"),d=t();[["nationality",d.selectNationality],["dualNationality",d.selectDual],["residence",d.selectResidence],["destination",d.selectDestination],["documentIssuer",d.selectIssuer]].forEach(([name,label])=>fillCountrySelect(f.querySelector(`[name="${name}"]`),label));}
-let airportRows=null,airportPromise=null;
-function csvRow(line){const cells=[];let value="",quoted=false;for(let i=0;i<line.length;i++){const ch=line[i];if(ch==='"'&&line[i+1]==='"'){value+='"';i++;}else if(ch==='"')quoted=!quoted;else if(ch===","&&!quoted){cells.push(value);value="";}else value+=ch;}cells.push(value);return cells;}
-async function loadAirportRows(){if(airportRows)return airportRows;if(airportPromise)return airportPromise;airportPromise=(async()=>{const response=await fetch("https://raw.githubusercontent.com/davidmegginson/ourairports-data/main/airports.csv",{cache:"force-cache"});if(!response.ok)throw new Error("Airport list unavailable");const lines=(await response.text()).split(/\r?\n/),headers=csvRow(lines.shift()),ix=Object.fromEntries(["type","name","iso_country","iata_code","icao_code","municipality"].map(k=>[k,headers.indexOf(k)]));airportRows=lines.map(csvRow).filter(row=>((/^[A-Z]{3}$/.test(row[ix.iata_code]||""))||(/^[A-Z]{4}$/.test(row[ix.icao_code]||"")))&&["large_airport","medium_airport","small_airport","heliport","seaplane_base"].includes(row[ix.type])).map(row=>({code:/^[A-Z]{3}$/.test(row[ix.iata_code]||"")?row[ix.iata_code]:row[ix.icao_code],iata:/^[A-Z]{3}$/.test(row[ix.iata_code]||"")?row[ix.iata_code]:"",icao:/^[A-Z]{4}$/.test(row[ix.icao_code]||"")?row[ix.icao_code]:"",name:row[ix.name],country:row[ix.iso_country],city:row[ix.municipality]||""}));return airportRows;})();try{return await airportPromise;}catch(error){airportPromise=null;throw error;}}
-async function populateDestinationAirports(country){const select=$("fsg-pv-form").elements.destinationAirport,keep=select.value;select.disabled=true;select.replaceChildren();const first=document.createElement("option");first.value="";first.textContent=country?t().airportLoading:t().airportChooseCountry;select.appendChild(first);if(!country)return;try{const items=(await loadAirportRows()).filter(a=>a.country===country).sort((a,b)=>(a.city||a.name).localeCompare(b.city||b.name)||a.name.localeCompare(b.name));select.replaceChildren();const placeholder=document.createElement("option");placeholder.value="";placeholder.textContent=items.length?t().airportChoose:t().airportNone;select.appendChild(placeholder);items.forEach(a=>{const option=document.createElement("option");option.value=a.code;option.dataset.iata=a.iata||"";option.dataset.icao=a.icao||"";option.textContent=(a.iata?"IATA "+a.iata:"IATA unavailable")+(a.icao?" · ICAO "+a.icao:"")+" — "+a.name+(a.city?", "+a.city:"");select.appendChild(option);});if(keep)select.value=keep;select.disabled=!items.length;}catch{select.replaceChildren();const option=document.createElement("option");option.value="";option.textContent=t().airportUnavailable;select.appendChild(option);select.disabled=true;}}
-
-async function populateTransitAirports(country){const select=$("fsg-pv-form").elements.transitAirport,keep=select.value;select.disabled=true;select.replaceChildren();const first=document.createElement("option");first.value="";first.textContent=country?t().airportLoading:t().transitAirportCountry;select.appendChild(first);if(!country)return;try{const items=(await loadAirportRows()).filter(a=>a.country===country).sort((a,b)=>(a.city||a.name).localeCompare(b.city||b.name)||a.name.localeCompare(b.name));select.replaceChildren();const placeholder=document.createElement("option");placeholder.value="";placeholder.textContent=items.length?t().transitAirport:t().airportNone;select.appendChild(placeholder);items.forEach(a=>{const option=document.createElement("option");option.value=a.code;option.dataset.iata=a.iata||"";option.dataset.icao=a.icao||"";option.textContent=(a.iata?"IATA "+a.iata:"IATA unavailable")+(a.icao?" · ICAO "+a.icao:"")+" — "+a.name+(a.city?", "+a.city:"");select.appendChild(option);});if(keep)select.value=keep;select.disabled=!items.length;}catch{select.replaceChildren();const option=document.createElement("option");option.value="";option.textContent=t().airportUnavailable;select.appendChild(option);select.disabled=true;}}
+const airportRowsByCountry=new Map(),airportPromises=new Map();
+async function loadAirportRows(country){
+ if(airportRowsByCountry.has(country))return airportRowsByCountry.get(country);
+ if(airportPromises.has(country))return airportPromises.get(country);
+ const pending=(async()=>{
+  const rows=[];let offset=0,total=Infinity;
+  while(offset<total&&offset<20000){
+   const response=await fetch("/api/aviation/airports?country="+encodeURIComponent(country)+"&offset="+offset,{headers:{Accept:"application/json"},cache:"no-store"});
+   const data=await response.json().catch(()=>null);
+   if(!response.ok||data?.ok!==true||data.status!=="AIRPORTS_LIVE"||!Array.isArray(data.airports))throw new Error(data?.message||"Airport directory unavailable");
+   rows.push(...data.airports);total=Number(data.total)||rows.length;
+   if(!data.hasMore||!data.airports.length)break;
+   offset+=Number(data.limit)||100;
+  }
+  const unique=new Map();
+  rows.forEach(a=>{if(a&&a.country===country&&a.code&&a.name)unique.set(a.code,a);});
+  const result=[...unique.values()].sort((a,b)=>(a.city||a.name).localeCompare(b.city||b.name)||a.name.localeCompare(b.name));
+  airportRowsByCountry.set(country,result);return result;
+ })();
+ airportPromises.set(country,pending);
+ try{return await pending;}catch(error){airportPromises.delete(country);throw error;}
+}
+async function populateDestinationAirports(country){
+ const select=$("fsg-pv-form").elements.destinationAirport,keep=select.value;select.disabled=true;select.replaceChildren();
+ const first=document.createElement("option");first.value="";first.textContent=country?t().airportLoading:t().airportChooseCountry;select.appendChild(first);if(!country)return;
+ try{
+  const items=await loadAirportRows(country);select.replaceChildren();
+  const placeholder=document.createElement("option");placeholder.value="";placeholder.textContent=items.length?t().airportChoose:t().airportNone;select.appendChild(placeholder);
+  items.forEach(a=>{const option=document.createElement("option");option.value=a.code;option.dataset.iata=a.iata||"";option.dataset.icao=a.icao||"";option.textContent=(a.iata?"IATA "+a.iata:"IATA unavailable")+(a.icao?" · ICAO "+a.icao:"")+" — "+a.name+(a.city?", "+a.city:"");select.appendChild(option);});
+  if(keep&&items.some(a=>a.code===keep))select.value=keep;select.disabled=!items.length;
+ }catch{select.replaceChildren();const option=document.createElement("option");option.value="";option.textContent=t().airportUnavailable;select.appendChild(option);select.disabled=true;}
+}
+async function populateTransitAirports(country){
+ const select=$("fsg-pv-form").elements.transitAirport,keep=select.value;select.disabled=true;select.replaceChildren();
+ const first=document.createElement("option");first.value="";first.textContent=country?t().airportLoading:t().transitAirportCountry;select.appendChild(first);if(!country)return;
+ try{
+  const items=await loadAirportRows(country);select.replaceChildren();
+  const placeholder=document.createElement("option");placeholder.value="";placeholder.textContent=items.length?t().transitAirport:t().airportNone;select.appendChild(placeholder);
+  items.forEach(a=>{const option=document.createElement("option");option.value=a.code;option.dataset.iata=a.iata||"";option.dataset.icao=a.icao||"";option.textContent=(a.iata?"IATA "+a.iata:"IATA unavailable")+(a.icao?" · ICAO "+a.icao:"")+" — "+a.name+(a.city?", "+a.city:"");select.appendChild(option);});
+  if(keep&&items.some(a=>a.code===keep))select.value=keep;select.disabled=!items.length;
+ }catch{select.replaceChildren();const option=document.createElement("option");option.value="";option.textContent=t().airportUnavailable;select.appendChild(option);select.disabled=true;}
+}
 let transitAirportStops=[];
 let referenceAirlineOptions=[];
 function renderReferenceAirlines(query=""){
@@ -61,7 +97,23 @@ function renderReferenceAirlines(query=""){
  select.disabled=!matches.length;
  return matches.length;
 }
-async function loadAirlineDirectory(){const select=$("fsg-pv-form").elements.airlineCode;if(select.dataset.loaded==="1")return;select.disabled=true;try{const response=await fetch("https://raw.githubusercontent.com/jpatokal/openflights/master/data/airlines.dat",{cache:"force-cache"});if(!response.ok)throw new Error("Airline directory unavailable");const rows=(await response.text()).split(/\r?\n/).map(csvRow).filter(row=>row.length>=8&&row[7]==="Y"&&(/^[A-Z0-9]{2}$/.test(row[3]||"")||/^[A-Z0-9]{3}$/.test(row[4]||"")));const seen=new Set();const airlines=rows.map(row=>({code:/^[A-Z0-9]{2}$/.test(row[3]||"")?row[3]:row[4],codeType:/^[A-Z0-9]{2}$/.test(row[3]||"")?"IATA":"ICAO",name:row[1],country:row[6]})).filter(a=>a.name&&!seen.has(a.code)&&seen.add(a.code)).sort((a,b)=>a.name.localeCompare(b.name));referenceAirlineOptions=airlines;renderReferenceAirlines();select.dataset.loaded="1";select.disabled=false;}catch{select.replaceChildren();const option=document.createElement("option");option.value="";option.textContent=t().airlineDataNote;select.appendChild(option);select.disabled=true;}}
+async function loadAirlineDirectory(){
+ const select=$("fsg-pv-form").elements.airlineCode;if(select.dataset.loaded==="1")return;select.disabled=true;
+ try{
+  const response=await fetch("/api/aviation/airlines?all=1",{headers:{Accept:"application/json"},cache:"no-store"}),data=await response.json().catch(()=>null);
+  if(!response.ok||data?.ok!==true||!Array.isArray(data.airlines)||!data.airlines.length)throw new Error(data?.message||"Global airline reference unavailable");
+  const seen=new Set();referenceAirlineOptions=data.airlines.map(item=>({code:item.iataCode||item.icaoCode,codeType:item.iataCode?"IATA":"ICAO",name:item.name,country:item.country})).filter(item=>item.code&&item.name&&!seen.has(item.code)&&seen.add(item.code)).sort((a,b)=>a.name.localeCompare(b.name));
+  renderReferenceAirlines();select.dataset.loaded="1";select.disabled=false;
+  $("pv-airline-directory-status").textContent=(data.totalMatches||referenceAirlineOptions.length)+" "+(language()==="vi"?"hãng tham chiếu từ danh bạ cộng đồng; mã cần được xác nhận với hãng bay.":language()==="es"?"aerolíneas de referencia; confirma los códigos con la compañía.":"community reference airlines loaded; confirm codes with the carrier.")+" "+(data.license||"ODbL-1.0")+".";
+ }catch{
+  try{
+   const response=await fetch("https://raw.githubusercontent.com/jpatokal/openflights/master/data/airlines.dat",{cache:"force-cache"});if(!response.ok)throw new Error("Airline directory unavailable");
+   const rows=(await response.text()).split(/\r?\n/).map(csvRow).filter(row=>row.length>=8&&row[7]==="Y"&&(/^[A-Z0-9]{2}$/.test(row[3]||"")||/^[A-Z]{3}$/.test(row[4]||"")));
+   const seen=new Set();referenceAirlineOptions=rows.map(row=>({code:/^[A-Z0-9]{2}$/.test(row[3]||"")?row[3]:row[4],codeType:/^[A-Z0-9]{2}$/.test(row[3]||"")?"IATA":"ICAO",name:row[1],country:row[6]})).filter(a=>a.name&&!seen.has(a.code)&&seen.add(a.code)).sort((a,b)=>a.name.localeCompare(b.name));
+   renderReferenceAirlines();select.dataset.loaded="1";select.disabled=false;
+  }catch{select.replaceChildren();const option=document.createElement("option");option.value="";option.textContent=t().airlineDataNote;select.appendChild(option);select.disabled=true;}
+ }
+}
 const scheduleCopy={
  en:{label:"Scheduled flight number (verified schedule)",choose:"Choose airline, destination airport and date first",loading:"Checking scheduled arrivals…",missing:"Choose an airline, destination airport and travel date to load flight numbers.",off:"Live flight schedules are not connected yet. No flight numbers are guessed.",noIata:"This airport has no IATA code in the current directory, so schedule lookup is unavailable.",airlineSearchLabel:"Search global airline directory",airlineSearchButton:"Search airlines",airlineSearchPlaceholder:"Airline name or IATA / ICAO code",airlineSearchMissing:"Enter at least two characters to search.",airlineSearchLoading:"Searching the licensed global airline directory…",airlineSearchOff:"The licensed global airline directory is not connected. You can still use the community reference list below.",airlineSearchNone:"No airline matched that name or code.",airlineSearchError:"Global airline directory search is unavailable. Use the reference list below or try again later.",airlineSearchResults:"Global directory matches loaded:",rateLimit:"The schedule provider allows one lookup every 10 seconds. Please wait and try again.",none:"No matching scheduled arrival was found for this airline, airport and date.",error:"Schedule lookup is unavailable. Enter the flight number from your ticket or try again later.",manual:"Choose a scheduled flight or enter the flight number from your ticket."},
  es:{label:"Número de vuelo programado (horario verificado)",choose:"Elige primero aerolínea, aeropuerto de destino y fecha",loading:"Consultando llegadas programadas…",missing:"Elige aerolínea, aeropuerto de destino y fecha para consultar los vuelos.",off:"Los horarios en directo aún no están conectados. No se inventan números de vuelo.",noIata:"Este aeropuerto no tiene código IATA en el directorio actual; no se puede consultar el horario.",airlineSearchLabel:"Buscar en el directorio mundial de aerolíneas",airlineSearchButton:"Buscar aerolíneas",airlineSearchPlaceholder:"Nombre o código IATA / OACI",airlineSearchMissing:"Escribe al menos dos caracteres para buscar.",airlineSearchLoading:"Buscando en el directorio mundial autorizado…",airlineSearchOff:"El directorio mundial autorizado no está conectado. Puedes usar la lista comunitaria de referencia.",airlineSearchNone:"No se encontró ninguna aerolínea con ese nombre o código.",airlineSearchError:"La búsqueda mundial no está disponible. Usa la lista de referencia o inténtalo más tarde.",airlineSearchResults:"Coincidencias del directorio mundial cargadas:",rateLimit:"El proveedor de horarios permite una consulta cada 10 segundos. Espera y vuelve a intentarlo.",none:"No se encontró una llegada programada para esta aerolínea, aeropuerto y fecha.",error:"No está disponible la consulta. Introduce el número de tu billete o inténtalo más tarde.",manual:"Elige un vuelo programado o introduce el número de tu billete."},
