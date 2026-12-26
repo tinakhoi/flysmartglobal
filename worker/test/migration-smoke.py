@@ -59,10 +59,10 @@ def main():
         "audit_logs",
     )
     checked_sql = 0
-    sql_pattern = re.compile(r'env\\.DB\\.prepare\\("((?:[^"\\\\]|\\\\.)*)"\\)')
+    sql_pattern = re.compile(r'env\.DB\.prepare\("((?:[^"\\]|\\.)*)"\)')
     for match in sql_pattern.finditer(worker_source):
         sql = match.group(1)
-        if not any(re.search(r"\\b(?:UPDATE|INSERT INTO)\\s+" + re.escape(table) + r"\\b", sql, re.I) for table in review_tables):
+        if not any(re.search(r"\b(?:UPDATE|INSERT INTO)\s+" + re.escape(table) + r"\\b", sql, re.I) for table in review_tables):
             continue
         placeholders = sql.count("?")
         try:
