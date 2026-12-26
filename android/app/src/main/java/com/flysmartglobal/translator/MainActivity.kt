@@ -32,7 +32,12 @@ import com.google.mlkit.nl.translate.TranslatorOptions
 import com.google.mlkit.nl.languageid.LanguageIdentification
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
+import com.google.mlkit.vision.text.TextRecognizer
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
+import com.google.mlkit.vision.text.chinese.ChineseTextRecognizerOptions
+import com.google.mlkit.vision.text.devanagari.DevanagariTextRecognizerOptions
+import com.google.mlkit.vision.text.japanese.JapaneseTextRecognizerOptions
+import com.google.mlkit.vision.text.korean.KoreanTextRecognizerOptions
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
@@ -370,23 +375,37 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
     }
 
+    private fun createOcrEngines(): List<TextRecognizer> = listOf(
+        TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS),
+        TextRecognition.getClient(ChineseTextRecognizerOptions.Builder().build()),
+        TextRecognition.getClient(DevanagariTextRecognizerOptions.Builder().build()),
+        TextRecognition.getClient(JapaneseTextRecognizerOptions.Builder().build()),
+        TextRecognition.getClient(KoreanTextRecognizerOptions.Builder().build())
+    )
+
+    private fun bestOcrResult(image: InputImage, engines: List<TextRecognizer>): String {
+        return engines.mapNotNull { engine ->
+            try { Tasks.await(engine.process(image)).text.takeIf { it.isNotBlank() } } catch (_: Exception) { null }
+        }.maxByOrNull { it.length }.orEmpty()
+    }
+
     private fun runOcr(uri: Uri) {
-        updateStatus("Recognizing image text on this device…")
-        try {
-            val image = InputImage.fromFilePath(this, uri)
-            val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
-            recognizer.process(image)
-                .addOnSuccessListener { result ->
-                    input.setText(result.text)
-                    updateStatus(if (result.text.isBlank()) "No readable text found in the image." else "On-device OCR complete. Choose Translate offline or online.")
-                    recognizer.close()
+        updateStatus("Recognizing Latin, Chinese, Devanagari, Japanese and Korean text on this device…")
+        executor.execute {
+            var engines: List<TextRecognizer> = emptyList()
+            try {
+                val image = InputImage.fromFilePath(this, uri)
+                engines = createOcrEngines()
+                val recognized = bestOcrResult(image, engines)
+                main.post {
+                    input.setText(recognized)
+                    updateStatus(if (recognized.isBlank()) "No readable text found in the image." else "On-device multilingual OCR complete. Choose Translate offline or online.")
                 }
-                .addOnFailureListener {
-                    updateStatus("On-device OCR failed: ${it.message}")
-                    recognizer.close()
-                }
-        } catch (error: Exception) {
-            updateStatus("Cannot open image: ${error.message}")
+            } catch (error: Exception) {
+                main.post { updateStatus("On-device OCR failed: ${error.message}") }
+            } finally {
+                engines.forEach { try { it.close() } catch (_: Exception) {} }
+            }
         }
     }
 
@@ -411,12 +430,12 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         executor.execute {
             var descriptor: ParcelFileDescriptor? = null
             var renderer: PdfRenderer? = null
-            var recognizer: com.google.mlkit.vision.text.TextRecognizer? = null
+            var engines: List<TextRecognizer> = emptyList()
             try {
                 descriptor = contentResolver.openFileDescriptor(uri, "r") ?: throw IllegalStateException("Cannot open PDF.")
                 renderer = PdfRenderer(descriptor)
                 if (renderer.pageCount > 10) throw IllegalStateException("PDF has ${renderer.pageCount} pages. Limit is 10 pages per file.")
-                recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
+                engines = createOcrEngines()
                 val extracted = StringBuilder()
                 for (index in 0 until renderer.pageCount) {
                     val page = renderer.openPage(index)
@@ -426,8 +445,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                     val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
                     try {
                         page.render(bitmap, Rect(0, 0, width, height), null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
-                        val result = Tasks.await(recognizer.process(InputImage.fromBitmap(bitmap, 0)))
-                        extracted.append("\n\nPage ${index + 1}\n").append(result.text)
+                        val recognized = bestOcrResult(InputImage.fromBitmap(bitmap, 0), engines)
+                        extracted.append("\n\nPage ${index + 1}\n").append(recognized)
                     } finally {
                         bitmap.recycle()
                         page.close()
@@ -442,7 +461,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             } catch (error: Exception) {
                 main.post { updateStatus("PDF OCR failed: ${error.message}") }
             } finally {
-                try { recognizer?.close() } catch (_: Exception) {}
+                engines.forEach { try { it.close() } catch (_: Exception) {} }
                 try { renderer?.close() } catch (_: Exception) {}
                 try { descriptor?.close() } catch (_: Exception) {}
             }
