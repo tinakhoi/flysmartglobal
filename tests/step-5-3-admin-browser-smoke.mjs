@@ -31,7 +31,7 @@ try{
  assert.equal(await page.locator("#reportTable tbody tr").count(),1,"Daily report should render persisted D1 series");
  await page.locator("#reportGroup").selectOption("weekly");await page.locator("#loadReport").click();await page.waitForFunction(()=>document.querySelector("#reportSummary")?.textContent.includes("weekly"));
  await page.locator("#reportGroup").selectOption("monthly");await page.locator("#loadReport").click();await page.waitForFunction(()=>document.querySelector("#reportSummary")?.textContent.includes("monthly"));
- const downloadPromise=page.waitForEvent("download");await page.locator("#exportExcel").click();const workbook=await downloadPromise;assert.match(workbook.suggestedFilename(),/\.xls$/,"Excel export should create an Excel-compatible workbook");
+ const downloadPromise=page.waitForEvent("download");await page.locator("#exportExcel").click();const workbook=await downloadPromise;assert.match(workbook.suggestedFilename(),/\.xlsx$//,"Excel export should create an Excel-compatible workbook");
  await page.evaluate(()=>{window.print=()=>{window.__fsgPrintCalled=true}});await page.locator("#exportPdf").click();assert.equal(await page.evaluate(()=>window.__fsgPrintCalled),true,"PDF action should open the browser print/save-to-PDF dialog");assert.equal(await page.locator("#view-overview").evaluate(el=>el.classList.contains("print-active")),true);
 
  await page.locator('[data-view="users"]').click();assert.equal(await page.locator("#usersTable tbody tr").count(),1);
