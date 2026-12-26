@@ -114,8 +114,8 @@ export async function runGlobalSourceDiscovery(env, options = {}) {
 export async function adminLegalSourceCandidates(env) {
   const [state,newsState,history,rows]=await Promise.all([
     env.DB.prepare("SELECT last_run_at,last_success_at,next_attempt_at,consecutive_failures,last_http_status,last_error,last_region_index FROM legal_source_discovery_state WHERE id='global-official-visa-search'").first(),
-    env.DB.prepare("SELECT last_run_at,last_success_at,next_attempt_at,consecutive_failures,last_http_status,last_error,last_result_count FROM global_news_discovery_state WHERE id='global-travel-news'").first(),
-    env.DB.prepare("SELECT id,query_text,topic,language,provider,status,result_count,searched_at FROM global_search_queries ORDER BY searched_at DESC LIMIT 25").all(),
+    env.DB.prepare("SELECT last_run_at,last_success_at,next_attempt_at,consecutive_failures,last_http_status,last_error,last_result_count FROM global_news_discovery_state WHERE id='global-travel-news'").first().catch(()=>null),
+    env.DB.prepare("SELECT id,query_text,topic,language,provider,status,result_count,searched_at FROM global_search_queries ORDER BY searched_at DESC LIMIT 25").all().catch(()=>({results:[]})),
     env.DB.prepare("SELECT id,region,title,url,domain,snippet,discovered_at,ai_status,ai_model,ai_analysis_json,review_status FROM legal_source_discovery_candidates ORDER BY CASE review_status WHEN 'needs_review' THEN 0 ELSE 1 END,discovered_at DESC LIMIT 100").all()
   ]);
   return {ok:true,configured:!!env.BRAVE_SEARCH_API_KEY,state,newsState,searchHistory:history.results||[],candidates:(rows.results||[]).map(x=>({...x,ai_analysis:(()=>{try{return JSON.parse(x.ai_analysis_json||"null")}catch{return null}})()}))};
