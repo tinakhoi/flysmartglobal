@@ -5,6 +5,7 @@
  */
 import { runLegalMonitor, publicLegalSources, publicLegalUpdates, adminLegalChanges, adminLegalSources, updateLegalSourceStatus, reviewLegalChange } from "./legal-monitor.js";
 import { runGlobalSourceDiscovery, adminLegalSourceCandidates, reviewLegalSourceCandidate } from "./source-discovery.js";
+import { runGlobalNewsCollection } from "./global-news.js";
 import { hasVerifiedLegalSource } from "./legal-source-evidence.js";
 import { checkVisaReadiness, getVisaRuleCoverage, answerVisaQuestion, SUPPORTED_VISA_PURPOSES } from "./visa-engine.js";
 import { runFlightPriceAlerts, validateAlertInput } from "./price-alerts.js";
@@ -845,6 +846,12 @@ async function handle(request,env,executionCtx){
     }
   }
 
+  if(path==="/api/global-news"&&method==="GET"){
+    const limit=Math.max(1,Math.min(50,Number(url.searchParams.get("limit"))||20));
+    const rows=await env.DB.prepare("SELECT r.id,r.title,r.url,r.domain,r.snippet,r.published_at,r.provider,q.query_text,q.searched_at FROM global_search_results r JOIN global_search_queries q ON q.id=r.query_id WHERE q.topic='news' AND r.provider='Brave News' ORDER BY q.searched_at DESC LIMIT ?").bind(limit).all();
+    return json({ok:true,provider:"Brave News",verifiedOfficial:false,news:rows.results||[]},200,headers);
+  }
+
   if(path==="/api/global-search"&&method==="POST"){
     const payload=await body(request);
     if(!payload||typeof payload!=="object"||Array.isArray(payload))return fail("Invalid global search request.",400);
@@ -862,7 +869,7 @@ async function handle(request,env,executionCtx){
     const searchQuery=queryParts.join(" ").slice(0,500),queryId=randomId(),requesterHash=await sign("global-search-requester|"+(request.headers.get("CF-Connecting-IP")||"unknown"),env.SESSION_SECRET);
     await env.DB.prepare("INSERT INTO global_search_queries(id,query_text,country_code,passport_country_code,traveler_profile,topic,language,provider,status,requester_hash) VALUES(?,?,?,?,?,?,?,?,?,?)").bind(queryId,searchQuery,country||null,passport||null,profile,topic,language,"Brave Search",env.BRAVE_SEARCH_API_KEY?"pending":"not_configured",requesterHash).run();
     if(!env.BRAVE_SEARCH_API_KEY)return json({ok:false,error:"Live web search is not configured. The Google Search links remain available; configure BRAVE_SEARCH_API_KEY in Cloudflare to enable server-side results.",queryId,results:[]},503,headers);
-    const endpoint=new URL("https://api.search.brave.com/res/v1/web/search");
+    const endpoint=new URL(topic==="news"?"https://api.search.brave.com/res/v1/news/search":"https://api.search.brave.com/res/v1/web/search");
     endpoint.searchParams.set("q",searchQuery);endpoint.searchParams.set("country","ALL");endpoint.searchParams.set("search_lang",language==="vi"?"en":language);endpoint.searchParams.set("count","10");endpoint.searchParams.set("extra_snippets","true");endpoint.searchParams.set("text_decorations","false");
     let upstream=null;
     for(let attempt=1;attempt<=3;attempt++){
@@ -874,7 +881,7 @@ async function handle(request,env,executionCtx){
     if(!upstream){await env.DB.prepare("UPDATE global_search_queries SET status='provider_error' WHERE id=?").bind(queryId).run();return json({ok:false,error:"The web search provider is temporarily unavailable after three attempts.",queryId,results:[]},502,headers);}
     if(!upstream.ok){await env.DB.prepare("UPDATE global_search_queries SET status='provider_error' WHERE id=?").bind(queryId).run();return json({ok:false,error:"The web search provider returned HTTP "+upstream.status+" after retry.",queryId,results:[]},502,headers);}
     let data;try{data=await upstream.json();}catch{await env.DB.prepare("UPDATE global_search_queries SET status='provider_error' WHERE id=?").bind(queryId).run();return json({ok:false,error:"The web search provider returned invalid data.",queryId,results:[]},502,headers);}
-    const rows=Array.isArray(data?.web?.results)?data.web.results:[];
+    const rows=Array.isArray(data?.web?.results)?data.web.results:Array.isArray(data?.results)?data.results:Array.isArray(data?.news?.results)?data.news.results:[];
     const seen=new Set(),results=[];
     for(const item of rows){
       let u;try{u=new URL(String(item.url||""));}catch{continue;}
@@ -886,7 +893,11 @@ async function handle(request,env,executionCtx){
       if(results.length>=10)break;
     }
     await env.DB.prepare("UPDATE global_search_queries SET status=?,result_count=? WHERE id=?").bind(results.length?"success":"empty",results.length,queryId).run();
-    return json({ok:true,queryId,query:searchQuery,provider:"Brave Search",searchedAt:new Date().toISOString(),results},200,headers);
+    if(topic==="news"){
+      const cached=await env.DB.prepare("SELECT r.id,r.title,r.url,r.domain,r.snippet AS description,r.published_at AS publishedAt,r.provider,q.searched_at AS collectedAt FROM global_search_results r JOIN global_search_queries q ON q.id=r.query_id WHERE q.topic='news' AND r.provider='Brave News' ORDER BY q.searched_at DESC LIMIT 10").all();
+      for(const row of cached.results||[]){if(seen.has(row.url))continue;seen.add(row.url);results.push({...row,verifiedOfficial:false,scheduledCollection:true});}
+    }
+    return json({ok:true,queryId,query:searchQuery,provider:topic==="news"?"Brave News + Brave Search":"Brave Search",searchedAt:new Date().toISOString(),results:results.slice(0,20)},200,headers);
   }
 
   if((path==="/api/chat"||path==="/api/destination/intelligence")&&method==="POST"){
@@ -1512,4 +1523,4 @@ async function handle(request,env,executionCtx){
   return fail("Not found.",404);
 }
 async function createSession(userId,email,role,env,headers){const sid=randomId(),token=sid+"."+await sign(sid,env.SESSION_SECRET),expires=new Date(Date.now()+SESSION_SECONDS*1000).toISOString();await env.DB.prepare("INSERT INTO sessions(id,user_id,token_hash,expires_at) VALUES(?,?,?,?)").bind(sid,userId,await sha(token),expires).run();return json({ok:true,user:{id:userId,email,role}},200,{...headers,"Set-Cookie":setCookie(token,SESSION_SECONDS)});}
-export default {async fetch(request,env,executionCtx){try{return await handle(request,env,executionCtx);}catch(e){console.error("FLYSMARTGLOBAL API request failed",e?.message||String(e));return json({ok:false,error:"Internal server error."},500,JSON_HEADERS);}},async scheduled(controller,env,ctx){if(controller.cron==="*/15 * * * *"){ctx.waitUntil(Promise.allSettled([syncGlobalVisaSources(env),runGlobalSourceDiscovery(env),retryPendingFlightByteEvents(env)]));return;}ctx.waitUntil(Promise.allSettled([runLegalMonitor(env),runGlobalSourceDiscovery(env),runFlightPriceAlerts(env),syncTravelpayoutsFinance(env),retryPendingFlightByteEvents(env)]));}};
+export default {async fetch(request,env,executionCtx){try{return await handle(request,env,executionCtx);}catch(e){console.error("FLYSMARTGLOBAL API request failed",e?.message||String(e));return json({ok:false,error:"Internal server error."},500,JSON_HEADERS);}},async scheduled(controller,env,ctx){if(controller.cron==="*/15 * * * *"){ctx.waitUntil(Promise.allSettled([syncGlobalVisaSources(env),runGlobalSourceDiscovery(env),runGlobalNewsCollection(env),retryPendingFlightByteEvents(env)]));return;}ctx.waitUntil(Promise.allSettled([runLegalMonitor(env),runGlobalSourceDiscovery(env),runGlobalNewsCollection(env),runFlightPriceAlerts(env),syncTravelpayoutsFinance(env),retryPendingFlightByteEvents(env)]));}};
