@@ -32,18 +32,24 @@ export async function runGlobalNewsCollection(env){
       if(response&&(response.ok||![429,500,502,503,504].includes(response.status)))break;
       if(attempt<2)await new Promise(resolve=>setTimeout(resolve,300));
     }
+    let provider="Brave News";
+    if(response&&!response.ok&&[400,403].includes(response.status)){
+      const fallback=new URL("https://api.search.brave.com/res/v1/web/search");
+      fallback.searchParams.set("q",region.query);fallback.searchParams.set("country","ALL");fallback.searchParams.set("search_lang","en");fallback.searchParams.set("count","10");fallback.searchParams.set("freshness","pw");fallback.searchParams.set("text_decorations","false");
+      try{const fallbackResponse=await fetch(fallback.toString(),{headers:{Accept:"application/json","X-Subscription-Token":env.BRAVE_SEARCH_API_KEY},signal:AbortSignal.timeout(12000)});if(fallbackResponse.ok){response=fallbackResponse;provider="Brave Web Search (news fallback)";await env.DB.prepare("UPDATE global_search_queries SET provider=? WHERE id=?").bind(provider,queryId).run();}}catch{}
+    }
     if(!response||!response.ok){
-      failed++;lastStatus=response?.status||null;lastError=response?"Brave News returned HTTP "+response.status:"Brave News request failed";
+      failed++;lastStatus=response?.status||null;lastError=response?"Brave News and web-search fallback returned HTTP "+response.status:"Brave News request failed";
       await env.DB.prepare("UPDATE global_search_queries SET status='provider_error' WHERE id=?").bind(queryId).run();
       continue;
     }
-    let data;try{data=await response.json();}catch{failed++;lastError="Brave News returned invalid JSON";await env.DB.prepare("UPDATE global_search_queries SET status='provider_error' WHERE id=?").bind(queryId).run();continue;}
-    const rows=Array.isArray(data?.results)?data.results:Array.isArray(data?.news?.results)?data.news.results:[];
+    let data;try{data=await response.json();}catch{failed++;lastError="Brave News search returned invalid JSON";await env.DB.prepare("UPDATE global_search_queries SET status='provider_error' WHERE id=?").bind(queryId).run();continue;}
+    const rows=Array.isArray(data?.results)?data.results:Array.isArray(data?.news?.results)?data.news.results:Array.isArray(data?.web?.results)?data.web.results:[];
     const seen=new Set();let count=0;
     for(const item of rows){
       const link=safeNewsUrl(item.url);if(!link||seen.has(link))continue;seen.add(link);
       const domain=new URL(link).hostname.toLowerCase(),title=String(item.title||domain).slice(0,240),snippet=String(item.description||item.snippet||"").replace(/<[^>]*>/g," ").slice(0,1200),published=String(item.age||item.page_fetched||"").slice(0,80);
-      await env.DB.prepare("INSERT OR IGNORE INTO global_search_results(id,query_id,title,url,domain,snippet,published_at,provider,is_official_verified) VALUES(?,?,?,?,?,?,?,?,0)").bind(crypto.randomUUID(),queryId,title,link,domain,snippet,published||null,"Brave News").run();
+      await env.DB.prepare("INSERT OR IGNORE INTO global_search_results(id,query_id,title,url,domain,snippet,published_at,provider,is_official_verified) VALUES(?,?,?,?,?,?,?,?,0)").bind(crypto.randomUUID(),queryId,title,link,domain,snippet,published||null,provider).run();
       count++;added++;
       if(count>=10)break;
     }
