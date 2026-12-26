@@ -39,7 +39,7 @@ async function loadScheduledFlightNumbers(){
  if(!airline||!airport||!date)return;
  select.firstChild.textContent=st("loading");status.textContent=st("loading");
  try{
-  const query=new URLSearchParams({airline,airport,date});
+  const timezone=Intl.DateTimeFormat().resolvedOptions().timeZone||"UTC";const query=new URLSearchParams({airline,airport,date,timezone});
   const response=await fetch("/api/aviation/airport-arrivals?"+query.toString(),{headers:{Accept:"application/json"},cache:"no-store"});
   const data=await response.json().catch(()=>null);
   if(!response.ok||!data?.ok)throw new Error(data?.error||"Schedule lookup failed");
