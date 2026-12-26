@@ -9,6 +9,7 @@ on:
       - feature/step-5-1-ai-legal-monitor
       - feat/step-5-1-visa-intelligence-coverage
       - feat/step-5-1-global-199-country-catalogue
+      - feat/official-source-website-translation
     paths:
       - "worker/**"
       - ".github/workflows/deploy-flysmartglobal-staging-api.yml"
@@ -66,7 +67,10 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           SESSION_SECRET: ${{ secrets.STAGING_SESSION_SECRET || secrets.SESSION_SECRET }}
-        run: printf '%s' "$SESSION_SECRET" | npx wrangler secret put SESSION_SECRET --config wrangler.staging.toml
+          GOOGLE_TRANSLATE_API_KEY: ${{ secrets.GOOGLE_TRANSLATE_API_KEY }}
+        run: |
+          printf '%s' "$SESSION_SECRET" | npx wrangler secret put SESSION_SECRET --config wrangler.staging.toml
+          if [[ -n "$GOOGLE_TRANSLATE_API_KEY" ]]; then printf '%s' "$GOOGLE_TRANSLATE_API_KEY" | npx wrangler secret put GOOGLE_TRANSLATE_API_KEY --config wrangler.staging.toml; fi
       - name: Deploy staging Worker
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -118,6 +122,14 @@ jobs:
           }
           const health = await get("/api/health");
           console.log("Staging health check:", health.service, health.environment || "production-mode");
+          if (health.capabilities?.googleCloudTranslation) {
+            const translationResponse = await fetch(base + "/api/translate", { method: "POST", headers: { "content-type": "application/json", accept: "application/json", origin: "https://flysmartglobal.pages.dev" }, body: JSON.stringify({ texts: ["Visa application requirements must be checked with the official authority."], sourceLanguage: "en", targetLanguage: "vi" }) });
+            const translationBody = await translationResponse.json().catch(() => null);
+            if (!translationResponse.ok || translationBody?.ok !== true || !translationBody.translations?.[0]?.text) throw new Error("Google Cloud Translation staging smoke test failed: HTTP " + translationResponse.status);
+            console.log("Google Cloud Translation EN→VI smoke test passed.");
+          } else {
+            console.log("Google Cloud Translation secret is not configured; API activation remains pending.");
+          }
           const sourceProbe = await fetch(base + "/api/legal/sources", { headers: { accept: "application/json" } });
           console.log("Public legal-source endpoint status:", sourceProbe.status, (await sourceProbe.text()).slice(0, 500));
           const globalCatalogue = await get("/api/visa/global-catalogue");
