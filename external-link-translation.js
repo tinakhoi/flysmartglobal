@@ -1,0 +1,23 @@
+/* FLYSMARTGLOBAL — official-source website translation hand-off.
+ * Machine translations are convenience copies; original government pages remain authoritative.
+ */
+(function(window,document){
+ "use strict";
+ if(window.FSGExternalSourceTranslation)return;
+ const supported=["en","es","vi"];
+ const labels={
+  en:{translate:"Open translated page with Google Translate",notice:"Machine translation may be inaccurate. The original authority page remains the legal source."},
+  es:{translate:"Abrir página traducida con Google Translate",notice:"La traducción automática puede contener errores. La página original de la autoridad sigue siendo la fuente legal."},
+  vi:{translate:"Mở trang đã dịch bằng Google Translate",notice:"Bản dịch máy có thể không chính xác. Trang gốc của cơ quan có thẩm quyền mới là nguồn pháp lý."}
+ };
+ function language(){const select=document.getElementById("language"),value=select&&select.value;return supported.includes(value)?value:"en";}
+ function translatedUrl(original,target){try{const url=new URL(original,window.location.href);if(!/^https?:$/.test(url.protocol)||url.origin===window.location.origin)return "";return "https://translate.google.com/translate?sl=auto&tl="+encodeURIComponent(target)+"&u="+encodeURIComponent(url.href);}catch{return "";}}
+ function prepare(link){if(!link||link.dataset.fsgTranslateReady==="1")return;const original=link.href,translated=translatedUrl(original,language());if(!translated)return;link.dataset.fsgTranslateReady="1";link.dataset.fsgOriginalUrl=original;link.dataset.fsgTranslateUrl=translated;link.title=labels[language()].translate+". "+labels[language()].notice;link.setAttribute("aria-label",link.title);link.addEventListener("click",function(event){if(event.defaultPrevented||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;const next=translatedUrl(link.dataset.fsgOriginalUrl||original,language());if(!next)return;event.preventDefault();window.open(next,"_blank","noopener,noreferrer");});}
+ function scan(root){(root||document).querySelectorAll?.('a[data-fsg-translate="true"],a.fsg-translate-source').forEach(prepare);}
+ function refresh(){document.querySelectorAll('a[data-fsg-translate="true"],a.fsg-translate-source').forEach(link=>{const next=translatedUrl(link.dataset.fsgOriginalUrl||link.href,language());if(next){link.dataset.fsgTranslateUrl=next;link.title=labels[language()].translate+". "+labels[language()].notice;link.setAttribute("aria-label",link.title);}});}
+ window.FSGExternalSourceTranslation=Object.freeze({language,translatedUrl,scan,refresh});
+ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>scan(document),{once:true});else scan(document);
+ const observer=new MutationObserver(records=>records.forEach(record=>record.addedNodes.forEach(node=>{if(node.nodeType===1){if(node.matches?.('a[data-fsg-translate="true"],a.fsg-translate-source'))prepare(node);scan(node);}})));
+ observer.observe(document.documentElement,{childList:true,subtree:true});
+ document.getElementById("language")?.addEventListener("change",refresh);window.addEventListener("fsg:language-changed",refresh);
+})(window,document);
