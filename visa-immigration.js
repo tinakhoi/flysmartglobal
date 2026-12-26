@@ -116,7 +116,7 @@ async function loadScheduledFlightNumbers(){
   if(!flights.length){status.textContent=st("none");select.firstChild.textContent=st("none");return;}
   select.replaceChildren();const blank=el("option","",st("manual"));blank.value="";select.append(blank);
   flights.forEach(flight=>{const option=el("option","",flight.flightNumber+" · "+(flight.departureAirport||"—")+" → "+(flight.arrivalAirport||airport)+(flight.departureTime?" · "+flight.departureTime:""));option.value=flight.flightNumber;select.append(option);});
-  select.disabled=false;status.textContent=(lang.value==="vi"?"Nguồn: lịch bay do Aviationstack cung cấp.":lang.value==="es"?"Fuente: horarios de Aviationstack.":"Source: Aviationstack scheduled flight data.")+" "+(data.checkedAt||"");
+  select.disabled=false;status.textContent=(lang.value==="vi"?"Nguồn: dữ liệu lịch bay từ nhà cung cấp đã xác minh.":lang.value==="es"?"Fuente: proveedor de horarios verificado.":"Source: verified flight schedule provider.")+" "+(data.checkedAt||"");
  }catch{status.textContent=st("error");select.firstChild.textContent=st("error");}
 }
 function paint(){
