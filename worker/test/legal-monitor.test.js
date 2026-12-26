@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { analyzeLegalChange, runLegalMonitor, publicLegalUpdates } from "../src/legal-monitor.js";
+import { analyzeLegalChange, runLegalMonitor, publicLegalUpdates, invalidateChangedLegalSource } from "../src/legal-monitor.js";
 
 const source = {
   country_code:"MX",
@@ -10,6 +10,23 @@ const source = {
   title:"Official immigration notice",
   url:"https://www.inm.gob.mx/"
 };
+
+
+test("changed official source invalidates its verification evidence and every linked public legal record", async () => {
+  const calls=[];
+  const DB={prepare(sql){return {bind(...args){return {run:async()=>{calls.push({sql,args});return {meta:{changes:1}};}};}};}};
+  const source={id:"mx-visa-source",url:"https://www.gob.mx/inm/visas",country_code:"MX"};
+  const result=await invalidateChangedLegalSource({DB},source,"2026-12-26T06:00:00.000Z");
+  assert.equal(result.invalidated,true);
+  assert.equal(calls.length,5);
+  assert.match(calls[0].sql,/verification_status=CASE WHEN verification_status='verified' THEN 'needs_recheck'/);
+  assert.match(calls[0].sql,/verification_evidence_url=NULL/);
+  assert.match(calls[1].sql,/UPDATE visa_rules SET status='draft'/);
+  assert.match(calls[2].sql,/UPDATE visa_application_routes SET status='draft'/);
+  assert.match(calls[3].sql,/UPDATE visa_application_offices SET status='draft'/);
+  assert.match(calls[4].sql,/UPDATE legal_updates SET review_status='needs_review'/);
+  for(const call of calls.slice(1)) assert.deepEqual(call.args.slice(-2),[source.url,source.country_code]);
+});
 
 test("AI legal analysis returns a structured candidate without publishing it", async () => {
   const candidate = {
