@@ -69,6 +69,22 @@ test("aviation schedule lookup clearly reports missing provider credentials",asy
   assert.deepEqual(body.flights,[]);
 });
 
+test("aviation schedule date is interpreted in the traveler's supplied time zone",async()=>{
+  const originalFetch=globalThis.fetch;
+  const parts=new Intl.DateTimeFormat("en-US",{timeZone:"America/Mexico_City",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());
+  const values=Object.fromEntries(parts.filter(part=>part.type!=="literal").map(part=>[part.type,part.value]));
+  const localDate=values.year+"-"+values.month+"-"+values.day;
+  let requestedUrl="";
+  globalThis.fetch=async url=>{requestedUrl=String(url);return new Response(JSON.stringify({data:[]}),{status:200,headers:{"content-type":"application/json"}});};
+  try{
+    const response=await worker.fetch(req("airport=MEX&airline=AM&date="+localDate+"&timezone=America%2FMexico_City"),envWithDb({AVIATIONSTACK_API_KEY:"test-only-key"}));
+    const body=await response.json();
+    assert.equal(response.status,200);
+    assert.equal(body.status,"NO_MATCHING_SCHEDULED_FLIGHTS");
+    assert.match(requestedUrl,/timetable/,"the selected local travel date should use the current-day timetable endpoint");
+  }finally{globalThis.fetch=originalFetch;}
+});
+
 test("aviation schedule lookup returns only selected airline arrivals for destination airport",async()=>{
   const originalFetch=globalThis.fetch;
   const date=new Date(Date.now()+86400000).toISOString().slice(0,10);
