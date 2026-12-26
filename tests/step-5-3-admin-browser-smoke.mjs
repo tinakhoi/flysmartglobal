@@ -13,7 +13,7 @@ try{
  await page.route("**/api/admin/users*",r=>r.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,users:[{id:"u-1",email:"traveler@example.test",role:"user",status:"active",created_at:"2026-12-25"}],total:1,page:1,pageSize:25})}));
  await page.route("**/api/admin/audit-logs*",r=>r.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,logs:audit,total:1,page:1,pageSize:50})}));
  await page.route("**/api/admin/notifications",r=>r.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,notifications:audit.map(x=>({...x,is_read:0})),unread:1})}));
- await page.route("**/api/admin/settings",r=>r.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,settings:{default_language:"en",theme:"system",notification_digest:"daily",report_timezone:"UTC"}})}));
+ await page.route("**/api/admin/settings",r=>r.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,settings:{default_language:"en",theme:"dark",notification_digest:"daily",report_timezone:"UTC"}})}));
  await page.route("**/api/admin/legal/sources",r=>r.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,sources:[]})}));
  await page.route("**/api/admin/legal/changes",r=>r.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,changes:[]})}));
  await page.route("**/api/admin/legal/source-candidates",r=>r.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,configured:false,state:null,candidates:[]})}));
@@ -26,8 +26,10 @@ try{
  await page.waitForFunction(()=>{const value=document.querySelector("#notice")?.textContent||"";return value!==""&&!value.includes("Loading secure admin data");});
  const dashboardStatus=await page.locator("#notice").textContent();console.log("Admin dashboard load status:",dashboardStatus,"page errors:",errors);assert.ok(dashboardStatus.includes("Data refreshed from the production API."),"Admin dashboard API load failed: "+dashboardStatus);
  assert.equal(await page.locator("#metricUsers").textContent(),"5");
+ assert.equal(await page.locator("html").getAttribute("data-theme"),"dark","Saved dark theme should be applied to the document");
  assert.equal(await page.locator("#metricClicks").textContent(),"12");
  assert.equal(await page.locator("#reportTable tbody tr").count(),1,"Daily report should render persisted D1 series");
+ await page.locator("#reportGroup").selectOption("weekly");await page.locator("#loadReport").click();await page.waitForFunction(()=>document.querySelector("#reportSummary")?.textContent.includes("weekly"));
  await page.locator("#reportGroup").selectOption("monthly");await page.locator("#loadReport").click();await page.waitForFunction(()=>document.querySelector("#reportSummary")?.textContent.includes("monthly"));
  const downloadPromise=page.waitForEvent("download");await page.locator("#exportExcel").click();const workbook=await downloadPromise;assert.match(workbook.suggestedFilename(),/\.xls$/,"Excel export should create an Excel-compatible workbook");
  await page.evaluate(()=>{window.print=()=>{window.__fsgPrintCalled=true}});await page.locator("#exportPdf").click();assert.equal(await page.evaluate(()=>window.__fsgPrintCalled),true,"PDF action should open the browser print/save-to-PDF dialog");assert.equal(await page.locator("#view-overview").evaluate(el=>el.classList.contains("print-active")),true);
