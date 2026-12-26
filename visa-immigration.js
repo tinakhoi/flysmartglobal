@@ -249,6 +249,17 @@ function paint(){
  populateDestinationAirports(document.querySelector('[name="destinationCountry"]').value);populateTransitAirports(document.querySelector('[name="transitAirportCountry"]').value);loadAirlineDirectory();
  fillCountrySelect(document.getElementById("directoryCountry"),true);
  const form=document.getElementById("visaForm");
+ fillCountrySelect(document.getElementById("appPassportCountry"),true);fillCountrySelect(document.getElementById("appDestinationCountry"),true);
+ const appPassport=document.getElementById("appPassportCountry"),appDestination=document.getElementById("appDestinationCountry");
+ appPassport.value=form.elements.passportNationality.value||"";appDestination.value=form.elements.destinationCountry.value||"";
+ appPassport.onchange=()=>{form.elements.passportNationality.value=appPassport.value;};
+ appDestination.onchange=()=>{form.elements.destinationCountry.value=appDestination.value;populateDestinationAirports(appDestination.value);};
+ const appCategory=document.getElementById("applicationCategory");
+ const categoryLabels={vi:{tourism_self:"Du lịch tự túc",family_visit:"Du lịch thăm thân nhân / bạn bè",business:"Công tác / hội nghị",work:"Lao động / giấy phép làm việc",fiance:"Diện hôn phu / hôn thê",family_spouse:"Bảo lãnh vợ / chồng / bạn đời",family_reunification:"Đoàn tụ gia đình — cha mẹ / con cái / người phụ thuộc",sibling_sponsorship:"Bảo lãnh anh / chị / em",permanent_immigration:"Định cư lâu dài",asylum:"Tị nạn / bảo hộ quốc tế"},es:{tourism_self:"Turismo — viaje independiente",family_visit:"Visita a familiares / amistades",business:"Negocios / conferencia",work:"Empleo / permiso de trabajo",fiance:"Prometido(a) / vía matrimonial",family_spouse:"Patrocinio familiar — cónyuge / pareja",family_reunification:"Reunificación familiar — padres / hijos / dependientes",sibling_sponsorship:"Patrocinio de hermano / hermana",permanent_immigration:"Inmigración permanente / residencia",asylum:"Asilo / protección internacional"},en:{tourism_self:"Tourism — independent travel",family_visit:"Tourism — visiting relatives / friends",business:"Business / conference",work:"Employment / work permit",fiance:"Fiancé(e) / marriage pathway",family_spouse:"Family sponsorship — spouse / partner",family_reunification:"Family reunification — parents / children / dependants",sibling_sponsorship:"Family sponsorship — brother / sister",permanent_immigration:"Permanent immigration / settlement",asylum:"Asylum / international protection"}}[lang.value]||{};
+ Array.from(appCategory.options).forEach(o=>{if(categoryLabels[o.value])o.textContent=categoryLabels[o.value];});
+ const appLabels={vi:["Quốc gia cấp hộ chiếu đang sử dụng","Quốc gia muốn đến","Diện xin visa / thủ tục di trú"],es:["País del pasaporte actual","País que desea visitar","Categoría de solicitud / inmigración"],en:["Current passport country","Country you want to visit","Application / immigration pathway"]}[lang.value]||["Current passport country","Country you want to visit","Application / immigration pathway"];
+ document.getElementById("appPassportLabel").textContent=appLabels[0];document.getElementById("appDestinationLabel").textContent=appLabels[1];document.getElementById("appCategoryLabel").textContent=appLabels[2];
+
  const localize=(name,items)=>{const select=form.querySelector('[name="'+name+'"]'),old=select.value;select.replaceChildren();items.forEach(([value,key])=>{const option=document.createElement("option");option.value=value;option.textContent=t()[key];select.append(option);});if(old)select.value=old;};
  localize("passportType",[["ordinary","ordinary"],["diplomatic","diplomatic"],["official","official"],["refugee","refugee"],["other","other"]]);
  localize("purpose",[["tourism","tourism"],["business","business"],["study","study"],["work","work"],["transit","transitPurpose"],["other","other"]]);
@@ -443,7 +454,7 @@ function renderApplicationRoute(route){
 }
 async function loadVisaApplications(){
  const status=document.getElementById("applicationStatus"),cards=document.getElementById("applicationCards"),form=document.getElementById("visaForm");
- const nationality=form.elements.passportNationality.value,destination=form.elements.destinationCountry.value,alternative=form.elements.additionalNationality.value;
+ const nationality=document.getElementById("appPassportCountry").value||form.elements.passportNationality.value,destination=document.getElementById("appDestinationCountry").value||form.elements.destinationCountry.value,alternative=form.elements.additionalNationality.value,applicationCategory=document.getElementById("applicationCategory").value;
  if(!nationality||!destination){status.textContent=t().appInitial;return;}
  status.textContent=t().appLoading;cards.replaceChildren();
  const profiles=[{nationality,label:t().primaryPassport||"Primary passport"}];
@@ -452,7 +463,7 @@ async function loadVisaApplications(){
  for(const profile of profiles){
   const group=el("section","application-passport-group"),heading=el("strong","",profile.label+" · "+profile.nationality);
   group.append(heading);
-  const params=new URLSearchParams({passportNationality:profile.nationality,passportType:form.elements.passportType.value,destinationCountry:destination,residenceCountry:form.elements.residenceCountry.value||"",purpose:form.elements.purpose.value||"*",stayDays:form.elements.stayDays.value||"",departureDate:form.elements.departureDate.value||new Date().toISOString().slice(0,10)});
+  const params=new URLSearchParams({passportNationality:profile.nationality,passportType:form.elements.passportType.value,destinationCountry:destination,residenceCountry:form.elements.residenceCountry.value||"",purpose:({tourism_self:"tourism",family_spouse:"family_sponsorship",permanent_immigration:"permanent_residence"})[applicationCategory]||applicationCategory||"*",stayDays:form.elements.stayDays.value||"",departureDate:form.elements.departureDate.value||new Date().toISOString().slice(0,10)});
   try{
    const response=await fetch("/api/visa/applications?"+params.toString(),{headers:{Accept:"application/json"},cache:"no-store"});
    const data=await response.json().catch(()=>null);
