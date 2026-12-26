@@ -9,6 +9,7 @@ on:
       - feature/step-5-1-ai-legal-monitor
       - feat/step-5-1-visa-intelligence-coverage
       - feat/step-5-1-global-199-country-catalogue
+      - feature/step-5-2-ai-translator-completion
       - feat/official-source-website-translation
       - feat/global-travel-intelligence-search
     paths:
@@ -39,6 +40,8 @@ jobs:
       - name: Validate Worker and authentication tests
         run: |
           node --check src/index.js
+          node --check src/website-translation.js
+          node --check src/translation-languages.js
           node --check src/price-alerts.js
           node --check src/legal-monitor.js
           node --check ../flight-price-alerts.js
