@@ -1314,16 +1314,21 @@ async function handle(request,env,executionCtx){
   }
     if(path==="/api/admin/overview"&&method==="GET"){
     if(!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
+    const range=new URL(request.url),from=range.searchParams.get("from")||"",to=range.searchParams.get("to")||"";
+    if((from&&!/^\\d{4}-\\d{2}-\\d{2}$/.test(from))||(to&&!/^\\d{4}-\\d{2}-\\d{2}$/.test(to)))return fail("Use valid YYYY-MM-DD date filters.");
+    const between=(column)=>({sql:(from?" AND date("+column+")>=date(?)":"")+(to?" AND date("+column+")<=date(?)":""),values:[...(from?[from]:[]),...(to?[to]:[])]});
+    const u=between("created_at"),t=between("created_at"),e=between("received_at"),c=between("clicked_at"),p=between("paid_at"),a=between("received_at");
     const [users,trips,events,commissions,clicks,clicksByProvider,payouts,financeSnapshots]=await Promise.all([
-      env.DB.prepare("SELECT COUNT(*) n FROM users").first(),env.DB.prepare("SELECT COUNT(*) n FROM trips").first(),
-      env.DB.prepare("SELECT COUNT(*) n FROM affiliate_events").first(),
-      env.DB.prepare("SELECT currency,SUM(CASE WHEN event_type IN ('conversion','commission') AND status IN ('approved','confirmed','paid') THEN amount_minor WHEN event_type IN ('refund','reversal','chargeback') AND status='reversed' THEN -amount_minor ELSE 0 END) amount_minor,SUM(CASE WHEN (event_type IN ('conversion','commission') AND status IN ('approved','confirmed','paid')) OR (event_type IN ('refund','reversal','chargeback') AND status='reversed') THEN 1 ELSE 0 END) events FROM affiliate_events WHERE ((event_type IN ('conversion','commission') AND status IN ('approved','confirmed','paid')) OR (event_type IN ('refund','reversal','chargeback') AND status='reversed')) GROUP BY currency").all(),
-      env.DB.prepare("SELECT COUNT(*) n FROM affiliate_clicks").first(),
-      env.DB.prepare("SELECT provider,category,COUNT(*) clicks FROM affiliate_clicks GROUP BY provider,category ORDER BY clicks DESC,provider LIMIT 30").all(),
-      env.DB.prepare("SELECT provider,payment_uuid,currency,amount_minor,paid_at,payment_info_id,comment FROM affiliate_payouts ORDER BY paid_at DESC LIMIT 30").all(),
+      env.DB.prepare("SELECT COUNT(*) n FROM users WHERE 1=1"+u.sql).bind(...u.values).first(),
+      env.DB.prepare("SELECT COUNT(*) n FROM trips WHERE 1=1"+t.sql).bind(...t.values).first(),
+      env.DB.prepare("SELECT COUNT(*) n FROM affiliate_events WHERE 1=1"+e.sql).bind(...e.values).first(),
+      env.DB.prepare("SELECT currency,SUM(CASE WHEN event_type IN ('conversion','commission') AND status IN ('approved','confirmed','paid') THEN amount_minor WHEN event_type IN ('refund','reversal','chargeback') AND status='reversed' THEN -amount_minor ELSE 0 END) amount_minor,SUM(CASE WHEN (event_type IN ('conversion','commission') AND status IN ('approved','confirmed','paid')) OR (event_type IN ('refund','reversal','chargeback') AND status='reversed') THEN 1 ELSE 0 END) events FROM affiliate_events WHERE ((event_type IN ('conversion','commission') AND status IN ('approved','confirmed','paid')) OR (event_type IN ('refund','reversal','chargeback') AND status='reversed'))"+e.sql+" GROUP BY currency").bind(...e.values).all(),
+      env.DB.prepare("SELECT COUNT(*) n FROM affiliate_clicks WHERE 1=1"+c.sql).bind(...c.values).first(),
+      env.DB.prepare("SELECT provider,category,COUNT(*) clicks FROM affiliate_clicks WHERE 1=1"+c.sql+" GROUP BY provider,category ORDER BY clicks DESC,provider LIMIT 30").bind(...c.values).all(),
+      env.DB.prepare("SELECT provider,payment_uuid,currency,amount_minor,paid_at,payment_info_id,comment FROM affiliate_payouts WHERE 1=1"+p.sql+" ORDER BY paid_at DESC LIMIT 30").bind(...p.values).all(),
       env.DB.prepare("SELECT currency,balance_minor,next_payout_minor,synced_at FROM affiliate_finance_snapshots ORDER BY currency").all()
     ]);
-    return json({ok:true,users:users.n,trips:trips.n,affiliateEvents:events.n,affiliateClicks:clicks.n,clicksByProvider:clicksByProvider.results,confirmedCommissions:commissions.results,affiliatePayouts:payouts.results,affiliateFinanceSnapshots:financeSnapshots.results},200,headers);
+    return json({ok:true,period:{from:from||null,to:to||null},users:users.n,trips:trips.n,affiliateEvents:events.n,affiliateClicks:clicks.n,clicksByProvider:clicksByProvider.results,confirmedCommissions:commissions.results,affiliatePayouts:payouts.results,affiliateFinanceSnapshots:financeSnapshots.results},200,headers);
   }
   if(path==="/api/admin/users"&&method==="GET"){
     if(!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
