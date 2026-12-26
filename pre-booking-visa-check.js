@@ -183,5 +183,5 @@ try{
  $("pv-warning").textContent=d.warning;$("pv-source-state").textContent=(error?.message||d.sourceFail)+" "+d.coverageNote;
 }
 });
-langEl&&langEl.addEventListener("change",render);window.addEventListener("fsg:language-changed",render);render();
+langEl&&langEl.addEventListener("change",()=>{render();dialog.querySelectorAll("[data-document-entry]").forEach(updateDocumentValidity);});window.addEventListener("fsg:language-changed",()=>{render();dialog.querySelectorAll("[data-document-entry]").forEach(updateDocumentValidity);});render();
 })();
