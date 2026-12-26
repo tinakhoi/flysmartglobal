@@ -93,8 +93,10 @@ async function rulesFor(env, type, profile, destination, extra={}) {
       if(extra[field]===true&&rule[condition]!==1)return false;
     }
     if(rule.recognition_basis==="third_country_visa"||rule.recognition_basis==="residence_permit"){
-      const typeNeeded=rule.recognized_document_type|| (rule.recognition_basis==="residence_permit"?"residence_permit":"*");
-      const doc=profile.documents.find(d=>(rule.recognized_issuer==="*"||d.issuerCountry===rule.recognized_issuer)&&(typeNeeded==="*"||d.documentType===typeNeeded)&&visaCategoryMatches(rule.visa_category,d.visaCategory));
+      const typeMatches=d=>rule.recognized_document_type!=="*"
+        ? d.documentType===rule.recognized_document_type
+        : rule.recognition_basis!=="residence_permit"||["residence_permit","permanent_residence"].includes(d.documentType);
+      const doc=profile.documents.find(d=>(rule.recognized_issuer==="*"||d.issuerCountry===rule.recognized_issuer)&&typeMatches(d)&&visaCategoryMatches(rule.visa_category,d.visaCategory));
       if(!doc||doc.documentStatus!=="valid"||(doc.validUntil&&doc.validUntil<profile.departureDate))return false;
       if(rule.minimum_remaining_validity_days!==null&&rule.minimum_remaining_validity_days!==undefined){
         if(!doc.validUntil)return false;
