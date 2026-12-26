@@ -94,10 +94,14 @@ jobs:
           const data=await response.json().catch(()=>null);
           if(!response.ok||data?.ok!==true||data?.aiStatus!=='generated'||data?.sourceStatus!=='web_evidence_found'||!Array.isArray(data.sources)||!data.sources.length){console.error('Staging destination intelligence failed:',response.status,data);process.exit(1);}
           console.log('Staging Global Travel Intelligence passed with',data.sources.length,'web sources.');
-          const chatResponse=await fetch(base+'/api/chat',{method:'POST',headers:{origin,'content-type':'application/json',accept:'application/json'},body:JSON.stringify({message:'What are two distinctive places to visit in Kyoto, Japan?',language:'en'})});
+          const chatResponse=await fetch(base+'/api/chat',{method:'POST',headers:{origin,'content-type':'application/json',accept:'application/json'},body:JSON.stringify({message:'¿Cuáles son dos lugares distintivos para visitar en Kioto, Japón?',language:'es'})});
           const chat=await chatResponse.json().catch(()=>null);
-          if(!chatResponse.ok||chat?.ok!==true||chat?.aiStatus!=='generated'||!chat.sources?.length){console.error('Staging AI chat failed:',chatResponse.status,chat);process.exit(1);}
-          console.log('Staging /api/chat source-grounded AI test passed.');
+          if(!chatResponse.ok||chat?.ok!==true||chat?.aiStatus!=='generated'||!chat.sources?.length){console.error('Staging Spanish AI chat failed:',chatResponse.status,chat);process.exit(1);}
+          console.log('Staging Spanish /api/chat passed with source evidence.');
+          const plannerResponse=await fetch(base+'/api/chat',{method:'POST',headers:{origin,'content-type':'application/json',accept:'application/json'},body:JSON.stringify({message:'Lập lịch trình 3 ngày ở Kyoto cho hai người, ưu tiên văn hóa và ẩm thực.',language:'vi',mode:'planner',destination:'Kyoto, Japan',origin:'Mexico City',start:'2027-03-10',end:'2027-03-13',days:3,travelers:2,interests:'Văn hóa, đền chùa, ẩm thực',budget:'moderate',currency:'USD'})});
+          const planner=await plannerResponse.json().catch(()=>null);
+          if(!plannerResponse.ok||planner?.ok!==true||planner?.aiStatus!=='generated'||!planner.sources?.length){console.error('Staging Vietnamese AI trip planner failed:',plannerResponse.status,planner);process.exit(1);}
+          console.log('Staging Vietnamese AI trip planner passed with source evidence.');
           NODE
 
       - name: A2 authentication integration against isolated staging API
