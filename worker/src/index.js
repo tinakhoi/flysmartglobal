@@ -54,8 +54,8 @@ async function currentUser(request,env){const token=cookieValue(request);if(!tok
 async function audit(env,actor,action,targetType=null,targetId=null,details={}){await env.DB.prepare("INSERT INTO audit_logs(id,actor_user_id,action,target_type,target_id,details_json) VALUES(?,?,?,?,?,?)").bind(randomId(),actor||null,action,targetType,targetId,JSON.stringify(details)).run();}
 function validEmail(s){return typeof s==="string"&&s.length<=254&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);}
 function validDate(s){if(!s)return true;if(typeof s!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(s))return false;const [y,m,d]=s.split("-").map(Number);const date=new Date(Date.UTC(y,m-1,d));return date.getUTCFullYear()===y&&date.getUTCMonth()===m-1&&date.getUTCDate()===d;}
-const TRAVEL_INTELLIGENCE_MODEL="@cf/google/gemma-4-26b-a4b-it";
-const TRAVEL_INTELLIGENCE_FALLBACK_MODEL="@cf/qwen/qwen3.8-27b";
+const TRAVEL_INTELLIGENCE_MODEL="@cf/zai-org/glm-4.7-flash";
+const TRAVEL_INTELLIGENCE_FALLBACK_MODEL="@cf/google/gemma-4-26b-a4b-it";
 function safeTravelSource(value){
   try{const u=new URL(value);if(u.protocol!=="https:"||u.username||u.password||!u.hostname||u.hostname==="localhost"||u.hostname.endsWith(".localhost"))return null;u.hash="";return u.toString();}catch{return null;}
 }
@@ -167,9 +167,9 @@ async function runTravelIntelligence(env,input,language){
     ].join("\n\n");
     for(const model of [TRAVEL_INTELLIGENCE_MODEL,TRAVEL_INTELLIGENCE_FALLBACK_MODEL]){
       try{
-        const aiInput={messages:[{role:"system",content:"You produce source-grounded travel intelligence. Do not fabricate current facts, prices, opening hours or citations."},{role:"user",content:prompt}],temperature:0.2,max_tokens:1800};
+        const aiInput={messages:[{role:"system",content:"You produce source-grounded travel intelligence. Do not fabricate current facts, prices, opening hours or citations."},{role:"user",content:prompt}],temperature:0.2,max_completion_tokens:1800};
         const result=await env.AI.run(model,aiInput);
-        reply=typeof result?.response==="string"?result.response:typeof result?.result?.response==="string"?result.result.response:"";
+        reply=typeof result?.response==="string"?result.response:typeof result?.result?.response==="string"?result.result.response:typeof result?.choices?.[0]?.message?.content==="string"?result.choices[0].message.content:typeof result?.result?.choices?.[0]?.message?.content==="string"?result.result.choices[0].message.content:"";
         if(reply){aiGenerated=true;generatedModel=model;break;}
         aiErrorCode="AI_EMPTY_RESPONSE";console.error("Global travel AI model returned an empty response:",model);
       }catch(error){
