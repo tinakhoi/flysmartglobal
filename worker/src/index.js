@@ -225,6 +225,31 @@ async function handle(request,env){
     }catch{return fail("Visa coverage dashboard is not configured yet.",503);}
   }
 
+  // Free, attribution-required visa reference datasets. These remain advisory references,
+  // separate from FSG's human-verified legal rule registry.
+  if((path==="/api/visa/reference-data"||path==="/api/visa/official-portals")&&method==="GET"){
+    const country=String(url.searchParams.get("country")||url.searchParams.get("destination")||"").trim().toUpperCase();
+    if(!/^[A-Z]{2}$/.test(country))return fail("Provide a two-letter ISO country code.",400);
+    try{
+      if(path==="/api/visa/reference-data"){
+        const indexResponse=await fetch("https://travelrequirements.info/data/index.json",{headers:{Accept:"application/json"},cf:{cacheTtl:21600,cacheEverything:true},signal:AbortSignal.timeout(12000)});
+        if(!indexResponse.ok)return fail("Free visa reference catalogue is temporarily unavailable.",502);
+        const index=await indexResponse.json();
+        const destination=(index.destinations||[]).find(item=>String(item.iso2||"").toUpperCase()===country);
+        if(!destination)return fail("No destination record exists in the reference dataset.",404);
+        const recordResponse=await fetch(destination.url,{headers:{Accept:"application/json"},cf:{cacheTtl:21600,cacheEverything:true},signal:AbortSignal.timeout(12000)});
+        if(!recordResponse.ok)return fail("Destination reference record is temporarily unavailable.",502);
+        const record=await recordResponse.json();
+        return json({ok:true,source:"TravelRequirements.info",license:"CC-BY-4.0",attribution:"TravelRequirements.info — Entry Requirements Dataset, AXG Sp. z o.o., https://travelrequirements.info/data/ (CC BY 4.0)",documentation:"https://travelrequirements.info/en/data/",methodology:"https://travelrequirements.info/en/methodology/",datasetVersion:index.version||null,datasetModified:index.dateModified||null,coverage:index.coverage||null,destination,record,classification:"EXTERNAL_REFERENCE_NOT_FSG_VERIFIED",notice:"Reference data compiled from government sources. Check each fact's source and verification date; it is not a legal decision and is not automatically promoted into FSG verified rules."},200,{...headers,"Cache-Control":"public, max-age=300"});
+      }
+      const portalsResponse=await fetch("https://passportprivilege.co/data/official-visa-sites.json",{headers:{Accept:"application/json"},cf:{cacheTtl:21600,cacheEverything:true},signal:AbortSignal.timeout(12000)});
+      if(!portalsResponse.ok)return fail("Official application portal catalogue is temporarily unavailable.",502);
+      const catalogue=await portalsResponse.json();
+      const destination=(catalogue.destinations||[]).find(item=>String(item.iso2||"").toUpperCase()===country);
+      return json({ok:true,source:"Passport Privilege — Official eVisa/eTA sites",license:"CC-BY-4.0",attribution:"Passport Privilege, https://passportprivilege.co/data/official-visa-sites",documentation:"https://passportprivilege.co/data/official-visa-sites",lastChecked:catalogue.last_checked||null,destination:destination||null,classification:"PORTAL_LINK_CANDIDATE_NOT_FSG_VERIFIED",notice:"Government-operated and third-party portals are explicitly distinguished. A portal is not treated as official solely because it appears in this catalogue; inspect source_url and site_type before use."},200,{...headers,"Cache-Control":"public, max-age=300"});
+    }catch{return fail("Free visa reference provider could not be reached.",502);}
+  }
+
   // Destination-specific visa application routes, consular jurisdiction and official filing channels.
   const safeVisaHttps=value=>{if(!value)return null;try{const parsed=new URL(value);return parsed.protocol==="https:"?parsed.toString():null;}catch{return null;}};
   if(path==="/api/visa/applications"&&method==="GET"){
