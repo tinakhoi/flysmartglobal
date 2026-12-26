@@ -1315,9 +1315,9 @@ async function handle(request,env,executionCtx){
     if(path==="/api/admin/overview"&&method==="GET"){
     if(!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
     const range=new URL(request.url),from=range.searchParams.get("from")||"",to=range.searchParams.get("to")||"";
-    if((from&&!/^\\d{4}-\\d{2}-\\d{2}$/.test(from))||(to&&!/^\\d{4}-\\d{2}-\\d{2}$/.test(to)))return fail("Use valid YYYY-MM-DD date filters.");
+    if((from&&!/^\d{4}-\d{2}-\d{2}$/.test(from))||(to&&!/^\d{4}-\d{2}-\d{2}$/.test(to)))return fail("Use valid YYYY-MM-DD date filters.");
     const between=(column)=>({sql:(from?" AND date("+column+")>=date(?)":"")+(to?" AND date("+column+")<=date(?)":""),values:[...(from?[from]:[]),...(to?[to]:[])]});
-    const u=between("created_at"),t=between("created_at"),e=between("received_at"),c=between("clicked_at"),p=between("paid_at"),a=between("received_at");
+    const u=between("created_at"),t=between("created_at"),e=between("received_at"),c=between("clicked_at"),p=between("paid_at");
     const [users,trips,events,commissions,clicks,clicksByProvider,payouts,financeSnapshots]=await Promise.all([
       env.DB.prepare("SELECT COUNT(*) n FROM users WHERE 1=1"+u.sql).bind(...u.values).first(),
       env.DB.prepare("SELECT COUNT(*) n FROM trips WHERE 1=1"+t.sql).bind(...t.values).first(),
