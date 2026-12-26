@@ -349,7 +349,9 @@ async function loadExternalVisaPortals(country){
     const label=(item.name||"Application portal")+" · "+(item.site_type==="government"?"Government":(item.site_label||"Third-party portal"))+" · "+(item.last_checked||"");
     row.append(el("span","",label+" "));
     addLink(row,item.official_url,lang.value==="vi"?"Mở cổng":lang.value==="es"?"Abrir portal":"Open portal");
-    if(item.source_url)addLink(row,item.source_url,lang.value==="vi"?"Nguồn đối chiếu":lang.value==="es"?"Fuente de referencia":"Government reference");
+    if(item.note)row.append(el("small","", " · "+item.note));
+    if(item.link_check)row.append(el("small","", " · "+(lang.value==="vi"?"Kiểm tra liên kết: ":lang.value==="es"?"Comprobación del enlace: ":"Link check: ")+item.link_check));
+    if(item.source_url)addLink(row,item.source_url,lang.value==="vi"?"Nguồn đối chiếu":lang.value==="es"?"Fuente de referencia":"Reference source");
     card.append(row);
    });
    card.append(el("small","", "Passport Privilege · CC BY 4.0 · "+(portalData.lastChecked||"")));
