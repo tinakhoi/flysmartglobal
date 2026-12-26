@@ -89,19 +89,25 @@ test("scheduled source query prioritizes visa, immigration, consular, fee and pr
 
 test("admin source verification supports immigration sources but fails closed without scope confirmation", async () => {
   const updates=[];
-  const DB={prepare(sql){return {bind(...args){return {first:async()=>({id:"mx-sre-foreign-visas",audience:null,topic:"visa"}),run:async()=>{updates.push({sql,args});return {meta:{changes:1}};}};}};}};
+  const DB={prepare(sql){return {bind(...args){return {first:async()=>({id:"mx-sre-foreign-visas",audience:null,topic:"visa",url:"https://example.gov.mx/visas"}),run:async()=>{updates.push({sql,args});return {meta:{changes:1}};}};}};}};
   const { updateLegalSourceStatus } = await import("../src/legal-monitor.js");
   const missingScope=await updateLegalSourceStatus({DB},"mx-sre-foreign-visas",{verificationStatus:"verified",confirmed:true});
   assert.equal(missingScope.ok,false);
   assert.equal(missingScope.status,400);
-  const unconfirmed=await updateLegalSourceStatus({DB},"mx-sre-foreign-visas",{verificationStatus:"verified",audience:"Visitors applying for a visa to Mexico",confirmed:false});
+  const unconfirmed=await updateLegalSourceStatus({DB},"mx-sre-foreign-visas",{verificationStatus:"verified",audience:"Visitors applying for a visa to Mexico",confirmed:false,verificationEvidenceUrl:"https://www.gob.mx/inm",verificationEvidenceNote:"Reviewed current visa guidance and jurisdiction for foreign visitors."});
   assert.equal(unconfirmed.ok,false);
   assert.equal(unconfirmed.status,400);
-  const verified=await updateLegalSourceStatus({DB},"mx-sre-foreign-visas",{verificationStatus:"verified",audience:"Foreign nationals applying for a visa to Mexico; check consular jurisdiction",confirmed:true});
+  const missingEvidence=await updateLegalSourceStatus({DB},"mx-sre-foreign-visas",{verificationStatus:"verified",audience:"Visitors applying for a visa to Mexico",confirmed:true});
+  assert.equal(missingEvidence.ok,false);
+  assert.equal(missingEvidence.status,400);
+  const sameEvidence=await updateLegalSourceStatus({DB},"mx-sre-foreign-visas",{verificationStatus:"verified",audience:"Visitors applying for a visa to Mexico",confirmed:true,verificationEvidenceUrl:"https://example.gov.mx/visas",verificationEvidenceNote:"Reviewed current visa guidance and jurisdiction for foreign visitors."});
+  assert.equal(sameEvidence.ok,false);
+  assert.equal(sameEvidence.status,400);
+  const verified=await updateLegalSourceStatus({DB},"mx-sre-foreign-visas",{verificationStatus:"verified",audience:"Foreign nationals applying for a visa to Mexico; check consular jurisdiction",confirmed:true,verificationEvidenceUrl:"https://www.gob.mx/inm",verificationEvidenceNote:"Reviewed current official immigration guidance, the page's current content, and the exact audience and jurisdiction conditions.",},{id:"admin-1"});
   assert.equal(verified.ok,true);
   assert.equal(verified.topic,"visa");
   assert.equal(updates.length,1);
-  assert.match(updates[0].sql,/UPDATE legal_sources SET active=\?,verification_status=\?/);
+  assert.match(updates[0].sql,/verification_evidence_url/);
   assert.equal(updates[0].args[1],"verified");
   const retired=await updateLegalSourceStatus({DB},"mx-sre-foreign-visas",{verificationStatus:"inactive"});
   assert.equal(retired.ok,true);
