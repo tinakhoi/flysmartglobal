@@ -305,8 +305,8 @@ test("coverage separates monitored official sources from verified legal rules an
   assert.equal(result.officialSourceCatalog.countries,3);
   assert.equal(result.officialSourceCatalog.countriesWithSources,1);
   assert.equal(result.officialSourceCatalog.byCountryAndTopic.length,18,"coverage matrix must include every required topic for every known country");
-  assert.equal(result.officialSourceCatalog.byCountryAndTopic[0].topic,"visa");
-  assert.equal(result.officialSourceCatalog.byCountryAndTopic[0].verifiedSourceCount,1);
+  const mexicoVisaTopic=result.officialSourceCatalog.byCountryAndTopic.find(row=>row.countryCode==="MX"&&row.topic==="visa");
+  assert.equal(mexicoVisaTopic.verifiedSourceCount,1);
   assert.equal(result.officialSourceCatalog.coverageGaps.length,3,"countries with zero source records must still appear in the gap report");
   assert.deepEqual(result.officialSourceCatalog.coverageGaps.find(row=>row.countryCode==="CA").missingVerifiedTopics,["visa","immigration","border_entry","consular_directory","fees","processing_times"]);
   assert.deepEqual(result.officialSourceCatalog.coverageGaps.find(row=>row.countryCode==="MX").missingVerifiedTopics,["immigration","border_entry","consular_directory","fees","processing_times"]);
