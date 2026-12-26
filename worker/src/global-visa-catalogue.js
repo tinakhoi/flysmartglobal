@@ -76,8 +76,11 @@ export async function syncGlobalVisaSources(env, options = {}) {
       countriesProcessed++;
     } catch { failed++; countriesProcessed++; }
   }
-  const nextIndex = failed>0 ? start : (start + batch.length) % destinations.length;
-  const syncAt = failed>0 ? null : now();
+  // Always advance the cursor so one broken country/source cannot block the remaining 120+ destinations.
+  // Failed records are retried on the next full rotation; a weekly freshness timestamp is written only
+  // when the cursor completes a pass without failures in the final batch.
+  const nextIndex = (start + batch.length) % destinations.length;
+  const syncAt = nextIndex === 0 ? (failed > 0 ? null : now()) : (state?.last_sync_at || null);
   await env.DB.prepare(
     "UPDATE visa_reference_sync_state SET next_index=?,total_destinations=?,last_sync_at=?,updated_at=? WHERE sync_key=?"
   ).bind(nextIndex, destinations.length, syncAt, now(), "travelrequirements-primary-sources").run();
