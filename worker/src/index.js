@@ -59,7 +59,7 @@ async function handle(request,env){
     try{await env.DB.prepare("SELECT COUNT(*) AS n FROM visa_rules").first();visaRuleEngine=true;}catch{}
     try{await env.DB.prepare("SELECT COUNT(*) AS n FROM visa_readiness_reports").first();visaReadinessReports=true;}catch{}
     try{await env.DB.prepare("SELECT COUNT(*) AS n FROM visa_application_routes").first();await env.DB.prepare("SELECT COUNT(*) AS n FROM visa_application_offices").first();visaApplicationIntelligence=true;await env.DB.prepare("SELECT forms_json,fee_items_json,payment_methods_json,originals_copies_json,application_steps_json,appointment_wait_min_days,appointment_wait_max_days FROM visa_application_routes LIMIT 1").first();visaApplicationEvidence=true;}catch{}
-    return json({ok:true,service:"flysmartglobal-api",time:new Date().toISOString(),capabilities:{partnerApplications,flightPriceAlerts:Boolean(env.TRAVELPAYOUTS_API_TOKEN&&env.RESEND_API_KEY&&env.RESEND_FROM),affiliateFinanceSync:Boolean(env.TRAVELPAYOUTS_API_TOKEN),affiliatePostbacks:Boolean(env.AFFILIATE_INGEST_SECRET),legalAiMonitoring:Boolean(env.AI&&typeof env.AI.run==="function"),globalSourceDiscovery:Boolean(env.BRAVE_SEARCH_API_KEY),visaRuleEngine,visaReadinessReports,visaApplicationIntelligence,visaApplicationEvidence},...(env.ENVIRONMENT==="staging"?{environment:"staging"}:{})},200,headers);
+    return json({ok:true,service:"flysmartglobal-api",time:new Date().toISOString(),capabilities:{partnerApplications,flightPriceAlerts:Boolean(env.TRAVELPAYOUTS_API_TOKEN&&env.RESEND_API_KEY&&env.RESEND_FROM),affiliateFinanceSync:Boolean(env.TRAVELPAYOUTS_API_TOKEN),affiliatePostbacks:Boolean(env.AFFILIATE_INGEST_SECRET),airportDirectory:true,flightStatusLookup:Boolean(env.FLIGHTBYTE_API_KEY),legalAiMonitoring:Boolean(env.AI&&typeof env.AI.run==="function"),globalSourceDiscovery:Boolean(env.BRAVE_SEARCH_API_KEY),visaRuleEngine,visaReadinessReports,visaApplicationIntelligence,visaApplicationEvidence},...(env.ENVIRONMENT==="staging"?{environment:"staging"}:{})},200,headers);
   }
   
   // Public emergency location lookup. Coordinates are processed transiently and are never written to D1.
@@ -301,6 +301,66 @@ async function handle(request,env){
     await env.DB.prepare("INSERT INTO visa_application_office_versions(id,office_id,office_version,snapshot_json,changed_by,change_reason) VALUES(?,?,?,?,?,?)").bind(randomId(),office.id,version,JSON.stringify({...office,status,reviewer_id:user.id,last_verified_at:verifiedAt}),user.id,String(b.verificationNote||decision).slice(0,1000)).run();
     await audit(env,user.id,"visa.application_office.reviewed","visa_application_office",office.id,{decision,status,version});
     return json({ok:true,id:office.id,status,lastVerifiedAt:verifiedAt},200,headers);
+  }
+
+  // FreeAirportDB: community-maintained CC-BY-4.0 airport reference data. API key is not required.
+  if(path==="/api/aviation/airports"&&method==="GET"){
+    const country=String(url.searchParams.get("country")||"").trim().toUpperCase();
+    const offsetRaw=url.searchParams.get("offset")||"0",offset=Number(offsetRaw);
+    if(!/^[A-Z]{2}$/.test(country)||!/^\\d{1,6}$/.test(offsetRaw)||!Number.isSafeInteger(offset)||offset<0||offset>100000)return fail("Choose a valid ISO-2 country and airport result offset.");
+    const rateKey=await sign("freeairportdb|"+(request.headers.get("CF-Connecting-IP")||"unknown"),env.SESSION_SECRET);
+    const recent=await env.DB.prepare("SELECT COUNT(*) AS n FROM auth_attempts WHERE attempt_key=? AND attempted_at>datetime('now','-1 minute')").bind(rateKey).first();
+    if(Number(recent?.n||0)>=60)return fail("Airport directory rate limit reached. Please wait before loading more results.",429);
+    await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) VALUES(?,?)").bind(randomId(),rateKey).run();
+    const cache=globalThis.caches?.default,cacheRequest=new Request("https://fsg-airports-cache.invalid/"+country+"/"+offset);
+    if(cache){const cached=await cache.match(cacheRequest);if(cached)return new Response(cached.body,cached);}
+    const upstream=new URL("https://api.freeairportdb.com/v1/airports");
+    upstream.searchParams.set("country",country);upstream.searchParams.set("limit","100");upstream.searchParams.set("offset",String(offset));
+    let upstreamResponse,payload;
+    try{upstreamResponse=await fetch(upstream.toString(),{headers:{Accept:"application/json"},signal:AbortSignal.timeout(12000)});payload=await upstreamResponse.json();}
+    catch{return json({ok:true,status:"AIRPORT_PROVIDER_UNAVAILABLE",airports:[],message:"The airport reference source is temporarily unavailable."},200,headers);}
+    if(!upstreamResponse.ok||!Array.isArray(payload?.data))return json({ok:true,status:"AIRPORT_PROVIDER_ERROR",airports:[],message:"The airport reference source returned an unusable response."},200,headers);
+    const airports=payload.data.map(row=>({
+      code:String(row?.code||"").toUpperCase(),
+      iata:/^[A-Z]{3}$/.test(String(row?.iata||"").toUpperCase())?String(row.iata).toUpperCase():"",
+      icao:/^[A-Z]{4}$/.test(String(row?.icao||"").toUpperCase())?String(row.icao).toUpperCase():"",
+      name:String(row?.name||"").trim(),
+      country:String(row?.country_code||country).toUpperCase(),
+      city:String(row?.municipality||"").trim(),
+      type:String(row?.type||""),
+      timeZone:String(row?.time_zone||"")
+    })).filter(row=>row.name&&row.country===country&&(row.iata||row.icao));
+    const result=json({ok:true,status:"AIRPORTS_LIVE",airports,total:Number(payload.total)||airports.length,limit:100,offset,hasMore:offset+100<(Number(payload.total)||airports.length),source:"FreeAirportDB / OurAirports community dataset",license:"CC-BY-4.0",attribution:"Airport data © FreeAirportDB; primary airport data from OurAirports. CC-BY-4.0."},200,{...headers,"Cache-Control":"public, max-age=86400"});
+    if(cache){const copy=result.clone();await cache.put(cacheRequest,copy);}
+    return result;
+  }
+
+  // FlightByte Free: lookup a flight the traveller already knows. Never create a guessed flight number.
+  if(path==="/api/aviation/flight-status"&&method==="GET"){
+    const carrier=String(url.searchParams.get("carrier")||"").trim().toUpperCase();
+    const flightNumber=String(url.searchParams.get("flightNumber")||"").trim().toUpperCase();
+    const date=String(url.searchParams.get("date")||"").trim();
+    const origin=String(url.searchParams.get("origin")||"").trim().toUpperCase();
+    if(!/^[A-Z0-9]{2,3}$/.test(carrier)||!/^[0-9]{1,5}[A-Z]?$/.test(flightNumber)||!/^\\d{4}-\\d{2}-\\d{2}$/.test(date)||!validDate(date)||origin&&!/^[A-Z]{3}$/.test(origin))return fail("Choose a valid carrier, flight number, departure date and optional origin IATA code.");
+    if(!env.FLIGHTBYTE_API_KEY)return json({ok:true,status:"FLIGHTBYTE_PROVIDER_NOT_CONFIGURED",flight:null,message:"Flight status lookup is not connected. Add the FlightByte Free API key as a Cloudflare Worker secret to enable it."},200,headers);
+    const rateKey=await sign("flightbyte-lookup|"+(request.headers.get("CF-Connecting-IP")||"unknown"),env.SESSION_SECRET);
+    const recent=await env.DB.prepare("SELECT COUNT(*) AS n FROM auth_attempts WHERE attempt_key=? AND attempted_at>datetime('now','-1 minute')").bind(rateKey).first();
+    if(Number(recent?.n||0)>=20)return fail("Flight status lookup rate limit reached. Please wait before trying again.",429);
+    await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) VALUES(?,?)").bind(randomId(),rateKey).run();
+    const cache=globalThis.caches?.default,cacheRequest=new Request("https://fsg-flightbyte-cache.invalid/"+carrier+"/"+flightNumber+"/"+date+(origin?"/"+origin:""));
+    if(cache){const cached=await cache.match(cacheRequest);if(cached)return new Response(cached.body,cached);}
+    const providerUrl=new URL("https://api.flightbyte.dev/v1/flights/"+encodeURIComponent(carrier)+"/"+encodeURIComponent(flightNumber)+"/"+date);
+    if(origin)providerUrl.searchParams.set("origin",origin);
+    let providerResponse,payload;
+    try{providerResponse=await fetch(providerUrl.toString(),{headers:{Accept:"application/json","x-api-key":env.FLIGHTBYTE_API_KEY},signal:AbortSignal.timeout(12000)});payload=await providerResponse.json();}
+    catch{return json({ok:true,status:"FLIGHTBYTE_PROVIDER_UNAVAILABLE",flight:null,message:"Flight status provider is temporarily unavailable."},200,headers);}
+    if(providerResponse.status===402)return json({ok:true,status:"FLIGHTBYTE_FREE_QUOTA_REACHED",flight:null,message:"The FlightByte Free monthly lookup or watched-flight allowance has been reached. No paid usage was requested."},200,headers);
+    if(providerResponse.status===429)return json({ok:true,status:"FLIGHTBYTE_RATE_LIMITED",flight:null,retryAfterSeconds:Number(providerResponse.headers.get("Retry-After"))||60,message:"The free flight-status request limit has been reached. Please wait and try again."},200,headers);
+    if(providerResponse.status===404)return json({ok:true,status:"FLIGHT_NOT_FOUND_OR_OUTSIDE_LIVE_WINDOW",flight:null,message:"No live record was found for this flight and date. FlightByte does not provide full future schedules or airport departure boards."},200,headers);
+    if(!providerResponse.ok||payload?.error)return json({ok:true,status:"FLIGHTBYTE_PROVIDER_ERROR",flight:null,message:"The flight-status provider did not return a usable record."},200,headers);
+    const result=json({ok:true,status:"FLIGHT_STATUS_LIVE",flight:payload,checkedAt:new Date().toISOString(),source:"FlightByte"},200,{...headers,"Cache-Control":"private, max-age=60"});
+    if(cache){const copy=result.clone();await cache.put(cacheRequest,copy);}
+    return result;
   }
 
   // Search the provider's global airline directory on demand; never expose the provider key to the browser.
