@@ -48,8 +48,8 @@ function renderCoverage(data){
  summary.textContent=stats.map(([label,value])=>label+": "+value).join(" | ")+"\n"+t().coverageNotEvidence;
  const heading=node("strong","",t().coverageByCountry);list.append(heading);
  const rows=Array.isArray(sources.byCountry)?sources.byCountry:[];
- if(!rows.length){list.append(node("p","",t().coverageLoading));return;}
- rows.forEach(row=>list.append(node("p","",(row.country_name?row.country_name+" · ":"")+row.country_code+": "+row.source_count+" sources · "+row.verified_source_count+" verified · "+row.needs_recheck_count+" need review")));
+ if(!rows.length){list.append(node("p","",t().coverageNoSources));} else {
+ rows.forEach(row=>list.append(node("p","",(row.country_name?row.country_name+" · ":"")+row.country_code+": "+row.source_count+" sources · "+row.verified_source_count+" verified · "+row.needs_recheck_count+" need review"))); }
  const topicHeading=node("strong","","");
  topicHeading.textContent=t().coverageTopics;
  list.append(topicHeading);
