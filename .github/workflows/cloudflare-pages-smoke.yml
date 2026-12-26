@@ -40,6 +40,11 @@ on:
       - "worker/src/**"
       - "worker/migrations/**"
       - "admin-partner-applications.js"
+      - "admin/**"
+      - "admin-source-manager.js"
+      - "admin-visa-rules.js"
+      - "admin-visa-applications.js"
+      - "tests/step-5-3-admin-browser-smoke.mjs"
       - ".github/workflows/cloudflare-pages-smoke.yml"
   workflow_dispatch:
 
