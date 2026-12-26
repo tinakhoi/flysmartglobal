@@ -192,7 +192,23 @@ test("legal-change publication atomically writes the reviewed update and review 
   assert.equal(batches.length,1);
   assert.equal(batches[0].length,2);
   assert.match(batches[0][0].sql,/INSERT INTO legal_updates/);
+  assert.match(batches[0][0].sql,/c.review_status='needs_review'/);
+  assert.match(batches[0][0].sql,/s.active=1 AND s.verification_status='verified'/);
   assert.match(batches[0][1].sql,/UPDATE legal_source_changes SET review_status='published'/);
+  assert.match(batches[0][1].sql,/EXISTS \(SELECT 1 FROM legal_sources/);
+});
+
+test("legal update publication returns conflict when evidence expires or another reviewer wins the race", async () => {
+  const change={id:"change-1",source_id:"mx-source",detected_at:"2026-12-26T00:00:00.000Z",country_code:"MX",jurisdiction:"MX-FEDERAL",topic:"visa",url:"https://www.gob.mx/inm/visas",verification_status:"verified",verification_evidence_url:"https://www.gob.mx/inm",verification_evidence_note:"Reviewed the official immigration source and its current jurisdiction-specific guidance.",verification_checked_at:"2026-12-26T00:00:00.000Z",verification_checked_by:"admin-2"};
+  let batchCalls=0;
+  const DB={
+    prepare(sql){return {sql,bind(){return {sql,first:async()=>change};}};},
+    async batch(statements){batchCalls++;assert.equal(statements.length,2);return [{meta:{changes:0}},{meta:{changes:0}}];}
+  };
+  const result=await reviewLegalChange({DB},{id:"admin-1"},{changeId:"change-1",decision:"publish",title:{en:"Visa update",es:"Actualización de visa",vi:"Cập nhật visa"},summary:{en:"Reviewed update",es:"Actualización revisada",vi:"Cập nhật đã rà soát"}});
+  assert.equal(result.ok,false);
+  assert.equal(result.status,409);
+  assert.equal(batchCalls,1);
 });
 
 test("legal update publication fails closed when the atomic D1 batch fails", async () => {
