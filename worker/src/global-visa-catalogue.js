@@ -126,3 +126,55 @@ export async function syncGlobalVisaSources(env, options = {}) {
   ).bind(nextIndex, destinations.length, syncAt, now(), nextCycleFailedCount, "travelrequirements-primary-sources").run();
   return { ok: true, sources: ["TravelRequirements.info CC BY 4.0 primary-source references","Passport Privilege CC BY 4.0 government portal candidates"], totalDestinations: destinations.length, batchStart: start, countriesProcessed, sourceLinksRegistered, portalDestinations: portalDestinations.length, portalCountriesProcessed, portalLinksRegistered, portalSkipped, portalFailed, skipped, failed, cycleFailedCount, nextIndex, cycleComplete, classification: "OFFICIAL_SOURCE_CANDIDATES_NEEDS_RECHECK_NOT_FSG_VERIFIED" };
 }
+
+async function fetchCachedJson(url){
+  const cache=globalThis.caches?.default;
+  const request=new Request(url);
+  if(cache){
+    const cached=await cache.match(request);
+    if(cached){try{return await cached.json();}catch{}}
+  }
+  const response=await fetch(url,{headers:{Accept:"application/json"},signal:AbortSignal.timeout(12000)});
+  if(!response.ok)throw new Error("Reference provider returned HTTP "+response.status);
+  const data=await response.json();
+  if(cache)await cache.put(request,new Response(JSON.stringify(data),{headers:{"content-type":"application/json","cache-control":"public, max-age=21600"}}));
+  return data;
+}
+
+export async function getVisaDocumentTypes(issuerCountry){
+  const issuer=String(issuerCountry||"").trim().toUpperCase();
+  if(!/^[A-Z]{2}$/.test(issuer))return {ok:false,status:"INVALID_ISSUER_COUNTRY",types:[]};
+  try{
+    const index=await fetchCachedJson(INDEX_URL);
+    const destination=(Array.isArray(index?.destinations)?index.destinations:[]).find(item=>String(item?.iso2||"").toUpperCase()===issuer);
+    if(!destination?.url)return {ok:true,status:"NO_DESTINATION_REFERENCE",issuerCountry:issuer,types:[],attribution:index?.attribution||"TravelRequirements.info — Entry Requirements Dataset v1.3.0, AXG Sp. z o.o. (CC BY 4.0)."};
+    const destinationUrl=new URL(destination.url);
+    if(destinationUrl.protocol!=="https:"||destinationUrl.hostname!=="travelrequirements.info"||!/^\/data\/destinations\/[a-z0-9-]+\.json$/.test(destinationUrl.pathname))return {ok:false,status:"REFERENCE_URL_REJECTED",issuerCountry:issuer,types:[]};
+    const record=await fetchCachedJson(destinationUrl.toString());
+    if(String(record?.iso2||"").toUpperCase()!==issuer)return {ok:false,status:"DESTINATION_COUNTRY_MISMATCH",issuerCountry:issuer,types:[]};
+    const types=(Array.isArray(record?.visaTypes)?record.visaTypes:[]).map(item=>{
+      const source=item?.source||item?.evidence?.name||{};
+      return {
+        id:String(item?.id||"").trim().slice(0,100),
+        name:String(item?.name||"").trim().slice(0,180),
+        category:String(item?.category||"other").trim().toLowerCase().slice(0,40),
+        method:String(item?.method||"unknown").trim().toLowerCase().slice(0,40),
+        sourceUrl:String(source?.url||"").trim().slice(0,500),
+        sourceName:String(source?.name||"").trim().slice(0,240),
+        sourceType:String(source?.type||"unknown").trim().toLowerCase().slice(0,40),
+        lastVerified:String(source?.lastVerified||"").slice(0,20)
+      };
+    }).filter(item=>item.id&&item.name);
+    return {
+      ok:true,status:types.length?"COUNTRY_VISA_TYPES_AVAILABLE":"NO_COUNTRY_VISA_TYPES",
+      issuerCountry:issuer,countryName:record.names?.common||destination.name||issuer,
+      lastUpdated:record.meta?.lastUpdated||null,types,
+      primarySources:(Array.isArray(record.meta?.primarySources)?record.meta.primarySources:[]).map(source=>({name:source.name||"",url:source.url||"",type:source.type||"unknown",lastVerified:source.lastVerified||null})),
+      attribution:"TravelRequirements.info — Entry Requirements Dataset v1.3.0, AXG Sp. z o.o., https://travelrequirements.info/data/ (CC BY 4.0).",
+      classification:"EXTERNAL_REFERENCE_NOT_FSG_VERIFIED",
+      notice:"These are country-specific visa names in an external reference dataset. They are not a complete inventory of every permit and have not been independently verified by FLYSMARTGLOBAL. Confirm current legal names and conditions with the issuing authority."
+    };
+  }catch{
+    return {ok:true,status:"REFERENCE_PROVIDER_UNAVAILABLE",issuerCountry:issuer,types:[],attribution:"TravelRequirements.info — Entry Requirements Dataset v1.3.0 (CC BY 4.0)."};
+  }
+}
