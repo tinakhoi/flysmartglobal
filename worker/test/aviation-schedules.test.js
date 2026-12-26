@@ -54,6 +54,29 @@ test("global airport-arrival schedules remain explicitly unavailable without pai
     assert.equal(called,false);
   }finally{globalThis.fetch=originalFetch;}
 });
+test("FreeAirportDB country directory is paginated and normalizes airport identifiers",async()=>{
+  const originalFetch=globalThis.fetch;let requestedUrl="";
+  globalThis.fetch=async url=>{
+    requestedUrl=String(url);
+    return new Response(JSON.stringify({total:1,limit:100,offset:0,data:[
+      {code:"KJFK",iata:"JFK",icao:"KJFK",name:"John F Kennedy International",country_code:"US",municipality:"New York",type:"large_airport",time_zone:"America/New_York"},
+      {code:"KYYZ",iata:"YYZ",icao:"CYYZ",name:"Wrong country",country_code:"CA",municipality:"Toronto"}
+    ]}),{status:200,headers:{"content-type":"application/json"}});
+  };
+  try{
+    const response=await worker.fetch(new Request("https://api.example.test/api/aviation/airports?country=US&offset=0"),envWithDb());
+    const body=await response.json();
+    assert.equal(response.status,200);
+    assert.equal(body.status,"AIRPORTS_LIVE");
+    assert.equal(body.airports.length,1);
+    assert.equal(body.airports[0].iata,"JFK");
+    assert.equal(body.airports[0].icao,"KJFK");
+    assert.equal(body.airports[0].timeZone,"America/New_York");
+    assert.equal(body.license,"CC-BY-4.0");
+    assert.ok(requestedUrl.startsWith("https://api.freeairportdb.com/v1/airports?"));
+    assert.equal(new URL(requestedUrl).searchParams.get("country"),"US");
+  }finally{globalThis.fetch=originalFetch;}
+});
 test("FlightByte lookup clearly reports a missing free API key without making a request",async()=>{
   const originalFetch=globalThis.fetch;let called=false;
   globalThis.fetch=async()=>{called=true;throw new Error("no provider key should mean no request");};
