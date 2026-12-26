@@ -3,7 +3,7 @@
  * Deploy only after creating the D1 binding and setting secrets.
  * All monetary values are stored as provider-reported minor units and original currency.
  */
-import { runLegalMonitor, publicLegalSources, publicLegalUpdates, adminLegalChanges, adminLegalSources, reviewLegalChange } from "./legal-monitor.js";
+import { runLegalMonitor, publicLegalSources, publicLegalUpdates, adminLegalChanges, adminLegalSources, updateLegalSourceStatus, reviewLegalChange } from "./legal-monitor.js";
 import { runGlobalSourceDiscovery, adminLegalSourceCandidates, reviewLegalSourceCandidate } from "./source-discovery.js";
 import { checkVisaReadiness, getVisaRuleCoverage, answerVisaQuestion } from "./visa-engine.js";
 import { runFlightPriceAlerts, validateAlertInput } from "./price-alerts.js";
@@ -675,17 +675,10 @@ async function handle(request,env){
   const legalSourceMatch=path.match(/^\/api\/admin\/legal\/sources\/([a-z0-9-]+)$/);
   if(legalSourceMatch&&method==="PUT"){
     if(!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
-    const input=await body(request),status=input?.verificationStatus;
-    if(!["verified","needs_recheck","inactive"].includes(status))return fail("Invalid source verification status.",400);
-    const source=await env.DB.prepare("SELECT id,audience,topic FROM legal_sources WHERE id=?").bind(legalSourceMatch[1]).first();
-    if(!source)return fail("Legal source not found.",404);
-    const audience=typeof input.audience==="string"?input.audience.trim():String(source.audience||"");
-    if(audience.length>500)return fail("Audience and jurisdiction scope is too long.",400);
-    if(status==="verified"&&(!audience||input.confirmed!==true))return fail("To verify, confirm the official URL, current page content and exact audience/jurisdiction scope.",400);
-    const active=status==="inactive"?0:1,verifiedAt=status==="verified"?new Date().toISOString():null;
-    await env.DB.prepare("UPDATE legal_sources SET active=?,verification_status=?,audience=?,last_verified_at=COALESCE(?,last_verified_at),last_error=CASE WHEN ?='verified' THEN NULL ELSE last_error END WHERE id=?").bind(active,status,audience||null,verifiedAt,status,source.id).run();
-    await audit(env,user.id,"legal.source_status.update","legal_source",source.id,{verification_status:status,topic:source.topic});
-    return json({ok:true,id:source.id,topic:source.topic,verificationStatus:status,lastVerifiedAt:verifiedAt},200,headers);
+    const result=await updateLegalSourceStatus(env,legalSourceMatch[1],await body(request));
+    if(!result.ok)return fail(result.error,result.status||400);
+    await audit(env,user.id,"legal.source_status.update","legal_source",result.id,{verification_status:result.verificationStatus,topic:result.topic});
+    return json(result,200,headers);
   }
   if(path==="/api/admin/legal/source-candidates"&&method==="GET"){
     if(!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
