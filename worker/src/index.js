@@ -204,6 +204,27 @@ async function handle(request,env){
     try{return json(await publicLegalUpdates(env),200,{...headers,"Cache-Control":"public, max-age=300"});}catch{return fail("Legal updates are not configured yet.",503);}
   }
 
+  // Coverage dashboard: source monitoring is deliberately separate from verified legal records.
+  if(path==="/api/legal/coverage"&&method==="GET"){
+    try{
+      const [sources,updates,rules,routes,offices,pendingChanges,pendingSources]=await Promise.all([
+        env.DB.prepare("SELECT COUNT(*) AS n,COUNT(DISTINCT country_code) AS countries FROM legal_sources WHERE active=1 AND topic NOT LIKE 'travel_safety_%'").first(),
+        env.DB.prepare("SELECT COUNT(*) AS n FROM legal_updates WHERE review_status='published'").first(),
+        env.DB.prepare("SELECT COUNT(*) AS n FROM visa_rules WHERE status='verified' AND last_verified_at IS NOT NULL AND reviewer_id IS NOT NULL").first(),
+        env.DB.prepare("SELECT COUNT(*) AS n FROM visa_application_routes WHERE status='verified' AND last_verified_at IS NOT NULL AND reviewer_id IS NOT NULL").first(),
+        env.DB.prepare("SELECT COUNT(*) AS n FROM visa_application_offices WHERE status='verified' AND last_verified_at IS NOT NULL AND reviewer_id IS NOT NULL").first(),
+        env.DB.prepare("SELECT COUNT(*) AS n FROM legal_source_changes WHERE review_status='needs_review'").first(),
+        env.DB.prepare("SELECT COUNT(*) AS n FROM legal_sources WHERE active=1 AND verification_status!='verified' AND topic NOT LIKE 'travel_safety_%'").first()
+      ]);
+      return json({ok:true,asOf:new Date().toISOString(),coverage:{
+        monitoredSources:Number(sources?.n||0),countriesWithSources:Number(sources?.countries||0),
+        publishedUpdates:Number(updates?.n||0),verifiedVisaRules:Number(rules?.n||0),
+        verifiedApplicationRoutes:Number(routes?.n||0),verifiedConsularOffices:Number(offices?.n||0),
+        changesAwaitingReview:Number(pendingChanges?.n||0),sourcesAwaitingVerification:Number(pendingSources?.n||0)
+      },definitions:{monitoredSources:"Active source links; not proof of verified visa rules.",publishedUpdates:"Human-reviewed and published official-source updates.",verifiedVisaRules:"Only rules with verified status, reviewer and verification timestamp.",verifiedApplicationRoutes:"Only routes with verified status, reviewer and verification timestamp.",verifiedConsularOffices:"Only offices with verified status, reviewer and verification timestamp."}},200,{...headers,"Cache-Control":"public, max-age=120"});
+    }catch{return fail("Visa coverage dashboard is not configured yet.",503);}
+  }
+
   // Destination-specific visa application routes, consular jurisdiction and official filing channels.
   const safeVisaHttps=value=>{if(!value)return null;try{const parsed=new URL(value);return parsed.protocol==="https:"?parsed.toString():null;}catch{return null;}};
   if(path==="/api/visa/applications"&&method==="GET"){
