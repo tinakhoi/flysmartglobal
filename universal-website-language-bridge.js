@@ -1,7 +1,8 @@
 /* FLYSMARTGLOBAL Universal Website Language Bridge.
  * Reads the platform locale and hands off partner links using only verified,
  * provider-native locale paths. Opaque affiliate short links are never changed.
- * No translation proxy, paid translation API, cookie injection, or URL tracking loss.
+ * Public external pages open in the FSG reader; transactional paths stay on the provider.
+ * Opaque affiliate URLs and query strings are preserved; no cookie injection is performed.
  */
 (function (root, factory) {
   "use strict";
