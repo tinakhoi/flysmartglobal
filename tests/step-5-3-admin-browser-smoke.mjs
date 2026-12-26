@@ -10,8 +10,8 @@ try{
  await page.route("**/api/auth/login",r=>{authenticated=true;return r.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,user})});});
  await page.route("**/api/admin/reports*",r=>r.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,groupBy:"daily",from:"2026-12-01",to:"2026-12-26",series:[{period:"2026-12-26",users:5,trips:9,affiliateClicks:12,affiliateEvents:4}]})}));
  await page.route("**/api/admin/overview*",r=>r.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,users:5,trips:9,affiliateEvents:4,affiliateClicks:12,clicksByProvider:[{provider:"Partner A",category:"flights",clicks:12}],confirmedCommissions:[],affiliatePayouts:[],affiliateFinanceSnapshots:[{currency:"USD",balance_minor:1200,next_payout_minor:500,synced_at:"2026-12-26"}]})}));
- await page.route("**/api/admin/users",r=>r.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,users:[{id:"u-1",email:"traveler@example.test",role:"user",status:"active",created_at:"2026-12-25"}]})}));
- await page.route("**/api/admin/audit-logs*",r=>r.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,logs:audit})}));
+ await page.route("**/api/admin/users",r=>r.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,users:[{id:"u-1",email:"traveler@example.test",role:"user",status:"active",created_at:"2026-12-25"}],total:1,page:1,pageSize:25})}));
+ await page.route("**/api/admin/audit-logs*",r=>r.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,logs:audit,total:1,page:1,pageSize:50})}));
  await page.route("**/api/admin/notifications",r=>r.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,notifications:audit.map(x=>({...x,is_read:0})),unread:1})}));
  await page.route("**/api/admin/settings",r=>r.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,settings:{default_language:"en",theme:"system",notification_digest:"daily",report_timezone:"UTC"}})}));
  await page.route("**/api/admin/legal/sources",r=>r.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,sources:[]})}));
@@ -31,8 +31,8 @@ try{
  await page.evaluate(()=>{window.print=()=>{window.__fsgPrintCalled=true}});await page.locator("#exportPdf").click();assert.equal(await page.evaluate(()=>window.__fsgPrintCalled),true,"PDF action should open the browser print/save-to-PDF dialog");assert.equal(await page.locator("#view-overview").evaluate(el=>el.classList.contains("print-active")),true);
 
  await page.locator('[data-view="users"]').click();assert.equal(await page.locator("#usersTable tbody tr").count(),1);
- await page.locator("#userSearch").fill("traveler");assert.equal(await page.locator("#usersTable tbody tr").count(),1);
- await page.locator('[data-view="activity"]').click();assert.equal(await page.locator("#auditTable tbody tr").count(),1);
+ await page.locator("#userSearch").fill("traveler");await page.locator("#userSearch").dispatchEvent("change");await page.waitForFunction(()=>document.querySelector("#usersPageInfo")?.textContent.includes("1 users"));assert.equal(await page.locator("#usersTable tbody tr").count(),1);assert.equal(await page.locator("#usersNext").isDisabled(),true);
+ await page.locator('[data-view="activity"]').click();assert.equal(await page.locator("#auditTable tbody tr").count(),1);assert.equal(await page.locator("#auditNext").isDisabled(),true);
  await page.locator('[data-view="notifications"]').click();assert.equal(await page.locator("#notificationList .notice-item").count(),1);
  await page.locator('[data-view="settings"]').click();assert.equal(await page.locator('#settingsForm button[type="submit"]').isDisabled(),true,"Non-super-admin must not edit global settings");
  await page.locator('[data-view="sources"]').click();assert.equal(await page.locator("#fsg-admin-content").count(),1);assert.equal(await page.locator("#fsg-admin-source-load").count(),1,"Official source manager should be integrated");
