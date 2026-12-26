@@ -10,7 +10,7 @@ database_id = "a5a3b1a1-b988-4d65-a650-0ab36b9acec7"
 migrations_dir = "migrations"
 
 [triggers]
-crons = ["0 */6 * * *"]
+crons = ["0 */6 * * *", "15 * * * *"]
 
 [ai]
 binding = "AI"
