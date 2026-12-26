@@ -1802,6 +1802,9 @@ setLanguage(languageControl.value, true);
 }
 .fsg-ai-message{padding:10px;margin:7px 0;border-radius:10px;background:#eef5fb;white-space:pre-wrap}
 .fsg-ai-user{background:#d8edff;text-align:right}
+.fsg-ai-sources{display:grid;gap:6px;margin-top:10px;padding-top:9px;border-top:1px solid #d5e0ec}
+.fsg-ai-sources strong{font-size:12px;color:#526477}
+.fsg-ai-sources a{font-size:12px;overflow-wrap:anywhere;color:#1264c7;text-decoration:underline}
 #fsg-ai-form{display:flex;padding:9px;gap:6px;border-top:1px solid #ddd}
 #fsg-ai-input{min-width:0;flex:1;padding:10px;border:1px solid #ccc;border-radius:8px}
 #fsg-ai-send{background:#0879d1;color:white;border:0;border-radius:8px;padding:10px 14px}
@@ -1862,9 +1865,9 @@ document.getElementById('fsg-ai-button').onclick=()=>{
  document.getElementById('fsg-ai-close').onclick=()=>panel.style.display='none';
 
  const text={
-  en:{placeholder:'Ask about your trip...',send:'Send',wait:'Please wait...',error:'The AI service is not connected yet. Please try again later.'},
+  en:{placeholder:'Ask about your trip...',send:'Send',wait:'Please wait...',error:'The AI service is not connected yet. Please try again later.',sources:'Research sources',noSources:'No current web sources were found for this answer.'},
   es:{placeholder:'Pregunta sobre tu viaje...',send:'Enviar',wait:'Un momento...',error:'El servicio de IA aún no está conectado. Inténtalo más tarde.'},
-  vi:{placeholder:'Hỏi về chuyến đi của bạn...',send:'Gửi',wait:'Vui lòng đợi...',error:'Dịch vụ AI chưa được kết nối. Vui lòng thử lại sau.'}
+  vi:{placeholder:'Hỏi về chuyến đi của bạn...',send:'Gửi',wait:'Vui lòng đợi...',error:'Dịch vụ AI chưa được kết nối. Vui lòng thử lại sau.',sources:'Nguồn nghiên cứu',noSources:'Không tìm thấy nguồn web hiện tại cho câu trả lời này.'}
  };
 
  const greetings = {
@@ -2170,8 +2173,19 @@ if(SpeechRecognitionAPI){
         'AI Error (' + response.status + '): ' +
         (data.error || 'Unknown error');
        } else {
-      reply.textContent = data.reply || 'AI returned an empty response.';
-      speakAI(reply.textContent);
+      const answerText=data.reply || 'AI returned an empty response.';
+      reply.textContent=answerText;
+      if(Array.isArray(data.sources)&&data.sources.length){
+        const sourceBox=document.createElement('div');sourceBox.className='fsg-ai-sources';
+        const sourceTitle=document.createElement('strong');sourceTitle.textContent=text[lang.value].sources;sourceBox.appendChild(sourceTitle);
+        data.sources.slice(0,8).forEach(source=>{
+          const link=document.createElement('a');link.href=source.url;link.target='_blank';link.rel='noopener noreferrer';link.dataset.fsgTranslate='true';link.className='fsg-translate-source';link.textContent=source.title||source.domain||source.url;sourceBox.appendChild(link);
+        });
+        reply.appendChild(sourceBox);
+      }else{
+        const note=document.createElement('small');note.textContent=text[lang.value].noSources;reply.appendChild(note);
+      }
+      speakAI(answerText);
     } 
 
   } catch (error) {
