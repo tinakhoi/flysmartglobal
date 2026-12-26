@@ -46,7 +46,8 @@ test("aviation schedule lookup returns only selected airline arrivals for destin
     return new Response(JSON.stringify({data:[
       {airline:{iataCode:"AM",name:"Aeromexico"},flight:{iataNumber:"AM123"},departure:{iataCode:"GDL",scheduledTime:"08:00"},arrival:{iataCode:"MEX",scheduledTime:"09:00"}},
       {airline:{iataCode:"AA",name:"American Airlines"},flight:{iataNumber:"AA456"},departure:{iataCode:"DFW",scheduledTime:"08:00"},arrival:{iataCode:"MEX",scheduledTime:"10:00"}},
-      {airline:{iataCode:"AM",name:"Aeromexico"},flight:{iataNumber:"AM789"},departure:{iataCode:"CUN",scheduledTime:"11:00"},arrival:{iataCode:"CUN",scheduledTime:"13:00"}}
+      {airline:{iataCode:"AM",name:"Aeromexico"},flight:{iataNumber:"AM789"},departure:{iataCode:"CUN",scheduledTime:"11:00"},arrival:{iataCode:"CUN",scheduledTime:"13:00"}},
+      {airline:{icaoCode:"EXA",name:"Example Regional"},flight:{icaoNumber:"EXA999"},departure:{iataCode:"GDL",scheduledTime:"12:00"},arrival:{iataCode:"MEX",scheduledTime:"14:00"}}
     ]}),{status:200,headers:{"content-type":"application/json"}});
   };
   try{
@@ -58,5 +59,9 @@ test("aviation schedule lookup returns only selected airline arrivals for destin
     assert.equal(new URL(requestedUrl).searchParams.get("access_key"),"test-only-key");
     assert.deepEqual(body.flights.map(x=>x.flightNumber),["AM123"]);
     assert.equal(body.flights[0].arrivalAirport,"MEX");
+    const icaoResponse=await worker.fetch(req("airport=MEX&airline=EXA&date="+date),envWithDb({AVIATIONSTACK_API_KEY:"test-only-key"}));
+    const icaoBody=await icaoResponse.json();
+    assert.equal(icaoBody.status,"LIVE_SCHEDULE_RESULTS");
+    assert.deepEqual(icaoBody.flights.map(x=>x.flightNumber),["EXA999"],"ICAO-only airline schedules must use the ICAO flight designator");
   }finally{globalThis.fetch=originalFetch;}
 });
