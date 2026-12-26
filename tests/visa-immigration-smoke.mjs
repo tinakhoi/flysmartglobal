@@ -19,6 +19,15 @@ await page.route("**/api/aviation/airports**",route=>{
 });
 await page.route("https://raw.githubusercontent.com/jpatokal/openflights/master/data/airlines.dat",route=>route.fulfill({status:200,contentType:"text/plain",headers:{"access-control-allow-origin":"*"},body:'1,"Example Air",,AB,EXA,EXAMPLE,Exampleland,Y\n'}));
 page.on("pageerror",e=>errors.push(e.message));
+await page.route("**/api/legal/coverage",route=>route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,coverage:{monitoredSources:45,countriesWithSources:45,publishedUpdates:0,verifiedVisaRules:0,verifiedApplicationRoutes:0,verifiedConsularOffices:0,changesAwaitingReview:0,sourcesAwaitingVerification:45},definitions:{}})}));
+await page.route("**/api/visa/global-catalogue",route=>route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,classification:"GLOBAL_REFERENCE_CATALOGUE_NOT_FSG_LEGAL_VERIFICATION",coverage:{destinationCountries:199,passportNationalities:199,visaPortalDestinations:97,countriesWithGovernmentPortal:78},datasets:[{license:"CC-BY-4.0"}],countries:[{code:"MX",name:"Mexico",hasEntryRequirementsReference:true,passportNationalityAvailable:true}]})}));
+await page.route("**/api/visa/official-portals**",route=>route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,lastChecked:"2026-12-25",destination:{iso2:"MX",name:"Mexico",programmes:[{kind:"e_visa",name:"Example government portal",site_type:"government",official_url:"https://www.inm.gob.mx/sae/publico/en/solicitud.html",source_url:"https://www.gob.mx/inm/",last_checked:"2026-12-25",link_check:"ok"}]}})}));
+await page.route("**/api/visa/reference-data**",route=>{
+ const requestUrl=new URL(route.request().url()),passport=requestUrl.searchParams.get("passport")||"VN",destination=requestUrl.searchParams.get("destination")||"MX",name=destination==="GB"?"United Kingdom":"Mexico";
+ const assessment=passport==="CA"?{requirement:"visa-free",notes:"Canadian passport reference record.",source:{url:"https://www.gov.uk/"}}:{requirement:"embassy-visa",notes:"Vietnamese passport holders require a visitor visa unless an eligible alternative document applies.",quote:{text:"Official visa policy evidence.",url:"https://www.gob.mx/inm/"}};
+ const visaTypes=passport==="CA"?[]:[{id:"visitor-visa",name:"Visitor Visa Without Permission to Work",category:"tourist",method:"embassy",stayDays:180,applyUrl:"https://consulmex.sre.gob.mx/",source:{url:"https://www.gob.mx/inm/",lastVerified:"2026-12-25"}}];
+ return route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,classification:"EXTERNAL_REFERENCE_NOT_FSG_VERIFIED",license:"CC-BY-4.0",attribution:"TravelRequirements.info · CC BY 4.0",datasetVersion:"1.3.0",destination:{iso2:destination,name,page:"https://travelrequirements.info/en/destination/"+(destination==="GB"?"united-kingdom":"mexico")+"/"},passportNationality:passport,passportAssessmentFound:true,passportAssessment:assessment,matchingVisaTypes:visaTypes,primarySources:[{name:destination==="GB"?"UK Government":"Instituto Nacional de Migración",type:"government",url:destination==="GB"?"https://www.gov.uk/":"https://www.gob.mx/inm",lastVerified:"2026-12-25"}],record:{names:{common:name},summary:name+" entry requirements reference.",meta:{lastUpdated:"2026-12-25"},entryRequirements:{passportValidity:{text:"Passport must be valid at immigration inspection.",source:{url:"https://www.gov.uk/"}}}}})});
+});
 await page.route("**/api/legal/sources",route=>route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,sources:[
  {id:"mx-dir",country_code:"MX",topic:"consular_directory",agency:"SRE",title:"Mexico embassy directory",url:"https://portales.sre.gob.mx/directorio/embajadas-de-mexico-en-el-exterior",last_checked_at:"2026-12-25",last_verified_at:null},
  {id:"us-dir",country_code:"US",topic:"consular_directory",agency:"U.S. Department of State",title:"U.S. embassies",url:"https://www.usembassy.gov/"},
@@ -71,6 +80,11 @@ assert.ok(await page.locator('select[name="residenceCountry"] option').count()>=
 assert.ok(await page.locator('select[name="destinationCountry"] option').count()>=240,"destination selector must contain the global country list");
 assert.ok(await page.locator('select[name="issuerCountry"] option').count()>=240,"visa issuing country selector must contain the global country list");
 await page.locator('select[name="passportNationality"]').selectOption("VN");
+await page.locator("#directoryCountry").selectOption("MX");
+await page.waitForFunction(()=>document.querySelector("#directoryCards")?.textContent.includes("Embassy / consular visa reference"));
+assert.ok((await page.locator("#directoryCards").textContent()).includes("Visitor Visa Without Permission to Work"),"directory must display passport-specific visa types from the 199 x 199 reference dataset");
+assert.ok((await page.locator("#directoryCards").textContent()).includes("not a legal determination verified by FLYSMARTGLOBAL"),"external reference data must remain clearly unverified");
+assert.ok((await page.locator("#directoryCards").textContent()).includes("Instituto Nacional de Migración"),"destination record must expose country-specific primary government sources");
 await page.locator('select[name="additionalNationality"]').selectOption("CA");
 await page.locator('select[name="residenceCountry"]').selectOption("MX");
 await page.locator('select[name="destinationCountry"]').selectOption("GB");
@@ -111,6 +125,7 @@ await page.locator('select[name="visaCategory"]').nth(1).selectOption("work");
 await page.locator('select[name="documentStatus"]').nth(1).selectOption("valid");
 await page.locator("#visaForm button[type=submit]").click();
 await page.waitForSelector("#visaResults .result-card");
+await page.waitForFunction(()=>document.querySelector("#visaResults")?.textContent.includes("External reference · Passport VN")&&document.querySelector("#visaResults")?.textContent.includes("External reference · Passport CA"));
 assert.equal(checkPayload.additionalNationality,"CA");
 assert.equal(checkPayload.destinationAirportCode,"LHR");
 assert.match(await page.locator('select[name="destinationAirportCode"] option:checked').textContent(),/IATA LHR · ICAO EGLL/);
@@ -130,12 +145,14 @@ assert.equal(checkPayload.routeLegs.find(leg=>leg.countryCode==="CA"&&leg.airpor
 assert.equal(checkPayload.airlineCode,"AB");
 assert.equal(checkPayload.flightNumber,"AB123");
 assert.match(await page.locator("#scheduledFlightStatus").textContent(),/verified flight schedule provider/);
-assert.equal(await page.locator("#visaResults .result-card").count(),5);
+assert.ok(await page.locator("#visaResults .result-card").count()>=5,"verified FSG result cards and separate external reference cards must both render");
 assert.ok((await page.locator("#visaResults").textContent()).includes("CA"),"alternative passport readiness must be visible");
 assert.ok((await page.locator("#visaResults").textContent()).includes("JFK"),"alternative passport transit legs must be visible");
 assert.equal(await page.locator("#saveVisaReport").isVisible(),true);
 assert.ok((await page.locator("#visaResults").textContent()).includes("Visa required"));
 await page.waitForFunction(()=>document.querySelector("#applicationCards")?.textContent.includes("Standard Visitor"));
+await page.waitForFunction(()=>document.querySelector("#coverageNote")?.textContent.includes("199 destinations"));
+assert.ok((await page.locator("#coverageNote").textContent()).includes("199 passport nationalities"),"global reference coverage must be visible to travelers");
 await page.waitForFunction(()=>document.querySelector("#applicationCards")?.textContent.includes("CA"));
 assert.ok((await page.locator("#applicationCards").textContent()).includes("Alternative / dual-nationality passport"),"alternative passport must have its own application route section");
 assert.ok((await page.locator("#applicationCards").textContent()).includes("Mexico City"));

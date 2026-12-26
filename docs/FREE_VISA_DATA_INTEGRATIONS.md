@@ -34,6 +34,16 @@
 
 - Migration `0028_require_human_review_for_published_updates.sql` moves legacy published records without an explicit reviewer and review timestamp back to draft. Public feeds and coverage counts include only updates with reviewer attribution and a review timestamp; internal reviewer IDs are not exposed to the public API.
 
+### Global country and passport catalogue
+- Endpoint in FLYSMARTGLOBAL: `GET /api/visa/global-catalogue`
+- Combines the TravelRequirements destination manifest and passport nationality list with the Passport Privilege eVisa/eTA catalogue.
+- Returns the full country/territory list with ISO-2 code, display name, region, whether a destination reference exists, whether a passport-nationality record exists, per-country portal candidates, government-vs-third-party classification, link-check status, last-checked date and supporting source URL.
+- Current upstream declared coverage: 199 destinations, 199 passport nationalities and 97 destinations in the separate eVisa/eTA portal catalogue. These counts are read from upstream data at request time; the API fails closed if the first two catalogues return fewer than 120 entries.
+- The existing country selector in the Visa & Immigration directory is global; selecting a country loads its destination-specific reference record and any matching portal candidates.
+- The destination endpoint also returns the selected passport's `visaPolicy.byPassport` assessment, only the matching visa categories, each destination's primary government/intergovernmental source references, and entry-requirement evidence. The directory renders these source links and the selected passport assessment, including source verification dates where supplied.
+- A missing passport-specific row is explicitly reported as missing; it is never converted into a visa-free result. The FSG visa engine continues to use only its own human-reviewed `visa_rules` records.
+- The 199 x 199 matrix is an independent third-party reference, not 39,601 individually FSG-reviewed legal decisions. The provider's README states 210 rows have an individual row-level citation and 39,391 inherit destination-level policy sources; some source URLs are second-hand government sources. Dataset caveats and attribution are returned by the API and displayed in the UI.
+
 ## Classification and publication policy
 - `EXTERNAL_REFERENCE_NOT_FSG_VERIFIED`: reference data from a licensed third party. Display its source, licence, attribution, caveats and verification dates.
 - `PORTAL_LINK_CANDIDATE_NOT_FSG_VERIFIED`: application link candidate. Government and third-party portals remain visibly distinct.

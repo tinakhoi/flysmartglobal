@@ -5,6 +5,20 @@ if(!health.response.ok||health.body?.ok!==true||health.body?.capabilities?.legal
  console.error("Production AI, structured application evidence or global search configuration health check failed:",health.response.status,health.body);process.exit(1);
 }
 console.log("Production AI monitoring and structured visa evidence passed; worldwide search configured:",health.body.capabilities.globalSourceDiscovery);
+const globalCatalogue=await request("/api/visa/global-catalogue");
+if(!globalCatalogue.response.ok||globalCatalogue.body?.ok!==true||globalCatalogue.body.classification!=="GLOBAL_REFERENCE_CATALOGUE_NOT_FSG_LEGAL_VERIFICATION"||globalCatalogue.body.coverage?.destinationCountries<120||globalCatalogue.body.coverage?.passportNationalities<120||!Array.isArray(globalCatalogue.body.countries)||globalCatalogue.body.countries.length<120||!globalCatalogue.body.datasets?.some(x=>x.license==="CC-BY-4.0")){
+ console.error("Production global visa catalogue must expose at least 120 destinations and passport nationalities with CC BY attribution:",globalCatalogue.response.status,globalCatalogue.body?.coverage);process.exit(1);
+}
+const mxGlobal=globalCatalogue.body.countries.find(x=>x.code==="MX");
+if(!mxGlobal?.hasEntryRequirementsReference||!mxGlobal?.passportNationalityAvailable){
+ console.error("Production global catalogue is missing Mexico destination/passport coverage:",mxGlobal);process.exit(1);
+}
+console.log("Production global catalogue passed:",globalCatalogue.body.coverage.destinationCountries,"destinations,",globalCatalogue.body.coverage.passportNationalities,"passport nationalities,",globalCatalogue.body.coverage.visaPortalDestinations,"portal destinations.");
+const passportReference=await request("/api/visa/reference-data?destination=MX&passport=VN");
+if(!passportReference.response.ok||passportReference.body?.ok!==true||passportReference.body.classification!=="EXTERNAL_REFERENCE_NOT_FSG_VERIFIED"||passportReference.body.passportNationality!=="VN"||passportReference.body.passportAssessmentFound!==true||!passportReference.body.passportAssessment?.requirement||!Array.isArray(passportReference.body.matchingVisaTypes)||!Array.isArray(passportReference.body.primarySources)||passportReference.body.primarySources.length<1){
+ console.error("Production passport-specific 199 x 199 visa reference failed:",passportReference.response.status,passportReference.body);process.exit(1);
+}
+console.log("Production passport-specific reference passed:",passportReference.body.passportNationality,"→",passportReference.body.destination.iso2,passportReference.body.passportAssessment.requirement,"visa types:",passportReference.body.matchingVisaTypes.length);
 const coverage=await request("/api/visa/coverage");
 if(!coverage.response.ok||coverage.body?.ok!==true||!["LIMITED_VERIFIED_RULE_COVERAGE","LIMITED_VERIFIED_APPLICATION_COVERAGE","LIMITED_VERIFIED_VISA_AND_APPLICATION_COVERAGE","NO_VERIFIED_VISA_RULES_YET"].includes(coverage.body.coverageStatus)){
  if(!Array.isArray(coverage.body?.officialSourceCatalog?.byCountryAndTopic)||!Array.isArray(coverage.body?.officialSourceCatalog?.coverageGaps)||!Array.isArray(coverage.body?.officialSourceCatalog?.requiredTopics)||coverage.body.officialSourceCatalog.requiredTopics.length!==6){

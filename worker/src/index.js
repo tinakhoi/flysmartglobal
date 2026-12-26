@@ -225,11 +225,73 @@ async function handle(request,env){
     }catch{return fail("Visa coverage dashboard is not configured yet.",503);}
   }
 
+  // Global 199 x 199 reference catalogue. Country availability here is third-party
+  // reference coverage, never a FLYSMARTGLOBAL verified legal-rule count.
+  if(path==="/api/visa/global-catalogue"&&method==="GET"){
+    try{
+      const [indexResponse,passportsResponse,portalsResponse]=await Promise.all([
+        fetch("https://travelrequirements.info/data/index.json",{headers:{Accept:"application/json"},cf:{cacheTtl:21600,cacheEverything:true},signal:AbortSignal.timeout(12000)}),
+        fetch("https://travelrequirements.info/data/passports.json",{headers:{Accept:"application/json"},cf:{cacheTtl:21600,cacheEverything:true},signal:AbortSignal.timeout(12000)}),
+        fetch("https://passportprivilege.co/data/official-visa-sites.json",{headers:{Accept:"application/json"},cf:{cacheTtl:21600,cacheEverything:true},signal:AbortSignal.timeout(12000)})
+      ]);
+      if(!indexResponse.ok||!passportsResponse.ok||!portalsResponse.ok)return fail("One or more global visa reference catalogues are temporarily unavailable.",502);
+      const [index,passportData,portalData]=await Promise.all([indexResponse.json(),passportsResponse.json(),portalsResponse.json()]);
+      const destinations=Array.isArray(index?.destinations)?index.destinations:[];
+      const passports=Array.isArray(passportData?.passports)?passportData.passports:[];
+      const portalDestinations=Array.isArray(portalData?.destinations)?portalData.destinations:[];
+      if(destinations.length<120||passports.length<120||portalDestinations.length<1)return fail("Global reference catalogue returned incomplete country coverage.",502);
+      const byCode=new Map();
+      for(const item of destinations){
+        const code=String(item?.iso2||"").toUpperCase();
+        if(!/^[A-Z]{2}$/.test(code)||typeof item?.name!=="string")continue;
+        byCode.set(code,{code,name:item.name,region:String(item.region||""),entryRequirementsPage:typeof item.page==="string"&&item.page.startsWith("https://travelrequirements.info/")?item.page:null,entryRequirementsLastUpdated:item.lastUpdated||null,entryRequirementsOldestVerified:item.oldestVerified||null,hasEntryRequirementsReference:true});
+      }
+      for(const item of passports){
+        const code=String(item?.code||"").toUpperCase();
+        if(!/^[A-Z]{2}$/.test(code)||typeof item?.name!=="string")continue;
+        const existing=byCode.get(code)||{code,name:item.name,region:"",entryRequirementsPage:null,entryRequirementsLastUpdated:null,entryRequirementsOldestVerified:null,hasEntryRequirementsReference:false};
+        existing.passportNationalityAvailable=true;
+        existing.flag=typeof item.flag==="string"?item.flag:null;
+        byCode.set(code,existing);
+      }
+      for(const item of portalDestinations){
+        const code=String(item?.iso2||"").toUpperCase();
+        if(!/^[A-Z]{2}$/.test(code))continue;
+        const existing=byCode.get(code)||{code,name:String(item.name||code),region:"",entryRequirementsPage:null,entryRequirementsLastUpdated:null,entryRequirementsOldestVerified:null,hasEntryRequirementsReference:false};
+        const programmes=(Array.isArray(item.programmes)?item.programmes:[]).filter(p=>p&&typeof p==="object").map(p=>({
+          kind:String(p.kind||""),name:String(p.name||"").slice(0,180),status:String(p.status||""),siteType:p.site_type==="government"?"government":"third_party",
+          siteLabel:typeof p.site_label==="string"?p.site_label:null,
+          officialUrl:typeof p.official_url==="string"&&p.official_url.startsWith("https://")?p.official_url:null,
+          sourceUrl:typeof p.source_url==="string"&&p.source_url.startsWith("https://")?p.source_url:null,
+          lastChecked:p.last_checked||null,linkCheck:p.link_check||null,note:typeof p.note==="string"?p.note.slice(0,300):null
+        }));
+        existing.portalProgrammes=programmes;
+        existing.governmentPortalCount=programmes.filter(p=>p.siteType==="government"&&p.officialUrl).length;
+        existing.thirdPartyPortalCount=programmes.filter(p=>p.siteType==="third_party"&&p.officialUrl).length;
+        byCode.set(code,existing);
+      }
+      const countries=[...byCode.values()].sort((a,b)=>a.name.localeCompare(b.name));
+      const governmentPortals=countries.reduce((n,x)=>n+(x.governmentPortalCount||0),0);
+      const thirdPartyPortals=countries.reduce((n,x)=>n+(x.thirdPartyPortalCount||0),0);
+      return json({ok:true,asOf:new Date().toISOString(),classification:"GLOBAL_REFERENCE_CATALOGUE_NOT_FSG_LEGAL_VERIFICATION",coverage:{
+        destinationCountries:destinations.length,passportNationalities:passports.length,visaPortalDestinations:portalDestinations.length,
+        countriesWithGovernmentPortal:countries.filter(x=>(x.governmentPortalCount||0)>0).length,
+        governmentPortalLinks:governmentPortals,thirdPartyPortalLinks:thirdPartyPortals,totalCountriesListed:countries.length,
+        matrixRows:Number(index.coverage?.matrixRows||0),datasetSources:Number(index.coverage?.sources||0)
+      },datasets:[
+        {name:"TravelRequirements.info Entry Requirements Dataset",version:index.version||null,license:"CC-BY-4.0",attribution:"TravelRequirements.info — Entry Requirements Dataset, AXG Sp. z o.o., https://travelrequirements.info/data/ (CC BY 4.0)",documentation:"https://travelrequirements.info/en/data/",methodology:"https://travelrequirements.info/en/methodology/",modified:index.dateModified||null,caveats:Array.isArray(index.caveats)?index.caveats:[]},
+        {name:"Passport Privilege Official Visa and Travel Authorisation Sites",license:"CC-BY-4.0",attribution:"Passport Privilege, https://passportprivilege.co/data/official-visa-sites",documentation:"https://passportprivilege.co/data/official-visa-sites",lastChecked:portalData.last_checked||null,counts:portalData.counts||null}
+      ],countries},200,{...headers,"Cache-Control":"public, max-age=300"});
+    }catch{return fail("Global visa reference catalogues could not be reached or parsed.",502);}
+  }
+
   // Free, attribution-required visa reference datasets. These remain advisory references,
   // separate from FSG's human-verified legal rule registry.
   if((path==="/api/visa/reference-data"||path==="/api/visa/official-portals")&&method==="GET"){
     const country=String(url.searchParams.get("country")||url.searchParams.get("destination")||"").trim().toUpperCase();
-    if(!/^[A-Z]{2}$/.test(country))return fail("Provide a two-letter ISO country code.",400);
+    const passport=String(url.searchParams.get("passport")||"").trim().toUpperCase();
+    if(!/^[A-Z]{2}$/.test(country))return fail("Provide a two-letter ISO destination country code.",400);
+    if(passport&&!/^[A-Z]{2}$/.test(passport))return fail("Passport nationality must be a two-letter ISO country code.",400);
     try{
       if(path==="/api/visa/reference-data"){
         const indexResponse=await fetch("https://travelrequirements.info/data/index.json",{headers:{Accept:"application/json"},cf:{cacheTtl:21600,cacheEverything:true},signal:AbortSignal.timeout(12000)});
@@ -243,7 +305,12 @@ async function handle(request,env){
         const recordResponse=await fetch(destinationDataUrl.toString(),{headers:{Accept:"application/json"},cf:{cacheTtl:21600,cacheEverything:true},signal:AbortSignal.timeout(12000)});
         if(!recordResponse.ok)return fail("Destination reference record is temporarily unavailable.",502);
         const record=await recordResponse.json();
-        return json({ok:true,source:"TravelRequirements.info",license:"CC-BY-4.0",attribution:"TravelRequirements.info — Entry Requirements Dataset, AXG Sp. z o.o., https://travelrequirements.info/data/ (CC BY 4.0)",documentation:"https://travelrequirements.info/en/data/",methodology:"https://travelrequirements.info/en/methodology/",datasetVersion:index.version||null,datasetModified:index.dateModified||null,coverage:index.coverage||null,destination,record,classification:"EXTERNAL_REFERENCE_NOT_FSG_VERIFIED",notice:"Reference data compiled from government sources. Check each fact's source and verification date; it is not a legal decision and is not automatically promoted into FSG verified rules."},200,{...headers,"Cache-Control":"public, max-age=300"});
+        if(String(record?.iso2||"").toUpperCase()!==country||!record?.names?.common||!record?.visaPolicy)return fail("Destination reference record failed its country/schema checks.",502);
+        const passportAssessment=passport?(record?.visaPolicy?.byPassport?.[passport]||null):null;
+        const visaTypeIds=new Set(Array.isArray(passportAssessment?.visaTypes)?passportAssessment.visaTypes:[]);
+        const matchingVisaTypes=passportAssessment&&Array.isArray(record?.visaTypes)?record.visaTypes.filter(item=>visaTypeIds.has(item?.id)):[];
+        const primarySources=Array.isArray(record?.meta?.primarySources)?record.meta.primarySources.filter(item=>item&&typeof item.url==="string"&&item.url.startsWith("https://")).map(item=>({name:String(item.name||"Official source").slice(0,240),type:["government","igo"].includes(item.type)?item.type:"other",url:item.url,lastVerified:item.lastVerified||null,unverifiable:item.unverifiable?.reason||null})): [];
+        return json({ok:true,source:"TravelRequirements.info",license:"CC-BY-4.0",attribution:"TravelRequirements.info — Entry Requirements Dataset, AXG Sp. z o.o., https://travelrequirements.info/data/ (CC BY 4.0)",documentation:"https://travelrequirements.info/en/data/",methodology:"https://travelrequirements.info/en/methodology/",datasetVersion:index.version||null,datasetModified:index.dateModified||null,coverage:index.coverage||null,destination,passportNationality:passport||null,passportAssessmentFound:passport?!!passportAssessment:null,passportAssessment,matchingVisaTypes,primarySources,record,classification:"EXTERNAL_REFERENCE_NOT_FSG_VERIFIED",notice:"Reference data compiled from government sources. Check each fact's source and verification date; it is not a legal decision and is not automatically promoted into FSG verified rules. A missing passport assessment is not evidence of visa-free entry."},200,{...headers,"Cache-Control":"public, max-age=300"});
       }
       const portalsResponse=await fetch("https://passportprivilege.co/data/official-visa-sites.json",{headers:{Accept:"application/json"},cf:{cacheTtl:21600,cacheEverything:true},signal:AbortSignal.timeout(12000)});
       if(!portalsResponse.ok)return fail("Official application portal catalogue is temporarily unavailable.",502);
@@ -655,7 +722,7 @@ async function handle(request,env){
     await audit(env,user.id,"wallet.account.created","wallet",walletId,{assetCode});
     return json({ok:true,wallet:{id:walletId,asset_code:assetCode},created:true,moneyMovementEnabled:false},201,headers);
   }
-  const publicVisaReferenceRead=method==="GET"&&new Set(["/api/legal/coverage","/api/visa/reference-data","/api/visa/official-portals"]).has(path);
+  const publicVisaReferenceRead=method==="GET"&&new Set(["/api/legal/coverage","/api/visa/global-catalogue","/api/visa/reference-data","/api/visa/official-portals"]).has(path);
   if(path.startsWith("/api/")&&!user&&!publicVisaReferenceRead&&!(path==="/api/partner/postback"&&method==="POST")&&!(path==="/api/partner/applications"&&method==="POST"))return fail("Authentication required.",401);
 
   // Account-owned opt-in flight price alerts. Email delivery is enabled only with verified Resend configuration.
