@@ -77,6 +77,7 @@ assert.ok(visa.includes("language:lang.value"), "Visa assistant must receive sel
 assert.ok(prebooking.includes("language:lang()"), "Pre-booking assistant must receive selected language");
 assert.ok(visa.includes("item.acceptedLanguages") && visa.includes("item.apostille"), "Traveler application cards must display document-language and legalization requirements");
 assert.ok(engine.includes("Answer only in the requested interface language") && engine.includes("accepted document languages"), "AI must explain visa evidence in the selected language and include document translation rules");
+assert.equal([...engine.matchAll(/searchLiveVisaSources\\(env,\\{[^}]*language\\}/g)].length, 2, "Both AI and fallback live searches must use the selected language");
 
 const admin = read("admin-visa-applications.js");
 assert.ok(admin.includes("acceptedLanguages") && admin.includes("certifiedTranslation") && admin.includes("apostille"), "Admin route template must collect document-language and legalization evidence");
