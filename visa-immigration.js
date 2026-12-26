@@ -150,7 +150,7 @@ async function loadScheduledFlightNumbers(){
   if(!flights.length){status.textContent=st("none");select.firstChild.textContent=st("none");select.disabled=false;return;}
   select.replaceChildren();const blank=el("option","",st("manual"));blank.value="";select.append(blank);
   flights.forEach(flight=>{const option=el("option","",flight.flightNumber+" · "+(flight.departureAirport||"—")+" → "+(flight.arrivalAirport||airport)+(flight.departureTime?" · "+flight.departureTime:""));option.value=flight.flightNumber;select.append(option);});
-  select.disabled=false;status.textContent=(lang.value==="vi"?"Nguồn: FlightAware AeroAPI · dữ liệu lịch đến theo ngày.":lang.value==="es"?"Fuente: FlightAware AeroAPI · llegadas programadas por fecha.":"Source: FlightAware AeroAPI · scheduled arrivals by date.")+" "+(data.checkedAt||"");
+  select.disabled=false;status.textContent=(lang.value==="vi"?"Nguồn: nhà cung cấp lịch bay đã xác minh (FlightAware AeroAPI) · lịch đến theo ngày.":lang.value==="es"?"Fuente: proveedor de horarios verificado (FlightAware AeroAPI) · llegadas por fecha.":"Source: verified flight schedule provider (FlightAware AeroAPI) · scheduled arrivals by date.")+" "+(data.checkedAt||"");
  }catch{status.textContent=st("error");select.firstChild.textContent=st("error");}
 }
 function paint(){
