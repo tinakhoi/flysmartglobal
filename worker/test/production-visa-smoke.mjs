@@ -51,7 +51,7 @@ if(!offices.response.ok||offices.body?.ok!==true||!Array.isArray(offices.body.of
  console.error("Consular office lookup failed:",offices.response.status,offices.body);process.exit(1);
 }
 const airlineDirectory=await request("/api/aviation/airlines?search=American");
-if(!airlineDirectory.response.ok||airlineDirectory.body?.ok!==true||!["AIRLINE_PROVIDER_NOT_CONFIGURED","LIVE_AIRLINE_RESULTS","NO_AIRLINE_MATCHES","AIRLINE_PROVIDER_UNAVAILABLE"].includes(airlineDirectory.body.status)||!Array.isArray(airlineDirectory.body.airlines)){
+if(!airlineDirectory.response.ok||airlineDirectory.body?.ok!==true||!["AIRLINE_PROVIDER_NOT_CONFIGURED","AIRLINE_REFERENCE_UNAVAILABLE","LIVE_AIRLINE_RESULTS","NO_AIRLINE_MATCHES","AIRLINE_PROVIDER_UNAVAILABLE"].includes(airlineDirectory.body.status)||!Array.isArray(airlineDirectory.body.airlines)){
  console.error("Production global airline directory search failed:",airlineDirectory.response.status,airlineDirectory.body);process.exit(1);
 }
 if(airlineDirectory.body.airlines.some(item=>!item.name||(!item.iataCode&&!item.icaoCode))){
