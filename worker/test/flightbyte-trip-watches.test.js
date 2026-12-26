@@ -87,3 +87,26 @@ test("marks only the authenticated user's notification as read", async () => {
   assert.equal(response.status, 200);
   assert.deepEqual(bound, ["notice_1", "user_1"]);
 });
+
+
+test("ignores out-of-order FlightByte events so an old snapshot cannot roll back a trip", async () => {
+  let writes = 0;
+  const latest = new Date().toISOString();
+  const db = {
+    prepare() {
+      return { bind() {
+        return {
+          async first() { return { id: "watch_1", user_id: "user_1", trip_id: "trip_1", carrier: "AM", flight_number: "123", flight_date: "2026-12-27", status: "completed", last_event_at: latest }; },
+          async run() { writes++; return { success: true, meta: { changes: 1 } }; }
+        };
+      } };
+    }
+  };
+  const older = new Date(Date.parse(latest) - 60000).toISOString();
+  const result = await processFlightByteEvent({ DB: db }, {
+    id: "evt_old", type: "subscription.activated", subscriptionId: "sub_1",
+    createdAt: older, metadata: { watchId: "watch_1" }
+  }, "sub_1");
+  assert.deepEqual(result, { matched: true, notified: false, stale: true });
+  assert.equal(writes, 0);
+});
