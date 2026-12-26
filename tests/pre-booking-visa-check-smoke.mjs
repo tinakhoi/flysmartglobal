@@ -11,7 +11,7 @@ try {
     page.on("pageerror", error => errors.push(error.message));
     await page.route("https://raw.githubusercontent.com/davidmegginson/ourairports-data/main/airports.csv", route => route.fulfill({status:200,contentType:"text/csv",body:"type,name,iso_country,iata_code,icao_code,municipality\nlarge_airport,Mexico City International Airport,MX,MEX,MMMX,Mexico City\nlarge_airport,John F Kennedy International Airport,US,JFK,KJFK,New York\nsmall_airport,Example Municipal Airfield,US,,KZZZ,Example Town\nlarge_airport,Toronto Pearson International Airport,CA,YYZ,CYYZ,Toronto\n"}));
     await page.route("https://raw.githubusercontent.com/jpatokal/openflights/master/data/airlines.dat", route => route.fulfill({status:200,contentType:"text/plain",headers:{"access-control-allow-origin":"*"},body:'1,"Example Air",,AB,EXA,EXAMPLE,Exampleland,Y\n'}));
-    const airportRequests=[];
+    const airportRequests=[],flightLookups=[];
     await page.route("**/api/aviation/airports**",route=>{
       const url=new URL(route.request().url()),country=url.searchParams.get("country"),offset=Number(url.searchParams.get("offset")||0);
       airportRequests.push({country,offset});
@@ -34,6 +34,11 @@ try {
       const url=new URL(route.request().url()),icao=url.searchParams.get("airlineIcao");
       const flight=icao?{flightNumber:"NIA123",departureAirport:"JFK",arrivalAirport:"MEX",departureTime:"10:00"}:{flightNumber:"AB123",departureAirport:"JFK",arrivalAirport:"MEX",departureTime:"09:00"};
       return route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,status:"LIVE_SCHEDULE_RESULTS",checkedAt:"2026-12-25T00:00:00Z",provider:"FlightAware AeroAPI",flights:[flight]})});
+    });
+    await page.route("**/api/aviation/flight-status**",route=>{
+      const url=new URL(route.request().url());
+      flightLookups.push({carrier:url.searchParams.get("carrier"),flightNumber:url.searchParams.get("flightNumber"),date:url.searchParams.get("date")});
+      return route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,status:"FLIGHT_STATUS_LIVE",source:"FlightByte",checkedAt:"2026-12-26T00:00:00Z",flight:{ident:"AB123",status:"scheduled"}})});
     });
     await page.route("**/api/visa/document-types**",route=>{
       const issuer=new URL(route.request().url()).searchParams.get("issuer");
@@ -109,6 +114,9 @@ try {
     await page.locator('#fsg-pv-form select[name="airlineCode"]').selectOption("AB");
     await iataScheduleResponse;
     await page.locator('#fsg-pv-form select[name="scheduledFlightNumber"]').selectOption("AB123");
+    await page.locator("#pv-verify-flight").click();
+    await page.waitForFunction(()=>document.querySelector("#pv-flight-status")?.textContent.includes("FlightByte"));
+    assert.deepEqual(flightLookups[0],{carrier:"AB",flightNumber:"123",date:"2027-04-10"},"known-flight lookup must split the selected IATA code from the flight number and use the travel date");
     await page.locator('#fsg-pv-form select[name="documentIssuer"]').selectOption("US");
     await page.waitForFunction(() => Array.from(document.querySelector('#fsg-pv-form select[name="documentCategoryDetail"]').options).some(option=>option.value==="Standard Visitor"));
     await page.locator('#fsg-pv-form select[name="documentCategory"]').selectOption("tourism");
