@@ -55,7 +55,7 @@ async function audit(env,actor,action,targetType=null,targetId=null,details={}){
 function validEmail(s){return typeof s==="string"&&s.length<=254&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);}
 function validDate(s){if(!s)return true;if(typeof s!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(s))return false;const [y,m,d]=s.split("-").map(Number);const date=new Date(Date.UTC(y,m-1,d));return date.getUTCFullYear()===y&&date.getUTCMonth()===m-1&&date.getUTCDate()===d;}
 const TRAVEL_INTELLIGENCE_MODEL="@cf/google/gemma-4-26b-a4b-it";
-const TRAVEL_INTELLIGENCE_FALLBACK_MODEL="@cf/meta/llama-3.3-70b-instruct-fp8-fast";
+const TRAVEL_INTELLIGENCE_FALLBACK_MODEL="@cf/qwen/qwen3.8-27b";
 function safeTravelSource(value){
   try{const u=new URL(value);if(u.protocol!=="https:"||u.username||u.password||!u.hostname||u.hostname==="localhost"||u.hostname.endsWith(".localhost"))return null;u.hash="";return u.toString();}catch{return null;}
 }
