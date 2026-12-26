@@ -5,6 +5,7 @@
  */
 import { runLegalMonitor, publicLegalSources, publicLegalUpdates, adminLegalChanges, adminLegalSources, updateLegalSourceStatus, reviewLegalChange } from "./legal-monitor.js";
 import { runGlobalSourceDiscovery, adminLegalSourceCandidates, reviewLegalSourceCandidate } from "./source-discovery.js";
+import { hasVerifiedLegalSource } from "./legal-source-evidence.js";
 import { checkVisaReadiness, getVisaRuleCoverage, answerVisaQuestion } from "./visa-engine.js";
 import { runFlightPriceAlerts, validateAlertInput } from "./price-alerts.js";
 import { validateAffiliateEvent } from "./affiliate-events.js";
@@ -394,6 +395,7 @@ async function handle(request,env){
     if(!["verify","future_effective","conflicting","withdraw"].includes(decision))return fail("Choose a supported review decision.",400);
     if(decision==="verify"&&(b.sourceReviewed!==true||typeof b.verificationNote!=="string"||b.verificationNote.trim().length<20))return fail("Manually review the official procedure and record at least 20 characters of evidence notes.",400);
     const route=await env.DB.prepare("SELECT * FROM visa_application_routes WHERE id=?").bind(visaAppRouteId).first();if(!route)return fail("Application route not found.",404);
+    if(decision==="verify"&&!await hasVerifiedLegalSource(env,route.source_url,["visa","immigration","border_entry","consular_directory","fees","processing_times"]))return fail("An application route can only be verified when its exact source URL is active and human-verified in the official source registry with independent evidence.",409);
     if(decision==="verify"&&["in_person","mail","authorized_center","diplomatic_channel"].includes(route.application_method)&&!route.office_id)return fail("Link a verified receiving office or authorized filing centre with its postal/physical address before publishing this filing method.",409);
     if(decision==="verify"&&route.office_id){
       const office=await env.DB.prepare("SELECT status,address,host_country,accepted_residence_countries_json FROM visa_application_offices WHERE id=?").bind(route.office_id).first();
@@ -417,6 +419,7 @@ async function handle(request,env){
     if(!["verify","future_effective","conflicting","withdraw"].includes(decision))return fail("Choose a supported review decision.",400);
     if(decision==="verify"&&(b.sourceReviewed!==true||typeof b.verificationNote!=="string"||b.verificationNote.trim().length<20))return fail("Manually verify the office jurisdiction and record evidence notes.",400);
     const office=await env.DB.prepare("SELECT * FROM visa_application_offices WHERE id=?").bind(visaAppOfficeId).first();if(!office)return fail("Application office not found.",404);
+    if(decision==="verify"&&!await hasVerifiedLegalSource(env,office.source_url,["consular_directory","immigration","visa","border_entry"]))return fail("A consular office can only be verified when its exact source URL is active and human-verified in the official source registry with independent evidence.",409);
     if(decision==="verify"&&["embassy","consulate","high_commission","visa_application_centre","representing_mission"].includes(office.office_type)){
       let accepted=[];try{accepted=JSON.parse(office.accepted_residence_countries_json||"[]")}catch{}
       if(!office.address||!office.host_country||!accepted.length)return fail("A physical consular office needs an official street address, host country and explicit accepted-residence jurisdiction before publication.",409);
@@ -740,6 +743,7 @@ async function handle(request,env){
     if(decision==="verify"&&(b.sourceReviewed!==true||typeof b.verificationNote!=="string"||b.verificationNote.trim().length<20))return fail("Confirm manual review of the official source and record a verification note of at least 20 characters.",400);
     const rule=await env.DB.prepare("SELECT * FROM visa_rules WHERE id=?").bind(visaRuleReview[1]).first();
     if(!rule)return fail("Visa rule not found.",404);
+    if(decision==="verify"&&!await hasVerifiedLegalSource(env,rule.source_url,["visa","immigration","border_entry"]))return fail("A visa rule can only be verified when its exact source URL is active and human-verified in the official source registry with independent evidence.",409);
     const status=decision==="verify"?"verified":decision==="future_effective"?"future_effective":decision==="conflicting"?"conflicting":"withdrawn";
     const nextVersion=Number(rule.rule_version)+1,verifiedAt=decision==="verify"?new Date().toISOString():rule.last_verified_at;
     const snapshot={...rule,rule_version:nextVersion,status,reviewer_id:user.id,last_verified_at:verifiedAt,review_note:String(b.verificationNote||"").slice(0,1000)};
