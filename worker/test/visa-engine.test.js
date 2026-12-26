@@ -296,6 +296,13 @@ test("coverage separates monitored official sources from verified legal rules an
   const result=await getVisaRuleCoverage({DB});
   const pairQuery=queries.find(sql=>sql.includes("AS pair_count"));
   assert.ok(pairQuery.endsWith("passport_nationality<>'*')"));
+  const publicRuleQueries=queries.filter(sql=>sql.includes("FROM visa_rules"));
+  const publicRouteQueries=queries.filter(sql=>sql.includes("FROM visa_application_routes"));
+  const publicOfficeQueries=queries.filter(sql=>sql.includes("FROM visa_application_offices"));
+  assert.ok(publicRuleQueries.length>=2&&publicRuleQueries.every(sql=>sql.includes("verification_evidence_note")&&sql.includes("verification_checked_by")&&sql.includes("s.active=1")),"visa rule coverage counts must require current evidence-backed sources");
+  assert.ok(publicRouteQueries.length>=1&&publicRouteQueries.every(sql=>sql.includes("verification_evidence_note")&&sql.includes("verification_checked_by")&&sql.includes("s.active=1")),"application route coverage must require current evidence-backed sources");
+  assert.ok(publicOfficeQueries.length>=1&&publicOfficeQueries.every(sql=>sql.includes("verification_evidence_note")&&sql.includes("verification_checked_by")&&sql.includes("s.active=1")),"consular office coverage must require current evidence-backed sources");
+
   assert.equal(result.verifiedRuleCount,0);
   assert.equal(result.verifiedApplicationRouteCount,0);
   assert.equal(result.verifiedConsularOfficeCount,0);
