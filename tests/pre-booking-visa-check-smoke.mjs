@@ -60,8 +60,6 @@ try {
     await page.locator('#fsg-pv-form select[name="purpose"]').selectOption("tourism");
     await page.locator('#fsg-pv-form input[name="stayDays"]').fill("14");
     await page.locator('#fsg-pv-form select[name="airlineCode"]').selectOption("AB");
-    await page.locator('#fsg-pv-form select[name="scheduledFlightNumber"] option[value="AB123"]').waitFor();
-    await page.locator('#fsg-pv-form select[name="scheduledFlightNumber"]').selectOption("AB123");
     await page.locator('#fsg-pv-form select[name="transitMode"]').selectOption("landside");
     await page.locator('#fsg-pv-form textarea[name="documentDetails"]').fill("U.S. permanent residence card; valid through 2028; multiple entry.");
     await page.locator('#fsg-pv-form select[name="destination"]').selectOption("MX");
@@ -70,6 +68,8 @@ try {
     await page.locator('#fsg-pv-form select[name="transitAirport"]').selectOption("JFK",{timeout:15000});
     await page.locator("#pv-add-transit-stop").click();
     await page.locator('#fsg-pv-form input[name="departureDate"]').fill("2027-04-10");
+    await page.locator('#fsg-pv-form select[name="scheduledFlightNumber"] option[value="AB123"]').waitFor();
+    await page.locator('#fsg-pv-form select[name="scheduledFlightNumber"]').selectOption("AB123");
     await page.locator('#fsg-pv-form select[name="documentIssuer"]').selectOption("US");
     await page.locator('#fsg-pv-form select[name="documentCategory"]').selectOption("tourism");
     await page.locator('#fsg-pv-form input[name="documentCategoryDetail"]').fill("Standard Visitor");
