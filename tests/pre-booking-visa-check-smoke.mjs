@@ -30,7 +30,11 @@ try {
       body: JSON.stringify({ ok: true, sources: [{ id: "sample-source" }] })
     }));
     await page.route("**/api/aviation/airlines**", route => route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,status:"LIVE_AIRLINE_RESULTS",checkedAt:"2026-12-25T00:00:00Z",totalMatches:1,license:"ODbL-1.0",airlines:[{name:"Example Air",iataCode:"AB",icaoCode:"EXA",country:"Exampleland"},{name:"No IATA Air",iataCode:null,icaoCode:"NIA",country:"Exampleland"}]})}));
-    await page.route("**/api/aviation/airport-arrivals**", route => route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,status:"LIVE_SCHEDULE_RESULTS",checkedAt:"2026-12-25T00:00:00Z",provider:"FlightAware AeroAPI",flights:[{flightNumber:"AB123",departureAirport:"JFK",arrivalAirport:"MEX",departureTime:"09:00"}]})}));
+    await page.route("**/api/aviation/airport-arrivals**", route => {
+      const url=new URL(route.request().url()),icao=url.searchParams.get("airlineIcao");
+      const flight=icao?{flightNumber:"NIA123",departureAirport:"JFK",arrivalAirport:"MEX",departureTime:"10:00"}:{flightNumber:"AB123",departureAirport:"JFK",arrivalAirport:"MEX",departureTime:"09:00"};
+      return route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,status:"LIVE_SCHEDULE_RESULTS",checkedAt:"2026-12-25T00:00:00Z",provider:"FlightAware AeroAPI",flights:[flight]})});
+    });
     await page.route("**/api/visa/document-types**",route=>{
       const issuer=new URL(route.request().url()).searchParams.get("issuer");
       const types=issuer==="US"?[{id:"visitor",name:"Standard Visitor",category:"tourist",method:"embassy",sourceUrl:"https://travel.state.gov/",sourceName:"U.S. Department of State",sourceType:"government"}]:[];
@@ -100,6 +104,7 @@ try {
     await page.locator('#fsg-pv-form select[name="airlineCode"]').selectOption("NIA");
     const icaoResponse=await icaoScheduleResponse;
     assert.equal(new URL(icaoResponse.url()).searchParams.get("airlineIcao"),"NIA","ICAO-only airlines must use the airlineIcao query parameter");
+    await page.waitForFunction(()=>Array.from(document.querySelector("#fsg-pv-form select[name='scheduledFlightNumber']").options).some(option=>option.value==="NIA123"));
     const iataScheduleResponse=page.waitForResponse(response=>response.url().includes("/api/aviation/airport-arrivals")&&new URL(response.url()).searchParams.get("airline")==="AB");
     await page.locator('#fsg-pv-form select[name="airlineCode"]').selectOption("AB");
     await iataScheduleResponse;
