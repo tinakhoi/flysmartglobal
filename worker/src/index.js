@@ -864,10 +864,15 @@ async function handle(request,env,executionCtx){
     if(!env.BRAVE_SEARCH_API_KEY)return json({ok:false,error:"Live web search is not configured. The Google Search links remain available; configure BRAVE_SEARCH_API_KEY in Cloudflare to enable server-side results.",queryId,results:[]},503,headers);
     const endpoint=new URL("https://api.search.brave.com/res/v1/web/search");
     endpoint.searchParams.set("q",searchQuery);endpoint.searchParams.set("country","ALL");endpoint.searchParams.set("search_lang",language==="vi"?"en":language);endpoint.searchParams.set("count","10");endpoint.searchParams.set("extra_snippets","true");endpoint.searchParams.set("text_decorations","false");
-    let upstream;
-    try{upstream=await fetch(endpoint.toString(),{headers:{Accept:"application/json","X-Subscription-Token":env.BRAVE_SEARCH_API_KEY},signal:AbortSignal.timeout(12000)});}
-    catch{await env.DB.prepare("UPDATE global_search_queries SET status='provider_error' WHERE id=?").bind(queryId).run();return json({ok:false,error:"The web search provider is temporarily unavailable. Try again later.",queryId,results:[]},502,headers);}
-    if(!upstream.ok){await env.DB.prepare("UPDATE global_search_queries SET status='provider_error' WHERE id=?").bind(queryId).run();return json({ok:false,error:"The web search provider returned HTTP "+upstream.status+".",queryId,results:[]},502,headers);}
+    let upstream=null;
+    for(let attempt=1;attempt<=3;attempt++){
+      try{upstream=await fetch(endpoint.toString(),{headers:{Accept:"application/json","X-Subscription-Token":env.BRAVE_SEARCH_API_KEY},signal:AbortSignal.timeout(12000)});}
+      catch{upstream=null;}
+      if(upstream&&(upstream.ok||![429,500,502,503,504].includes(upstream.status)))break;
+      if(attempt<3)await new Promise(resolve=>setTimeout(resolve,250*attempt));
+    }
+    if(!upstream){await env.DB.prepare("UPDATE global_search_queries SET status='provider_error' WHERE id=?").bind(queryId).run();return json({ok:false,error:"The web search provider is temporarily unavailable after three attempts.",queryId,results:[]},502,headers);}
+    if(!upstream.ok){await env.DB.prepare("UPDATE global_search_queries SET status='provider_error' WHERE id=?").bind(queryId).run();return json({ok:false,error:"The web search provider returned HTTP "+upstream.status+" after retry.",queryId,results:[]},502,headers);}
     let data;try{data=await upstream.json();}catch{await env.DB.prepare("UPDATE global_search_queries SET status='provider_error' WHERE id=?").bind(queryId).run();return json({ok:false,error:"The web search provider returned invalid data.",queryId,results:[]},502,headers);}
     const rows=Array.isArray(data?.web?.results)?data.web.results:[];
     const seen=new Set(),results=[];
