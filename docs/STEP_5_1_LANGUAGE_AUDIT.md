@@ -38,7 +38,7 @@ This is a dictionary-key audit, not proof that every screen has passed visual/br
 
 - `external-link-translation.js`: detects external HTTP(S) links created initially or dynamically, offers Google Translate website handoff in the currently selected EN/ES/VI language, and adds an explicit original-website link. It excludes internal links, downloads, non-HTTP schemes, `translate="no"` content and sponsored links handled by the partner dialog.
 - `partner-language.js`: adds a separate translated-page action while retaining the original partner handoff and its exact affiliate URL/tracking parameters.
-- `fsg-text-translation.js`: client for the server-side Google Cloud Translation endpoint; keeps original text and labels translated text as machine translated.
+- `fsg-text-translation.js`: client for the server-side Google Cloud Translation endpoint; keeps original text, labels translated text visibly as machine translated, and visibly marks original text when the API is unavailable.
 - `worker/src/index.js`: adds `POST /api/translate`, with server-side API-key use, EN/ES/VI target allow-list, input-size limits, request-count rate limit, no-store responses and no logging of submitted text. Health reports whether the Google key is configured.
 - `visa-immigration.js`: passes the selected language to the immigration AI endpoint and sends dynamic web-search titles/descriptions through the translation client.
 - `pre-booking-visa-check.js`: passes selected language to the immigration AI endpoint and completes the missing EN/ES/VI entry-outcome labels.
