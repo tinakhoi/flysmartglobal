@@ -64,17 +64,23 @@ async function wikiTravelEvidence(host,query){
     return pages.map(page=>({title:String(page.title||"").slice(0,200),url:safeTravelSource(page.fullurl)||("https://"+host+"/wiki/"+encodeURIComponent(String(page.title||"").replace(/ /g,"_"))),domain:host,description:String(page.extract||"").replace(/\\s+/g," ").slice(0,1800),provider:host.includes("wikivoyage")?"Wikivoyage":"Wikipedia"})).filter(x=>x.title&&x.description);
   }catch{return [];}
 }
-async function openDestinationContext(destination){
+async function openDestinationContext(destination,coordinates={}){
   const city=String(destination||"").split(",")[0].trim().slice(0,100);
   if(city.length<2)return {place:null,weather:null};
   try{
-    const url=new URL("https://geocoding-api.open-meteo.com/v1/search");
-    url.search=new URLSearchParams({name:city,count:"3",language:"en",format:"json"}).toString();
-    const response=await fetch(url.toString(),{headers:{Accept:"application/json"},signal:AbortSignal.timeout(8000)});
-    if(!response.ok)return {place:null,weather:null};
-    const data=await response.json(),rows=Array.isArray(data.results)?data.results:[];
-    const qualifier=String(destination||"").split(",").slice(1).join(" ").trim().toLowerCase();
-    const place=(qualifier?rows.find(x=>[x.country,x.admin1].filter(Boolean).join(" ").toLowerCase().includes(qualifier)):null)||rows[0];
+    let place=null;
+    const latitude=Number(coordinates.latitude),longitude=Number(coordinates.longitude);
+    if(Number.isFinite(latitude)&&latitude>=-90&&latitude<=90&&Number.isFinite(longitude)&&longitude>=-180&&longitude<=180){
+      place={name:city,country:String(coordinates.country||"").slice(0,100),country_code:String(coordinates.countryCode||"").slice(0,2),admin1:String(coordinates.region||"").slice(0,100),latitude,longitude,timezone:String(coordinates.timezone||"").slice(0,80)};
+    }else{
+      const url=new URL("https://geocoding-api.open-meteo.com/v1/search");
+      url.search=new URLSearchParams({name:city,count:"3",language:"en",format:"json"}).toString();
+      const response=await fetch(url.toString(),{headers:{Accept:"application/json"},signal:AbortSignal.timeout(8000)});
+      if(!response.ok)return {place:null,weather:null};
+      const data=await response.json(),rows=Array.isArray(data.results)?data.results:[];
+      const qualifier=String(destination||"").split(",").slice(1).join(" ").trim().toLowerCase();
+      place=(qualifier?rows.find(x=>[x.country,x.admin1].filter(Boolean).join(" ").toLowerCase().includes(qualifier)):null)||rows[0];
+    }
     if(!place||!Number.isFinite(Number(place.latitude))||!Number.isFinite(Number(place.longitude)))return {place:null,weather:null};
     const normalizedPlace={name:place.name,country:place.country,countryCode:place.country_code,region:place.admin1,latitude:Number(place.latitude),longitude:Number(place.longitude),timezone:place.timezone};
     try{
@@ -88,7 +94,7 @@ async function openDestinationContext(destination){
     }catch{return {place:normalizedPlace,weather:null};}
   }catch{return {place:null,weather:null};}
 }
-async function searchTravelEvidence(env,query,language,destination){
+async function searchTravelEvidence(env,query,language,destination,coordinates){
   const results=[],seen=new Set(),providers=[];
   const add=(item)=>{const url=safeTravelSource(item.url);if(!url||seen.has(url))return;seen.add(url);results.push({...item,url});};
   if(env.BRAVE_SEARCH_API_KEY){
@@ -110,7 +116,7 @@ async function searchTravelEvidence(env,query,language,destination){
   ]);
   wikiQueries.flat().forEach(add);
   if(wikiQueries.some(rows=>rows.length))providers.push("Wikimedia");
-  const context=await openDestinationContext(destination||query);
+  const context=await openDestinationContext(destination||query,coordinates||{});
   if(context.weather){
     const w=context.weather;
     const description="Current observation "+w.observedAt+"; "+w.temperatureC+"°C; feels like "+w.feelsLikeC+"°C; humidity "+w.humidity+"%; wind "+w.windKmh+" km/h; timezone "+w.timezone+". Five-day forecast: "+w.forecast.map(x=>x.date+" "+x.lowC+"–"+x.highC+"°C").join("; ");
@@ -137,7 +143,7 @@ async function runTravelIntelligence(env,input,language){
       ? subject+" things to do attractions local experiences visitor information official tourism guide"
       : question;
   let evidence;
-  try{evidence=await searchTravelEvidence(env,searchQuery,language,destination||question);}
+  try{evidence=await searchTravelEvidence(env,searchQuery,language,destination||question,{latitude:input.latitude,longitude:input.longitude,country:input.country,countryCode:input.countryCode,region:input.region,timezone:input.timezone});}
   catch{return {ok:false,error:"Global travel search is temporarily unavailable. Please try again.",status:502};}
   const sources=evidence.results;
   const languageName=({en:"English",es:"Spanish",vi:"Vietnamese"})[language]||"English";
