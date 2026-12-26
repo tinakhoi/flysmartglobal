@@ -1336,8 +1336,12 @@ async function handle(request,env,executionCtx){
   }
   if(path==="/api/admin/users/role"&&method==="POST"){
     if(user.role!=="super_admin")return fail("Super Admin access required.",403);
-    const b=await body(request);if(!b||!b.userId||!["user","admin"].includes(b.role))return fail("Invalid role change.");
-    await env.DB.prepare("UPDATE users SET role=?,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=?").bind(b.role,b.userId).run();await audit(env,user.id,"user.role.change","user",b.userId,{role:b.role});return json({ok:true},200,headers);
+    const b=await body(request);if(!b||typeof b.userId!=="string"||b.userId===user.id||!["user","admin"].includes(b.role))return fail("Invalid role change.");
+    const target=await env.DB.prepare("SELECT id,role FROM users WHERE id=?").bind(b.userId).first();
+    if(!target||target.role==="super_admin")return fail("This account cannot be changed.");
+    const changed=await env.DB.prepare("UPDATE users SET role=?,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=? AND role!='super_admin'").bind(b.role,b.userId).run();
+    if(!changed.meta.changes)return fail("User role was not changed.",404);
+    await audit(env,user.id,"user.role.change","user",b.userId,{role:b.role});return json({ok:true},200,headers);
   }
   if(path==="/api/partner/postback"&&method==="POST"){
     if(!env.AFFILIATE_INGEST_SECRET||request.headers.get("X-Partner-Secret")!==env.AFFILIATE_INGEST_SECRET)return fail("Partner authorization failed.",403);
