@@ -122,6 +122,14 @@ jobs:
           }
           const health = await get("/api/health");
           console.log("Staging health check:", health.service, health.environment || "production-mode");
+          if (health.capabilities?.googleCloudTranslation) {
+            const translationResponse = await fetch(base + "/api/translate", { method: "POST", headers: { "content-type": "application/json", accept: "application/json", origin: "https://flysmartglobal.pages.dev" }, body: JSON.stringify({ texts: ["Visa application requirements must be checked with the official authority."], sourceLanguage: "en", targetLanguage: "vi" }) });
+            const translationBody = await translationResponse.json().catch(() => null);
+            if (!translationResponse.ok || translationBody?.ok !== true || !translationBody.translations?.[0]?.text) throw new Error("Google Cloud Translation staging smoke test failed: HTTP " + translationResponse.status);
+            console.log("Google Cloud Translation EN→VI smoke test passed.");
+          } else {
+            console.log("Google Cloud Translation secret is not configured; API activation remains pending.");
+          }
           const sourceProbe = await fetch(base + "/api/legal/sources", { headers: { accept: "application/json" } });
           console.log("Public legal-source endpoint status:", sourceProbe.status, (await sourceProbe.text()).slice(0, 500));
           const globalCatalogue = await get("/api/visa/global-catalogue");
