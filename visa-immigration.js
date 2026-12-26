@@ -78,7 +78,7 @@ async function loadVisaTypeCatalogue(){
   catch{visaDocumentTypes=[];}
  }
  document.querySelectorAll("[data-visa-document]").forEach(renderVisaTypeOptions);
- document.getElementById("visaTypeCoverageNote").textContent=t().visaTypeCoverageNote;
+ document.querySelectorAll(".visa-type-coverage-note").forEach(node=>node.textContent=t().visaTypeCoverageNote);
 }
 function applySelectedVisaType(entry){
  const select=entry.querySelector('[name="visaCategoryDetail"]'),option=select?.selectedOptions?.[0];
