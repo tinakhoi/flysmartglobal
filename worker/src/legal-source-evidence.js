@@ -17,7 +17,7 @@ export async function findVerifiedLegalSource(env, sourceUrl, countryCode, allow
   if (!topics.length) return null;
   const placeholders = topics.map(() => "?").join(",");
   return env.DB.prepare(
-    "SELECT id,country_code,topic,verification_evidence_url,verification_checked_at FROM legal_sources WHERE url=? AND country_code=? AND active=1 AND verification_status='verified' AND verification_evidence_url IS NOT NULL AND trim(verification_evidence_url)<>'' AND verification_evidence_note IS NOT NULL AND length(trim(verification_evidence_note))>=20 AND topic IN (" + placeholders + ") LIMIT 1"
+    "SELECT id,country_code,topic,verification_evidence_url,verification_checked_at FROM legal_sources WHERE url=? AND country_code=? AND active=1 AND verification_status='verified' AND verification_evidence_url IS NOT NULL AND trim(verification_evidence_url)<>'' AND verification_evidence_note IS NOT NULL AND length(trim(verification_evidence_note))>=20 AND verification_checked_at IS NOT NULL AND verification_checked_by IS NOT NULL AND trim(verification_checked_by)<>'' AND topic IN (" + placeholders + ") LIMIT 1"
   ).bind(normalized, country, ...topics).first();
 }
 
