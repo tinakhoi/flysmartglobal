@@ -42,6 +42,12 @@ export async function syncGlobalVisaSources(env, options = {}) {
   const index = await response.json();
   const destinations = Array.isArray(index?.destinations) ? index.destinations : [];
   if (destinations.length < 120) throw new Error("Global visa reference index does not contain 120+ destinations.");
+  const state = await env.DB.prepare("SELECT next_index,total_destinations,last_sync_at,cycle_failed_count FROM visa_reference_sync_state WHERE sync_key=?").bind("travelrequirements-primary-sources").first();
+  const currentIndex = Math.max(0, Math.min(destinations.length - 1, Number(state?.next_index) || 0));
+  const lastFullSync = state?.last_sync_at ? Date.parse(state.last_sync_at) : 0;
+  if(currentIndex===0&&lastFullSync&&Date.now()-lastFullSync<7*24*60*60*1000){
+    return {ok:true,skipped:true,reason:"GLOBAL_REFERENCE_SYNC_FRESH",totalDestinations:destinations.length,lastSyncAt:state.last_sync_at};
+  }
   let portalDestinations = [];
   try {
     const portalResponse = await fetch(PORTAL_INDEX_URL, { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(12000) });
@@ -50,12 +56,6 @@ export async function syncGlobalVisaSources(env, options = {}) {
       portalDestinations = Array.isArray(portalIndex?.destinations) ? portalIndex.destinations : [];
     }
   } catch { /* The TravelRequirements source rotation continues even if the portal catalogue is offline. */ }
-  const state = await env.DB.prepare("SELECT next_index,total_destinations,last_sync_at,cycle_failed_count FROM visa_reference_sync_state WHERE sync_key=?").bind("travelrequirements-primary-sources").first();
-  const currentIndex = Math.max(0, Math.min(destinations.length - 1, Number(state?.next_index) || 0));
-  const lastFullSync = state?.last_sync_at ? Date.parse(state.last_sync_at) : 0;
-  if(currentIndex===0&&lastFullSync&&Date.now()-lastFullSync<7*24*60*60*1000){
-    return {ok:true,skipped:true,reason:"GLOBAL_REFERENCE_SYNC_FRESH",totalDestinations:destinations.length,lastSyncAt:state.last_sync_at};
-  }
   const start=currentIndex;
   const batch = destinations.slice(start, start + batchSize);
   let countriesProcessed = 0, sourceLinksRegistered = 0, portalLinksRegistered = 0, portalCountriesProcessed = 0, portalSkipped = 0, portalFailed = 0, skipped = 0, failed = 0;
