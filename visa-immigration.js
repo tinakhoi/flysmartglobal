@@ -368,7 +368,7 @@ async function loadExternalVisaPortals(country){
 async function loadCoverage(){
  const node=document.getElementById("coverageNote");
  try{
-  const response=await fetch("/api/visa/coverage",{headers:{Accept:"application/json"},cache:"no-store"});
+  const response=await fetch("/api/legal/coverage",{headers:{Accept:"application/json"},cache:"no-store"});
   if(!response.ok)throw new Error();
   const data=await response.json();
   const count=Number(data.verifiedRuleCount||0),pairs=Number(data.verifiedRuleProfilePairs||0);
