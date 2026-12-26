@@ -1400,11 +1400,11 @@ async function handle(request,env,executionCtx){
     const buckets=reportPeriodBuckets(from,to,groupBy,timezone);
     const bucketLimit=groupBy==="daily"?366:groupBy==="weekly"?260:groupBy==="monthly"?120:50;
     if(!buckets.length||buckets.length>bucketLimit)return fail("The selected report range exceeds the supported "+groupBy+" bucket limit ("+bucketLimit+").",400);
-    const makeCase=column=>"CASE "+buckets.map(bucket=>"WHEN "+column+">=? AND "+column+"<? THEN '"+bucket.period+"'").join(" ")+" END";
+    const sqlLiteral=value=>"'"+String(value).replace(/'/g,"''")+"'";
+    const makeCase=column=>"CASE "+buckets.map(bucket=>"WHEN "+column+">="+sqlLiteral(bucket.start)+" AND "+column+"<"+sqlLiteral(bucket.end)+" THEN "+sqlLiteral(bucket.period)).join(" ")+" END";
     const grouped=async(table,column)=>{
-      const values=buckets.flatMap(bucket=>[bucket.start,bucket.end]);
       const expression=makeCase(column);
-      const result=await env.DB.prepare("SELECT "+expression+" AS period,COUNT(*) AS total FROM "+table+" WHERE "+column+">=? AND "+column+"<? GROUP BY period ORDER BY period ASC").bind(...values,buckets[0].start,buckets[buckets.length-1].end).all();
+      const result=await env.DB.prepare("SELECT "+expression+" AS period,COUNT(*) AS total FROM "+table+" WHERE "+column+">=? AND "+column+"<? GROUP BY period ORDER BY period ASC").bind(buckets[0].start,buckets[buckets.length-1].end).all();
       return result;
     };
     const [users,trips,clicks,events]=await Promise.all([grouped("users","created_at"),grouped("trips","created_at"),grouped("affiliate_clicks","clicked_at"),grouped("affiliate_events","received_at")]);
