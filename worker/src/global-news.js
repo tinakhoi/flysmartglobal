@@ -48,7 +48,7 @@ export async function runGlobalNewsCollection(env){
     const seen=new Set();let count=0;
     for(const item of rows){
       const link=safeNewsUrl(item.url);if(!link||seen.has(link))continue;seen.add(link);
-      const domain=new URL(link).hostname.toLowerCase(),title=String(item.title||domain).slice(0,240),snippet=String(item.description||item.snippet||"").replace(/<[^>]*>/g," ").slice(0,1200),published=String(item.age||item.page_fetched||"").slice(0,80);
+      const domain=new URL(link).hostname.toLowerCase(),title=String(item.title||domain).slice(0,240),snippet=String(item.description||item.snippet||"").replace(/<[^>]*>/g," ").slice(0,1200),published=String(item.page_age||item.page_fetched||item.age||"").slice(0,80);
       await env.DB.prepare("INSERT OR IGNORE INTO global_search_results(id,query_id,title,url,domain,snippet,published_at,provider,is_official_verified) VALUES(?,?,?,?,?,?,?,?,0)").bind(crypto.randomUUID(),queryId,title,link,domain,snippet,published||null,provider).run();
       count++;added++;
       if(count>=10)break;
