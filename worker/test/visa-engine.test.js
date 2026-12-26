@@ -111,7 +111,7 @@ test("immigration assistant refuses to invent answers without reviewed evidence"
 });
 
 test("coverage exposes verified route, nationality, profile-pair and office dimensions",async()=>{
-  const db={prepare(sql){const result={all:async()=>({results:sql.includes("FROM visa_rules")?[{rule_type:"entry",rule_count:6,destination_count:3,nationality_count:2,verified_profile_pairs:4,last_verified_at:"2026-12-24T00:00:00Z"}]:[]}),first:async()=>sql.includes("visa_application_routes")?{count:4,countries:2,nationalities:2,verified_profile_pairs:3,last_verified_at:"2026-12-24T00:00:00Z"}:sql.includes("visa_application_offices")?{count:3,countries:2,host_countries:1}:{n:0}};return {...result,bind(){return result;}};}};
+  const sqlSeen=[];const db={prepare(sql){sqlSeen.push(sql);const result={all:async()=>({results:sql.includes("FROM visa_rules")?[{rule_type:"entry",rule_count:6,destination_count:3,nationality_count:2,verified_profile_pairs:4,last_verified_at:"2026-12-24T00:00:00Z"}]:[]}),first:async()=>sql.includes("visa_application_routes")?{count:4,countries:2,nationalities:2,verified_profile_pairs:3,last_verified_at:"2026-12-24T00:00:00Z"}:sql.includes("visa_application_offices")?{count:3,countries:2,host_countries:1}:{n:0}};return {...result,bind(){return result;}};}};
   const result=await getVisaRuleCoverage({DB:db});
   assert.equal(result.verifiedRuleCount,6);
   assert.equal(result.verifiedRuleProfilePairs,4);
@@ -126,6 +126,7 @@ test("coverage exposes verified route, nationality, profile-pair and office dime
   assert.ok(result.coverageLimitations.some(x=>/passport type, residence, purpose/i.test(x)));
   assert.ok(result.coverageLimitations.some(x=>/Source-catalogue/i.test(x)));
   assert.match(result.note,/never visa-free/i);
+  assert.equal(sqlSeen.filter(sql=>sql.includes("verified_profile_pairs")).every(sql=>sql.includes("CASE WHEN passport_nationality<>' * '")||sql.includes("CASE WHEN passport_nationality<>' * '")),true);
 });
 test("zero verified visa records remains an explicit no-coverage state",async()=>{
   const db={prepare(sql){const result={all:async()=>({results:[]}),first:async()=>sql.includes("visa_application_routes")?{count:0,countries:0,nationalities:0,verified_profile_pairs:0,last_verified_at:null}:sql.includes("visa_application_offices")?{count:0,countries:0,host_countries:0}:{n:0}};return {...result,bind(){return result;}};}};
