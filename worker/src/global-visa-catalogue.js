@@ -77,8 +77,9 @@ export async function syncGlobalVisaSources(env, options = {}) {
     } catch { failed++; countriesProcessed++; }
   }
   const nextIndex = failed>0 ? start : (start + batch.length) % destinations.length;
+  const syncAt = failed>0 ? null : now();
   await env.DB.prepare(
     "UPDATE visa_reference_sync_state SET next_index=?,total_destinations=?,last_sync_at=?,updated_at=? WHERE sync_key=?"
-  ).bind(nextIndex, destinations.length, now(), now(), "travelrequirements-primary-sources").run();
+  ).bind(nextIndex, destinations.length, syncAt, now(), "travelrequirements-primary-sources").run();
   return { ok: true, source: "TravelRequirements.info CC BY 4.0 primary-source references", totalDestinations: destinations.length, batchStart: start, countriesProcessed, sourceLinksRegistered, skipped, failed, nextIndex, classification: "OFFICIAL_SOURCE_CANDIDATES_NEEDS_RECHECK_NOT_FSG_VERIFIED" };
 }
