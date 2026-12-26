@@ -99,7 +99,7 @@ jobs:
           set -euo pipefail
           echo "::warning::Restoring D1 overwrites current production data and cancels in-flight database queries."
           RESTORE_UNIX=$(date -u -d "$RESTORE_TIMESTAMP" +%s)
-          npx wrangler d1 time-travel restore flysmartglobal --timestamp="$RESTORE_UNIX" --force
+          printf 'y\\n' | npx wrangler d1 time-travel restore flysmartglobal --timestamp="$RESTORE_UNIX"
           npx wrangler d1 migrations apply flysmartglobal --remote
           npx wrangler d1 execute flysmartglobal --remote --command "SELECT (SELECT COUNT(*) FROM users) AS users,(SELECT COUNT(*) FROM visa_rules) AS visa_rules,(SELECT COUNT(*) FROM legal_sources) AS legal_sources;"
           curl -fsS --max-time 30 "https://flysmartglobal-api.tinakhoi0303.workers.dev/api/health?restore-smoke=$(date -u +%s)" -H 'Cache-Control: no-cache' -o "$RUNNER_TEMP/fsg-health.json"
