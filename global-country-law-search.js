@@ -52,6 +52,34 @@ const vehicle="https://www.google.com/search?q="+encodeURIComponent(context+" of
 const rights="https://www.google.com/search?q="+encodeURIComponent(context+" official government rights complaints public services foreigners");
 $("gls-discovery").innerHTML='<strong>'+t.discover+'</strong><p>'+t.keywordHelp+'</p><p>'+t.scopeNote+'</p><p><a href="'+imm+'" target="_blank" rel="noopener noreferrer">'+t.immSearch+' ↗</a> &nbsp; <a href="'+drv+'" target="_blank" rel="noopener noreferrer">'+t.driveSearch+' ↗</a> &nbsp; <a href="'+license+'" target="_blank" rel="noopener noreferrer">'+t.license+' ↗</a> &nbsp; <a href="'+vehicle+'" target="_blank" rel="noopener noreferrer">'+t.vehicle+' ↗</a> &nbsp; <a href="'+rights+'" target="_blank" rel="noopener noreferrer">'+t.rights+' ↗</a></p><p>'+t.notice+'</p>';
 }
+async function runLiveSearch(){
+ const query=$("gls-search").value.trim();
+ if(query.length<2){$("gls-context").textContent="Enter at least two characters to search.";return;}
+ const language=lang();
+ $("gls-results").textContent=language==="vi"?"Đang tìm kiếm web trực tiếp…":language==="es"?"Buscando en la web…":"Searching the web…";
+ try{
+  const response=await fetch("/api/global-search",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({query,countryCode:$("gls-country").value,passportCountryCode:$("gls-passport").value,profile:$("gls-profile").value,topic:$("gls-topic").value,language})});
+  const data=await response.json().catch(()=>null);
+  if(!response.ok||!data?.ok)throw new Error(data?.error||"Live search is temporarily unavailable.");
+  render();
+  const results=$("gls-results");
+  const heading=document.createElement("h4");heading.style.gridColumn="1/-1";heading.textContent=(language==="vi"?"Kết quả tìm kiếm web — chưa xác minh":language==="es"?"Resultados web — no verificados":"Live web results — not verified by FLYSMARTGLOBAL");
+  results.append(heading);
+  for(const item of data.results||[]){
+   let url;try{url=new URL(item.url);}catch{continue;}if(url.protocol!=="https:")continue;
+   const card=document.createElement("article");card.className="gls-card";
+   const title=document.createElement("h4");title.textContent=item.title||item.domain;card.append(title);
+   const description=document.createElement("p");description.textContent=item.description||"";card.append(description);
+   const status=document.createElement("p");status.textContent=(item.provider||data.provider)+" · "+(language==="vi"?"Nguồn chưa được FLYSMARTGLOBAL xác minh":language==="es"?"Fuente no verificada por FLYSMARTGLOBAL":"Source not verified by FLYSMARTGLOBAL");card.append(status);
+   const link=document.createElement("a");link.href=url.toString();link.target="_blank";link.rel="noopener noreferrer";link.textContent=language==="vi"?"Mở nguồn gốc ↗":language==="es"?"Abrir fuente original ↗":"Open original source ↗";card.append(link);
+   results.append(card);
+  }
+  $("gls-context").textContent=(language==="vi"?"Tìm kiếm lúc ":language==="es"?"Búsqueda realizada: ":"Search completed: ")+new Date(data.searchedAt).toLocaleString(language)+" · "+data.provider+" · "+(data.results?.length||0)+" results";
+ }catch(error){
+  render();
+  $("gls-context").textContent=String(error?.message||"Live search is unavailable.");
+ }
+}
 function syncLegacyGuide(){
  const country=$("fsg-law-country"),profile=$("fsg-law-status"),topic=$("fsg-law-topic"),search=$("fsg-law-search");
  if(country){country.value=$("gls-country").value.toLowerCase();country.dispatchEvent(new Event("change"));}
@@ -61,7 +89,7 @@ function syncLegacyGuide(){
 }
 ["gls-country","gls-passport","gls-profile","gls-topic"].forEach(id=>$(id).addEventListener("change",()=>{render();syncLegacyGuide();}));
 $("gls-search").addEventListener("input",()=>{render();syncLegacyGuide();});
-$("gls-search-form").addEventListener("submit",event=>{event.preventDefault();render();syncLegacyGuide();$("gls-results").scrollIntoView({behavior:"smooth",block:"nearest"});});
+$("gls-search-form").addEventListener("submit",event=>{event.preventDefault();render();syncLegacyGuide();runLiveSearch();$("gls-results").scrollIntoView({behavior:"smooth",block:"nearest"});});
 langEl?.addEventListener("change",render);window.addEventListener("fsg:language-changed",render);
 render();syncLegacyGuide();fetch("/api/legal/sources",{headers:{Accept:"application/json"}}).then(r=>{if(!r.ok)throw new Error("unavailable");return r.json();}).then(d=>{sources=Array.isArray(d.sources)?d.sources:[];loadState="ready";render();}).catch(()=>{loadState="error";render();});
 })();
