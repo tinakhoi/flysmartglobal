@@ -7,7 +7,7 @@ const ISO2 = /^[A-Z]{2}$/;
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 const AIRPORT = /^[A-Z0-9]{3,4}$/;
 const TYPES = new Set(["ordinary","diplomatic","official","refugee","other"]);
-const PURPOSES = new Set(["tourism","business","study","work","transit","other"]);
+const PURPOSES = new Set(["tourism","business","study","work","transit","family_visit","fiance","family_sponsorship","family_reunification","sibling_sponsorship","asylum","other"]);
 const DOC_TYPES = new Set(["visa","residence_permit","permanent_residence","other"]);
 const ROUTE_MODES = new Set(["airside","landside","unknown"]);
 const bool = value => value === true || value === 1;
