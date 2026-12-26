@@ -848,7 +848,7 @@ async function handle(request,env,executionCtx){
 
   if(path==="/api/global-news"&&method==="GET"){
     const limit=Math.max(1,Math.min(50,Number(url.searchParams.get("limit"))||20));
-    const rows=await env.DB.prepare("SELECT r.id,r.title,r.url,r.domain,r.snippet,r.published_at,r.provider,q.query_text,q.searched_at FROM global_search_results r JOIN global_search_queries q ON q.id=r.query_id WHERE q.topic='news' AND r.provider='Brave News' ORDER BY q.searched_at DESC LIMIT ?").bind(limit).all();
+    const rows=await env.DB.prepare("SELECT r.id,r.title,r.url,r.domain,r.snippet,r.published_at,r.provider,q.query_text,q.searched_at FROM global_search_results r JOIN global_search_queries q ON q.id=r.query_id WHERE q.topic='news' AND r.provider IN ('Brave News','Brave Web Search (news fallback)') ORDER BY q.searched_at DESC LIMIT ?").bind(limit).all();
     return json({ok:true,provider:"Brave News",verifiedOfficial:false,news:rows.results||[]},200,headers);
   }
 
@@ -900,7 +900,7 @@ async function handle(request,env,executionCtx){
     }
     await env.DB.prepare("UPDATE global_search_queries SET status=?,result_count=? WHERE id=?").bind(results.length?"success":"empty",results.length,queryId).run();
     if(topic==="news"){
-      const cached=await env.DB.prepare("SELECT r.id,r.title,r.url,r.domain,r.snippet AS description,r.published_at AS publishedAt,r.provider,q.searched_at AS collectedAt FROM global_search_results r JOIN global_search_queries q ON q.id=r.query_id WHERE q.topic='news' AND r.provider='Brave News' ORDER BY q.searched_at DESC LIMIT 10").all();
+      const cached=await env.DB.prepare("SELECT r.id,r.title,r.url,r.domain,r.snippet AS description,r.published_at AS publishedAt,r.provider,q.searched_at AS collectedAt FROM global_search_results r JOIN global_search_queries q ON q.id=r.query_id WHERE q.topic='news' AND r.provider IN ('Brave News','Brave Web Search (news fallback)') ORDER BY q.searched_at DESC LIMIT 10").all();
       for(const row of cached.results||[]){if(seen.has(row.url))continue;seen.add(row.url);results.push({...row,verifiedOfficial:false,scheduledCollection:true});}
     }
     return json({ok:true,queryId,query:searchQuery,provider:searchProvider,searchedAt:new Date().toISOString(),results:results.slice(0,20)},200,headers);
