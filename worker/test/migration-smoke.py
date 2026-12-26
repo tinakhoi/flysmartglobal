@@ -7,7 +7,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 MIGRATIONS = ROOT / "migrations"
-pattern = re.compile(r"^\\d{4}_[a-z0-9_]+\\.sql$")
+pattern = re.compile(r"^\d{4}_[a-z0-9_]+\.sql$")
 
 def main():
     files = sorted(p for p in MIGRATIONS.iterdir() if pattern.match(p.name))
