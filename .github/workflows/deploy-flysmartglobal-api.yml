@@ -47,6 +47,10 @@ jobs:
         run: |
           node --check src/index.js
           node --check src/legal-monitor.js
+          node --check src/source-discovery.js
+          node --check src/global-news.js
+          node --check test/source-discovery.test.js
+          node --check test/global-news.test.js
           node --check src/visa-engine.js
           node --check src/global-visa-catalogue.js
           node --check test/global-visa-catalogue.test.js
