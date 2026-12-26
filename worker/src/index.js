@@ -9,6 +9,7 @@ import { checkVisaReadiness, getVisaRuleCoverage, answerVisaQuestion } from "./v
 import { runFlightPriceAlerts, validateAlertInput } from "./price-alerts.js";
 import { validateAffiliateEvent } from "./affiliate-events.js";
 import { syncTravelpayoutsFinance } from "./travelpayouts-finance.js";
+import { normalizeAirport, validateFlightLookup } from "./aviation.js";
 const SESSION_SECONDS = 60 *  60 * 24 * 14;
 const COOKIE = "__Host-fsg_session";
 const JSON_HEADERS = {"content-type":"application/json; charset=utf-8","cache-control":"no-store"};
@@ -320,16 +321,7 @@ async function handle(request,env){
     try{upstreamResponse=await fetch(upstream.toString(),{headers:{Accept:"application/json"},signal:AbortSignal.timeout(12000)});payload=await upstreamResponse.json();}
     catch{return json({ok:true,status:"AIRPORT_PROVIDER_UNAVAILABLE",airports:[],message:"The airport reference source is temporarily unavailable."},200,headers);}
     if(!upstreamResponse.ok||!Array.isArray(payload?.data))return json({ok:true,status:"AIRPORT_PROVIDER_ERROR",airports:[],message:"The airport reference source returned an unusable response."},200,headers);
-    const airports=payload.data.map(row=>({
-      code:String(row?.code||"").toUpperCase(),
-      iata:/^[A-Z]{3}$/.test(String(row?.iata||"").toUpperCase())?String(row.iata).toUpperCase():"",
-      icao:/^[A-Z]{4}$/.test(String(row?.icao||"").toUpperCase())?String(row.icao).toUpperCase():"",
-      name:String(row?.name||"").trim(),
-      country:String(row?.country_code||country).toUpperCase(),
-      city:String(row?.municipality||"").trim(),
-      type:String(row?.type||""),
-      timeZone:String(row?.time_zone||"")
-    })).filter(row=>row.name&&row.country===country&&(row.iata||row.icao));
+    const airports=payload.data.map(row=>normalizeAirport(row,country)).filter(Boolean);
     const result=json({ok:true,status:"AIRPORTS_LIVE",airports,total:Number(payload.total)||airports.length,limit:100,offset,hasMore:offset+100<(Number(payload.total)||airports.length),source:"FreeAirportDB / OurAirports community dataset",license:"CC-BY-4.0",attribution:"Airport data © FreeAirportDB; primary airport data from OurAirports. CC-BY-4.0."},200,{...headers,"Cache-Control":"public, max-age=86400"});
     if(cache){const copy=result.clone();await cache.put(cacheRequest,copy);}
     return result;
@@ -341,7 +333,7 @@ async function handle(request,env){
     const flightNumber=String(url.searchParams.get("flightNumber")||"").trim().toUpperCase();
     const date=String(url.searchParams.get("date")||"").trim();
     const origin=String(url.searchParams.get("origin")||"").trim().toUpperCase();
-    if(!/^[A-Z0-9]{2,3}$/.test(carrier)||!/^[0-9]{1,5}[A-Z]?$/.test(flightNumber)||!/^\\d{4}-\\d{2}-\\d{2}$/.test(date)||!validDate(date)||origin&&!/^[A-Z]{3}$/.test(origin))return fail("Choose a valid carrier, flight number, departure date and optional origin IATA code.");
+    if(!validateFlightLookup({carrier,flightNumber,date,origin})||!validDate(date))return fail("Choose a valid carrier, flight number, departure date and optional origin IATA code.");
     if(!env.FLIGHTBYTE_API_KEY)return json({ok:true,status:"FLIGHTBYTE_PROVIDER_NOT_CONFIGURED",flight:null,message:"Flight status lookup is not connected. Add the FlightByte Free API key as a Cloudflare Worker secret to enable it."},200,headers);
     const rateKey=await sign("flightbyte-lookup|"+(request.headers.get("CF-Connecting-IP")||"unknown"),env.SESSION_SECRET);
     const recent=await env.DB.prepare("SELECT COUNT(*) AS n FROM auth_attempts WHERE attempt_key=? AND attempted_at>datetime('now','-1 minute')").bind(rateKey).first();
