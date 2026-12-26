@@ -81,7 +81,7 @@ assert.ok(worker.includes('path==="/api/chat"')&&worker.includes('path==="/api/d
 assert.ok(worker.includes("api.search.brave.com/res/v1/web/search")&&worker.includes("X-Subscription-Token"), "Travel intelligence must retrieve real web evidence server-side");
 assert.ok(worker.includes("wikiTravelEvidence")&&worker.includes("en.wikivoyage.org")&&worker.includes("open-meteo.com/v1/forecast"), "Travel intelligence must work with free Wikimedia and Open-Meteo sources without a Brave key");
 assert.ok(worker.includes("TRAVEL_INTELLIGENCE_MODEL")&&worker.includes("WEB AND OPEN-DATA EVIDENCE"), "AI travel answers must be grounded in retrieved evidence");
-assert.ok(worker.includes("TRAVEL_INTELLIGENCE_FALLBACK_MODEL")&&worker.includes("@cf/qwen/qwen3.8-27b"), "Travel intelligence must have a documented fallback AI model");
+assert.ok(worker.includes("TRAVEL_INTELLIGENCE_MODEL")&&worker.includes("@cf/zai-org/glm-4.7-flash")&&worker.includes("TRAVEL_INTELLIGENCE_FALLBACK_MODEL")&&worker.includes("@cf/google/gemma-4-26b-a4b-it"), "Travel intelligence must have a documented fallback AI model");
 assert.ok(worker.includes("sourceStatus")&&worker.includes("aiStatus")&&worker.includes("checkedAt"), "Travel intelligence must expose evidence, AI and freshness status");
 const destination = read("destination-discovery.js");
 assert.ok(destination.includes('fetch("/api/destination/intelligence"')&&destination.includes("data.sources")&&destination.includes('dataset.fsgTranslate="true"'), "Destination discovery must show researched results, source links and selected-language translation");
