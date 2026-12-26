@@ -62,6 +62,10 @@ test("visa rule query binds stay duration and effective dates to all SQL placeho
   for(const call of calls){
     assert.equal((call.sql.match(/\?/g)||[]).length,10);
     assert.deepEqual(call.values.slice(6),[10,10,"2027-04-10","2027-04-10"]);
+    assert.match(call.sql,/EXISTS \(SELECT 1 FROM legal_sources/,"visa rules must be linked to a separately reviewed legal source");
+    assert.match(call.sql,/verification_evidence_url IS NOT NULL/);
+    assert.match(call.sql,/verification_evidence_note IS NOT NULL/);
+    assert.match(call.sql,/verification_checked_by IS NOT NULL/);
   }
 });
 
