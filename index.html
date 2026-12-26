@@ -1853,7 +1853,7 @@ setLanguage(languageControl.value, true);
  const lang=document.getElementById('fsg-ai-language');
  const siteLanguage=document.getElementById('language');
  if(siteLanguage&&['en','es','vi'].includes(siteLanguage.value))lang.value=siteLanguage.value;
- if(siteLanguage)siteLanguage.addEventListener('change',()=>{if(['en','es','vi'].includes(siteLanguage.value))lang.value=siteLanguage.value;});
+ if(siteLanguage)siteLanguage.addEventListener('change',()=>{if(['en','es','vi'].includes(siteLanguage.value)&&lang.value!==siteLanguage.value){lang.value=siteLanguage.value;lang.dispatchEvent(new Event('change',{bubbles:true}));}});
  lang.addEventListener('change',()=>{if(siteLanguage&&siteLanguage.value!==lang.value){siteLanguage.value=lang.value;siteLanguage.dispatchEvent(new Event('change',{bubbles:true}));}});
 
 document.getElementById('fsg-ai-button').onclick=()=>{
