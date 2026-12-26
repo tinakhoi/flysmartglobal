@@ -84,8 +84,6 @@ test("only a currently verified matching rule is returned as a reference, never 
 });
 test("coverage reports no global visa coverage when no verified rules exist",async()=>{
   const result=await getVisaRuleCoverage({DB:emptyDb()});
-  const pairQuery=queries.find(sql=>sql.includes("AS pair_count"));
-  assert.ok(pairQuery.endsWith("passport_nationality<>'*')"));
   assert.equal(result.verifiedRuleCount,0);
   assert.equal(result.coverageStatus,"NO_VERIFIED_VISA_RULES_YET");
 });
@@ -240,6 +238,8 @@ test("coverage separates monitored official sources from verified legal rules an
     first:async()=>sql.includes("FROM legal_sources")?{total_sources:4,source_countries:1,verified_sources:0,needs_recheck_sources:4,active_sources:4}:sql.includes("pair_count")?{pair_count:0}:sql.includes("visa_application_routes")?{count:0,countries:0,nationalities:0,verified_profile_pairs:0,last_verified_at:null}:{count:0,countries:0,host_countries:0}
   };}};
   const result=await getVisaRuleCoverage({DB});
+  const pairQuery=queries.find(sql=>sql.includes("AS pair_count"));
+  assert.ok(pairQuery.endsWith("passport_nationality<>'*')"));
   assert.equal(result.verifiedRuleCount,0);
   assert.equal(result.verifiedApplicationRouteCount,0);
   assert.equal(result.verifiedConsularOfficeCount,0);
