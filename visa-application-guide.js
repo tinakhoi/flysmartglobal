@@ -95,7 +95,7 @@ const officeNote=(offices.offices||[]).length?"":'<p class="warning">'+t("noOffi
 const routeHtml=(routes.routes||[]).length?routes.routes.map(renderRoute).join("")+officeNote:'<p class="warning">'+t("none")+'</p><p>'+t("unverified")+'</p>'+renderPreparation(val("fsg-vg-purpose"));
 result.innerHTML='<p class="muted">'+esc(routes.message||"")+'</p>'+routeHtml+renderOfficialPortals(portals)+'<h3>'+t("status")+'</h3><p class="muted">'+t("statusHelp")+'</p><select id="fsg-vg-status">'+labels[lang()].statusOptions.map((s,i)=>'<option value="'+i+'">'+esc(s)+'</option>').join("")+'</select><button type="button" id="fsg-vg-print">'+t("print")+'</button>';
 const key="fsg-vg-status:"+[val("fsg-vg-passport"),destination,val("fsg-vg-purpose")].join(":");
-try{$("fsg-vg-status").value=localStorage.getItem(key)||"0";$("fsg-vg-status").addEventListener("change",()=>$("fsg-vg-status")&&localStorage.setItem(key,$("fsg-vg-status").value))}catch{}
+try{$("fsg-vg-status").value=localStorage.getItem(key)||"0";$("fsg-vg-status").addEventListener("change",()=>localStorage.setItem(key,$("fsg-vg-status").value))}catch{}
 $("fsg-vg-print").addEventListener("click",()=>window.print());
 }catch(err){result.textContent=String(err.message||err)}
 }
