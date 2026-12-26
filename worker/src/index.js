@@ -500,6 +500,11 @@ async function handle(request,env){
     return json({ok:true,status:matches.length?"LIVE_AIRLINE_RESULTS":"NO_AIRLINE_MATCHES",airlines:matches,totalMatches:filtered.length,datasetRecords:filtered.length,resultsLimit:1500,checkedAt:new Date().toISOString(),source:"OpenFlights-derived global community airline reference via staticdata.dev",license:"ODbL-1.0",attribution:"Airline data derived from OpenFlights and provided by staticdata.dev under the Open Database License (ODbL) 1.0. Database adaptations must comply with ODbL share-alike terms.",notice:"Community-maintained reference; codes and operating status can lag. Confirm current carrier designators with IATA or the airline. This is not a schedule or proof that a carrier operates a route."},200,{...headers,"Cache-Control":"public, max-age=300"});
   }
 
+  if(path==="/api/aviation/schedule-provider-status"&&method==="GET"){
+    const configured=isFlightAwareCommercialScheduleEnabled(env);
+    return json({ok:true,provider:"FlightAware AeroAPI",configured,status:configured?"READY":"SCHEDULE_PROVIDER_NOT_CONFIGURED",commercialLicenseRequired:true,notice:"No live schedule query is made by this status endpoint."},200,{...headers,"Cache-Control":"no-store"});
+  }
+
   // FlightAware AeroAPI scheduled arrivals. API key is optional at deploy time and must
   // be stored only as the Worker secret FLIGHTAWARE_API_KEY. One result page maximum.
   if(path==="/api/aviation/airport-arrivals"&&method==="GET"){
@@ -773,7 +778,7 @@ async function handle(request,env){
     await audit(env,user.id,"wallet.account.created","wallet",walletId,{assetCode});
     return json({ok:true,wallet:{id:walletId,asset_code:assetCode},created:true,moneyMovementEnabled:false},201,headers);
   }
-  const publicVisaReferenceRead=method==="GET"&&new Set(["/api/legal/coverage","/api/visa/global-catalogue","/api/visa/reference-data","/api/visa/official-portals","/api/aviation/airports","/api/aviation/airlines"]).has(path);
+  const publicVisaReferenceRead=method==="GET"&&new Set(["/api/legal/coverage","/api/visa/global-catalogue","/api/visa/reference-data","/api/visa/official-portals","/api/aviation/airports","/api/aviation/airlines","/api/aviation/schedule-provider-status"]).has(path);
   if(path.startsWith("/api/")&&!user&&!publicVisaReferenceRead&&!(path==="/api/partner/postback"&&method==="POST")&&!(path==="/api/partner/applications"&&method==="POST"))return fail("Authentication required.",401);
 
   // Account-owned opt-in flight price alerts. Email delivery is enabled only with verified Resend configuration.
