@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { normalizeAirport, normalizeAirline, normalizeFlightAwareSchedule, validateFlightLookup } from "../src/aviation.js";
+import { normalizeAirport, normalizeAirline, normalizeFlightAwareSchedule, isFlightAwareCommercialScheduleEnabled, validateFlightLookup } from "../src/aviation.js";
 
 test("FreeAirportDB rows are normalized only when country and a real IATA/ICAO code match",()=>{
   assert.deepEqual(normalizeAirport({code:"KJFK",iata:"JFK",icao:"KJFK",name:"John F Kennedy International",country_code:"US",municipality:"New York"}, "US"),{
@@ -30,4 +30,11 @@ test("FlightAware scheduled arrivals are normalized only for the selected carrie
   });
   assert.equal(normalizeFlightAwareSchedule(row,"JFK","EXA"),null);
   assert.equal(normalizeFlightAwareSchedule(row,"LHR","ZZZ"),null);
+});
+
+test("FlightAware schedule integration remains disabled without explicit commercial B2C license confirmation",()=>{
+  assert.equal(isFlightAwareCommercialScheduleEnabled({FLIGHTAWARE_API_KEY:"valid-api-key-123456",FLIGHTAWARE_COMMERCIAL_LICENSE_CONFIRMED:"true"}),true);
+  assert.equal(isFlightAwareCommercialScheduleEnabled({FLIGHTAWARE_API_KEY:"valid-api-key-123456"}),false);
+  assert.equal(isFlightAwareCommercialScheduleEnabled({FLIGHTAWARE_API_KEY:"valid-api-key-123456",FLIGHTAWARE_COMMERCIAL_LICENSE_CONFIRMED:"false"}),false);
+  assert.equal(isFlightAwareCommercialScheduleEnabled({FLIGHTAWARE_API_KEY:"short",FLIGHTAWARE_COMMERCIAL_LICENSE_CONFIRMED:"true"}),false);
 });
