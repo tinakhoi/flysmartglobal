@@ -32,7 +32,7 @@ A source-level key audit was run against the EN/ES/VI dictionaries in the curren
 
 The eight previously missing pre-booking labels now have Spanish and Vietnamese equivalents: verified entry classification, visa required, visa-free, eVisa, electronic travel authorization, visa on arrival, conditional entry and transit-only.
 
-This is a dictionary-key audit, not proof that every screen has passed visual/browser review.
+This is a dictionary-key audit, not proof that every screen has passed visual/browser review. Automated checks now include `tests/step-5-1-language-smoke.mjs` for dictionary parity/API contracts and `tests/translation-handoff-smoke.mjs` for Google website URL handoff, EN/ES/VI target switching, original fallback, dynamic text translation and partner affiliate URL preservation.
 
 ## 3. Implemented in this change set
 
