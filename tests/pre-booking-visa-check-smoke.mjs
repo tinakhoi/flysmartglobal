@@ -98,6 +98,7 @@ try {
     await page.waitForFunction(()=>Array.from(document.querySelector('#fsg-pv-form select[name="scheduledFlightNumber"]').options).some(option=>option.value==="AB123"));
     await page.locator('#fsg-pv-form select[name="scheduledFlightNumber"]').selectOption("AB123");
     await page.locator('#fsg-pv-form select[name="documentIssuer"]').selectOption("US");
+    await page.waitForFunction(() => Array.from(document.querySelector('#fsg-pv-form select[name="documentCategoryDetail"]').options).some(option=>option.value==="Standard Visitor"));
     await page.locator('#fsg-pv-form select[name="documentCategory"]').selectOption("tourism");
     await page.locator('#fsg-pv-form select[name="documentCategoryDetail"]').selectOption("U.S. Green Card / permanent residence");
     assert.equal(await page.locator('#fsg-pv-form select[name="documentType"]').first().inputValue(),"permanent_residence","selecting a Green Card must classify it as permanent residence");
