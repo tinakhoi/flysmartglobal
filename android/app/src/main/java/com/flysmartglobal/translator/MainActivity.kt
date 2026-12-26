@@ -1,0 +1,449 @@
+package com.flysmartglobal.translator
+
+import android.Manifest
+import android.app.Activity
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.graphics.Color
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
+import android.net.Uri
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.speech.RecognitionListener
+import android.speech.RecognizerIntent
+import android.speech.SpeechRecognizer
+import android.speech.tts.TextToSpeech
+import android.speech.tts.Voice
+import android.view.View
+import android.view.ViewGroup
+import android.widget.*
+import com.google.mlkit.common.model.DownloadConditions
+import com.google.mlkit.common.model.RemoteModelManager
+import com.google.mlkit.nl.translate.TranslateLanguage
+import com.google.mlkit.nl.translate.TranslateRemoteModel
+import com.google.mlkit.nl.translate.Translation
+import com.google.mlkit.nl.translate.Translator
+import com.google.mlkit.nl.translate.TranslatorOptions
+import com.google.mlkit.nl.languageid.LanguageIdentification
+import com.google.mlkit.vision.common.InputImage
+import com.google.mlkit.vision.text.TextRecognition
+import com.google.mlkit.vision.text.latin.TextRecognizerOptions
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
+import java.util.Locale
+import java.util.concurrent.Executors
+
+class MainActivity : Activity(), TextToSpeech.OnInitListener {
+    private val workerUrl = "https://flysmartglobal-api.tinakhoi0303.workers.dev/api/translate"
+    private val executor = Executors.newSingleThreadExecutor()
+    private val main = Handler(Looper.getMainLooper())
+    private lateinit var source: Spinner
+    private lateinit var target: Spinner
+    private lateinit var input: EditText
+    private lateinit var output: TextView
+    private lateinit var status: TextView
+    private lateinit var translateButton: Button
+    private lateinit var listenButton: Button
+    private lateinit var speakButton: Button
+    private lateinit var downloadButton: Button
+    private lateinit var deleteButton: Button
+    private lateinit var tts: TextToSpeech
+    private var ttsReady = false
+    private var recognizer: SpeechRecognizer? = null
+    private var pendingOcr = false
+    private val languages by lazy {
+        TranslateLanguage.getAllLanguages().sorted().map { code ->
+            Language(code, Locale(code).getDisplayName(Locale.ENGLISH).replaceFirstChar { it.uppercase() })
+        }
+    }
+    private data class Language(val code: String, val label: String)
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        tts = TextToSpeech(this, this)
+        buildUi()
+    }
+
+    private fun buildUi() {
+        val scroll = ScrollView(this)
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(18), dp(18), dp(18), dp(28))
+            setBackgroundColor(Color.rgb(244, 248, 253))
+        }
+        scroll.addView(root)
+        setContentView(scroll)
+
+        root.addView(text("FLYSMARTGLOBAL", 24, Color.rgb(7, 26, 49), true))
+        root.addView(text("AI Translator & Visual Travel Assistant", 17, Color.rgb(23, 105, 224), true))
+        root.addView(text("Online translation · On-device offline packs · Voice · Camera OCR", 13, Color.DKGRAY, false))
+
+        source = spinner()
+        target = spinner()
+        val sourceItems = listOf(Language("auto", "Detect language (on device)")) + languages
+        setSpinner(source, sourceItems, "en")
+        setSpinner(target, languages, "es")
+        root.addView(label("Translate from"))
+        root.addView(source)
+        root.addView(label("Translate to"))
+        root.addView(target)
+
+        input = EditText(this).apply {
+            hint = "Enter or speak text…"
+            minLines = 4
+            gravity = android.view.Gravity.TOP
+            setPadding(dp(12), dp(12), dp(12), dp(12))
+            setBackgroundColor(Color.WHITE)
+        }
+        root.addView(input, matchWrap())
+        output = text("Your translation appears here.", 16, Color.rgb(23, 36, 58), false)
+        output.setPadding(dp(12), dp(12), dp(12), dp(12))
+        output.setBackgroundColor(Color.WHITE)
+        root.addView(label("Translation"))
+        root.addView(output, matchWrap())
+
+        status = text("Ready. Download language packs once to translate offline.", 13, Color.rgb(65, 81, 105), false)
+        status.setPadding(0, dp(12), 0, dp(12))
+        root.addView(status)
+
+        translateButton = button("Translate online") { translateOnline() }
+        root.addView(translateButton)
+        root.addView(button("Translate offline") { translateOffline() })
+        downloadButton = button("Download offline language pack") { downloadOfflinePack() }
+        root.addView(downloadButton)
+        deleteButton = button("Delete target language pack") { deleteOfflinePack() }
+        root.addView(deleteButton)
+
+        root.addView(label("Voice translator"))
+        root.addView(button("🎙 Listen / recognize speech") { startListening() }.also { listenButton = it })
+        root.addView(button("🔊 Speak translation") { speakTranslation() }.also { speakButton = it })
+        root.addView(button("Stop speaker / listening") { stopAudio() })
+
+        root.addView(label("Camera / image translator"))
+        root.addView(button("Choose photo and recognize text") { chooseImage() })
+        root.addView(button("Choose text file (.txt)") { chooseTextFile() })
+        root.addView(button("Clear") {
+            input.setText("")
+            output.text = ""
+            updateStatus("Cleared.")
+        })
+        root.addView(text(
+            "Offline translation runs on this Android device after the selected ML Kit language model has been downloaded. Online translation uses the FLYSMARTGLOBAL Cloudflare AI service. Speech recognition and speech voices depend on the Android device's installed offline language services.",
+            12, Color.GRAY, false
+        ))
+    }
+
+    private fun translateOnline() {
+        val textValue = input.text.toString().trim()
+        if (textValue.isEmpty()) return updateStatus("Enter text first.")
+        val sourceCode = selectedSource()
+        val targetCode = selectedTarget()
+        if (sourceCode == targetCode) return updateStatus("Choose two different languages.")
+        translateButton.isEnabled = false
+        updateStatus("Translating online through FLYSMARTGLOBAL AI…")
+        executor.execute {
+            try {
+                val connection = URL(workerUrl).openConnection() as HttpURLConnection
+                connection.requestMethod = "POST"
+                connection.connectTimeout = 15000
+                connection.readTimeout = 30000
+                connection.doOutput = true
+                connection.setRequestProperty("Content-Type", "application/json")
+                connection.setRequestProperty("Accept", "application/json")
+                val payload = JSONObject()
+                    .put("texts", org.json.JSONArray().put(textValue))
+                    .put("sourceLanguage", if (sourceCode == "auto") "en" else sourceCode)
+                    .put("targetLanguage", targetCode)
+                connection.outputStream.use { it.write(payload.toString().toByteArray(Charsets.UTF_8)) }
+                val raw = (if (connection.responseCode in 200..299) connection.inputStream else connection.errorStream)
+                    .bufferedReader().use { it.readText() }
+                val json = JSONObject(raw)
+                if (connection.responseCode !in 200..299 || !json.optBoolean("ok")) {
+                    throw IllegalStateException(json.optString("error", "Online translation unavailable."))
+                }
+                val translated = json.getJSONArray("translations").getJSONObject(0).getString("text")
+                main.post {
+                    output.text = translated
+                    translateButton.isEnabled = true
+                    updateStatus("Online translation complete. Check important travel instructions.")
+                }
+                connection.disconnect()
+            } catch (error: Exception) {
+                main.post {
+                    translateButton.isEnabled = true
+                    updateStatus("Online translation failed: ${error.message}")
+                }
+            }
+        }
+    }
+
+    private fun translateOffline() {
+        val textValue = input.text.toString().trim()
+        if (textValue.isEmpty()) return updateStatus("Enter text first.")
+        resolveSource(textValue) { sourceCode ->
+            if (sourceCode == selectedTarget()) return@resolveSource updateStatus("Choose two different languages.")
+            val remote = TranslateRemoteModel.Builder(selectedTarget()).build()
+            updateStatus("Checking the downloaded offline model…")
+            RemoteModelManager.getInstance().isModelDownloaded(remote)
+                .addOnSuccessListener { ready ->
+                    if (!ready) {
+                        updateStatus("Offline pack is not installed. Connect to the Internet and download it first.")
+                    } else {
+                        runOfflineTranslation(textValue, sourceCode, selectedTarget())
+                    }
+                }
+                .addOnFailureListener { updateStatus("Cannot check offline model: ${it.message}") }
+        }
+    }
+
+    private fun downloadOfflinePack() {
+        val sourceCode = selectedSource()
+        val targetCode = selectedTarget()
+        if (sourceCode == targetCode) return updateStatus("Choose two different languages.")
+        val options = TranslatorOptions.Builder()
+            .setSourceLanguage(if (sourceCode == "auto") TranslateLanguage.ENGLISH else sourceCode)
+            .setTargetLanguage(targetCode)
+            .build()
+        val translator = Translation.getClient(options)
+        updateStatus("Downloading ML Kit language pack. Internet is required for first download…")
+        downloadButton.isEnabled = false
+        translator.downloadModelIfNeeded(DownloadConditions.Builder().build())
+            .addOnSuccessListener {
+                downloadButton.isEnabled = true
+                translator.close()
+                updateStatus("Offline language pack downloaded. Translation can now run on this device without Internet.")
+            }
+            .addOnFailureListener {
+                downloadButton.isEnabled = true
+                translator.close()
+                updateStatus("Language pack download failed: ${it.message}")
+            }
+    }
+
+    private fun deleteOfflinePack() {
+        val model = TranslateRemoteModel.Builder(selectedTarget()).build()
+        updateStatus("Deleting offline model…")
+        RemoteModelManager.getInstance().deleteDownloadedModel(model)
+            .addOnSuccessListener { updateStatus("Offline pack deleted from this device.") }
+            .addOnFailureListener { updateStatus("Could not delete model: ${it.message}") }
+    }
+
+    private fun runOfflineTranslation(textValue: String, sourceCode: String, targetCode: String) {
+        val options = TranslatorOptions.Builder().setSourceLanguage(sourceCode).setTargetLanguage(targetCode).build()
+        val translator: Translator = Translation.getClient(options)
+        updateStatus("Translating on this device. No text is sent to the server…")
+        translator.translate(textValue)
+            .addOnSuccessListener {
+                output.text = it
+                updateStatus("Offline translation complete on this device.")
+                translator.close()
+            }
+            .addOnFailureListener {
+                updateStatus("Offline translation failed: ${it.message}")
+                translator.close()
+            }
+    }
+
+    private fun resolveSource(textValue: String, done: (String) -> Unit) {
+        if (selectedSource() != "auto") return done(selectedSource())
+        updateStatus("Detecting source language on device…")
+        LanguageIdentification.getClient().identifyLanguage(textValue)
+            .addOnSuccessListener { tag ->
+                val code = TranslateLanguage.fromLanguageTag(tag)
+                if (tag == "und" || code == null) updateStatus("Could not identify a supported source language. Select it manually.")
+                else {
+                    source.setSelection((source.adapter as ArrayAdapter<Language>).getPosition(sourceItem(code)))
+                    done(code)
+                }
+            }
+            .addOnFailureListener { updateStatus("Language detection failed: ${it.message}") }
+    }
+
+    private fun sourceItem(code: String) = (listOf(Language("auto", "Detect language (on device)")) + languages).firstOrNull { it.code == code }
+        ?: Language(code, code)
+
+    private fun startListening() {
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), 501)
+            return
+        }
+        if (!SpeechRecognizer.isRecognitionAvailable(this)) return updateStatus("No Android speech recognition service is installed.")
+        stopListening()
+        recognizer = SpeechRecognizer.createSpeechRecognizer(this).apply {
+            setRecognitionListener(object : RecognitionListener {
+                override fun onReadyForSpeech(params: Bundle?) { updateStatus("Listening…") }
+                override fun onBeginningOfSpeech() { updateStatus("Speech detected…") }
+                override fun onRmsChanged(rmsdB: Float) {}
+                override fun onBufferReceived(buffer: ByteArray?) {}
+                override fun onEndOfSpeech() { updateStatus("Processing speech…") }
+                override fun onError(error: Int) { updateStatus("Speech recognition error: $error. Device offline language support may be unavailable.") }
+                override fun onResults(results: Bundle?) {
+                    val spoken = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull().orEmpty()
+                    if (spoken.isNotBlank()) {
+                        input.setText(spoken)
+                        translateOffline()
+                    } else updateStatus("No speech was recognized.")
+                }
+                override fun onPartialResults(partialResults: Bundle?) {}
+                override fun onEvent(eventType: Int, params: Bundle?) {}
+            })
+        }
+        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE, if (selectedSource() == "auto") Locale.getDefault().toLanguageTag() else selectedSource())
+            putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
+            putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false)
+        }
+        recognizer?.startListening(intent)
+    }
+
+    private fun speakTranslation() {
+        val value = output.text?.toString().orEmpty()
+        if (value.isBlank() || value == "Your translation appears here.") return updateStatus("Translate some text first.")
+        if (!ttsReady) return updateStatus("Text-to-speech is still initializing.")
+        val locale = Locale.forLanguageTag(selectedTarget())
+        val available = tts.setLanguage(locale)
+        if (available == TextToSpeech.LANG_MISSING_DATA || available == TextToSpeech.LANG_NOT_SUPPORTED) {
+            return updateStatus("No TTS voice for ${locale.displayName}. Install a voice in Android text-to-speech settings.")
+        }
+        val voice: Voice? = tts.voices?.filter { it.locale.language == locale.language && !it.isNetworkConnectionRequired }
+            ?.sortedByDescending { it.quality }?.firstOrNull()
+        if (voice != null) {
+            tts.voice = voice
+            updateStatus("Speaking with an on-device voice.")
+        } else {
+            updateStatus("No offline voice found for this language. Android may use an online voice.")
+        }
+        tts.speak(value, TextToSpeech.QUEUE_FLUSH, null, "fsg-translation")
+    }
+
+    private fun stopAudio() {
+        stopListening()
+        if (ttsReady) tts.stop()
+        updateStatus("Audio stopped.")
+    }
+
+    private fun stopListening() {
+        recognizer?.stopListening()
+        recognizer?.destroy()
+        recognizer = null
+    }
+
+    private fun chooseImage() {
+        val intent = Intent(Intent.ACTION_GET_CONTENT).apply { type = "image/*" }
+        startActivityForResult(Intent.createChooser(intent, "Choose travel sign or menu photo"), 601)
+    }
+
+    private fun chooseTextFile() {
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+            type = "text/plain"
+            addCategory(Intent.CATEGORY_OPENABLE)
+        }
+        startActivityForResult(intent, 602)
+    }
+
+    @Deprecated("Deprecated in Android API but supported for compatibility")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (resultCode != RESULT_OK || data?.data == null) return
+        val uri = data.data!!
+        when (requestCode) {
+            601 -> runOcr(uri)
+            602 -> readTextFile(uri)
+        }
+    }
+
+    private fun runOcr(uri: Uri) {
+        updateStatus("Recognizing image text on this device…")
+        try {
+            val image = InputImage.fromFilePath(this, uri)
+            val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
+            recognizer.process(image)
+                .addOnSuccessListener { result ->
+                    input.setText(result.text)
+                    updateStatus(if (result.text.isBlank()) "No readable text found in the image." else "On-device OCR complete. Choose Translate offline or online.")
+                    recognizer.close()
+                }
+                .addOnFailureListener {
+                    updateStatus("On-device OCR failed: ${it.message}")
+                    recognizer.close()
+                }
+        } catch (error: Exception) {
+            updateStatus("Cannot open image: ${error.message}")
+        }
+    }
+
+    private fun readTextFile(uri: Uri) {
+        try {
+            val value = contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }.orEmpty()
+            if (value.length > 12000) return updateStatus("Text file exceeds 12,000 characters. Split it into smaller files.")
+            input.setText(value)
+            updateStatus("Text file loaded locally. Translate it online or offline.")
+        } catch (error: Exception) {
+            updateStatus("Cannot read file: ${error.message}")
+        }
+    }
+
+    private fun selectedSource(): String = (source.selectedItem as? Language)?.code ?: "en"
+    private fun selectedTarget(): String = (target.selectedItem as? Language)?.code ?: "es"
+
+    private fun setSpinner(spinner: Spinner, items: List<Language>, selected: String) {
+        val adapter = ArrayAdapter(this, android.R.layout.simple_spinner_item, items.map { it.label })
+        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
+        spinner.adapter = adapter
+        spinner.setSelection(items.indexOfFirst { it.code == selected }.coerceAtLeast(0))
+        // Store language code separately to avoid depending on translated display labels.
+        spinner.tag = items
+    }
+
+    private fun languageCode(spinner: Spinner): String {
+        val items = spinner.tag as? List<Language> ?: return "en"
+        return items.getOrNull(spinner.selectedItemPosition)?.code ?: "en"
+    }
+
+    private fun spinner() = Spinner(this)
+    private fun label(value: String) = text(value, 13, Color.rgb(7, 26, 49), true).apply {
+        setPadding(0, dp(12), 0, dp(4))
+    }
+    private fun text(value: String, size: Int, color: Int, bold: Boolean) = TextView(this).apply {
+        text = value
+        textSize = size.toFloat()
+        setTextColor(color)
+        if (bold) setTypeface(null, android.graphics.Typeface.BOLD)
+    }
+    private fun button(value: String, action: () -> Unit) = Button(this).apply {
+        text = value
+        isAllCaps = false
+        setOnClickListener { action() }
+        layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            bottomMargin = dp(6)
+        }
+    }
+    private fun matchWrap() = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+    private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
+    private fun updateStatus(value: String) { main.post { status.text = value } }
+
+    override fun onInit(result: Int) {
+        ttsReady = result == TextToSpeech.SUCCESS
+        if (ttsReady) tts.language = Locale.getDefault()
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == 501 && grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) startListening()
+        else if (requestCode == 501) updateStatus("Microphone permission was not granted.")
+    }
+
+    override fun onDestroy() {
+        stopListening()
+        if (::tts.isInitialized) {
+            tts.stop()
+            tts.shutdown()
+        }
+        executor.shutdownNow()
+        super.onDestroy()
+    }
+}
