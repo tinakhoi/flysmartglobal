@@ -9,7 +9,7 @@ try {
     const page = await browser.newPage({ viewport: { width, height: 900 } });
     const errors = [];
     page.on("pageerror", error => errors.push(error.message));
-    await page.route("https://raw.githubusercontent.com/davidmegginson/ourairports-data/main/airports.csv", route => route.fulfill({status:200,contentType:"text/csv",body:"type,name,iso_country,iata_code,municipality\nlarge_airport,Mexico City International Airport,MX,MEX,Mexico City\nlarge_airport,John F Kennedy International Airport,US,JFK,New York\nlarge_airport,Toronto Pearson International Airport,CA,YYZ,Toronto\n"}));
+    await page.route("https://raw.githubusercontent.com/davidmegginson/ourairports-data/main/airports.csv", route => route.fulfill({status:200,contentType:"text/csv",body:"type,name,iso_country,iata_code,icao_code,municipality\nlarge_airport,Mexico City International Airport,MX,MEX,MMMX,Mexico City\nlarge_airport,John F Kennedy International Airport,US,JFK,KJFK,New York\nlarge_airport,Toronto Pearson International Airport,CA,YYZ,CYYZ,Toronto\n"}));
     await page.route("https://raw.githubusercontent.com/jpatokal/openflights/master/data/airlines.dat", route => route.fulfill({status:200,contentType:"text/plain",headers:{"access-control-allow-origin":"*"},body:'1,"Example Air",,AB,EXA,EXAMPLE,Exampleland,Y\n'}));
     let submittedPayload=null;
     await page.route("**/api/legal/sources", route => route.fulfill({
@@ -17,6 +17,7 @@ try {
       contentType: "application/json",
       body: JSON.stringify({ ok: true, sources: [{ id: "sample-source" }] })
     }));
+    await page.route("**/api/aviation/airport-arrivals**", route => route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,status:"LIVE_SCHEDULE_RESULTS",checkedAt:"2026-12-25T00:00:00Z",flights:[{flightNumber:"AB123",departureAirport:"JFK",arrivalAirport:"MEX",departureTime:"09:00"}]})}));
     await page.route("**/api/visa/check", route => {submittedPayload=route.request().postDataJSON();return route.fulfill({
       status: 200, contentType: "application/json",
       body: JSON.stringify({ok:true,stored:false,visaEligibility:{status:"VERIFIED_RULE_REFERENCE_FOUND",entryOutcome:"visa_required",message:"Verified visa-required rule.",matches:[]},transitReadiness:{status:"NOT_PROVIDED",legs:[]},airlineBoardingReadiness:{status:"NOT_CHECKED",message:"Carrier rule unavailable.",matches:[]},borderEntryReadiness:{status:"NOT_YET_VERIFIED",message:"No border rule.",matches:[]},additionalNationalityAssessment:{passportNationality:"CA",visaEligibility:{status:"NOT_YET_VERIFIED",entryOutcome:"unknown",matches:[]},borderEntryReadiness:{status:"NOT_YET_VERIFIED"},notice:"Separate passport assessment."}})
@@ -59,7 +60,8 @@ try {
     await page.locator('#fsg-pv-form select[name="purpose"]').selectOption("tourism");
     await page.locator('#fsg-pv-form input[name="stayDays"]').fill("14");
     await page.locator('#fsg-pv-form select[name="airlineCode"]').selectOption("AB");
-    await page.locator('#fsg-pv-form input[name="flightNumber"]').fill("AB123");
+    await page.locator('#fsg-pv-form select[name="scheduledFlightNumber"] option[value="AB123"]').waitFor();
+    await page.locator('#fsg-pv-form select[name="scheduledFlightNumber"]').selectOption("AB123");
     await page.locator('#fsg-pv-form select[name="transitMode"]').selectOption("landside");
     await page.locator('#fsg-pv-form textarea[name="documentDetails"]').fill("U.S. permanent residence card; valid through 2028; multiple entry.");
     await page.locator('#fsg-pv-form select[name="destination"]').selectOption("MX");
@@ -99,6 +101,7 @@ try {
     assert.equal(submittedPayload.routeLegs.some(leg=>leg.countryCode==="US"&&leg.airportCode==="JFK"),true,"country-first transit airport must be included in route checks");
     assert.equal(submittedPayload.airlineCode,"AB");
     assert.equal(submittedPayload.flightNumber,"AB123");
+    assert.match(await page.locator("#pv-schedule-status").textContent(),/Aviationstack/);
     assert.equal(await page.locator("#pv-status-grid article").count(), 5,
       "visa, transit, airline boarding, border and alternative-passport readiness must remain separate");
     assert.ok((await page.locator("#pv-status-grid").textContent()).includes("Visa required"), "verified visa-required rule must be explicit");
@@ -125,7 +128,7 @@ try {
   }
 
   const failurePage = await browser.newPage();
-  await failurePage.route("https://raw.githubusercontent.com/davidmegginson/ourairports-data/main/airports.csv", route => route.fulfill({status:200,contentType:"text/csv",body:"type,name,iso_country,iata_code,municipality\nlarge_airport,Tokyo Haneda Airport,JP,HND,Tokyo\n"}));
+  await failurePage.route("https://raw.githubusercontent.com/davidmegginson/ourairports-data/main/airports.csv", route => route.fulfill({status:200,contentType:"text/csv",body:"type,name,iso_country,iata_code,icao_code,municipality\nlarge_airport,Tokyo Haneda Airport,JP,HND,RJTT,Tokyo\n"}));
   await failurePage.route("https://raw.githubusercontent.com/jpatokal/openflights/master/data/airlines.dat", route => route.fulfill({status:503,body:"Unavailable"}));
   await failurePage.route("**/api/legal/sources", route => route.fulfill({ status: 503, body: "Unavailable" }));
   await failurePage.route("**/api/visa/check", route => route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,stored:false,visaEligibility:{status:"NOT_YET_VERIFIED",message:"No rule.",matches:[]},transitReadiness:{status:"NOT_PROVIDED",legs:[]},airlineBoardingReadiness:{status:"NOT_CHECKED",message:"Not checked.",matches:[]},borderEntryReadiness:{status:"NOT_YET_VERIFIED",message:"No rule.",matches:[]}})}));
