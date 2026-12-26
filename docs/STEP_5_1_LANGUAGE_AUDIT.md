@@ -23,7 +23,7 @@ A source-level key audit was run against the EN/ES/VI dictionaries in the curren
 
 | Module | EN keys | ES keys | VI keys | Result |
 |---|---:|---:|---:|---|
-| `visa-immigration.js` | 264 | 265 | 264 | No EN keys missing in ES or VI |
+| `visa-immigration.js` | 265 | 266 | 265 | No EN keys missing in ES or VI |
 | `pre-booking-visa-check.js` | 138 | 138 | 138 | Complete after adding 8 missing outcome labels |
 | `global-country-law-search.js` | 42 | 42 | 42 | No EN keys missing |
 | `admin-source-manager.js` | 99 | 99 | 99 | No EN keys missing |
