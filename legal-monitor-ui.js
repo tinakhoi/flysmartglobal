@@ -57,6 +57,7 @@ if(foot)foot.textContent=t.intro;
 }
 async function load(){
 paint();
+loadCoverage();
 try{
 const [sr,ur]=await Promise.all([fetch("/api/legal/sources",{headers:{Accept:"application/json"}}),fetch("/api/legal/updates",{headers:{Accept:"application/json"}})]);
 if(!sr.ok||!ur.ok)throw new Error("monitor unavailable");
