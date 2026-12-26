@@ -21,7 +21,7 @@ All protected API routes must enforce authorization in the Worker; hiding a butt
 | Method | Endpoint | Purpose |
 |---|---|---|
 | GET | `/api/admin/overview` | Summary metrics, partner clicks, confirmed affiliate events, payouts and provider finance snapshots. Optional `from` and `to` date filters use `YYYY-MM-DD`. |
-| GET | `/api/admin/metric-details` | Paginated drill-down records for `users`, `trips`, `affiliateClicks`, or `affiliateEvents`. Supports `page`, `pageSize`, `q`, `from`, `to`, `filter`, `sort`, and `direction`. |\n| GET | `/api/admin/reports` | D1-backed daily, weekly, monthly or yearly counts for users, trips, affiliate clicks and partner events. Query: `groupBy=daily\|weekly\|monthly\|yearly`, optional `from`, `to`. |
+| GET | `/api/admin/metric-details` | Paginated drill-down records for `users`, `trips`, `affiliateClicks`, or `affiliateEvents`. Supports `page`, `pageSize`, `q`, `from`, `to`, `filter`, `sort`, and `direction`. |\n| GET | `/api/admin/reports` | D1-backed daily, weekly, monthly or yearly counts for users, trips, affiliate clicks and partner events. Query: `groupBy=daily\|weekly\|monthly\|yearly`, optional `from`, `to`. Aggregation uses the persisted IANA `report_timezone`; weekly periods start Monday and daylight-saving transitions are respected. |
 | GET | `/api/admin/users` | Search/filter/sort/paginate user accounts. Query: `page`, `pageSize` (10–100), `q`, `role`, `status`, `sort`, `direction`. |
 | POST | `/api/admin/users/role` | Super Admin changes a user's role. |
 | POST | `/api/admin/users/status` | Super Admin activates/suspends an account; suspension revokes active sessions. |
@@ -53,7 +53,7 @@ Visa source, visa-rule, application-route, consular-office and partner-applicati
 
 1. A native PDF generation/download flow is not implemented; current PDF output uses browser print-to-PDF.
 2. In-app D1 backup/restore and a scheduled off-account backup verification are not implemented.
-3. The dashboard's report date grouping currently uses UTC; the saved report-timezone preference is not yet applied to aggregation.
+3. The report timezone preference currently supports UTC, America/Mexico_City, America/New_York, Europe/London and Asia/Tokyo. Other IANA zones are not yet selectable.
 4. The Admin Console currently supports the implemented account status/role and source-review actions; it is not a generic CRUD interface for every database table.
 
-These limitations must remain visible in acceptance notes until the relevant implementation and recovery tests are completed.
+These limitations must remain visible in acceptance notes until the relevant implementation and recovery tests are completed. The report-timezone implementation has automated tests for Mexico City local-midnight boundaries, New York and London daylight-saving transitions, Monday-start weekly buckets, and monthly/yearly labels.
