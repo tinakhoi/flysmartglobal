@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { analyzeLegalChange, runLegalMonitor, publicLegalUpdates } from "../src/legal-monitor.js";
+import { analyzeLegalChange, runLegalMonitor, publicLegalUpdates, invalidateChangedLegalSource, reviewLegalChange } from "../src/legal-monitor.js";
 
 const source = {
   country_code:"MX",
@@ -10,6 +10,27 @@ const source = {
   title:"Official immigration notice",
   url:"https://www.inm.gob.mx/"
 };
+
+
+test("changed official source atomically invalidates its verification evidence and every linked public legal record", async () => {
+  const batches=[];
+  const DB={
+    prepare(sql){return {bind(...args){return {sql,args};}};},
+    async batch(statements){batches.push(statements);return statements.map(()=>({meta:{changes:1}}));}
+  };
+  const source={id:"mx-visa-source",url:"https://www.gob.mx/inm/visas",country_code:"MX"};
+  const result=await invalidateChangedLegalSource({DB},source,"2026-12-26T06:00:00.000Z");
+  assert.equal(result.invalidated,true);
+  assert.equal(batches.length,1);
+  assert.equal(batches[0].length,5);
+  assert.match(batches[0][0].sql,/verification_status=CASE WHEN verification_status='verified' THEN 'needs_recheck'/);
+  assert.match(batches[0][0].sql,/verification_evidence_url=NULL/);
+  assert.match(batches[0][1].sql,/UPDATE visa_rules SET status='draft'/);
+  assert.match(batches[0][2].sql,/UPDATE visa_application_routes SET status='draft'/);
+  assert.match(batches[0][3].sql,/UPDATE visa_application_offices SET status='draft'/);
+  assert.match(batches[0][4].sql,/UPDATE legal_updates SET review_status='draft'/);
+  for(const statement of batches[0].slice(1)) assert.deepEqual(statement.args.slice(-2),[source.url,source.country_code]);
+});
 
 test("AI legal analysis returns a structured candidate without publishing it", async () => {
   const candidate = {
@@ -87,27 +108,57 @@ test("scheduled source query prioritizes visa, immigration, consular, fee and pr
   assert.match(due,/LIMIT 60$/);
 });
 
-test("admin source verification supports immigration sources but fails closed without scope confirmation", async () => {
-  const updates=[];
-  const DB={prepare(sql){return {bind(...args){return {first:async()=>({id:"mx-sre-foreign-visas",audience:null,topic:"visa"}),run:async()=>{updates.push({sql,args});return {meta:{changes:1}};}};}};}};
+test("admin source verification requires independent evidence and atomically revokes dependent records", async () => {
+  const updates=[],batches=[];
+  let sourceUrl="https://example.gov.mx/visas";
+  const DB={
+    prepare(sql){return {sql,bind(...args){return {sql,args,first:async()=>({id:"mx-sre-foreign-visas",audience:null,topic:"visa",url:sourceUrl,country_code:"MX"}),run:async()=>{updates.push({sql,args});return {meta:{changes:1}};}};}};},
+    async batch(statements){batches.push(statements);return statements.map(()=>({meta:{changes:1}}));}
+  };
   const { updateLegalSourceStatus } = await import("../src/legal-monitor.js");
   const missingScope=await updateLegalSourceStatus({DB},"mx-sre-foreign-visas",{verificationStatus:"verified",confirmed:true});
   assert.equal(missingScope.ok,false);
   assert.equal(missingScope.status,400);
-  const unconfirmed=await updateLegalSourceStatus({DB},"mx-sre-foreign-visas",{verificationStatus:"verified",audience:"Visitors applying for a visa to Mexico",confirmed:false});
+  const unconfirmed=await updateLegalSourceStatus({DB},"mx-sre-foreign-visas",{verificationStatus:"verified",audience:"Visitors applying for a visa to Mexico",confirmed:false,verificationEvidenceUrl:"https://www.gob.mx/inm",verificationEvidenceNote:"Reviewed current visa guidance and jurisdiction for foreign visitors."});
   assert.equal(unconfirmed.ok,false);
   assert.equal(unconfirmed.status,400);
-  const verified=await updateLegalSourceStatus({DB},"mx-sre-foreign-visas",{verificationStatus:"verified",audience:"Foreign nationals applying for a visa to Mexico; check consular jurisdiction",confirmed:true});
+  const missingReviewer=await updateLegalSourceStatus({DB},"mx-sre-foreign-visas",{verificationStatus:"verified",audience:"Visitors applying for a visa to Mexico",confirmed:true,verificationEvidenceUrl:"https://www.gob.mx/inm",verificationEvidenceNote:"Reviewed current visa guidance and jurisdiction for foreign visitors."});
+  assert.equal(missingReviewer.ok,false);
+  assert.equal(missingReviewer.status,403);
+  assert.equal(updates.length,0);
+  const missingEvidence=await updateLegalSourceStatus({DB},"mx-sre-foreign-visas",{verificationStatus:"verified",audience:"Visitors applying for a visa to Mexico",confirmed:true});
+  assert.equal(missingEvidence.ok,false);
+  assert.equal(missingEvidence.status,400);
+  const sameEvidence=await updateLegalSourceStatus({DB},"mx-sre-foreign-visas",{verificationStatus:"verified",audience:"Visitors applying for a visa to Mexico",confirmed:true,verificationEvidenceUrl:"https://example.gov.mx/visas",verificationEvidenceNote:"Reviewed current visa guidance and jurisdiction for foreign visitors."});
+  assert.equal(sameEvidence.ok,false);
+  assert.equal(sameEvidence.status,400);
+  const verified=await updateLegalSourceStatus({DB},"mx-sre-foreign-visas",{verificationStatus:"verified",audience:"Foreign nationals applying for a visa to Mexico; check consular jurisdiction",confirmed:true,verificationEvidenceUrl:"https://www.gob.mx/inm",verificationEvidenceNote:"Reviewed current official immigration guidance, the page's current content, and the exact audience and jurisdiction conditions."},{id:"admin-1"});
   assert.equal(verified.ok,true);
   assert.equal(verified.topic,"visa");
   assert.equal(updates.length,1);
-  assert.match(updates[0].sql,/UPDATE legal_sources SET active=\?,verification_status=\?/);
-  assert.equal(updates[0].args[1],"verified");
-  const retired=await updateLegalSourceStatus({DB},"mx-sre-foreign-visas",{verificationStatus:"inactive"});
-  assert.equal(retired.ok,true);
-  assert.equal(updates.length,2);
-});
+  assert.match(updates[0].sql,/verification_evidence_url/);
+  assert.equal(updates[0].args.at(-1),"mx-sre-foreign-visas");
 
+  const revoked=await updateLegalSourceStatus({DB},"mx-sre-foreign-visas",{verificationStatus:"needs_recheck"});
+  assert.equal(revoked.ok,true);
+  assert.equal(revoked.dependentRecordsRevoked,true);
+  assert.equal(batches.length,1);
+  assert.equal(batches[0].length,5);
+  assert.match(batches[0][0].sql,/verification_status=\?,audience=\?/);
+  assert.match(batches[0][0].sql,/verification_evidence_url=NULL/);
+  assert.match(batches[0][1].sql,/UPDATE visa_rules SET status='draft'/);
+  assert.match(batches[0][2].sql,/UPDATE visa_application_routes SET status='draft'/);
+  assert.match(batches[0][3].sql,/UPDATE visa_application_offices SET status='draft'/);
+  assert.match(batches[0][4].sql,/UPDATE legal_updates SET review_status='draft'/);
+  assert.deepEqual(batches[0][1].args.slice(1),[sourceUrl,"MX"]);
+  assert.deepEqual(batches[0][4].args,[sourceUrl,"MX"]);
+
+  sourceUrl="https://example.gov.mx:443/visas#current";
+  const inactive=await updateLegalSourceStatus({DB},"mx-sre-foreign-visas",{verificationStatus:"inactive"});
+  assert.equal(inactive.ok,true);
+  assert.equal(batches.length,2);
+  assert.equal(batches[1][0].args[0],0);
+});
 
 test("public legal updates require an explicit reviewer and review timestamp", async () => {
   let sql = "";
@@ -118,4 +169,75 @@ test("public legal updates require an explicit reviewer and review timestamp", a
   assert.match(sql, /reviewed_by IS NOT NULL/);
   assert.match(sql, /trim\(reviewed_by\)!=''/);
   assert.match(sql, /reviewed_at IS NOT NULL/);
+});
+
+
+test("atomic legal-source invalidation fails closed when the D1 batch rejects", async () => {
+  let batchCalls = 0;
+  const DB = {
+    prepare(sql) { return { bind(...args) { return { sql, args }; } }; },
+    async batch(statements) {
+      batchCalls++;
+      assert.equal(statements.length, 5);
+      throw new Error("D1 transaction failed");
+    }
+  };
+  await assert.rejects(
+    () => invalidateChangedLegalSource({ DB }, { id:"mx-source", url:"https://www.gob.mx/inm", country_code:"MX" }, "2026-12-26T06:00:00.000Z"),
+    /D1 transaction failed/
+  );
+  assert.equal(batchCalls, 1);
+});
+
+
+test("legal-change publication fails closed unless the source has current human verification evidence", async () => {
+  const writes=[];
+  const change={id:"change-1",source_id:"mx-source",detected_at:"2026-12-26T00:00:00.000Z",country_code:"MX",jurisdiction:"MX-FEDERAL",topic:"visa",url:"https://www.gob.mx/inm/visas",verification_status:"needs_recheck",verification_evidence_url:null,verification_evidence_note:null,verification_checked_at:null,verification_checked_by:null};
+  const DB={prepare(sql){return {bind(){return {first:async()=>change,run:async()=>{writes.push(sql);},all:async()=>({results:[]})};}};}};
+  const result=await reviewLegalChange({DB},{id:"admin-1"},{changeId:"change-1",decision:"publish",title:{en:"Visa update",es:"Actualización de visa",vi:"Cập nhật visa"},summary:{en:"Reviewed update",es:"Actualización revisada",vi:"Cập nhật đã rà soát"}});
+  assert.equal(result.ok,false);
+  assert.equal(result.status,409);
+  assert.equal(writes.length,0);
+});
+
+test("legal-change publication atomically writes the reviewed update and review state in all three languages", async () => {
+  const batches=[];
+  const change={id:"change-1",source_id:"mx-source",detected_at:"2026-12-26T00:00:00.000Z",country_code:"MX",jurisdiction:"MX-FEDERAL",topic:"visa",url:"https://www.gob.mx/inm/visas",verification_status:"verified",verification_evidence_url:"https://www.gob.mx/inm",verification_evidence_note:"Reviewed the official immigration source and its current jurisdiction-specific guidance.",verification_checked_at:"2026-12-26T00:00:00.000Z",verification_checked_by:"admin-2"};
+  const DB={
+    prepare(sql){return {sql,bind(...args){return {sql,args,first:async()=>change,all:async()=>({results:[]})};}};},
+    async batch(statements){batches.push(statements);return statements.map(()=>({meta:{changes:1}}));}
+  };
+  const result=await reviewLegalChange({DB},{id:"admin-1"},{changeId:"change-1",decision:"publish",title:{en:"Visa update",es:"Actualización de visa",vi:"Cập nhật visa"},summary:{en:"Reviewed update",es:"Actualización revisada",vi:"Cập nhật đã rà soát"}});
+  assert.equal(result.ok,true);
+  assert.equal(batches.length,1);
+  assert.equal(batches[0].length,2);
+  assert.match(batches[0][0].sql,/INSERT INTO legal_updates/);
+  assert.match(batches[0][0].sql,/c.review_status='needs_review'/);
+  assert.match(batches[0][0].sql,/s.active=1 AND s.verification_status='verified'/);
+  assert.match(batches[0][1].sql,/UPDATE legal_source_changes SET review_status='published'/);
+  assert.match(batches[0][1].sql,/EXISTS \(SELECT 1 FROM legal_sources/);
+});
+
+test("legal update publication returns conflict when evidence expires or another reviewer wins the race", async () => {
+  const change={id:"change-1",source_id:"mx-source",detected_at:"2026-12-26T00:00:00.000Z",country_code:"MX",jurisdiction:"MX-FEDERAL",topic:"visa",url:"https://www.gob.mx/inm/visas",verification_status:"verified",verification_evidence_url:"https://www.gob.mx/inm",verification_evidence_note:"Reviewed the official immigration source and its current jurisdiction-specific guidance.",verification_checked_at:"2026-12-26T00:00:00.000Z",verification_checked_by:"admin-2"};
+  let batchCalls=0;
+  const DB={
+    prepare(sql){return {sql,bind(){return {sql,first:async()=>change};}};},
+    async batch(statements){batchCalls++;assert.equal(statements.length,2);return [{meta:{changes:0}},{meta:{changes:0}}];}
+  };
+  const result=await reviewLegalChange({DB},{id:"admin-1"},{changeId:"change-1",decision:"publish",title:{en:"Visa update",es:"Actualización de visa",vi:"Cập nhật visa"},summary:{en:"Reviewed update",es:"Actualización revisada",vi:"Cập nhật đã rà soát"}});
+  assert.equal(result.ok,false);
+  assert.equal(result.status,409);
+  assert.equal(batchCalls,1);
+});
+
+test("legal update publication fails closed when the atomic D1 batch fails", async () => {
+  const change={id:"change-1",source_id:"mx-source",detected_at:"2026-12-26T00:00:00.000Z",country_code:"MX",jurisdiction:"MX-FEDERAL",topic:"visa",url:"https://www.gob.mx/inm/visas",verification_status:"verified",verification_evidence_url:"https://www.gob.mx/inm",verification_evidence_note:"Reviewed the official immigration source and its current jurisdiction-specific guidance.",verification_checked_at:"2026-12-26T00:00:00.000Z",verification_checked_by:"admin-2"};
+  let batches=0;
+  const DB={
+    prepare(sql){return {sql,bind(){return {sql,first:async()=>change};}};},
+    async batch(){batches++;throw new Error("D1 transaction failed");}
+  };
+  await assert.rejects(()=>reviewLegalChange({DB},{id:"admin-1"},{changeId:"change-1",decision:"publish",title:{en:"Visa update",es:"Actualización de visa",vi:"Cập nhật visa"},summary:{en:"Reviewed update",es:"Actualización revisada",vi:"Cập nhật đã rà soát"}}),/D1 transaction failed/);
+  assert.equal(batches,1);
 });

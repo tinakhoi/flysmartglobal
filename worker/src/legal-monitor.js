@@ -84,6 +84,25 @@ async function retryQueuedLegalAi(env) {
   return completed;
 }
 
+export async function invalidateChangedLegalSource(env, source, checkedAt = now()) {
+  if (!env?.DB || !source?.id || !source?.url || !/^[A-Z]{2}$/.test(String(source.country_code || ""))) {
+    throw new Error("A valid legal source and D1 binding are required to invalidate changed-source evidence.");
+  }
+  const statements = [
+    ["UPDATE legal_sources SET verification_status=CASE WHEN verification_status='verified' THEN 'needs_recheck' ELSE verification_status END,last_verified_at=NULL,verification_evidence_url=NULL,verification_evidence_note=NULL,verification_checked_at=NULL,verification_checked_by=NULL WHERE id=?", [source.id]],
+    ["UPDATE visa_rules SET status='draft',reviewer_id=NULL,last_verified_at=NULL,updated_at=? WHERE source_url=? AND destination_country=? AND status='verified'", [checkedAt,source.url,source.country_code]],
+    ["UPDATE visa_application_routes SET status='draft',reviewer_id=NULL,last_verified_at=NULL,updated_at=? WHERE source_url=? AND destination_country=? AND status='verified'", [checkedAt,source.url,source.country_code]],
+    ["UPDATE visa_application_offices SET status='draft',reviewer_id=NULL,last_verified_at=NULL,updated_at=? WHERE source_url=? AND destination_country=? AND status='verified'", [checkedAt,source.url,source.country_code]],
+    ["UPDATE legal_updates SET review_status='draft',reviewed_by=NULL,reviewed_at=NULL WHERE source_url=? AND country_code=? AND review_status='published'", [source.url,source.country_code]]
+  ];
+  // All trust invalidations must commit together. A partial downgrade could leave
+  // a published rule or filing route trusted after its source evidence was cleared.
+  const results = await env.DB.batch(
+    statements.map(([sql, values]) => env.DB.prepare(sql).bind(...values))
+  );
+  return { invalidated: true, records: results.map(result => Number(result?.meta?.changes || 0)) };
+}
+
 export async function runLegalMonitor(env) {
   if (!env.DB) throw new Error("D1 binding DB is required for legal-source monitoring.");
   const aiUsed = await retryQueuedLegalAi(env);
@@ -140,6 +159,7 @@ export async function runLegalMonitor(env) {
         await env.DB.prepare(
           "INSERT OR IGNORE INTO legal_source_changes(id,source_id,detected_at,previous_content_hash,current_content_hash,http_status,review_status,ai_status,ai_model,ai_analyzed_at,ai_analysis_json) VALUES(?,?,?,?,?,?,'needs_review',?,?,?,?)"
         ).bind(changeId,source.id,checkedAt,source.last_content_hash,hash,response.status,ai.status,ai.model,ai.status==="analyzed"||ai.status==="failed"?checkedAt:null,ai.analysis?JSON.stringify(ai.analysis):null).run();
+        await invalidateChangedLegalSource(env,source,checkedAt);
       }
       await env.DB.prepare(
         "INSERT OR IGNORE INTO legal_source_snapshots(id,source_id,content_hash,fetched_at,content_text) VALUES(?,?,?,?,?)"
@@ -188,31 +208,77 @@ export async function adminLegalChanges(env) {
 
 export async function adminLegalSources(env) {
   const rows = await env.DB.prepare(
-    "SELECT id,country_code,jurisdiction,topic,agency,title,url,audience,active,verification_status,last_verified_at,check_interval_hours,last_checked_at,last_http_status,last_error FROM legal_sources ORDER BY country_code,jurisdiction,agency"
+    "SELECT id,country_code,jurisdiction,topic,agency,title,url,audience,active,verification_status,verification_evidence_url,verification_evidence_note,verification_checked_at,verification_checked_by,last_verified_at,check_interval_hours,last_checked_at,last_http_status,last_error FROM legal_sources ORDER BY country_code,jurisdiction,agency"
   ).all();
   return { ok:true, sources:rows.results };
 }
 
 
-export async function updateLegalSourceStatus(env, sourceId, input) {
+function normalizeHttpsUrl(value) {
+  const parsed = new URL(String(value || ""));
+  if (parsed.protocol !== "https:" || parsed.username || parsed.password || (parsed.port && parsed.port !== "443")) throw new Error("invalid");
+  parsed.hash = "";
+  return parsed.toString();
+}
+
+export async function updateLegalSourceStatus(env, sourceId, input, admin = null) {
   if (typeof sourceId !== "string" || !/^[a-z0-9-]{1,100}$/.test(sourceId) || !input || !["verified","needs_recheck","inactive"].includes(input.verificationStatus)) {
     return { ok:false,error:"Invalid legal-source status request.",status:400 };
   }
   const source = await env.DB.prepare(
-    "SELECT id,audience,topic FROM legal_sources WHERE id=?"
+    "SELECT id,audience,topic,url,country_code FROM legal_sources WHERE id=?"
   ).bind(sourceId).first();
   if (!source) return { ok:false,error:"Legal source not found.",status:404 };
   const audience = typeof input.audience === "string" ? input.audience.trim() : String(source.audience || "");
   if (audience.length > 500) return { ok:false,error:"Audience and jurisdiction scope is too long.",status:400 };
-  if (input.verificationStatus === "verified" && (!audience || input.confirmed !== true)) {
-    return { ok:false,error:"To verify, confirm the official URL, current page content and exact audience/jurisdiction scope.",status:400 };
+  let evidenceUrl = "";
+  let evidenceNote = "";
+  if (input.verificationStatus === "verified") {
+    let sourceUrl = "";
+    try {
+      sourceUrl = normalizeHttpsUrl(source.url);
+      evidenceUrl = normalizeHttpsUrl(input.verificationEvidenceUrl);
+    } catch {
+      return { ok:false,error:"To verify, provide a valid HTTPS source URL and a separate HTTPS official-government evidence URL.",status:400 };
+    }
+    evidenceNote = typeof input.verificationEvidenceNote === "string" ? input.verificationEvidenceNote.trim() : "";
+    if (!audience || input.confirmed !== true || !evidenceNote || evidenceNote.length < 20 || evidenceNote.length > 1200 || evidenceUrl === sourceUrl) {
+      return { ok:false,error:"Verification requires a separate official evidence URL, a 20–1,200 character review note, exact audience/jurisdiction scope and explicit confirmation.",status:400 };
+    }
+    if (typeof admin?.id !== "string" || !admin.id.trim()) {
+      return { ok:false,error:"An authenticated administrator identity is required to verify a legal source.",status:403 };
+    }
+    const verifiedAt = now();
+    await env.DB.prepare(
+      "UPDATE legal_sources SET active=1,verification_status='verified',audience=?,last_verified_at=?,verification_evidence_url=?,verification_evidence_note=?,verification_checked_at=?,verification_checked_by=?,last_error=NULL WHERE id=?"
+    ).bind(audience || null,verifiedAt,evidenceUrl,evidenceNote,verifiedAt,admin?.id||null,source.id).run();
+    return { ok:true,id:source.id,topic:source.topic,verificationStatus:"verified",lastVerifiedAt:verifiedAt };
   }
+
+  // Revoking a source must revoke every dependent public record in the same D1
+  // transaction. Otherwise a stale visa rule, filing route, office or update
+  // could remain visible as verified after its evidence has been withdrawn.
+  const revokedAt = now();
   const active = input.verificationStatus === "inactive" ? 0 : 1;
-  const verifiedAt = input.verificationStatus === "verified" ? now() : null;
-  await env.DB.prepare(
-    "UPDATE legal_sources SET active=?,verification_status=?,audience=?,last_verified_at=COALESCE(?,last_verified_at),last_error=CASE WHEN ?='verified' THEN NULL ELSE last_error END WHERE id=?"
-  ).bind(active,input.verificationStatus,audience || null,verifiedAt,input.verificationStatus,source.id).run();
-  return { ok:true,id:source.id,topic:source.topic,verificationStatus:input.verificationStatus,lastVerifiedAt:verifiedAt };
+  const statements = [
+    env.DB.prepare(
+      "UPDATE legal_sources SET active=?,verification_status=?,audience=?,last_verified_at=NULL,verification_evidence_url=NULL,verification_evidence_note=NULL,verification_checked_at=NULL,verification_checked_by=NULL WHERE id=?"
+    ).bind(active,input.verificationStatus,audience || null,source.id),
+    env.DB.prepare(
+      "UPDATE visa_rules SET status='draft',reviewer_id=NULL,last_verified_at=NULL,updated_at=? WHERE source_url=? AND destination_country=? AND status='verified'"
+    ).bind(revokedAt,source.url,source.country_code),
+    env.DB.prepare(
+      "UPDATE visa_application_routes SET status='draft',reviewer_id=NULL,last_verified_at=NULL,updated_at=? WHERE source_url=? AND destination_country=? AND status='verified'"
+    ).bind(revokedAt,source.url,source.country_code),
+    env.DB.prepare(
+      "UPDATE visa_application_offices SET status='draft',reviewer_id=NULL,last_verified_at=NULL,updated_at=? WHERE source_url=? AND destination_country=? AND status='verified'"
+    ).bind(revokedAt,source.url,source.country_code),
+    env.DB.prepare(
+      "UPDATE legal_updates SET review_status='draft',reviewed_by=NULL,reviewed_at=NULL WHERE source_url=? AND country_code=? AND review_status='published'"
+    ).bind(source.url,source.country_code)
+  ];
+  await env.DB.batch(statements);
+  return { ok:true,id:source.id,topic:source.topic,verificationStatus:input.verificationStatus,lastVerifiedAt:null,dependentRecordsRevoked:true };
 }
 
 export async function reviewLegalChange(env, admin, input) {
@@ -220,23 +286,46 @@ export async function reviewLegalChange(env, admin, input) {
     return { ok:false,error:"Invalid legal-source review request.",status:400 };
   }
   const change = await env.DB.prepare(
-    "SELECT c.id,c.source_id,c.detected_at,s.country_code,s.jurisdiction,s.topic,s.url FROM legal_source_changes c JOIN legal_sources s ON s.id=c.source_id WHERE c.id=? AND c.review_status='needs_review'"
+    "SELECT c.id,c.source_id,c.detected_at,s.country_code,s.jurisdiction,s.topic,s.url,s.verification_status,s.verification_evidence_url,s.verification_evidence_note,s.verification_checked_at,s.verification_checked_by FROM legal_source_changes c JOIN legal_sources s ON s.id=c.source_id WHERE c.id=? AND c.review_status='needs_review'"
   ).bind(input.changeId).first();
   if (!change) return { ok:false,error:"Change not found or already reviewed.",status:404 };
   if (input.decision === "publish") {
+    if (change.verification_status !== "verified" ||
+        !String(change.verification_evidence_url || "").trim() ||
+        String(change.verification_evidence_note || "").trim().length < 20 ||
+        !change.verification_checked_at ||
+        !String(change.verification_checked_by || "").trim()) {
+      return { ok:false,error:"This legal update cannot be published until its source has current, evidence-backed human verification.",status:409 };
+    }
     const langs = ["en","es","vi"];
     const title = input.title || {}, summary = input.summary || {};
     if (langs.some(l => typeof title[l] !== "string" || !title[l].trim() || title[l].length > 180 || typeof summary[l] !== "string" || !summary[l].trim() || summary[l].length > 900)) {
       return { ok:false,error:"Provide reviewed title and summary in English, Spanish and Vietnamese.",status:400 };
     }
     const id = crypto.randomUUID();
+    const reviewedAt = now();
+    // The public update and its source-change review state must commit together.
+    // Otherwise a failed second write could leave a published update with a
+    // still-pending change, or allow duplicate publication on retry.
+    const publication = await env.DB.batch([
+      env.DB.prepare(
+        "INSERT INTO legal_updates(id,source_id,country_code,jurisdiction,topic,title_en,title_es,title_vi,summary_en,summary_es,summary_vi,source_url,published_at,effective_at,review_status,reviewed_by,reviewed_at) SELECT ?,c.source_id,s.country_code,s.jurisdiction,s.topic,?,?,?,?,?,?,s.url,?,?, 'published',?,? FROM legal_source_changes c JOIN legal_sources s ON s.id=c.source_id WHERE c.id=? AND c.review_status='needs_review' AND s.active=1 AND s.verification_status='verified' AND s.verification_evidence_url IS NOT NULL AND trim(s.verification_evidence_url)<>'' AND s.verification_evidence_note IS NOT NULL AND length(trim(s.verification_evidence_note))>=20 AND s.verification_checked_at IS NOT NULL AND s.verification_checked_by IS NOT NULL AND trim(s.verification_checked_by)<>''"
+      ).bind(id,title.en.trim(),title.es.trim(),title.vi.trim(),summary.en.trim(),summary.es.trim(),summary.vi.trim(),input.publishedAt || null,input.effectiveAt || null,admin.id,reviewedAt,change.id),
+      env.DB.prepare(
+        "UPDATE legal_source_changes SET review_status='published',reviewed_by=?,reviewed_at=?,summary=? WHERE id=? AND review_status='needs_review' AND EXISTS (SELECT 1 FROM legal_sources s WHERE s.id=legal_source_changes.source_id AND s.active=1 AND s.verification_status='verified' AND s.verification_evidence_url IS NOT NULL AND trim(s.verification_evidence_url)<>'' AND s.verification_evidence_note IS NOT NULL AND length(trim(s.verification_evidence_note))>=20 AND s.verification_checked_at IS NOT NULL AND s.verification_checked_by IS NOT NULL AND trim(s.verification_checked_by)<>'')"
+      ).bind(admin.id,reviewedAt,String(input.reviewNote || "").slice(0,900),change.id)
+    ]);
+    // A concurrent review or source invalidation can make the guarded INSERT
+    // select zero rows. Do not report success or create alerts in that case.
+    if (Number(publication?.[0]?.meta?.changes || 0) !== 1 ||
+        Number(publication?.[1]?.meta?.changes || 0) !== 1) {
+      return { ok:false,error:"The source verification or review state changed before publication. Refresh the record and review it again.",status:409 };
+    }
+  } else {
     await env.DB.prepare(
-      "INSERT INTO legal_updates(id,source_id,country_code,jurisdiction,topic,title_en,title_es,title_vi,summary_en,summary_es,summary_vi,source_url,published_at,effective_at,review_status,reviewed_by,reviewed_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?, 'published',?,?)"
-    ).bind(id,change.source_id,change.country_code,change.jurisdiction,change.topic,title.en.trim(),title.es.trim(),title.vi.trim(),summary.en.trim(),summary.es.trim(),summary.vi.trim(),change.url,input.publishedAt || null,input.effectiveAt || null,admin.id,now()).run();
+      "UPDATE legal_source_changes SET review_status='dismissed',reviewed_by=?,reviewed_at=?,summary=? WHERE id=? AND review_status='needs_review'"
+    ).bind(admin.id,now(),String(input.reviewNote || "").slice(0,900),change.id).run();
   }
-  await env.DB.prepare(
-    "UPDATE legal_source_changes SET review_status=?,reviewed_by=?,reviewed_at=?,summary=? WHERE id=?"
-  ).bind(input.decision === "publish" ? "published" : "dismissed",admin.id,now(),String(input.reviewNote || "").slice(0,900),change.id).run();
   if(input.decision==="publish"&&["immigration","immigration_policy","visa","border_entry","fees","processing_times","appointment_portal","legislation","consular_directory"].includes(change.topic)){
     const reports=await env.DB.prepare("SELECT id,user_id,trip_id FROM visa_readiness_reports WHERE destination_country=? AND departure_date>=date('now') AND alerts_enabled=1").bind(change.country_code).all();
     const en="A human-reviewed official immigration source update was published for "+change.jurisdiction+" ("+change.topic+"). Re-check your saved travel plan and read the official source. This alert does not mean your visa status changed.";
