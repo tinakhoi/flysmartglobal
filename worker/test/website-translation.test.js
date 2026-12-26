@@ -23,18 +23,20 @@ test("reader extracts readable text only and excludes scripts and form controls"
   assert.ok(result.blocks.some(x=>x.type==="link"&&x.href==="/about"));
   assert.equal(result.blocks.some(x=>/secret|private/.test(x.text)),false);
 });
+test("reader detects Spanish page language from the HTML lang attribute",()=>{const result=extractReadableBlocks('<html lang="es"><h1>Hola</h1></html>');assert.equal(result.sourceLanguage,"es");assert.equal(result.sourceLanguageDetected,true);});
+
 test("website reader translates public HTML using ISO language codes and returns extracted text",async()=>{
   const original=globalThis.fetch,bindings=env();
   globalThis.fetch=async url=>{
     assert.equal(String(url),"https://example.org/article");
-    return new Response('<title>Travel tips</title><h1>Welcome</h1><p>Plan your trip.</p>',{status:200,headers:{"content-type":"text/html; charset=utf-8"}});
+    return new Response('<html lang="en"><title>Travel tips</title><h1>Welcome</h1><p>Plan your trip.</p></html>',{status:200,headers:{"content-type":"text/html; charset=utf-8"}});
   };
   try{
     const response=await translateWebsitePage(req("https://example.org/article","es"),bindings);
     const data=await response.json();
-    assert.equal(response.status,200);assert.equal(data.ok,true);assert.equal(data.provider,"Cloudflare Workers AI");assert.equal(data.title,"Travel tips");
+    assert.equal(response.status,200);assert.equal(data.ok,true);assert.equal(data.provider,"Cloudflare Workers AI");assert.equal(data.title,"Contenido traducido");
     assert.ok(data.blocks.every(x=>x.text==="Contenido traducido"));
-    assert.deepEqual(bindings.calls[0],{model:"@cf/meta/m2m100-1.2b",input:{text:"Welcome",source_lang:"en",target_lang:"es"}});
+    assert.deepEqual(bindings.calls[0],{model:"@cf/meta/m2m100-1.2b",input:{text:"Travel tips",source_lang:"en",target_lang:"es"}});
   }finally{globalThis.fetch=original;}
 });
 test("reader blocks redirects to private addresses before fetching them",async()=>{
