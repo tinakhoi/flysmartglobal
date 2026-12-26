@@ -109,6 +109,8 @@ assert.ok(admin.includes("acceptedLanguages") && admin.includes("certifiedTransl
 
 
 const applicationGuide = read("visa-application-guide.js");
+assert.ok(applicationGuide.includes('fetch(API+"/api/visa/reference-data?destination="'), "Visa guide must request passport-specific destination reference data");
+assert.ok(applicationGuide.includes("renderPassportReference(reference)") && applicationGuide.includes("EXTERNAL REFERENCE ONLY"), "External visa references must be displayed with an explicit unverified classification");
 assert.ok(applicationGuide.includes('fetch(API+"/api/visa/official-portals?destination="'), "Visa application guide must fetch destination-specific eVisa/eTA portal references from the Worker");
 assert.ok(applicationGuide.includes("renderOfficialPortals(portals)"), "Visa application guide must show government-labelled portal candidates and separate third-party portals");
 assert.ok(applicationGuide.includes("site_type===\"government\""), "Portal list must distinguish government-labelled sites from third-party sites");
