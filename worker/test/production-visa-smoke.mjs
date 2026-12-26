@@ -14,6 +14,11 @@ if(!mxGlobal?.hasEntryRequirementsReference||!mxGlobal?.passportNationalityAvail
  console.error("Production global catalogue is missing Mexico destination/passport coverage:",mxGlobal);process.exit(1);
 }
 console.log("Production global catalogue passed:",globalCatalogue.body.coverage.destinationCountries,"destinations,",globalCatalogue.body.coverage.passportNationalities,"passport nationalities,",globalCatalogue.body.coverage.visaPortalDestinations,"portal destinations.");
+const passportReference=await request("/api/visa/reference-data?destination=MX&passport=VN");
+if(!passportReference.response.ok||passportReference.body?.ok!==true||passportReference.body.classification!=="EXTERNAL_REFERENCE_NOT_FSG_VERIFIED"||passportReference.body.passportNationality!=="VN"||passportReference.body.passportAssessmentFound!==true||!passportReference.body.passportAssessment?.requirement||!Array.isArray(passportReference.body.matchingVisaTypes)){
+ console.error("Production passport-specific 199 x 199 visa reference failed:",passportReference.response.status,passportReference.body);process.exit(1);
+}
+console.log("Production passport-specific reference passed:",passportReference.body.passportNationality,"→",passportReference.body.destination.iso2,passportReference.body.passportAssessment.requirement,"visa types:",passportReference.body.matchingVisaTypes.length);
 const coverage=await request("/api/visa/coverage");
 if(!coverage.response.ok||coverage.body?.ok!==true||!["LIMITED_VERIFIED_RULE_COVERAGE","LIMITED_VERIFIED_APPLICATION_COVERAGE","LIMITED_VERIFIED_VISA_AND_APPLICATION_COVERAGE","NO_VERIFIED_VISA_RULES_YET"].includes(coverage.body.coverageStatus)){
  if(!Array.isArray(coverage.body?.officialSourceCatalog?.byCountryAndTopic)||!Array.isArray(coverage.body?.officialSourceCatalog?.coverageGaps)||!Array.isArray(coverage.body?.officialSourceCatalog?.requiredTopics)||coverage.body.officialSourceCatalog.requiredTopics.length!==6){
