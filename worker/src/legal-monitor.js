@@ -194,24 +194,37 @@ export async function adminLegalSources(env) {
 }
 
 
-export async function updateLegalSourceStatus(env, sourceId, input) {
+export async function updateLegalSourceStatus(env, sourceId, input, admin = null) {
   if (typeof sourceId !== "string" || !/^[a-z0-9-]{1,100}$/.test(sourceId) || !input || !["verified","needs_recheck","inactive"].includes(input.verificationStatus)) {
     return { ok:false,error:"Invalid legal-source status request.",status:400 };
   }
   const source = await env.DB.prepare(
-    "SELECT id,audience,topic FROM legal_sources WHERE id=?"
+    "SELECT id,audience,topic,url FROM legal_sources WHERE id=?"
   ).bind(sourceId).first();
   if (!source) return { ok:false,error:"Legal source not found.",status:404 };
   const audience = typeof input.audience === "string" ? input.audience.trim() : String(source.audience || "");
   if (audience.length > 500) return { ok:false,error:"Audience and jurisdiction scope is too long.",status:400 };
-  if (input.verificationStatus === "verified" && (!audience || input.confirmed !== true)) {
-    return { ok:false,error:"To verify, confirm the official URL, current page content and exact audience/jurisdiction scope.",status:400 };
+  let evidenceUrl = "";
+  let evidenceNote = "";
+  if (input.verificationStatus === "verified") {
+    try {
+      const parsed = new URL(String(input.verificationEvidenceUrl || ""));
+      if (parsed.protocol !== "https:" || parsed.username || parsed.password || (parsed.port && parsed.port !== "443")) throw new Error("invalid");
+      parsed.hash = "";
+      evidenceUrl = parsed.toString();
+    } catch {
+      return { ok:false,error:"To verify, provide a separate HTTPS official-government evidence URL.",status:400 };
+    }
+    evidenceNote = typeof input.verificationEvidenceNote === "string" ? input.verificationEvidenceNote.trim() : "";
+    if (!audience || input.confirmed !== true || !evidenceNote || evidenceNote.length < 20 || evidenceNote.length > 1200 || evidenceUrl === source.url) {
+      return { ok:false,error:"Verification requires a separate official evidence URL, a 20–1,200 character review note, exact audience/jurisdiction scope and explicit confirmation.",status:400 };
+    }
   }
   const active = input.verificationStatus === "inactive" ? 0 : 1;
   const verifiedAt = input.verificationStatus === "verified" ? now() : null;
   await env.DB.prepare(
-    "UPDATE legal_sources SET active=?,verification_status=?,audience=?,last_verified_at=COALESCE(?,last_verified_at),last_error=CASE WHEN ?='verified' THEN NULL ELSE last_error END WHERE id=?"
-  ).bind(active,input.verificationStatus,audience || null,verifiedAt,input.verificationStatus,source.id).run();
+    "UPDATE legal_sources SET active=?,verification_status=?,audience=?,last_verified_at=COALESCE(?,last_verified_at),verification_evidence_url=CASE WHEN ?='verified' THEN ? ELSE NULL END,verification_evidence_note=CASE WHEN ?='verified' THEN ? ELSE NULL END,verification_checked_at=CASE WHEN ?='verified' THEN ? ELSE NULL END,verification_checked_by=CASE WHEN ?='verified' THEN ? ELSE NULL END,last_error=CASE WHEN ?='verified' THEN NULL ELSE last_error END WHERE id=?"
+  ).bind(active,input.verificationStatus,audience || null,verifiedAt,input.verificationStatus,evidenceUrl,input.verificationStatus,evidenceNote,input.verificationStatus,verifiedAt,input.verificationStatus,admin?.id||null,input.verificationStatus,source.id).run();
   return { ok:true,id:source.id,topic:source.topic,verificationStatus:input.verificationStatus,lastVerifiedAt:verifiedAt };
 }
 
