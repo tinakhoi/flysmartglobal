@@ -99,7 +99,7 @@ async function runTravelIntelligence(env,input,language){
   const sources=evidence.results;
   const languageName=({en:"English",es:"Spanish",vi:"Vietnamese"})[language]||"English";
   const details={mode,destination,origin,start,end,days,travelers,interests,budget,currency,question};
-  let reply="";
+  let reply="",aiGenerated=false;
   if(env.AI&&typeof env.AI.run==="function"){
     const prompt=[
       "You are FLYSMARTGLOBAL Global Travel Intelligence. Answer in "+languageName+".",
@@ -114,6 +114,7 @@ async function runTravelIntelligence(env,input,language){
     try{
       const result=await env.AI.run(TRAVEL_INTELLIGENCE_MODEL,{messages:[{role:"system",content:"You produce source-grounded travel intelligence. Do not fabricate current facts, prices, opening hours or citations."},{role:"user",content:prompt}],temperature:0.2,max_tokens:1800,chat_template_kwargs:{enable_thinking:false}});
       reply=typeof result?.response==="string"?result.response:typeof result?.result?.response==="string"?result.result.response:"";
+      aiGenerated=Boolean(reply);
     }catch{}
   }
   if(!reply&&sources.length){
@@ -122,7 +123,7 @@ async function runTravelIntelligence(env,input,language){
   if(!reply){
     reply=language==="vi"?"Chưa thể xác minh thông tin trực tuyến cho yêu cầu này. Kết nối tìm kiếm toàn cầu chưa được cấu hình hoặc nguồn đang tạm thời không khả dụng; FLYSMARTGLOBAL không hiển thị câu trả lời giả định như dữ liệu đã kiểm chứng.":language==="es"?"No se pudo verificar información en línea para esta consulta. La búsqueda global no está configurada o la fuente no está disponible; FLYSMARTGLOBAL no presentará suposiciones como datos verificados.":"Current web information could not be verified for this request. Global search is not configured or temporarily unavailable; FLYSMARTGLOBAL will not present guesses as verified facts.";
   }
-  return {ok:true,reply,sources,sourceStatus:evidence.configured?(sources.length?"web_evidence_found":"no_results"):"search_not_configured",aiStatus:reply&&env.AI?"generated":"unavailable",language,checkedAt:new Date().toISOString(),mode};
+  return {ok:true,reply,sources,sourceStatus:evidence.configured?(sources.length?"web_evidence_found":"no_results"):"search_not_configured",aiStatus:aiGenerated?"generated":"unavailable",language,checkedAt:new Date().toISOString(),mode};
 }
 async function handle(request,env){
   if(!env.DB||!env.SESSION_SECRET||!env.SITE_ORIGIN)return fail("API is not configured",503);
