@@ -308,7 +308,7 @@ async function handle(request,env){
     const airport=String(url.searchParams.get("airport")||"").trim().toUpperCase();
     const airline=String(url.searchParams.get("airline")||"").trim().toUpperCase();
     const date=String(url.searchParams.get("date")||"").trim();
-    if(!/^[A-Z]{3}$/.test(airport)||!/^[A-Z0-9]{2,3}$/.test(airline)||!/^\\d{4}-\\d{2}-\\d{2}$/.test(date))return fail("Choose a valid destination airport, airline and travel date.");
+    if(!/^[A-Z]{3}$/.test(airport)||!/^[A-Z0-9]{2,3}$/.test(airline)||!/^\d{4}-\d{2}-\d{2}$/.test(date))return fail("Choose a valid destination airport, airline and travel date.");
     const parsedDate=new Date(date+"T00:00:00Z");
     if(!Number.isFinite(parsedDate.getTime())||parsedDate.toISOString().slice(0,10)!==date)return fail("Enter a valid flight date.");
     const today=new Date().toISOString().slice(0,10);
