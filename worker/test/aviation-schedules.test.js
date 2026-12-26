@@ -61,6 +61,16 @@ test("aviation schedule lookup validates airport, airline and date",async()=>{
   assert.match((await response.json()).error,/valid destination airport/i);
 });
 
+test("aviation schedule lookup respects the provider-wide ten-second cooldown",async()=>{
+  const date=new Date(Date.now()+86400000).toISOString().slice(0,10);
+  const db={prepare(){return {bind(){return {first:async()=>({n:1}),run:async()=>({meta:{changes:1}})};}};}};
+  const response=await worker.fetch(req("airport=MEX&airline=AM&date="+date),envWithDb({DB:db,AVIATIONSTACK_API_KEY:"test-only-key"}));
+  const body=await response.json();
+  assert.equal(response.status,200);
+  assert.equal(body.status,"SCHEDULE_RATE_LIMITED");
+  assert.equal(body.retryAfterSeconds,10);
+});
+
 test("aviation schedule lookup clearly reports missing provider credentials",async()=>{
   const response=await worker.fetch(req("airport=MEX&airline=AM&date=2027-01-01"),envWithDb());
   const body=await response.json();
