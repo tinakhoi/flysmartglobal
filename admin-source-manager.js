@@ -16,7 +16,7 @@ function topicLabel(topic){const key=({visa:"topicVisa",immigration:"topicImmigr
 function verificationStatusText(status){return status==="verified"?t().verified:status==="inactive"?t().inactive:t().recheck;}
 
 const section=document.createElement("section");section.id="fsg-admin-source-manager";section.className="fsg-admin-card";
-section.innerHTML='<h3 id="fsg-admin-source-title"></h3><p id="fsg-admin-source-intro" class="fsg-admin-note"></p><h4 id="fsg-admin-coverage-title"></h4><p id="fsg-admin-coverage-summary" role="status" aria-live="polite"></p><div id="fsg-admin-coverage-countries"></div><button type="button" id="fsg-admin-source-load"></button><p id="fsg-admin-source-status" role="status" aria-live="polite"></p><div id="fsg-admin-source-list"></div><h4 id="fsg-admin-source-changes-title"></h4><p id="fsg-admin-source-changes-note" class="fsg-admin-note"></p><div id="fsg-admin-source-changes"></div><h4 id="fsg-admin-ai-legal-title"></h4><div id="fsg-admin-ai-legal-changes"></div><h4 id="fsg-admin-discovery-title"></h4><p id="fsg-admin-discovery-intro" class="fsg-admin-note"></p><button type="button" id="fsg-admin-discovery-run"></button><p id="fsg-admin-discovery-state" role="status" aria-live="polite"></p><div id="fsg-admin-discovery-candidates"></div>';
+section.innerHTML='<h3 id="fsg-admin-source-title"></h3><p id="fsg-admin-source-intro" class="fsg-admin-note"></p><h4 id="fsg-admin-coverage-title"></h4><p id="fsg-admin-coverage-summary" role="status" aria-live="polite"></p><div id="fsg-admin-coverage-countries"></div><button type="button" id="fsg-admin-source-load"></button><p id="fsg-admin-source-status" role="status" aria-live="polite"></p><div id="fsg-admin-source-list"></div><h4 id="fsg-admin-source-changes-title"></h4><p id="fsg-admin-source-changes-note" class="fsg-admin-note"></p><div id="fsg-admin-source-changes"></div><h4 id="fsg-admin-ai-legal-title"></h4><div id="fsg-admin-ai-legal-changes"></div><h4 id="fsg-admin-discovery-title"></h4><p id="fsg-admin-discovery-intro" class="fsg-admin-note"></p><button type="button" id="fsg-admin-discovery-run"></button><p id="fsg-admin-discovery-state" role="status" aria-live="polite"></p><div id="fsg-admin-discovery-candidates"></div><h4 id="fsg-admin-search-history-title"></h4><div id="fsg-admin-search-history"></div>';
 const disclaimer=document.getElementById("fsg-admin-disclaimer");
 if(disclaimer)disclaimer.insertAdjacentElement("beforebegin",section);else panel.append(section);
 const style=document.createElement("style");
@@ -152,7 +152,16 @@ function renderDiscovery(data){
  const state=document.getElementById("fsg-admin-discovery-state"),list=document.getElementById("fsg-admin-discovery-candidates"),run=document.getElementById("fsg-admin-discovery-run");
  list.textContent="";
  run.disabled=!data?.configured;
- state.textContent=!data?.configured?t().discoveryMissingKey:(data?.state?.last_run_at?t().discoveryLastSearch+": "+new Date(data.state.last_run_at).toLocaleString(language?.value||"en")+" · "+(data.state.last_error||t().discoveryNoProviderError):t().discoveryNotRun);
+ const discoveryState=data?.state||{},newsState=data?.newsState||{};const lastSuccess=discoveryState.last_success_at?new Date(discoveryState.last_success_at).toLocaleString(language?.value||"en"):"—";const nextAttempt=discoveryState.next_attempt_at?new Date(discoveryState.next_attempt_at).toLocaleString(language?.value||"en"):"—";const newsSuccess=newsState.last_success_at?new Date(newsState.last_success_at).toLocaleString(language?.value||"en"):"—";const newsRetry=newsState.next_attempt_at?new Date(newsState.next_attempt_at).toLocaleString(language?.value||"en"):"—";const historyTitle=document.getElementById("fsg-admin-search-history-title"),historyList=document.getElementById("fsg-admin-search-history");
+ historyTitle.textContent=language?.value==="vi"?"Lịch sử tìm kiếm toàn cầu":language?.value==="es"?"Historial de búsqueda global":"Global search history";
+ historyList.textContent="";
+ for(const item of data?.searchHistory||[]){
+  const historyCard=node("article","fsg-admin-source-row");
+  historyCard.append(node("strong","",item.query_text||""));
+  historyCard.append(node("p","",(item.topic||"")+" · "+(item.provider||"")+" · "+(item.status||"")+" · "+Number(item.result_count||0)+" results · "+new Date(item.searched_at).toLocaleString(language?.value||"en")));
+  historyList.append(historyCard);
+ }
+ state.textContent=!data?.configured?t().discoveryMissingKey:(discoveryState.last_run_at?t().discoveryLastSearch+": "+new Date(discoveryState.last_run_at).toLocaleString(language?.value||"en")+" · Visa source success: "+lastSuccess+" · Next: "+nextAttempt+" · Failures: "+Number(discoveryState.consecutive_failures||0)+" · News success: "+newsSuccess+" · News next: "+newsRetry+" · News failures: "+Number(newsState.consecutive_failures||0)+" · "+(discoveryState.last_error||newsState.last_error||t().discoveryNoProviderError):t().discoveryNotRun);
  if(!cachedCandidates.length){list.append(node("p","",t().discoveryNone));return;}
  cachedCandidates.forEach(candidate=>{
   const card=node("article","fsg-admin-source-row");

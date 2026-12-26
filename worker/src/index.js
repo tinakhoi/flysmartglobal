@@ -5,6 +5,7 @@
  */
 import { runLegalMonitor, publicLegalSources, publicLegalUpdates, adminLegalChanges, adminLegalSources, updateLegalSourceStatus, reviewLegalChange } from "./legal-monitor.js";
 import { runGlobalSourceDiscovery, adminLegalSourceCandidates, reviewLegalSourceCandidate } from "./source-discovery.js";
+import { runGlobalNewsCollection } from "./global-news.js";
 import { hasVerifiedLegalSource } from "./legal-source-evidence.js";
 import { checkVisaReadiness, getVisaRuleCoverage, answerVisaQuestion, SUPPORTED_VISA_PURPOSES } from "./visa-engine.js";
 import { runFlightPriceAlerts, validateAlertInput } from "./price-alerts.js";
@@ -206,7 +207,7 @@ async function handle(request,env,executionCtx){
     try{await env.DB.prepare("SELECT COUNT(*) AS n FROM flightbyte_trip_watches").first();await env.DB.prepare("SELECT COUNT(*) AS n FROM flightbyte_notifications").first();flightByteTripWatchNotifications=true;}catch{}
     try{await env.DB.prepare("SELECT COUNT(*) AS n FROM visa_readiness_reports").first();visaReadinessReports=true;}catch{}
     try{await env.DB.prepare("SELECT COUNT(*) AS n FROM visa_application_routes").first();await env.DB.prepare("SELECT COUNT(*) AS n FROM visa_application_offices").first();visaApplicationIntelligence=true;await env.DB.prepare("SELECT forms_json,fee_items_json,payment_methods_json,originals_copies_json,application_steps_json,appointment_wait_min_days,appointment_wait_max_days FROM visa_application_routes LIMIT 1").first();visaApplicationEvidence=true;}catch{}
-    return json({ok:true,service:"flysmartglobal-api",time:new Date().toISOString(),capabilities:{partnerApplications,flightPriceAlerts:Boolean(env.TRAVELPAYOUTS_API_TOKEN&&env.RESEND_API_KEY&&env.RESEND_FROM),affiliateFinanceSync:Boolean(env.TRAVELPAYOUTS_API_TOKEN),affiliatePostbacks:Boolean(env.AFFILIATE_INGEST_SECRET),airportDirectory:true,flightStatusLookup:Boolean(env.FLIGHTBYTE_API_KEY),flightByteWebhookReceiver,flightByteTripWatchNotifications,legalAiMonitoring:Boolean(env.AI&&typeof env.AI.run==="function"),globalSourceDiscovery:Boolean(env.BRAVE_SEARCH_API_KEY),cloudflareWorkersAI:Boolean(env.AI&&typeof env.AI.run==="function"),travelIntelligence:Boolean(env.AI&&typeof env.AI.run==="function"),visaRuleEngine,visaReadinessReports,visaApplicationIntelligence,visaApplicationEvidence},...(env.ENVIRONMENT==="staging"?{environment:"staging"}:{})},200,headers);
+    return json({ok:true,service:"flysmartglobal-api",time:new Date().toISOString(),capabilities:{partnerApplications,flightPriceAlerts:Boolean(env.TRAVELPAYOUTS_API_TOKEN&&env.RESEND_API_KEY&&env.RESEND_FROM),affiliateFinanceSync:Boolean(env.TRAVELPAYOUTS_API_TOKEN),affiliatePostbacks:Boolean(env.AFFILIATE_INGEST_SECRET),airportDirectory:true,flightStatusLookup:Boolean(env.FLIGHTBYTE_API_KEY),flightByteWebhookReceiver,flightByteTripWatchNotifications,legalAiMonitoring:Boolean(env.AI&&typeof env.AI.run==="function"),globalSourceDiscovery:Boolean(env.BRAVE_SEARCH_API_KEY),globalSearch:Boolean(env.BRAVE_SEARCH_API_KEY),globalNewsDiscovery:Boolean(env.BRAVE_SEARCH_API_KEY),cloudflareWorkersAI:Boolean(env.AI&&typeof env.AI.run==="function"),travelIntelligence:Boolean(env.AI&&typeof env.AI.run==="function"),visaRuleEngine,visaReadinessReports,visaApplicationIntelligence,visaApplicationEvidence},...(env.ENVIRONMENT==="staging"?{environment:"staging"}:{})},200,headers);
   }
   
   // Public emergency location lookup. Coordinates are processed transiently and are never written to D1.
@@ -845,6 +846,66 @@ async function handle(request,env,executionCtx){
     }
   }
 
+  if(path==="/api/global-news"&&method==="GET"){
+    const limit=Math.max(1,Math.min(50,Number(url.searchParams.get("limit"))||20));
+    const rows=await env.DB.prepare("SELECT r.id,r.title,r.url,r.domain,r.snippet,r.published_at,r.provider,q.query_text,q.searched_at FROM global_search_results r JOIN global_search_queries q ON q.id=r.query_id WHERE q.topic='news' AND r.provider IN ('Brave News','Brave Web Search (news fallback)') ORDER BY q.searched_at DESC LIMIT ?").bind(limit).all();
+    return json({ok:true,provider:"Global travel news collection",providers:[...new Set((rows.results||[]).map(row=>row.provider))],verifiedOfficial:false,news:rows.results||[]},200,headers);
+  }
+
+  if(path==="/api/global-search"&&method==="POST"){
+    const payload=await body(request);
+    if(!payload||typeof payload!=="object"||Array.isArray(payload))return fail("Invalid global search request.",400);
+    const keyword=String(payload.query||"").trim().replace(/\s+/g," ").slice(0,240);
+    if(keyword.length<2)return fail("Enter at least two characters to search.",400);
+    const country=String(payload.countryCode||"").toUpperCase(),passport=String(payload.passportCountryCode||"").toUpperCase(),countryName=String(payload.countryName||"").trim().slice(0,100),passportName=String(payload.passportName||"").trim().slice(0,100);
+    const profile=String(payload.profile||"visitor"),topic=String(payload.topic||"all"),language=["en","es","vi"].includes(payload.language)?payload.language:"en";
+    if((country&&!/^[A-Z]{2}$/.test(country))||(passport&&!/^[A-Z]{2}$/.test(passport))||!["visitor","student","worker","resident"].includes(profile)||!["all","immigration","driving","license","vehicle","rights","news"].includes(topic))return fail("Invalid country, traveler profile or search topic.",400);
+    const rateKey=await sign("global-search|"+(request.headers.get("CF-Connecting-IP")||"unknown"),env.SESSION_SECRET);
+    await env.DB.prepare("DELETE FROM auth_attempts WHERE attempt_key=? AND julianday(attempted_at)<julianday('now','-1 day')").bind(rateKey).run();
+    const recent=await env.DB.prepare("SELECT COUNT(*) AS n FROM auth_attempts WHERE attempt_key=? AND julianday(attempted_at)>julianday('now','-1 minute')").bind(rateKey).first();
+    if(Number(recent?.n||0)>=10)return fail("Global search rate limit reached. Please wait before searching again.",429);
+    await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) VALUES(?,?)").bind(randomId(),rateKey).run();
+    const queryParts=[keyword,countryName?"destination "+countryName:country?"destination country "+country:"",passportName?"passport nationality "+passportName:passport?"passport nationality "+passport:"",profile==="visitor"?"tourist visitor":profile,topic==="all"?"":topic==="news"?"travel news latest updates":topic,topic==="immigration"?"official government immigration visa entry requirements":topic==="driving"||topic==="license"||topic==="vehicle"?"official government driving transport authority":topic==="rights"?"official government public services rights":""].filter(Boolean);
+    const searchQuery=queryParts.join(" ").slice(0,500),queryId=randomId(),requesterHash=await sign("global-search-requester|"+(request.headers.get("CF-Connecting-IP")||"unknown"),env.SESSION_SECRET);
+    await env.DB.prepare("INSERT INTO global_search_queries(id,query_text,country_code,passport_country_code,traveler_profile,topic,language,provider,status,requester_hash) VALUES(?,?,?,?,?,?,?,?,?,?)").bind(queryId,searchQuery,country||null,passport||null,profile,topic,language,"Brave Search",env.BRAVE_SEARCH_API_KEY?"pending":"not_configured",requesterHash).run();
+    if(!env.BRAVE_SEARCH_API_KEY)return json({ok:false,error:"Live web search is not configured. The Google Search links remain available; configure BRAVE_SEARCH_API_KEY in Cloudflare to enable server-side results.",queryId,results:[]},503,headers);
+    const endpoint=new URL(topic==="news"?"https://api.search.brave.com/res/v1/news/search":"https://api.search.brave.com/res/v1/web/search");
+    endpoint.searchParams.set("q",searchQuery);endpoint.searchParams.set("country","ALL");endpoint.searchParams.set("search_lang",language==="vi"?"en":language);endpoint.searchParams.set("count","10");if(topic==="news")endpoint.searchParams.set("freshness","pw");endpoint.searchParams.set("extra_snippets","true");endpoint.searchParams.set("text_decorations","false");
+    let upstream=null;
+    for(let attempt=1;attempt<=3;attempt++){
+      try{upstream=await fetch(endpoint.toString(),{headers:{Accept:"application/json","X-Subscription-Token":env.BRAVE_SEARCH_API_KEY},signal:AbortSignal.timeout(12000)});}
+      catch{upstream=null;}
+      if(upstream&&(upstream.ok||![429,500,502,503,504].includes(upstream.status)))break;
+      if(attempt<3)await new Promise(resolve=>setTimeout(resolve,250*attempt));
+    }
+    let searchProvider=topic==="news"?"Brave News":"Brave Search";
+    if(topic==="news"&&upstream&&!upstream.ok&&[400,403].includes(upstream.status)){
+      const fallback=new URL("https://api.search.brave.com/res/v1/web/search");
+      fallback.searchParams.set("q",searchQuery);fallback.searchParams.set("country","ALL");fallback.searchParams.set("search_lang",language==="vi"?"en":language);fallback.searchParams.set("count","10");fallback.searchParams.set("freshness","pw");fallback.searchParams.set("text_decorations","false");
+      try{const fallbackResponse=await fetch(fallback.toString(),{headers:{Accept:"application/json","X-Subscription-Token":env.BRAVE_SEARCH_API_KEY},signal:AbortSignal.timeout(12000)});if(fallbackResponse.ok){upstream=fallbackResponse;searchProvider="Brave Web Search (news fallback)";await env.DB.prepare("UPDATE global_search_queries SET provider=? WHERE id=?").bind(searchProvider,queryId).run();}}catch{}
+    }
+    if(!upstream){await env.DB.prepare("UPDATE global_search_queries SET status='provider_error' WHERE id=?").bind(queryId).run();return json({ok:false,error:"The web search provider is temporarily unavailable after three attempts.",queryId,results:[]},502,headers);}
+    if(!upstream.ok){await env.DB.prepare("UPDATE global_search_queries SET status='provider_error' WHERE id=?").bind(queryId).run();return json({ok:false,error:"The web search provider returned HTTP "+upstream.status+" after retry.",queryId,results:[]},502,headers);}
+    let data;try{data=await upstream.json();}catch{await env.DB.prepare("UPDATE global_search_queries SET status='provider_error' WHERE id=?").bind(queryId).run();return json({ok:false,error:"The web search provider returned invalid data.",queryId,results:[]},502,headers);}
+    const rows=topic==="news"?(Array.isArray(data?.results)?data.results:Array.isArray(data?.news?.results)?data.news.results:Array.isArray(data?.web?.results)?data.web.results:[]):(Array.isArray(data?.web?.results)?data.web.results:Array.isArray(data?.results)?data.results:[]);
+    const seen=new Set(),results=[];
+    for(const item of rows){
+      let u;try{u=new URL(String(item.url||""));}catch{continue;}
+      if(u.protocol!=="https:"||u.username||u.password||!u.hostname||u.port&&u.port!=="443")continue;
+      u.hash="";const link=u.toString();if(seen.has(link))continue;seen.add(link);
+      const result={id:randomId(),title:String(item.title||u.hostname).slice(0,240),url:link,domain:u.hostname.toLowerCase(),description:String(item.description||"").replace(/<[^>]*>/g," ").slice(0,1200),publishedAt:String(item.page_age||item.page_fetched||item.age||"").slice(0,80),provider:searchProvider,verifiedOfficial:false};
+      results.push(result);
+      await env.DB.prepare("INSERT OR IGNORE INTO global_search_results(id,query_id,title,url,domain,snippet,published_at,provider,is_official_verified) VALUES(?,?,?,?,?,?,?,?,0)").bind(result.id,queryId,result.title,result.url,result.domain,result.description,result.publishedAt||null,result.provider).run();
+      if(results.length>=10)break;
+    }
+    await env.DB.prepare("UPDATE global_search_queries SET status=?,result_count=? WHERE id=?").bind(results.length?"success":"empty",results.length,queryId).run();
+    if(topic==="news"){
+      const cached=await env.DB.prepare("SELECT r.id,r.title,r.url,r.domain,r.snippet AS description,r.published_at AS publishedAt,r.provider,q.searched_at AS collectedAt FROM global_search_results r JOIN global_search_queries q ON q.id=r.query_id WHERE q.topic='news' AND r.provider IN ('Brave News','Brave Web Search (news fallback)') ORDER BY q.searched_at DESC LIMIT 10").all();
+      for(const row of cached.results||[]){if(seen.has(row.url))continue;seen.add(row.url);results.push({...row,verifiedOfficial:false,scheduledCollection:true});}
+    }
+    return json({ok:true,queryId,query:searchQuery,provider:searchProvider,searchedAt:new Date().toISOString(),results:results.slice(0,20)},200,headers);
+  }
+
   if((path==="/api/chat"||path==="/api/destination/intelligence")&&method==="POST"){
     const payload=await body(request);
     if(!payload||typeof payload!=="object"||Array.isArray(payload))return fail("Invalid travel intelligence request.",400);
@@ -1251,7 +1312,7 @@ async function handle(request,env,executionCtx){
   }
   if(path==="/api/admin/legal/discover"&&method==="POST"){
     if(!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
-    const result=await runGlobalSourceDiscovery(env);
+    const result=await runGlobalSourceDiscovery(env,{force:true});
     await audit(env,user.id,"legal.source_discovery.run","legal_source_discovery",null,result);
     return json({ok:true,...result},200,headers);
   }
@@ -1468,4 +1529,4 @@ async function handle(request,env,executionCtx){
   return fail("Not found.",404);
 }
 async function createSession(userId,email,role,env,headers){const sid=randomId(),token=sid+"."+await sign(sid,env.SESSION_SECRET),expires=new Date(Date.now()+SESSION_SECONDS*1000).toISOString();await env.DB.prepare("INSERT INTO sessions(id,user_id,token_hash,expires_at) VALUES(?,?,?,?)").bind(sid,userId,await sha(token),expires).run();return json({ok:true,user:{id:userId,email,role}},200,{...headers,"Set-Cookie":setCookie(token,SESSION_SECONDS)});}
-export default {async fetch(request,env,executionCtx){try{return await handle(request,env,executionCtx);}catch(e){console.error("FLYSMARTGLOBAL API request failed",e?.message||String(e));return json({ok:false,error:"Internal server error."},500,JSON_HEADERS);}},async scheduled(controller,env,ctx){if(controller.cron==="*/15 * * * *"){ctx.waitUntil(Promise.allSettled([syncGlobalVisaSources(env),retryPendingFlightByteEvents(env)]));return;}ctx.waitUntil(Promise.allSettled([runLegalMonitor(env),runGlobalSourceDiscovery(env),runFlightPriceAlerts(env),syncTravelpayoutsFinance(env),retryPendingFlightByteEvents(env)]));}};
+export default {async fetch(request,env,executionCtx){try{return await handle(request,env,executionCtx);}catch(e){console.error("FLYSMARTGLOBAL API request failed",e?.message||String(e));return json({ok:false,error:"Internal server error."},500,JSON_HEADERS);}},async scheduled(controller,env,ctx){if(controller.cron==="*/15 * * * *"){ctx.waitUntil(Promise.allSettled([syncGlobalVisaSources(env),runGlobalSourceDiscovery(env),runGlobalNewsCollection(env),retryPendingFlightByteEvents(env)]));return;}ctx.waitUntil(Promise.allSettled([runLegalMonitor(env),runGlobalSourceDiscovery(env),runGlobalNewsCollection(env),runFlightPriceAlerts(env),syncTravelpayoutsFinance(env),retryPendingFlightByteEvents(env)]));}};

@@ -47,6 +47,10 @@ jobs:
         run: |
           node --check src/index.js
           node --check src/legal-monitor.js
+          node --check src/source-discovery.js
+          node --check src/global-news.js
+          node --check test/source-discovery.test.js
+          node --check test/global-news.test.js
           node --check src/visa-engine.js
           node --check src/global-visa-catalogue.js
           node --check test/global-visa-catalogue.test.js
@@ -168,7 +172,7 @@ jobs:
             if (translationQuotaLimited) console.warn('::warning::Workers AI translation endpoint is deployed, but the Cloudflare account allowance/rate limit is exhausted. The inference test is deferred; language catalogue and API security checks passed.');
             else { console.error('Cloudflare Workers AI EN→VI translation smoke test failed:', translationResponse.status, translationBody); process.exit(1); }
           } else console.log('Cloudflare Workers AI EN→VI translation smoke test passed:', languageBody.count, 'languages.');
-          if (!response.ok || body?.ok !== true || body?.service !== 'flysmartglobal-api' || body?.capabilities?.partnerApplications !== true || body?.capabilities?.affiliateFinanceSync !== true || body?.capabilities?.legalAiMonitoring !== true || body?.capabilities?.visaRuleEngine !== true || body?.capabilities?.visaReadinessReports !== true || body?.capabilities?.visaApplicationIntelligence !== true || body?.capabilities?.visaApplicationEvidence !== true) {
+          if (!response.ok || body?.ok !== true || body?.service !== 'flysmartglobal-api' || body?.capabilities?.partnerApplications !== true || body?.capabilities?.affiliateFinanceSync !== true || body?.capabilities?.legalAiMonitoring !== true || body?.capabilities?.visaRuleEngine !== true || body?.capabilities?.visaReadinessReports !== true || body?.capabilities?.visaApplicationIntelligence !== true || body?.capabilities?.visaApplicationEvidence !== true || body?.capabilities?.globalSearch !== true || body?.capabilities?.globalNewsDiscovery !== true) {
             console.error('Worker health check failed:', response.status, body);
             process.exit(1);
           }
@@ -205,6 +209,20 @@ jobs:
             process.exit(1);
           }
           if (process.env.FLIGHTBYTE_API_KEY) console.log('FlightByte lookup, webhook receiver and trip notification storage are ready.');
+          const globalNews = await fetch('https://flysmartglobal-api.tinakhoi0303.workers.dev/api/global-news?limit=5', { headers: { accept: 'application/json', 'cache-control': 'no-cache' } });
+          const globalNewsBody = await globalNews.json().catch(() => null);
+          if (!globalNews.ok || globalNewsBody?.ok !== true || globalNewsBody?.verifiedOfficial !== false || !Array.isArray(globalNewsBody.news)) {
+            console.error('Global news D1/API production smoke test failed:', globalNews.status, globalNewsBody);
+            process.exit(1);
+          }
+          console.log('Global news API and D1 history endpoint passed; scheduled collection readiness:', body.capabilities.globalNewsDiscovery);
+          const liveSearch = await fetch('https://flysmartglobal-api.tinakhoi0303.workers.dev/api/global-search', { method:'POST', headers:{'content-type':'application/json',accept:'application/json',origin:'https://flysmartglobal.pages.dev'}, body:JSON.stringify({query:'Japan official travel advisory and entry updates',countryCode:'JP',passportCountryCode:'MX',profile:'visitor',topic:'news',language:'en'}) });
+          const liveSearchBody = await liveSearch.json().catch(()=>null);
+          if (!liveSearch.ok || liveSearchBody?.ok !== true || !liveSearchBody?.queryId || !Array.isArray(liveSearchBody.results)) {
+            console.error('Global live search production smoke test failed:', liveSearch.status, liveSearchBody);
+            process.exit(1);
+          }
+          console.log('Global live news search API passed with', liveSearchBody.results.length, 'results; all remain explicitly unverified.');
           const alerts = await fetch('https://flysmartglobal-api.tinakhoi0303.workers.dev/api/flight-price-alerts', { headers: { accept: 'application/json' } });
           const alertBody = await alerts.json().catch(() => null);
           if (alerts.status !== 401 || alertBody?.ok !== false) {

@@ -52,11 +52,22 @@ async function classifyCandidate(env, candidate) {
     return {status:"analyzed",analysis};
   } catch { return {status:"failed",analysis:null}; }
 }
-export async function runGlobalSourceDiscovery(env) {
+export async function runGlobalSourceDiscovery(env, options = {}) {
   if (!env.DB) throw new Error("D1 binding DB is required for source discovery.");
   if (!env.BRAVE_SEARCH_API_KEY) return {configured:false,queried:false,added:0,reason:"BRAVE_SEARCH_API_KEY is not configured"};
-  const state=await env.DB.prepare("SELECT last_region_index,last_run_at FROM legal_source_discovery_state WHERE id='global-official-visa-search'").first();
-  if(state?.last_run_at && Date.now()-Date.parse(state.last_run_at)<6*60*60*1000) return {configured:true,queried:false,added:0,reason:"six-hour discovery cooldown"};
+  const state=await env.DB.prepare("SELECT last_region_index,last_run_at,last_success_at,next_attempt_at,consecutive_failures FROM legal_source_discovery_state WHERE id='global-official-visa-search'").first();
+  const forced=options.force===true;
+  const nowMs=Date.now();
+  if(!forced && state?.next_attempt_at && Date.parse(state.next_attempt_at)>nowMs) return {configured:true,queried:false,added:0,reason:"retry backoff",retryAt:state.next_attempt_at};
+  const lastSuccess=state?.last_success_at;
+  if(!forced && !Number(state?.consecutive_failures||0) && lastSuccess && nowMs-Date.parse(lastSuccess)<6*60*60*1000) return {configured:true,queried:false,added:0,reason:"six-hour discovery cooldown",nextRunAt:new Date(Date.parse(lastSuccess)+6*60*60*1000).toISOString()};
+  const recordFailure=async(status,error)=>{
+    const failures=Math.min(8,Math.max(0,Number(state?.consecutive_failures)||0)+1);
+    const retryMinutes=Math.min(360,15*Math.pow(2,failures-1));
+    const attemptedAt=now(),retryAt=new Date(Date.now()+retryMinutes*60*1000).toISOString();
+    await env.DB.prepare("UPDATE legal_source_discovery_state SET last_run_at=?,last_http_status=?,last_error=?,consecutive_failures=?,next_attempt_at=? WHERE id='global-official-visa-search'").bind(attemptedAt,status??null,String(error||"Search provider request failed").slice(0,240),failures,retryAt).run();
+    return {configured:true,queried:true,added:0,status:status??null,error:"Search provider request failed",consecutiveFailures:failures,retryAt};
+  };
   const index=((Number(state?.last_region_index??-1)+1)%REGIONS.length);
   const region=REGIONS[index], query=region.query;
   const endpoint=new URL("https://api.search.brave.com/res/v1/web/search");
@@ -70,18 +81,15 @@ export async function runGlobalSourceDiscovery(env) {
   try {
     response=await fetch(endpoint.toString(),{headers:{"Accept":"application/json","X-Subscription-Token":env.BRAVE_SEARCH_API_KEY},signal:AbortSignal.timeout(12000)});
   } catch(error) {
-    await env.DB.prepare("UPDATE legal_source_discovery_state SET last_run_at=?,last_http_status=NULL,last_error=? WHERE id='global-official-visa-search'").bind(now(),String(error?.message||"Search provider request failed").slice(0,240)).run();
-    return {configured:true,queried:true,added:0,error:"Search provider request failed"};
+    return await recordFailure(null,error?.message||"Network error");
   }
   if(!response.ok){
-    await env.DB.prepare("UPDATE legal_source_discovery_state SET last_run_at=?,last_http_status=?,last_error=? WHERE id='global-official-visa-search'").bind(now(),response.status,"Brave Search returned HTTP "+response.status).run();
-    return {configured:true,queried:true,added:0,status:response.status};
+    return await recordFailure(response.status,"Brave Search returned HTTP "+response.status);
   }
   let data;
   try { data=await response.json(); }
   catch {
-    await env.DB.prepare("UPDATE legal_source_discovery_state SET last_run_at=?,last_http_status=?,last_error=? WHERE id='global-official-visa-search'").bind(now(),response.status,"Search provider returned invalid JSON").run();
-    return {configured:true,queried:true,added:0,error:"Search provider returned invalid JSON"};
+    return await recordFailure(response.status,"Search provider returned invalid JSON");
   }
   const results=Array.isArray(data?.web?.results)?data.web.results:[];
   let added=0, firstCandidate=null;
@@ -99,15 +107,18 @@ export async function runGlobalSourceDiscovery(env) {
     const ai=await classifyCandidate(env,firstCandidate);aiStatus=ai.status;
     await env.DB.prepare("UPDATE legal_source_discovery_candidates SET ai_status=?,ai_model=?,ai_analysis_json=? WHERE id=?").bind(ai.status,MODEL,ai.analysis?JSON.stringify(ai.analysis):null,firstCandidate.id).run();
   }
-  await env.DB.prepare("UPDATE legal_source_discovery_state SET last_region_index=?,last_run_at=?,last_http_status=200,last_error=NULL WHERE id='global-official-visa-search'").bind(index,now()).run();
-  return {configured:true,queried:true,region:region.name,results:results.length,added,aiStatus};
+  const completedAt=now(),nextRunAt=new Date(Date.now()+6*60*60*1000).toISOString();
+  await env.DB.prepare("UPDATE legal_source_discovery_state SET last_region_index=?,last_run_at=?,last_success_at=?,last_http_status=200,last_error=NULL,consecutive_failures=0,next_attempt_at=? WHERE id='global-official-visa-search'").bind(index,completedAt,completedAt,nextRunAt).run();
+  return {configured:true,queried:true,region:region.name,results:results.length,added,aiStatus,nextRunAt};
 }
 export async function adminLegalSourceCandidates(env) {
-  const [state,rows]=await Promise.all([
-    env.DB.prepare("SELECT last_run_at,last_http_status,last_error,last_region_index FROM legal_source_discovery_state WHERE id='global-official-visa-search'").first(),
+  const [state,newsState,history,rows]=await Promise.all([
+    env.DB.prepare("SELECT last_run_at,last_success_at,next_attempt_at,consecutive_failures,last_http_status,last_error,last_region_index FROM legal_source_discovery_state WHERE id='global-official-visa-search'").first().catch(()=>null),
+    env.DB.prepare("SELECT last_run_at,last_success_at,next_attempt_at,consecutive_failures,last_http_status,last_error,last_result_count FROM global_news_discovery_state WHERE id='global-travel-news'").first().catch(()=>null),
+    env.DB.prepare("SELECT id,query_text,topic,language,provider,status,result_count,searched_at FROM global_search_queries ORDER BY searched_at DESC LIMIT 25").all().catch(()=>({results:[]})),
     env.DB.prepare("SELECT id,region,title,url,domain,snippet,discovered_at,ai_status,ai_model,ai_analysis_json,review_status FROM legal_source_discovery_candidates ORDER BY CASE review_status WHEN 'needs_review' THEN 0 ELSE 1 END,discovered_at DESC LIMIT 100").all()
   ]);
-  return {ok:true,configured:!!env.BRAVE_SEARCH_API_KEY,state,candidates:(rows.results||[]).map(x=>({...x,ai_analysis:(()=>{try{return JSON.parse(x.ai_analysis_json||"null")}catch{return null}})()}))};
+  return {ok:true,configured:!!env.BRAVE_SEARCH_API_KEY,state,newsState,searchHistory:history.results||[],candidates:(rows.results||[]).map(x=>({...x,ai_analysis:(()=>{try{return JSON.parse(x.ai_analysis_json||"null")}catch{return null}})()}))};
 }
 export async function reviewLegalSourceCandidate(env,admin,input) {
   if(!input||typeof input.candidateId!=="string"||!["approve","dismiss"].includes(input.decision)) return {ok:false,error:"Invalid source-candidate review request.",status:400};
