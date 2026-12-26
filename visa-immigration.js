@@ -84,7 +84,8 @@ async function checkFlightStatus(){
   const data=await response.json().catch(()=>null);
   if(!response.ok||!data?.ok)throw new Error(data?.error||"Flight status lookup failed");
   if(data.status==="FLIGHTBYTE_PROVIDER_NOT_CONFIGURED"){status.textContent=st("flightStatusOff");return;}
-  if(data.status==="FLIGHTBYTE_FREE_QUOTA_REACHED"){status.textContent=st("flightStatusQuota");return;}\n  if(data.status==="FLIGHTBYTE_RATE_LIMITED"){status.textContent=st("flightStatusRateLimited");return;}\n  if(data.status==="FLIGHTBYTE_WATCH_LIMIT_REACHED"){status.textContent=st("flightStatusPlanLimit");return;}
+  if(data.status==="FLIGHTBYTE_FREE_QUOTA_REACHED"){status.textContent=st("flightStatusQuota");return;}
+  if(data.status==="FLIGHTBYTE_RATE_LIMITED"){status.textContent=st("flightStatusRateLimited");return;}\n  if(data.status==="FLIGHTBYTE_WATCH_LIMIT_REACHED"){status.textContent=st("flightStatusPlanLimit");return;}
   if(data.status==="FLIGHT_NOT_FOUND_OR_OUTSIDE_LIVE_WINDOW"){status.textContent=st("flightStatusNotFound");return;}
   if(data.status!=="FLIGHT_STATUS_LIVE"||!data.flight){status.textContent=st("flightStatusError");return;}
   const flight=data.flight,phase=flight.status?.phase||"status not supplied",dep=flight.departure||{},arr=flight.arrival||{};
