@@ -96,6 +96,17 @@ test("manual source discovery can bypass the six-hour success cooldown",async()=
   }finally{globalThis.fetch=previous;}
 });
 
+test("a failed manual search can retry before the prior successful six-hour window ends",async()=>{
+  const previous=globalThis.fetch;
+  globalThis.fetch=async()=>new Response(JSON.stringify({web:{results:[]}}),{status:200,headers:{"content-type":"application/json"}});
+  const db=fakeDb({state:{last_region_index:0,last_success_at:new Date(Date.now()-60*60*1000).toISOString(),consecutive_failures:1,next_attempt_at:new Date(Date.now()-1000).toISOString()}});
+  try{
+    const result=await runGlobalSourceDiscovery({DB:db,BRAVE_SEARCH_API_KEY:"test-key"});
+    assert.equal(result.queried,true);
+    assert.equal(result.region,"Americas");
+  }finally{globalThis.fetch=previous;}
+});
+
 test("source candidate approval requires human confirmation and a separate government verification URL",async()=>{
   const db=fakeDb();
   const env={DB:db};
