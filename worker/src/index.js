@@ -334,7 +334,7 @@ async function handle(request,env){
     const date=String(url.searchParams.get("date")||"").trim();
     const origin=String(url.searchParams.get("origin")||"").trim().toUpperCase();
     if(!validateFlightLookup({carrier,flightNumber,date,origin})||!validDate(date))return fail("Choose a valid carrier, flight number, departure date and optional origin IATA code.");
-    if(!env.FLIGHTBYTE_API_KEY)return json({ok:true,status:"FLIGHTBYTE_PROVIDER_NOT_CONFIGURED",flight:null,message:"Flight status lookup is not connected. Add the FlightByte Free API key as a Cloudflare Worker secret to enable it."},200,headers);
+    if(!env.FLIGHTBYTE_API_KEY)return json({ok:true,status:"FLIGHTBYTE_PROVIDER_NOT_CONFIGURED",flight:null,message:"Flight status lookup is not connected. Add the FlightByte Free API key as a Cloudflare Pages Production secret to enable it."},200,headers);
     const rateKey=await sign("flightbyte-lookup|"+(request.headers.get("CF-Connecting-IP")||"unknown"),env.SESSION_SECRET);
     const recent=await env.DB.prepare("SELECT COUNT(*) AS n FROM auth_attempts WHERE attempt_key=? AND attempted_at>datetime('now','-1 minute')").bind(rateKey).first();
     if(Number(recent?.n||0)>=20)return fail("Flight status lookup rate limit reached. Please wait before trying again.",429);
