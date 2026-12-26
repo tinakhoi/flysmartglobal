@@ -83,6 +83,8 @@ const planner = read("trip-planning.js");
 assert.ok(planner.includes('mode:"planner"')&&planner.includes("renderPlannerSources(data.sources")&&planner.includes('dataset.fsgTranslate="true"'), "AI trip plans must retrieve, display and translate destination research sources");
 assert.ok(planner.includes("destination,origin,start,end,days,travelers,budget,currency,interests"), "Trip planner must pass structured traveler context to the AI backend");
 assert.ok(index.includes("siteLanguage.addEventListener('change'"), "AI assistant language must stay synchronized with the site-wide EN/ES/VI selector");
+assert.ok(index.includes("data.sources.slice(0,8)")&&index.includes("data-fsg-ai-sources"), "Floating AI assistant must display its source links");
+assert.ok(index.includes("Fuentes de investigación")&&index.includes("Nguồn nghiên cứu"), "AI assistant source labels must be localized in EN/ES/VI");
 
 const visa = read("visa-immigration.js");
 const prebooking = read("pre-booking-visa-check.js");
