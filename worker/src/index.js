@@ -332,8 +332,8 @@ async function handle(request,env){
     }catch{return json({ok:true,status:"SCHEDULE_PROVIDER_UNAVAILABLE",provider:"Aviationstack",flights:[],message:"The schedule provider could not be reached. No flight number has been assumed."},200,headers);}
     if(!providerResponse.ok||providerBody?.error)return json({ok:true,status:"SCHEDULE_PROVIDER_ERROR",provider:"Aviationstack",flights:[],message:"The schedule provider did not return a usable schedule.",providerStatus:providerResponse.status},200,headers);
     const rows=Array.isArray(providerBody?.data)?providerBody.data:[];
-    const flights=rows.filter(row=>String(row?.airline?.iataCode||row?.airline?.iata||"").toUpperCase()===airline).map(row=>({
-      flightNumber:String(row?.flight?.iataNumber||row?.flight?.iata||"").toUpperCase(),
+    const flights=rows.filter(row=>String(row?.airline?.iataCode||row?.airline?.iata||"").toUpperCase()===airline||String(row?.airline?.icaoCode||row?.airline?.icao||"").toUpperCase()===airline).map(row=>({
+      flightNumber:String((String(row?.airline?.iataCode||row?.airline?.iata||"").toUpperCase()===airline?(row?.flight?.iataNumber||row?.flight?.iata):(row?.flight?.icaoNumber||row?.flight?.icao))||row?.flight?.iataNumber||row?.flight?.icaoNumber||"").toUpperCase(),
       airlineName:String(row?.airline?.name||""),
       departureAirport:String(row?.departure?.iataCode||row?.departure?.iata||"").toUpperCase(),
       arrivalAirport:String(row?.arrival?.iataCode||row?.arrival?.iata||airport).toUpperCase(),
