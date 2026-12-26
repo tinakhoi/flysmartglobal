@@ -1,5 +1,5 @@
 (()=>{"use strict";
-const $=s=>document.querySelector(s),state={user:null,users:[],audit:[],notifications:[],overview:null,settings:{},activeView:"overview"};
+const $=s=>document.querySelector(s),state={user:null,users:[],audit:[],notifications:[],overview:null,report:null,settings:{},activeView:"overview"};
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const say=(message)=>$("#notice").textContent=message;
 async function api(path,options={}){const response=await fetch(path,{credentials:"same-origin",headers:{"content-type":"application/json",...(options.headers||{})},...options});const data=await response.json().catch(()=>({ok:false,error:"Invalid server response"}));if(!response.ok||data.ok===false)throw new Error(data.error||"Request failed ("+response.status+")");return data;}
@@ -15,6 +15,7 @@ function excel(rows,filename){
 function currentExportRows(){
  if(state.activeView==="overview"){
   const d=state.overview||{},rows=[{section:"Summary",metric:"Registered users",value:d.users||0},{section:"Summary",metric:"Saved trips",value:d.trips||0},{section:"Summary",metric:"Affiliate clicks",value:d.affiliateClicks||0},{section:"Summary",metric:"Partner events",value:d.affiliateEvents||0}];
+  (state.report?.series||[]).forEach(x=>rows.push({section:"Report",...x}));
   (d.clicksByProvider||[]).forEach(x=>rows.push({section:"Partner clicks",...x}));
   (d.affiliateFinanceSnapshots||[]).forEach(x=>rows.push({section:"Finance snapshots",...x}));
   return rows;
@@ -43,6 +44,18 @@ const rows=d.clicksByProvider||[],max=Math.max(1,...rows.map(x=>Number(x.clicks)
 table("#financeList",["Currency","Balance (minor)","Next payout (minor)","Synced"],(d.affiliateFinanceSnapshots||[]).map(x=>[x.currency,x.balance_minor,x.next_payout_minor,x.synced_at]));
 const logs=await api("/api/admin/audit-logs?limit=8");state.audit=logs.logs||[];table("#recentActivity",["When","Actor","Action","Target"],state.audit.map(x=>[x.created_at,x.actor_email||"System",x.action,(x.target_type||"")+" "+(x.target_id||"")]));
 }
+async function loadReport(){
+ const params=new URLSearchParams({groupBy:$("#reportGroup").value||"daily"});
+ if($("#reportFrom").value)params.set("from",$("#reportFrom").value);
+ if($("#reportTo").value)params.set("to",$("#reportTo").value);
+ const data=await api("/api/admin/reports?"+params.toString());state.report=data;
+ $("#reportSummary").textContent="Showing "+data.groupBy+" totals from "+data.from+" to "+data.to+". Counts reflect persisted records in the production database.";
+ const rows=data.series||[],max=Math.max(1,...rows.flatMap(row=>[row.users,row.trips,row.affiliateClicks,row.affiliateEvents].map(Number)));
+ const chart=$("#reportChart");chart.replaceChildren();
+ if(!rows.length)chart.textContent="No records found in this date range.";
+ for(const row of rows){const section=document.createElement("section");section.className="card";section.style.margin="0";const title=document.createElement("strong");title.textContent=row.period;section.append(title);for(const [label,key] of [["Users","users"],["Trips","trips"],["Affiliate clicks","affiliateClicks"],["Partner events","affiliateEvents"]]){const line=document.createElement("div");line.className="bar-row";const name=document.createElement("span");name.textContent=label;const track=document.createElement("div");track.className="bar-track";const fill=document.createElement("div");fill.className="bar-fill";fill.style.width=(Number(row[key]||0)/max*100)+"%";track.append(fill);const value=document.createElement("strong");value.textContent=Number(row[key]||0).toLocaleString();line.append(name,track,value);section.append(line)}chart.append(section)}
+ table("#reportTable",["Period","Users","Trips","Affiliate clicks","Partner events"],rows.map(row=>[row.period,row.users,row.trips,row.affiliateClicks,row.affiliateEvents]));
+}
 async function loadUsers(){const d=await api("/api/admin/users");state.users=d.users||[];renderUsers();}
 function renderUsers(){const q=$("#userSearch").value.toLowerCase(),role=$("#roleFilter").value,status=$("#statusFilter").value;const rows=state.users.filter(u=>(!q||(u.email+" "+u.role).toLowerCase().includes(q))&&(!role||u.role===role)&&(!status||u.status===status));const admin=state.user?.role==="super_admin";const body=rows.map(u=>{const status=document.createElement("span");status.className="pill "+u.status;status.textContent=u.status;const actions=document.createElement("div");actions.className="row-actions";if(admin&&u.role!=="super_admin"){const role=document.createElement("button");role.className="button secondary small";role.textContent=u.role==="admin"?"Make user":"Make admin";role.addEventListener("click",()=>changeRole(u,u.role==="admin"?"user":"admin"));const suspend=document.createElement("button");suspend.className="button secondary small";suspend.textContent=u.status==="active"?"Suspend":"Activate";suspend.addEventListener("click",()=>changeStatus(u,u.status==="active"?"suspended":"active"));actions.append(role,suspend);}return [u.email,u.role,status,u.created_at,actions];});table("#usersTable",["Email","Role","Status","Created","Actions"],body);}
 async function changeRole(u,role){if(!confirm("Change "+u.email+" to "+role+"?"))return;try{await api("/api/admin/users/role",{method:"POST",body:JSON.stringify({userId:u.id,role})});say("User role updated.");await loadUsers();}catch(e){say(e.message)}}
@@ -50,11 +63,14 @@ async function changeStatus(u,status){if(!confirm((status==="suspended"?"Suspend
 async function loadAudit(){const p=new URLSearchParams({limit:"200"});if($("#auditFrom").value)p.set("from",$("#auditFrom").value);if($("#auditTo").value)p.set("to",$("#auditTo").value);if($("#auditSearch").value.trim())p.set("q",$("#auditSearch").value.trim());const d=await api("/api/admin/audit-logs?"+p);state.audit=d.logs||[];table("#auditTable",["When","Actor","Action","Target","Details"],state.audit.map(x=>[x.created_at,x.actor_email||"System",x.action,(x.target_type||"")+" "+(x.target_id||""),x.details_json]));}
 async function loadNotifications(){const d=await api("/api/admin/notifications");state.notifications=d.notifications||[];$("#unreadCount").textContent=d.unread?" "+d.unread:"";const list=$("#notificationList");list.replaceChildren();if(!state.notifications.length){list.textContent="No activity notifications yet.";return;}state.notifications.forEach(n=>{const row=document.createElement("div");row.className="notice-item"+(n.is_read?"":" unread");const left=document.createElement("div"),title=document.createElement("strong"),meta=document.createElement("small");title.textContent=n.action;meta.textContent=(n.target_type||"")+" "+(n.target_id||"")+" · "+n.created_at;left.append(title,meta);row.append(left);if(!n.is_read){const btn=document.createElement("button");btn.className="button secondary small";btn.textContent="Mark read";btn.addEventListener("click",async()=>{try{await api("/api/admin/notifications/"+encodeURIComponent(n.id)+"/read",{method:"POST"});await loadNotifications();}catch(e){say(e.message)}});row.append(btn)}list.append(row)});}
 async function loadSettings(){const d=await api("/api/admin/settings");state.settings=d.settings||{};const form=$("#settingsForm");Object.entries(state.settings).forEach(([k,v])=>{if(form.elements[k])form.elements[k].value=v});const canEdit=state.user.role==="super_admin";[...form.elements].forEach(x=>x.disabled=!canEdit);}
-async function loadAll(){say("Loading secure admin data…");try{await loadOverview();await Promise.all([loadUsers(),loadAudit(),loadNotifications(),loadSettings()]);say("Data refreshed from the production API.");}catch(e){say(e.message)}}
+async function loadAll(){say("Loading secure admin data…");try{await loadOverview();await Promise.all([loadReport(),loadUsers(),loadAudit(),loadNotifications(),loadSettings()]);say("Data refreshed from the production API.");}catch(e){say(e.message)}}
 async function enter(user){if(!user||!["admin","super_admin"].includes(user.role)){throw new Error("This account does not have administrator access.");}state.user=user;$("#adminIdentity").textContent=user.email+" · "+user.role;$("#logout").hidden=false;$("#loginPanel").hidden=true;$("#dashboard").hidden=false;await loadAll();}
 $("#loginForm").addEventListener("submit",async e=>{e.preventDefault();$("#loginStatus").textContent="Signing in…";const form=new FormData(e.currentTarget);try{const d=await api("/api/auth/login",{method:"POST",body:JSON.stringify({email:form.get("email"),password:form.get("password")})});await enter(d.user||await api("/api/auth/me").then(x=>x.user));}catch(err){$("#loginStatus").textContent=err.message;}});
 $("#logout").addEventListener("click",async()=>{try{await api("/api/auth/logout",{method:"POST"});}finally{location.reload()}});
 $("#refresh").addEventListener("click",loadAll);
+$("#loadReport").addEventListener("click",()=>loadReport().catch(e=>say(e.message)));
+$("#reportGroup").addEventListener("change",()=>loadReport().catch(e=>say(e.message)));
+$("#exportReport").addEventListener("click",()=>csv(state.report?.series||[],"flysmartglobal-operational-report.csv"));
 document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>show(b.dataset.view)));
 ["userSearch","roleFilter","statusFilter"].forEach(id=>$("#"+id).addEventListener(id==="userSearch"?"input":"change",renderUsers));
 $("#filterAudit").addEventListener("click",()=>loadAudit().catch(e=>say(e.message)));
