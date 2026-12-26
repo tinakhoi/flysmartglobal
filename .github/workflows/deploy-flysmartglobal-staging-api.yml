@@ -8,6 +8,7 @@ on:
       - feature/a7-flight-price-alerts
       - feature/step-5-1-ai-legal-monitor
       - feat/step-5-1-visa-intelligence-coverage
+      - feat/step-5-1-global-199-country-catalogue
     paths:
       - "worker/**"
       - ".github/workflows/deploy-flysmartglobal-staging-api.yml"
@@ -119,6 +120,11 @@ jobs:
           console.log("Staging health check:", health.service, health.environment || "production-mode");
           const sourceProbe = await fetch(base + "/api/legal/sources", { headers: { accept: "application/json" } });
           console.log("Public legal-source endpoint status:", sourceProbe.status, (await sourceProbe.text()).slice(0, 500));
+          const globalCatalogue = await get("/api/visa/global-catalogue");
+          if (globalCatalogue.classification !== "GLOBAL_REFERENCE_CATALOGUE_NOT_FSG_LEGAL_VERIFICATION" || globalCatalogue.coverage?.destinationCountries < 120 || globalCatalogue.coverage?.passportNationalities < 120 || !Array.isArray(globalCatalogue.countries) || globalCatalogue.countries.length < 120 || !globalCatalogue.datasets?.some(x => x.license === "CC-BY-4.0")) throw new Error("Global visa catalogue must expose at least 120 destination countries and passport nationalities with CC BY attribution.");
+          const mxGlobal = globalCatalogue.countries.find(x => x.code === "MX");
+          if (!mxGlobal?.hasEntryRequirementsReference || !mxGlobal?.passportNationalityAvailable) throw new Error("Global catalogue is missing Mexico destination/passport records.");
+          console.log("Global country reference catalogue passed:", globalCatalogue.coverage.destinationCountries, "destinations,", globalCatalogue.coverage.passportNationalities, "passport nationalities,", globalCatalogue.coverage.visaPortalDestinations, "portal destinations.");
           const coverage = await get("/api/legal/coverage");
           for (const key of ["monitoredSources","countriesWithSources","publishedUpdates","verifiedVisaRules","verifiedApplicationRoutes","verifiedConsularOffices","changesAwaitingReview","sourcesAwaitingVerification"]) {
             if (!Number.isFinite(coverage.coverage?.[key])) throw new Error("Coverage field missing or invalid: " + key);
