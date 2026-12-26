@@ -826,12 +826,12 @@ async function handle(request,env){
 
   const withCors = (response) => new Response(response.body, { status: response.status, statusText: response.statusText, headers: { ...Object.fromEntries(response.headers.entries()), ...headers } });
   if(path==="/api/flight-notifications"&&method==="GET")return withCors(await listFlightNotifications(env,user));
-  const notificationReadMatch=path.match(/^\/api\/flight-notifications\/([\\w-]+)\/read$/);
+  const notificationReadMatch=path.match(/^\/api\/flight-notifications\/([\w-]+)\/read$/);
   if(notificationReadMatch&&method==="POST")return withCors(await markFlightNotificationRead(env,user,notificationReadMatch[1]));
-  const tripFlightWatchesMatch=path.match(/^\/api\/trips\/([\\w-]+)\/flight-watches$/);
+  const tripFlightWatchesMatch=path.match(/^\/api\/trips\/([\w-]+)\/flight-watches$/);
   if(tripFlightWatchesMatch&&method==="GET")return withCors(await listFlightWatches(env,user,tripFlightWatchesMatch[1]));
   if(tripFlightWatchesMatch&&method==="POST")return withCors(await createFlightWatch(env,user,tripFlightWatchesMatch[1],await body(request)));
-  const flightWatchDeleteMatch=path.match(/^\/api\/flight-watches\/([\\w-]+)$/);
+  const flightWatchDeleteMatch=path.match(/^\/api\/flight-watches\/([\w-]+)$/);
   if(flightWatchDeleteMatch&&method==="DELETE")return withCors(await cancelFlightWatch(env,user,flightWatchDeleteMatch[1]));
 
   // Account-owned opt-in flight price alerts. Email delivery is enabled only with verified Resend configuration.
