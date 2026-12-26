@@ -845,6 +845,45 @@ async function handle(request,env,executionCtx){
     }
   }
 
+  if(path==="/api/global-search"&&method==="POST"){
+    const payload=await body(request);
+    if(!payload||typeof payload!=="object"||Array.isArray(payload))return fail("Invalid global search request.",400);
+    const keyword=String(payload.query||"").trim().replace(/\\s+/g," ").slice(0,240);
+    if(keyword.length<2)return fail("Enter at least two characters to search.",400);
+    const country=String(payload.countryCode||"").toUpperCase(),passport=String(payload.passportCountryCode||"").toUpperCase();
+    const profile=String(payload.profile||"visitor"),topic=String(payload.topic||"all"),language=["en","es","vi"].includes(payload.language)?payload.language:"en";
+    if((country&&!/^[A-Z]{2}$/.test(country))||(passport&&!/^[A-Z]{2}$/.test(passport))||!["visitor","student","worker","resident"].includes(profile)||!["all","immigration","driving","license","vehicle","rights","news"].includes(topic))return fail("Invalid country, traveler profile or search topic.",400);
+    const rateKey=await sign("global-search|"+(request.headers.get("CF-Connecting-IP")||"unknown"),env.SESSION_SECRET);
+    await env.DB.prepare("DELETE FROM auth_attempts WHERE attempt_key=? AND julianday(attempted_at)<julianday('now','-1 day')").bind(rateKey).run();
+    const recent=await env.DB.prepare("SELECT COUNT(*) AS n FROM auth_attempts WHERE attempt_key=? AND julianday(attempted_at)>julianday('now','-1 minute')").bind(rateKey).first();
+    if(Number(recent?.n||0)>=10)return fail("Global search rate limit reached. Please wait before searching again.",429);
+    await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) VALUES(?,?)").bind(randomId(),rateKey).run();
+    const queryParts=[keyword,country?"destination country "+country:"",passport?"passport nationality "+passport:"",profile==="visitor"?"tourist visitor":profile,topic==="all"?"":topic==="news"?"travel news latest updates":topic,topic==="immigration"?"official government immigration visa entry requirements":topic==="driving"||topic==="license"||topic==="vehicle"?"official government driving transport authority":topic==="rights"?"official government public services rights":""].filter(Boolean);
+    const searchQuery=queryParts.join(" ").slice(0,500),queryId=randomId(),requesterHash=await sign("global-search-requester|"+(request.headers.get("CF-Connecting-IP")||"unknown"),env.SESSION_SECRET);
+    await env.DB.prepare("INSERT INTO global_search_queries(id,query_text,country_code,passport_country_code,traveler_profile,topic,language,provider,status,requester_hash) VALUES(?,?,?,?,?,?,?,?,?,?)").bind(queryId,searchQuery,country||null,passport||null,profile,topic,language,"Brave Search",env.BRAVE_SEARCH_API_KEY?"pending":"not_configured",requesterHash).run();
+    if(!env.BRAVE_SEARCH_API_KEY)return json({ok:false,error:"Live web search is not configured. The Google Search links remain available; configure BRAVE_SEARCH_API_KEY in Cloudflare to enable server-side results.",queryId,results:[]},503,headers);
+    const endpoint=new URL("https://api.search.brave.com/res/v1/web/search");
+    endpoint.searchParams.set("q",searchQuery);endpoint.searchParams.set("country","ALL");endpoint.searchParams.set("search_lang",language==="vi"?"en":language);endpoint.searchParams.set("count","10");endpoint.searchParams.set("extra_snippets","true");endpoint.searchParams.set("text_decorations","false");
+    let upstream;
+    try{upstream=await fetch(endpoint.toString(),{headers:{Accept:"application/json","X-Subscription-Token":env.BRAVE_SEARCH_API_KEY},signal:AbortSignal.timeout(12000)});}
+    catch{await env.DB.prepare("UPDATE global_search_queries SET status='provider_error' WHERE id=?").bind(queryId).run();return json({ok:false,error:"The web search provider is temporarily unavailable. Try again later.",queryId,results:[]},502,headers);}
+    if(!upstream.ok){await env.DB.prepare("UPDATE global_search_queries SET status='provider_error' WHERE id=?").bind(queryId).run();return json({ok:false,error:"The web search provider returned HTTP "+upstream.status+".",queryId,results:[]},502,headers);}
+    let data;try{data=await upstream.json();}catch{await env.DB.prepare("UPDATE global_search_queries SET status='provider_error' WHERE id=?").bind(queryId).run();return json({ok:false,error:"The web search provider returned invalid data.",queryId,results:[]},502,headers);}
+    const rows=Array.isArray(data?.web?.results)?data.web.results:[];
+    const seen=new Set(),results=[];
+    for(const item of rows){
+      let u;try{u=new URL(String(item.url||""));}catch{continue;}
+      if(u.protocol!=="https:"||u.username||u.password||!u.hostname||u.port&&u.port!=="443")continue;
+      u.hash="";const link=u.toString();if(seen.has(link))continue;seen.add(link);
+      const result={id:randomId(),title:String(item.title||u.hostname).slice(0,240),url:link,domain:u.hostname.toLowerCase(),description:String(item.description||"").replace(/<[^>]*>/g," ").slice(0,1200),publishedAt:String(item.age||"").slice(0,80),provider:"Brave Search",verifiedOfficial:false};
+      results.push(result);
+      await env.DB.prepare("INSERT OR IGNORE INTO global_search_results(id,query_id,title,url,domain,snippet,published_at,provider,is_official_verified) VALUES(?,?,?,?,?,?,?,?,0)").bind(result.id,queryId,result.title,result.url,result.domain,result.description,result.publishedAt||null,result.provider).run();
+      if(results.length>=10)break;
+    }
+    await env.DB.prepare("UPDATE global_search_queries SET status=?,result_count=? WHERE id=?").bind(results.length?"success":"empty",results.length,queryId).run();
+    return json({ok:true,queryId,query:searchQuery,provider:"Brave Search",searchedAt:new Date().toISOString(),results},200,headers);
+  }
+
   if((path==="/api/chat"||path==="/api/destination/intelligence")&&method==="POST"){
     const payload=await body(request);
     if(!payload||typeof payload!=="object"||Array.isArray(payload))return fail("Invalid travel intelligence request.",400);
