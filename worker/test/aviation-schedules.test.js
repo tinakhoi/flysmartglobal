@@ -23,6 +23,38 @@ function req(query){
   return new Request("https://api.example.test/api/aviation/airport-arrivals?"+query,{method:"GET"});
 }
 
+test("global airline directory search requires a meaningful query",async()=>{
+  const response=await worker.fetch(new Request("https://api.example.test/api/aviation/airlines?search=A"),envWithDb());
+  assert.equal(response.status,400);
+  assert.match((await response.json()).error,/at least two characters/i);
+});
+
+test("global airline directory search clearly reports missing licensed provider",async()=>{
+  const response=await worker.fetch(new Request("https://api.example.test/api/aviation/airlines?search=Example"),envWithDb());
+  const body=await response.json();
+  assert.equal(response.status,200);
+  assert.equal(body.status,"AIRLINE_PROVIDER_NOT_CONFIGURED");
+  assert.deepEqual(body.airlines,[]);
+});
+
+test("global airline directory normalizes IATA and ICAO carrier codes",async()=>{
+  const originalFetch=globalThis.fetch;
+  globalThis.fetch=async url=>{
+    assert.match(String(url),/\\/airlines\\?/);
+    return new Response(JSON.stringify({data:[
+      {airline_name:"Example Air",iata_code:"AB",icao_code:"EXA",country_name:"Exampleland"},
+      {name:"Regional Example",iata_code:null,icao_code:"REX",country:"Exampleland"}
+    ]}),{status:200,headers:{"content-type":"application/json"}});
+  };
+  try{
+    const response=await worker.fetch(new Request("https://api.example.test/api/aviation/airlines?search=Example"),envWithDb({AVIATIONSTACK_API_KEY:"test-only-key"}));
+    const body=await response.json();
+    assert.equal(response.status,200);
+    assert.equal(body.status,"LIVE_AIRLINE_RESULTS");
+    assert.deepEqual(body.airlines.map(x=>[x.name,x.iataCode,x.icaoCode]),[["Example Air","AB","EXA"],["Regional Example","","REX"]]);
+  }finally{globalThis.fetch=originalFetch;}
+});
+
 test("aviation schedule lookup validates airport, airline and date",async()=>{
   const response=await worker.fetch(req("airport=BADCODE&airline=AA&date=2027-01-01"),envWithDb());
   assert.equal(response.status,400);
