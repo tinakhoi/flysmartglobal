@@ -42,3 +42,11 @@ export function normalizeFlightAwareSchedule(row,airport,airline){
     source:"FlightAware AeroAPI"
   };
 }
+
+export function isFlightAwareCommercialScheduleEnabled(env){
+  return Boolean(
+    typeof env?.FLIGHTAWARE_API_KEY==="string" &&
+    env.FLIGHTAWARE_API_KEY.trim().length>=16 &&
+    env.FLIGHTAWARE_COMMERCIAL_LICENSE_CONFIRMED==="true"
+  );
+}
