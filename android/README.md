@@ -9,7 +9,7 @@ This is the native Android companion module for the FLYSMARTGLOBAL web translato
 - On-device language identification for text input using ML Kit Language ID.
 - On-device translation using ML Kit Translation. The user explicitly downloads the language model before offline use. The offline Translate action checks that source and target language models are already present and refuses to silently call a server when a model is missing.
 - Explicit model download and deletion controls.
-- Android speech recognition with `EXTRA_PREFER_OFFLINE`; actual offline recognition depends on the installed Android speech service and language pack on the device.
+- ML Kit GenAI Basic Speech Recognition on Android 12+ for supported locales. Users can download the on-device speech model and then transcribe microphone input without sending audio to a server. Android 8–11 fallback uses the platform speech service with offline preference; actual offline availability depends on the device.
 - Android Text-to-Speech with selection of installed voices. The app prefers a voice marked as local/offline and reports when only a network voice is available.
 - Turn-taking two-way voice conversation: listen → translate offline → speak → reverse language direction.
 - On-device ML Kit OCR for Latin, Chinese, Devanagari, Japanese and Korean photos and PDF pages. Extracted image text can be translated with downloaded ML Kit models without Internet.
@@ -24,12 +24,12 @@ This is the native Android companion module for the FLYSMARTGLOBAL web translato
 4. Turn off Internet and tap **Translate offline**. The app checks the downloaded models and uses ML Kit locally. The translation request does not call the FSG Worker.
 5. To remove a target language model, use **Delete target language pack**.
 
-ML Kit Translation supports 50+ languages. Model availability and translation quality vary by language. Models are downloaded on demand and require storage. The first download is not offline.
+ML Kit Translation supports 50+ languages. The ML Kit Basic Speech Recognition mode supports a smaller locale list; the app reports when the selected language or device is not supported and does not claim offline voice recognition in that case. Model availability and translation quality vary by language. Models are downloaded on demand and require storage. The first download is not offline.
 
 ## Voice behavior
 
 - Android speech recognition requests offline mode, but the platform may ignore the offline preference. Availability must be checked on each device.
-- The speaker selector prioritizes local TTS voices. If no local voice exists for the chosen language, Android may require a network voice; the status message discloses this.
+- The speaker selector prioritizes local TTS voices. Users can open Android TTS voice-data settings to install offline voices. If no local voice exists for the chosen language, Android may require a network voice; the status message discloses this.
 - Live conversation is turn-based, not simultaneous duplex interpretation. Use headphones to prevent the speaker output from being re-captured by the microphone.
 
 ## Current limitations before public release
