@@ -601,8 +601,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                     output.text = buildString {
                         if (labels.isNotBlank()) append("Offline scene/object labels (English): ").append(labels)
                         if (recognized.isNotBlank()) {
-                            if (isNotEmpty()) append("\\n\\n")
-                            append("Text detected in the image:\\n").append(recognized)
+                            if (isNotEmpty()) append("\n\n")
+                            append("Text detected in the image:\n").append(recognized)
                         }
                         if (isEmpty()) append("No objects or readable text were confidently recognized.")
                     }
