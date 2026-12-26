@@ -4,11 +4,15 @@ import android.Manifest
 import android.app.Activity
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
 import android.graphics.Color
+import android.graphics.Rect
+import android.graphics.pdf.PdfRenderer
 import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.ParcelFileDescriptor
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
@@ -17,6 +21,7 @@ import android.speech.tts.Voice
 import android.view.View
 import android.view.ViewGroup
 import android.widget.*
+import com.google.android.gms.tasks.Tasks
 import com.google.mlkit.common.model.DownloadConditions
 import com.google.mlkit.common.model.RemoteModelManager
 import com.google.mlkit.nl.translate.TranslateLanguage
@@ -347,7 +352,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
     private fun chooseTextFile() {
         val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
-            type = "text/plain"
+            type = "*/*"
+            putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("text/plain", "application/pdf"))
             addCategory(Intent.CATEGORY_OPENABLE)
         }
         startActivityForResult(intent, 602)
@@ -385,6 +391,11 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     }
 
     private fun readTextFile(uri: Uri) {
+        if (contentResolver.getType(uri) == "application/pdf" || uri.toString().lowercase().endsWith(".pdf")) {
+            readPdfWithOnDeviceOcr(uri)
+            return
+        }
+        if (contentResolver.getType(uri)?.startsWith("text/") != true) return updateStatus("This file type is not supported. Choose a .txt or PDF file.")
         try {
             val value = contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }.orEmpty()
             if (value.length > 12000) return updateStatus("Text file exceeds 12,000 characters. Split it into smaller files.")
@@ -392,6 +403,49 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             updateStatus("Text file loaded locally. Translate it online or offline.")
         } catch (error: Exception) {
             updateStatus("Cannot read file: ${error.message}")
+        }
+    }
+
+    private fun readPdfWithOnDeviceOcr(uri: Uri) {
+        updateStatus("Reading PDF locally with on-device OCR. Maximum 10 pages…")
+        executor.execute {
+            var descriptor: ParcelFileDescriptor? = null
+            var renderer: PdfRenderer? = null
+            var recognizer: com.google.mlkit.vision.text.TextRecognizer? = null
+            try {
+                descriptor = contentResolver.openFileDescriptor(uri, "r") ?: throw IllegalStateException("Cannot open PDF.")
+                renderer = PdfRenderer(descriptor)
+                if (renderer.pageCount > 10) throw IllegalStateException("PDF has ${renderer.pageCount} pages. Limit is 10 pages per file.")
+                recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
+                val extracted = StringBuilder()
+                for (index in 0 until renderer.pageCount) {
+                    val page = renderer.openPage(index)
+                    val scale = minOf(1.0f, 1800f / maxOf(page.width, page.height))
+                    val width = (page.width * scale).toInt().coerceAtLeast(1)
+                    val height = (page.height * scale).toInt().coerceAtLeast(1)
+                    val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+                    try {
+                        page.render(bitmap, Rect(0, 0, width, height), null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                        val result = Tasks.await(recognizer.process(InputImage.fromBitmap(bitmap, 0)))
+                        extracted.append("\n\nPage ${index + 1}\n").append(result.text)
+                    } finally {
+                        bitmap.recycle()
+                        page.close()
+                    }
+                    if (extracted.length > 12000) throw IllegalStateException("Extracted PDF text exceeds 12,000 characters. Split the PDF into smaller files.")
+                }
+                val value = extracted.toString().trim()
+                main.post {
+                    input.setText(value)
+                    updateStatus(if (value.isBlank()) "No readable text found in this PDF." else "PDF text extracted locally on this device. Layout, tables and original formatting are not preserved. Translate online or offline.")
+                }
+            } catch (error: Exception) {
+                main.post { updateStatus("PDF OCR failed: ${error.message}") }
+            } finally {
+                try { recognizer?.close() } catch (_: Exception) {}
+                try { renderer?.close() } catch (_: Exception) {}
+                try { descriptor?.close() } catch (_: Exception) {}
+            }
         }
     }
 
