@@ -108,6 +108,10 @@ jobs:
             if (!response.ok || !body?.ok) throw new Error(path + " failed: HTTP " + response.status + " " + JSON.stringify(body));
             return body;
           }
+          const health = await get("/api/health");
+          console.log("Staging health check:", health.service, health.environment || "production-mode");
+          const sourceProbe = await fetch(base + "/api/legal/sources", { headers: { accept: "application/json" } });
+          console.log("Public legal-source endpoint status:", sourceProbe.status, (await sourceProbe.text()).slice(0, 500));
           const coverage = await get("/api/legal/coverage");
           for (const key of ["monitoredSources","countriesWithSources","publishedUpdates","verifiedVisaRules","verifiedApplicationRoutes","verifiedConsularOffices","changesAwaitingReview","sourcesAwaitingVerification"]) {
             if (!Number.isFinite(coverage.coverage?.[key])) throw new Error("Coverage field missing or invalid: " + key);
