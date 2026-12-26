@@ -51,10 +51,10 @@ let visaDocumentTypesLoaded=false;
 function renderReferenceAirlines(query=""){
  const select=document.querySelector('[name="airlineCode"]'),current=select.value,q=query.trim().toLowerCase();
  const matches=q?referenceAirlineOptions.filter(item=>(item.name+" "+item.code+" "+item.codeType+" "+item.country).toLowerCase().includes(q)):referenceAirlineOptions;
- select.replaceChildren();const blank=el("option","","Select airline");blank.value="";select.append(blank);
- matches.forEach(item=>{const option=el("option","",item.name+" ("+item.code+" · "+item.codeType+")"+(item.country?" — "+item.country:""));option.value=item.code;select.append(option);});
+ select.replaceChildren();const blank=el("option","","Choose an airline");blank.value="";select.append(blank);
+ matches.forEach(item=>{const option=el("option","",item.name+" ("+item.code+" · "+item.codeType+")"+(item.country?" — "+item.country:""));option.value=item.code;option.dataset.iata=item.iata||"";option.dataset.icao=item.icao||"";select.append(option);});
  if(current&&matches.some(item=>item.code===current))select.value=current;
- select.disabled=!matches.length;
+ select.disabled=false;
  return matches.length;
 }
 function renderVisaTypeOptions(entry){
@@ -85,22 +85,25 @@ function applySelectedVisaType(entry){
  if(category&&option.dataset.group)category.value=option.dataset.group;
  if(type&&option.dataset.documentType)type.value=option.dataset.documentType;
 }
-async function loadAirlineDirectory(){const select=document.querySelector('[name="airlineCode"]');if(select.dataset.loaded==="1")return;select.disabled=true;try{const response=await fetch("/data/airlines-cc0.json",{cache:"no-cache"});if(!response.ok)throw new Error("CC0 airline reference unavailable");const rows=await response.json();const seen=new Set(),items=(Array.isArray(rows)?rows:[]).map(row=>({code:/^[A-Z0-9]{2}$/.test(row.iata||"")?row.iata:/^[A-Z0-9]{3}$/.test(row.icao||"")?row.icao:"",codeType:/^[A-Z0-9]{2}$/.test(row.iata||"")?"IATA":"ICAO",name:String(row.airline||"").trim(),country:String(row.country||"").trim()})).filter(a=>a.code&&a.name&&!seen.has(a.code)&&seen.add(a.code)).sort((a,b)=>a.name.localeCompare(b.name));referenceAirlineOptions=items;renderReferenceAirlines();select.dataset.loaded="1";select.disabled=false;}catch{select.replaceChildren();const o=el("option","",t().airlineDataNote);o.value="";select.append(o);select.disabled=true;}}
+async function loadAirlineDirectory(){
+ const select=document.querySelector('[name="airlineCode"]');if(select.dataset.loaded==="1")return;select.disabled=true;
+ try{
+  const response=await fetch("/api/aviation/airlines",{headers:{Accept:"application/json"},cache:"no-store"}),data=await response.json().catch(()=>null);
+  if(!response.ok||!data?.ok||!Array.isArray(data.airlines)||!data.airlines.length)throw new Error("Global airline reference unavailable");
+  const seen=new Set();referenceAirlineOptions=data.airlines.map(row=>({code:row.iataCode||row.icaoCode,codeType:row.iataCode?"IATA":"ICAO",iata:row.iataCode||"",icao:row.icaoCode||"",name:String(row.name||"").trim(),country:String(row.country||"").trim()})).filter(item=>item.code&&item.name&&!seen.has(item.code)&&seen.add(item.code));
+  renderReferenceAirlines();select.dataset.loaded="1";select.disabled=false;
+  document.getElementById("airlineDirectoryStatus").textContent=referenceAirlineOptions.length+" global airline records loaded · OpenFlights-derived / ODbL 1.0 · reference data, not a flight schedule.";
+ }catch{
+  try{const response=await fetch("/data/airlines-cc0.json",{cache:"no-cache"});if(!response.ok)throw new Error("CC0 fallback unavailable");const rows=await response.json();const seen=new Set();referenceAirlineOptions=(Array.isArray(rows)?rows:[]).map(row=>({code:/^[A-Z0-9]{2}$/.test(row.iata||"")?row.iata:/^[A-Z]{3}$/.test(row.icao||"")?row.icao:"",codeType:/^[A-Z0-9]{2}$/.test(row.iata||"")?"IATA":"ICAO",iata:row.iata||"",icao:row.icao||"",name:String(row.airline||"").trim(),country:String(row.country||"").trim()})).filter(item=>item.code&&item.name&&!seen.has(item.code)&&seen.add(item.code));renderReferenceAirlines();select.dataset.loaded="1";select.disabled=false;document.getElementById("airlineDirectoryStatus").textContent=st("airlineSearchOff");}
+  catch{select.replaceChildren();const option=el("option","",t().airlineDataNote);option.value="";select.append(option);select.disabled=false;}
+ }
+}
 
 async function searchGlobalAirlines(){
- const form=document.getElementById("visaForm"),input=form.elements.airlineSearch,status=document.getElementById("airlineDirectoryStatus"),select=form.elements.airlineCode,query=input.value.trim();
- if(query.length<2){status.textContent=st("airlineSearchMissing");return;}
- status.textContent=st("airlineSearchLoading");
- try{
-  const response=await fetch("/api/aviation/airlines?search="+encodeURIComponent(query),{headers:{Accept:"application/json"},cache:"no-store"}),data=await response.json().catch(()=>null);
-  if(!response.ok||!data?.ok)throw new Error("Airline directory search failed");
-  if(data.status==="AIRLINE_REFERENCE_UNAVAILABLE"){const count=renderReferenceAirlines(query);status.textContent=st("airlineSearchOff")+" "+count+".";return;}
-  if(data.status!=="LIVE_AIRLINE_RESULTS"){status.textContent=data.status==="NO_AIRLINE_MATCHES"?st("airlineSearchNone"):st("airlineSearchError");return;}
-  const current=select.value,existing=new Set(Array.from(select.options).map(option=>option.value));
-  data.airlines.forEach(airline=>{const code=airline.iataCode||airline.icaoCode;if(!code||existing.has(code))return;const codes=[airline.iataCode?"IATA "+airline.iataCode:"",airline.icaoCode?"ICAO "+airline.icaoCode:""].filter(Boolean).join(" · ");const option=el("option","",airline.name+" ("+codes+")"+(airline.country?" — "+airline.country:""));option.value=code;option.dataset.icao=airline.icaoCode||"";option.dataset.iata=airline.iataCode||"";select.append(option);existing.add(code);});
-  if(current)select.value=current;
-  status.textContent=data.status==="NO_AIRLINE_MATCHES"?st("airlineSearchNone"):st("airlineSearchResults")+" "+data.airlines.length+" / "+(data.datasetRecords||"")+" · "+(data.checkedAt||"")+" · ODbL 1.0";
- }catch{status.textContent=st("airlineSearchError");}
+ const form=document.getElementById("visaForm"),input=form.elements.airlineSearch,status=document.getElementById("airlineDirectoryStatus"),query=input.value.trim();
+ if(!referenceAirlineOptions.length)await loadAirlineDirectory();
+ const count=renderReferenceAirlines(query);
+ status.textContent=count?st("airlineSearchResults")+" "+count+" / "+referenceAirlineOptions.length+" · "+(query||"all airlines"):"No airline matched that name or code.";
 }
 async function checkFlightStatus(){
  const form=document.getElementById("visaForm"),button=document.getElementById("checkFlightStatus"),status=document.getElementById("flightStatusResult");
