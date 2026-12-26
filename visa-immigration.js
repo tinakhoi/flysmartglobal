@@ -401,8 +401,9 @@ async function loadExternalVisaPortals(country){
    card.append(el("strong","",lang.value==="vi"?"Tham khảo điều kiện nhập cảnh theo hộ chiếu":lang.value==="es"?"Referencia de entrada según pasaporte":"Passport-specific entry reference"));
    card.append(el("p","",record.names?.common||referenceData.destination?.name||country));
    if(record.summary)card.append(el("p","",record.summary));
-   const sourceHeading=el("strong","",lang.value==="vi"?"Nguồn chính phủ / liên chính phủ của quốc gia":lang.value==="es"?"Fuentes gubernamentales / intergubernamentales del destino":"Destination government / intergovernmental source references");
+   const sourceHeading=el("strong","",lang.value==="vi"?"Nguồn chính phủ / liên chính phủ trong dữ liệu":lang.value==="es"?"Fuentes gubernamentales / intergubernamentales del conjunto de datos":"Government / intergovernmental source references in the dataset");
    card.append(sourceHeading);
+   card.append(el("small","",lang.value==="vi"?"Phân loại cho biết loại đơn vị xuất bản; một số nguồn chính phủ có thể là nguồn thứ cấp. Hãy kiểm tra cơ quan ban hành và liên kết gốc.":lang.value==="es"?"La clasificación indica el tipo de editor; algunas fuentes gubernamentales pueden ser secundarias. Comprueba la autoridad emisora y el enlace original.":"Publisher type is shown; some government sources may be second-hand descriptions. Verify the issuing authority and original link."));
    (referenceData.primarySources||[]).forEach(source=>{
     const row=el("p","");
     row.append(el("span","",(source.name||"Official source")+" · "+(source.type==="government"?"Government":source.type==="igo"?"Intergovernmental":"Other")+" · "+(source.lastVerified||"")));
