@@ -53,7 +53,7 @@ test("receives and deduplicates a correctly signed webhook with matching timesta
         assert.match(sql, /INSERT INTO flightbyte_webhook_events/);
         return {
           bind(...values) {
-            return { async run() { stored.add(values[0]); return { success: true, meta: { changes: 1 } }; };
+            return { async run() { stored.add(values[0]); return { success: true, meta: { changes: 1 } }; } };
           }
         };
       }
