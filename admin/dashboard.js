@@ -1,5 +1,5 @@
 (()=>{"use strict";
-const $=s=>document.querySelector(s),state={user:null,users:[],usersPage:1,usersTotal:0,audit:[],auditPage:1,auditTotal:0,notifications:[],overview:null,report:null,settings:{},activeView:"overview"};
+const $=s=>document.querySelector(s),state={user:null,users:[],usersPage:1,usersTotal:0,audit:[],auditPage:1,auditTotal:0,notifications:[],overview:null,report:null,settings:{},details:[],detailsPage:1,detailsTotal:0,activeView:"overview"};
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const say=(message)=>$("#notice").textContent=message;
 async function api(path,options={}){const response=await fetch(path,{credentials:"same-origin",headers:{"content-type":"application/json",...(options.headers||{})},...options});const data=await response.json().catch(()=>({ok:false,error:"Invalid server response"}));if(!response.ok||data.ok===false)throw new Error(data.error||"Request failed ("+response.status+")");return data;}
@@ -50,6 +50,7 @@ async function currentExportRows(){
  }
  if(state.activeView==="users")return await fetchAllPages("/api/admin/users",usersExportParams(),"users");
  if(state.activeView==="activity")return await fetchAllPages("/api/admin/audit-logs",auditExportParams(),"logs");
+ if(state.activeView==="details")return await fetchAllPages("/api/admin/metric-details",detailExportParams(),"rows");
  if(state.activeView==="notifications")return state.notifications;
  if(state.activeView==="settings")return Object.entries(state.settings).map(([setting,value])=>({setting,value}));
  const root=$("#view-sources"),rows=[];
@@ -84,6 +85,31 @@ async function loadReport(){
  for(const row of rows){const section=document.createElement("section");section.className="card";section.style.margin="0";const title=document.createElement("strong");title.textContent=row.period;section.append(title);for(const [label,key] of [["Users","users"],["Trips","trips"],["Affiliate clicks","affiliateClicks"],["Partner events","affiliateEvents"]]){const line=document.createElement("div");line.className="bar-row";const name=document.createElement("span");name.textContent=label;const track=document.createElement("div");track.className="bar-track";const fill=document.createElement("div");fill.className="bar-fill";fill.style.width=(Number(row[key]||0)/max*100)+"%";track.append(fill);const value=document.createElement("strong");value.textContent=Number(row[key]||0).toLocaleString();line.append(name,track,value);section.append(line)}chart.append(section)}
  table("#reportTable",["Period","Users","Trips","Affiliate clicks","Partner events"],rows.map(row=>[row.period,row.users,row.trips,row.affiliateClicks,row.affiliateEvents]));
 }
+function detailExportParams(){
+ const metric=$("#detailMetric").value,sortMap={users:{date:"created_at",oldest:"created_at",name:"email"},trips:{date:"created_at",oldest:"created_at",name:"destination"},affiliateClicks:{date:"clicked_at",oldest:"clicked_at",name:"provider"},affiliateEvents:{date:"received_at",oldest:"received_at",name:"provider"}};
+ const p={metric,sort:sortMap[metric]?.[$("#detailSort").value]||"created_at",direction:$("#detailSort").value==="oldest"?"asc":"desc"};
+ if($("#detailSearch").value.trim())p.q=$("#detailSearch").value.trim();
+ if($("#detailFilter").value.trim())p.filter=$("#detailFilter").value.trim();
+ if($("#detailFrom").value)p.from=$("#detailFrom").value;
+ if($("#detailTo").value)p.to=$("#detailTo").value;
+ return p;
+}
+async function loadMetricDetails(){
+ const params=detailExportParams();params.page=state.detailsPage;params.pageSize=25;
+ const query=new URLSearchParams(params),data=await api("/api/admin/metric-details?"+query.toString());
+ state.details=data.rows||[];state.detailsTotal=Number(data.total||0);
+ const labels={users:"Registered users",trips:"Saved trips",affiliateClicks:"Affiliate clicks",affiliateEvents:"Partner events"};
+ $("#detailTitle").textContent=labels[data.metric]||"Metric details";
+ $("#detailSummary").textContent="Showing "+state.details.length+" of "+state.detailsTotal+" matching "+labels[data.metric].toLowerCase()+". Filters and sort are applied to saved D1 records.";
+ table("#metricDetailsTable",data.columns||[],state.details.map(row=>(data.columns||[]).map(key=>row[key])));
+ const pages=Math.max(1,Math.ceil(state.detailsTotal/25));
+ $("#detailsPageInfo").textContent="Page "+state.detailsPage+" of "+pages+" · "+state.detailsTotal+" records";
+ $("#detailsPrev").disabled=state.detailsPage<=1;$("#detailsNext").disabled=state.detailsPage>=pages;
+}
+async function openMetricDetails(metric){
+ $("#detailMetric").value=metric;state.detailsPage=1;show("details");
+ try{await loadMetricDetails();}catch(error){say(error.message)}
+}
 async function loadUsers(){
  const params=new URLSearchParams({page:String(state.usersPage),pageSize:"25",sort:$("#userSort").value,direction:$("#userDirection").value});
  if($("#userSearch").value.trim())params.set("q",$("#userSearch").value.trim());
@@ -113,6 +139,12 @@ $("#loadReport").addEventListener("click",()=>loadReport().catch(e=>say(e.messag
 $("#reportGroup").addEventListener("change",()=>loadReport().catch(e=>say(e.message)));
 $("#exportReport").addEventListener("click",()=>csv(state.report?.series||[],"flysmartglobal-operational-report.csv"));
 document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>show(b.dataset.view)));
+document.querySelectorAll("[data-detail-metric]").forEach(button=>button.addEventListener("click",()=>openMetricDetails(button.dataset.detailMetric)));
+$("#loadDetails").addEventListener("click",()=>{state.detailsPage=1;loadMetricDetails().catch(e=>say(e.message))});
+$("#detailMetric").addEventListener("change",()=>{state.detailsPage=1;loadMetricDetails().catch(e=>say(e.message))});
+$("#detailsPrev").addEventListener("click",()=>{state.detailsPage=Math.max(1,state.detailsPage-1);loadMetricDetails().catch(e=>say(e.message))});
+$("#detailsNext").addEventListener("click",()=>{state.detailsPage++;loadMetricDetails().catch(e=>say(e.message))});
+$("#exportDetails").addEventListener("click",async()=>{try{csv(await fetchAllPages("/api/admin/metric-details",detailExportParams(),"rows"),"flysmartglobal-metric-details.csv");say("All matching metric detail records exported.");}catch(e){say(e.message)}});
 ["userSearch","roleFilter","statusFilter","userSort","userDirection"].forEach(id=>$("#"+id).addEventListener(id==="userSearch"?"change":"change",()=>{state.usersPage=1;loadUsers().catch(e=>say(e.message))}));
 $("#usersPrev").addEventListener("click",()=>{state.usersPage=Math.max(1,state.usersPage-1);loadUsers().catch(e=>say(e.message))});$("#usersNext").addEventListener("click",()=>{state.usersPage++;loadUsers().catch(e=>say(e.message))});
 $("#filterAudit").addEventListener("click",()=>{state.auditPage=1;loadAudit().catch(e=>say(e.message))});
