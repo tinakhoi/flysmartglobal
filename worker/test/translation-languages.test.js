@@ -55,7 +55,7 @@ test("automatic source mode documents its English fallback and still translates"
 
 test("unsupported language codes are rejected before invoking the model",async()=>{
   const bindings=env();
-  const response=await worker.fetch(request("/api/translate","POST",{texts:["Hello"],sourceLanguage:"en",targetLanguage:"ja"}),bindings);
+  const response=await worker.fetch(request("/api/translate","POST",{texts:["Hello"],sourceLanguage:"en",targetLanguage:"xx"}),bindings);
   const data=await response.json();
   assert.equal(response.status,400);
   assert.equal(data.ok,false);
