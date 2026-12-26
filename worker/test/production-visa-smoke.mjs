@@ -95,6 +95,12 @@ if(!assistant.response.ok||assistant.body?.ok!==true||!["ADVISORY_SOURCE_GROUNDE
 console.log("Production visa rule coverage passed:",coverage.body.coverageStatus,coverage.body.verifiedRuleCount);
 console.log("Production global airline directory passed:",airlineDirectory.body.status,"carriers:",airlineDirectory.body.airlines.length);
 console.log("Production scheduled-flight lookup passed:",schedule.body.status,"verified schedule rows:",schedule.body.flights.length);
+
+const icaoSchedule=await request("/api/aviation/airport-arrivals?airport=MEX&airlineIcao=AMX&date="+scheduleDate);
+if(!icaoSchedule.response.ok||icaoSchedule.body?.ok!==true||!["SCHEDULE_PROVIDER_NOT_CONFIGURED","SCHEDULE_RATE_LIMITED","LIVE_SCHEDULE_RESULTS","NO_MATCHING_SCHEDULED_FLIGHTS","SCHEDULE_PROVIDER_UNAVAILABLE","SCHEDULE_PROVIDER_ERROR","SCHEDULE_LOOKAHEAD_LIMIT"].includes(icaoSchedule.body.status)){
+ console.error("Production ICAO-only airline schedule lookup rejected a valid carrier code:",icaoSchedule.response.status,icaoSchedule.body);process.exit(1);
+}
+console.log("Production ICAO-only schedule lookup passed:",icaoSchedule.body.status);
 console.log("Production visa check passed:",check.body.visaEligibility.status,check.body.transitReadiness.status,check.body.airlineBoardingReadiness.status,check.body.borderEntryReadiness.status);
 console.log("Production application route lookup passed:",application.body.status,"verified routes:",application.body.routes.length,"offices:",offices.body.offices.length);
 if(assistant.body.liveSearchStatus!=="LIVE_SEARCH_COMPLETED_UNVERIFIED"||!Array.isArray(assistant.body.liveSearchCandidates)||assistant.body.liveSearchCandidates.some(item=>{try{const url=new URL(item.url);return url.protocol!=="https:"||item.verificationStatus!=="UNVERIFIED_SEARCH_CANDIDATE"||item.authorityConfirmed!==false;}catch{return true;}})){console.error("Production Brave live visa search check failed: API key missing, search unavailable, or candidate safety labels invalid.",assistant.body.liveSearchStatus,assistant.body.liveSearchCandidates?.length);process.exit(1);}
