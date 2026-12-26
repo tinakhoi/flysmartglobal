@@ -140,6 +140,23 @@ jobs:
           grep -Fq 'id="fsg-partner-privacy-note"' /tmp/fsg-home.html
           echo "Partner application intake, D1 capability, consent, and admin authorization verified on production."
 
+      - name: Verify published Admin dashboard, report timezone and legal-source evidence controls
+        shell: bash
+        run: |
+          set -euo pipefail
+          BASE="https://flysmartglobal.pages.dev"
+          curl -fsSL --max-time 30 "$BASE/admin/" -o /tmp/fsg-admin.html
+          curl -fsSL --max-time 30 "$BASE/admin/dashboard.js" -o /tmp/fsg-admin-dashboard.js
+          curl -fsSL --max-time 30 "$BASE/admin/dashboard.css" -o /tmp/fsg-admin-dashboard.css
+          curl -fsSL --max-time 30 "$BASE/admin-source-manager.js" -o /tmp/fsg-admin-sources.js
+          grep -Fq "FLYSMARTGLOBAL Admin Console" /tmp/fsg-admin.html
+          grep -Fq 'data.timezone||"UTC"' /tmp/fsg-admin-dashboard.js
+          grep -Fq 'evidenceUrl.value=x.verification_evidence_url||""' /tmp/fsg-admin-sources.js
+          grep -Fq 'evidenceNote.value=x.verification_evidence_note||""' /tmp/fsg-admin-sources.js
+          grep -Fq '@media(max-width:760px)' /tmp/fsg-admin-dashboard.css
+          ADMIN_USERS_STATUS=$(curl -sS -o /tmp/fsg-admin-users.json -w '%{http_code}' --max-time 20 "$BASE/api/admin/users")
+          [[ "$ADMIN_USERS_STATUS" == "401" ]] || { echo "::error::Unauthenticated Admin users API expected HTTP 401, received $ADMIN_USERS_STATUS"; cat /tmp/fsg-admin-users.json; exit 1; }
+          echo "Published Admin Console, timezone-aware reports, source-evidence form and unauthenticated API protection verified."
       - name: Verify production Global Travel Intelligence retrieval and AI chat
         shell: bash
         run: |
