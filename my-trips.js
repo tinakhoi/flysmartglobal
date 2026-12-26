@@ -232,7 +232,7 @@
   }
 
   async function loadFlightWatches(trip,box) {
-    if(!trip.remoteId||!box)return;
+    if(!modal.classList.contains("fsg-trips-open")||!trip.remoteId||!box)return;
     box.textContent="…";
     try{
       const response=await fetch("/api/trips/"+encodeURIComponent(String(trip.remoteId))+"/flight-watches",{credentials:"same-origin"});
