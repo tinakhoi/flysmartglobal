@@ -63,7 +63,7 @@ async function runLiveSearch(){
   if(!response.ok||!data?.ok)throw new Error(data?.error||"Live search is temporarily unavailable.");
   render();
   const results=$("gls-results");
-  const heading=document.createElement("h4");heading.style.gridColumn="1/-1";heading.textContent=(language==="vi"?"Kết quả tìm kiếm web — chưa xác minh":language==="es"?"Resultados web — no verificados":"Live web results — not verified by FLYSMARTGLOBAL");
+  const heading=document.createElement("h4");heading.style.gridColumn="1/-1";heading.textContent=$("gls-topic").value==="news"?(language==="vi"?"Tin tức trực tiếp và đã thu thập — chưa xác minh":language==="es"?"Noticias en vivo y recopiladas — no verificadas":"Live and scheduled news results — not verified by FLYSMARTGLOBAL"):(language==="vi"?"Kết quả tìm kiếm web — chưa xác minh":language==="es"?"Resultados web — no verificados":"Live web results — not verified by FLYSMARTGLOBAL");
   results.append(heading);
   for(const item of data.results||[]){
    let url;try{url=new URL(item.url);}catch{continue;}if(url.protocol!=="https:")continue;
