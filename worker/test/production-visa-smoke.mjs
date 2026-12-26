@@ -26,6 +26,13 @@ const offices=await request("/api/visa/application-offices?destinationCountry=GB
 if(!offices.response.ok||offices.body?.ok!==true||!Array.isArray(offices.body.offices)){
  console.error("Consular office lookup failed:",offices.response.status,offices.body);process.exit(1);
 }
+const airlineDirectory=await request("/api/aviation/airlines?search=American");
+if(!airlineDirectory.response.ok||airlineDirectory.body?.ok!==true||!["AIRLINE_PROVIDER_NOT_CONFIGURED","LIVE_AIRLINE_RESULTS","NO_AIRLINE_MATCHES","AIRLINE_PROVIDER_UNAVAILABLE"].includes(airlineDirectory.body.status)||!Array.isArray(airlineDirectory.body.airlines)){
+ console.error("Production global airline directory search failed:",airlineDirectory.response.status,airlineDirectory.body);process.exit(1);
+}
+if(airlineDirectory.body.airlines.some(item=>!item.name||(!item.iataCode&&!item.icaoCode))){
+ console.error("Production global airline directory returned an incomplete carrier:",airlineDirectory.body.airlines);process.exit(1);
+}
 const scheduleDate=new Date(Date.now()+2*86400000).toISOString().slice(0,10);
 const schedule=await request("/api/aviation/airport-arrivals?airport=MEX&airline=AM&date="+scheduleDate);
 if(!schedule.response.ok||schedule.body?.ok!==true||!["SCHEDULE_PROVIDER_NOT_CONFIGURED","LIVE_SCHEDULE_RESULTS","NO_MATCHING_SCHEDULED_FLIGHTS","SCHEDULE_PROVIDER_UNAVAILABLE"].includes(schedule.body.status)||!Array.isArray(schedule.body.flights)){
@@ -42,6 +49,7 @@ if(!assistant.response.ok||assistant.body?.ok!==true||!["ADVISORY_SOURCE_GROUNDE
  console.error("Immigration AI grounded-answer / safe-refusal check failed:",assistant.response.status,assistant.body);process.exit(1);
 }
 console.log("Production visa rule coverage passed:",coverage.body.coverageStatus,coverage.body.verifiedRuleCount);
+console.log("Production global airline directory passed:",airlineDirectory.body.status,"carriers:",airlineDirectory.body.airlines.length);
 console.log("Production scheduled-flight lookup passed:",schedule.body.status,"verified schedule rows:",schedule.body.flights.length);
 console.log("Production visa check passed:",check.body.visaEligibility.status,check.body.transitReadiness.status,check.body.airlineBoardingReadiness.status,check.body.borderEntryReadiness.status);
 console.log("Production application route lookup passed:",application.body.status,"verified routes:",application.body.routes.length,"offices:",offices.body.offices.length);
