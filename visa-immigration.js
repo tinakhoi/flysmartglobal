@@ -469,10 +469,10 @@ async function loadCoverage(){
   const data=await coverageResponse.json(),c=data.coverage||{};
   const catalogue=catalogueResponse.ok?await catalogueResponse.json().catch(()=>null):null;
   const labels={
-   vi:["Nguồn đang theo dõi","quốc gia có nguồn","cập nhật đã duyệt","quy tắc visa đã xác minh","lộ trình nộp hồ sơ đã xác minh","văn phòng lãnh sự đã xác minh","thay đổi chờ duyệt","nguồn chờ xác minh"],
-   es:["fuentes monitorizadas","países con fuentes","actualizaciones publicadas y revisadas","reglas de visa verificadas","rutas de solicitud verificadas","oficinas consulares verificadas","cambios pendientes de revisión","fuentes pendientes de verificación"],
-   en:["monitored sources","countries with sources","reviewed published updates","verified visa rules","verified application routes","verified consular offices","changes awaiting review","sources awaiting verification"]
-  }[lang.value]||["monitored sources","countries with sources","reviewed published updates","verified visa rules","verified application routes","verified consular offices","changes awaiting review","sources awaiting verification"];
+   vi:["Nguồn đang theo dõi","quốc gia có nguồn đang theo dõi","cập nhật đã duyệt","quy tắc visa đã xác minh","lộ trình nộp hồ sơ đã xác minh","văn phòng lãnh sự đã xác minh","thay đổi chờ duyệt","nguồn chờ xác minh"],
+   es:["fuentes monitorizadas","países con fuentes monitorizadas","actualizaciones publicadas y revisadas","reglas de visa verificadas","rutas de solicitud verificadas","oficinas consulares verificadas","cambios pendientes de revisión","fuentes pendientes de verificación"],
+   en:["monitored sources","countries with monitored sources","reviewed published updates","verified visa rules","verified application routes","verified consular offices","changes awaiting review","sources awaiting verification"]
+  }[lang.value]||["monitored sources","countries with monitored sources","reviewed published updates","verified visa rules","verified application routes","verified consular offices","changes awaiting review","sources awaiting verification"];
   const values=[c.monitoredSources,c.countriesWithSources,c.publishedUpdates,c.verifiedVisaRules,c.verifiedApplicationRoutes,c.verifiedConsularOffices,c.changesAwaitingReview,c.sourcesAwaitingVerification];
   const monitored=labels.map((label,i)=>label+": "+Number(values[i]||0)).join(" · ");
   const global=catalogue?.coverage;
