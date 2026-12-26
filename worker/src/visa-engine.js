@@ -7,7 +7,7 @@ const ISO2 = /^[A-Z]{2}$/;
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 const AIRPORT = /^[A-Z0-9]{3,4}$/;
 const TYPES = new Set(["ordinary","diplomatic","official","refugee","other"]);
-const PURPOSES = new Set(["tourism","business","study","work","transit","family_visit","fiance","family_sponsorship","family_reunification","sibling_sponsorship","permanent_residence","medical","asylum","other"]);
+export const SUPPORTED_VISA_PURPOSES = new Set(["tourism","business","study","work","transit","family_visit","fiance","family_sponsorship","family_reunification","sibling_sponsorship","permanent_residence","medical","asylum","other"]);
 const DOC_TYPES = new Set(["visa","residence_permit","permanent_residence","other"]);
 const ROUTE_MODES = new Set(["airside","landside","unknown"]);
 const bool = value => value === true || value === 1;
@@ -31,7 +31,7 @@ export function validateVisaCheckInput(raw) {
   if(passportExpiry&&validDate(passportExpiry)&&passportExpiry<departureDate)return {ok:false,error:"The passport expires before the planned departure date."};
   const stayDays=raw.stayDays==null?null:Number(raw.stayDays);
   if (!nationality || additionalNationality===null || !destination || residence===null) return {ok:false,error:"Use valid two-letter country codes for nationality, additional nationality, residence and destination."};
-  if (!TYPES.has(passportType) || !PURPOSES.has(purpose) || !validDate(departureDate)) return {ok:false,error:"Choose a supported passport type and travel purpose, and enter a valid departure date."};
+  if (!TYPES.has(passportType) || !SUPPORTED_VISA_PURPOSES.has(purpose) || !validDate(departureDate)) return {ok:false,error:"Choose a supported passport type and travel purpose, and enter a valid departure date."};
   if (stayDays!==null && (!Number.isInteger(stayDays)||stayDays<1||stayDays>730)) return {ok:false,error:"Planned stay must be between 1 and 730 days."};
   const destinationAirportCode=raw.destinationAirportCode?String(raw.destinationAirportCode).trim().toUpperCase():"";
   if(destinationAirportCode&&!AIRPORT.test(destinationAirportCode))return {ok:false,error:"Enter a valid destination airport IATA code, or leave it blank."};
@@ -215,7 +215,7 @@ export async function answerVisaQuestion(env, raw) {
   const nationality=iso2(raw?.nationality,true);
   const passportType=raw?.passportType&&["ordinary","diplomatic","official","refugee","other"].includes(raw.passportType)?raw.passportType:"*";
   const residence=iso2(raw?.residenceCountry,true);
-  const purpose=typeof raw?.purpose==="string"&&["tourism","business","study","work","transit","family_visit","fiance","family_sponsorship","family_reunification","sibling_sponsorship","permanent_residence","medical","asylum","other"].includes(raw.purpose)?raw.purpose:"*";
+  const purpose=typeof raw?.purpose==="string"&&SUPPORTED_VISA_PURPOSES.has(raw.purpose)?raw.purpose:"*";
   const departureDate=validDate(raw?.departureDate)?raw.departureDate:new Date().toISOString().slice(0,10);
   const stayDays=Number.isInteger(raw?.stayDays)&&raw.stayDays>=1&&raw.stayDays<=3650?raw.stayDays:null;
   if(question.length<8||question.length>1200||country===null||nationality===null)return {ok:false,error:localized.invalid,status:400};
