@@ -5,13 +5,14 @@ This is the native Android companion module for the FLYSMARTGLOBAL web translato
 ## Implemented in this module
 
 - Online text translation through the existing FLYSMARTGLOBAL Cloudflare Worker endpoint `/api/translate` (Cloudflare Workers AI; no Google Cloud Translation API key).
+- Online visual travel assistance through the protected, rate-limited `/api/vision/assistant` Worker endpoint using Cloudflare Workers AI Moondream 3.1 for image questions, signs and travel context. Image data is size-limited and is not stored by this endpoint.
 - On-device language identification for text input using ML Kit Language ID.
 - On-device translation using ML Kit Translation. The user explicitly downloads the language model before offline use. The offline Translate action checks that source and target language models are already present and refuses to silently call a server when a model is missing.
 - Explicit model download and deletion controls.
 - Android speech recognition with `EXTRA_PREFER_OFFLINE`; actual offline recognition depends on the installed Android speech service and language pack on the device.
 - Android Text-to-Speech with selection of installed voices. The app prefers a voice marked as local/offline and reports when only a network voice is available.
 - Turn-taking two-way voice conversation: listen → translate offline → speak → reverse language direction.
-- On-device ML Kit OCR for Latin, Chinese, Devanagari, Japanese and Korean photos and PDF pages.
+- On-device ML Kit OCR for Latin, Chinese, Devanagari, Japanese and Korean photos and PDF pages. Extracted image text can be translated with downloaded ML Kit models without Internet.
 - PDF text extraction by rendering up to 10 pages locally and running on-device OCR; extracted text is not layout-preserving.
 - Local TXT file reading.
 
@@ -34,7 +35,7 @@ ML Kit Translation supports 50+ languages. Model availability and translation qu
 ## Current limitations before public release
 
 - This repository does not yet contain an iOS project.
-- DOCX layout-preserving translation, PDF layout reconstruction, live video OCR, and AI image-scene explanation are not implemented in this Android module.
+- DOCX layout-preserving translation, PDF layout reconstruction and live video OCR are not implemented in this Android module. Semantic image-scene explanation is online-only through the Cloudflare visual assistant; offline mode provides OCR plus ML Kit text translation, not offline visual reasoning.
 - The APK produced by CI is an unsigned debug build for internal device acceptance. A signed release APK/AAB, package-signing keys, Play Store listing, privacy review and real-device offline acceptance are still required before public distribution.
 - Browser voice and browser speech playback are separate convenience features and are not a substitute for the native offline engine.
 
