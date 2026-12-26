@@ -12,6 +12,7 @@ for(const id of ["loginForm","metricUsers","metricTrips","metricClicks","metricE
 for(const endpoint of ["/api/auth/login","/api/auth/me","/api/auth/logout","/api/admin/overview","/api/admin/users","/api/admin/audit-logs","/api/admin/notifications","/api/admin/settings","/api/admin/users/status"])assert.ok(js.includes(endpoint),"Dashboard is not connected to "+endpoint);
 assert.ok(js.includes("URLSearchParams")&&js.includes("fromDate")&&js.includes("toDate"),"Dashboard date filters are not wired");
 assert.ok(js.includes("/api/admin/reports?")&&js.includes("groupBy")&&js.includes("reportGroup"),"Daily, weekly, monthly and yearly reports must load from the D1-backed report API");
+assert.ok(js.includes("data.timezone||\"UTC\""),"Report UI must disclose the effective aggregation timezone.");
 assert.ok(worker.includes('["daily","weekly","monthly","yearly"]')&&worker.includes('groupBy==="weekly"')&&worker.includes("reportPeriodBuckets"),"D1 reporting must support weekly aggregation with calendar-aware buckets");
 assert.ok(worker.includes("dateKeyInZone")&&worker.includes("zonedDateStartUtc")&&worker.includes("reportPeriodBuckets"),"Admin report aggregation must use timezone-aware calendar boundaries");
 assert.ok(worker.includes("report_timezone")&&worker.includes("timezone,series"),"Admin report API must return the persisted report timezone");
