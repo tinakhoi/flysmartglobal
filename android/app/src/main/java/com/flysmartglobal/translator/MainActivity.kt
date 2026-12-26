@@ -12,6 +12,7 @@ import android.graphics.drawable.GradientDrawable
 import android.graphics.pdf.PdfRenderer
 import android.net.Uri
 import android.os.Bundle
+import android.provider.MediaStore
 import android.os.Handler
 import android.os.Looper
 import android.os.ParcelFileDescriptor
@@ -59,6 +60,7 @@ import com.google.mlkit.vision.text.korean.KoreanTextRecognizerOptions
 import org.json.JSONObject
 import android.util.Base64
 import java.io.ByteArrayOutputStream
+import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.Locale
@@ -174,6 +176,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         root.addView(button("Stop speaker / listening") { liveConversation = false; stopAudio() })
 
         root.addView(label("Camera / image translator"))
+        root.addView(button("Take photo with camera") { captureImage() })
         root.addView(button("Choose photo and recognize text") { chooseImage() })
         root.addView(button("Explain photo with AI (online)") { analyzeImageOnline() })
         root.addView(button("Choose text file (.txt)") { chooseTextFile() })
@@ -497,6 +500,12 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         mlKitSpeechRecognizer?.let { engine -> appScope.launch { try { engine.stopRecognition() } catch (_: Exception) {} } }
     }
 
+    private fun captureImage() {
+        val intent = Intent(MediaStore.ACTION_IMAGE_CAPTURE)
+        if (intent.resolveActivity(packageManager) == null) return updateStatus("No camera app is available on this device.")
+        startActivityForResult(intent, 603)
+    }
+
     private fun chooseImage() {
         val intent = Intent(Intent.ACTION_GET_CONTENT).apply { type = "image/*" }
         startActivityForResult(Intent.createChooser(intent, "Choose travel sign or menu photo"), 601)
@@ -514,11 +523,20 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     @Deprecated("Deprecated in Android API but supported for compatibility")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
-        if (resultCode != RESULT_OK || data?.data == null) return
-        val uri = data.data!!
+        if (resultCode != RESULT_OK || data == null) return
         when (requestCode) {
-            601 -> runOcr(uri)
-            602 -> readTextFile(uri)
+            601 -> data.data?.let { runOcr(it) }
+            602 -> data.data?.let { readTextFile(it) }
+            603 -> {
+                val bitmap = data.extras?.get("data") as? Bitmap ?: return updateStatus("Camera did not return an image.")
+                try {
+                    val file = File(cacheDir, "fsg-camera-${System.currentTimeMillis()}.jpg")
+                    file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.JPEG, 90, it) }
+                    runOcr(Uri.fromFile(file))
+                } catch (error: Exception) {
+                    updateStatus("Cannot save camera image: ${error.message}")
+                } finally { bitmap.recycle() }
+            }
         }
     }
 
