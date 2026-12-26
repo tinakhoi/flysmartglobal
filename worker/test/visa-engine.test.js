@@ -126,7 +126,7 @@ test("coverage exposes verified route, nationality, profile-pair and office dime
   assert.ok(result.coverageLimitations.some(x=>/passport type, residence, purpose/i.test(x)));
   assert.ok(result.coverageLimitations.some(x=>/Source-catalogue/i.test(x)));
   assert.match(result.note,/never visa-free/i);
-  assert.equal(sqlSeen.filter(sql=>sql.includes("verified_profile_pairs")).every(sql=>sql.includes("CASE WHEN passport_nationality<>' * '")||sql.includes("CASE WHEN passport_nationality<>' * '")),true);
+  assert.equal(sqlSeen.filter(sql=>sql.includes("verified_profile_pairs")).every(sql=>sql.includes("CASE WHEN passport_nationality<>'*') THEN")),true);
 });
 test("zero verified visa records remains an explicit no-coverage state",async()=>{
   const db={prepare(sql){const result={all:async()=>({results:[]}),first:async()=>sql.includes("visa_application_routes")?{count:0,countries:0,nationalities:0,verified_profile_pairs:0,last_verified_at:null}:sql.includes("visa_application_offices")?{count:0,countries:0,host_countries:0}:{n:0}};return {...result,bind(){return result;}};}};
