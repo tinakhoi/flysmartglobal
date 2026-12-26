@@ -170,3 +170,32 @@ test("country-specific visa document type API rejects untrusted destination URLs
     assert.deepEqual(result.types,[]);
   }finally{globalThis.fetch=originalFetch;}
 });
+
+test("fresh source sync still backfills every missing country in the global inventory",async()=>{
+  const originalFetch=globalThis.fetch;
+  const destinations=Array.from({length:120},(_,i)=>({
+    iso2:String.fromCharCode(65+Math.floor(i/26))+String.fromCharCode(65+i%26),
+    name:"Country "+i,
+    url:"https://travelrequirements.info/data/destinations/"+i+".json"
+  }));
+  const inserted=[];
+  globalThis.fetch=async url=>{
+    assert.equal(String(url),"https://travelrequirements.info/data/index.json","a fresh source rotation must not fetch each country record");
+    return new Response(JSON.stringify({destinations}),{status:200,headers:{"content-type":"application/json"}});
+  };
+  const DB={prepare(sql){return {
+    values:[],bind(...values){this.values=values;return this;},
+    async all(){return {results:[]};},
+    async first(){return {next_index:0,last_sync_at:new Date().toISOString()};},
+    async run(){if(sql.includes("visa_reference_countries")){inserted.push(this.values);return {meta:{changes:1}};}throw new Error("fresh source sync must not write rotation state or fetch records");}
+  };}};
+  try{
+    const result=await syncGlobalVisaSources({DB});
+    assert.equal(result.skipped,true);
+    assert.equal(result.countryInventoryCount,120);
+    assert.equal(result.countriesAdded,120);
+    assert.equal(inserted.length,120);
+    assert.equal(inserted[0][0],"AA");
+    assert.equal(inserted[119][0],"EP");
+  }finally{globalThis.fetch=originalFetch;}
+});
