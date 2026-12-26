@@ -42,6 +42,12 @@ export async function syncGlobalVisaSources(env, options = {}) {
   const index = await response.json();
   const destinations = Array.isArray(index?.destinations) ? index.destinations : [];
   if (destinations.length < 120) throw new Error("Global visa reference index does not contain 120+ destinations.");
+  const state = await env.DB.prepare("SELECT next_index,total_destinations,last_sync_at,cycle_failed_count FROM visa_reference_sync_state WHERE sync_key=?").bind("travelrequirements-primary-sources").first();
+  const currentIndex = Math.max(0, Math.min(destinations.length - 1, Number(state?.next_index) || 0));
+  const lastFullSync = state?.last_sync_at ? Date.parse(state.last_sync_at) : 0;
+  if(currentIndex===0&&lastFullSync&&Date.now()-lastFullSync<7*24*60*60*1000){
+    return {ok:true,skipped:true,reason:"GLOBAL_REFERENCE_SYNC_FRESH",totalDestinations:destinations.length,lastSyncAt:state.last_sync_at};
+  }
   // Register the complete country inventory in the first sync cycle; source-link discovery remains batched.
   const countryInventory = new Map();
   for (const destination of destinations) {
@@ -53,12 +59,6 @@ export async function syncGlobalVisaSources(env, options = {}) {
     await env.DB.prepare(
       "INSERT INTO visa_reference_countries (country_code,country_name,last_seen_at) VALUES (?,?,?) ON CONFLICT(country_code) DO UPDATE SET country_name=excluded.country_name,last_seen_at=excluded.last_seen_at"
     ).bind(code,name,now()).run();
-  }
-  const state = await env.DB.prepare("SELECT next_index,total_destinations,last_sync_at,cycle_failed_count FROM visa_reference_sync_state WHERE sync_key=?").bind("travelrequirements-primary-sources").first();
-  const currentIndex = Math.max(0, Math.min(destinations.length - 1, Number(state?.next_index) || 0));
-  const lastFullSync = state?.last_sync_at ? Date.parse(state.last_sync_at) : 0;
-  if(currentIndex===0&&lastFullSync&&Date.now()-lastFullSync<7*24*60*60*1000){
-    return {ok:true,skipped:true,reason:"GLOBAL_REFERENCE_SYNC_FRESH",totalDestinations:destinations.length,lastSyncAt:state.last_sync_at};
   }
   let portalDestinations = [];
   try {
