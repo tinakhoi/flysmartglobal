@@ -23,6 +23,22 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.*
 import com.google.android.gms.tasks.Tasks
+import com.google.mlkit.genai.common.DownloadStatus
+import com.google.mlkit.genai.common.FeatureStatus
+import com.google.mlkit.genai.common.audio.AudioSource
+import com.google.mlkit.genai.speechrecognition.SpeechRecognition
+import com.google.mlkit.genai.speechrecognition.SpeechRecognizer as MlKitSpeechRecognizer
+import com.google.mlkit.genai.speechrecognition.SpeechRecognizerOptions
+import com.google.mlkit.genai.speechrecognition.SpeechRecognizerResponse
+import com.google.mlkit.genai.speechrecognition.speechRecognizerOptions
+import com.google.mlkit.genai.speechrecognition.speechRecognizerRequest
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.launch
 import com.google.mlkit.common.model.DownloadConditions
 import com.google.mlkit.common.model.RemoteModelManager
 import com.google.mlkit.nl.translate.TranslateLanguage
@@ -66,6 +82,9 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private var recognizer: SpeechRecognizer? = null
     private var liveConversation = false
     private var selectedImageUri: Uri? = null
+    private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private var mlKitSpeechRecognizer: MlKitSpeechRecognizer? = null
+    private var mlKitSpeechJob: Job? = null
     private lateinit var speakerVoice: Spinner
     private val languages by lazy {
         TranslateLanguage.getAllLanguages().sorted().map { code ->
@@ -135,6 +154,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         root.addView(deleteButton)
 
         root.addView(label("Voice translator"))
+        root.addView(button("Download offline speech model (Android 12+)") { downloadOfflineSpeechModel() })
         root.addView(button("🎙 Listen / recognize speech") { liveConversation = false; startListening() }.also { listenButton = it })
         root.addView(button("Start live two-way conversation") { liveConversation = true; startListening() })
         root.addView(label("Speaker voice"))
@@ -291,8 +311,115 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), 501)
             return
         }
-        if (!SpeechRecognizer.isRecognitionAvailable(this)) return updateStatus("No Android speech recognition service is installed.")
         stopListening()
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
+            startOnDeviceMlKitSpeechRecognition()
+            return
+        }
+        startPlatformSpeechRecognition()
+    }
+
+    private fun speechLocale(code: String): Locale {
+        val tag = when (code) {
+            "en" -> "en-US"; "es" -> "es-ES"; "vi" -> "vi-VN"; "fr" -> "fr-FR"
+            "de" -> "de-DE"; "it" -> "it-IT"; "pt" -> "pt-PT"; "ja" -> "ja-JP"
+            "ko" -> "ko-KR"; "zh" -> "cmn-Hans-CN"; "ar" -> "ar-SA"; "hi" -> "hi-IN"
+            "id" -> "id-ID"; "nl" -> "nl-NL"; "pl" -> "pl-PL"; "ru" -> "ru-RU"
+            "th" -> "th-TH"; "tr" -> "tr-TR"; "sv" -> "sv-SE"; "da" -> "da-DK"
+            else -> if (code == "auto") Locale.getDefault().toLanguageTag() else code
+        }
+        return Locale.forLanguageTag(tag)
+    }
+
+    private fun createMlKitSpeechRecognizer(): MlKitSpeechRecognizer {
+        val locale = speechLocale(selectedSource())
+        val options = speechRecognizerOptions {
+            this.locale = locale
+            preferredMode = SpeechRecognizerOptions.Mode.MODE_BASIC
+        }
+        return SpeechRecognition.getClient(options)
+    }
+
+    private fun downloadOfflineSpeechModel() {
+        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.S) {
+            return updateStatus("On-device ML Kit speech recognition requires Android 12 or later. This device can use the platform speech service, which may need Internet.")
+        }
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), 501)
+            return
+        }
+        mlKitSpeechRecognizer?.close()
+        mlKitSpeechRecognizer = createMlKitSpeechRecognizer()
+        appScope.launch {
+            try {
+                val engine = mlKitSpeechRecognizer ?: return@launch
+                when (engine.checkStatus()) {
+                    FeatureStatus.AVAILABLE -> updateStatus("Offline speech model is ready for ${speechLocale(selectedSource()).displayName}.")
+                    FeatureStatus.DOWNLOADABLE, FeatureStatus.DOWNLOADING -> {
+                        updateStatus("Downloading on-device speech model. Internet is required for first download…")
+                        engine.download.collect { download ->
+                            when (download) {
+                                is DownloadStatus.DownloadProgress -> updateStatus("Downloading offline speech model…")
+                                is DownloadStatus.DownloadCompleted -> updateStatus("Offline speech model downloaded. Speech recognition can now run on this device.")
+                                is DownloadStatus.DownloadFailed -> updateStatus("Offline speech model download failed: ${download.e.message}")
+                            }
+                        }
+                    }
+                    else -> updateStatus("On-device speech recognition is unavailable for this device or language. Try a supported language.")
+                }
+            } catch (error: Exception) {
+                updateStatus("Offline speech model setup failed: ${error.message}")
+            }
+        }
+    }
+
+    private fun startOnDeviceMlKitSpeechRecognition() {
+        mlKitSpeechRecognizer?.close()
+        mlKitSpeechRecognizer = createMlKitSpeechRecognizer()
+        appScope.launch {
+            try {
+                val engine = mlKitSpeechRecognizer ?: return@launch
+                val statusCode = engine.checkStatus()
+                if (statusCode != FeatureStatus.AVAILABLE) {
+                    liveConversation = false
+                    updateStatus(if (statusCode == FeatureStatus.DOWNLOADABLE || statusCode == FeatureStatus.DOWNLOADING)
+                        "Offline speech model is not ready. Connect once and tap Download offline speech model."
+                    else "Offline speech recognition is unavailable for this device or language.")
+                    return@launch
+                }
+                updateStatus("Listening on this device without sending audio to a server…")
+                val request = speechRecognizerRequest { audioSource = AudioSource.fromMic() }
+                mlKitSpeechJob = launch {
+                    engine.startRecognition(request).collect { response ->
+                        when (response) {
+                            is SpeechRecognizerResponse.PartialTextResponse -> {
+                                input.setText(response.text)
+                                updateStatus("Listening on device…")
+                            }
+                            is SpeechRecognizerResponse.FinalTextResponse -> {
+                                input.setText(response.text)
+                                translateOffline(liveConversation)
+                            }
+                            is SpeechRecognizerResponse.CompletedResponse -> {
+                                if (liveConversation) updateStatus("Preparing the translated reply…")
+                            }
+                            is SpeechRecognizerResponse.ErrorResponse -> {
+                                liveConversation = false
+                                updateStatus("On-device speech recognition failed: ${response.e.message}")
+                            }
+                            else -> {}
+                        }
+                    }
+                }
+            } catch (error: Exception) {
+                liveConversation = false
+                updateStatus("On-device speech recognition failed: ${error.message}")
+            }
+        }
+    }
+
+    private fun startPlatformSpeechRecognition() {
+        if (!SpeechRecognizer.isRecognitionAvailable(this)) return updateStatus("No Android speech recognition service is installed.")
         recognizer = SpeechRecognizer.createSpeechRecognizer(this).apply {
             setRecognitionListener(object : RecognitionListener {
                 override fun onReadyForSpeech(params: Bundle?) { updateStatus("Listening…") }
@@ -314,7 +441,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
         val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-            putExtra(RecognizerIntent.EXTRA_LANGUAGE, if (selectedSource() == "auto") Locale.getDefault().toLanguageTag() else selectedSource())
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE, speechLocale(selectedSource()).toLanguageTag())
             putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
             putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false)
         }
@@ -353,6 +480,9 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         recognizer?.stopListening()
         recognizer?.destroy()
         recognizer = null
+        mlKitSpeechJob?.cancel()
+        mlKitSpeechJob = null
+        mlKitSpeechRecognizer?.let { engine -> appScope.launch { try { engine.stopRecognition() } catch (_: Exception) {} } }
     }
 
     private fun chooseImage() {
@@ -610,6 +740,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
     override fun onDestroy() {
         stopListening()
+        mlKitSpeechRecognizer?.close()
+        appScope.cancel()
         if (::tts.isInitialized) {
             tts.stop()
             tts.shutdown()
