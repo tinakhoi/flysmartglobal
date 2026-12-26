@@ -52,7 +52,7 @@ jobs:
         run: |
           set -euo pipefail
           BASE="https://flysmartglobal.pages.dev"
-          EXPECTED='meta name="fsg-release" content="homepage-partner-hub-20261224"'
+          EXPECTED='meta name="fsg-release" content="global-travel-intelligence-20261226"'
           READY=0
           for attempt in $(seq 1 30); do
             STATUS=$(curl -sS -L --max-time 20 -o /tmp/fsg-home.html -w '%{http_code}' "${BASE}/?fsg-smoke=${GITHUB_SHA}" || true)
