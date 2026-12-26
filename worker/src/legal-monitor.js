@@ -174,7 +174,7 @@ export async function publicLegalSources(env) {
 
 export async function publicLegalUpdates(env) {
   const rows = await env.DB.prepare(
-    "SELECT id,country_code,jurisdiction,topic,title_en,title_es,title_vi,summary_en,summary_es,summary_vi,source_url,published_at,effective_at,reviewed_by,reviewed_at FROM legal_updates WHERE review_status='published' AND reviewed_by IS NOT NULL AND trim(reviewed_by)!='' AND reviewed_at IS NOT NULL ORDER BY COALESCE(published_at,reviewed_at,created_at) DESC LIMIT 30"
+    "SELECT id,country_code,jurisdiction,topic,title_en,title_es,title_vi,summary_en,summary_es,summary_vi,source_url,published_at,effective_at,reviewed_at FROM legal_updates WHERE review_status='published' AND reviewed_by IS NOT NULL AND trim(reviewed_by)!='' AND reviewed_at IS NOT NULL ORDER BY COALESCE(published_at,reviewed_at,created_at) DESC LIMIT 30"
   ).all();
   return { ok:true, updates:rows.results };
 }
