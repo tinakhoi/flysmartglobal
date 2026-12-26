@@ -360,6 +360,8 @@ async function handle(request,env){
     providerUrl.searchParams.set("access_key",env.AVIATIONSTACK_API_KEY);
     providerUrl.searchParams.set("iataCode",airport);
     providerUrl.searchParams.set("type","arrival");
+    if(/^[A-Z0-9]{2}$/.test(airline))providerUrl.searchParams.set("airline_iata",airline);
+    else providerUrl.searchParams.set("airline_icao",airline);
     if(isToday)providerUrl.searchParams.set("status","scheduled");
     else providerUrl.searchParams.set("date",date);
     let providerResponse,providerBody;
