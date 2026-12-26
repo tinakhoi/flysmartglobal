@@ -735,7 +735,7 @@ worker_config_text = worker_config_file.read_text(encoding="utf-8") if worker_co
 for token in ('[triggers]', 'crons = ["0 */6 * * *", "*/15 * * * *"]'):
     if token not in worker_config_text:
         errors.append(f"Automatic legal-source monitoring schedule is missing: {token}")
-for token in ('async scheduled(controller,env,ctx)', 'if(controller.cron==="*/15 * * * *"){ctx.waitUntil(Promise.allSettled([syncGlobalVisaSources(env),retryPendingFlightByteEvents(env)]));return;}',
+for token in ('async scheduled(controller,env,ctx)', 'if(controller.cron==="*/15 * * * *"){ctx.waitUntil(Promise.allSettled([syncGlobalVisaSources(env),runGlobalSourceDiscovery(env),retryPendingFlightByteEvents(env)]));return;}',
               'ctx.waitUntil(Promise.allSettled([runLegalMonitor(env),runGlobalSourceDiscovery(env),runFlightPriceAlerts(env),syncTravelpayoutsFinance(env),retryPendingFlightByteEvents(env)]))',
               'needs_review', 'Human review is required'):
     if token not in worker_api_text and token not in (ROOT / "worker/src/legal-monitor.js").read_text(encoding="utf-8"):
