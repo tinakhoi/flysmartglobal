@@ -893,7 +893,7 @@ async function handle(request,env,executionCtx){
       let u;try{u=new URL(String(item.url||""));}catch{continue;}
       if(u.protocol!=="https:"||u.username||u.password||!u.hostname||u.port&&u.port!=="443")continue;
       u.hash="";const link=u.toString();if(seen.has(link))continue;seen.add(link);
-      const result={id:randomId(),title:String(item.title||u.hostname).slice(0,240),url:link,domain:u.hostname.toLowerCase(),description:String(item.description||"").replace(/<[^>]*>/g," ").slice(0,1200),publishedAt:String(item.age||"").slice(0,80),provider:searchProvider,verifiedOfficial:false};
+      const result={id:randomId(),title:String(item.title||u.hostname).slice(0,240),url:link,domain:u.hostname.toLowerCase(),description:String(item.description||"").replace(/<[^>]*>/g," ").slice(0,1200),publishedAt:String(item.page_age||item.page_fetched||item.age||"").slice(0,80),provider:searchProvider,verifiedOfficial:false};
       results.push(result);
       await env.DB.prepare("INSERT OR IGNORE INTO global_search_results(id,query_id,title,url,domain,snippet,published_at,provider,is_official_verified) VALUES(?,?,?,?,?,?,?,?,0)").bind(result.id,queryId,result.title,result.url,result.domain,result.description,result.publishedAt||null,result.provider).run();
       if(results.length>=10)break;
