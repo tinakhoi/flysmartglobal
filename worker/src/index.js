@@ -1325,7 +1325,33 @@ async function handle(request,env,executionCtx){
     await audit(env,user.id,"user.status.change","user",b.userId,{status:b.status});
     return json({ok:true},200,headers);
   }
-    if(path==="/api/admin/reports"&&method==="GET"){
+    if(path==="/api/admin/metric-details"&&method==="GET"){
+    if(!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
+    const params=new URL(request.url),metric=params.searchParams.get("metric")||"";
+    const configs={
+      users:{from:"users",select:"id,email,role,status,created_at,updated_at",date:"created_at",search:"(email LIKE ? OR role LIKE ? OR status LIKE ?)",searchFields:3,filter:"status",filterColumn:"status",filterValues:["active","suspended"],sorts:{created_at:"created_at",email:"email",role:"role",status:"status"},defaultSort:"created_at",columns:["id","email","role","status","created_at","updated_at"]},
+      trips:{from:"trips t LEFT JOIN users u ON u.id=t.user_id",select:"t.id,u.email AS owner_email,t.origin,t.destination,t.start_date,t.end_date,t.created_at,t.updated_at",date:"t.created_at",search:"(u.email LIKE ? OR t.origin LIKE ? OR t.destination LIKE ? OR t.notes LIKE ?)",searchFields:4,filter:"",filterColumn:"",filterValues:[],sorts:{created_at:"t.created_at",destination:"t.destination",start_date:"t.start_date"},defaultSort:"created_at",columns:["id","owner_email","origin","destination","start_date","end_date","created_at","updated_at"]},
+      affiliateClicks:{from:"affiliate_clicks",select:"click_id,provider,category,language,source_path,clicked_at",date:"clicked_at",search:"(provider LIKE ? OR category LIKE ? OR source_path LIKE ?)",searchFields:3,filter:"category",filterColumn:"category",filterValues:["flights","hotels","cars","transfers","tours","esim","insurance","other"],sorts:{clicked_at:"clicked_at",provider:"provider",category:"category"},defaultSort:"clicked_at",columns:["click_id","provider","category","language","source_path","clicked_at"]},
+      affiliateEvents:{from:"affiliate_events",select:"id,provider,event_type,status,currency,amount_minor,click_id,received_at,occurred_at",date:"received_at",search:"(provider LIKE ? OR event_type LIKE ? OR status LIKE ? OR click_id LIKE ?)",searchFields:4,filter:"status",filterColumn:"status",filterValues:["pending","approved","confirmed","paid","rejected","reversed"],sorts:{received_at:"received_at",provider:"provider",status:"status",event_type:"event_type"},defaultSort:"received_at",columns:["id","provider","event_type","status","currency","amount_minor","click_id","received_at","occurred_at"]}
+    };
+    const config=configs[metric];if(!config)return fail("Choose users, trips, affiliateClicks or affiliateEvents.",400);
+    const page=Math.max(1,Math.min(100000,Number(params.searchParams.get("page"))||1)),pageSize=Math.max(10,Math.min(100,Number(params.searchParams.get("pageSize"))||25));
+    const fromDate=params.searchParams.get("from")||"",toDate=params.searchParams.get("to")||"",q=(params.searchParams.get("q")||"").trim().slice(0,100),filter=(params.searchParams.get("filter")||"").trim();
+    if((fromDate&&!validDate(fromDate))||(toDate&&!validDate(toDate)))return fail("Use valid YYYY-MM-DD detail filters.",400);
+    if(fromDate&&toDate&&fromDate>toDate)return fail("Start date must not be after end date.",400);
+    const clauses=[],values=[];
+    if(fromDate){clauses.push("date("+config.date+")>=date(?)");values.push(fromDate);}
+    if(toDate){clauses.push("date("+config.date+")<=date(?)");values.push(toDate);}
+    if(q){clauses.push(config.search);for(let n=0;n<config.searchFields;n++)values.push("%"+q+"%");}
+    if(filter&&config.filterColumn){if(!config.filterValues.includes(filter))return fail("Invalid status or category filter.",400);clauses.push(config.filterColumn+"=?");values.push(filter);}
+    const where=clauses.length?" WHERE "+clauses.join(" AND "):"",sort=params.searchParams.get("sort")||config.defaultSort,direction=params.searchParams.get("direction")==="asc"?"ASC":"DESC";
+    const sortColumn=config.sorts[sort]||config.sorts[config.defaultSort];
+    const total=await env.DB.prepare("SELECT COUNT(*) AS total FROM "+config.from+where).bind(...values).first();
+    const result=await env.DB.prepare("SELECT "+config.select+" FROM "+config.from+where+" ORDER BY "+sortColumn+" "+direction+" LIMIT ? OFFSET ?").bind(...values,pageSize,(page-1)*pageSize).all();
+    return json({ok:true,metric,rows:result.results||[],columns:config.columns,total:Number(total?.total||0),page,pageSize,sort,direction:direction.toLowerCase()},200,headers);
+  }
+
+  if(path==="/api/admin/reports"&&method==="GET"){
     if(!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
     const params=new URL(request.url),groupBy=params.searchParams.get("groupBy")||"daily";
     if(!["daily","weekly","monthly","yearly"].includes(groupBy))return fail("Choose daily, weekly, monthly or yearly reporting.",400);
