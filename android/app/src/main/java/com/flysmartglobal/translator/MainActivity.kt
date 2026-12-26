@@ -169,7 +169,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         root.addView(label("Voice translator"))
         root.addView(button("Download offline speech model (Android 12+)") { downloadOfflineSpeechModel() })
         root.addView(button("🎙 Listen / translate offline") { liveConversation = false; liveConversationOnline = false; speechTranslationOnline = false; startListening() }.also { listenButton = it })
-        root.addView(button("Listen & translate online") { liveConversation = false; liveConversationOnline = false; speechTranslationOnline = true; startListening() })
+        root.addView(button("Listen & translate online (Android speech service)") { liveConversation = false; liveConversationOnline = false; speechTranslationOnline = true; startListening() })
         root.addView(button("Start live two-way offline conversation") { liveConversation = true; liveConversationOnline = false; speechTranslationOnline = false; startListening() })
         root.addView(button("Start live two-way online conversation") { liveConversation = true; liveConversationOnline = true; speechTranslationOnline = false; startListening() })
         root.addView(label("Speaker voice"))
@@ -190,7 +190,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             updateStatus("Cleared.")
         })
         root.addView(text(
-            "Offline translation runs on this Android device after the selected ML Kit language model has been downloaded. Online translation uses the FLYSMARTGLOBAL Cloudflare AI service. Speech recognition and speech voices depend on the Android device's installed offline language services.",
+            "Offline translation runs on this Android device after downloading the selected ML Kit language models. On Android 12+, offline speech recognition uses the on-device ML Kit model. Online speech mode uses the Android system recognition service with online preferred; its provider, network requirement and language coverage depend on the device. Speaker playback uses an installed local TTS voice when available, otherwise the Android engine may use a network voice. Online text translation uses FLYSMARTGLOBAL Cloudflare AI.",
             12, Color.GRAY, false
         ))
     }
@@ -332,11 +332,15 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             return
         }
         stopListening()
+        if (speechTranslationOnline || liveConversationOnline) {
+            startPlatformSpeechRecognition(preferOffline = false)
+            return
+        }
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
             startOnDeviceMlKitSpeechRecognition()
             return
         }
-        startPlatformSpeechRecognition()
+        startPlatformSpeechRecognition(preferOffline = true)
     }
 
     private fun speechLocale(code: String): Locale {
@@ -444,11 +448,11 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
     }
 
-    private fun startPlatformSpeechRecognition() {
+    private fun startPlatformSpeechRecognition(preferOffline: Boolean) {
         if (!SpeechRecognizer.isRecognitionAvailable(this)) return updateStatus("No Android speech recognition service is installed.")
         recognizer = SpeechRecognizer.createSpeechRecognizer(this).apply {
             setRecognitionListener(object : RecognitionListener {
-                override fun onReadyForSpeech(params: Bundle?) { updateStatus("Listening…") }
+                override fun onReadyForSpeech(params: Bundle?) { updateStatus(if (preferOffline) "Listening with Android speech service (offline preferred)…" else "Listening with Android speech service (online preferred; internet/provider support required)…") }
                 override fun onBeginningOfSpeech() { updateStatus("Speech detected…") }
                 override fun onRmsChanged(rmsdB: Float) {}
                 override fun onBufferReceived(buffer: ByteArray?) {}
@@ -472,7 +476,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
             putExtra(RecognizerIntent.EXTRA_LANGUAGE, speechLocale(selectedSource()).toLanguageTag())
-            putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
+            putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, preferOffline)
             putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false)
         }
         recognizer?.startListening(intent)
