@@ -77,7 +77,7 @@ function renderVisaTypeOptions(entry){
  const issuer=entry.querySelector('[name="issuerCountry"]')?.value||"",current=select.value;
  const staticOptions=visaDocumentTypes.filter(item=>item.countries?.includes("*")||(!issuer?false:item.countries?.includes(issuer)));
  const externalOptions=issuer?(visaDocumentTypesByIssuer[issuer]||[]):[];
- const seen=new Set(),available=[...staticOptions,...externalOptions].filter(item=>{
+ const seen=new Set(),available=[...externalOptions,...staticOptions].filter(item=>{
   const key=String(item.en||item.name||"").trim().toLowerCase();
   if(!key||seen.has(key))return false;seen.add(key);return true;
  });
