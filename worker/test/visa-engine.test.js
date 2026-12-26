@@ -65,6 +65,29 @@ test("visa rule query binds stay duration and effective dates to all SQL placeho
   }
 });
 
+test("transit route flags require explicit verified permission for each traveler-declared risk",async()=>{
+  const checks=[
+    ["separateTicket","separate_ticket_allowed"],
+    ["selfTransfer","self_transfer_allowed"],
+    ["baggageRecheck","baggage_recheck_allowed"],
+    ["airportChange","airport_change_allowed"],
+    ["overnight","overnight_allowed"]
+  ];
+  for(const [inputField,ruleField] of checks){
+    const row={id:"transit-risk",rule_version:1,rule_type:"transit",entry_outcome:"unknown",passport_nationality:"VN",passport_type:"ordinary",residence_country:"MX",destination_country:"US",purpose:"tourism",effective_from:"2027-01-01",effective_to:null,source_url:"https://travel.state.gov/",last_verified_at:"2027-02-01T00:00:00Z",summary:"Verified transit rule",maximum_stay_days:null,minimum_passport_validity_days:null,transit_airport:"JFK",transit_mode:"airside",airline_code:null,separate_ticket_allowed:null,self_transfer_allowed:null,baggage_recheck_allowed:null,airport_change_allowed:null,overnight_allowed:null};
+    const db={prepare(sql){return {bind(type){return {all:async()=>({results:type==="transit"?[row]:[]})};}};}};
+    const routeLeg={...validInput.routeLegs[0],[inputField]:true};
+    const unknown=await checkVisaReadiness({DB:db},{...validInput,routeLegs:[routeLeg]});
+    assert.equal(unknown.transitReadiness.status,"NOT_YET_VERIFIED",inputField+" must not pass when the verified rule leaves its condition unknown");
+    row[ruleField]=1;
+    const allowed=await checkVisaReadiness({DB:db},{...validInput,routeLegs:[routeLeg]});
+    assert.equal(allowed.transitReadiness.status,"VERIFIED_RULE_REFERENCES_FOUND",inputField+" passes only when the verified rule explicitly allows it");
+    row[ruleField]=0;
+    const denied=await checkVisaReadiness({DB:db},{...validInput,routeLegs:[routeLeg]});
+    assert.equal(denied.transitReadiness.status,"NOT_YET_VERIFIED",inputField+" must not pass when the verified rule prohibits it");
+  }
+});
+
 test("visa check returns independent unverified states when no verified rules exist",async()=>{
   const result=await checkVisaReadiness({DB:emptyDb()},validInput);
   assert.equal(result.ok,true);
