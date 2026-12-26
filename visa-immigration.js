@@ -426,7 +426,6 @@ async function loadExternalVisaPortals(country){
      if(assessment.maxStayDays)card.append(el("p","",(lang.value==="vi"?"Thời gian lưu trú tối đa tham khảo: ":lang.value==="es"?"Estancia máxima de referencia: ":"Reference maximum stay: ")+assessment.maxStayDays+" days"));
      const evidence=assessment.source||assessment.quote||assessment.evidence;
      if(evidence?.url)addLink(card,evidence.url,lang.value==="vi"?"Nguồn bằng chứng của dữ liệu":lang.value==="es"?"Fuente de evidencia":"Dataset evidence source");
-     if(assessment.quote?.text)card.append(el("blockquote","",assessment.quote.text));
      (referenceData.matchingVisaTypes||[]).forEach(item=>{
       const row=el("div","source-card");
       row.append(el("strong","",item.name||item.id||"Visa category"));
