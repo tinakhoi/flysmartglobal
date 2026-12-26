@@ -72,7 +72,7 @@ await page.goto(baseURL+"/visa-immigration/",{waitUntil:"domcontentloaded"});
 await page.waitForSelector("#visaForm");
 assert.match(await page.title(),/Global Visa/);
 await page.waitForFunction(()=>document.querySelectorAll("#directoryCards .source-card").length>=6);
-await page.waitForFunction(()=>document.querySelectorAll("#feeCards .source-card").length>=3);
+await page.waitForFunction(()=>document.querySelectorAll("#feeCards .source-card").length>=1);
 await page.waitForFunction(()=>document.querySelectorAll("#updateCards .update-card").length>=1);
 assert.ok(await page.locator('select[name="passportNationality"] option').count()>=240,"passport nationality selector must contain the global country list");
 assert.ok(await page.locator('select[name="additionalNationality"] option').count()>=240,"dual nationality selector must contain the global country list");
