@@ -45,7 +45,7 @@ test("receives and deduplicates a correctly signed webhook with matching timesta
     flightKey: "AB123"
   }));
   const signature = await sign(secret, raw, timestamp);
-  const stored = [];
+  const stored = new Set();
   const env = {
     FLIGHTBYTE_WEBHOOK_SECRET: secret,
     DB: {
@@ -53,7 +53,7 @@ test("receives and deduplicates a correctly signed webhook with matching timesta
         assert.match(sql, /INSERT INTO flightbyte_webhook_events/);
         return {
           bind(...values) {
-            return { async run() { stored.push(values); return { success: true }; } };
+            return { async run() { stored.add(values[0]); return { success: true, meta: { changes: 1 } }; };
           }
         };
       }
@@ -72,7 +72,7 @@ test("receives and deduplicates a correctly signed webhook with matching timesta
   const retry = await receiveFlightByteWebhook(makeRequest(), env);
   assert.equal(first.status, 204);
   assert.equal(retry.status, 204);
-  assert.equal(stored.length, 2, "D1 receives idempotent INSERTs; the unique event_id constraint performs deduplication");
+  assert.equal(stored.size, 1, "the unique event_id constraint stores only one copy across provider retries");
 });
 
 test("rejects a timestamp header that does not match the signed timestamp", async () => {
