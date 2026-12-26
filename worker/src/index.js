@@ -848,7 +848,7 @@ async function handle(request,env,executionCtx){
   if(path==="/api/global-search"&&method==="POST"){
     const payload=await body(request);
     if(!payload||typeof payload!=="object"||Array.isArray(payload))return fail("Invalid global search request.",400);
-    const keyword=String(payload.query||"").trim().replace(/\\s+/g," ").slice(0,240);
+    const keyword=String(payload.query||"").trim().replace(/\s+/g," ").slice(0,240);
     if(keyword.length<2)return fail("Enter at least two characters to search.",400);
     const country=String(payload.countryCode||"").toUpperCase(),passport=String(payload.passportCountryCode||"").toUpperCase();
     const profile=String(payload.profile||"visitor"),topic=String(payload.topic||"all"),language=["en","es","vi"].includes(payload.language)?payload.language:"en";
