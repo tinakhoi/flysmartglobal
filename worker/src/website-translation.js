@@ -13,7 +13,7 @@ export function extractReadableBlocks(html){
   const out=[],seen=new Set();let title="";
   const push=(type,value,href="")=>{const text=String(value||"").replace(/\s+/g," ").trim();if(!text||text.length<2||text.length>5000)return;const key=type+"|"+text+"|"+href;if(seen.has(key))return;seen.add(key);out.push({type,text,href})};
   const re=/<title[^>]*>([\s\S]*?)<\/title>|<(h1|h2|h3|p|li|blockquote|figcaption|a)[^>]*>([\s\S]*?)<\/\2>/gi;let m;
-  while((m=re.exec(html))&&out.length<60){
+  while((m=re.exec(html))&&out.length<20){
     if(m[1]){title=m[1].replace(/<[^>]+>/g," ").replace(/&amp;/g,"&").replace(/&lt;/g,"<").replace(/&gt;/g,">").trim();continue}
     const tag=m[2].toLowerCase(),raw=m[3],plain=raw.replace(/<script[\s\S]*?<\/script>/gi," ").replace(/<style[\s\S]*?<\/style>/gi," ").replace(/<[^>]+>/g," ").replace(/&nbsp;/g," ").replace(/&amp;/g,"&").replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&#39;/g,"'").replace(/&quot;/g,'"');
     const href=tag==="a"?(m[0].match(/\bhref\s*=\s*["']([^"']+)["']/i)||[])[1]||"":"";push(tag==="a"?"link":"text",plain,href);
@@ -22,6 +22,14 @@ export function extractReadableBlocks(html){
 }
 export async function translateWebsitePage(request,env){
   if(!env.AI||typeof env.AI.run!=="function")return json({ok:false,error:"Cloudflare Workers AI is not available."},503);
+  if(!env.DB||!env.SESSION_SECRET)return json({ok:false,error:"Website reader security services are not configured."},503);
+  const ip=String(request.headers.get("CF-Connecting-IP")||"unknown");
+  const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(env.SESSION_SECRET),{name:"HMAC",hash:"SHA-256"},false,["sign"]);
+  const digest=await crypto.subtle.sign("HMAC",key,new TextEncoder().encode("website-reader|"+ip));
+  const rateKey="website-reader|"+[...new Uint8Array(digest)].map(x=>x.toString(16).padStart(2,"0")).join("");
+  const recent=await env.DB.prepare("SELECT COUNT(*) AS n FROM auth_attempts WHERE attempt_key=? AND julianday(attempted_at)>julianday('now','-1 minute')").bind(rateKey).first();
+  if(Number(recent?.n||0)>=3)return json({ok:false,error:"Website reader rate limit reached. Please wait before opening another page."},429);
+  await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) VALUES(?,?)").bind(crypto.randomUUID(),rateKey).run();
   const reqUrl=new URL(request.url),original=reqUrl.searchParams.get("url")||"",target=(reqUrl.searchParams.get("lang")||"en").toLowerCase();
   if(!LANG[target])return json({ok:false,error:"Unsupported FLYSMARTGLOBAL language."},400);
   let current=safePublicHttps(original);if(!current)return json({ok:false,error:"Only public HTTPS websites can be opened in the translation reader."},400);
@@ -39,7 +47,7 @@ export async function translateWebsitePage(request,env){
     const type=response.headers.get("content-type")||"";if(!/text\/html|application\/xhtml\+xml/i.test(type))return json({ok:false,error:"This source is not a readable HTML page. Open the original website for interactive or document content."},415);
     const html=(await response.text()).slice(0,900000);const extracted=extractReadableBlocks(html);
     if(!extracted.blocks.length)return json({ok:false,error:"No readable page text was found. The source may require JavaScript or sign-in."},422);
-    const blocks=[];
+    const blocks=[];\n    const totalText=extracted.blocks.reduce((sum,item)=>sum+item.text.length,0);\n    if(totalText>15000)return json({ok:false,error:"This page contains too much readable text for one translation request. Open a shorter article or the original website."},413);
     for(let i=0;i<extracted.blocks.length;i++){
       const item=extracted.blocks[i];let translated=item.text;
       if(target!=="en"){
