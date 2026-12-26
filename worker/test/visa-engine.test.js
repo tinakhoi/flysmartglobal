@@ -110,13 +110,30 @@ test("immigration assistant refuses to invent answers without reviewed evidence"
   assert.equal(result.stored,false);
 });
 
-test("coverage exposes verified application route and consular office counts",async()=>{
-  const db={prepare(sql){const result={all:async()=>({results:[]}),first:async()=>sql.includes("visa_application_routes")?{count:4,countries:2,last_verified_at:"2026-12-24T00:00:00Z"}:sql.includes("visa_application_offices")?{count:3,countries:2}:{n:0}};return {...result,bind(){return result;}};}};
+test("coverage exposes verified route, nationality, profile-pair and office dimensions",async()=>{
+  const sqlSeen=[];const db={prepare(sql){sqlSeen.push(sql);const result={all:async()=>({results:sql.includes("FROM visa_rules")?[{rule_type:"entry",rule_count:6,destination_count:3,nationality_count:2,verified_profile_pairs:4,last_verified_at:"2026-12-24T00:00:00Z"}]:[]}),first:async()=>sql.includes("visa_application_routes")?{count:4,countries:2,nationalities:2,verified_profile_pairs:3,last_verified_at:"2026-12-24T00:00:00Z"}:sql.includes("visa_application_offices")?{count:3,countries:2,host_countries:1}:{n:0}};return {...result,bind(){return result;}};}};
   const result=await getVisaRuleCoverage({DB:db});
+  assert.equal(result.verifiedRuleCount,6);
+  assert.equal(result.verifiedRuleProfilePairs,4);
+  assert.equal(result.ruleTypes[0].nationality_count,2);
   assert.equal(result.verifiedApplicationRouteCount,4);
   assert.equal(result.applicationRouteCountries,2);
+  assert.equal(result.applicationRouteNationalities,2);
+  assert.equal(result.applicationRouteProfilePairs,3);
   assert.equal(result.verifiedConsularOfficeCount,3);
   assert.equal(result.consularOfficeCountries,2);
+  assert.equal(result.consularOfficeHostCountries,1);
+  assert.ok(result.coverageLimitations.some(x=>/passport type, residence, purpose/i.test(x)));
+  assert.ok(result.coverageLimitations.some(x=>/Source-catalogue/i.test(x)));
+  assert.match(result.note,/never visa-free/i);
+  assert.equal(sqlSeen.filter(sql=>sql.includes("verified_profile_pairs")).every(sql=>sql.includes("CASE WHEN passport_nationality<>'*' THEN")),true);
+});
+test("zero verified visa records remains an explicit no-coverage state",async()=>{
+  const db={prepare(sql){const result={all:async()=>({results:[]}),first:async()=>sql.includes("visa_application_routes")?{count:0,countries:0,nationalities:0,verified_profile_pairs:0,last_verified_at:null}:sql.includes("visa_application_offices")?{count:0,countries:0,host_countries:0}:{n:0}};return {...result,bind(){return result;}};}};
+  const result=await getVisaRuleCoverage({DB:db});
+  assert.equal(result.coverageStatus,"NO_VERIFIED_VISA_RULES_YET");
+  assert.equal(result.verifiedRuleProfilePairs,0);
+  assert.equal(result.applicationRouteProfilePairs,0);
 });
 test("immigration AI uses only matching human-verified visa application procedures",async()=>{
   let prompt="";
