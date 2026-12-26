@@ -463,7 +463,7 @@ async function loadVisaApplications(){
  for(const profile of profiles){
   const group=el("section","application-passport-group"),heading=el("strong","",profile.label+" · "+profile.nationality);
   group.append(heading);
-  const params=new URLSearchParams({passportNationality:profile.nationality,passportType:form.elements.passportType.value,destinationCountry:destination,residenceCountry:form.elements.residenceCountry.value||"",purpose:applicationCategory,stayDays:form.elements.stayDays.value||"",departureDate:form.elements.departureDate.value||new Date().toISOString().slice(0,10)});
+  const params=new URLSearchParams({passportNationality:profile.nationality,passportType:form.elements.passportType.value,destinationCountry:destination,residenceCountry:form.elements.residenceCountry.value||"",purpose:applicationCategory==="tourism_self"?"tourism":applicationCategory,stayDays:form.elements.stayDays.value||"",departureDate:form.elements.departureDate.value||new Date().toISOString().slice(0,10)});
   try{
    const response=await fetch("/api/visa/applications?"+params.toString(),{headers:{Accept:"application/json"},cache:"no-store"});
    const data=await response.json().catch(()=>null);
