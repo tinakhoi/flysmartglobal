@@ -18,3 +18,27 @@ export function normalizeAirline(row){
   if(!name||(!/^[A-Z0-9]{2}$/.test(iata)&&!/^[A-Z]{3}$/.test(icao)))return null;
   return {name,iataCode:/^[A-Z0-9]{2}$/.test(iata)?iata:null,icaoCode:/^[A-Z]{3}$/.test(icao)?icao:null,country,callsign:String(row.callsign||"").trim(),active:row.active!==false};
 }
+
+export function normalizeFlightAwareSchedule(row,airport,airline){
+  if(!row||typeof row!=="object")return null;
+  const ident=String(row.ident||"").trim().toUpperCase();
+  const iata=String(row.operator_iata||"").trim().toUpperCase();
+  const icao=String(row.operator_icao||"").trim().toUpperCase();
+  const destinationIata=String(row.destination?.code_iata||row.destination?.code||"").trim().toUpperCase();
+  const destinationIcao=String(row.destination?.code_icao||"").trim().toUpperCase();
+  const expectedAirport=String(airport||"").trim().toUpperCase();
+  const expectedAirline=String(airline||"").trim().toUpperCase();
+  const codeMatch=(iata&&iata===expectedAirline)||(icao&&icao===expectedAirline)||(!iata&&!icao&&ident.startsWith(expectedAirline));
+  const airportMatch=!expectedAirport||destinationIata===expectedAirport||destinationIcao===expectedAirport;
+  const flightNumber=ident||((iata||expectedAirline)+String(row.flight_number||""));
+  if(!codeMatch||!airportMatch||!flightNumber||!/^([A-Z0-9]{2,3})[0-9]{1,5}[A-Z]?$/.test(flightNumber))return null;
+  return {
+    flightNumber,
+    departureAirport:String(row.origin?.code_iata||row.origin?.code_icao||row.origin?.code||"").toUpperCase(),
+    arrivalAirport:destinationIata||destinationIcao||expectedAirport,
+    departureTime:row.scheduled_out||null,
+    arrivalTime:row.scheduled_in||null,
+    airline:String(row.operator||row.operator_name||"").trim(),
+    source:"FlightAware AeroAPI"
+  };
+}
