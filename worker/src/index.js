@@ -350,9 +350,12 @@ async function handle(request,env){
     }catch{return fail("Enter a valid IANA time zone for the travel date.");}
     if(date<today)return json({ok:true,status:"HISTORICAL_SCHEDULE_NOT_AVAILABLE",flights:[],message:"Historical flight numbers are not available through this schedule lookup."},200,headers);
     if(!env.AVIATIONSTACK_API_KEY)return json({ok:true,status:"SCHEDULE_PROVIDER_NOT_CONFIGURED",provider:"Aviationstack",flights:[],message:"Live scheduled flight numbers are not connected. Airline selection alone cannot verify a flight number."},200,headers);
-    const rateKey=await sign("aviation-schedule|"+(request.headers.get("CF-Connecting-IP")||"unknown"),env.SESSION_SECRET);
-    const recent=await env.DB.prepare("SELECT COUNT(*) AS n FROM auth_attempts WHERE attempt_key=? AND attempted_at>datetime('now','-1 minute')").bind(rateKey).first();
-    if(Number(recent?.n||0)>=6)return fail("Flight schedule lookup rate limit reached. Please wait before trying again.",429);
+    const scheduleCache=globalThis.caches?.default,cacheKey=new Request(request.url,{method:"GET"});
+    if(scheduleCache){const cached=await scheduleCache.match(cacheKey);if(cached)return cached;}
+    // Aviationstack limits timetable and future-flight calls to one request every 10 seconds per provider account.
+    const rateKey=await sign("aviation-schedule-provider-global",env.SESSION_SECRET);
+    const recent=await env.DB.prepare("SELECT COUNT(*) AS n FROM auth_attempts WHERE attempt_key=? AND attempted_at>datetime('now','-10 seconds')").bind(rateKey).first();
+    if(Number(recent?.n||0)>=1)return json({ok:true,status:"SCHEDULE_RATE_LIMITED",provider:"Aviationstack",flights:[],retryAfterSeconds:10,message:"The schedule provider allows one timetable request every 10 seconds. Please wait and retry."},200,headers);
     await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) VALUES(?,?)").bind(randomId(),rateKey).run();
     const isToday=date===today;
     const providerUrl=new URL("https://api.aviationstack.com/v1/"+(isToday?"timetable":"flightsFuture"));
@@ -378,7 +381,7 @@ async function handle(request,env){
       aircraft:String(row?.aircraft?.modelText||row?.aircraft?.model||"")
     })).filter(row=>row.flightNumber&&row.arrivalAirport===airport).sort((a,b)=>String(a.departureTime||"").localeCompare(String(b.departureTime||"")));
     const unique=[...new Map(flights.map(row=>[row.flightNumber,row])).values()];
-    return json({ok:true,status:unique.length?"LIVE_SCHEDULE_RESULTS":"NO_MATCHING_SCHEDULED_FLIGHTS",provider:"Aviationstack",airport,airline,date,checkedAt:new Date().toISOString(),flights:unique,source:"Aviationstack scheduled flight data"},200,{...headers,"Cache-Control":"private, max-age=300"});
+    const scheduleResponse=json({ok:true,status:unique.length?"LIVE_SCHEDULE_RESULTS":"NO_MATCHING_SCHEDULED_FLIGHTS",provider:"Aviationstack",airport,airline,date,checkedAt:new Date().toISOString(),flights:unique,source:"Aviationstack scheduled flight data"},200,{...headers,"Cache-Control":"public, max-age=300"});if(scheduleCache)await scheduleCache.put(cacheKey,scheduleResponse.clone());return scheduleResponse;
   }
 
   // Visa / transit rule coverage and checks. Traveler inputs are transient and never stored.
