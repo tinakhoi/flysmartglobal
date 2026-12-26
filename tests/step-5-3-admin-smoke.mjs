@@ -13,6 +13,7 @@ for(const endpoint of ["/api/auth/login","/api/auth/me","/api/auth/logout","/api
 assert.ok(js.includes("URLSearchParams")&&js.includes("fromDate")&&js.includes("toDate"),"Dashboard date filters are not wired");
 assert.ok(js.includes("/api/admin/reports?")&&js.includes("groupBy")&&js.includes("reportGroup"),"Daily, monthly and yearly reports must load from the D1-backed report API");
 assert.ok(js.includes("createObjectURL")&&js.includes("text/csv"),"CSV export is missing");
+assert.ok(js.includes("async function fetchAllPages")&&js.includes("All matching user records exported"),"User and audit exports must include all filtered pages, not only the visible page");
 assert.ok(js.includes("application/vnd.ms-excel")&&js.includes("function excel("),"Excel-compatible workbook export is missing");
 assert.ok(js.includes("function printCurrentView")&&css.includes("@media print"),"PDF print layout is missing");
 assert.ok(html.includes("data-view=\"sources\"")&&html.includes("/admin-source-manager.js")&&html.includes("/admin-visa-rules.js")&&html.includes("/admin-visa-applications.js"),"Visa and source management modules are not integrated into the admin dashboard");
