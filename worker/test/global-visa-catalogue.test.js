@@ -74,5 +74,28 @@ test("global visa source sync advances past a failed country instead of blocking
     assert.equal(updates.length,1);
     assert.equal(updates[0][0],2);
     assert.equal(updates[0][2],null,"a failed partial pass must not be marked as a completed weekly sync");
+    assert.equal(updates[0][4],1,"the failure count must persist across the full source rotation");
+  }finally{globalThis.fetch=originalFetch;}
+});
+
+test("global visa source sync does not mark a rotation fresh when an earlier batch failed",async()=>{
+  const originalFetch=globalThis.fetch;
+  const destinations=Array.from({length:120},(_,i)=>({iso2:"US",name:"Country "+i,url:"https://travelrequirements.info/data/destinations/"+i+".json"}));
+  let state={next_index:0,total_destinations:120,last_sync_at:null,cycle_failed_count:0};
+  const DB={prepare(sql){const statement={values:[],bind(...values){this.values=values;return this;},async first(){return {...state};},async run(){if(sql.startsWith("UPDATE visa_reference_sync_state")){state={next_index:this.values[0],total_destinations:this.values[1],last_sync_at:this.values[2],cycle_failed_count:this.values[4]};}return {meta:{changes:1}};}};return statement;}};
+  globalThis.fetch=async url=>{
+    const value=String(url);
+    if(value==="https://travelrequirements.info/data/index.json")return new Response(JSON.stringify({destinations}),{status:200,headers:{"content-type":"application/json"}});
+    if(value.endsWith("/0.json"))return new Response("temporary source failure",{status:503});
+    return new Response(JSON.stringify({iso2:"US",meta:{primarySources:[{type:"government",name:"Government Immigration",url:"https://gov.example/immigration"}]}}),{status:200,headers:{"content-type":"application/json"}});
+  };
+  try{
+    let result;
+    for(let batch=0;batch<4;batch++)result=await syncGlobalVisaSources({DB},{batchSize:30});
+    assert.equal(result.cycleComplete,true);
+    assert.equal(result.cycleFailedCount,1);
+    assert.equal(state.next_index,0);
+    assert.equal(state.last_sync_at,null,"a rotation with any failed country must not be marked fresh for seven days");
+    assert.equal(state.cycle_failed_count,0,"the failed count resets only after the incomplete rotation is recorded");
   }finally{globalThis.fetch=originalFetch;}
 });
