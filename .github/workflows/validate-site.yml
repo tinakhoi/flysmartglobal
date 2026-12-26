@@ -44,6 +44,7 @@ jobs:
           node --check admin-visa-rules.js
           node --check admin-visa-applications.js
           node --check worker/src/visa-engine.js
+          node --check worker/src/website-translation.js
           node --check external-link-translation.js
           node --check universal-website-language-bridge.js
           node --test tests/universal-website-language-bridge.test.cjs
