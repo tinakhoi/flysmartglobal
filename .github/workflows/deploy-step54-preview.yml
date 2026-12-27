@@ -31,6 +31,28 @@ jobs:
           node-version: 22
       - name: Build static Pages output
         run: node scripts/build-pages.mjs
+      - name: Verify local Pages Functions route manifest and API bridge
+        timeout-minutes: 5
+        run: |
+          node --input-type=module -e 'import fs from "node:fs"; const r=JSON.parse(fs.readFileSync("dist/_routes.json","utf8")); if (!r.include.includes("/api/*")) throw new Error("Pages invocation manifest excludes /api/*");'
+          npx --yes wrangler@4 pages dev dist --ip 127.0.0.1 --port 8787 > /tmp/fsg-pages-dev.log 2>&1 &
+          SERVER_PID=$!
+          trap "kill $SERVER_PID 2>/dev/null || true" EXIT
+          READY=false
+          for attempt in $(seq 1 30); do
+            if curl --silent --fail http://127.0.0.1:8787/ > /dev/null; then READY=true; break; fi
+            sleep 1
+          done
+          if [ "$READY" != "true" ]; then cat /tmp/fsg-pages-dev.log; exit 1; fi
+          curl --silent --show-error --dump-header /tmp/fsg-pages-api.headers --output /tmp/fsg-pages-api.body http://127.0.0.1:8787/api/legal/coverage
+          if ! grep -qi '^x-fsg-api-bridge: staging-pages-function' /tmp/fsg-pages-api.headers; then
+            echo "::error::Local Pages runtime did not invoke the API bridge."
+            cat /tmp/fsg-pages-api.headers
+            head -c 500 /tmp/fsg-pages-api.body
+            cat /tmp/fsg-pages-dev.log
+            exit 1
+          fi
+          echo "Local Pages runtime invoked the API bridge successfully."
       - name: Deploy Pages assets and root Functions to Preview only
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
