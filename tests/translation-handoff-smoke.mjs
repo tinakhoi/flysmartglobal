@@ -16,7 +16,7 @@ try{
  await page.route("**/vi/",route=>route.fulfill({status:200,contentType:"text/html",body:localeShell("vi")}));
  await page.route("**/es/",route=>route.fulfill({status:200,contentType:"text/html",body:localeShell("es")}));
  const language=page.locator("#language");await language.selectOption("vi");
- await page.waitForURL(url=>new URL(url).pathname==="/vi/");
+ await page.waitForURL("**/vi/", { waitUntil: "domcontentloaded" });
  await page.waitForFunction(()=>Boolean(window.FSGUniversalWebsiteLanguageBridge&&window.FSGTextTranslation));
  await page.waitForFunction(()=>document.getElementById("language")?.dataset.fsgLocaleBound==="true");
  const kkday=await page.evaluate(()=>window.FSGUniversalWebsiteLanguageBridge.resolve("https://www.kkday.com/?cid=620597&clickref=fsg","vi"));
@@ -47,7 +47,7 @@ try{
  assert.equal(await page.locator("#fsg-bridge-partner").getAttribute("rel"),"sponsored nofollow noopener");
  assert.equal(await page.locator("#fsg-partner-language-dialog").count(),0);
  await language.selectOption("es");
- await page.waitForURL(url=>new URL(url).pathname==="/es/");
+ await page.waitForURL("**/es/", { waitUntil: "domcontentloaded" });
  await page.waitForFunction(()=>Boolean(window.FSGUniversalWebsiteLanguageBridge));
  await page.waitForFunction(()=>document.getElementById("language")?.dataset.fsgLocaleBound==="true");
  const tiqetsEs=await page.evaluate(()=>window.FSGUniversalWebsiteLanguageBridge.resolve("https://www.tiqets.com/en/attractions-c123/?partner=abc&campaign_id=77","es"));
