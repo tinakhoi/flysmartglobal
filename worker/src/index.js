@@ -710,6 +710,7 @@ async function handle(request,env,executionCtx){
     if((origin&&!/^[A-Z]{3}$/.test(origin))||(destination&&!/^[A-Z]{3}$/.test(destination)))return fail("Origin and destination must be three-letter IATA airport codes.");
     if(carrier&&!/^[A-Z0-9]{2,3}$/.test(carrier))return fail("Carrier must be a valid IATA or ICAO airline code.");
     if(flightNumber&&!/^\d{1,4}$/.test(flightNumber))return fail("Flight number must contain 1 to 4 digits.");
+    if(after&&!/^[A-Za-z0-9_-]{1,256}$/.test(after))return fail("Invalid OAG pagination cursor.");
     if(flightNumber&&!carrier)return fail("A carrier code is required when searching by flight number.");
     if(!origin&&!destination&&!flightNumber)return fail("Provide an origin, destination, or carrier and flight number.");
     if(typeof env.OAG_SUBSCRIPTION_KEY!=="string"||env.OAG_SUBSCRIPTION_KEY.trim().length<16)return json({ok:true,status:"OAG_PROVIDER_NOT_CONFIGURED",provider:"OAG Flight Info v2",flights:[],message:"Add the OAG_SUBSCRIPTION_KEY Worker secret to enable OAG Flight Info."},200,headers);
@@ -734,7 +735,9 @@ async function handle(request,env,executionCtx){
     if(response.status===429)return json({ok:true,status:"OAG_QUOTA_OR_RATE_LIMIT",provider:"OAG Flight Info v2",flights:[],message:"OAG reported a quota or rate limit. Check OAG API usage."},200,headers);
     if(!response.ok||!Array.isArray(payload?.data))return json({ok:true,status:"OAG_PROVIDER_ERROR",provider:"OAG Flight Info v2",flights:[],message:"OAG returned an unexpected response; no unverified schedule data was presented."},200,headers);
     const flights=payload.data.map(normalizeOagFlight).filter(Boolean);
-    const result=json({ok:true,status:flights.length?"OAG_SCHEDULE_RESULTS":"OAG_NO_MATCHING_FLIGHTS",provider:"OAG Flight Info v2",source:"OAG",checkedAt:new Date().toISOString(),date,origin:origin||null,destination:destination||null,carrier:carrier||null,flights,totalCount:Number(payload.paging?.totalCount)||flights.length,nextPageAvailable:Boolean(payload.paging?.next),notice:"Published schedule data does not establish seat availability or bookability. Confirm operational changes with the airline."},200,{...headers,"Cache-Control":"private, max-age=300"});
+    let nextCursor=null;
+    if(typeof payload.paging?.next==="string"&&payload.paging.next){try{const nextUrl=new URL(payload.paging.next,"https://api.oag.com");if(nextUrl.hostname==="api.oag.com")nextCursor=nextUrl.searchParams.get("After");}catch{}}
+    const result=json({ok:true,status:flights.length?"OAG_SCHEDULE_RESULTS":"OAG_NO_MATCHING_FLIGHTS",provider:"OAG Flight Info v2",source:"OAG",checkedAt:new Date().toISOString(),date,origin:origin||null,destination:destination||null,carrier:carrier||null,flights,totalCount:Number(payload.paging?.totalCount)||flights.length,nextPageAvailable:Boolean(nextCursor),nextCursor,notice:"Published schedule data does not establish seat availability or bookability. Confirm operational changes with the airline."},200,{...headers,"Cache-Control":"private, max-age=300"});
     if(cache){const copy=result.clone();await cache.put(cacheRequest,copy);}return result;
   }
 
