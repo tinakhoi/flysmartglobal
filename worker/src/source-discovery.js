@@ -60,7 +60,7 @@ export async function runGlobalSourceDiscovery(env, options = {}) {
   const nowMs=Date.now();
   if(!forced && state?.next_attempt_at && Date.parse(state.next_attempt_at)>nowMs) return {configured:true,queried:false,added:0,reason:"retry backoff",retryAt:state.next_attempt_at};
   const lastSuccess=state?.last_success_at;
-  if(!forced && !Number(state?.consecutive_failures||0) && lastSuccess && nowMs-Date.parse(lastSuccess)<6*60*60*1000) return {configured:true,queried:false,added:0,reason:"six-hour global discovery cooldown",nextRunAt:new Date(Date.parse(lastSuccess)+6*60*60*1000).toISOString()};
+  if(!forced && !Number(state?.consecutive_failures||0) && lastSuccess && nowMs-Date.parse(lastSuccess)<6*60*60*1000) return {configured:true,queried:false,added:0,reason:"six-hour discovery cooldown for the global sweep",nextRunAt:new Date(Date.parse(lastSuccess)+6*60*60*1000).toISOString()};
   const recordFailure=async(status,error,completedRegions=[])=>{
     const failures=Math.min(8,Math.max(0,Number(state?.consecutive_failures)||0)+1);
     const retryMinutes=Math.min(360,15*Math.pow(2,failures-1));
