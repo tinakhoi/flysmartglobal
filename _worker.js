@@ -92,7 +92,8 @@ async function servePage(request, env) {
   const original = await response.text();
   const contentLanguage = pageLanguage(original);
   if (route && contentLanguage !== locale) fallback = true;
-  const seoHtml = injectLocaleSeo(original, url, locale, route);\n  const html = injectLocaleRuntime(seoHtml, locale, contentLanguage, fallback);
+  const seoHtml = injectLocaleSeo(original, url, locale, route);
+  const html = injectLocaleRuntime(seoHtml, locale, contentLanguage, fallback);
   const headers = new Headers(response.headers);
   headers.set("content-type", "text/html; charset=utf-8");
   headers.set("content-language", contentLanguage);
