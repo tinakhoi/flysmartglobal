@@ -464,10 +464,11 @@ async function handle(request,env,executionCtx){
   if(path==="/api/visa/intelligence"&&method==="GET"){
     const destination=String(url.searchParams.get("destination")||"").trim().toUpperCase();
     const passportNationality=String(url.searchParams.get("passport")||"").trim().toUpperCase();
-    const transitCountry=String(url.searchParams.get("transit")||"").trim().toUpperCase();
+    const transitCountries=String(url.searchParams.get("transits")||url.searchParams.get("transit")||"").split(",").map(value=>value.trim().toUpperCase()).filter(Boolean);
     const documentIssuers=String(url.searchParams.get("issuers")||"").split(",").map(value=>value.trim().toUpperCase()).filter(Boolean);
     if(documentIssuers.length>8)return fail("A maximum of eight document-issuing countries can be checked in one request.",400);
-    const result=await getVisaIntelligenceBundle({destination,passportNationality,transitCountry,documentIssuers});
+    if(transitCountries.length>12)return fail("A maximum of twelve transit countries can be checked in one request.",400);
+    const result=await getVisaIntelligenceBundle({destination,passportNationality,transitCountries,documentIssuers});
     return json(result,result.ok?200:result.status==="INVALID_TRAVEL_PROFILE"?400:502,{...headers,"Cache-Control":"public, max-age=300"});
   }
 
