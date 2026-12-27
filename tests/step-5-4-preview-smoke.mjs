@@ -12,12 +12,20 @@ async function get(path) {
 }
 
 async function post(path, payload) {
-  const response = await fetch(base + path, {
-    method: "POST",
-    headers: { "content-type": "application/json", "cache-control": "no-cache", origin: base },
-    body: JSON.stringify(payload)
-  });
-  const data = await response.json().catch(() => null);
+  let response, data;
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    response = await fetch(base + path, {
+      method: "POST",
+      headers: { "content-type": "application/json", "cache-control": "no-cache", origin: base },
+      body: JSON.stringify(payload)
+    });
+    data = await response.json().catch(() => null);
+    if (response.status !== 429) break;
+    if (attempt < 3) {
+      console.log("Pages Preview translation rate limit reached; waiting 65 seconds before retry", attempt);
+      await new Promise(resolve => setTimeout(resolve, 65000));
+    }
+  }
   assert.ok(response.ok, path + " returned HTTP " + response.status + ": " + JSON.stringify(data));
   return { response, data };
 }
