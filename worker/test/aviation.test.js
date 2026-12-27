@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { normalizeAirport, normalizeAirline, normalizeFlightAwareSchedule, isFlightAwareCommercialScheduleEnabled, validateFlightLookup } from "../src/aviation.js";
+import { normalizeAirport, normalizeAirline, normalizeFlightAwareSchedule, isFlightAwareCommercialScheduleEnabled, validateFlightLookup, normalizeOagFlight } from "../src/aviation.js";
 
 test("FreeAirportDB rows are normalized only when country and a real IATA/ICAO code match",()=>{
   assert.deepEqual(normalizeAirport({code:"KJFK",iata:"JFK",icao:"KJFK",name:"John F Kennedy International",country_code:"US",municipality:"New York"}, "US"),{
@@ -37,4 +37,11 @@ test("FlightAware schedule integration remains disabled without explicit commerc
   assert.equal(isFlightAwareCommercialScheduleEnabled({FLIGHTAWARE_API_KEY:"valid-api-key-123456"}),false);
   assert.equal(isFlightAwareCommercialScheduleEnabled({FLIGHTAWARE_API_KEY:"valid-api-key-123456",FLIGHTAWARE_COMMERCIAL_LICENSE_CONFIRMED:"false"}),false);
   assert.equal(isFlightAwareCommercialScheduleEnabled({FLIGHTAWARE_API_KEY:"short",FLIGHTAWARE_COMMERCIAL_LICENSE_CONFIRMED:"true"}),false);
+});
+
+test("OAG Flight Info v2 records normalize scheduled flight instance fields and reject incomplete rows",()=>{
+  const row={carrier:{iata:"AA",icao:"AAL",name:"Example Airlines"},flightNumber:123,departure:{airport:{iata:"JFK",icao:"KJFK"},date:{local:"2027-01-15"},time:{local:"08:30"}},arrival:{airport:{iata:"LHR",icao:"EGLL"},date:{local:"2027-01-15"},time:{local:"20:10"}},elapsedTime:460,aircraftType:{iata:"789"}};
+  assert.deepEqual(normalizeOagFlight(row),{flightNumber:"AA123",carrierCode:"AA",carrierName:"Example Airlines",departureAirport:"JFK",arrivalAirport:"LHR",departureDate:"2027-01-15",departureTime:"08:30",arrivalDate:"2027-01-15",arrivalTime:"20:10",durationMinutes:460,aircraftType:"789",source:"OAG Flight Info v2"});
+  assert.equal(normalizeOagFlight({...row,flightNumber:null}),null);
+  assert.equal(normalizeOagFlight({...row,departure:{airport:{},date:{},time:{}}}),null);
 });
