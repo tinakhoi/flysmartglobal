@@ -1763,7 +1763,9 @@ languageControl.addEventListener("change", function(event){
   if (event && event.fsgLocaleSync === true) return;
   const selectedLanguage = supportedLanguages.includes(this.value) ? this.value : "en";
   try { localStorage.setItem("fsg_language", selectedLanguage); } catch(e) {}
-  setLanguage(selectedLanguage, true);
+  if (["en", "es", "vi"].includes(selectedLanguage)) {
+    setLanguage(selectedLanguage, true);
+  }
 });
 
 document.getElementById("year").textContent = new Date().getFullYear();
