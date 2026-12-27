@@ -206,7 +206,7 @@ test("fresh source sync still backfills every missing country in the global inve
 
 test("unified visa intelligence combines destination, transit, passport matrix, residence-document issuers and portal candidates",async()=>{
   const originalFetch=globalThis.fetch;
-  const destinations=Array.from({length:120},(_,i)=>{
+  const destinations=Array.from({length:199},(_,i)=>{
     const code=i===0?"MX":i===1?"US":i===2?"CA":"A"+String(i).padStart(1,"0");
     const slug=i===0?"mexico":i===1?"united-states":i===2?"canada":"country-"+i;
     return {iso2:code,name:i===0?"Mexico":i===1?"United States":i===2?"Canada":"Country "+i,region:"test",url:"https://travelrequirements.info/data/destinations/"+slug+".json",page:"https://travelrequirements.info/en/destination/"+slug+"/",lastUpdated:"2026-10-22"};
