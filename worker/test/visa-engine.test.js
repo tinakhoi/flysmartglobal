@@ -174,8 +174,11 @@ test("immigration assistant prompt receives only explicitly consented traveler c
   assert.match(prompt,/"airportCode":"JFK"/);
   assert.match(prompt,/"airlineCode":"AA"/);
   assert.match(prompt,/"NOT_YET_VERIFIED"/);
-  const denied=await answerVisaQuestion({DB:db,AI:{async run(){throw new Error("must not be called");}}},{question:"Can I travel and how should I prepare?",countryCode:"GB",nationality:"VN",language:"en",profileContextConsent:false,travelerContext:profile,readinessAssessment:readiness});
-  assert.equal(denied.status,"ADVISORY_SOURCE_GROUNDED");
+  let unconsentedPrompt="";
+  const unconsented=await answerVisaQuestion({DB:db,AI:{async run(model,options){unconsentedPrompt=options.messages[1].content;return {response:"Use the reviewed official guidance and verify unresolved conditions."};}}},{question:"Can I travel and how should I prepare?",countryCode:"GB",nationality:"VN",language:"en",profileContextConsent:false,travelerContext:profile,readinessAssessment:readiness});
+  assert.equal(unconsented.status,"ADVISORY_SOURCE_GROUNDED");
+  assert.doesNotMatch(unconsentedPrompt,/"issuerCountry":"US"/,"profile documents must not enter AI context without explicit consent");
+  assert.doesNotMatch(unconsentedPrompt,/"airportCode":"JFK"/,"route details must not enter AI context without explicit consent");
 });
 test("immigration assistant refuses to invent answers without reviewed evidence",async()=>{
   let called=false;
