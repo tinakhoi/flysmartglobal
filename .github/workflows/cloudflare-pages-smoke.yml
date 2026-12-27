@@ -30,6 +30,10 @@ on:
       - "travel-readiness.js"
       - "immigration-dmv-center.js"
       - "visa-application-guide.js"
+      - "pre-booking-visa-check.js"
+      - "tests/pre-booking-visa-check-smoke.mjs"
+      - "data/visa-document-types-global.json"
+      - "data/airlines-cc0.json"
       - "visa-immigration/**"
       - "ai-translator/**"
       - "traveler-navigation.js"
@@ -450,7 +454,7 @@ jobs:
           grep -Fq 'src="/pre-booking-visa-check.js?v=20261227-step51-integration"' /tmp/fsg-home.html || { echo "::error::Homepage is missing the Step 5.1 pre-booking visa check script."; exit 1; }
           PREBOOK_URL="$BASE/pre-booking-visa-check.js?v=20261227-step51-integration&fsg-smoke=${GITHUB_SHA}"
           curl -fsSL --max-time 30 "$PREBOOK_URL" -o /tmp/fsg-prebooking-visa.js
-          for token in 'id="fsg-prebook-visa"' 'id="fsg-pv-open"' 'id="fsg-pv-form"' 'name="nationality"' 'name="passportType"' 'name="destination"' 'name="destinationAirport"' 'name="transitAirportCountry"' 'name="transitAirport"' 'name="airlineCode"' 'name="flightNumber"' 'name="documents"' '/api/visa/check' '/api/aviation/airports' '/api/aviation/airlines'; do
+          for token in 'id="fsg-prebook-visa"' 'id="fsg-pv-open"' 'id="fsg-pv-form"' 'name="nationality"' 'name="passportType"' 'name="destination"' 'name="destinationAirport"' 'name="transitAirportCountry"' 'name="transitAirport"' 'name="airlineCode"' 'name="flightNumber"' 'name="documentIssuer"' 'name="documentType"' 'name="documentCategory"' 'name="documentExpiry"' '/api/visa/check' '/api/aviation/airports' '/api/aviation/airlines'; do
             grep -Fq "$token" /tmp/fsg-prebooking-visa.js || { echo "::error::Pre-booking visa intake is missing: $token"; exit 1; }
           done
           node --input-type=module <<'NODE'
