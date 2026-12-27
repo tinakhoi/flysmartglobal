@@ -20,7 +20,7 @@ try {
     const response = await page.goto(baseURL, { waitUntil: "domcontentloaded", timeout: 45000 });
     assert.ok(response && response.ok(), `HTTP response failed at ${viewport.name}`);
     await page.waitForTimeout(1800);
-    await page.waitForFunction(() => document.querySelector("#language")?.options.length === 15, null, { timeout: 10000 });
+    await page.waitForFunction(() => document.querySelector("#language")?.options.length === 15 && document.querySelector("#language")?.dataset.fsgLocaleBound === "true", null, { timeout: 10000 });
     const languageCodes = await page.locator("#language option").evaluateAll(options => options.map(option => option.value));
     assert.deepEqual(languageCodes, ["en","vi","de","fr","es","zh-cn","zh-tw","ja","ko","it","pt","ru","ar","th","id"], "responsive language selector must expose all 15 canonical locales");
     const languageBounds = await page.locator("#language").boundingBox();
