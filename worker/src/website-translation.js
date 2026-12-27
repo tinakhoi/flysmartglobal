@@ -11,18 +11,18 @@ export function safePublicHttps(value){
 }
 export function extractReadableBlocks(html){
   const source=String(html||"");
-  const languageMatch=source.match(/<html[^>]*\\blang\\s*=\\s*["']([a-z]{2})/i),language=(languageMatch?.[1]||"en").toLowerCase();
+  const languageMatch=source.match(/<html[^>]*\blang\s*=\s*["']([a-z]{2})/i),language=(languageMatch?.[1]||"en").toLowerCase();
   const decode=value=>String(value||"").replace(/&#(x[0-9a-f]+|[0-9]+);/gi,(_,n)=>{const cp=n[0].toLowerCase()==="x"?parseInt(n.slice(1),16):parseInt(n,10);return Number.isFinite(cp)&&cp<=0x10ffff?String.fromCodePoint(cp):" "}).replace(/&nbsp;/gi," ").replace(/&amp;/gi,"&").replace(/&lt;/gi,"<").replace(/&gt;/gi,">").replace(/&quot;/gi,'"').replace(/&#39;|&apos;/gi,"'");
-  const titleMatch=source.match(/<title[^>]*>([\\s\\S]*?)<\\/title>/i);
-  let region=(source.match(/<main\\b[^>]*>([\\s\\S]*?)<\\/main>/i)||source.match(/<article\\b[^>]*>([\\s\\S]*?)<\\/article>/i)||source.match(/<[^>]+role=["']main["'][^>]*>([\\s\\S]*?)<\\/[^>]+>/i)||[])[1]||source;
-  region=region.replace(/<(script|style|noscript|svg|nav|header|footer|aside|form|dialog|template)\\b[^>]*>[\\s\\S]*?<\\/\\1>/gi," ").replace(/<!--([\\s\\S]*?)-->/g," ").replace(/<(input|button|select|textarea)\\b[^>]*>/gi," ");
+  const titleMatch=source.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+  let region=(source.match(/<main\b[^>]*>([\s\S]*?)<\/main>/i)||source.match(/<article\b[^>]*>([\s\S]*?)<\/article>/i)||source.match(/<[^>]+role=["']main["'][^>]*>([\s\S]*?)<\/[^>]+>/i)||[])[1]||source;
+  region=region.replace(/<(script|style|noscript|svg|nav|header|footer|aside|form|dialog|template)\b[^>]*>[\s\S]*?<\/\1>/gi," ").replace(/<!--([\s\S]*?)-->/g," ").replace(/<(input|button|select|textarea)\b[^>]*>/gi," ");
   const blocks=[],seen=new Set();
-  const re=/<(h1|h2|h3|h4|p|li|blockquote|figcaption|a|td|th)[^>]*>([\\s\\S]*?)<\\/\\1>/gi;let match;
+  const re=/<(h1|h2|h3|h4|p|li|blockquote|figcaption|a|td|th)[^>]*>([\s\S]*?)<\/\1>/gi;let match;
   while((match=re.exec(region))&&blocks.length<120){
     const tag=match[1].toLowerCase(),raw=match[2];
-    const text=decode(raw.replace(/<(script|style|noscript)\\b[^>]*>[\\s\\S]*?<\\/\\1>/gi," ").replace(/<[^>]+>/g," ")).replace(/\\s+/g," ").trim();
+    const text=decode(raw.replace(/<(script|style|noscript)\b[^>]*>[\s\S]*?<\/\1>/gi," ").replace(/<[^>]+>/g," ")).replace(/\s+/g," ").trim();
     if(!text||text.length<2||text.length>5000)continue;
-    const type=tag==="a"?"link":"text",href=type==="link"?(match[0].match(/\\bhref\\s*=\\s*["']([^"']+)["']/i)||[])[1]||"":"";
+    const type=tag==="a"?"link":"text",href=type==="link"?(match[0].match(/\bhref\s*=\s*["']([^"']+)["']/i)||[])[1]||"":"";
     const key=type+"|"+text+"|"+href;if(seen.has(key))continue;seen.add(key);
     blocks.push({type,text,href});
   }
