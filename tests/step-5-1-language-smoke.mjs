@@ -102,6 +102,7 @@ const engine = read("worker/src/visa-engine.js");
 const workerIndex = read("worker/src/index.js");
 const chatBridge = read("functions/api/chat.js");
 assert.ok(visaPage.includes('id="assistantUseProfile"'), "Visa assistant must offer explicit Traveler Profile consent");
+assert.ok(prebooking.includes('id="pv-ai-use-profile"') && prebooking.includes("profileContextConsent:useProfile"), "Pre-booking assistant must offer consented Traveler Profile handoff too");
 assert.ok(visa.includes("profileContextConsent:useProfile") && visa.includes("travelerProfile:useProfile?travelerProfile:undefined"), "Visa assistant must pass the current form profile only after consent");
 assert.ok(visa.includes("documents,routeLegs,airlineCode") && visa.includes("passportExpiry"), "Visa assistant must include third-country documents, transit legs, airline and expiry context");
 assert.ok(workerIndex.includes('path==="/api/visa/assistant"') && workerIndex.includes("checkVisaReadiness(env,profile)"), "Visa assistant must run the structured visa engine before generating its answer");
