@@ -150,7 +150,7 @@ test("route-selected locale notifies legacy EN/ES/VI modules after deferred swit
   assert.ok(switcher.includes('if (PRIMARY.has(locale) && typeof window.setLanguage === "function") {'), "primary locales must use native switching only when the current page exposes the established dictionary handler");
   assert.ok(switcher.indexOf('if (PRIMARY.has(locale) && typeof window.setLanguage === "function") {') < switcher.indexOf("event.stopImmediatePropagation();"), "native primary locale check must run before route navigation suppresses the handler");
   assert.ok(switcher.includes('const legacyNotified = PRIMARY.has(selected) && typeof window.setLanguage === "function";'), "deferred initialization must detect the native primary dictionary handler");
-  assert.ok(switcher.includes("do not dispatch a second change event here"), "native primary initialization must not emit duplicate change events");
+  assert.ok(switcher.includes("cannot re-enter this initialization path recursively"), "native primary initialization must not emit duplicate change events");
   assert.ok(switcher.includes("let lastNativeLocaleApplied = null;"), "native locale initialization must track the last applied locale");
   assert.ok(switcher.includes("if (lastNativeLocaleApplied !== selected)"), "FSGI18N immediate subscription must not recursively reapply the native locale");
   assert.ok(switcher.includes("lastNativeLocaleApplied = locale;"), "user-selected primary locale must update the recursion guard before legacy handlers run");
