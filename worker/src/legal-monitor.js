@@ -103,13 +103,16 @@ export async function invalidateChangedLegalSource(env, source, checkedAt = now(
   return { invalidated: true, records: results.map(result => Number(result?.meta?.changes || 0)) };
 }
 
-export async function runLegalMonitor(env) {
+export async function runLegalMonitor(env, options = {}) {
   if (!env.DB) throw new Error("D1 binding DB is required for legal-source monitoring.");
-  const aiUsed = await retryQueuedLegalAi(env);
+  // Frequent 15-minute runs establish source snapshots without spending Workers AI quota.
+  // The six-hour run and administrator-triggered check retain AI triage for detected changes.
+  const skipAi = options.skipAi === true;
+  const aiUsed = skipAi ? 0 : await retryQueuedLegalAi(env);
   const due = await env.DB.prepare(
     "SELECT id,url,last_content_hash,etag,last_modified,country_code,jurisdiction,topic,agency,title FROM legal_sources WHERE active=1 AND (last_checked_at IS NULL OR julianday('now')-julianday(last_checked_at)>=check_interval_hours/24.0) ORDER BY CASE WHEN topic='immigration' OR topic LIKE 'immigration_%' OR topic LIKE 'visa%' OR topic LIKE 'border%' OR topic LIKE 'consular%' OR topic LIKE 'fees%' OR topic LIKE 'processing_times%' THEN 0 WHEN topic LIKE 'travel_safety_%' THEN 2 ELSE 1 END, COALESCE(last_checked_at,'1970-01-01T00:00:00Z') ASC, country_code,jurisdiction,id LIMIT 60"
   ).all();
-  let aiBudget = Math.max(0,3-aiUsed); // one queued retry plus at most two fresh analyses per six-hour run; total <= 3
+  let aiBudget = skipAi ? 0 : Math.max(0,3-aiUsed); // one queued retry plus at most two fresh analyses per six-hour run; total <= 3
   const results = await Promise.allSettled(due.results.map(async source => {
     const headers = { "Accept":"text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8", "User-Agent":"FLYSMARTGLOBAL-LegalSourceMonitor/1.0 (+https://flysmartglobal.pages.dev)" };
     if (source.etag) headers["If-None-Match"] = source.etag;
@@ -170,15 +173,16 @@ export async function runLegalMonitor(env) {
       await env.DB.prepare(
         "UPDATE legal_sources SET last_checked_at=?,last_http_status=?,last_content_hash=?,etag=?,last_modified=?,last_error=NULL WHERE id=?"
       ).bind(checkedAt,response.status,hash,response.headers.get("etag"),response.headers.get("last-modified"),source.id).run();
-      return { id:source.id,status:response.status,changed };
+      return { id:source.id,status:response.status,changed,captured:!previous?.content_text };
     } catch (error) {
       const checkedAt = now();
       await env.DB.prepare("UPDATE legal_sources SET last_checked_at=?,last_error=? WHERE id=?").bind(checkedAt,String(error?.message || "Fetch failed").slice(0,240),source.id).run();
       return { id:source.id,error:true };
     }
   }));
-  const summary = { checked:results.length, changed:0, errors:0, at:now() };
+  const summary = { checked:results.length, captured:0, changed:0, errors:0, aiSkipped:skipAi, at:now() };
   for (const item of results) {
+    if (item.status === "fulfilled" && item.value.captured) summary.captured++;
     if (item.status === "fulfilled" && item.value.changed) summary.changed++;
     if (item.status === "rejected" || item.value?.error) summary.errors++;
   }
@@ -211,6 +215,20 @@ export async function adminLegalSources(env) {
     "SELECT id,country_code,jurisdiction,topic,agency,title,url,audience,active,verification_status,verification_evidence_url,verification_evidence_note,verification_checked_at,verification_checked_by,last_verified_at,check_interval_hours,last_checked_at,last_http_status,last_error FROM legal_sources ORDER BY country_code,jurisdiction,agency"
   ).all();
   return { ok:true, sources:rows.results };
+}
+
+export async function adminLegalSourceSnapshots(env, sourceId) {
+  if (typeof sourceId !== "string" || !/^[a-z0-9-]{1,100}$/.test(sourceId)) {
+    return { ok:false, error:"Invalid legal-source identifier." };
+  }
+  const source = await env.DB.prepare(
+    "SELECT id,country_code,jurisdiction,topic,agency,title,url,last_checked_at,last_http_status,last_error FROM legal_sources WHERE id=?"
+  ).bind(sourceId).first();
+  if (!source) return { ok:false, error:"Legal source not found." };
+  const snapshots = await env.DB.prepare(
+    "SELECT content_hash,fetched_at,content_text FROM legal_source_snapshots WHERE source_id=? ORDER BY fetched_at DESC LIMIT 12"
+  ).bind(sourceId).all();
+  return { ok:true, source, snapshots:snapshots.results || [] };
 }
 
 
