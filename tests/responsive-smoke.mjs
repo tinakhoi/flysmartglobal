@@ -16,6 +16,16 @@ const failures = [];
 try {
   for (const viewport of viewports) {
     const page = await browser.newPage({ viewport });
+    page.setDefaultTimeout(8000);
+    page.setDefaultNavigationTimeout(20000);
+    // This is a deterministic local layout smoke, not a third-party integration test.
+    // Block remote analytics/widgets/fonts so an external host cannot stall Chromium.
+    await page.route("**/*", route => {
+      const url = new URL(route.request().url());
+      if (url.hostname !== "127.0.0.1" && url.hostname !== "localhost") return route.abort();
+      return route.continue();
+    });
+    console.log("Starting responsive viewport:", viewport.name, viewport.width + "x" + viewport.height);
     // Cloudflare Pages serves the shared homepage for locale-prefixed routes.
     // Mirror that rewrite in the local static-server smoke so /en/ is not a 404.
     const homepage = readFileSync(new URL("../index.html", import.meta.url), "utf8");
@@ -28,9 +38,9 @@ try {
     page.on("console", message => { if (message.type() === "error" || message.type() === "warning") browserDiagnostics.push("console:" + message.type() + ":" + message.text()); });
     page.on("requestfailed", request => browserDiagnostics.push("requestfailed:" + request.url() + ":" + (request.failure()?.errorText || "unknown")));
     page.on("response", response => { if (response.status() >= 400) browserDiagnostics.push("http:" + response.status() + ":" + response.url()); });
-    const response = await page.goto(baseURL, { waitUntil: "domcontentloaded", timeout: 45000 });
+    const response = await page.goto(baseURL, { waitUntil: "domcontentloaded", timeout: 20000 });
     assert.ok(response && response.ok(), `HTTP response failed at ${viewport.name}`);
-    await page.waitForTimeout(1800);
+    await page.waitForTimeout(500);
     try {
       await page.waitForFunction(() => document.querySelector("#language")?.options.length === 15 && document.querySelector("#language")?.dataset.fsgLocaleBound === "true", null, { timeout: 10000 });
     } catch (error) {
@@ -89,7 +99,8 @@ try {
     if (!layout.hasMain || !layout.hasLanguage) failures.push(`${viewport.name}: core page controls missing`);
     if (pageErrors.length) failures.push(`${viewport.name}: browser errors ${pageErrors.join(" | ")}`);
     console.log(JSON.stringify({ name: viewport.name, ...layout, pageErrors }));
-    await page.close();
+    await page.close({ runBeforeUnload: false });
+    console.log("Completed responsive viewport:", viewport.name);
   }
 } finally {
   await browser.close();
