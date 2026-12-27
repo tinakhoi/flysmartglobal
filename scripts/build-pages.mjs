@@ -1,4 +1,4 @@
-import { cp, mkdir, readdir, rm } from "node:fs/promises";
+import { cp, mkdir, readdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -30,6 +30,24 @@ for (const entry of entries) {
     dereference: true
   });
 }
+
+// Invoke Functions only on their owned route prefixes. This keeps ordinary
+// static assets out of the Pages Functions request quota while guaranteeing
+// API and locale middleware routes are included in the deployment manifest.
+const functionsRoot = path.join(root, "functions");
+const functionEntries = await readdir(functionsRoot, { withFileTypes: true });
+const invocationRoutes = [];
+for (const entry of functionEntries) {
+  if (entry.isDirectory() && entry.name !== "_shared") {
+    invocationRoutes.push("/" + entry.name, "/" + entry.name + "/*");
+  } else if (entry.isFile() && /\\.js$/i.test(entry.name) && !entry.name.startsWith("_")) {
+    const routeName = entry.name.replace(/\\.js$/i, "");
+    invocationRoutes.push(routeName === "index" ? "/" : "/" + routeName);
+  }
+}
+if (!invocationRoutes.includes("/api/*")) throw new Error("Pages Functions route manifest is missing /api/*.");
+const routesManifest = { version: 1, include: [...new Set(invocationRoutes)].sort(), exclude: [] };
+await writeFile(path.join(output, "_routes.json"), JSON.stringify(routesManifest, null, 2) + "\\n", "utf8");
 
 for (const required of ["index.html", "fsg-language-switcher.js", "visa-immigration/index.html"]) {
   const target = path.join(output, required);
