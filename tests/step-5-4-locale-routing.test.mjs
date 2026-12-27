@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import worker, { localeRoute, pageLanguage, injectLocaleRuntime } from "../_worker.js";
+import { LANGUAGE_CODES } from "../worker/src/translation-languages.js";
 
 const manifest = JSON.parse(readFileSync(new URL("../locales/manifest.json", import.meta.url), "utf8"));
 const common = JSON.parse(readFileSync(new URL("../locales/common.json", import.meta.url), "utf8"));
@@ -52,6 +53,7 @@ test("shared DOM localization runtime is injected for all locale routes", () => 
   for (const code of ["en","es","vi","de","fr","zh-cn","zh-tw","ja","ko","it","pt","ru","ar","th","id"]) {
     assert.ok(localizer.includes(JSON.stringify(code)), "DOM localizer missing " + code);
     assert.ok(dynamicTranslations.includes(JSON.stringify(code)), "dynamic translation helper missing " + code);
+    assert.ok(LANGUAGE_CODES.has(code), "Cloudflare Workers AI translation API missing " + code);
   }
   assert.ok(localizer.includes("MutationObserver"));
   assert.ok(localizer.includes("targetLanguage: locale"));
