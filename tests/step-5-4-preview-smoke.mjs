@@ -1,3 +1,4 @@
+import { chromium } from "playwright";
 import assert from "node:assert/strict";
 
 const branch = process.env.GITHUB_HEAD_REF || process.env.GITHUB_REF_NAME || "main";
@@ -50,6 +51,30 @@ assert.equal(liveTranslation.data.machineTranslated, true);
 assert.equal(liveTranslation.data.translations.length, 2);
 assert.ok(liveTranslation.data.translations.every(item => typeof item.text === "string" && item.text.trim().length > 0),
   "Pages Preview must return actual translated text from Cloudflare Workers AI.");
+
+const browser = await chromium.launch({ headless: true });
+try {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  await page.goto(base + "/de/travel-tools/", { waitUntil: "domcontentloaded", timeout: 60000 });
+  await page.waitForFunction(() => {
+    return ["translated","partial","unavailable","native"].includes(
+      document.documentElement.dataset.fsgLocalizationStatus
+    );
+  }, null, { timeout: 60000 });
+  const localization = await page.evaluate(() => ({
+    locale: document.documentElement.dataset.fsgLocale,
+    status: document.documentElement.dataset.fsgLocalizationStatus,
+    translated: Number(document.documentElement.dataset.fsgLocalizationCount || 0),
+    contentLanguage: window.FSG_CONTENT_LANGUAGE
+  }));
+  assert.equal(localization.locale, "de");
+  assert.equal(localization.contentLanguage, "en");
+  assert.equal(localization.status, "translated",
+    "German Pages Preview must finish translating visible UI instead of leaving English fallback text.");
+  assert.ok(localization.translated > 0, "German page should translate visible text and controls.");
+} finally {
+  await browser.close();
+}
 
 for (const [path, code] of [["/es/travel-tools/", "es"], ["/vi/travel-tools/", "vi"]]) {
   const page = await get(path);
