@@ -1,0 +1,56 @@
+name: Deploy FLYSMARTGLOBAL API staging
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: "Type DEPLOY_STAGING to deploy the selected branch to flysmartglobal-api-staging"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: flysmartglobal-api-staging
+  cancel-in-progress: false
+
+jobs:
+  deploy-staging:
+    if: ${{ github.event.inputs.confirm == 'DEPLOY_STAGING' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out selected branch
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Verify staging-only target and Cloudflare credentials
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID || vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ "$GITHUB_REF_NAME" = "main" ]; then
+            echo "::error::Run this workflow from the Step 5.4 feature branch, not main."
+            exit 1
+          fi
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::error::Configure CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID in GitHub Actions secrets/variables. Do not paste credentials into chat."
+            exit 1
+          fi
+      - name: Install Worker dependencies
+        run: npm install --prefix worker
+      - name: Deploy API to staging Worker only
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID || vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: ./worker/node_modules/.bin/wrangler deploy --config worker/wrangler.staging.toml
+      - name: Install Playwright for Pages Preview verification
+        run: |
+          npm install --no-save --no-package-lock playwright
+          npx playwright install --with-deps chromium
+      - name: Verify all 12 added locale routes and live Workers AI translation
+        env:
+          GITHUB_REF_NAME: ${{ github.ref_name }}
+        run: node tests/step-5-4-preview-smoke.mjs
