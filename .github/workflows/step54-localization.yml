@@ -3,7 +3,10 @@ name: Step 5.4 localization tests
 on:
   pull_request:
     paths:
-      - "_worker.js"
+      - "functions/**"
+      - "wrangler.toml"
+      - "tests/pages-api-bridge.test.mjs"
+      - "tests/step-5-4-locale-routing.test.mjs"
       - "index.html"
       - "fsg-*.js"
       - "locales/**"

@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import worker, { localeRoute, pageLanguage, injectLocaleRuntime } from "../_worker.js";
+import worker, { localeRoute, pageLanguage, injectLocaleRuntime } from "./fixtures/pages-functions-adapter.js";
 import { LANGUAGE_CODES } from "../worker/src/translation-languages.js";
 import apiWorker from "../worker/src/index.js";
 
@@ -165,7 +165,7 @@ test("route-selected locale notifies legacy EN/ES/VI modules after deferred swit
 });
 
 test("shared DOM localization runtime is injected for all locale routes", () => {
-  const workerSource = readFileSync(new URL("../_worker.js", import.meta.url), "utf8");
+  const workerSource = readFileSync(new URL("../functions/_shared/locale-middleware.js", import.meta.url), "utf8");
   const localizer = readFileSync(new URL("../fsg-global-dom-localizer.js", import.meta.url), "utf8");
   const switcher = readFileSync(new URL("../fsg-language-switcher.js", import.meta.url), "utf8");
   const dynamicTranslations = readFileSync(new URL("../fsg-text-translation.js", import.meta.url), "utf8");

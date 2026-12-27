@@ -5,13 +5,13 @@
  */
 export const LOCALES = Object.freeze(["en","vi","de","fr","es","zh-cn","zh-tw","ja","ko","it","pt","ru","ar","th","id"]);
 
-function pageLanguage(html) {
+export function pageLanguage(html) {
   const match = String(html).match(/<html[^>]*\blang\s*=\s*["']([a-z]{2}(?:-[a-z]{2})?)["']/i);
   const value = (match?.[1] || "en").toLowerCase();
   return LOCALES.includes(value) ? value : value.split("-")[0];
 }
 
-function injectRuntime(html, locale, contentLanguage, fallback) {
+export function injectLocaleRuntime(html, locale, contentLanguage, fallback) {
   const safe = value => JSON.stringify(value).replace(/</g, "\\u003c");
   const bootstrap = "<script>window.FSG_ROUTE_LOCALE=" + safe(locale) +
     ";window.FSG_CONTENT_LANGUAGE=" + safe(contentLanguage) +
@@ -48,6 +48,12 @@ function injectSeo(html, requestUrl, locale, assetPath) {
   return /<\/head>/i.test(result) ? result.replace(/<\/head>/i, links + "</head>") : links + result;
 }
 
+export function localeRoute(pathname) {
+  const match = String(pathname || "/").match(/^\/([^/]+)(\/.*)?$/);
+  if (!match || !LOCALES.includes(match[1].toLowerCase())) return null;
+  return { locale: match[1].toLowerCase(), assetPath: match[2] || "/" };
+}
+
 export async function handleLocaleRequest(context, locale) {
   const originalUrl = new URL(context.request.url);
   const prefix = "/" + locale;
@@ -75,7 +81,7 @@ export async function handleLocaleRequest(context, locale) {
   const originalHtml = await response.text();
   const contentLanguage = pageLanguage(originalHtml);
   if (contentLanguage !== locale) fallback = true;
-  const html = injectRuntime(injectSeo(originalHtml, originalUrl, locale, assetPath), locale, contentLanguage, fallback);
+  const html = injectLocaleRuntime(injectSeo(originalHtml, originalUrl, locale, assetPath), locale, contentLanguage, fallback);
   const headers = new Headers(response.headers);
   headers.set("content-type","text/html; charset=utf-8");
   headers.set("content-language",contentLanguage);
