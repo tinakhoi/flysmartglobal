@@ -92,6 +92,9 @@ try {
     await page.locator('#fsg-pv-form select[name="airlineCode"]').selectOption("AB");
     await page.locator('#fsg-pv-form select[name="transitMode"]').selectOption("landside");
     await page.locator('#fsg-pv-form select[name="destination"]').selectOption("MX");
+    await page.locator('#fsg-pv-form select[name="originAirportCountry"]').selectOption("US");
+    await page.waitForFunction(() => Array.from(document.querySelector('#fsg-pv-form select[name="originAirport"]').options).some(option=>option.value==="JFK"));
+    await page.locator('#fsg-pv-form select[name="originAirport"]').selectOption("JFK");
     await page.locator('#fsg-pv-form select[name="destinationAirport"]').selectOption("MEX",{timeout:15000});
     await page.locator('#fsg-pv-form select[name="transitAirportCountry"]').selectOption("US");
     await page.waitForFunction(() => Array.from(document.querySelector('#fsg-pv-form select[name="transitAirport"]').options).some(option=>option.value==="KZZZ"));
@@ -112,7 +115,8 @@ try {
     await page.waitForFunction(()=>Array.from(document.querySelector("#fsg-pv-form select[name='scheduledFlightNumber']").options).some(option=>option.value==="NIA123"));
     const iataScheduleResponse=page.waitForResponse(response=>response.url().includes("/api/aviation/oag-flights")&&new URL(response.url()).searchParams.get("carrier")==="AB");
     await page.locator('#fsg-pv-form select[name="airlineCode"]').selectOption("AB");
-    await iataScheduleResponse;
+    const iataResponse=await iataScheduleResponse;
+    assert.equal(new URL(iataResponse.url()).searchParams.get("origin"),"JFK","OAG schedule search must include the selected departure airport");
     await page.locator('#fsg-pv-form select[name="scheduledFlightNumber"]').selectOption("AB123");
     await page.locator("#pv-verify-flight").click();
     await page.waitForFunction(()=>document.querySelector("#pv-flight-status")?.textContent.includes("FlightByte"));
@@ -144,6 +148,7 @@ try {
     await page.locator("#pv-result:not([hidden])").waitFor();
     await page.waitForFunction(() => document.querySelectorAll("#pv-status-grid article").length === 5);
     assert.equal(await page.locator("#pv-pending").textContent(), "NOT YET VERIFIED");
+    assert.equal(submittedPayload.originAirportCode,"JFK");
     assert.equal(submittedPayload.destinationAirportCode,"MEX");
     assert.equal(submittedPayload.additionalNationality,"CA");
     assert.equal(submittedPayload.documents[0].issuedOn,"2025-01-01");
