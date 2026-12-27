@@ -40,7 +40,13 @@ test("canonical locale registry contains the requested 15 languages and complete
 test("route-selected locale notifies legacy EN/ES/VI modules after deferred switcher initialization", () => {
   const switcher = readFileSync(new URL("../fsg-language-switcher.js", import.meta.url), "utf8");
   assert.ok(switcher.includes('select.dataset.fsgSkipNavigation = "true";'));
-  assert.ok(switcher.includes('select.dispatchEvent(new Event("change", { bubbles: true }));'));
+  assert.ok(switcher.includes("syncEvent.fsgLocaleSync = true;"));
+  assert.ok(switcher.includes("select.dispatchEvent(syncEvent);"));
+  const homepage = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  assert.ok(homepage.includes("if (event && event.fsgLocaleSync === true) return;"));
+  for (const code of ["en", "es", "vi", "de", "fr", "zh-cn", "zh-tw", "ja", "ko", "it", "pt", "ru", "ar", "th", "id"]) {
+    assert.ok(homepage.includes('"' + code + '"'), "legacy homepage handler missing " + code);
+  }
   assert.ok(switcher.includes('window.dispatchEvent(new CustomEvent("fsg:language-changed"'));
   assert.ok(switcher.indexOf('select.dispatchEvent(new Event("change"') < switcher.indexOf('const fallback = window.FSG_LOCALE_FALLBACK'));
 });
