@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { normalizeAirport, normalizeAirline, normalizeFlightAwareSchedule, isFlightAwareCommercialScheduleEnabled, validateFlightLookup, normalizeOagFlight } from "../src/aviation.js";
+import { normalizeAirport, normalizeAirline, normalizeFlightAwareSchedule, isFlightAwareCommercialScheduleEnabled, validateFlightLookup, normalizeOagFlight, isValidOagDate } from "../src/aviation.js";
 
 test("FreeAirportDB rows are normalized only when country and a real IATA/ICAO code match",()=>{
   assert.deepEqual(normalizeAirport({code:"KJFK",iata:"JFK",icao:"KJFK",name:"John F Kennedy International",country_code:"US",municipality:"New York"}, "US"),{
@@ -44,4 +44,11 @@ test("OAG Flight Info v2 records normalize scheduled flight instance fields and 
   assert.deepEqual(normalizeOagFlight(row),{flightNumber:"AA123",carrierCode:"AA",carrierName:"Example Airlines",departureAirport:"JFK",arrivalAirport:"LHR",departureDate:"2027-01-15",departureTime:"08:30",arrivalDate:"2027-01-15",arrivalTime:"20:10",durationMinutes:460,aircraftType:"789",source:"OAG Flight Info v2"});
   assert.equal(normalizeOagFlight({...row,flightNumber:null}),null);
   assert.equal(normalizeOagFlight({...row,departure:{airport:{},date:{},time:{}}}),null);
+});
+
+test("OAG date validation accepts real ISO dates and rejects malformed or impossible dates",()=>{
+  assert.equal(isValidOagDate("2027-01-15"),true);
+  assert.equal(isValidOagDate("2027-02-30"),false);
+  assert.equal(isValidOagDate("2027-2-05"),false);
+  assert.equal(isValidOagDate("not-a-date"),false);
 });
