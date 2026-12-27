@@ -4,9 +4,11 @@ on:
   pull_request:
     paths:
       - "_worker.js"
+      - "index.html"
       - "fsg-*.js"
       - "locales/**"
       - "worker/src/translation-languages.js"
+      - "tests/responsive-smoke.mjs"
       - "tests/step-5-4-locale-routing.test.mjs"
       - ".github/workflows/step54-localization.yml"
   push:
@@ -25,3 +27,27 @@ jobs:
           node-version: 22
       - name: Run Step 5.4 locale tests
         run: node --experimental-default-type=module --test tests/step-5-4-locale-routing.test.mjs
+
+  responsive-browser:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Playwright
+        run: npm install --no-save playwright
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Run responsive locale smoke
+        run: |
+          python3 -m http.server 4173 --bind 127.0.0.1 > /tmp/fsg-http.log 2>&1 &
+          SERVER_PID=$!
+          trap "kill $SERVER_PID 2>/dev/null || true" EXIT
+          for attempt in $(seq 1 30); do
+            if curl --silent --fail http://127.0.0.1:4173/ > /dev/null; then break; fi
+            sleep 1
+          done
+          node tests/responsive-smoke.mjs
