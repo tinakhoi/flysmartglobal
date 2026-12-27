@@ -189,6 +189,14 @@ test("shared DOM localization runtime is injected for all locale routes", () => 
   assert.ok(localizer.includes('["placeholder","title","aria-label","aria-description","aria-placeholder","alt"]'));
   assert.ok(localizer.includes('document.documentElement.dir = locale === "ar" ? "rtl" : "ltr"'));
   assert.ok(switcher.includes('document.documentElement.dir = selected === "ar" ? "rtl" : "ltr"'), "Arabic must remain RTL even when page text is served from the explicit English fallback");
+  const wallet = readFileSync(new URL("../wallet-budget.js", import.meta.url), "utf8");
+  const destinationTime = readFileSync(new URL("../destination-local-time.js", import.meta.url), "utf8");
+  for (const locale of ["en","es","vi","de","fr","zh-cn","zh-tw","ja","ko","it","pt","ru","ar","th","id"]) {
+    assert.ok(wallet.includes(locale + ":"), "Budget currency formatter is missing " + locale);
+    assert.ok(destinationTime.includes(locale + ":"), "Destination date/time formatter is missing " + locale);
+  }
+  assert.ok(wallet.includes("new Intl.NumberFormat(FORMAT_LOCALES[lang()]"), "Budget amounts must use the selected locale for currency formatting");
+  assert.ok(destinationTime.includes("new Intl.DateTimeFormat(locale"), "Destination date and time must use the selected locale");
 });
 test("locale route parser supports regional Chinese route prefixes", () => {
   assert.deepEqual(localeRoute("/zh-cn/visa-immigration/"), { locale: "zh-cn", assetPath: "/visa-immigration/" });
