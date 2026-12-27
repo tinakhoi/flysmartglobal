@@ -86,10 +86,10 @@
         if (select.dataset.fsgSkipNavigation === "true") return;
         const locale = normalize(select.value);
         try { window.localStorage.setItem(STORAGE, locale); } catch (_) {}
-        // Preserve the established homepage dictionary handler for EN/ES/VI.
-        // These locales already have native translations and must switch in place;
-        // routing away here suppresses the legacy change handler and breaks them.
-        if (PRIMARY.has(locale)) return;
+        // Preserve the established native dictionary handler only on pages
+        // that actually expose it (currently the homepage). On other pages,
+        // route to the existing localized asset instead of silently doing nothing.
+        if (PRIMARY.has(locale) && typeof window.setLanguage === "function") return;
         event.stopImmediatePropagation();
         window.location.assign(routePath(locale));
       }, true);
@@ -97,17 +97,19 @@
     // Restore the route-selected language after deferred initialization.
     // Legacy EN/ES/VI modules run before this switcher and need a change event
     // to render their existing dictionaries on the first page load.
-    let legacyNotified = false;
-    if (PRIMARY.has(selected) && typeof window.setLanguage === "function") {
+    const legacyNotified = PRIMARY.has(selected) && typeof window.setLanguage === "function";
+    if (legacyNotified) {
+      // The native handler applies the original dictionary directly. It emits
+      // its own language event, so do not dispatch a second change event here.
       window.setLanguage(selected, false);
-      legacyNotified = true;
+    } else {
+      select.dataset.fsgSkipNavigation = "true";
+      const syncEvent = new Event("change", { bubbles: true });
+      syncEvent.fsgLocaleSync = true;
+      select.dispatchEvent(syncEvent);
+      delete select.dataset.fsgSkipNavigation;
+      window.dispatchEvent(new CustomEvent("fsg:language-changed", { detail: { language: selected } }));
     }
-    select.dataset.fsgSkipNavigation = "true";
-    const syncEvent = new Event("change", { bubbles: true });
-    syncEvent.fsgLocaleSync = true;
-    select.dispatchEvent(syncEvent);
-    delete select.dataset.fsgSkipNavigation;
-    if (!legacyNotified) window.dispatchEvent(new CustomEvent("fsg:language-changed", { detail: { language: selected } }));
     const fallback = window.FSG_LOCALE_FALLBACK === true;
     const contentLanguage = normalize(window.FSG_CONTENT_LANGUAGE || document.documentElement.lang || "en");
     document.documentElement.lang = contentLanguage;
