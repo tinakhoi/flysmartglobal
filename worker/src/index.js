@@ -1350,7 +1350,7 @@ async function handle(request,env,executionCtx){
   }
   if(path==="/api/admin/legal/check"&&method==="POST"){
     if(!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
-    const result=await runLegalMonitor(env);
+    const result=await runLegalMonitor(env,{skipAi:true});
     await audit(env,user.id,"legal.source_monitor.run","legal_source_monitor",null,result);
     return json({ok:true,...result},200,headers);
   }
