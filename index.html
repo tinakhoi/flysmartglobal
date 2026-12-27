@@ -1739,7 +1739,7 @@ function setLanguage(lang, reloadWidgets = true){
 }
 
 const languageControl = document.getElementById("language");
-const supportedLanguages = ["en", "es", "vi"];
+const supportedLanguages = ["en", "es", "vi", "de", "fr", "zh-cn", "zh-tw", "ja", "ko", "it", "pt", "ru", "ar", "th", "id"];
 let initialLanguage = "en";
 try {
   const savedLanguage = localStorage.getItem("fsg_language");
@@ -1759,7 +1759,8 @@ try {
 }
 languageControl.value = initialLanguage;
 
-languageControl.addEventListener("change", function(){
+languageControl.addEventListener("change", function(event){
+  if (event && event.fsgLocaleSync === true) return;
   const selectedLanguage = supportedLanguages.includes(this.value) ? this.value : "en";
   try { localStorage.setItem("fsg_language", selectedLanguage); } catch(e) {}
   setLanguage(selectedLanguage, true);
