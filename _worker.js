@@ -34,7 +34,7 @@ function injectLocaleRuntime(html, locale, contentLanguage, fallback) {
   ].filter(([src]) => !html.includes('src="' + src) && !html.includes("src='" + src))
    .map(([src]) => '<script src="' + src + '" defer></script>').join("");
   const runtime = bootstrap + scripts;
-  return /<\/head>/i.test(html) ? html.replace(/<\/head>/i, runtime + "</head>") : runtime + html;
+  return /<\/head>/i.test(result) ? result.replace(/<\/head>/i, links + "</head>") : links + result;
 }
 
 function injectLocaleSeo(html, requestUrl, locale, route) {
@@ -49,12 +49,12 @@ function injectLocaleSeo(html, requestUrl, locale, route) {
     ...LOCALES.map(code => '<link rel="alternate" hreflang="' + languageTag(code) + '" href="' + escapeAttr(url.origin + pathFor(code)) + '">'),
     '<link rel="alternate" hreflang="x-default" href="' + escapeAttr(url.origin + basePath) + '">'
   ].join("");
-  let result = String(html).replace(/<link\\b(?=[^>]*\\brel\\s*=\\s*["'](?:canonical|alternate)["'])[^>]*>/gi, "");
-  result = result.replace(/<html\\b([^>]*)>/i, (tag, attributes) => {
-    const clean = attributes.replace(/\\s(?:lang|dir)\\s*=\\s*(["'])[^"']*\\1/gi, "");
+  let result = String(html).replace(/<link\b(?=[^>]*\brel\s*=\s*["'](?:canonical|alternate)["'])[^>]*>/gi, "");
+  result = result.replace(/<html\b([^>]*)>/i, (tag, attributes) => {
+    const clean = attributes.replace(/\s(?:lang|dir)\s*=\s*(["'])[^"']*\1/gi, "");
     return '<html' + clean + ' lang="' + locale + '" dir="' + (locale === "ar" ? "rtl" : "ltr") + '">';
   });
-  return /<\\/head>/i.test(result) ? result.replace(/<\\/head>/i, links + "</head>") : links + result;
+  return /<\/head>/i.test(result) ? result.replace(/<\/head>/i, links + "</head>") : links + result;
 }
 
 async function fetchAsset(request, env, pathname) {
