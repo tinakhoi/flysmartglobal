@@ -16,6 +16,7 @@ on:
       - fix/step54-restore-trilingual-switching
     paths:
       - "worker/**"
+      - "tests/step-5-4-preview-smoke.mjs"
       - ".github/workflows/deploy-flysmartglobal-staging-api.yml"
   workflow_dispatch:
 
