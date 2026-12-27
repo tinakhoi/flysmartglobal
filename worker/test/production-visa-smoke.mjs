@@ -15,7 +15,11 @@ const legalCoverage=await request("/api/legal/coverage");
 if(!legalCoverage.response.ok||legalCoverage.body?.ok!==true||!Number.isFinite(legalCoverage.body.coverage?.monitoredSources)||!Number.isFinite(legalCoverage.body.coverage?.countriesWithSources)){
  console.error("Production Worker legal coverage endpoint failed:",legalCoverage.response.status,legalCoverage.body);process.exit(1);
 }
+if(!Number.isFinite(legalCoverage.body.sourceCapture?.sourcesWithSnapshots)||!Number.isFinite(legalCoverage.body.sourceCapture?.snapshots)||!Number.isFinite(legalCoverage.body.sourceCapture?.sourcesAwaitingInitialCapture)){
+ console.error("Production official-source snapshot coverage metrics are missing:",legalCoverage.body.sourceCapture);process.exit(1);
+}
 console.log("Production Worker legal coverage passed:",legalCoverage.body.coverage.monitoredSources,"monitored sources across",legalCoverage.body.coverage.countriesWithSources,"countries.");
+console.log("Official source capture baseline:",legalCoverage.body.sourceCapture.sourcesWithSnapshots,"of",legalCoverage.body.coverage.monitoredSources,"active sources captured;",legalCoverage.body.sourceCapture.snapshots,"snapshots total;",legalCoverage.body.sourceCapture.sourcesAwaitingInitialCapture,"awaiting first capture.");
 const publicAirportDirectory=await request("/api/aviation/airports?country=US");
 if(!publicAirportDirectory.response.ok||publicAirportDirectory.body?.ok!==true||!["AIRPORTS_LIVE","AIRPORT_PROVIDER_UNAVAILABLE","AIRPORT_PROVIDER_ERROR"].includes(publicAirportDirectory.body.status)){
  console.error("Production public airport directory failed:",publicAirportDirectory.response.status,publicAirportDirectory.body);process.exit(1);
