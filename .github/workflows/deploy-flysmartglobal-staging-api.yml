@@ -69,11 +69,19 @@ jobs:
             echo "::error::Set STAGING_SESSION_SECRET or SESSION_SECRET in GitHub Actions secrets."
             exit 1
           fi
-      - name: Apply migrations to isolated staging D1
+      - name: Apply staging D1 migrations only when schema files changed
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: npx wrangler d1 migrations apply flysmartglobal-staging --remote --config wrangler.staging.toml
+        run: |
+          # A routine Worker code deployment must not read the D1 migrations table
+          # when this branch has no schema changes; that read can exhaust the free-tier quota.
+          git fetch --no-tags --depth=1 origin main
+          if git diff --quiet FETCH_HEAD...HEAD -- worker/migrations; then
+            echo "No staging D1 migration files changed; safely skipping the migration read."
+          else
+            npx wrangler d1 migrations apply flysmartglobal-staging --remote --config wrangler.staging.toml
+          fi
       - name: Sync staging session secret
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
