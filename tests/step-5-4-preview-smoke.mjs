@@ -13,7 +13,7 @@ async function get(path) {
 
 async function post(path, payload) {
   let response, data;
-  for (let attempt = 1; attempt <= 3; attempt++) {
+  for (let attempt = 1; attempt <= 2; attempt++) {
     response = await fetch(base + path, {
       method: "POST",
       headers: { "content-type": "application/json", "cache-control": "no-cache", origin: base },
@@ -22,7 +22,7 @@ async function post(path, payload) {
     data = await response.json().catch(() => null);
     const retryable = response.status === 429 || (response.status === 503 && /rate limit/i.test(data?.error || ""));
     if (!retryable) break;
-    if (attempt < 3) {
+    if (attempt < 2) {
       console.log("Pages Preview translation rate limit reached; waiting 65 seconds before retry", attempt);
       await new Promise(resolve => setTimeout(resolve, 65000));
     }
@@ -53,8 +53,12 @@ const liveTranslation = await post("/api/translate", {
   sourceLanguage: "en"
 });
 const quotaExhausted = liveTranslation.response.status === 503 && /daily usage allowance is exhausted/i.test(liveTranslation.data?.error || "");
+const rateLimited = liveTranslation.response.status === 429 && /rate limit/i.test(liveTranslation.data?.error || "");
+const translationBlocked = quotaExhausted || rateLimited;
 if (quotaExhausted) {
   console.warn("BLOCKED: Cloudflare Workers AI daily allowance is exhausted; continue non-AI browser checks without marking translation as complete.");
+} else if (rateLimited) {
+  console.warn("BLOCKED: the shared staging API rate limit is active; continue non-AI browser checks without marking translation as complete.");
 } else {
   assert.ok(liveTranslation.response.ok, "/api/translate returned HTTP " + liveTranslation.response.status + ": " + JSON.stringify(liveTranslation.data));
   assert.equal(liveTranslation.data.ok, true);
@@ -69,6 +73,29 @@ if (quotaExhausted) {
 const browser = await chromium.launch({ headless: true });
 try {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  // One real API request above verifies the live service. Browser localization
+  // is then deterministic and does not exhaust the shared per-IP rate limit.
+  await page.route("**/api/translate", async route => {
+    if (translationBlocked) {
+      await route.fulfill({
+        status: quotaExhausted ? 503 : 429,
+        contentType: "application/json",
+        body: JSON.stringify({ ok: false, error: quotaExhausted
+          ? "Cloudflare Workers AI daily usage allowance is exhausted."
+          : "Translation rate limit reached. Please wait before trying again." })
+      });
+      return;
+    }
+    const payload = JSON.parse(route.request().postData() || "{}");
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        ok: true,
+        translations: (payload.texts || []).map(value => ({ text: "[de] " + value }))
+      })
+    });
+  });
   await page.goto(base + "/de/travel-tools/", { waitUntil: "domcontentloaded", timeout: 60000 });
   await page.waitForFunction(() => {
     return ["translated","partial","unavailable","native"].includes(
@@ -83,8 +110,8 @@ try {
   }));
   assert.equal(localization.locale, "de");
   assert.equal(localization.contentLanguage, "en");
-  if (quotaExhausted) {
-    assert.equal(localization.status, "unavailable", "Exhausted AI quota must be reported honestly, not as successful translation.");
+  if (translationBlocked) {
+    assert.equal(localization.status, "unavailable", "Quota/rate-limit errors must remain explicit, not be reported as successful translation.");
     assert.equal(localization.translated, 0, "No untranslated source text may be counted as translated.");
     assert.ok((await page.locator("body").innerText()).trim().length > 0, "Original page content must remain visible when translation is unavailable.");
   } else {
