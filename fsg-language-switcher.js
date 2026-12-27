@@ -79,6 +79,7 @@
     if (select.dataset.fsgLocaleBound !== "true") {
       select.dataset.fsgLocaleBound = "true";
       select.addEventListener("change", function () {
+        if (select.dataset.fsgSkipNavigation === "true") return;
         const locale = normalize(select.value);
         try { window.localStorage.setItem(STORAGE, locale); } catch (_) {}
         window.location.assign(routePath(locale));
@@ -102,6 +103,25 @@
   function commonFor(code) {
     return window.FSG_COMMON_TRANSLATIONS && (window.FSG_COMMON_TRANSLATIONS[code] || window.FSG_COMMON_TRANSLATIONS.en);
   }
+  function setLanguage(value, options) {
+    if (!manifest) return false;
+    const locale = normalize(value);
+    const select = document.getElementById("language");
+    if (!select) return false;
+    try { window.localStorage.setItem(STORAGE, locale); } catch (_) {}
+    if (options && options.navigate === false) {
+      window.FSG_ROUTE_LOCALE = locale;
+      select.dataset.fsgSkipNavigation = "true";
+      select.value = locale;
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+      delete select.dataset.fsgSkipNavigation;
+      if (window.FSGI18N && typeof window.FSGI18N.apply === "function") window.FSGI18N.apply(document);
+      return true;
+    }
+    window.location.assign(routePath(locale));
+    return true;
+  }
+
   function maintainLocaleLinks() {
     document.addEventListener("click", function (event) {
       if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -125,6 +145,7 @@
     manifest = data;
     window.FSG_LOCALES = Object.freeze(data.languages.map(x => Object.freeze(x)));
     window.FSG_LOCALE_MANIFEST = data;
+    window.FSGSetLanguage = setLanguage;
     window.FSG_COMMON_TRANSLATIONS = window.FSG_COMMON_TRANSLATIONS || {};
     if (window.FSGI18N && typeof window.FSGI18N.register === "function") {
       window.FSGI18N.register("common", window.FSG_COMMON_TRANSLATIONS);
