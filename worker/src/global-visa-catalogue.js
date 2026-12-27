@@ -309,14 +309,14 @@ export async function getVisaIntelligenceBundle({ destination, passportNationali
     return {
       ok: true,
       status: "REFERENCE_BUNDLE_READY",
-      coverage: { providerDestinations: destinations.length, providerPassports: index.coverage?.passports || null, providerVisaMatrixRows: index.coverage?.matrixRows || null, providerSourceRecords: index.coverage?.sources || null, requestedJurisdictions: jurisdictions.length, returnedSourceLinks: sources.length },
+      coverage: { providerDestinations: destinations.length, providerPassports: index.coverage?.passports || null, providerVisaMatrixRows: index.coverage?.matrixRows || null, providerSourceRecords: index.coverage?.sources || null, providerSourcesArchived: index.coverage?.sourcesArchived || null, providerSourcesUnreadable: index.coverage?.sourcesUnreadable || null, sourceProvenance: index.coverage?.sourcesByProvenance || {}, oldestVerified: index.coverage?.oldestVerified || null, newestVerified: index.coverage?.newestVerified || null, requestedJurisdictions: jurisdictions.length, returnedSourceLinks: sources.length },
       profile: { passportNationality: passport, destinationCountry: String(destination).toUpperCase(), transitCountries: transitCodes, documentIssuers: issuers },
       jurisdictions,
       documentCatalogues,
       portalCandidates,
       sources,
       providers: [
-        { name: "TravelRequirements.info Entry Requirements Dataset", url: INDEX_URL, license: "CC-BY-4.0", version: index.version || null, modified: index.dateModified || null },
+        { name: "TravelRequirements.info Entry Requirements Dataset", url: INDEX_URL, documentation: "https://travelrequirements.info/en/data/", methodology: "https://travelrequirements.info/en/methodology/", distributions: { visaMatrix: "https://travelrequirements.info/data/visa-matrix.csv", sources: "https://travelrequirements.info/data/sources.csv", passports: "https://travelrequirements.info/data/passports.json" }, license: "CC-BY-4.0", version: index.version || null, modified: index.dateModified || null },
         { name: "Passport Privilege official visa-site catalogue", url: PORTAL_INDEX_URL, license: "CC-BY-4.0", modified: portalIndex?.last_checked || null }
       ],
       attribution: "TravelRequirements.info — Entry Requirements Dataset v1.3.0, AXG Sp. z o.o., https://travelrequirements.info/data/ (CC BY 4.0); Passport Privilege, https://passportprivilege.co/data/official-visa-sites (CC BY 4.0).",
