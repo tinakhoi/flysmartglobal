@@ -31,7 +31,7 @@ test("worldwide source discovery safely stays disabled without the Brave key",as
   }finally{globalThis.fetch=previous;}
 });
 
-test("source discovery rotates region, stores HTTPS candidates and runs one AI triage",async()=>{
+test("source discovery sweeps every region, stores HTTPS candidates and triages one per region",async()=>{
   const previous=globalThis.fetch;
   const requested=[];
   globalThis.fetch=async(url,options)=>{
@@ -108,7 +108,8 @@ test("a failed manual search can retry before the prior successful six-hour wind
   try{
     const result=await runGlobalSourceDiscovery({DB:db,BRAVE_SEARCH_API_KEY:"test-key"});
     assert.equal(result.queried,true);
-    assert.equal(result.region,"Americas");
+    assert.equal(result.region,"Global");
+    assert.equal(result.regions.length,5);
   }finally{globalThis.fetch=previous;}
 });
 
