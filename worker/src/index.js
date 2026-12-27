@@ -705,7 +705,7 @@ async function handle(request,env,executionCtx){
 
   // OAG Flight Info v2: schedule instances; subscription key remains server-side only.
   if(path==="/api/aviation/oag-flights"&&method==="GET"){
-    const date=String(url.searchParams.get("date")||"").trim(),origin=String(url.searchParams.get("origin")||"").trim().toUpperCase(),destination=String(url.searchParams.get("destination")||"").trim().toUpperCase(),carrier=String(url.searchParams.get("carrier")||"").trim().toUpperCase(),flightNumber=String(url.searchParams.get("flightNumber")||"").trim();
+    const date=String(url.searchParams.get("date")||"").trim(),origin=String(url.searchParams.get("origin")||"").trim().toUpperCase(),destination=String(url.searchParams.get("destination")||"").trim().toUpperCase(),carrier=String(url.searchParams.get("carrier")||"").trim().toUpperCase(),flightNumber=String(url.searchParams.get("flightNumber")||"").trim(),after=String(url.searchParams.get("after")||"").trim();
     if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(date)||!validDate(date))return fail("Provide a valid departure date in YYYY-MM-DD format.");
     if((origin&&!/^[A-Z]{3}$/.test(origin))||(destination&&!/^[A-Z]{3}$/.test(destination)))return fail("Origin and destination must be three-letter IATA airport codes.");
     if(carrier&&!/^[A-Z0-9]{2,3}$/.test(carrier))return fail("Carrier must be a valid IATA or ICAO airline code.");
@@ -714,7 +714,7 @@ async function handle(request,env,executionCtx){
     if(!origin&&!destination&&!flightNumber)return fail("Provide an origin, destination, or carrier and flight number.");
     if(typeof env.OAG_SUBSCRIPTION_KEY!=="string"||env.OAG_SUBSCRIPTION_KEY.trim().length<16)return json({ok:true,status:"OAG_PROVIDER_NOT_CONFIGURED",provider:"OAG Flight Info v2",flights:[],message:"Add the OAG_SUBSCRIPTION_KEY Worker secret to enable OAG Flight Info."},200,headers);
     const cacheUrl=new URL("https://flysmartglobal-api.tinakhoi0303.workers.dev/__cache/oag-flights");
-    for(const [key,value] of Object.entries({date,origin,destination,carrier,flightNumber}))if(value)cacheUrl.searchParams.set(key,value);
+    for(const [key,value] of Object.entries({date,origin,destination,carrier,flightNumber,after}))if(value)cacheUrl.searchParams.set(key,value);
     const cache=globalThis.caches?.default,cacheRequest=new Request(cacheUrl.toString());
     if(cache){const cached=await cache.match(cacheRequest);if(cached)return new Response(cached.body,cached);}
     const rateKey=await sign("oag-flight-info|"+(request.headers.get("CF-Connecting-IP")||"unknown"),env.SESSION_SECRET);
@@ -723,9 +723,9 @@ async function handle(request,env,executionCtx){
     const daily=await env.DB.prepare("SELECT COUNT(*) AS n FROM auth_attempts WHERE attempt_key=? AND attempted_at>datetime('now','-1 day')").bind(rateKey).first();
     if(Number(daily?.n||0)>=50)return json({ok:true,status:"OAG_DAILY_LIMIT_REACHED",provider:"OAG Flight Info v2",flights:[],message:"The daily FLYSMARTGLOBAL OAG lookup limit has been reached."},200,headers);
     await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) VALUES(?,?)").bind(randomId(),rateKey).run();
-    const upstream=new URL("https://api.oag.com/flight-instances/");
-    const params={version:"v2",DepartureDateTime:date,CodeType:"IATA,ICAO",FlightType:"Scheduled",Limit:"100"};
-    if(origin)params.DepartureAirport=origin;if(destination)params.ArrivalAirport=destination;if(carrier)params.CarrierCode=carrier;if(flightNumber)params.FlightNumber=flightNumber;
+    const upstream=new URL("https://api.oag.com/flight-instances");
+    const params={version:"v2",DepartureDateTime:date,CodeType:"IATA,ICAO",FlightType:"Scheduled",Limit:"10"};
+    if(origin)params.DepartureAirport=origin;if(destination)params.ArrivalAirport=destination;if(carrier)params.CarrierCode=carrier;if(flightNumber)params.FlightNumber=flightNumber;if(after)params.After=after;
     for(const [key,value] of Object.entries(params))upstream.searchParams.set(key,value);
     let response,payload;
     try{response=await fetch(upstream.toString(),{headers:{Accept:"application/json","Subscription-Key":env.OAG_SUBSCRIPTION_KEY},signal:AbortSignal.timeout(12000)});payload=await response.json().catch(()=>null);}
