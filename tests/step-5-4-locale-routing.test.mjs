@@ -48,7 +48,7 @@ test("route-selected locale notifies legacy EN/ES/VI modules after deferred swit
     assert.ok(homepage.includes('"' + code + '"'), "legacy homepage handler missing " + code);
   }
   assert.ok(switcher.includes('window.dispatchEvent(new CustomEvent("fsg:language-changed"'));
-  assert.ok(switcher.indexOf('select.dispatchEvent(new Event("change"') < switcher.indexOf('const fallback = window.FSG_LOCALE_FALLBACK'));
+  assert.ok(switcher.indexOf("select.dispatchEvent(syncEvent)") < switcher.indexOf("const fallback = window.FSG_LOCALE_FALLBACK"));
 });
 
 test("shared DOM localization runtime is injected for all locale routes", () => {
