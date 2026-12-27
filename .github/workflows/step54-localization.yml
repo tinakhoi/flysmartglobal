@@ -1,0 +1,27 @@
+name: Step 5.4 localization tests
+
+on:
+  pull_request:
+    paths:
+      - "_worker.js"
+      - "fsg-*.js"
+      - "locales/**"
+      - "worker/src/translation-languages.js"
+      - "tests/step-5-4-locale-routing.test.mjs"
+      - ".github/workflows/step54-localization.yml"
+  push:
+    branches:
+      - main
+
+jobs:
+  locale-regression:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run Step 5.4 locale tests
+        run: node --experimental-default-type=module --test tests/step-5-4-locale-routing.test.mjs
