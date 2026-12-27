@@ -77,13 +77,16 @@ try {
     const layout = await page.evaluate(() => {
       const root = document.documentElement;
       const body = document.body;
-      const offenders = [...document.querySelectorAll("body *")]
+      const documentWidth = root.scrollWidth;
+      const bodyWidth = body.scrollWidth;
+      const hasOverflow = documentWidth > innerWidth + 1 || bodyWidth > innerWidth + 1;
+      // Only pay for per-element geometry reads when the document actually overflows.
+      const offenders = hasOverflow ? [...document.querySelectorAll("body *")]
         .filter(el => {
           const r = el.getBoundingClientRect();
+          if (r.width <= 0 || r.right <= innerWidth + 2) return false;
           const style = getComputedStyle(el);
-          return r.width > 0 && r.right > innerWidth + 2 &&
-            style.position !== "fixed" && style.position !== "absolute" &&
-            style.visibility !== "hidden";
+          return style.position !== "fixed" && style.position !== "absolute" && style.visibility !== "hidden";
         })
         .slice(0, 8)
         .map(el => ({
@@ -91,11 +94,11 @@ try {
           id: el.id,
           className: String(el.className).slice(0, 90),
           right: Math.round(el.getBoundingClientRect().right)
-        }));
+        })) : [];
       return {
         viewport: innerWidth,
-        documentWidth: root.scrollWidth,
-        bodyWidth: body.scrollWidth,
+        documentWidth,
+        bodyWidth,
         offenders,
         hasMain: Boolean(document.querySelector("main")),
         hasLanguage: Boolean(document.querySelector("#language"))
