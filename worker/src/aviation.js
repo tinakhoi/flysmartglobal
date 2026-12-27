@@ -51,3 +51,13 @@ export function isFlightAwareCommercialScheduleEnabled(env){
   );
 }
 
+/** Normalize OAG Flight Info v2 records without inventing missing schedule fields. */
+export function normalizeOagFlight(row){
+  if(!row||typeof row!=="object")return null;
+  const carrierCode=String(row.carrier?.iata||row.carrier?.icao||"").trim().toUpperCase();
+  const numericFlight=String(row.flightNumber??"").trim();
+  const departureAirport=String(row.departure?.airport?.iata||row.departure?.airport?.icao||"").trim().toUpperCase();
+  const arrivalAirport=String(row.arrival?.airport?.iata||row.arrival?.airport?.icao||"").trim().toUpperCase();
+  if(!carrierCode||!/^\d{1,4}$/.test(numericFlight)||!departureAirport||!arrivalAirport)return null;
+  return {flightNumber:carrierCode+numericFlight,carrierCode,carrierName:String(row.carrier?.name||"").trim()||null,departureAirport,arrivalAirport,departureDate:String(row.departure?.date?.local||"").trim()||null,departureTime:String(row.departure?.time?.local||"").trim()||null,arrivalDate:String(row.arrival?.date?.local||"").trim()||null,arrivalTime:String(row.arrival?.time?.local||"").trim()||null,durationMinutes:Number.isFinite(Number(row.elapsedTime))?Number(row.elapsedTime):null,aircraftType:String(row.aircraftType?.iata||row.aircraftType?.icao||"").trim()||null,source:"OAG Flight Info v2"};
+}
