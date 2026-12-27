@@ -57,6 +57,9 @@ test("shared DOM localization runtime is injected for all locale routes", () => 
   }
   assert.ok(localizer.includes("MutationObserver"));
   assert.ok(localizer.includes("targetLanguage: locale"));
+  assert.ok(localizer.includes('group.length >= 20'));
+  assert.ok(localizer.includes('["placeholder","title","aria-label","alt"]'));
+  assert.ok(localizer.includes('document.documentElement.dir = locale === "ar" ? "rtl" : "ltr"'));
 });
 test("locale route parser supports regional Chinese route prefixes", () => {
   assert.deepEqual(localeRoute("/zh-cn/visa-immigration/"), { locale: "zh-cn", assetPath: "/visa-immigration/" });
@@ -109,6 +112,7 @@ test("locale runtime injection avoids duplicate shared scripts", () => {
   assert.equal((result.match(/fsg-i18n\.js/g) || []).length, 1);
   assert.match(result, /universal-website-language-bridge\.js/);
   assert.match(result, /fsg-language-switcher\.js/);
+  assert.match(result, /fsg-global-dom-localizer\.js/);
 });
 
 test("non-HTML static assets are returned without HTML runtime injection", async () => {
