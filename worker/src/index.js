@@ -1001,6 +1001,22 @@ async function handle(request,env,executionCtx){
       readinessAssessment=await checkVisaReadiness(env,profile);
       if(!readinessAssessment.ok)return fail(readinessAssessment.error||"Traveler Profile validation failed.",readinessAssessment.status||400);
     }
+    const cleanDocuments=Array.isArray(profile.documents)?profile.documents.slice(0,10).map(doc=>({
+      issuerCountry:doc?.issuerCountry,documentType:doc?.documentType,visaCategory:doc?.visaCategory,visaCategoryDetail:doc?.visaCategoryDetail,
+      issuedOn:doc?.issuedOn,documentStatus:doc?.documentStatus,validUntil:doc?.validUntil,entryCount:doc?.entryCount,
+      entriesAllowed:doc?.entriesAllowed,entriesUsed:doc?.entriesUsed,used:doc?.used
+    })):[];
+    const cleanRouteLegs=Array.isArray(profile.routeLegs)?profile.routeLegs.slice(0,12).map(leg=>({
+      countryCode:leg?.countryCode,airportCode:leg?.airportCode,transitMode:leg?.transitMode,
+      separateTicket:leg?.separateTicket===true,selfTransfer:leg?.selfTransfer===true,baggageRecheck:leg?.baggageRecheck===true,
+      airportChange:leg?.airportChange===true,overnight:leg?.overnight===true
+    })):[];
+    const travelerContext=profileContextConsent?{
+      passportNationality:profile.passportNationality,additionalNationality:profile.additionalNationality,passportType:profile.passportType,
+      residenceCountry:profile.residenceCountry,destinationCountry:profile.destinationCountry,destinationAirportCode:profile.destinationAirportCode,
+      purpose:profile.purpose,departureDate:profile.departureDate,passportExpiry:profile.passportExpiry,stayDays:profile.stayDays,
+      documents:cleanDocuments,routeLegs:cleanRouteLegs,airlineCode:profile.airlineCode,flightNumber:profile.flightNumber
+    }:null;
     const assistantInput={
       ...profile,
       question,
@@ -1008,7 +1024,7 @@ async function handle(request,env,executionCtx){
       nationality:profile.passportNationality||profile.nationality,
       language:["en","es","vi"].includes(payload.language)?payload.language:"en",
       profileContextConsent,
-      travelerContext:profileContextConsent?profile:null,
+      travelerContext,
       readinessAssessment
     };
     const result=await answerVisaQuestion(env,assistantInput);
