@@ -195,7 +195,7 @@
     observer = new MutationObserver(records => {
       const added = [];
       records.forEach(record => record.addedNodes.forEach(node => {
-        if (node.nodeType === 1 && !shouldSkip(node)) added.push(node);
+        if (node.nodeType === 1 && !shouldSkipElement(node)) added.push(node);
       }));
       if (added.length) schedule(document.body);
     });
