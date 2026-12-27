@@ -13,6 +13,7 @@ on:
       - feat/official-source-website-translation
       - feat/global-travel-intelligence-search
       - feat/step54-global-15-language-platform
+      - fix/step54-restore-trilingual-switching
     paths:
       - "worker/**"
       - ".github/workflows/deploy-flysmartglobal-staging-api.yml"
