@@ -3,7 +3,7 @@
  * Deploy only after creating the D1 binding and setting secrets.
  * All monetary values are stored as provider-reported minor units and original currency.
  */
-import { runLegalMonitor, publicLegalSources, publicLegalUpdates, adminLegalChanges, adminLegalSources, updateLegalSourceStatus, reviewLegalChange } from "./legal-monitor.js";
+import { runLegalMonitor, publicLegalSources, publicLegalUpdates, adminLegalChanges, adminLegalSources, adminLegalSourceSnapshots, updateLegalSourceStatus, reviewLegalChange } from "./legal-monitor.js";
 import { runGlobalSourceDiscovery, adminLegalSourceCandidates, reviewLegalSourceCandidate } from "./source-discovery.js";
 import { runGlobalNewsCollection } from "./global-news.js";
 import { hasVerifiedLegalSource } from "./legal-source-evidence.js";
@@ -354,7 +354,7 @@ async function handle(request,env,executionCtx){
   // Coverage dashboard: source monitoring is deliberately separate from verified legal records.
   if(path==="/api/legal/coverage"&&method==="GET"){
     try{
-      const [sources,updates,rules,routes,offices,pendingChanges,pendingSources,globalReferenceSources,globalReferenceSync]=await Promise.all([
+      const [sources,updates,rules,routes,offices,pendingChanges,pendingSources,globalReferenceSources,globalReferenceSync,sourceCapture]=await Promise.all([
         env.DB.prepare("SELECT COUNT(*) AS n,COUNT(DISTINCT country_code) AS countries FROM legal_sources WHERE active=1 AND topic NOT LIKE 'travel_safety_%'").first(),
         env.DB.prepare("SELECT COUNT(*) AS n FROM legal_updates WHERE review_status='published' AND reviewed_by IS NOT NULL AND trim(reviewed_by)!='' AND reviewed_at IS NOT NULL").first(),
         env.DB.prepare("SELECT COUNT(*) AS n FROM visa_rules WHERE status='verified' AND EXISTS (SELECT 1 FROM legal_sources s WHERE s.url=visa_rules.source_url AND s.country_code=visa_rules.destination_country AND s.active=1 AND s.verification_status='verified' AND s.verification_evidence_url IS NOT NULL AND trim(s.verification_evidence_url)!='' AND s.verification_evidence_note IS NOT NULL AND length(trim(s.verification_evidence_note))>=20 AND s.verification_checked_at IS NOT NULL AND s.verification_checked_by IS NOT NULL AND trim(s.verification_checked_by)!='' AND s.topic IN ('visa','immigration','border_entry')) AND last_verified_at IS NOT NULL AND reviewer_id IS NOT NULL").first(),
@@ -363,14 +363,15 @@ async function handle(request,env,executionCtx){
         env.DB.prepare("SELECT COUNT(*) AS n FROM legal_source_changes WHERE review_status='needs_review'").first(),
         env.DB.prepare("SELECT COUNT(*) AS n FROM legal_sources WHERE active=1 AND verification_status!='verified' AND topic NOT LIKE 'travel_safety_%'").first(),
         env.DB.prepare("SELECT COUNT(*) AS links,COUNT(DISTINCT country_code) AS countries,SUM(CASE WHEN id LIKE 'global-tr-%' THEN 1 ELSE 0 END) AS travelRequirementsLinks,SUM(CASE WHEN id LIKE 'global-pp-%' THEN 1 ELSE 0 END) AS passportPrivilegeLinks,COUNT(DISTINCT CASE WHEN id LIKE 'global-tr-%' THEN country_code END) AS travelRequirementsCountries,COUNT(DISTINCT CASE WHEN id LIKE 'global-pp-%' THEN country_code END) AS passportPrivilegeCountries FROM legal_sources WHERE active=1 AND (id LIKE 'global-tr-%' OR id LIKE 'global-pp-%')").first(),
-        env.DB.prepare("SELECT total_destinations,next_index,last_sync_at,cycle_failed_count FROM visa_reference_sync_state WHERE sync_key=?").bind("travelrequirements-primary-sources").first()
+        env.DB.prepare("SELECT total_destinations,next_index,last_sync_at,cycle_failed_count FROM visa_reference_sync_state WHERE sync_key=?").bind("travelrequirements-primary-sources").first(),
+        env.DB.prepare("SELECT COUNT(DISTINCT ss.source_id) AS sourcesWithSnapshots,COUNT(*) AS snapshots FROM legal_source_snapshots ss JOIN legal_sources s ON s.id=ss.source_id WHERE s.active=1").first()
       ]);
       return json({ok:true,asOf:new Date().toISOString(),coverage:{
         monitoredSources:Number(sources?.n||0),countriesWithSources:Number(sources?.countries||0),
         publishedUpdates:Number(updates?.n||0),verifiedVisaRules:Number(rules?.n||0),
         verifiedApplicationRoutes:Number(routes?.n||0),verifiedConsularOffices:Number(offices?.n||0),
         changesAwaitingReview:Number(pendingChanges?.n||0),sourcesAwaitingVerification:Number(pendingSources?.n||0)
-      },globalReferenceSources:{links:Number(globalReferenceSources?.links||0),countries:Number(globalReferenceSources?.countries||0),travelRequirementsLinks:Number(globalReferenceSources?.travelRequirementsLinks||0),passportPrivilegeLinks:Number(globalReferenceSources?.passportPrivilegeLinks||0),travelRequirementsCountries:Number(globalReferenceSources?.travelRequirementsCountries||0),passportPrivilegeCountries:Number(globalReferenceSources?.passportPrivilegeCountries||0)},globalReferenceSync:{totalDestinations:Number(globalReferenceSync?.total_destinations||0),nextIndex:Number(globalReferenceSync?.next_index||0),cycleFailedCount:Number(globalReferenceSync?.cycle_failed_count||0),lastSyncAt:globalReferenceSync?.last_sync_at||null},definitions:{monitoredSources:"Active source links; not proof of verified visa rules.",publishedUpdates:"Human-reviewed and published official-source updates.",verifiedVisaRules:"Only rules with verified status, reviewer and verification timestamp.",verifiedApplicationRoutes:"Only routes with verified status, reviewer and verification timestamp.",verifiedConsularOffices:"Only offices with verified status, reviewer and verification timestamp.",globalReferenceSources:"Imported government / IGO primary-source candidates; not human-verified legal rules."}},200,{...headers,"Cache-Control":"public, max-age=120"});
+      },globalReferenceSources:{links:Number(globalReferenceSources?.links||0),countries:Number(globalReferenceSources?.countries||0),travelRequirementsLinks:Number(globalReferenceSources?.travelRequirementsLinks||0),passportPrivilegeLinks:Number(globalReferenceSources?.passportPrivilegeLinks||0),travelRequirementsCountries:Number(globalReferenceSources?.travelRequirementsCountries||0),passportPrivilegeCountries:Number(globalReferenceSources?.passportPrivilegeCountries||0)},globalReferenceSync:{totalDestinations:Number(globalReferenceSync?.total_destinations||0),nextIndex:Number(globalReferenceSync?.next_index||0),cycleFailedCount:Number(globalReferenceSync?.cycle_failed_count||0),lastSyncAt:globalReferenceSync?.last_sync_at||null},sourceCapture:{sourcesWithSnapshots:Number(sourceCapture?.sourcesWithSnapshots||0),snapshots:Number(sourceCapture?.snapshots||0),sourcesAwaitingInitialCapture:Math.max(0,Number(sources?.n||0)-Number(sourceCapture?.sourcesWithSnapshots||0))},definitions:{monitoredSources:"Active source links; not proof of verified visa rules.",publishedUpdates:"Human-reviewed and published official-source updates.",verifiedVisaRules:"Only rules with verified status, reviewer and verification timestamp.",verifiedApplicationRoutes:"Only routes with verified status, reviewer and verification timestamp.",verifiedConsularOffices:"Only offices with verified status, reviewer and verification timestamp.",globalReferenceSources:"Imported government / IGO primary-source candidates; not human-verified legal rules."}},200,{...headers,"Cache-Control":"public, max-age=120"});
     }catch{return fail("Visa coverage dashboard is not configured yet.",503);}
   }
 
@@ -1304,6 +1305,13 @@ async function handle(request,env,executionCtx){
     if(!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
     return json(await adminLegalSources(env),200,headers);
   }
+  const legalSourceSnapshotsMatch=path.match(/^\/api\/admin\/legal\/sources\/([a-z0-9-]+)\/snapshots$/);
+  if(legalSourceSnapshotsMatch&&method==="GET"){
+    if(!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
+    const result=await adminLegalSourceSnapshots(env,legalSourceSnapshotsMatch[1]);
+    if(!result.ok)return fail(result.error,404);
+    return json(result,200,headers);
+  }
   const travelSafetySourceMatch=path.match(/^\/api\/admin\/legal\/sources\/([a-z0-9-]+)$/);
   if(travelSafetySourceMatch&&method==="PUT"){
     if(!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
@@ -1342,7 +1350,7 @@ async function handle(request,env,executionCtx){
   }
   if(path==="/api/admin/legal/check"&&method==="POST"){
     if(!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
-    const result=await runLegalMonitor(env);
+    const result=await runLegalMonitor(env,{skipAi:true});
     await audit(env,user.id,"legal.source_monitor.run","legal_source_monitor",null,result);
     return json({ok:true,...result},200,headers);
   }
@@ -1542,4 +1550,4 @@ async function handle(request,env,executionCtx){
   return fail("Not found.",404);
 }
 async function createSession(userId,email,role,env,headers){const sid=randomId(),token=sid+"."+await sign(sid,env.SESSION_SECRET),expires=new Date(Date.now()+SESSION_SECONDS*1000).toISOString();await env.DB.prepare("INSERT INTO sessions(id,user_id,token_hash,expires_at) VALUES(?,?,?,?)").bind(sid,userId,await sha(token),expires).run();return json({ok:true,user:{id:userId,email,role}},200,{...headers,"Set-Cookie":setCookie(token,SESSION_SECONDS)});}
-export default {async fetch(request,env,executionCtx){try{return await handle(request,env,executionCtx);}catch(e){console.error("FLYSMARTGLOBAL API request failed",e?.message||String(e));return json({ok:false,error:"Internal server error."},500,JSON_HEADERS);}},async scheduled(controller,env,ctx){if(controller.cron==="*/15 * * * *"){ctx.waitUntil(Promise.allSettled([syncGlobalVisaSources(env).then(result=>{if(result?.failed>0||result?.portalFailed>0)console.warn("Global visa source sync incomplete",JSON.stringify({failed:result.failed,portalFailed:result.portalFailed,failedCountries:result.failedCountries||[],nextIndex:result.nextIndex,cycleFailedCount:result.cycleFailedCount}));else console.log("Global visa source sync completed",JSON.stringify({countriesProcessed:result?.countriesProcessed,sourceLinksRegistered:result?.sourceLinksRegistered,nextIndex:result?.nextIndex,cycleComplete:result?.cycleComplete}));return result;}).catch(error=>{console.error("Global visa source sync failed",String(error?.message||error));throw error;}),runGlobalSourceDiscovery(env),runGlobalNewsCollection(env),retryPendingFlightByteEvents(env)]));return;}ctx.waitUntil(Promise.allSettled([runLegalMonitor(env),runGlobalSourceDiscovery(env),runGlobalNewsCollection(env),runFlightPriceAlerts(env),syncTravelpayoutsFinance(env),retryPendingFlightByteEvents(env)]));}};
+export default {async fetch(request,env,executionCtx){try{return await handle(request,env,executionCtx);}catch(e){console.error("FLYSMARTGLOBAL API request failed",e?.message||String(e));return json({ok:false,error:"Internal server error."},500,JSON_HEADERS);}},async scheduled(controller,env,ctx){if(controller.cron==="*/15 * * * *"){ctx.waitUntil(Promise.allSettled([syncGlobalVisaSources(env).then(result=>{if(result?.failed>0||result?.portalFailed>0)console.warn("Global visa source sync incomplete",JSON.stringify({failed:result.failed,portalFailed:result.portalFailed,failedCountries:result.failedCountries||[],nextIndex:result.nextIndex,cycleFailedCount:result.cycleFailedCount}));else console.log("Global visa source sync completed",JSON.stringify({countriesProcessed:result?.countriesProcessed,sourceLinksRegistered:result?.sourceLinksRegistered,nextIndex:result?.nextIndex,cycleComplete:result?.cycleComplete}));return result;}).catch(error=>{console.error("Global visa source sync failed",String(error?.message||error));throw error;}),runLegalMonitor(env,{skipAi:true}).then(result=>{if(result?.errors>0)console.warn("Official source baseline capture incomplete",JSON.stringify(result));else console.log("Official source baseline capture completed",JSON.stringify(result));return result;}).catch(error=>{console.error("Official source baseline capture failed",String(error?.message||error));throw error;}),runGlobalSourceDiscovery(env),runGlobalNewsCollection(env),retryPendingFlightByteEvents(env)]));return;}ctx.waitUntil(Promise.allSettled([runLegalMonitor(env),runGlobalSourceDiscovery(env),runGlobalNewsCollection(env),runFlightPriceAlerts(env),syncTravelpayoutsFinance(env),retryPendingFlightByteEvents(env)]));}};

@@ -22,7 +22,7 @@ if(disclaimer)disclaimer.insertAdjacentElement("beforebegin",section);else panel
 const style=document.createElement("style");
 style.textContent="#fsg-admin-source-manager{margin:16px 0}#fsg-admin-source-manager .fsg-admin-source-row{border:1px solid #dce5f0;border-radius:10px;padding:13px;margin:10px 0;background:#fff}#fsg-admin-source-manager .fsg-admin-source-row p{font-size:12px;line-height:1.5;color:#667085}#fsg-admin-source-manager .fsg-admin-source-row a{overflow-wrap:anywhere}#fsg-admin-source-manager input{width:100%;padding:9px;border:1px solid #cbd5e1;border-radius:8px;margin:6px 0}#fsg-admin-source-manager .fsg-admin-source-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:8px}#fsg-admin-source-manager button{margin:3px;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;background:#f8fafc;color:#17324f;font-weight:700;cursor:pointer}#fsg-admin-source-manager .fsg-admin-source-actions button[data-status=inactive]{color:#a12b2b}";
 document.head.append(style);
-function paint(){const x=t();document.getElementById("fsg-admin-source-title").textContent=x.title;document.getElementById("fsg-admin-source-intro").textContent=x.intro;document.getElementById("fsg-admin-source-load").textContent=x.load;document.getElementById("fsg-admin-source-changes-title").textContent=x.changes;document.getElementById("fsg-admin-source-changes-note").textContent=x.changeNote;document.getElementById("fsg-admin-ai-legal-title").textContent=x.aiTitle;document.getElementById("fsg-admin-discovery-title").textContent=x.discoveryTitle;document.getElementById("fsg-admin-coverage-title").textContent=x.coverageTitle;document.getElementById("fsg-admin-discovery-intro").textContent=x.discoveryIntro;document.getElementById("fsg-admin-discovery-run").textContent=x.discoveryRun;}
+function paint(){const x=t();const captureButton=document.getElementById("fsg-admin-source-capture");if(captureButton)captureButton.textContent=language?.value==="vi"?"Thu thập nội dung nguồn đến hạn":language?.value==="es"?"Capturar contenido oficial pendiente":"Capture due official source content";document.getElementById("fsg-admin-source-title").textContent=x.title;document.getElementById("fsg-admin-source-intro").textContent=x.intro;document.getElementById("fsg-admin-source-load").textContent=x.load;document.getElementById("fsg-admin-source-changes-title").textContent=x.changes;document.getElementById("fsg-admin-source-changes-note").textContent=x.changeNote;document.getElementById("fsg-admin-ai-legal-title").textContent=x.aiTitle;document.getElementById("fsg-admin-discovery-title").textContent=x.discoveryTitle;document.getElementById("fsg-admin-coverage-title").textContent=x.coverageTitle;document.getElementById("fsg-admin-discovery-intro").textContent=x.discoveryIntro;document.getElementById("fsg-admin-discovery-run").textContent=x.discoveryRun;}
 function node(tag,cls,txt){const el=document.createElement(tag);if(cls)el.className=cls;if(txt!==undefined)el.textContent=txt;return el;}
 function statusLabel(x){return verificationStatusText(x);}
 async function updateSource(id,status,audience,evidenceUrl,evidenceNote){
@@ -47,6 +47,9 @@ function renderCoverage(data){
   [t().coverageOffices,Number(c.verifiedConsularOffices||0)],
   [t().coverageSources,Number(c.monitoredSources||0)],
   [t().coverageCountriesWithSources,Number(c.countriesWithSources||0)],
+  [language?.value==="vi"?"Trang nguồn chính thức đã lưu":language?.value==="es"?"Páginas oficiales capturadas":"Official source pages captured",Number(data.sourceCapture?.sourcesWithSnapshots||0)],
+  [language?.value==="vi"?"Tổng bản chụp nội dung nguồn":language?.value==="es"?"Capturas de fuentes guardadas":"Captured source snapshots",Number(data.sourceCapture?.snapshots||0)],
+  [language?.value==="vi"?"Nguồn chờ thu thập lần đầu":language?.value==="es"?"Fuentes pendientes de captura inicial":"Sources awaiting first capture",Number(data.sourceCapture?.sourcesAwaitingInitialCapture||0)],
   ["External reference links (not verified)",Number(g.links||0)],
   ["External reference countries (not verified)",Number(g.countries||0)],
   ["Changes awaiting review",Number(c.changesAwaitingReview||0)],
@@ -76,6 +79,24 @@ function renderSources(rows){
   const card=node("article","fsg-admin-source-row");
   card.append(node("strong","",x.title+" · "+x.country_code+" · "+x.jurisdiction));
   const link=node("a","",x.url);link.href=x.url;link.target="_blank";link.rel="noopener noreferrer";card.append(link);
+  const snapshotsButton=node("button","",language?.value==="vi"?"Xem nội dung nguồn đã lưu":language?.value==="es"?"Ver contenido oficial capturado":"View captured source content");snapshotsButton.type="button";
+  const snapshotsPanel=node("div","fsg-admin-source-snapshots");
+  snapshotsButton.addEventListener("click",async()=>{
+   snapshotsButton.disabled=true;snapshotsPanel.textContent=language?.value==="vi"?"Đang tải bản chụp nguồn…":language?.value==="es"?"Cargando capturas…":"Loading captured source excerpts…";
+   try{
+    const response=await fetch("/api/admin/legal/sources/"+encodeURIComponent(x.id)+"/snapshots",{headers:{Accept:"application/json"}});
+    const data=await response.json();if(!response.ok||!data.ok)throw new Error(data.error||"snapshot unavailable");
+    snapshotsPanel.textContent="";
+    if(!data.snapshots?.length){snapshotsPanel.textContent=language?.value==="vi"?"Chưa có nội dung nguồn được lưu. Hãy chạy thu thập nguồn đến hạn.":language?.value==="es"?"Aún no hay contenido capturado. Ejecuta la captura de fuentes pendientes.":"No source content has been captured yet. Run the due-source capture.";return;}
+    data.snapshots.forEach(snapshot=>{
+     const section=node("section","fsg-admin-source-snapshot");
+     section.append(node("strong","",new Date(snapshot.fetched_at).toLocaleString(language?.value||"en")+" · SHA-256 "+snapshot.content_hash));
+     const excerpt=node("pre","",snapshot.content_text||"");excerpt.style.whiteSpace="pre-wrap";excerpt.style.overflowWrap="anywhere";excerpt.style.maxHeight="260px";excerpt.style.overflow="auto";excerpt.style.padding="10px";excerpt.style.background="#f8fafc";excerpt.style.border="1px solid #e2e8f0";excerpt.style.borderRadius="8px";section.append(excerpt);snapshotsPanel.append(section);
+    });
+   }catch(error){snapshotsPanel.textContent=language?.value==="vi"?"Không tải được nội dung nguồn đã lưu.":language?.value==="es"?"No se pudo cargar el contenido capturado.":"Could not load captured source content.";}
+   finally{snapshotsButton.disabled=false;}
+  });
+  card.append(snapshotsButton,snapshotsPanel);
   card.append(node("p","",x.agency+" · "+x.topic+" · "+statusLabel(x.verification_status)+(x.active===0?" · "+t().inactive:"")));
   card.append(node("p","",t().lastVerified+": "+(x.last_verified_at||"—")+" · "+t().lastChecked+": "+(x.last_checked_at||"—")+" · "+t().http+": "+(x.last_http_status||"—")+" · "+t().monitor+": "+x.check_interval_hours+" h"));
   if(x.last_error)card.append(node("p","",x.last_error));
@@ -232,6 +253,17 @@ async function reviewChange(id){
   document.getElementById("fsg-admin-source-status").textContent=t().dismissed;await loadSources(false);
  }catch(e){document.getElementById("fsg-admin-source-status").textContent=t().failed;}
 }
+async function captureOfficialSources(){
+ const button=document.getElementById("fsg-admin-source-capture"),status=document.getElementById("fsg-admin-source-status");
+ button.disabled=true;status.textContent=language?.value==="vi"?"Đang thu thập tối đa 60 nguồn đến hạn…":language?.value==="es"?"Capturando hasta 60 fuentes pendientes…":"Capturing up to 60 due official sources…";
+ try{
+  const response=await fetch("/api/admin/legal/check",{method:"POST",headers:{Accept:"application/json"}});
+  const data=await response.json();if(!response.ok||!data.ok)throw new Error(data.error||"source capture failed");
+  await loadSources(false);
+  status.textContent=language?.value==="vi"?`Đã kiểm tra ${Number(data.checked||0)} nguồn; lưu ${Number(data.captured||0)} bản chụp; lỗi ${Number(data.errors||0)}.`:language?.value==="es"?`Revisadas ${Number(data.checked||0)} fuentes; capturadas ${Number(data.captured||0)} páginas; errores ${Number(data.errors||0)}.`:`Checked ${Number(data.checked||0)} sources; captured ${Number(data.captured||0)} pages; errors ${Number(data.errors||0)}.`;
+ }catch(error){status.textContent=language?.value==="vi"?"Không thể thu thập nguồn. Hãy kiểm tra quyền quản trị viên.":"Could not capture official sources. Check administrator access.";}
+ finally{button.disabled=false;}
+}
 async function loadSources(showLoading=true){
  const status=document.getElementById("fsg-admin-source-status"),list=document.getElementById("fsg-admin-source-list");
  if(showLoading)status.textContent=t().loading;
@@ -245,6 +277,8 @@ async function loadSources(showLoading=true){
   const [data,changes,candidates,coverage]=await Promise.all([response.json(),changesResponse.json(),candidatesResponse.json(),coverageResponse.json()]);renderSources(data.sources||[]);renderChanges(changes.changes||[]);renderDiscovery(candidates);renderCoverage(coverage);status.textContent="";
  }catch(e){status.textContent=t().error;list.textContent="";}
 }
+const sourceCaptureButton=document.createElement("button");sourceCaptureButton.id="fsg-admin-source-capture";sourceCaptureButton.type="button";sourceCaptureButton.style.marginLeft="8px";document.getElementById("fsg-admin-source-load").insertAdjacentElement("afterend",sourceCaptureButton);
+document.getElementById("fsg-admin-source-capture").addEventListener("click",captureOfficialSources);
 document.getElementById("fsg-admin-source-load").addEventListener("click",()=>loadSources(true));
 document.getElementById("fsg-admin-discovery-run").addEventListener("click",runDiscovery);
 function refreshLanguage(){paint();if(cachedSources.length)renderSources(cachedSources);if(cachedChanges.length)renderChanges(cachedChanges);if(cachedCandidates.length||cachedDiscoveryConfigured)renderDiscovery({configured:cachedDiscoveryConfigured,candidates:cachedCandidates});if(cachedCoverage)renderCoverage(cachedCoverage);}

@@ -16,10 +16,12 @@ try{
  await page.route("**/api/admin/audit-logs*",r=>r.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,logs:audit,total:1,page:1,pageSize:50})}));
  await page.route("**/api/admin/notifications",r=>r.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,notifications:audit.map(x=>({...x,is_read:0})),unread:1})}));
  await page.route("**/api/admin/settings",r=>r.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,settings:{default_language:"en",theme:"dark",notification_digest:"daily",report_timezone:"UTC"}})}));
- await page.route("**/api/admin/legal/sources",r=>r.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,sources:[]})}));
+ await page.route("**/api/admin/legal/sources",r=>r.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,sources:[{id:"mx-source-1",country_code:"MX",jurisdiction:"MX-FEDERAL",topic:"visa",agency:"INM",title:"Mexico official immigration source",url:"https://www.gob.mx/inm/",active:1,verification_status:"needs_recheck",check_interval_hours:168,last_checked_at:"2026-12-26T00:00:00Z"}]})}));
+await page.route("**/api/admin/legal/sources/mx-source-1/snapshots",r=>r.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,source:{id:"mx-source-1"},snapshots:[{content_hash:"abc123",fetched_at:"2026-12-26T00:00:00Z",content_text:"Official immigration source content excerpt for review."}]})}));
+await page.route("**/api/admin/legal/check",r=>r.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,checked:1,captured:1,changed:0,errors:0,aiSkipped:true})}));
  await page.route("**/api/admin/legal/changes",r=>r.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,changes:[]})}));
  await page.route("**/api/admin/legal/source-candidates",r=>r.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,configured:false,state:null,candidates:[]})}));
- await page.route("**/api/legal/coverage",r=>r.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,coverage:{monitoredSources:12,countriesWithSources:8,verifiedVisaRules:2,verifiedApplicationRoutes:1,verifiedConsularOffices:1,changesAwaitingReview:0,sourcesAwaitingVerification:2,publishedUpdates:3},globalReferenceSources:{links:20,countries:10},globalReferenceSync:{totalDestinations:195,nextIndex:10,cycleFailedCount:0,lastSyncAt:"2026-12-26"}})}));
+ await page.route("**/api/legal/coverage",r=>r.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,coverage:{monitoredSources:12,countriesWithSources:8,verifiedVisaRules:2,verifiedApplicationRoutes:1,verifiedConsularOffices:1,changesAwaitingReview:0,sourcesAwaitingVerification:2,publishedUpdates:3},globalReferenceSources:{links:20,countries:10},globalReferenceSync:{totalDestinations:199,nextIndex:10,cycleFailedCount:0,lastSyncAt:"2026-12-26"},sourceCapture:{sourcesWithSnapshots:1,snapshots:1,sourcesAwaitingInitialCapture:11}})}));
 
  const response=await page.goto(baseURL+"admin/",{waitUntil:"domcontentloaded"});assert.ok(response?.ok(),"Admin page should load");
  await page.locator('input[name="email"]').fill(user.email);await page.locator('input[name="password"]').fill("example-password-not-real");
@@ -45,6 +47,10 @@ try{
  await page.locator('[data-view="settings"]').click();assert.equal(await page.locator('#settingsForm button[type="submit"]').isDisabled(),true,"Non-super-admin must not edit global settings");
  await page.locator('[data-view="sources"]').click();assert.equal(await page.locator("#fsg-admin-content").count(),1);assert.equal(await page.locator("#fsg-admin-source-load").count(),1,"Official source manager should be integrated");
  await page.locator("#fsg-admin-source-load").click();await page.waitForFunction(()=>document.querySelector("#fsg-admin-coverage-summary")?.textContent.includes("Verified visa rules: 2"));
+ assert.equal(await page.locator("#fsg-admin-source-capture").count(),1,"Administrator must be able to capture due official source content on demand");
+ await page.locator("#fsg-admin-source-capture").click();await page.waitForFunction(()=>document.querySelector("#fsg-admin-source-status")?.textContent.includes("captured 1"));
+ await page.getByRole("button",{name:"View captured source content"}).click();
+ await page.waitForFunction(()=>document.querySelector("#fsg-admin-source-list")?.textContent.includes("Official immigration source content excerpt for review."));
  assert.equal(await page.locator("#fsg-admin-visa-load").count(),1,"Visa rule registry should be integrated");
  assert.equal(await page.locator("#fsg-admin-app-reload").count(),1,"Visa application routes and consular office management should be integrated");
 
