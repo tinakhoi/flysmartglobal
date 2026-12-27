@@ -986,9 +986,34 @@ async function handle(request,env,executionCtx){
     const recent=await env.DB.prepare("SELECT COUNT(*) AS n FROM auth_attempts WHERE attempt_key=? AND attempted_at>datetime('now','-1 minute')").bind(rateKey).first();
     if(Number(recent?.n||0)>=10)return fail("Immigration assistant rate limit reached. Please wait before trying again.",429);
     await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) VALUES(?,?)").bind(randomId(),rateKey).run();
-    const result=await answerVisaQuestion(env,await body(request));
+    const payload=await body(request);
+    if(!payload||typeof payload!=="object"||Array.isArray(payload))return fail("Invalid immigration assistant request.",400);
+    const usesSavedProfile=payload.travelerProfile!==undefined;
+    if(usesSavedProfile&&payload.profileContextConsent!==true)return fail("Explicit consent is required before sharing the saved Traveler Profile with the AI assistant.",403);
+    const profile=usesSavedProfile?payload.travelerProfile:(payload.profile&&typeof payload.profile==="object"?payload.profile:payload);
+    if(!profile||typeof profile!=="object"||Array.isArray(profile))return fail("Provide a valid Traveler Profile.",400);
+    const question=String(payload.message||payload.question||"").trim();
+    if(question.length<8||question.length>1200)return fail("Enter a question of 8–1,200 characters.",400);
+    const profileContextConsent=usesSavedProfile?true:payload.profileContextConsent===true;
+    const completeProfile=Boolean(profile.passportNationality&&profile.destinationCountry&&profile.passportType&&profile.purpose&&profile.departureDate);
+    let readinessAssessment=null;
+    if(completeProfile){
+      readinessAssessment=await checkVisaReadiness(env,profile);
+      if(!readinessAssessment.ok)return fail(readinessAssessment.error||"Traveler Profile validation failed.",readinessAssessment.status||400);
+    }
+    const assistantInput={
+      ...profile,
+      question,
+      countryCode:profile.destinationCountry||profile.countryCode,
+      nationality:profile.passportNationality||profile.nationality,
+      language:["en","es","vi"].includes(payload.language)?payload.language:"en",
+      profileContextConsent,
+      travelerContext:profileContextConsent?profile:null,
+      readinessAssessment
+    };
+    const result=await answerVisaQuestion(env,assistantInput);
     if(!result.ok)return fail(result.error,result.status||400);
-    return json(result,200,{...headers,"Cache-Control":"no-store"});
+    return json({...result,profileContextUsed:profileContextConsent,readinessAssessment,assistant:"FLYSMARTGLOBAL Global Visa & Immigration AI"},200,{...headers,"Cache-Control":"no-store"});
   }
 
 
