@@ -62,4 +62,19 @@ jobs:
             echo "::error::Cloudflare deployment credentials are not configured in the step54-preview environment."
             exit 1
           fi
-          npx --yes wrangler@4 pages deploy dist --project-name flysmartglobal --branch fix/step54-restore-trilingual-switching
+          set -o pipefail
+          npx --yes wrangler@4 pages deploy dist --project-name flysmartglobal --branch fix/step54-restore-trilingual-switching 2>&1 | tee /tmp/fsg-pages-deploy.log
+          PREVIEW_URL="$(grep -Eo 'https://[a-z0-9-]+\\.flysmartglobal\\.pages\\.dev' /tmp/fsg-pages-deploy.log | tail -n 1)"
+          if [ -z "$PREVIEW_URL" ]; then
+            echo "::error::Wrangler did not return an exact Preview deployment URL."
+            exit 1
+          fi
+          echo "Exact Pages deployment URL: $PREVIEW_URL"
+          curl --silent --show-error --dump-header /tmp/fsg-preview-api.headers --output /tmp/fsg-preview-api.body "$PREVIEW_URL/api/legal/coverage"
+          if ! grep -Eqi '^x-fsg-api-bridge: staging-pages-function' /tmp/fsg-preview-api.headers; then
+            echo "::error::Exact Preview deployment did not execute the staging Pages Function API bridge."
+            cat /tmp/fsg-preview-api.headers
+            head -c 800 /tmp/fsg-preview-api.body
+            exit 1
+          fi
+          echo "Exact Preview deployment API bridge passed."
