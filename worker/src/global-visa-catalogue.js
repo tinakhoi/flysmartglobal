@@ -215,3 +215,103 @@ export async function getVisaDocumentTypes(issuerCountry){
     return {ok:true,status:"REFERENCE_PROVIDER_UNAVAILABLE",issuerCountry:issuer,types:[],attribution:"TravelRequirements.info — Entry Requirements Dataset v1.3.0 (CC BY 4.0)."};
   }
 }
+
+
+/**
+ * Assemble one traveler-facing reference bundle from the 199-country entry dataset,
+ * its country-specific visa matrices, the issuing-country document catalogue, and
+ * the government-portal directory. Every external record remains reference-only
+ * until an FSG reviewer independently verifies and approves its exact legal facts.
+ */
+export async function getVisaIntelligenceBundle({ destination, passportNationality, transitCountry = "", documentIssuers = [] } = {}) {
+  const codes = [...new Set([destination, transitCountry].filter(Boolean).map(value => String(value).trim().toUpperCase()))];
+  const passport = String(passportNationality || "").trim().toUpperCase();
+  const issuers = [...new Set((Array.isArray(documentIssuers) ? documentIssuers : []).map(value => String(value || "").trim().toUpperCase()).filter(value => /^[A-Z]{2}$/.test(value)))].slice(0, 8);
+  if (!codes.length || codes.some(code => !/^[A-Z]{2}$/.test(code)) || !/^[A-Z]{2}$/.test(passport)) {
+    return { ok: false, status: "INVALID_TRAVEL_PROFILE", error: "Destination, passport nationality and optional transit country must be ISO-3166-1 alpha-2 codes." };
+  }
+  try {
+    const index = await fetchCachedJson(INDEX_URL);
+    const destinations = Array.isArray(index?.destinations) ? index.destinations : [];
+    if (destinations.length < 120) throw new Error("Global reference coverage is below 120 destinations.");
+    const jurisdictions = await Promise.all(codes.map(async countryCode => {
+      const item = destinations.find(row => String(row?.iso2 || "").toUpperCase() === countryCode);
+      if (!item) return { countryCode, status: "NO_DESTINATION_RECORD", assessment: null, visaTypes: [], primarySources: [] };
+      const parsed = new URL(item.url);
+      if (parsed.protocol !== "https:" || parsed.hostname !== SOURCE_HOST || !/^\/data\/destinations\/[a-z0-9-]+\.json$/.test(parsed.pathname)) {
+        return { countryCode, status: "REFERENCE_URL_REJECTED", assessment: null, visaTypes: [], primarySources: [] };
+      }
+      const record = await fetchCachedJson(parsed.toString());
+      if (String(record?.iso2 || "").toUpperCase() !== countryCode) throw new Error("Destination country mismatch for " + countryCode);
+      const assessment = record?.visaPolicy?.byPassport?.[passport] || null;
+      const visaIds = new Set(Array.isArray(assessment?.visaTypes) ? assessment.visaTypes : []);
+      const visaTypes = (Array.isArray(record?.visaTypes) ? record.visaTypes : []).filter(item => visaIds.has(item?.id)).map(item => ({
+        id: String(item.id || ""),
+        name: String(item.name || ""),
+        category: String(item.category || "other"),
+        method: String(item.method || "unknown"),
+        source: item.source || item.evidence || null
+      }));
+      const primarySources = (Array.isArray(record?.meta?.primarySources) ? record.meta.primarySources : []).map(source => ({
+        name: String(source?.name || "Source"),
+        type: ["government", "igo"].includes(source?.type) ? source.type : "other",
+        url: String(source?.url || ""),
+        lastVerified: source?.lastVerified || null,
+        provenance: source?.provenance || null,
+        unreadable: source?.unverifiable?.reason || null
+      })).filter(source => /^https:\/\//i.test(source.url));
+      return {
+        countryCode,
+        countryName: String(record?.names?.common || item.name),
+        region: item.region || null,
+        status: assessment ? "EXTERNAL_PASSPORT_ASSESSMENT_AVAILABLE" : "NO_PASSPORT_ASSESSMENT",
+        passportAssessment: assessment,
+        visaTypes,
+        primarySources,
+        datasetLastUpdated: record?.meta?.lastUpdated || item.lastUpdated || null,
+        datasetLastVerified: item.oldestVerified || null,
+        sourceUrl: item.page || item.url
+      };
+    }));
+    const documentCatalogues = await Promise.all(issuers.map(async issuerCountry => {
+      const result = await getVisaDocumentTypes(issuerCountry);
+      return { issuerCountry, ...result };
+    }));
+    let portalIndex = null;
+    try { portalIndex = await fetchCachedJson(PORTAL_INDEX_URL); } catch {}
+    const portalCandidates = codes.flatMap(countryCode => {
+      const country = (Array.isArray(portalIndex?.destinations) ? portalIndex.destinations : []).find(item => String(item?.iso2 || "").toUpperCase() === countryCode);
+      return (Array.isArray(country?.programmes) ? country.programmes : []).map(programme => ({
+        countryCode,
+        name: String(programme?.site_label || programme?.name || "Visa application portal"),
+        url: String(programme?.official_url || ""),
+        siteType: String(programme?.site_type || "unknown"),
+        status: String(programme?.status || "unknown"),
+        classification: programme?.site_type === "government" ? "GOVERNMENT_PORTAL_CANDIDATE_NEEDS_REVIEW" : "THIRD_PARTY_PORTAL_NOT_OFFICIAL"
+      })).filter(item => /^https:\/\//i.test(item.url));
+    });
+    const sources = [
+      ...jurisdictions.flatMap(item => item.primarySources.map(source => ({ ...source, countryCode: item.countryCode }))),
+      ...portalCandidates.map(item => ({ name: item.name, url: item.url, countryCode: item.countryCode, type: item.siteType, classification: item.classification }))
+    ];
+    return {
+      ok: true,
+      status: "REFERENCE_BUNDLE_READY",
+      coverage: { destinations: destinations.length, passports: index.coverage?.passports || null, visaMatrixRows: index.coverage?.matrixRows || null, sourceRecords: index.coverage?.sources || null },
+      profile: { passportNationality: passport, destinationCountry: String(destination).toUpperCase(), transitCountry: transitCountry ? String(transitCountry).toUpperCase() : null, documentIssuers: issuers },
+      jurisdictions,
+      documentCatalogues,
+      portalCandidates,
+      sources,
+      providers: [
+        { name: "TravelRequirements.info Entry Requirements Dataset", url: INDEX_URL, license: "CC-BY-4.0", version: index.version || null, modified: index.dateModified || null },
+        { name: "Passport Privilege official visa-site catalogue", url: PORTAL_INDEX_URL, license: "CC-BY-4.0", modified: portalIndex?.last_checked || null }
+      ],
+      attribution: "TravelRequirements.info — Entry Requirements Dataset v1.3.0, AXG Sp. z o.o., https://travelrequirements.info/data/ (CC BY 4.0); Passport Privilege, https://passportprivilege.co/data/official-visa-sites (CC BY 4.0).",
+      classification: "EXTERNAL_REFERENCE_NOT_FSG_VERIFIED",
+      warning: "This bundle combines external reference data and source links. It is not a legal decision and none of these records become FLYSMARTGLOBAL-verified merely by import. Missing passport assessments do not mean visa-free entry. Confirm every requirement, transit condition, fee, processing time and application route with the competent government authority."
+    };
+  } catch (error) {
+    return { ok: false, status: "REFERENCE_PROVIDER_UNAVAILABLE", error: "One or more global reference providers could not be retrieved.", detail: String(error?.message || error).slice(0, 240) };
+  }
+}
