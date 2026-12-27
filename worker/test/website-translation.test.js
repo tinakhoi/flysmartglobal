@@ -49,7 +49,7 @@ test("reader blocks redirects to private addresses before fetching them",async()
 });
 test("reader fails closed when AI is unavailable or the per-minute limit is reached",async()=>{
   assert.equal((await translateWebsitePage(req("https://example.org/"),env({ai:false}))).status,503);
-  assert.equal((await translateWebsitePage(req("https://example.org/"),env({rate:3}))).status,429);
+  assert.equal((await translateWebsitePage(req("https://example.org/"),env({rate:12}))).status,429);
 });
 
 test("reader reports a clear access-denied reason when a source blocks automated retrieval",async()=>{
