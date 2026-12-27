@@ -59,7 +59,13 @@ export async function translateWebsitePage(request,env){
       }
       break;
     }
-    if(!response||!response.ok)return json({ok:false,error:"The source website could not be retrieved."},502);
+    if(!response)return json({ok:false,error:"The source website did not return a response.",errorCode:"SOURCE_NO_RESPONSE"},502);
+    if(!response.ok){
+      const sourceStatus=response.status;
+      if(sourceStatus===401||sourceStatus===403)return json({ok:false,error:"The source website denied automated access (HTTP "+sourceStatus+"). FLYSMARTGLOBAL cannot bypass the website's access controls. Open the original page directly; translation of this page is unavailable.",errorCode:"SOURCE_ACCESS_DENIED",sourceStatus},502);
+      if(sourceStatus===429)return json({ok:false,error:"The source website is rate-limiting automated requests (HTTP 429). Wait and open the original page directly.",errorCode:"SOURCE_RATE_LIMITED",sourceStatus},502);
+      return json({ok:false,error:"The source website returned HTTP "+sourceStatus+" and could not be retrieved.",errorCode:"SOURCE_HTTP_ERROR",sourceStatus},502);
+    }
     const type=response.headers.get("content-type")||"";if(!/text\/html|application\/xhtml\+xml/i.test(type))return json({ok:false,error:"This source is not a readable HTML page. Open the original website for interactive or document content."},415);
     const html=await readHtmlLimited(response,900000);const extracted=extractReadableBlocks(html);
     if(!extracted.blocks.length)return json({ok:false,error:"No readable page text was found. The source may require JavaScript or sign-in."},422);
