@@ -86,6 +86,10 @@
         if (select.dataset.fsgSkipNavigation === "true") return;
         const locale = normalize(select.value);
         try { window.localStorage.setItem(STORAGE, locale); } catch (_) {}
+        // Preserve the established homepage dictionary handler for EN/ES/VI.
+        // These locales already have native translations and must switch in place;
+        // routing away here suppresses the legacy change handler and breaks them.
+        if (PRIMARY.has(locale)) return;
         event.stopImmediatePropagation();
         window.location.assign(routePath(locale));
       }, true);
