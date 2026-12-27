@@ -88,15 +88,17 @@
     // Restore the route-selected language after deferred initialization.
     // Legacy EN/ES/VI modules run before this switcher and need a change event
     // to render their existing dictionaries on the first page load.
+    let legacyNotified = false;
     if (PRIMARY.has(selected) && typeof window.setLanguage === "function") {
       window.setLanguage(selected, false);
+      legacyNotified = true;
     }
     select.dataset.fsgSkipNavigation = "true";
     const syncEvent = new Event("change", { bubbles: true });
     syncEvent.fsgLocaleSync = true;
     select.dispatchEvent(syncEvent);
     delete select.dataset.fsgSkipNavigation;
-    window.dispatchEvent(new CustomEvent("fsg:language-changed", { detail: { language: selected } }));
+    if (!legacyNotified) window.dispatchEvent(new CustomEvent("fsg:language-changed", { detail: { language: selected } }));
     const fallback = window.FSG_LOCALE_FALLBACK === true;
     const contentLanguage = normalize(window.FSG_CONTENT_LANGUAGE || document.documentElement.lang || "en");
     document.documentElement.lang = contentLanguage;
