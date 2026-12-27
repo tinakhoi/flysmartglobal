@@ -1,73 +1,92 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import worker from "../_worker.js";
+import { onRequest as apiBridge } from "../functions/api/[[path]].js";
+import { handleLocaleRequest } from "../functions/_shared/locale-middleware.js";
 
 const originalFetch = globalThis.fetch;
 
-test("Pages deployment config publishes the repository root in Advanced Mode", async () => {
+test("Pages uses native Functions routing, not Advanced Mode", async () => {
   const config = await readFile(new URL("../wrangler.toml", import.meta.url), "utf8");
-  assert.match(config, /^name\s*=\s*"flysmartglobal"$/m);
   assert.match(config, /^pages_build_output_dir\s*=\s*"\."$/m);
-  assert.match(config, /^compatibility_date\s*=\s*"2026-12-27"$/m);
-  assert.match(config, /^binding\s*=\s*"DB"$/m);
-  assert.match(config, /^database_id\s*=\s*"a5a3b1a1-b988-4d65-a650-0ab36b9acec7"$/m);
-  assert.doesNotMatch(config, /^main\s*=/m, "Pages config must not be mistaken for a standalone Worker config.");
+  assert.doesNotMatch(config, /^main\s*=/m);
+  await assert.rejects(readFile(new URL("../_worker.js", import.meta.url)), { code: "ENOENT" });
+  await assert.rejects(readFile(new URL("../_routes.json", import.meta.url)), { code: "ENOENT" });
 });
 
-test("Pages preview API requests are routed to the isolated staging Worker", async () => {
+test("Preview API bridge forwards to staging and marks the executed Pages Function", async () => {
   let captured;
-  globalThis.fetch = async request => {
-    captured = request;
-    return Response.json({ ok: true, environment: "staging" }, { status: 200 });
-  };
+  globalThis.fetch = async request => { captured = request; return Response.json({ok:true,environment:"staging"}); };
   try {
-    const request = new Request(
-      "https://fix-step54-restore-trilingua.flysmartglobal.pages.dev/api/legal/coverage?probe=1",
-      { headers: { accept: "application/json" } }
-    );
-    const response = await worker.fetch(request, {});
-    assert.equal(captured.url, "https://flysmartglobal-api-staging.tinakhoi0303.workers.dev/api/legal/coverage?probe=1");
-    assert.equal(response.headers.get("x-fsg-api-bridge"), "staging-worker");
-    assert.deepEqual(await response.json(), { ok: true, environment: "staging" });
-  } finally {
-    globalThis.fetch = originalFetch;
-  }
+    const response = await apiBridge({request:new Request("https://preview.flysmartglobal.pages.dev/api/legal/coverage?probe=1")});
+    assert.equal(captured.url,"https://flysmartglobal-api-staging.tinakhoi0303.workers.dev/api/legal/coverage?probe=1");
+    assert.equal(response.headers.get("x-fsg-api-bridge"),"staging-pages-function");
+    assert.deepEqual(await response.json(),{ok:true,environment:"staging"});
+  } finally { globalThis.fetch = originalFetch; }
 });
 
-test("Production Pages API requests are routed to the production Worker", async () => {
+test("Production API bridge forwards to production Worker", async () => {
   let captured;
-  globalThis.fetch = async request => {
-    captured = request;
-    return Response.json({ ok: true, environment: "production" });
-  };
+  globalThis.fetch = async request => { captured = request; return Response.json({ok:true}); };
   try {
-    const request = new Request("https://flysmartglobal.pages.dev/api/health");
-    const response = await worker.fetch(request, {});
-    assert.equal(captured.url, "https://flysmartglobal-api.tinakhoi0303.workers.dev/api/health");
-    assert.equal(response.headers.get("x-fsg-api-bridge"), "production-worker");
-    assert.deepEqual(await response.json(), { ok: true, environment: "production" });
-  } finally {
-    globalThis.fetch = originalFetch;
-  }
+    const response = await apiBridge({request:new Request("https://flysmartglobal.pages.dev/api/health")});
+    assert.equal(captured.url,"https://flysmartglobal-api.tinakhoi0303.workers.dev/api/health");
+    assert.equal(response.headers.get("x-fsg-api-bridge"),"production-pages-function");
+  } finally { globalThis.fetch = originalFetch; }
 });
 
-test("API bridge preserves POST method, body and query parameters", async () => {
+test("API bridge preserves POST body, method and query", async () => {
   let captured;
-  globalThis.fetch = async request => {
-    captured = request;
-    return Response.json({ ok: true });
-  };
+  globalThis.fetch = async request => { captured = request; return Response.json({ok:true}); };
   try {
-    const request = new Request(
-      "https://branch.flysmartglobal.pages.dev/api/visa/assistant?source=smoke",
-      { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ nationality: "VN" }) }
-    );
-    await worker.fetch(request, {});
-    assert.equal(captured.method, "POST");
-    assert.equal(captured.url, "https://flysmartglobal-api-staging.tinakhoi0303.workers.dev/api/visa/assistant?source=smoke");
-    assert.deepEqual(await captured.json(), { nationality: "VN" });
-  } finally {
-    globalThis.fetch = originalFetch;
-  }
+    await apiBridge({request:new Request("https://preview.flysmartglobal.pages.dev/api/visa/assistant?x=1",{method:"POST",body:"{\\"nationality\\":\\"VN\\"}",headers:{"content-type":"application/json"}})});
+    assert.equal(captured.method,"POST");
+    assert.equal(captured.url,"https://flysmartglobal-api-staging.tinakhoi0303.workers.dev/api/visa/assistant?x=1");
+    assert.deepEqual(await captured.json(),{nationality:"VN"});
+  } finally { globalThis.fetch = originalFetch; }
+});
+
+test("API upstream failure returns tagged JSON 502", async () => {
+  globalThis.fetch = async () => { throw new Error("network unavailable"); };
+  try {
+    const response = await apiBridge({request:new Request("https://preview.flysmartglobal.pages.dev/api/health")});
+    assert.equal(response.status,502);
+    assert.equal(response.headers.get("x-fsg-api-bridge"),"staging-pages-function");
+    assert.equal(response.headers.get("content-type"),"application/json");
+  } finally { globalThis.fetch = originalFetch; }
+});
+
+test("Vietnamese route transforms HTML and exposes fallback status", async () => {
+  const context = {
+    request:new Request("https://preview.flysmartglobal.pages.dev/vi/?q=1"),
+    next:async () => new Response('<html lang="en"><head></head><body>Home</body></html>',{headers:{"content-type":"text/html"}})
+  };
+  const response = await handleLocaleRequest(context,"vi");
+  assert.equal(response.headers.get("x-fsg-route-locale"),"vi");
+  assert.equal(response.headers.get("x-fsg-locale-fallback"),"true");
+  const html = await response.text();
+  assert.match(html,/FSG_ROUTE_LOCALE="vi"/);
+  assert.match(html,/hreflang="vi"/);
+});
+
+test("localized missing asset falls back to root asset", async () => {
+  const paths=[];
+  const context = {
+    request:new Request("https://preview.flysmartglobal.pages.dev/es/visa"),
+    next:async request => {
+      const path=request?new URL(request.url).pathname:"/es/visa";
+      paths.push(path);
+      return path==="/es/visa"?new Response("missing",{status:404}):new Response('<html lang="es"><head></head></html>',{headers:{"content-type":"text/html"}});
+    }
+  };
+  const response=await handleLocaleRequest(context,"es");
+  assert.deepEqual(paths,["/es/visa","/visa"]);
+  assert.equal(response.status,200);
+  assert.equal(response.headers.get("x-fsg-locale-fallback"),"true");
+});
+
+test("unrelated routes pass through without rewrite", async () => {
+  const expected=new Response("ok");
+  const context={request:new Request("https://preview.flysmartglobal.pages.dev/api/legal/coverage"),next:async request=>{assert.equal(request,undefined);return expected;}};
+  assert.equal(await handleLocaleRequest(context,"vi"),expected);
 });

@@ -221,7 +221,7 @@ jobs:
           export PREVIEW_URL
           node --input-type=module <<'NODE'
           const base = process.env.PREVIEW_URL;
-          const expectedBridge = new URL(base).hostname === "flysmartglobal.pages.dev" ? "production-worker" : "staging-worker";
+          const expectedBridge = new URL(base).hostname === "flysmartglobal.pages.dev" ? "production-pages-function" : "staging-pages-function";
           async function get(path) {
             let lastStatus = 0, lastBody = null;
             for (let attempt = 1; attempt <= 30; attempt++) {
