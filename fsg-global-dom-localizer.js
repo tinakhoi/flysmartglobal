@@ -195,7 +195,7 @@
       records.forEach(record => record.addedNodes.forEach(node => {
         if (node.nodeType === 1 && !shouldSkip(node)) added.push(node);
       }));
-      if (added.length) added.forEach(node => schedule(node));
+      if (added.length) schedule(document.body);
     });
     observer.observe(document.body, { childList: true, subtree: true });
   }
@@ -208,14 +208,15 @@
 
   window.addEventListener("fsg:language-changed", refresh);
   document.getElementById("language")?.addEventListener("change", refresh);
-  document.addEventListener("DOMContentLoaded", function () {
-    installObserver();
-    refresh();
-  }, { once: true });
-  if (document.readyState !== "loading") {
+  let booted = false;
+  function boot() {
+    if (booted) return;
+    booted = true;
     installObserver();
     refresh();
   }
+  document.addEventListener("DOMContentLoaded", boot, { once: true });
+  if (document.readyState !== "loading") boot();
 
   window.FSGGlobalLocalizer = Object.freeze({
     supportedLanguages: SUPPORTED,
