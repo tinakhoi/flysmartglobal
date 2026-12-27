@@ -65,7 +65,7 @@
       const parent = node.parentElement;
       if (!parent || shouldSkipText(parent)) continue;
       const source = rememberText(node);
-      if (!source.trim() || source.trim().length < 2 || /^([\d\s.,:/%+-]+)$/.test(source)) continue;
+      if (!source.trim() || source.trim().length < 2 || /^([\\d\\s.,:/%+-]+)$/.test(source) || /^[A-Z0-9][A-Z0-9&+._/-]{1,24}$/.test(source.trim()) || /^(https?:\\/\\/|www\\.)/i.test(source.trim()) || /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(source.trim())) continue;
       items.push({ type: "text", node, source });
     }
     const attributeNames = ["placeholder","title","aria-label","alt"];
