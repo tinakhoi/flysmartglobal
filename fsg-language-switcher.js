@@ -82,6 +82,13 @@
         if (select.dataset.fsgSkipNavigation === "true") return;
         const locale = normalize(select.value);
         try { window.localStorage.setItem(STORAGE, locale); } catch (_) {}
+        // EN/ES/VI have page-level dictionaries and must switch in place on
+        // unprefixed pages. Sending these users to /es/ or /vi/ served the
+        // English fallback asset and made the whole site appear English-only.
+        if (!explicitRouteLocale() && ["en", "es", "vi"].includes(locale)) {
+          applyInPageLocale(locale, select);
+          return;
+        }
         window.location.assign(routePath(locale));
       });
     }
@@ -109,13 +116,11 @@
     const select = document.getElementById("language");
     if (!select) return false;
     try { window.localStorage.setItem(STORAGE, locale); } catch (_) {}
-    if (options && options.navigate === false) {
-      window.FSG_ROUTE_LOCALE = locale;
+    if ((options && options.navigate === false) || (!explicitRouteLocale() && ["en", "es", "vi"].includes(locale))) {
       select.dataset.fsgSkipNavigation = "true";
       select.value = locale;
-      select.dispatchEvent(new Event("change", { bubbles: true }));
+      applyInPageLocale(locale, select);
       delete select.dataset.fsgSkipNavigation;
-      if (window.FSGI18N && typeof window.FSGI18N.apply === "function") window.FSGI18N.apply(document);
       return true;
     }
     window.location.assign(routePath(locale));
