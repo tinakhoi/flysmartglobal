@@ -739,7 +739,8 @@ async function handle(request,env,executionCtx){
   }
 
   if(path==="/api/aviation/providers"&&method==="GET"){
-    const flightAwareConfigured=isFlightAwareCommercialScheduleEnabled(env);\n    const oagConfigured=typeof env.OAG_SUBSCRIPTION_KEY==="string"&&env.OAG_SUBSCRIPTION_KEY.trim().length>=16;
+    const flightAwareConfigured=isFlightAwareCommercialScheduleEnabled(env);
+    const oagConfigured=typeof env.OAG_SUBSCRIPTION_KEY==="string"&&env.OAG_SUBSCRIPTION_KEY.trim().length>=16;
     let flightByteWebhookReceiverReady=false,flightByteTripWatchNotificationsReady=false;
     try{await env.DB.prepare("SELECT COUNT(*) AS n FROM flightbyte_webhook_events").first();flightByteWebhookReceiverReady=Boolean(env.FLIGHTBYTE_WEBHOOK_SECRET);}catch{}
     try{await env.DB.prepare("SELECT COUNT(*) AS n FROM flightbyte_trip_watches").first();await env.DB.prepare("SELECT COUNT(*) AS n FROM flightbyte_notifications").first();flightByteTripWatchNotificationsReady=true;}catch{}
