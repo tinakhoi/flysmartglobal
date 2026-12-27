@@ -228,7 +228,10 @@ test("unified visa intelligence combines destination, transit, passport matrix, 
     const result=await getVisaIntelligenceBundle({destination:"MX",passportNationality:"VN",transitCountry:"US",documentIssuers:["CA"]});
     assert.equal(result.ok,true);
     assert.equal(result.status,"REFERENCE_BUNDLE_READY");
-    assert.equal(result.coverage.destinations,199);
+    assert.equal(result.coverage.providerDestinations,199);
+    assert.equal(result.coverage.providerVisaMatrixRows,39601);
+    assert.equal(result.coverage.providerSourceRecords,19107);
+    assert.equal(result.coverage.requestedJurisdictions,2);
     assert.deepEqual(result.jurisdictions.map(item=>item.countryCode),["MX","US"]);
     assert.equal(result.jurisdictions[0].passportAssessment.status,"visa_required");
     assert.equal(result.jurisdictions[1].countryName,"United States");
