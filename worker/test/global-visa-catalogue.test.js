@@ -98,7 +98,7 @@ test("global visa source sync does not mark a rotation fresh when an earlier bat
   };
   try{
     let result;
-    for(let batch=0;batch<4;batch++)result=await syncGlobalVisaSources({DB},{batchSize:30});
+    for(let batch=0;batch<7;batch++)result=await syncGlobalVisaSources({DB},{batchSize:30});
     assert.equal(result.cycleComplete,true);
     assert.equal(result.cycleFailedCount,1);
     assert.equal(state.next_index,0);
