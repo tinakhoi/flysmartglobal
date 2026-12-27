@@ -100,7 +100,7 @@
       if (!source.trim() || source.trim().length < 2 || /^([\d\s.,:/%+-]+)$/.test(source) || /^[A-Z0-9][A-Z0-9&+._/-]{1,24}$/.test(source.trim()) || /^(https?:\/\/|www\.)/i.test(source.trim()) || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(source.trim())) continue;
       items.push({ type: "text", node, source });
     }
-    const attributeNames = ["placeholder","title","aria-label","alt"];
+    const attributeNames = ["placeholder","title","aria-label","aria-description","aria-placeholder","alt"];
     const elements = [];
     if (scope.nodeType === 1) elements.push(scope);
     if (scope.querySelectorAll) scope.querySelectorAll("*").forEach(el => elements.push(el));
@@ -112,6 +112,12 @@
         if (!source.trim() || source.trim().length < 2) return;
         items.push({ type: "attribute", element, name, source });
       });
+      // Input controls do not expose their visible button text as text nodes.
+      // Translate only fixed action labels, never user-entered values.
+      if (element.matches("input[type='button'],input[type='submit'],input[type='reset']") && element.hasAttribute("value")) {
+        const source = rememberAttribute(element, "value");
+        if (source.trim().length >= 2) items.push({ type: "attribute", element, name: "value", source });
+      }
     });
     return items;
   }
