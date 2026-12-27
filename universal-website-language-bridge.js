@@ -11,7 +11,7 @@
   if (root && root.document) api.install(root);
 })(typeof window !== "undefined" ? window : null, function () {
   "use strict";
-  const SUPPORTED = Object.freeze(["en", "es", "vi"]);
+  const SUPPORTED = Object.freeze(["en", "vi", "de", "fr", "es", "zh-cn", "zh-tw", "ja", "ko", "it", "pt", "ru", "ar", "th", "id"]);
   const VERSION = "2.0.0";
   const SHORT_LINK_HOSTS = Object.freeze(["tpo.li"]);
   // Only strategies with a verified native locale route are enabled.
@@ -24,8 +24,12 @@
     kiwitaxi: Object.freeze({hosts:Object.freeze(["kiwitaxi.com"]),strategy:"unverified-url-locale"})
   });
   function normalizeLanguage(value) {
-    const lang=String(value||"").trim().toLowerCase().split(/[-_]/)[0];
-    return SUPPORTED.includes(lang)?lang:"en";
+    const raw=String(value||"").trim().toLowerCase().replace(/_/g,"-");
+    if(raw==="zh"||raw==="zh-hans"||raw==="zh-sg")return "zh-cn";
+    if(raw==="zh-hant"||raw==="zh-hk"||raw==="zh-mo")return "zh-tw";
+    if(SUPPORTED.includes(raw))return raw;
+    const base=raw.split("-")[0];
+    return SUPPORTED.includes(base)?base:"en";
   }
   function hostnameMatches(hostname,domain) {
     const host=String(hostname||"").toLowerCase().replace(/^www\./,"");
