@@ -105,8 +105,8 @@
     let group = [], chars = 0;
     missing.forEach(item => {
       const length = item.source.length;
-      if (length > 4500) return;
-      if (group.length >= 30 || chars + length > 12000) {
+      if (length > 3000) return;
+      if (group.length >= 20 || chars + length > 12000) {
         groups.push(group); group = []; chars = 0;
       }
       group.push(item); chars += length;
@@ -125,7 +125,7 @@
           body: JSON.stringify({
             texts: batch.map(item => item.source),
             targetLanguage: locale,
-            sourceLanguage: "auto"
+            sourceLanguage: normalize(window.FSG_CONTENT_LANGUAGE || document.documentElement.lang || "en")
           })
         });
         const data = await response.json().catch(() => null);
@@ -144,7 +144,7 @@
       }
     }
     // Oversized strings are intentionally left unchanged and counted as failures.
-    failed += missing.filter(item => item.source.length > 4500).length;
+    failed += missing.filter(item => item.source.length > 3000).length;
     return { translated, failed };
   }
 
