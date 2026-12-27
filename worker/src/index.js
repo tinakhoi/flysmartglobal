@@ -389,7 +389,7 @@ async function handle(request,env,executionCtx){
       const destinations=Array.isArray(index?.destinations)?index.destinations:[];
       const passports=Array.isArray(passportData?.passports)?passportData.passports:[];
       const portalDestinations=Array.isArray(portalData?.destinations)?portalData.destinations:[];
-      if(destinations.length<120||passports.length<120||portalDestinations.length<1)return fail("Global reference catalogue returned incomplete country coverage.",502);
+      if(destinations.length<185||passports.length<185||portalDestinations.length<1)return fail("Global reference catalogue returned incomplete country coverage.",502);
       const byCode=new Map();
       for(const item of destinations){
         const code=String(item?.iso2||"").toUpperCase();
