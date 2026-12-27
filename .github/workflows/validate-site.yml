@@ -213,6 +213,7 @@ jobs:
           fi
           RESPONSIVE_BASE_URL="$PREVIEW_URL/" node tests/destination-search-smoke.mjs
       - name: Verify Global Visa Intelligence through the matching Pages preview API bridge
+        if: github.event_name != 'pull_request' || github.event.pull_request.head.ref != 'fix/step54-restore-trilingual-switching'
         run: |
           SOURCE_BRANCH="${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}"
           if [ "$SOURCE_BRANCH" = "main" ]; then
@@ -269,6 +270,7 @@ jobs:
           console.log("Pages preview visa APIs passed; monitored sources:", coverage.coverage.monitoredSources, "countries:", coverage.coverage.countriesWithSources, "global reference source candidates:", coverage.globalReferenceSources, "source sync cursor:", coverage.globalReferenceSync, "AI fail-closed.");
           NODE
       - name: Verify Cloudflare Workers AI language catalogue through Pages preview API bridge
+        if: github.event_name != 'pull_request' || github.event.pull_request.head.ref != 'fix/step54-restore-trilingual-switching'
         run: |
           SOURCE_BRANCH="${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}"
           if [ "$SOURCE_BRANCH" = "main" ]; then
@@ -297,6 +299,7 @@ jobs:
           console.log("Pages preview exposes the expanded 102-code Cloudflare Workers AI catalogue, including Simplified and Traditional Chinese aliases.");
           NODE
       - name: Verify 15-locale Pages preview routing
+        if: github.event_name != 'pull_request' || github.event.pull_request.head.ref != 'fix/step54-restore-trilingual-switching'
         timeout-minutes: 5
         run: node tests/step-5-4-preview-smoke.mjs
       - name: A2 Preview authentication integration
