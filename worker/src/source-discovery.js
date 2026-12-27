@@ -60,56 +60,57 @@ export async function runGlobalSourceDiscovery(env, options = {}) {
   const nowMs=Date.now();
   if(!forced && state?.next_attempt_at && Date.parse(state.next_attempt_at)>nowMs) return {configured:true,queried:false,added:0,reason:"retry backoff",retryAt:state.next_attempt_at};
   const lastSuccess=state?.last_success_at;
-  if(!forced && !Number(state?.consecutive_failures||0) && lastSuccess && nowMs-Date.parse(lastSuccess)<6*60*60*1000) return {configured:true,queried:false,added:0,reason:"six-hour discovery cooldown",nextRunAt:new Date(Date.parse(lastSuccess)+6*60*60*1000).toISOString()};
-  const recordFailure=async(status,error)=>{
+  if(!forced && !Number(state?.consecutive_failures||0) && lastSuccess && nowMs-Date.parse(lastSuccess)<6*60*60*1000) return {configured:true,queried:false,added:0,reason:"six-hour global discovery cooldown",nextRunAt:new Date(Date.parse(lastSuccess)+6*60*60*1000).toISOString()};
+  const recordFailure=async(status,error,completedRegions=[])=>{
     const failures=Math.min(8,Math.max(0,Number(state?.consecutive_failures)||0)+1);
     const retryMinutes=Math.min(360,15*Math.pow(2,failures-1));
     const attemptedAt=now(),retryAt=new Date(Date.now()+retryMinutes*60*1000).toISOString();
     await env.DB.prepare("UPDATE legal_source_discovery_state SET last_run_at=?,last_http_status=?,last_error=?,consecutive_failures=?,next_attempt_at=? WHERE id='global-official-visa-search'").bind(attemptedAt,status??null,String(error||"Search provider request failed").slice(0,240),failures,retryAt).run();
-    return {configured:true,queried:true,added:0,status:status??null,error:"Search provider request failed",consecutiveFailures:failures,retryAt};
+    return {configured:true,queried:true,added:completedRegions.reduce((n,r)=>n+r.added,0),status:status??null,error:"Global source discovery did not complete all regions; retry scheduled.",completedRegions,consecutiveFailures:failures,retryAt};
   };
-  const index=((Number(state?.last_region_index??-1)+1)%REGIONS.length);
-  const region=REGIONS[index], query=region.query;
-  const endpoint=new URL("https://api.search.brave.com/res/v1/web/search");
-  endpoint.searchParams.set("q",query);
-  endpoint.searchParams.set("country","ALL");
-  endpoint.searchParams.set("search_lang","en");
-  endpoint.searchParams.set("count","10");
-  endpoint.searchParams.set("extra_snippets","true");
-  endpoint.searchParams.set("text_decorations","false");
-  let response;
-  try {
-    response=await fetch(endpoint.toString(),{headers:{"Accept":"application/json","X-Subscription-Token":env.BRAVE_SEARCH_API_KEY},signal:AbortSignal.timeout(12000)});
-  } catch(error) {
-    return await recordFailure(null,error?.message||"Network error");
+  const completedRegions=[];
+  const firstCandidates=[];
+  let totalResults=0,totalAdded=0;
+  for(const region of REGIONS){
+    const endpoint=new URL("https://api.search.brave.com/res/v1/web/search");
+    endpoint.searchParams.set("q",region.query);
+    endpoint.searchParams.set("country","ALL");
+    endpoint.searchParams.set("search_lang","en");
+    endpoint.searchParams.set("count","10");
+    endpoint.searchParams.set("extra_snippets","true");
+    endpoint.searchParams.set("text_decorations","false");
+    let response;
+    try{
+      response=await fetch(endpoint.toString(),{headers:{"Accept":"application/json","X-Subscription-Token":env.BRAVE_SEARCH_API_KEY},signal:AbortSignal.timeout(12000)});
+    }catch(error){
+      return await recordFailure(null,error?.message||"Network error",completedRegions);
+    }
+    if(!response.ok)return await recordFailure(response.status,"Brave Search returned HTTP "+response.status,completedRegions);
+    let data;
+    try{data=await response.json();}catch{return await recordFailure(response.status,"Search provider returned invalid JSON",completedRegions);}
+    const results=Array.isArray(data?.web?.results)?data.web.results:[];
+    let added=0,firstCandidate=null;
+    for(const item of results){
+      const url=safeCandidateUrl(item.url);
+      if(!url)continue;
+      const domain=new URL(url).hostname.toLowerCase();
+      const snippet=String([item.description,...(item.extra_snippets||[])].filter(Boolean).join("\\n")).slice(0,4000);
+      const candidate={id:crypto.randomUUID(),region:region.name,query:region.query,title:String(item.title||domain).slice(0,300),url,domain,snippet};
+      const insert=await env.DB.prepare("INSERT OR IGNORE INTO legal_source_discovery_candidates(id,region,query_text,title,url,domain,snippet,discovered_at) VALUES(?,?,?,?,?,?,?,?)").bind(candidate.id,candidate.region,candidate.query,candidate.title,candidate.url,candidate.domain,candidate.snippet,now()).run();
+      if(Number(insert?.meta?.changes||0)>0){added++;if(!firstCandidate)firstCandidate=candidate;}
+    }
+    totalResults+=results.length;totalAdded+=added;
+    if(firstCandidate)firstCandidates.push(firstCandidate);
+    completedRegions.push({name:region.name,results:results.length,added});
   }
-  if(!response.ok){
-    return await recordFailure(response.status,"Brave Search returned HTTP "+response.status);
-  }
-  let data;
-  try { data=await response.json(); }
-  catch {
-    return await recordFailure(response.status,"Search provider returned invalid JSON");
-  }
-  const results=Array.isArray(data?.web?.results)?data.web.results:[];
-  let added=0, firstCandidate=null;
-  for(const item of results){
-    const url=safeCandidateUrl(item.url);
-    if(!url) continue;
-    const domain=new URL(url).hostname.toLowerCase();
-    const snippet=String([item.description,...(item.extra_snippets||[])].filter(Boolean).join("\n")).slice(0,4000);
-    const candidate={id:crypto.randomUUID(),region:region.name,query,title:String(item.title||domain).slice(0,300),url,domain,snippet};
-    const insert=await env.DB.prepare("INSERT OR IGNORE INTO legal_source_discovery_candidates(id,region,query_text,title,url,domain,snippet,discovered_at) VALUES(?,?,?,?,?,?,?,?)").bind(candidate.id,candidate.region,candidate.query,candidate.title,candidate.url,candidate.domain,candidate.snippet,now()).run();
-    if(Number(insert?.meta?.changes||0)>0){added++;if(!firstCandidate)firstCandidate=candidate;}
-  }
-  let aiStatus="not_run";
-  if(firstCandidate){
-    const ai=await classifyCandidate(env,firstCandidate);aiStatus=ai.status;
-    await env.DB.prepare("UPDATE legal_source_discovery_candidates SET ai_status=?,ai_model=?,ai_analysis_json=? WHERE id=?").bind(ai.status,MODEL,ai.analysis?JSON.stringify(ai.analysis):null,firstCandidate.id).run();
-  }
+  const triage=await Promise.all(firstCandidates.map(async candidate=>{
+    const ai=await classifyCandidate(env,candidate);
+    await env.DB.prepare("UPDATE legal_source_discovery_candidates SET ai_status=?,ai_model=?,ai_analysis_json=? WHERE id=?").bind(ai.status,MODEL,ai.analysis?JSON.stringify(ai.analysis):null,candidate.id).run();
+    return {region:candidate.region,status:ai.status};
+  }));
   const completedAt=now(),nextRunAt=new Date(Date.now()+6*60*60*1000).toISOString();
-  await env.DB.prepare("UPDATE legal_source_discovery_state SET last_region_index=?,last_run_at=?,last_success_at=?,last_http_status=200,last_error=NULL,consecutive_failures=0,next_attempt_at=? WHERE id='global-official-visa-search'").bind(index,completedAt,completedAt,nextRunAt).run();
-  return {configured:true,queried:true,region:region.name,results:results.length,added,aiStatus,nextRunAt};
+  await env.DB.prepare("UPDATE legal_source_discovery_state SET last_region_index=?,last_run_at=?,last_success_at=?,last_http_status=200,last_error=NULL,consecutive_failures=0,next_attempt_at=? WHERE id='global-official-visa-search'").bind(REGIONS.length-1,completedAt,completedAt,nextRunAt).run();
+  return {configured:true,queried:true,region:"Global",regions:completedRegions,results:totalResults,added:totalAdded,aiTriage:triage,nextRunAt};
 }
 export async function adminLegalSourceCandidates(env) {
   const [state,newsState,history,rows]=await Promise.all([
