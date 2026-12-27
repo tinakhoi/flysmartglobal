@@ -22,7 +22,6 @@ jobs:
   deploy-preview:
     name: Build and deploy isolated Step 5.4 Preview
     runs-on: ubuntu-latest
-    environment: step54-preview
     steps:
       - name: Check out source
         uses: actions/checkout@v4
