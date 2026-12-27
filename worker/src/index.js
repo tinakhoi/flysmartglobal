@@ -748,8 +748,13 @@ async function handle(request,env,executionCtx){
   }
 
   if(path==="/api/aviation/schedule-provider-status"&&method==="GET"){
+    const configured=isFlightAwareCommercialScheduleEnabled(env);
+    return json({ok:true,provider:"FlightAware AeroAPI",configured,status:configured?"READY":"SCHEDULE_PROVIDER_NOT_CONFIGURED",commercialLicenseRequired:true,notice:"No live schedule query is made by this status endpoint."},200,{...headers,"Cache-Control":"no-store"});
+  }
+
+  if(path==="/api/aviation/oag-provider-status"&&method==="GET"){
     const configured=typeof env.OAG_SUBSCRIPTION_KEY==="string"&&env.OAG_SUBSCRIPTION_KEY.trim().length>=16;
-    return json({ok:true,provider:"OAG Flight Info v2",configured,status:configured?"CONFIGURED_NOT_YET_AUTHENTICATED":"OAG_PROVIDER_NOT_CONFIGURED",endpoint:"/api/aviation/oag-flights",authenticationVerified:false,alternativeProvider:{name:"FlightAware AeroAPI",configured:isFlightAwareCommercialScheduleEnabled(env),commercialLicenseRequired:true},notice:"A configured secret does not prove OAG authentication; a permitted OAG lookup is required."},200,{...headers,"Cache-Control":"no-store"});
+    return json({ok:true,provider:"OAG Flight Info v2",configured,status:configured?"CONFIGURED_NOT_YET_AUTHENTICATED":"OAG_PROVIDER_NOT_CONFIGURED",endpoint:"/api/aviation/oag-flights",authenticationVerified:false,notice:"A configured secret does not prove OAG authentication; a permitted OAG lookup is required."},200,{...headers,"Cache-Control":"no-store"});
   }
 
   // FlightAware AeroAPI scheduled arrivals. API key is optional at deploy time and must
