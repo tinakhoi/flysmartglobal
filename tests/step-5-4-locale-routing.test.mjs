@@ -263,3 +263,18 @@ test("non-HTML static assets are returned without HTML runtime injection", async
   assert.equal(await response.text(), "window.FSG=true;");
   assert.equal(response.headers.get("x-fsg-route-locale"), null);
 });
+
+test("localized routes emit canonical, hreflang, language and RTL metadata", async () => {
+  const html = '<!doctype html><html lang="en" dir="ltr"><head><title>Travel Tools</title><link rel="canonical" href="https://flysmartglobal.pages.dev/"></head><body>English content</body></html>';
+  const env = assetEnv({ "/travel-tools/": html });
+  const response = await worker.fetch(new Request("https://flysmartglobal.pages.dev/ar/travel-tools/"), env);
+  const body = await response.text();
+  assert.equal(response.status, 200);
+  assert.match(body, /<html[^>]+lang="ar"[^>]+dir="rtl"/i);
+  assert.match(body, /<link rel="canonical" href="https:\/\/flysmartglobal\.pages\.dev\/ar\/travel-tools\/">/);
+  for (const [code, tag] of [["en","en"],["es","es"],["vi","vi"],["de","de"],["fr","fr"],["zh-cn","zh-CN"],["zh-tw","zh-TW"],["ja","ja"],["ko","ko"],["it","it"],["pt","pt"],["ru","ru"],["ar","ar"],["th","th"],["id","id"]]) {
+    assert.ok(body.includes('hreflang="' + tag + '"'), "Missing hreflang " + code);
+  }
+  assert.match(body, /hreflang="x-default"/);
+  assert.equal((body.match(/rel="canonical"/g) || []).length, 1, "Only one canonical link may be emitted");
+});
