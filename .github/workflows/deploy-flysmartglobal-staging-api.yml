@@ -154,13 +154,25 @@ jobs:
           const base = process.env.STAGING_API_URL;
           async function get(path) {
             let lastStatus = 0, lastBody = null;
-            for (let attempt = 1; attempt <= 20; attempt++) {
+            for (let attempt = 1; attempt <= 10; attempt++) {
               const response = await fetch(base + path, { headers: { accept: "application/json", "cache-control": "no-cache" } });
               const body = await response.json().catch(() => null);
               if (response.ok && body?.ok) return body;
               lastStatus = response.status;
               lastBody = body;
-              console.log("Waiting for staging Worker propagation:", path, "HTTP", lastStatus, "attempt", attempt + "/20");
+              // Cloudflare error 1027 means the account-wide Workers daily request
+              // allowance is exhausted. It is explicitly non-retryable until reset;
+              // do not burn more requests or mislabel this as deployment propagation.
+              if (body?.error_code === 1027 || body?.error_name === "workers_daily_limit") {
+                throw new Error("STAGING_BLOCKED_WORKERS_DAILY_LIMIT: Cloudflare Workers daily free-tier request allowance is exhausted. No retries were attempted. Re-run after the UTC daily reset.");
+              }
+              if (response.status === 429) {
+                throw new Error(path + " was rate limited (HTTP 429); stopping without retry. " + JSON.stringify(lastBody));
+              }
+              if (![404, 502, 503, 504].includes(response.status)) {
+                throw new Error(path + " returned non-retryable HTTP " + lastStatus + " " + JSON.stringify(lastBody));
+              }
+              console.log("Waiting for staging Worker propagation:", path, "HTTP", lastStatus, "attempt", attempt + "/10");
               await new Promise(resolve => setTimeout(resolve, 2000));
             }
             throw new Error(path + " failed after deployment propagation wait: HTTP " + lastStatus + " " + JSON.stringify(lastBody));
