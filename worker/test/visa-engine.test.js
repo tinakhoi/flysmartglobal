@@ -50,6 +50,7 @@ test("visa check preserves a selected airline flight number and rejects mismatch
   assert.equal(validateVisaCheckInput({...validInput,flightNumber:"AA123"}).ok,true);
   assert.equal(validateVisaCheckInput({...validInput,flightNumber:"AA123"}).value.flightNumber,"AA123");
   assert.equal(validateVisaCheckInput({...validInput,flightNumber:"AA123",airlineCode:"BA"}).ok,false);
+  assert.equal(validateVisaCheckInput({...validInput,airlineCode:"NIA",flightNumber:"AB123"}).ok,true,"ICAO-only carrier references must not reject the actual IATA flight designator on a ticket");
   assert.equal(validateVisaCheckInput({...validInput,flightNumber:"not-a-flight"}).ok,false);
   assert.equal(validateVisaCheckInput({...validInput,flightNumber:""}).ok,true);
 });

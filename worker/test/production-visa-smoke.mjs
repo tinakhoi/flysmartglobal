@@ -35,6 +35,12 @@ if(!passportReference.response.ok||passportReference.body?.ok!==true||passportRe
  console.error("Production passport-specific 199 x 199 visa reference failed:",passportReference.response.status,passportReference.body);process.exit(1);
 }
 console.log("Production passport-specific reference passed:",passportReference.body.passportNationality,"→",passportReference.body.destination.iso2,passportReference.body.passportAssessment.requirement,"visa types:",passportReference.body.matchingVisaTypes.length);
+
+const issuerDocumentTypes=await request("/api/visa/document-types?issuer=US");
+if(!issuerDocumentTypes.response.ok||issuerDocumentTypes.body?.ok!==true||issuerDocumentTypes.body?.issuerCountry!=="US"||!Array.isArray(issuerDocumentTypes.body.types)||issuerDocumentTypes.body.classification!=="EXTERNAL_REFERENCE_NOT_FSG_VERIFIED"){
+ console.error("Country-specific visa / residence document type catalogue failed or was mislabelled:",issuerDocumentTypes.response.status,issuerDocumentTypes.body);process.exit(1);
+}
+console.log("Country-specific U.S. visa / residence document type catalogue passed:",issuerDocumentTypes.body.types.length,"external reference names; not treated as verified law.");
 const coverage=await request("/api/visa/coverage");
 if(!coverage.response.ok||coverage.body?.ok!==true||!["LIMITED_VERIFIED_RULE_COVERAGE","LIMITED_VERIFIED_APPLICATION_COVERAGE","LIMITED_VERIFIED_VISA_AND_APPLICATION_COVERAGE","NO_VERIFIED_VISA_RULES_YET"].includes(coverage.body.coverageStatus)){
  if(!Array.isArray(coverage.body?.officialSourceCatalog?.byCountryAndTopic)||!Array.isArray(coverage.body?.officialSourceCatalog?.coverageGaps)||!Array.isArray(coverage.body?.officialSourceCatalog?.requiredTopics)||coverage.body.officialSourceCatalog.requiredTopics.length!==6){
@@ -63,6 +69,20 @@ if(!airlineDirectory.response.ok||airlineDirectory.body?.ok!==true||!["AIRLINE_P
 if(airlineDirectory.body.airlines.some(item=>!item.name||(!item.iataCode&&!item.icaoCode))){
  console.error("Production global airline directory returned an incomplete carrier:",airlineDirectory.body.airlines);process.exit(1);
 }
+const fullAirlineDirectory=await request("/api/aviation/airlines?all=1");
+if(!fullAirlineDirectory.response.ok||fullAirlineDirectory.body?.ok!==true||!Array.isArray(fullAirlineDirectory.body.airlines)||!["LIVE_AIRLINE_RESULTS","AIRLINE_REFERENCE_UNAVAILABLE"].includes(fullAirlineDirectory.body.status)){
+ console.error("Production full airline reference directory failed:",fullAirlineDirectory.response.status,fullAirlineDirectory.body);process.exit(1);
+}
+if(fullAirlineDirectory.body.airlines.some(item=>!item.name||(!item.iataCode&&!item.icaoCode))){
+ console.error("Full airline reference directory contains invalid carrier codes:",fullAirlineDirectory.body.airlines);process.exit(1);
+}
+console.log("Production full airline directory passed:",fullAirlineDirectory.body.status,"records:",fullAirlineDirectory.body.airlines.length,"license:",fullAirlineDirectory.body.license||"not returned");
+
+const airlineDirectoryPage2=await request("/api/aviation/airlines?all=1&offset=1500");
+if(!airlineDirectoryPage2.response.ok||airlineDirectoryPage2.body?.ok!==true||!["LIVE_AIRLINE_RESULTS","NO_AIRLINE_MATCHES","AIRLINE_REFERENCE_UNAVAILABLE"].includes(airlineDirectoryPage2.body.status)||!Array.isArray(airlineDirectoryPage2.body.airlines)){
+ console.error("Production paginated airline reference directory failed:",airlineDirectoryPage2.response.status,airlineDirectoryPage2.body);process.exit(1);
+}
+console.log("Production airline directory pagination passed:",airlineDirectoryPage2.body.status,"offset:",airlineDirectoryPage2.body.offset);
 const scheduleDate=new Date(Date.now()+2*86400000).toISOString().slice(0,10);
 const schedule=await request("/api/aviation/airport-arrivals?airport=MEX&airline=AM&date="+scheduleDate);
 if(!schedule.response.ok||schedule.body?.ok!==true||!["SCHEDULE_PROVIDER_NOT_CONFIGURED","SCHEDULE_RATE_LIMITED","LIVE_SCHEDULE_RESULTS","NO_MATCHING_SCHEDULED_FLIGHTS","SCHEDULE_PROVIDER_UNAVAILABLE"].includes(schedule.body.status)||!Array.isArray(schedule.body.flights)){
@@ -81,6 +101,12 @@ if(!assistant.response.ok||assistant.body?.ok!==true||!["ADVISORY_SOURCE_GROUNDE
 console.log("Production visa rule coverage passed:",coverage.body.coverageStatus,coverage.body.verifiedRuleCount);
 console.log("Production global airline directory passed:",airlineDirectory.body.status,"carriers:",airlineDirectory.body.airlines.length);
 console.log("Production scheduled-flight lookup passed:",schedule.body.status,"verified schedule rows:",schedule.body.flights.length);
+
+const icaoSchedule=await request("/api/aviation/airport-arrivals?airport=MEX&airlineIcao=AMX&date="+scheduleDate);
+if(!icaoSchedule.response.ok||icaoSchedule.body?.ok!==true||!["SCHEDULE_PROVIDER_NOT_CONFIGURED","SCHEDULE_RATE_LIMITED","LIVE_SCHEDULE_RESULTS","NO_MATCHING_SCHEDULED_FLIGHTS","SCHEDULE_PROVIDER_UNAVAILABLE","SCHEDULE_PROVIDER_ERROR","SCHEDULE_LOOKAHEAD_LIMIT"].includes(icaoSchedule.body.status)){
+ console.error("Production ICAO-only airline schedule lookup rejected a valid carrier code:",icaoSchedule.response.status,icaoSchedule.body);process.exit(1);
+}
+console.log("Production ICAO-only schedule lookup passed:",icaoSchedule.body.status);
 console.log("Production visa check passed:",check.body.visaEligibility.status,check.body.transitReadiness.status,check.body.airlineBoardingReadiness.status,check.body.borderEntryReadiness.status);
 console.log("Production application route lookup passed:",application.body.status,"verified routes:",application.body.routes.length,"offices:",offices.body.offices.length);
 if(assistant.body.liveSearchStatus!=="LIVE_SEARCH_COMPLETED_UNVERIFIED"||!Array.isArray(assistant.body.liveSearchCandidates)||assistant.body.liveSearchCandidates.some(item=>{try{const url=new URL(item.url);return url.protocol!=="https:"||item.verificationStatus!=="UNVERIFIED_SEARCH_CANDIDATE"||item.authorityConfirmed!==false;}catch{return true;}})){console.error("Production Brave live visa search check failed: API key missing, search unavailable, or candidate safety labels invalid.",assistant.body.liveSearchStatus,assistant.body.liveSearchCandidates?.length);process.exit(1);}

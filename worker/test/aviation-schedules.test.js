@@ -17,6 +17,14 @@ function envWithDb(extra={}){
 function req(query){return new Request("https://api.example.test/api/aviation/airport-arrivals?"+query,{method:"GET"});}
 function statusReq(query){return new Request("https://api.example.test/api/aviation/flight-status?"+query,{method:"GET"});}
 
+test("known-flight status lookup is public for pre-booking visitors when provider is not configured",async()=>{
+  const date=new Date(Date.now()+86400000).toISOString().slice(0,10);
+  const response=await worker.fetch(statusReq("carrier=AA&flightNumber=123&date="+date),envWithDb());
+  const body=await response.json();
+  assert.equal(response.status,200);
+  assert.equal(body.status,"FLIGHTBYTE_PROVIDER_NOT_CONFIGURED");
+});
+
 test("global airline directory search requires a meaningful query",async()=>{
   const response=await worker.fetch(new Request("https://api.example.test/api/aviation/airlines?search=A"),envWithDb());
   assert.equal(response.status,400);
@@ -34,6 +42,26 @@ test("global airline directory can return the full active carrier list for the n
     assert.equal(body.datasetRecords,1);
     assert.equal(body.airlines[0].name,"Alpha Air");
   }finally{globalThis.fetch=originalFetch;}
+});
+test("global airline directory offset pagination returns the next carrier page",async()=>{
+  const originalFetch=globalThis.fetch;
+  globalThis.fetch=async()=>new Response(JSON.stringify([
+    {name:"Alpha Air",iata:"AA",icao:"AAA",country:"Aland",active:true},
+    {name:"Beta Air",iata:"BB",icao:"BBB",country:"Bland",active:true}
+  ]),{status:200,headers:{"content-type":"application/json"}});
+  try{
+    const response=await worker.fetch(new Request("https://api.example.test/api/aviation/airlines?all=1&offset=1"),envWithDb());
+    const body=await response.json();
+    assert.equal(response.status,200);
+    assert.equal(body.offset,1);
+    assert.equal(body.airlines.length,1);
+    assert.equal(body.airlines[0].name,"Beta Air");
+    assert.equal(body.hasMore,false);
+  }finally{globalThis.fetch=originalFetch;}
+});
+test("global airline directory rejects malformed pagination offsets",async()=>{
+  const response=await worker.fetch(new Request("https://api.example.test/api/aviation/airlines?all=1&offset=1.5"),envWithDb());
+  assert.equal(response.status,400);
 });
 test("global airline directory searches the ODbL community catalogue without paid Aviationstack",async()=>{
   const originalFetch=globalThis.fetch;let requested="";
@@ -57,6 +85,20 @@ test("aviation schedule lookup validates airport, airline and calendar date",asy
   assert.match((await response.json()).error,/valid destination airport/i);
   const invalidDate=await worker.fetch(req("airport=MEX&airline=AA&date=2027-02-30"),envWithDb());
   assert.equal(invalidDate.status,400);
+});
+test("scheduled-arrival lookup accepts an ICAO-only carrier reference",async()=>{
+  const originalFetch=globalThis.fetch;let called=false;
+  globalThis.fetch=async()=>{called=true;throw new Error("schedule provider must remain disabled without commercial license");};
+  try{
+    const date=new Date(Date.now()+86400000).toISOString().slice(0,10);
+    const response=await worker.fetch(req("airport=MEX&airlineIcao=AMX&date="+date),envWithDb());
+    const body=await response.json();
+    assert.equal(response.status,200);
+    assert.equal(body.status,"SCHEDULE_PROVIDER_NOT_CONFIGURED");
+    assert.equal(body.provider,"FlightAware AeroAPI");
+    assert.deepEqual(body.flights,[]);
+    assert.equal(called,false);
+  }finally{globalThis.fetch=originalFetch;}
 });
 test("global airport-arrival schedules remain explicitly unavailable without paid provider calls",async()=>{
   const originalFetch=globalThis.fetch;let called=false;

@@ -640,7 +640,7 @@ async function handle(request,env,executionCtx){
     const date=String(url.searchParams.get("date")||"").trim();
     const origin=String(url.searchParams.get("origin")||"").trim().toUpperCase();
     if(!validateFlightLookup({carrier,flightNumber,date,origin})||!validDate(date))return fail("Choose a valid carrier, flight number, departure date and optional origin IATA code.");
-    if(!env.FLIGHTBYTE_API_KEY)return json({ok:true,status:"FLIGHTBYTE_PROVIDER_NOT_CONFIGURED",flight:null,message:"Flight status lookup is not connected. Add the FlightByte Free API key as a Cloudflare Pages Production secret to enable it."},200,headers);
+    if(!env.FLIGHTBYTE_API_KEY)return json({ok:true,status:"FLIGHTBYTE_PROVIDER_NOT_CONFIGURED",flight:null,message:"Flight status lookup is not connected. Add FLIGHTBYTE_API_KEY as a Cloudflare Worker production secret to enable it."},200,headers);
     const rateKey=await sign("flightbyte-lookup|"+(request.headers.get("CF-Connecting-IP")||"unknown"),env.SESSION_SECRET);
     const recent=await env.DB.prepare("SELECT COUNT(*) AS n FROM auth_attempts WHERE attempt_key=? AND attempted_at>datetime('now','-1 minute')").bind(rateKey).first();
     if(Number(recent?.n||0)>=20)return fail("Flight status lookup rate limit reached. Please wait before trying again.",429);
@@ -668,7 +668,9 @@ async function handle(request,env,executionCtx){
   if(path==="/api/aviation/airlines"&&method==="GET"){
     const search=String(url.searchParams.get("search")||"").trim().slice(0,80);
     const allRequested=url.searchParams.get("all")==="1";
+    const offsetRaw=url.searchParams.get("offset")||"0",offset=Number(offsetRaw);
     if(search.length<2&&!allRequested)return fail("Enter at least two characters to search, or request the full directory.");
+    if(!/^\d{1,6}$/.test(offsetRaw)||!Number.isSafeInteger(offset)||offset<0||offset>50000)return fail("Choose a valid airline directory result offset.");
     const cache=globalThis.caches?.default,cacheRequest=new Request("https://flysmartglobal-api.tinakhoi0303.workers.dev/__cache/airline-directory-v1");
     let rows=null;
     if(cache){const cached=await cache.match(cacheRequest);if(cached){try{rows=await cached.json();}catch{rows=null;}}}
@@ -685,8 +687,8 @@ async function handle(request,env,executionCtx){
     }
     const q=search.toLowerCase();
     const filtered=rows.map(normalizeAirline).filter(Boolean).filter(item=>(item.name+" "+item.iataCode+" "+item.icaoCode+" "+item.country+" "+item.callsign).toLowerCase().includes(q)).sort((a,b)=>a.name.localeCompare(b.name));
-    const matches=filtered.slice(0,1500);
-    return json({ok:true,status:matches.length?"LIVE_AIRLINE_RESULTS":"NO_AIRLINE_MATCHES",airlines:matches,totalMatches:filtered.length,datasetRecords:filtered.length,resultsLimit:1500,checkedAt:new Date().toISOString(),source:"OpenFlights-derived global community airline reference via staticdata.dev",license:"ODbL-1.0",attribution:"Airline data derived from OpenFlights and provided by staticdata.dev under the Open Database License (ODbL) 1.0. Database adaptations must comply with ODbL share-alike terms.",notice:"Community-maintained reference; codes and operating status can lag. Confirm current carrier designators with IATA or the airline. This is not a schedule or proof that a carrier operates a route."},200,{...headers,"Cache-Control":"public, max-age=300"});
+    const matches=filtered.slice(offset,offset+1500);
+    return json({ok:true,status:matches.length?"LIVE_AIRLINE_RESULTS":"NO_AIRLINE_MATCHES",airlines:matches,totalMatches:filtered.length,datasetRecords:filtered.length,resultsLimit:1500,offset,hasMore:offset+matches.length<filtered.length,checkedAt:new Date().toISOString(),source:"OpenFlights-derived global community airline reference via staticdata.dev",license:"ODbL-1.0",attribution:"Airline data derived from OpenFlights and provided by staticdata.dev under the Open Database License (ODbL) 1.0. Database adaptations must comply with ODbL share-alike terms.",notice:"Community-maintained reference; codes and operating status can lag. Confirm current carrier designators with IATA or the airline. This is not a schedule or proof that a carrier operates a route."},200,{...headers,"Cache-Control":"public, max-age=300"});
   }
 
   if(path==="/api/aviation/providers"&&method==="GET"){
@@ -709,7 +711,7 @@ async function handle(request,env,executionCtx){
     const airline=String(url.searchParams.get("airline")||"").trim().toUpperCase();
     const airlineIcao=String(url.searchParams.get("airlineIcao")||"").trim().toUpperCase();
     const date=String(url.searchParams.get("date")||"").trim();
-    if(!/^[A-Z]{3}$/.test(airport)||!/^[A-Z0-9]{2}$/.test(airline)|| (airlineIcao&&!/^[A-Z]{3}$/.test(airlineIcao))||!/^\d{4}-\d{2}-\d{2}$/.test(date)||!validDate(date))return fail("Choose a valid destination airport, airline and travel date.");
+    if(!/^[A-Z]{3}$/.test(airport)||(!/^[A-Z0-9]{2}$/.test(airline)&&!(/^[A-Z]{3}$/.test(airlineIcao)&&!airline))||(airline&&!/^[A-Z0-9]{2}$/.test(airline))||(airlineIcao&&!/^[A-Z]{3}$/.test(airlineIcao))||!/^\d{4}-\d{2}-\d{2}$/.test(date)||!validDate(date))return fail("Choose a valid destination airport, IATA or ICAO airline code and travel date.");
     if(!isFlightAwareCommercialScheduleEnabled(env))return json({ok:true,status:"SCHEDULE_PROVIDER_NOT_CONFIGURED",provider:"FlightAware AeroAPI",flights:[],message:"Live schedules require both a FlightAware business-to-consumer commercial license and the FLIGHTAWARE_API_KEY Worker secret. Personal or evaluation keys are not permitted. No flight numbers are guessed."},200,headers);
     const today=new Date().toISOString().slice(0,10),maxDate=new Date(Date.now()+86400000).toISOString().slice(0,10);
     if(date<today)return json({ok:true,status:"HISTORICAL_SCHEDULE_NOT_AVAILABLE",provider:"FlightAware AeroAPI",flights:[],message:"This endpoint provides upcoming scheduled arrivals only."},200,headers);
@@ -1146,7 +1148,7 @@ async function handle(request,env,executionCtx){
     await audit(env,user.id,"wallet.account.created","wallet",walletId,{assetCode});
     return json({ok:true,wallet:{id:walletId,asset_code:assetCode},created:true,moneyMovementEnabled:false},201,headers);
   }
-  const publicVisaReferenceRead=method==="GET"&&new Set(["/api/legal/coverage","/api/visa/global-catalogue","/api/visa/document-types","/api/visa/crosscheck","/api/visa/reference-data","/api/visa/official-portals","/api/aviation/airports","/api/aviation/airlines","/api/aviation/providers","/api/aviation/schedule-provider-status"]).has(path);
+  const publicVisaReferenceRead=method==="GET"&&new Set(["/api/legal/coverage","/api/visa/global-catalogue","/api/visa/document-types","/api/visa/crosscheck","/api/visa/reference-data","/api/visa/official-portals","/api/aviation/airports","/api/aviation/airlines","/api/aviation/flight-status","/api/aviation/providers","/api/aviation/schedule-provider-status"]).has(path);
   if(path.startsWith("/api/")&&!user&&!publicVisaReferenceRead&&!(path==="/api/partner/postback"&&method==="POST")&&!(path==="/api/partner/applications"&&method==="POST"))return fail("Authentication required.",401);
 
   const withCors = (response) => new Response(response.body, { status: response.status, statusText: response.statusText, headers: { ...Object.fromEntries(response.headers.entries()), ...headers } });
