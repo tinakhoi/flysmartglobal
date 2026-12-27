@@ -246,13 +246,24 @@ export async function getVisaIntelligenceBundle({ destination, passportNationali
       if (String(record?.iso2 || "").toUpperCase() !== countryCode) throw new Error("Destination country mismatch for " + countryCode);
       const assessment = record?.visaPolicy?.byPassport?.[passport] || null;
       const visaIds = new Set(Array.isArray(assessment?.visaTypes) ? assessment.visaTypes : []);
-      const visaTypes = (Array.isArray(record?.visaTypes) ? record.visaTypes : []).filter(item => visaIds.has(item?.id)).map(item => ({
-        id: String(item.id || ""),
-        name: String(item.name || ""),
-        category: String(item.category || "other"),
-        method: String(item.method || "unknown"),
-        source: item.source || item.evidence || null
-      }));
+      const visaTypes = (Array.isArray(record?.visaTypes) ? record.visaTypes : []).filter(item => visaIds.has(item?.id)).map(item => {
+        let applyUrl = null;
+        try {
+          const candidate = new URL(item?.applyUrl || item?.applicationUrl || "");
+          if (candidate.protocol === "https:" && !candidate.username && !candidate.password) applyUrl = candidate.toString();
+        } catch {}
+        return {
+          id: String(item?.id || ""),
+          name: String(item?.name || ""),
+          category: String(item?.category || "other"),
+          method: String(item?.method || "unknown"),
+          stayDays: Number.isFinite(Number(item?.stayDays)) ? Number(item.stayDays) : null,
+          validityDays: Number.isFinite(Number(item?.validityDays)) ? Number(item.validityDays) : null,
+          entries: item?.entries ?? null,
+          applyUrl,
+          source: item?.source || item?.evidence || null
+        };
+      });
       const primarySources = (Array.isArray(record?.meta?.primarySources) ? record.meta.primarySources : []).map(source => ({
         name: String(source?.name || "Source"),
         type: ["government", "igo"].includes(source?.type) ? source.type : "other",
