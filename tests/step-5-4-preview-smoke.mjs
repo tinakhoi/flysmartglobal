@@ -45,6 +45,8 @@ const liveTranslation = await post("/api/translate", {
 });
 assert.equal(liveTranslation.data.ok, true);
 assert.equal(liveTranslation.data.targetLanguage, "de");
+assert.equal(liveTranslation.data.provider, "Cloudflare Workers AI");
+assert.equal(liveTranslation.data.machineTranslated, true);
 assert.equal(liveTranslation.data.translations.length, 2);
 assert.ok(liveTranslation.data.translations.every(item => typeof item.text === "string" && item.text.trim().length > 0),
   "Pages Preview must return actual translated text from Cloudflare Workers AI.");
