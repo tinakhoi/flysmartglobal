@@ -44,6 +44,18 @@ test("route-selected locale notifies legacy EN/ES/VI modules after deferred swit
   assert.ok(switcher.indexOf('select.dispatchEvent(new Event("change"') < switcher.indexOf('const fallback = window.FSG_LOCALE_FALLBACK'));
 });
 
+test("shared DOM localization runtime is injected for all locale routes", () => {
+  const workerSource = readFileSync(new URL("../_worker.js", import.meta.url), "utf8");
+  const localizer = readFileSync(new URL("../fsg-global-dom-localizer.js", import.meta.url), "utf8");
+  const dynamicTranslations = readFileSync(new URL("../fsg-text-translation.js", import.meta.url), "utf8");
+  assert.ok(workerSource.includes("fsg-global-dom-localizer.js"));
+  for (const code of ["en","es","vi","de","fr","zh-cn","zh-tw","ja","ko","it","pt","ru","ar","th","id"]) {
+    assert.ok(localizer.includes(JSON.stringify(code)), "DOM localizer missing " + code);
+    assert.ok(dynamicTranslations.includes(JSON.stringify(code)), "dynamic translation helper missing " + code);
+  }
+  assert.ok(localizer.includes("MutationObserver"));
+  assert.ok(localizer.includes("targetLanguage: locale"));
+});
 test("locale route parser supports regional Chinese route prefixes", () => {
   assert.deepEqual(localeRoute("/zh-cn/visa-immigration/"), { locale: "zh-cn", assetPath: "/visa-immigration/" });
   assert.deepEqual(localeRoute("/zh-tw/"), { locale: "zh-tw", assetPath: "/" });
