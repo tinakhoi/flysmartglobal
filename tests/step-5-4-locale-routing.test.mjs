@@ -74,6 +74,73 @@ test("translation API accepts all 15 platform locales through its Worker route",
   assert.equal(modelCalls.length, 15);
 });
 
+test("translation falls back to multilingual GLM when M2M100 is transiently rate-limited", async () => {
+  const models = [];
+  const env = {
+    SITE_ORIGIN: "https://site.example.test",
+    SESSION_SECRET: "step54-test-secret",
+    DB: {
+      prepare() {
+        return {
+          bind() { return this; },
+          async first() { return { n: 0 }; },
+          async run() { return { meta: { changes: 1 } }; }
+        };
+      }
+    },
+    AI: {
+      async run(model) {
+        models.push(model);
+        if (model === "@cf/meta/m2m100-1.2b") throw new Error("429 rate limit");
+        return { response: "Hallo Reisender" };
+      }
+    }
+  };
+  const response = await apiWorker.fetch(new Request("https://api.example.test/api/translate", {
+    method: "POST",
+    headers: { "Origin": "https://site.example.test", "Content-Type": "application/json" },
+    body: JSON.stringify({ texts: ["Hello traveler"], targetLanguage: "de", sourceLanguage: "en" })
+  }), env);
+  const result = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(result.ok, true);
+  assert.equal(result.model, "@cf/zai-org/glm-4.7-flash");
+  assert.equal(result.translations[0].text, "Hallo Reisender");
+  assert.deepEqual(models, ["@cf/meta/m2m100-1.2b", "@cf/zai-org/glm-4.7-flash"]);
+});
+
+test("translation reports exhausted daily Workers AI allowance without retrying another model", async () => {
+  const models = [];
+  const env = {
+    SITE_ORIGIN: "https://site.example.test",
+    SESSION_SECRET: "step54-test-secret",
+    DB: {
+      prepare() {
+        return {
+          bind() { return this; },
+          async first() { return { n: 0 }; },
+          async run() { return { meta: { changes: 1 } }; }
+        };
+      }
+    },
+    AI: {
+      async run(model) {
+        models.push(model);
+        throw new Error("daily neuron allowance exceeded");
+      }
+    }
+  };
+  const response = await apiWorker.fetch(new Request("https://api.example.test/api/translate", {
+    method: "POST",
+    headers: { "Origin": "https://site.example.test", "Content-Type": "application/json" },
+    body: JSON.stringify({ texts: ["Hello traveler"], targetLanguage: "de", sourceLanguage: "en" })
+  }), env);
+  const result = await response.json();
+  assert.equal(response.status, 503);
+  assert.match(result.error, /daily usage allowance is exhausted/);
+  assert.deepEqual(models, ["@cf/meta/m2m100-1.2b"]);
+});
+
 test("route-selected locale notifies legacy EN/ES/VI modules after deferred switcher initialization", () => {
   const switcher = readFileSync(new URL("../fsg-language-switcher.js", import.meta.url), "utf8");
   assert.ok(switcher.includes('select.dataset.fsgSkipNavigation = "true";'));
