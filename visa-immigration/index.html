@@ -57,7 +57,7 @@ input,select,textarea,button{max-width:100%;min-width:0}
 <label class="field"><span id="lOriginCountry">Departure airport country</span><select name="originAirportCountry"><option value="">Choose departure country</option></select></label>
 <label class="field"><span id="lOriginAirport">Departure airport</span><input name="originAirportSearch" type="search" maxlength="80" placeholder="Search airport, city or IATA code"><select name="originAirportCode" disabled><option value="">Choose departure country first</option></select></label>
 <label class="field"><span id="lDestination">Destination country</span><select name="destinationCountry" required></select></label>
-<label class="field"><span id="lDestinationAirport">Destination airport (optional)</span><select name="destinationAirportCode" disabled><option value="">Choose destination country first</option></select></label>\n<p class="note wide" id="airportDataAttribution">Airport data: FreeAirportDB / OurAirports (CC-BY-4.0). Community-maintained reference; confirm critical details with the airport or airline.</p>
+<label class="field"><span id="lDestinationAirport">Destination airport (optional)</span><input name="destinationAirportSearch" type="search" maxlength="80" placeholder="Search airport, city or IATA code"><select name="destinationAirportCode" disabled><option value="">Choose destination country first</option></select></label>\n<p class="note wide" id="airportDataAttribution">Airport data: FreeAirportDB / OurAirports (CC-BY-4.0). Community-maintained reference; confirm critical details with the airport or airline.</p>
 <label class="field"><span id="lPurpose">Purpose</span><select name="purpose"><option value="tourism">Tourism / visit</option><option value="business">Business</option><option value="study">Study</option><option value="work">Work</option><option value="transit">Transit</option><option value="other">Other</option></select></label>
 <label class="field"><span id="lDeparture">Planned departure date</span><input name="departureDate" type="date" required></label>
 <label class="field"><span id="lStay">Planned stay (days)</span><input name="stayDays" type="number" min="1" max="730"></label>
@@ -89,7 +89,7 @@ input,select,textarea,button{max-width:100%;min-width:0}
 <label class="field"><span id="lTransitMode">Transit mode</span><select name="transitMode"><option value="unknown">Not sure</option><option value="airside">Airside</option><option value="landside">Landside / immigration</option></select></label>
 <p class="note wide" id="lTransitRoute">Add every transit stop below by choosing its country first, then the airport and code. You can add multiple stops.</p><input type="hidden" name="transitRoute" value="">
 <label class="field"><span id="lTransitCountry">Transit airport country</span><select name="transitAirportCountry"></select></label>
-<label class="field"><span id="lTransitAirport">Transit airport</span><select name="transitAirport" disabled><option value="">Choose transit country first</option></select></label>
+<label class="field"><span id="lTransitAirport">Transit airport</span><input name="transitAirportSearch" type="search" maxlength="80" placeholder="Search airport, city or IATA code"><select name="transitAirport" disabled><option value="">Choose transit country first</option></select></label>
 <div class="wide"><button type="button" class="secondary" id="addTransitAirport">Add transit airport</button><div id="transitAirportStops" aria-live="polite"></div></div>
 
 </div>
