@@ -146,9 +146,21 @@
     });
     if (!missing.length) return { translated: items.length, failed: 0 };
 
+    // Repeated labels and text nodes often appear across cards, menus and
+    // responsive duplicates. Translate each exact source string once per
+    // locale batch, then apply that result to every matching node. This keeps
+    // the shared AI quota for genuinely distinct visible content.
+    const missingBySource = new Map();
+    missing.forEach(item => {
+      const matches = missingBySource.get(item.source) || [];
+      matches.push(item);
+      missingBySource.set(item.source, matches);
+    });
+    const uniqueMissing = Array.from(missingBySource.keys(), source => missingBySource.get(source)[0]);
+
     const groups = [];
     let group = [], chars = 0;
-    missing.forEach(item => {
+    uniqueMissing.forEach(item => {
       const length = item.source.length;
       if (length > 3000) return;
       if (group.length >= 20 || chars + length > 12000) {
@@ -196,13 +208,14 @@
         }
         batch.forEach((item, index) => {
           const value = data.translations[index]?.text;
-          if (typeof value !== "string" || !value.trim()) { failed++; return; }
+          const matches = missingBySource.get(item.source) || [item];
+          if (typeof value !== "string" || !value.trim()) { failed += matches.length; return; }
           cache.set(locale + "\u0000" + SOURCE_LANGUAGE + "\u0000" + item.source, value);
-          if (token === generation) applyValue(item, value, locale);
-          translated++;
+          if (token === generation) matches.forEach(match => applyValue(match, value, locale));
+          translated += matches.length;
         });
       } catch (_) {
-        failed += batch.length;
+        failed += batch.reduce((sum, item) => sum + (missingBySource.get(item.source)?.length || 1), 0);
       }
       persistCache();
     }
