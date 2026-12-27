@@ -143,6 +143,7 @@ test("translation reports exhausted daily Workers AI allowance without retrying 
 
 test("route-selected locale notifies legacy EN/ES/VI modules after deferred switcher initialization", () => {
   const switcher = readFileSync(new URL("../fsg-language-switcher.js", import.meta.url), "utf8");
+  assert.match(switcher, /const PRIMARY = new Set\(\["en", "es", "vi"\]\)/, "switcher must declare the established primary locales before use");
   assert.ok(switcher.includes('select.dataset.fsgSkipNavigation = "true";'));
   assert.ok(switcher.includes("syncEvent.fsgLocaleSync = true;"));
   assert.ok(switcher.includes("select.dispatchEvent(syncEvent);"));
