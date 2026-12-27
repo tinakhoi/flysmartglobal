@@ -65,3 +65,14 @@ test("reader reports a clear access-denied reason when a source blocks automated
     assert.equal(bindings.calls.length,0);
   }finally{globalThis.fetch=original;}
 });
+
+test("reader prioritizes main article content over navigation and supports long pages",()=>{
+  const navigation=Array.from({length:35},(_,i)=>'<a href="/menu-'+i+'">Navigation item '+i+'</a>').join("");
+  const paragraphs=Array.from({length:32},(_,i)=>'<p>Embassy contact detail '+i+' includes useful visitor information.</p>').join("");
+  const html='<html lang="en"><head><title>Contact us</title></head><body><nav>'+navigation+'</nav><main><h1>Contact the Embassy</h1>'+paragraphs+'</main><footer>Footer legal links</footer></body></html>';
+  const result=extractReadableBlocks(html);
+  assert.equal(result.title,"Contact us");
+  assert.ok(result.blocks.length>20);
+  assert.ok(result.blocks.some(x=>x.text==="Embassy contact detail 31 includes useful visitor information."));
+  assert.equal(result.blocks.some(x=>/Navigation item|Footer legal links/.test(x.text)),false);
+});
