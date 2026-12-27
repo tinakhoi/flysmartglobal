@@ -267,6 +267,9 @@ jobs:
           }
           console.log("Pages preview exposes the expanded 102-code Cloudflare Workers AI catalogue, including Simplified and Traditional Chinese aliases.");
           NODE
+      - name: Verify 15-locale Pages preview routing
+        timeout-minutes: 5
+        run: node tests/step-5-4-preview-smoke.mjs
       - name: A2 Preview authentication integration
         timeout-minutes: 20
         if: github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'fix/a2-account-preview-integration'
