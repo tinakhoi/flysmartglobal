@@ -40,14 +40,17 @@ function injectLocaleRuntime(html, locale, contentLanguage, fallback) {
 function injectLocaleSeo(html, requestUrl, locale, route) {
   const url = requestUrl instanceof URL ? requestUrl : new URL(String(requestUrl));
   const basePath = route ? route.assetPath : (url.pathname || "/");
+  const canonicalOrigin = url.hostname.endsWith("." + PRODUCTION_HOST) && url.hostname !== PRODUCTION_HOST
+    ? "https://" + PRODUCTION_HOST
+    : url.origin;
   const pathFor = code => code === "en" ? basePath : "/" + code + (basePath === "/" ? "/" : basePath);
   const canonicalPath = pathFor(locale);
   const languageTag = code => ({ "zh-cn": "zh-CN", "zh-tw": "zh-TW" }[code] || code);
   const escapeAttr = value => String(value).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
   const links = [
-    '<link rel="canonical" href="' + escapeAttr(url.origin + canonicalPath) + '">',
-    ...LOCALES.map(code => '<link rel="alternate" hreflang="' + languageTag(code) + '" href="' + escapeAttr(url.origin + pathFor(code)) + '">'),
-    '<link rel="alternate" hreflang="x-default" href="' + escapeAttr(url.origin + basePath) + '">'
+    '<link rel="canonical" href="' + escapeAttr(canonicalOrigin + canonicalPath) + '">',
+    ...LOCALES.map(code => '<link rel="alternate" hreflang="' + languageTag(code) + '" href="' + escapeAttr(canonicalOrigin + pathFor(code)) + '">'),
+    '<link rel="alternate" hreflang="x-default" href="' + escapeAttr(canonicalOrigin + basePath) + '">'
   ].join("");
   let result = String(html).replace(/<link\b(?=[^>]*\brel\s*=\s*["'](?:canonical|alternate)["'])[^>]*>/gi, "");
   result = result.replace(/<html\b([^>]*)>/i, (tag, attributes) => {
