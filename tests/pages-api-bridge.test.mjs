@@ -1,8 +1,19 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import worker from "../_worker.js";
 
 const originalFetch = globalThis.fetch;
+
+test("Pages deployment config publishes the repository root in Advanced Mode", async () => {
+  const config = await readFile(new URL("../wrangler.toml", import.meta.url), "utf8");
+  assert.match(config, /^name\s*=\s*"flysmartglobal"$/m);
+  assert.match(config, /^pages_build_output_dir\s*=\s*"\."$/m);
+  assert.match(config, /^compatibility_date\s*=\s*"2026-12-27"$/m);
+  assert.match(config, /^binding\s*=\s*"DB"$/m);
+  assert.match(config, /^database_id\s*=\s*"a5a3b1a1-b988-4d65-a650-0ab36b9acec7"$/m);
+  assert.doesNotMatch(config, /^main\s*=/m, "Pages config must not be mistaken for a standalone Worker config.");
+});
 
 test("Pages preview API requests are routed to the isolated staging Worker", async () => {
   let captured;
