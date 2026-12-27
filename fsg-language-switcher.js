@@ -22,6 +22,7 @@
     return normalize(first);
   }
   function current() {
+    if (window.FSG_ROUTE_LOCALE) return normalize(window.FSG_ROUTE_LOCALE);
     const select = document.getElementById("language");
     if (select && select.value) return normalize(select.value);
     const route = routeLocale();
@@ -75,11 +76,14 @@
       select.appendChild(option);
     });
     select.value = selected;
-    select.addEventListener("change", function () {
-      const locale = normalize(select.value);
-      try { window.localStorage.setItem(STORAGE, locale); } catch (_) {}
-      window.location.assign(routePath(locale));
-    });
+    if (select.dataset.fsgLocaleBound !== "true") {
+      select.dataset.fsgLocaleBound = "true";
+      select.addEventListener("change", function () {
+        const locale = normalize(select.value);
+        try { window.localStorage.setItem(STORAGE, locale); } catch (_) {}
+        window.location.assign(routePath(locale));
+      });
+    }
     const fallback = window.FSG_LOCALE_FALLBACK === true;
     const contentLanguage = normalize(window.FSG_CONTENT_LANGUAGE || document.documentElement.lang || "en");
     document.documentElement.lang = contentLanguage;
