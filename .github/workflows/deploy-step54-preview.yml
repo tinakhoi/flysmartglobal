@@ -64,7 +64,7 @@ jobs:
           fi
           set -o pipefail
           npx --yes wrangler@4 pages deploy dist --project-name flysmartglobal --branch fix/step54-restore-trilingual-switching 2>&1 | tee /tmp/fsg-pages-deploy.log
-          PREVIEW_URL="$(grep -Eo 'https://[a-z0-9-]+[.]flysmartglobal[.]pages[.]dev' /tmp/fsg-pages-deploy.log | tail -n 1)"
+          PREVIEW_URL="$(grep -Eo 'https://[a-z0-9-]+[.]flysmartglobal[.]pages[.]dev' /tmp/fsg-pages-deploy.log | head -n 1)"
           if [ -z "$PREVIEW_URL" ]; then
             echo "::error::Wrangler did not return an exact Preview deployment URL."
             exit 1
