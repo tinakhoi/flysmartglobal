@@ -37,6 +37,26 @@ function injectLocaleRuntime(html, locale, contentLanguage, fallback) {
   return /<\/head>/i.test(html) ? html.replace(/<\/head>/i, runtime + "</head>") : runtime + html;
 }
 
+function injectLocaleSeo(html, requestUrl, locale, route) {
+  const url = requestUrl instanceof URL ? requestUrl : new URL(String(requestUrl));
+  const basePath = route ? route.assetPath : (url.pathname || "/");
+  const pathFor = code => code === "en" ? basePath : "/" + code + (basePath === "/" ? "/" : basePath);
+  const canonicalPath = pathFor(locale);
+  const languageTag = code => ({ "zh-cn": "zh-CN", "zh-tw": "zh-TW" }[code] || code);
+  const escapeAttr = value => String(value).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+  const links = [
+    '<link rel="canonical" href="' + escapeAttr(url.origin + canonicalPath) + '">',
+    ...LOCALES.map(code => '<link rel="alternate" hreflang="' + languageTag(code) + '" href="' + escapeAttr(url.origin + pathFor(code)) + '">'),
+    '<link rel="alternate" hreflang="x-default" href="' + escapeAttr(url.origin + basePath) + '">'
+  ].join("");
+  let result = String(html).replace(/<link\\b(?=[^>]*\\brel\\s*=\\s*["'](?:canonical|alternate)["'])[^>]*>/gi, "");
+  result = result.replace(/<html\\b([^>]*)>/i, (tag, attributes) => {
+    const clean = attributes.replace(/\\s(?:lang|dir)\\s*=\\s*(["'])[^"']*\\1/gi, "");
+    return '<html' + clean + ' lang="' + locale + '" dir="' + (locale === "ar" ? "rtl" : "ltr") + '">';
+  });
+  return /<\\/head>/i.test(result) ? result.replace(/<\\/head>/i, links + "</head>") : links + result;
+}
+
 async function fetchAsset(request, env, pathname) {
   const url = new URL(request.url);
   url.pathname = pathname;
@@ -72,7 +92,7 @@ async function servePage(request, env) {
   const original = await response.text();
   const contentLanguage = pageLanguage(original);
   if (route && contentLanguage !== locale) fallback = true;
-  const html = injectLocaleRuntime(original, locale, contentLanguage, fallback);
+  const seoHtml = injectLocaleSeo(original, url, locale, route);\n  const html = injectLocaleRuntime(seoHtml, locale, contentLanguage, fallback);
   const headers = new Headers(response.headers);
   headers.set("content-type", "text/html; charset=utf-8");
   headers.set("content-language", contentLanguage);
@@ -109,4 +129,4 @@ export default {
   }
 };
 
-export { localeRoute, pageLanguage, injectLocaleRuntime, servePage };
+export { localeRoute, pageLanguage, injectLocaleRuntime, injectLocaleSeo, servePage };
