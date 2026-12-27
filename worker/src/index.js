@@ -3,7 +3,7 @@
  * Deploy only after creating the D1 binding and setting secrets.
  * All monetary values are stored as provider-reported minor units and original currency.
  */
-import { runLegalMonitor, publicLegalSources, publicLegalUpdates, adminLegalChanges, adminLegalSources, updateLegalSourceStatus, reviewLegalChange } from "./legal-monitor.js";
+import { runLegalMonitor, publicLegalSources, publicLegalUpdates, adminLegalChanges, adminLegalSources, adminLegalSourceSnapshots, updateLegalSourceStatus, reviewLegalChange } from "./legal-monitor.js";
 import { runGlobalSourceDiscovery, adminLegalSourceCandidates, reviewLegalSourceCandidate } from "./source-discovery.js";
 import { runGlobalNewsCollection } from "./global-news.js";
 import { hasVerifiedLegalSource } from "./legal-source-evidence.js";
@@ -1304,6 +1304,13 @@ async function handle(request,env,executionCtx){
     if(!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
     return json(await adminLegalSources(env),200,headers);
   }
+  const legalSourceSnapshotsMatch=path.match(/^\/api\/admin\/legal\/sources\/([a-z0-9-]+)\/snapshots$/);
+  if(legalSourceSnapshotsMatch&&method==="GET"){
+    if(!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
+    const result=await adminLegalSourceSnapshots(env,legalSourceSnapshotsMatch[1]);
+    if(!result.ok)return fail(result.error,404);
+    return json(result,200,headers);
+  }
   const travelSafetySourceMatch=path.match(/^\/api\/admin\/legal\/sources\/([a-z0-9-]+)$/);
   if(travelSafetySourceMatch&&method==="PUT"){
     if(!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
@@ -1542,4 +1549,4 @@ async function handle(request,env,executionCtx){
   return fail("Not found.",404);
 }
 async function createSession(userId,email,role,env,headers){const sid=randomId(),token=sid+"."+await sign(sid,env.SESSION_SECRET),expires=new Date(Date.now()+SESSION_SECONDS*1000).toISOString();await env.DB.prepare("INSERT INTO sessions(id,user_id,token_hash,expires_at) VALUES(?,?,?,?)").bind(sid,userId,await sha(token),expires).run();return json({ok:true,user:{id:userId,email,role}},200,{...headers,"Set-Cookie":setCookie(token,SESSION_SECONDS)});}
-export default {async fetch(request,env,executionCtx){try{return await handle(request,env,executionCtx);}catch(e){console.error("FLYSMARTGLOBAL API request failed",e?.message||String(e));return json({ok:false,error:"Internal server error."},500,JSON_HEADERS);}},async scheduled(controller,env,ctx){if(controller.cron==="*/15 * * * *"){ctx.waitUntil(Promise.allSettled([syncGlobalVisaSources(env).then(result=>{if(result?.failed>0||result?.portalFailed>0)console.warn("Global visa source sync incomplete",JSON.stringify({failed:result.failed,portalFailed:result.portalFailed,failedCountries:result.failedCountries||[],nextIndex:result.nextIndex,cycleFailedCount:result.cycleFailedCount}));else console.log("Global visa source sync completed",JSON.stringify({countriesProcessed:result?.countriesProcessed,sourceLinksRegistered:result?.sourceLinksRegistered,nextIndex:result?.nextIndex,cycleComplete:result?.cycleComplete}));return result;}).catch(error=>{console.error("Global visa source sync failed",String(error?.message||error));throw error;}),runGlobalSourceDiscovery(env),runGlobalNewsCollection(env),retryPendingFlightByteEvents(env)]));return;}ctx.waitUntil(Promise.allSettled([runLegalMonitor(env),runGlobalSourceDiscovery(env),runGlobalNewsCollection(env),runFlightPriceAlerts(env),syncTravelpayoutsFinance(env),retryPendingFlightByteEvents(env)]));}};
+export default {async fetch(request,env,executionCtx){try{return await handle(request,env,executionCtx);}catch(e){console.error("FLYSMARTGLOBAL API request failed",e?.message||String(e));return json({ok:false,error:"Internal server error."},500,JSON_HEADERS);}},async scheduled(controller,env,ctx){if(controller.cron==="*/15 * * * *"){ctx.waitUntil(Promise.allSettled([syncGlobalVisaSources(env).then(result=>{if(result?.failed>0||result?.portalFailed>0)console.warn("Global visa source sync incomplete",JSON.stringify({failed:result.failed,portalFailed:result.portalFailed,failedCountries:result.failedCountries||[],nextIndex:result.nextIndex,cycleFailedCount:result.cycleFailedCount}));else console.log("Global visa source sync completed",JSON.stringify({countriesProcessed:result?.countriesProcessed,sourceLinksRegistered:result?.sourceLinksRegistered,nextIndex:result?.nextIndex,cycleComplete:result?.cycleComplete}));return result;}).catch(error=>{console.error("Global visa source sync failed",String(error?.message||error));throw error;}),runLegalMonitor(env,{skipAi:true}).then(result=>{if(result?.errors>0)console.warn("Official source baseline capture incomplete",JSON.stringify(result));else console.log("Official source baseline capture completed",JSON.stringify(result));return result;}).catch(error=>{console.error("Official source baseline capture failed",String(error?.message||error));throw error;}),runGlobalSourceDiscovery(env),runGlobalNewsCollection(env),retryPendingFlightByteEvents(env)]));return;}ctx.waitUntil(Promise.allSettled([runLegalMonitor(env),runGlobalSourceDiscovery(env),runGlobalNewsCollection(env),runFlightPriceAlerts(env),syncTravelpayoutsFinance(env),retryPendingFlightByteEvents(env)]));}};
