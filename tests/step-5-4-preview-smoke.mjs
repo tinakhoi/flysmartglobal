@@ -51,27 +51,43 @@ for (const code of ["de","fr","zh-cn","zh-tw","ja","ko","it","pt","ru","ar","th"
   assert.match(page.body, /fsg-global-dom-localizer\.js/);
 }
 
-const liveTranslation = await post("/api/translate", {
-  texts: ["Hello traveler", "Welcome to FLYSMARTGLOBAL"],
-  targetLanguage: "de",
-  sourceLanguage: "en"
-});
-const quotaExhausted = liveTranslation.data?.error_code === 1027 || liveTranslation.data?.error_name === "workers_daily_limit" || (liveTranslation.response.status === 503 && /daily usage allowance is exhausted/i.test(liveTranslation.data?.error || ""));
-const rateLimited = (liveTranslation.response.status === 429 || liveTranslation.response.status === 503) && /rate.?limit/i.test(liveTranslation.data?.error || "");
-const translationBlocked = quotaExhausted || rateLimited;
-if (quotaExhausted) {
-  console.warn("BLOCKED: Cloudflare Workers AI daily allowance is exhausted; continue non-AI browser checks without marking translation as complete.");
-} else if (rateLimited) {
-  console.warn("BLOCKED: the shared staging API rate limit is active; continue non-AI browser checks without marking translation as complete.");
-} else {
-  assert.ok(liveTranslation.response.ok, "/api/translate returned HTTP " + liveTranslation.response.status + ": " + JSON.stringify(liveTranslation.data));
-  assert.equal(liveTranslation.data.ok, true);
-  assert.equal(liveTranslation.data.targetLanguage, "de");
-  assert.equal(liveTranslation.data.provider, "Cloudflare Workers AI");
-  assert.equal(liveTranslation.data.machineTranslated, true);
-  assert.equal(liveTranslation.data.translations.length, 2);
-  assert.ok(liveTranslation.data.translations.every(item => typeof item.text === "string" && item.text.trim().length > 0),
-    "Pages Preview must return actual translated text from Cloudflare Workers AI.");
+const liveLocales = ["de","fr","it","pt","ja","ko","zh-cn","zh-tw","th","id","ar","ru"];
+const liveResults = [];
+let translationBlocked = false;
+let quotaExhausted = false;
+let rateLimited = false;
+for (const locale of liveLocales) {
+  const result = await post("/api/translate", {
+    texts: ["The traveler must present a valid passport before boarding the international flight."],
+    targetLanguage: locale,
+    sourceLanguage: "en"
+  });
+  liveResults.push({ locale, ...result });
+  const quota = result.data?.error_code === 1027 ||
+    result.data?.error_name === "workers_daily_limit" ||
+    (result.response.status === 503 && /daily usage allowance is exhausted/i.test(result.data?.error || ""));
+  const limited = (result.response.status === 429 || result.response.status === 503) &&
+    /rate.?limit/i.test(result.data?.error || "");
+  if (quota || limited) {
+    translationBlocked = true;
+    quotaExhausted = quotaExhausted || quota;
+    rateLimited = rateLimited || limited;
+    console.warn("BLOCKED: live translation for " + locale + " is unavailable due to " +
+      (quota ? "Cloudflare daily quota" : "shared API rate limit") +
+      "; do not report 15-language translation as complete.");
+    break;
+  }
+  assert.ok(result.response.ok, locale + " translation returned HTTP " + result.response.status + ": " + JSON.stringify(result.data));
+  assert.equal(result.data.ok, true, locale + " translation must return ok=true");
+  assert.equal(result.data.targetLanguage, locale);
+  assert.equal(result.data.provider, "Cloudflare Workers AI");
+  assert.equal(result.data.machineTranslated, true);
+  assert.equal(result.data.translations.length, 1);
+  const translated = result.data.translations[0]?.text?.trim();
+  assert.ok(translated && translated.length > 0, locale + " must return actual translated text.");
+  assert.notEqual(translated.toLowerCase(), "the traveler must present a valid passport before boarding the international flight.",
+    locale + " returned the original English source instead of a translation.");
+  console.log("Live Workers AI translation passed:", locale);
 }
 
 const browser = await chromium.launch({ headless: true });
@@ -214,4 +230,8 @@ const homepage = await get("/");
 for (const code of localeData.languages.map(item => item.code)) {
   assert.ok(homepage.body.includes('value="' + code + '"'), "Homepage language selector is missing " + code);
 }
-console.log("Step 5.4 preview smoke passed: 15 locales, explicit English fallbacks, existing ES/VI pages and shared language selector.");
+if (translationBlocked || liveResults.length !== liveLocales.length) {
+  throw new Error("Step 5.4 cannot pass while live translation is blocked or any of the 12 additional locales has not been verified. Verified " +
+    liveResults.length + "/" + liveLocales.length + "; quotaExhausted=" + quotaExhausted + "; rateLimited=" + rateLimited + ".");
+}
+console.log("Step 5.4 live translation smoke passed for all 12 additional locales; EN/ES/VI native switching and 15-locale routing verified.");
