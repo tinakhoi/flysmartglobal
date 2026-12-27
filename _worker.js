@@ -116,7 +116,14 @@ export default {
       const upstreamUrl = new URL(requestUrl.pathname + requestUrl.search, upstreamOrigin);
       try {
         const upstreamRequest = new Request(upstreamUrl, request);
-        return await fetch(upstreamRequest);
+        const upstreamResponse = await fetch(upstreamRequest);
+        const responseHeaders = new Headers(upstreamResponse.headers);
+        responseHeaders.set("x-fsg-api-bridge", isPagesPreview ? "staging-worker" : "production-worker");
+        return new Response(upstreamResponse.body, {
+          status: upstreamResponse.status,
+          statusText: upstreamResponse.statusText,
+          headers: responseHeaders
+        });
       } catch {
         return Response.json(
           { ok: false, error: "The FLYSMARTGLOBAL API is temporarily unavailable." },
