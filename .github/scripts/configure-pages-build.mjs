@@ -36,14 +36,23 @@ console.log("Current Pages build settings:", JSON.stringify({
 if (current.build_command !== buildCommand || current.destination_dir !== destinationDir) {
   await request("PATCH", { build_config: { build_command: buildCommand, destination_dir: destinationDir } });
 }
+
+// Preview must fail visibly when its Functions runtime cannot be applied. With
+// fail-open enabled, Pages can silently serve index.html for /api/* and make a
+// broken API deployment look like a successful static-site response. This
+// changes Preview only; Production settings are deliberately untouched.
+if (before.deployment_configs?.preview?.fail_open !== false) {
+  await request("PATCH", { deployment_configs: { preview: { fail_open: false } } });
+}
+
 const after = await request("GET");
 if (after.build_config?.build_command !== buildCommand || after.build_config?.destination_dir !== destinationDir) {
   throw new Error("Cloudflare Pages did not persist the required build command and dist/ output directory.");
 }
-console.log("Cloudflare Pages fail_open settings (diagnostic only):", JSON.stringify({
-  preview: after.deployment_configs?.preview?.fail_open,
-  production: after.deployment_configs?.production?.fail_open
-}));
+if (after.deployment_configs?.preview?.fail_open !== false) {
+  throw new Error("Cloudflare Pages did not persist Preview fail_open=false; refusing to validate a silent static fallback.");
+}
+console.log("Verified Preview fail_open=false; Production setting left unchanged:", after.deployment_configs?.production?.fail_open);
 console.log("Verified Pages build command:", after.build_config.build_command);
 console.log("Verified Pages output directory:", after.build_config.destination_dir);
 console.log("The next source deployment will publish dist/ while keeping root functions/ available to Pages.");
