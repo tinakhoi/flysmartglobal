@@ -131,11 +131,12 @@ assert.match(await page.locator('[data-visa-document] [data-validity-remaining]'
 await page.locator('select[name="documentStatus"]').selectOption("valid");
 await page.locator("#addVisaDocument").click();
 assert.equal(await page.locator(".visa-type-coverage-note").count(),2,"each added visa document row must retain the catalogue coverage note");
-await page.locator("#language").selectOption("vi");
+await page.waitForFunction(()=>typeof window.FSGSetLanguage==="function");
+await page.evaluate(()=>window.FSGSetLanguage("vi",{navigate:false}));
 assert.match(await page.locator("#lAirline").textContent(),/Hãng hàng không/,"airline selector must be clearly labelled in Vietnamese");
 assert.match(await page.locator("#lFlightNumber").textContent(),/Số hiệu chuyến bay/,"flight-number dropdown must be clearly labelled in Vietnamese");
 await page.waitForFunction(()=>Array.from(document.querySelectorAll(".visa-type-coverage-note")).length===2&&Array.from(document.querySelectorAll(".visa-type-coverage-note")).every(node=>node.textContent.includes("52 nước cấp")));
-await page.locator("#language").selectOption("en");
+await page.evaluate(()=>window.FSGSetLanguage("en",{navigate:false}));
 await page.waitForFunction(()=>Array.from(document.querySelectorAll(".visa-type-coverage-note")).every(node=>node.textContent.includes("52 issuing countries")));
 await page.locator('select[name="issuerCountry"]').nth(1).selectOption("CA");
 await page.locator('select[name="visaCategory"]').nth(1).selectOption("immigration");
@@ -214,7 +215,8 @@ assert.equal(checkPayload.documents.length,2,"desktop must submit the same multi
 assert.equal(checkPayload.documents[0].entriesUsed,1,"desktop must preserve document entry-use counts");
 assert.equal(checkPayload.routeLegs.length,3,"desktop must preserve every transit airport");
 assert.equal(checkPayload.flightNumber,"AB123","desktop must preserve the selected scheduled flight");
-await page.locator("#language").selectOption("vi");
+await page.waitForFunction(()=>typeof window.FSGSetLanguage==="function");
+await page.evaluate(()=>window.FSGSetLanguage("vi",{navigate:false}));
 await page.waitForFunction(()=>document.querySelector("#title")?.textContent.includes("Thông tin visa"));
 for(const width of [320,360,390,768,1365]){
  await page.setViewportSize({width,height:844});
