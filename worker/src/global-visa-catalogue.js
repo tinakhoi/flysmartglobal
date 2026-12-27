@@ -77,7 +77,8 @@ export async function syncGlobalVisaSources(env, options = {}) {
   } catch { /* The TravelRequirements source rotation continues even if the portal catalogue is offline. */ }
   const start=currentIndex;
   const batch = destinations.slice(start, start + batchSize);
-  let countriesProcessed = 0, sourceLinksRegistered = 0, portalLinksRegistered = 0, portalCountriesProcessed = 0, portalSkipped = 0, portalFailed = 0, skipped = 0, failed = 0;\n  const failedCountries = [];
+  let countriesProcessed = 0, sourceLinksRegistered = 0, portalLinksRegistered = 0, portalCountriesProcessed = 0, portalSkipped = 0, portalFailed = 0, skipped = 0, failed = 0;
+  const failedCountries = [];
   for (const destination of batch) {
     const countryCode = String(destination?.iso2 || "").trim().toUpperCase();
     let recordUrl;
