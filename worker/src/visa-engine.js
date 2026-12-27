@@ -252,6 +252,9 @@ export async function answerVisaQuestion(env, raw) {
     "Planned departure date: "+departureDate,
     "Planned stay length in days: "+(stayDays===null?"not supplied":stayDays),
     "Country / jurisdiction requested: "+(country||"not specified"),
+    "CONSENTED TRAVELER PROFILE (personal identifiers and document numbers must never be requested or inferred): "+JSON.stringify(raw?.profileContextConsent===true?raw?.travelerContext||{}:{}),
+    "STRUCTURED VISA / TRANSIT / AIRLINE READINESS ASSESSMENT: "+JSON.stringify(raw?.profileContextConsent===true?raw?.readinessAssessment||{}:{}),
+    "Use the readiness assessment as a separate evidence-backed status, not as permission or a legal decision. Explain each NOT_YET_VERIFIED item clearly. Discuss third-country visas and residence permits only where an exact verified recognition rule matches issuer, document type, category, validity, entry count and used status. Discuss transit only for each supplied airport, airside/landside mode and route condition. Discuss airline boarding only when the selected carrier has an exact verified rule. Never infer that a missing rule means visa-free.",
     "Reviewed evidence JSON: "+JSON.stringify(evidence)
   ].join("\n\n");
   try{
