@@ -34,11 +34,13 @@
       "en");
   }
 
-  function shouldSkip(element) {
+  function shouldSkipElement(element) {
     if (!element || element.nodeType !== 1) return true;
-    if (element.closest("[data-fsg-no-translate], [data-fsg-i18n], [data-fsg-translation-status], script, style, noscript, code, pre, kbd, samp, svg, math, textarea, select, option, input, [contenteditable='true'], [aria-hidden='true']")) return true;
-    const tag = element.tagName;
-    return ["SCRIPT","STYLE","NOSCRIPT","CODE","PRE","KBD","SAMP","SVG","MATH","TEXTAREA","SELECT","OPTION","INPUT"].includes(tag);
+    return !!element.closest("[data-fsg-no-translate], [data-fsg-i18n], [data-fsg-translation-status], script, style, noscript, code, pre, kbd, samp, svg, math, [contenteditable='true'], [aria-hidden='true'], #language");
+  }
+
+  function shouldSkipText(element) {
+    return shouldSkipElement(element) || ["SCRIPT","STYLE","NOSCRIPT","CODE","PRE","KBD","SAMP","SVG","MATH","TEXTAREA","INPUT"].includes(element.tagName);
   }
 
   function rememberText(node) {
@@ -61,7 +63,7 @@
     let node;
     while ((node = walker.nextNode())) {
       const parent = node.parentElement;
-      if (!parent || shouldSkip(parent)) continue;
+      if (!parent || shouldSkipText(parent)) continue;
       const source = rememberText(node);
       if (!source.trim() || source.trim().length < 2 || /^([\d\s.,:/%+-]+)$/.test(source)) continue;
       items.push({ type: "text", node, source });
@@ -71,7 +73,7 @@
     if (scope.nodeType === 1) elements.push(scope);
     if (scope.querySelectorAll) scope.querySelectorAll("*").forEach(el => elements.push(el));
     elements.forEach(element => {
-      if (shouldSkip(element)) return;
+      if (shouldSkipElement(element)) return;
       attributeNames.forEach(name => {
         if (!element.hasAttribute(name)) return;
         const source = rememberAttribute(element, name);
