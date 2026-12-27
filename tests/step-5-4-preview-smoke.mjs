@@ -78,7 +78,8 @@ try {
   await page.route("**/api/translate", async route => {
     if (translationBlocked) {
       await route.fulfill({
-        status: quotaExhausted ? 503 : 429,
+        // Use 503 for the browser fallback check: the live 429 retry path waits for the Worker rate window and is tested separately.
+        status: 503,
         contentType: "application/json",
         body: JSON.stringify({ ok: false, error: quotaExhausted
           ? "Cloudflare Workers AI daily usage allowance is exhausted."
