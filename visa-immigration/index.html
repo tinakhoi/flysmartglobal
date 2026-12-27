@@ -107,7 +107,9 @@ input,select,textarea,button{max-width:100%;min-width:0}
 
 <section class="panel assistant" id="assistant">
 <h2 id="assistantTitle">AI Immigration Assistant</h2>
-<p class="lead" id="assistantIntro">Ask a general question about an official immigration update. The assistant can use only human-reviewed updates and verified rule references; it will say when evidence is missing.</p>
+<p class="lead" id="assistantIntro">Ask a general question or use your current Traveler Profile for a personalized, source-grounded review.</p>
+<label class="checks"><input type="checkbox" id="assistantUseProfile"><span id="assistantUseProfileLabel">Use my current Traveler Profile in this AI conversation</span></label>
+<p class="note" id="assistantPrivacyNote">When enabled, only the visa-check fields are shared for this request. Passport numbers, document numbers and uploaded identity files are never sent to the AI or saved by this assistant.</p>
 <label class="field"><span id="lQuestion">Your question</span><textarea id="assistantQuestion" maxlength="1200" placeholder="Ask about a government notice, official source or reviewed update."></textarea></label>
 <button class="primary" id="assistantAsk" type="button">Ask assistant</button>
 <div id="assistantAnswer" aria-live="polite"></div>
