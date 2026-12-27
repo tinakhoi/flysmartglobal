@@ -197,7 +197,7 @@
         batch.forEach((item, index) => {
           const value = data.translations[index]?.text;
           if (typeof value !== "string" || !value.trim()) { failed++; return; }
-          cache.set(locale + "\\u0000" + SOURCE_LANGUAGE + "\\u0000" + item.source, value);
+          cache.set(locale + "\u0000" + SOURCE_LANGUAGE + "\u0000" + item.source, value);
           if (token === generation) applyValue(item, value, locale);
           translated++;
         });
