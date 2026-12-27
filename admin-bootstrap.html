@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta http-equiv="Cache-Control" content="no-store">
+<title>FLYSMARTGLOBAL · One-time Super Admin Setup</title>
+<link rel="stylesheet" href="/admin/dashboard.css">
+<style>
+.bootstrap-card{max-width:560px;margin:7vh auto;padding:clamp(22px,5vw,36px);background:var(--card,#fff);border:1px solid var(--line,#ddd);border-radius:18px;box-shadow:0 12px 36px #0000000d}
+.bootstrap-card h1{margin:.25rem 0 1rem}.bootstrap-card form{display:grid;gap:16px}.bootstrap-card label{display:grid;gap:7px;font-weight:600}.bootstrap-card input{width:100%;box-sizing:border-box;padding:13px;border:1px solid var(--line,#ccc);border-radius:9px;font:inherit}.bootstrap-card .status{min-height:1.5em;white-space:pre-wrap}.security-note{font-size:.92rem;line-height:1.55;color:var(--muted,#555)}.bootstrap-card button{width:100%}
+</style>
+</head>
+<body>
+<header class="topbar"><a class="brand" href="/">FLYSMART<span>GLOBAL</span></a><span>SECURE ADMINISTRATION</span></header>
+<main class="shell">
+<section class="bootstrap-card">
+<p class="eyebrow">ONE-TIME INITIALIZATION</p>
+<h1>One-time Super Admin Setup</h1>
+<p class="security-note">Use this page only to create the first FLYSMARTGLOBAL administrator. It stops working after an administrator exists.</p>
+<p class="security-note"><strong>Security:</strong> Enter your GitHub secret and password only on this official HTTPS page. Never send either value to anyone. Do not use a shared device.</p>
+<form id="bootstrapForm" autocomplete="off">
+<label>ADMIN_BOOTSTRAP_SECRET<input name="secret" type="password" autocomplete="new-password" required spellcheck="false"></label>
+<label>Admin email<input name="email" type="email" autocomplete="email" required maxlength="254"></label>
+<label>New admin password (at least 16 characters)<input name="password" type="password" autocomplete="new-password" required minlength="16" maxlength="128"></label>
+<button class="button primary" id="submitButton" type="submit">Create Super Admin</button>
+</form>
+<p id="bootstrapStatus" class="status" role="status" aria-live="polite"></p>
+<p class="security-note">No values are saved in this page. After successful creation, sign in at the Admin Console and replace the bootstrap secret in GitHub with a new random value.</p>
+</section>
+</main>
+<script>
+(() => {
+  const form = document.getElementById("bootstrapForm");
+  const status = document.getElementById("bootstrapStatus");
+  const button = document.getElementById("submitButton");
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (!form.reportValidity()) return;
+    const data = new FormData(form);
+    const secret = String(data.get("secret") || "");
+    const email = String(data.get("email") || "").trim();
+    const password = String(data.get("password") || "");
+    status.textContent = "Connecting securely to the production API…";
+    button.disabled = true;
+    try {
+      const response = await fetch("/api/admin/bootstrap", {
+        method: "POST",
+        credentials: "same-origin",
+        cache: "no-store",
+        headers: {"Content-Type":"application/json","X-FSG-CSRF":secret},
+        body: JSON.stringify({email, password})
+      });
+      let result = {};
+      try { result = await response.json(); } catch {}
+      if (!response.ok || result.ok !== true) {
+        if (response.status === 403) throw new Error("Bootstrap authorization failed. The secret entered here does not match the Production ADMIN_BOOTSTRAP_SECRET. Do not keep retrying; verify the secret privately.");
+        if (response.status === 409) throw new Error(result.error || "An administrator may already exist, or this email may already be registered. Try signing in before retrying.");
+        throw new Error(result.error || "The API rejected the setup request (HTTP " + response.status + ").");
+      }
+      form.reset();
+      status.textContent = "Super Admin created successfully. Opening Admin Console…";
+      window.location.replace("/admin/");
+    } catch (error) {
+      status.textContent = error instanceof TypeError
+        ? "Could not reach the API. The request may not have reached the server. Check the connection and try signing in before retrying."
+        : (error.message || "Setup failed. Please try again.");
+    } finally {
+      button.disabled = false;
+    }
+  });
+})();
+</script>
+</body>
+</html>
