@@ -35,6 +35,14 @@ test("canonical locale registry contains the requested 15 languages and complete
   assert.equal(manifest.languages.find(item => item.code === "ar").dir, "rtl");
 });
 
+test("route-selected locale notifies legacy EN/ES/VI modules after deferred switcher initialization", () => {
+  const switcher = readFileSync(new URL("../fsg-language-switcher.js", import.meta.url), "utf8");
+  assert.ok(switcher.includes('select.dataset.fsgSkipNavigation = "true";'));
+  assert.ok(switcher.includes('select.dispatchEvent(new Event("change", { bubbles: true }));'));
+  assert.ok(switcher.includes('window.dispatchEvent(new CustomEvent("fsg:language-changed"'));
+  assert.ok(switcher.indexOf('select.dispatchEvent(new Event("change"') < switcher.indexOf('const fallback = window.FSG_LOCALE_FALLBACK'));
+});
+
 test("locale route parser supports regional Chinese route prefixes", () => {
   assert.deepEqual(localeRoute("/zh-cn/visa-immigration/"), { locale: "zh-cn", assetPath: "/visa-immigration/" });
   assert.deepEqual(localeRoute("/zh-tw/"), { locale: "zh-tw", assetPath: "/" });
