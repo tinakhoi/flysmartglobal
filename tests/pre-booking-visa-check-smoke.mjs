@@ -30,10 +30,10 @@ try {
       body: JSON.stringify({ ok: true, sources: [{ id: "sample-source" }] })
     }));
     await page.route("**/api/aviation/airlines**", route => route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,status:"LIVE_AIRLINE_RESULTS",checkedAt:"2026-12-25T00:00:00Z",totalMatches:1,license:"ODbL-1.0",airlines:[{name:"Example Air",iataCode:"AB",icaoCode:"EXA",country:"Exampleland"},{name:"No IATA Air",iataCode:null,icaoCode:"NIA",country:"Exampleland"}]})}));
-    await page.route("**/api/aviation/airport-arrivals**", route => {
-      const url=new URL(route.request().url()),icao=url.searchParams.get("airlineIcao");
-      const flight=icao?{flightNumber:"NIA123",departureAirport:"JFK",arrivalAirport:"MEX",departureTime:"10:00"}:{flightNumber:"AB123",departureAirport:"JFK",arrivalAirport:"MEX",departureTime:"09:00"};
-      return route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,status:"LIVE_SCHEDULE_RESULTS",checkedAt:"2026-12-25T00:00:00Z",provider:"FlightAware AeroAPI",flights:[flight]})});
+    await page.route("**/api/aviation/oag-flights**", route => {
+      const url=new URL(route.request().url()),carrier=url.searchParams.get("carrier");
+      const flight=carrier==="NIA"?{flightNumber:"NIA123",departureAirport:"JFK",arrivalAirport:"MEX",departureTime:"10:00"}:{flightNumber:"AB123",departureAirport:"JFK",arrivalAirport:"MEX",departureTime:"09:00"};
+      return route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,status:"OAG_SCHEDULE_RESULTS",checkedAt:"2026-12-25T00:00:00Z",provider:"OAG Flight Info v2",flights:[flight]})});
     });
     await page.route("**/api/aviation/flight-status**",route=>{
       const url=new URL(route.request().url());
@@ -105,12 +105,12 @@ try {
     await page.locator('#pv-transit-stops .check select').nth(1).selectOption("airside");
     await page.locator('#fsg-pv-form input[name="departureDate"]').fill("2027-04-10");
     await page.waitForFunction(()=>Array.from(document.querySelector('#fsg-pv-form select[name="scheduledFlightNumber"]').options).some(option=>option.value==="AB123"));
-    const icaoScheduleResponse=page.waitForResponse(response=>response.url().includes("/api/aviation/airport-arrivals")&&new URL(response.url()).searchParams.get("airlineIcao")==="NIA");
+    const icaoScheduleResponse=page.waitForResponse(response=>response.url().includes("/api/aviation/oag-flights")&&new URL(response.url()).searchParams.get("carrier")==="NIA");
     await page.locator('#fsg-pv-form select[name="airlineCode"]').selectOption("NIA");
     const icaoResponse=await icaoScheduleResponse;
-    assert.equal(new URL(icaoResponse.url()).searchParams.get("airlineIcao"),"NIA","ICAO-only airlines must use the airlineIcao query parameter");
+    assert.equal(new URL(icaoResponse.url()).searchParams.get("carrier"),"NIA","OAG CarrierCode must accept an ICAO airline code");
     await page.waitForFunction(()=>Array.from(document.querySelector("#fsg-pv-form select[name='scheduledFlightNumber']").options).some(option=>option.value==="NIA123"));
-    const iataScheduleResponse=page.waitForResponse(response=>response.url().includes("/api/aviation/airport-arrivals")&&new URL(response.url()).searchParams.get("airline")==="AB");
+    const iataScheduleResponse=page.waitForResponse(response=>response.url().includes("/api/aviation/oag-flights")&&new URL(response.url()).searchParams.get("carrier")==="AB");
     await page.locator('#fsg-pv-form select[name="airlineCode"]').selectOption("AB");
     await iataScheduleResponse;
     await page.locator('#fsg-pv-form select[name="scheduledFlightNumber"]').selectOption("AB123");
