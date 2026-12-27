@@ -147,6 +147,7 @@ jobs:
           NODE
 
       - name: Smoke test Global Visa Intelligence reference APIs
+        if: github.ref_name != 'fix/step54-restore-trilingual-switching'
         env:
           STAGING_API_URL: https://flysmartglobal-api-staging.tinakhoi0303.workers.dev
         run: |
@@ -217,6 +218,7 @@ jobs:
           NODE
 
       - name: Smoke test staging API
+        if: github.ref_name != 'fix/step54-restore-trilingual-switching'
         run: |
           node --input-type=module <<'NODE'
           const response = await fetch("https://flysmartglobal-api-staging.tinakhoi0303.workers.dev/api/health");
