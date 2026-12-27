@@ -98,7 +98,7 @@ test("scheduled monitor retries previously failed AI legal-change analysis",asyn
   assert.equal(result.checked,0);
 });
 
-test("15-minute official source capture stores a baseline without calling Workers AI",async()=>{
+test("five-minute official source capture stores a baseline without calling Workers AI",async()=>{
   const originalFetch=globalThis.fetch;
   const statements=[];
   let aiCalls=0;
