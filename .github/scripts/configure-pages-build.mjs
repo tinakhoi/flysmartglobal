@@ -2,6 +2,7 @@ const accountId = process.env.CLOUDFLARE_ACCOUNT_ID;
 const token = process.env.CLOUDFLARE_API_TOKEN;
 const projectName = "flysmartglobal";
 const buildCommand = "node scripts/build-pages.mjs";
+const destinationDir = "dist";
 if (!accountId || !token) throw new Error("Cloudflare Pages configuration secrets are missing from GitHub Actions.");
 
 const endpoint = "https://api.cloudflare.com/client/v4/accounts/" + accountId + "/pages/projects/" + projectName;
@@ -30,12 +31,13 @@ console.log("Current Pages build settings:", JSON.stringify({
   root_dir: current.root_dir || "/",
   uses_functions: before.uses_functions
 }));
-if (current.build_command !== buildCommand) {
-  await request("PATCH", { build_config: { build_command: buildCommand } });
+if (current.build_command !== buildCommand || current.destination_dir !== destinationDir) {
+  await request("PATCH", { build_config: { build_command: buildCommand, destination_dir: destinationDir } });
 }
 const after = await request("GET");
-if (after.build_config?.build_command !== buildCommand) {
-  throw new Error("Cloudflare Pages did not persist the requested build command.");
+if (after.build_config?.build_command !== buildCommand || after.build_config?.destination_dir !== destinationDir) {
+  throw new Error("Cloudflare Pages did not persist the required build command and dist/ output directory.");
 }
 console.log("Verified Pages build command:", after.build_config.build_command);
-console.log("The next source deployment will build static assets into dist/ and keep functions/ outside that directory.");
+console.log("Verified Pages output directory:", after.build_config.destination_dir);
+console.log("The next source deployment will publish dist/ while keeping root functions/ available to Pages.");
