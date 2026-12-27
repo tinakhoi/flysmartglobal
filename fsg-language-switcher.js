@@ -85,6 +85,13 @@
         window.location.assign(routePath(locale));
       });
     }
+    // Restore the route-selected language after deferred initialization.
+    // Legacy EN/ES/VI modules run before this switcher and need a change event
+    // to render their existing dictionaries on the first page load.
+    select.dataset.fsgSkipNavigation = "true";
+    select.dispatchEvent(new Event("change", { bubbles: true }));
+    delete select.dataset.fsgSkipNavigation;
+    window.dispatchEvent(new CustomEvent("fsg:language-changed", { detail: { language: selected } }));
     const fallback = window.FSG_LOCALE_FALLBACK === true;
     const contentLanguage = normalize(window.FSG_CONTENT_LANGUAGE || document.documentElement.lang || "en");
     document.documentElement.lang = contentLanguage;
