@@ -11,7 +11,7 @@ for(const label of ['aiTranslator:"AI Translator & Language Assistant"','aiTrans
 assert.ok(worker.includes('path==="/api/translate"')&&worker.includes("env.AI.run"),"Use server-side translation API");
 assert.ok(worker.includes('path==="/api/translate/languages"&&method==="GET"'),"Expose the supported Cloudflare Workers AI language list");
 assert.ok(worker.includes("LANGUAGES")&&worker.includes("LANGUAGE_CODES.has(target)"),"Validate translations against all M2M100 language codes");
-assert.ok(js.includes('fetch("/api/translate/languages?target=en"')&&js.includes("loadLanguages()"),"Load the 100-language model catalogue in the browser");
+assert.ok(js.includes('fetch("/api/translate/languages?target=en"')&&js.includes("loadLanguages()"),"Load the expanded model language catalogue in the browser");
 assert.ok(js.includes('if(!window.speechSynthesis||!window.SpeechSynthesisUtterance)'),"Speech playback must fail gracefully when the browser has no speech synthesis");
 console.log("Step 5.2 translator foundation and camera/privacy hardening checks passed.");
 assert.ok(worker.includes('source_lang:sourceCode,target_lang:target'),"M2M100 must receive ISO language codes");
@@ -19,7 +19,7 @@ assert.ok(worker.includes('activeModel="@cf/meta/m2m100-1.2b"')&&worker.includes
 assert.ok(worker.includes('path==="/api/website-translation"')&&worker.includes("translateWebsitePage"),"Expose the public website translation reader gateway");
 assert.ok(worker.includes('path==="/api/vision/assistant"')&&worker.includes("@cf/moondream/moondream3.1-9B-A2B")&&worker.includes("fsg-vision-assistant|"),"Expose a rate-limited online visual travel assistant without a browser-exposed API key");
 assert.ok(worker.includes('const TRAVEL_INTELLIGENCE_MODEL="@cf/zai-org/glm-4.7-flash"')&&worker.includes('const TRAVEL_INTELLIGENCE_FALLBACK_MODEL="@cf/google/gemma-4-26b-a4b-it"'),"Travel intelligence must use currently supported Workers AI models");
-assert.ok(read("worker/src/website-translation.js").includes('source_lang:sourceLanguage,target_lang:target'),"Website reader must use model language codes");
+assert.ok(read("worker/src/website-translation.js").includes('source_lang:sourceModelLanguage,target_lang:targetModelLanguage'),"Website reader must use model language codes");
 
 assert.ok(read("website-translation/index.html").includes("const transactional=href"),"Translated reader must leave transactional links on the original provider");
 assert.ok(read("worker/src/website-translation.js").includes("sourceLanguageDetected"),"Website reader must disclose page-language detection/fallback");
