@@ -184,6 +184,7 @@ test("shared DOM localization runtime is injected for all locale routes", () => 
   assert.ok(localizer.includes('group.length >= 20'));
   assert.ok(localizer.includes('["placeholder","title","aria-label","aria-description","aria-placeholder","alt"]'));
   assert.ok(localizer.includes('document.documentElement.dir = locale === "ar" ? "rtl" : "ltr"'));
+  assert.ok(switcher.includes('document.documentElement.dir = selected === "ar" ? "rtl" : "ltr"'), "Arabic must remain RTL even when page text is served from the explicit English fallback");
 });
 test("locale route parser supports regional Chinese route prefixes", () => {
   assert.deepEqual(localeRoute("/zh-cn/visa-immigration/"), { locale: "zh-cn", assetPath: "/visa-immigration/" });
