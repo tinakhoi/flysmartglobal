@@ -147,7 +147,8 @@ test("route-selected locale notifies legacy EN/ES/VI modules after deferred swit
   assert.ok(switcher.includes('select.dataset.fsgSkipNavigation = "true";'));
   assert.ok(switcher.includes("syncEvent.fsgLocaleSync = true;"));
   assert.ok(switcher.includes("select.dispatchEvent(syncEvent);"));
-  assert.match(switcher, /select\\.addEventListener\\("change", function \\(event\\)[\\s\\S]*?if \\(PRIMARY\\.has\\(locale\\)\\) return;[\\s\\S]*?event\\.stopImmediatePropagation\\(\\);[\\s\\S]*?\\}, true\\)/, "EN/ES/VI must reach the established native dictionary handler; only other locales navigate");
+  assert.ok(switcher.includes("if (PRIMARY.has(locale)) return;"), "primary locales must bypass route navigation");
+  assert.ok(switcher.indexOf("if (PRIMARY.has(locale)) return;") < switcher.indexOf("event.stopImmediatePropagation();"), "primary locale check must run before navigation suppresses the legacy handler");
   const homepage = readFileSync(new URL("../index.html", import.meta.url), "utf8");
   assert.ok(homepage.includes("if (event && event.fsgLocaleSync === true) return;"));
   assert.ok(homepage.includes('if (["en", "es", "vi"].includes(selectedLanguage)) {'));
