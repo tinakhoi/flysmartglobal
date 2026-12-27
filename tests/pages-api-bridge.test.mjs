@@ -103,7 +103,7 @@ test("default English HTML routes retain shared language scripts and canonical m
   assert.equal(response.headers.get("x-fsg-route-locale"), "en");
   assert.equal(response.headers.get("content-language"), "en");
   const html = await response.text();
-  assert.match(html, /fsg-language-switcher\\.js/);
-  assert.match(html, /fsg-global-dom-localizer\\.js/);
+  assert.ok(html.includes("fsg-language-switcher.js"));
+  assert.ok(html.includes("fsg-global-dom-localizer.js"));
   assert.ok(html.includes('rel="canonical" href="https://flysmartglobal.pages.dev/visa-immigration/'));
 });
