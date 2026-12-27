@@ -8,7 +8,7 @@ const originalFetch = globalThis.fetch;
 
 test("Pages uses native Functions routing, not Advanced Mode", async () => {
   const config = await readFile(new URL("../wrangler.toml", import.meta.url), "utf8");
-  assert.match(config, /^pages_build_output_dir\s*=\s*"\."$/m);
+  assert.match(config, /^pages_build_output_dir\s*=\s*"\.\/dist"$/m);
   assert.doesNotMatch(config, /^main\s*=/m);
   await assert.rejects(readFile(new URL("../_worker.js", import.meta.url)), { code: "ENOENT" });
   await assert.rejects(readFile(new URL("../_routes.json", import.meta.url)), { code: "ENOENT" });
