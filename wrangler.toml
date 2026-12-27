@@ -1,11 +1,9 @@
-# Cloudflare Pages project configuration.
-# The repository is a static site at its root; keep the Advanced Mode
-# _worker.js and _routes.json in the published output directory.
-# This file makes the Pages output directory explicit so the API bridge
-# is deployed as a Pages Worker instead of silently serving index.html.
+# Cloudflare Pages configuration.
+# Publish only generated static assets from dist/; keep the root functions/
+# directory outside the static output so Pages deploys native Functions.
 name = "flysmartglobal"
 compatibility_date = "2026-12-27"
-pages_build_output_dir = "."
+pages_build_output_dir = "./dist"
 
 [[d1_databases]]
 binding = "DB"
