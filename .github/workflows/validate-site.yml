@@ -247,6 +247,10 @@ jobs:
           } else if (!assistantResponse.ok || assistant?.status !== "NO_VERIFIED_EVIDENCE" || assistant.sources?.length !== 0) {
             throw new Error("Pages preview AI assistant must fail closed: HTTP " + assistantResponse.status + " " + JSON.stringify(assistant));
           }
+          const chatResponse = await fetch(base + "/api/chat", { method: "POST", headers: { accept: "application/json", "content-type": "application/json" }, body: JSON.stringify({ message: "Explain the difference between visa-free entry and visa on arrival.", language: "en", mode: "chat" }) });
+          const chat = await chatResponse.json().catch(() => null);
+          if (!chatResponse.ok || !chat?.ok || typeof chat.reply !== "string" || chat.reply.length < 10) throw new Error("Unified Pages /api/chat bridge failed: HTTP " + chatResponse.status + " " + JSON.stringify(chat));
+          console.log("Unified travel chat bridge passed; AI status:", chat.aiStatus, "source status:", chat.sourceStatus);
           console.log("Pages preview visa APIs passed; monitored sources:", coverage.coverage.monitoredSources, "countries:", coverage.coverage.countriesWithSources, "global reference source candidates:", coverage.globalReferenceSources, "source sync cursor:", coverage.globalReferenceSync, "AI fail-closed.");
           NODE
       - name: Verify Cloudflare Workers AI language catalogue through Pages preview API bridge
