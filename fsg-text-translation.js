@@ -6,13 +6,25 @@
  if(window.FSGTextTranslation)return;
  const nodes=new Set();
  const copy={
-  en:{label:"Google machine translation",unavailable:"Google translation is not configured; original text is shown.",unavailableLabel:"Original text · Google translation unavailable"},
-  es:{label:"Traducción automática de Google",unavailable:"La traducción de Google no está configurada; se muestra el texto original.",unavailableLabel:"Texto original · traducción de Google no disponible"},
-  vi:{label:"Bản dịch máy của Google",unavailable:"Chưa cấu hình Google Translation; đang hiển thị nội dung gốc.",unavailableLabel:"Nội dung gốc · Google Translation chưa khả dụng"}
+  en:{label:"Google machine translation",unavailable:"Translation service unavailable; original text is shown.",unavailableLabel:"Original text · translation unavailable"},
+  es:{label:"Traducción automática",unavailable:"Servicio de traducción no disponible; se muestra el texto original.",unavailableLabel:"Texto original · traducción no disponible"},
+  vi:{label:"Bản dịch máy",unavailable:"Dịch vụ dịch thuật hiện không khả dụng; đang hiển thị nội dung gốc.",unavailableLabel:"Nội dung gốc · dịch thuật không khả dụng"},
+  de:{label:"Maschinelle Übersetzung",unavailable:"Übersetzungsdienst nicht verfügbar; der Originaltext wird angezeigt.",unavailableLabel:"Originaltext · Übersetzung nicht verfügbar"},
+  fr:{label:"Traduction automatique",unavailable:"Service de traduction indisponible ; le texte original est affiché.",unavailableLabel:"Texte original · traduction indisponible"},
+  "zh-cn":{label:"机器翻译",unavailable:"翻译服务暂不可用，当前显示原文。",unavailableLabel:"原文 · 翻译服务不可用"},
+  "zh-tw":{label:"機器翻譯",unavailable:"翻譯服務暫時無法使用，目前顯示原文。",unavailableLabel:"原文 · 翻譯服務無法使用"},
+  ja:{label:"機械翻訳",unavailable:"翻訳サービスを利用できません。原文を表示しています。",unavailableLabel:"原文 · 翻訳サービスは利用できません"},
+  ko:{label:"기계 번역",unavailable:"번역 서비스를 사용할 수 없어 원문을 표시합니다.",unavailableLabel:"원문 · 번역 서비스를 사용할 수 없음"},
+  it:{label:"Traduzione automatica",unavailable:"Servizio di traduzione non disponibile; viene mostrato il testo originale.",unavailableLabel:"Testo originale · traduzione non disponibile"},
+  pt:{label:"Tradução automática",unavailable:"Serviço de tradução indisponível; o texto original é exibido.",unavailableLabel:"Texto original · tradução indisponível"},
+  ru:{label:"Машинный перевод",unavailable:"Сервис перевода недоступен; отображается исходный текст.",unavailableLabel:"Исходный текст · перевод недоступен"},
+  ar:{label:"ترجمة آلية",unavailable:"خدمة الترجمة غير متاحة؛ يتم عرض النص الأصلي.",unavailableLabel:"النص الأصلي · الترجمة غير متاحة"},
+  th:{label:"การแปลด้วยเครื่อง",unavailable:"บริการแปลภาษาไม่พร้อมใช้งาน กำลังแสดงข้อความต้นฉบับ",unavailableLabel:"ข้อความต้นฉบับ · ไม่สามารถแปลได้"},
+  id:{label:"Terjemahan mesin",unavailable:"Layanan terjemahan tidak tersedia; teks asli ditampilkan.",unavailableLabel:"Teks asli · terjemahan tidak tersedia"}
  };
- function language(){const value=document.getElementById("language")?.value;return ["en","es","vi"].includes(value)?value:"en";}
+ function language(){const value=document.getElementById("language")?.value||window.FSG_ROUTE_LOCALE;return ["en","es","vi","de","fr","zh-cn","zh-tw","ja","ko","it","pt","ru","ar","th","id"].includes(value)?value:"en";}
  async function translateElements(elements,target){
-  const lang=["en","es","vi"].includes(target)?target:language();
+  const lang=["en","es","vi","de","fr","zh-cn","zh-tw","ja","ko","it","pt","ru","ar","th","id"].includes(target)?target:language();
   const list=Array.from(elements||[]).filter(node=>node&&node.nodeType===1);
   list.forEach(node=>nodes.add(node));
   const active=list.filter(node=>node.isConnected!==false);
