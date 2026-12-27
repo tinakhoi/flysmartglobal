@@ -36,20 +36,14 @@ console.log("Current Pages build settings:", JSON.stringify({
 if (current.build_command !== buildCommand || current.destination_dir !== destinationDir) {
   await request("PATCH", { build_config: { build_command: buildCommand, destination_dir: destinationDir } });
 }
-// Keep Preview failures explicit. Fail-open can serve HTML assets in place of
-// Pages Function responses when the free daily Functions allowance is exhausted.
-// This changes Preview only; Production remains untouched.
-if (before.deployment_configs?.preview?.fail_open !== false) {
-  await request("PATCH", { deployment_configs: { preview: { fail_open: false } } });
-}
 const after = await request("GET");
 if (after.build_config?.build_command !== buildCommand || after.build_config?.destination_dir !== destinationDir) {
   throw new Error("Cloudflare Pages did not persist the required build command and dist/ output directory.");
 }
-if (after.deployment_configs?.preview?.fail_open !== false) {
-  throw new Error("Cloudflare Pages did not persist Preview fail-open=false.");
-}
-console.log("Verified Pages Preview fail_open:", after.deployment_configs.preview.fail_open);
+console.log("Cloudflare Pages fail_open settings (diagnostic only):", JSON.stringify({
+  preview: after.deployment_configs?.preview?.fail_open,
+  production: after.deployment_configs?.production?.fail_open
+}));
 console.log("Verified Pages build command:", after.build_config.build_command);
 console.log("Verified Pages output directory:", after.build_config.destination_dir);
 console.log("The next source deployment will publish dist/ while keeping root functions/ available to Pages.");
