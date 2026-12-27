@@ -177,7 +177,7 @@ test("shared DOM localization runtime is injected for all locale routes", () => 
   assert.ok(localizer.includes("node.nodeType === 3"), "DOM localizer must detect dynamically inserted text nodes inside existing widgets");
   assert.ok(localizer.includes("targetLanguage: locale"));
   assert.ok(localizer.includes('group.length >= 20'));
-  assert.ok(localizer.includes('["placeholder","title","aria-label","alt"]'));
+  assert.ok(localizer.includes('["placeholder","title","aria-label","aria-description","aria-placeholder","alt"]'));
   assert.ok(localizer.includes('document.documentElement.dir = locale === "ar" ? "rtl" : "ltr"'));
 });
 test("locale route parser supports regional Chinese route prefixes", () => {
