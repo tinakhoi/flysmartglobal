@@ -8,6 +8,7 @@
   const STORAGE = "fsg_language";
   const FALLBACK_MESSAGE = "This page is not yet fully translated. The original English content is shown while localization is being completed.";
   let manifest = null;
+  let lastNativeLocaleApplied = null;
 
   function normalize(code) {
     const value = String(code || "").trim().toLowerCase().replace(/_/g, "-");
@@ -89,7 +90,11 @@
         // Preserve the established native dictionary handler only on pages
         // that actually expose it (currently the homepage). On other pages,
         // route to the existing localized asset instead of silently doing nothing.
-        if (PRIMARY.has(locale) && typeof window.setLanguage === "function") return;
+        if (PRIMARY.has(locale) && typeof window.setLanguage === "function") {
+          lastNativeLocaleApplied = locale;
+          return;
+        }
+        lastNativeLocaleApplied = null;
         event.stopImmediatePropagation();
         window.location.assign(routePath(locale));
       }, true);
@@ -99,10 +104,15 @@
     // to render their existing dictionaries on the first page load.
     const legacyNotified = PRIMARY.has(selected) && typeof window.setLanguage === "function";
     if (legacyNotified) {
-      // The native handler applies the original dictionary directly. It emits
-      // its own language event, so do not dispatch a second change event here.
-      window.setLanguage(selected, false);
+      // FSGI18N.subscribe invokes its listener immediately. Mark the locale
+      // before calling the legacy handler so its language event cannot re-enter
+      // this initialization path recursively.
+      if (lastNativeLocaleApplied !== selected) {
+        lastNativeLocaleApplied = selected;
+        window.setLanguage(selected, false);
+      }
     } else {
+      lastNativeLocaleApplied = null;
       select.dataset.fsgSkipNavigation = "true";
       const syncEvent = new Event("change", { bubbles: true });
       syncEvent.fsgLocaleSync = true;
