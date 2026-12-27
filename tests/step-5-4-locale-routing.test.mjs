@@ -174,6 +174,9 @@ test("shared DOM localization runtime is injected for all locale routes", () => 
   assert.ok(localizer.includes("lastAppliedText.get(node) !== node.nodeValue"), "DOM localizer must distinguish framework updates from its own translation writes");
   assert.ok(localizer.includes('"aria-description","aria-placeholder"'), "DOM localizer must cover accessible descriptions and placeholders");
   assert.ok(localizer.includes("input[type='button'],input[type='submit'],input[type='reset']"), "DOM localizer must translate fixed input action labels without touching user-entered values");
+  assert.ok(localizer.includes("lastAppliedAttributes"), "DOM localizer must track its own attribute writes to avoid observer loops");
+  assert.ok(localizer.includes('"placeholder","title","aria-label","aria-description","aria-placeholder","alt","value"'), "DOM localizer must observe runtime updates to existing form and accessibility attributes");
+  assert.ok(localizer.includes("values[name] = currentValue"), "DOM localizer must relearn source attributes when a framework updates an existing control");
   assert.ok(localizer.includes("node.nodeType === 3"), "DOM localizer must detect dynamically inserted text nodes inside existing widgets");
   assert.ok(localizer.includes("targetLanguage: locale"));
   assert.ok(localizer.includes('group.length >= 20'));
