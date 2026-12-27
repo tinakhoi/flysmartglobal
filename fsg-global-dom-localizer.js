@@ -13,6 +13,9 @@
   const originalText = new WeakMap();
   const originalAttributes = new WeakMap();
   const translatedText = new WeakMap();
+  // Track the exact value written by this runtime so characterData observation
+  // can distinguish our own translations from later framework/widget updates.
+  const lastAppliedText = new WeakMap();
   const cache = new Map();
   const CACHE_KEY = "fsg_locale_translation_cache_v1";
   try {
@@ -116,6 +119,7 @@
   function applyValue(item, value, locale) {
     if (item.type === "text") {
       item.node.nodeValue = value;
+      lastAppliedText.set(item.node, value);
       translatedText.set(item.node, locale);
     } else {
       item.element.setAttribute(item.name, value);
@@ -226,6 +230,17 @@
       let needsRefresh = false;
       records.forEach(record => {
         if (record.type === "attributes") needsRefresh = true;
+        if (record.type === "characterData" && record.target?.nodeType === 3) {
+          const node = record.target;
+          // Ignore this localizer's own nodeValue writes. If a framework reuses
+          // the same text node for fresh source content, re-learn that source.
+          if (lastAppliedText.get(node) !== node.nodeValue && node.parentElement && !shouldSkipText(node.parentElement)) {
+            originalText.set(node, node.nodeValue || "");
+            translatedText.delete(node);
+            lastAppliedText.delete(node);
+            needsRefresh = true;
+          }
+        }
         record.addedNodes.forEach(node => {
           if (node.nodeType === 1 && !shouldSkipElement(node)) needsRefresh = true;
           // Frameworks often update an existing widget by replacing only its text node.
@@ -238,6 +253,7 @@
     });
     observer.observe(document.body, {
       childList: true,
+      characterData: true,
       subtree: true,
       attributes: true,
       attributeFilter: ["class","style","hidden","aria-hidden"]
