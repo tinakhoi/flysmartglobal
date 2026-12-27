@@ -40,6 +40,12 @@ try {
 
   const response = await page.goto(baseURL, { waitUntil: "domcontentloaded", timeout: 20000 });
   assert.ok(response && response.ok(), "Initial responsive smoke page request failed");
+  // The local static server does not execute the Cloudflare Pages _worker.js
+  // HTML transform. Bootstrap the exact shared selector script explicitly so
+  // this layout test exercises the same 15-locale control without pretending
+  // the local server performs Worker runtime injection.
+  const hasSelectorRuntime = await page.evaluate(() => Boolean(window.__FSG_LANGUAGE_SWITCHER__));
+  if (!hasSelectorRuntime) await page.addScriptTag({ url: new URL("fsg-language-switcher.js", baseURL).href });
   await page.waitForFunction(() =>
     document.querySelector("#language")?.options.length === 15 &&
     document.querySelector("#language")?.dataset.fsgLocaleBound === "true",
