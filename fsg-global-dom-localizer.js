@@ -162,25 +162,42 @@
     for (const batch of groups) {
       if (token !== generation) return { translated, failed };
       try {
-        const response = await fetch("/api/translate", {
-          method: "POST",
-          headers: { "Content-Type": "application/json", "Accept": "application/json" },
-          credentials: "same-origin",
-          cache: "no-store",
-          body: JSON.stringify({
-            texts: batch.map(item => item.source),
-            targetLanguage: locale,
-            sourceLanguage: SOURCE_LANGUAGE
-          })
-        });
-        const data = await response.json().catch(() => null);
-        if (!response.ok || !data?.ok || !Array.isArray(data.translations) || data.translations.length !== batch.length) {
+        let data = null;
+        // The Worker limits translation requests to 12 per IP per minute.
+        // Retry only HTTP 429 after the fixed window; AI quota/service errors
+        // remain explicit failures and are never disguised as successful output.
+        for (let attempt = 0; attempt < 2; attempt++) {
+          if (token !== generation) break;
+          const response = await fetch("/api/translate", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "Accept": "application/json" },
+            credentials: "same-origin",
+            cache: "no-store",
+            body: JSON.stringify({
+              texts: batch.map(item => item.source),
+              targetLanguage: locale,
+              sourceLanguage: SOURCE_LANGUAGE
+            })
+          });
+          data = await response.json().catch(() => null);
+          if (response.status === 429) {
+            if (attempt === 1) throw new Error(data?.error || "Translation rate limit reached");
+            await new Promise(resolve => window.setTimeout(resolve, 61000));
+            continue;
+          }
+          if (!response.ok || !data?.ok || !Array.isArray(data.translations) || data.translations.length !== batch.length) {
+            throw new Error(data?.error || "Translation service unavailable");
+          }
+          break;
+        }
+        if (token !== generation) return { translated, failed };
+        if (!Array.isArray(data?.translations) || data.translations.length !== batch.length) {
           throw new Error(data?.error || "Translation service unavailable");
         }
         batch.forEach((item, index) => {
           const value = data.translations[index]?.text;
           if (typeof value !== "string" || !value.trim()) { failed++; return; }
-          cache.set(locale + "\u0000" + SOURCE_LANGUAGE + "\u0000" + item.source, value);
+          cache.set(locale + "\\u0000" + SOURCE_LANGUAGE + "\\u0000" + item.source, value);
           if (token === generation) applyValue(item, value, locale);
           translated++;
         });
