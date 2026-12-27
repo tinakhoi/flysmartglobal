@@ -98,6 +98,10 @@ assert.ok((await page.locator("#directoryCards").textContent()).includes("Instit
 await page.locator('select[name="additionalNationality"]').selectOption("CA");
 await page.locator('select[name="residenceCountry"]').selectOption("MX");
 await page.locator('select[name="destinationCountry"]').selectOption("GB");
+await page.locator('select[name="originAirportCountry"]').selectOption("US");
+await page.waitForFunction(()=>Array.from(document.querySelector('select[name="originAirportCode"]').options).some(option=>option.value==="JFK"));
+await page.locator('input[name="originAirportSearch"]').fill("New York");
+await page.locator('select[name="originAirportCode"]').selectOption("JFK",{timeout:15000});
 await page.locator('select[name="destinationAirportCode"]').selectOption("LHR",{timeout:15000});
 await page.locator('input[name="departureDate"]').fill("2027-04-10");
 await page.locator('input[name="stayDays"]').fill("14");
@@ -148,6 +152,7 @@ await page.locator("#visaForm button[type=submit]").click();
 await page.waitForSelector("#visaResults .result-card");
 await page.waitForFunction(()=>document.querySelector("#visaResults")?.textContent.includes("Unified global reference · Passport VN")&&document.querySelector("#visaResults")?.textContent.includes("Unified global reference · Passport CA"));
 assert.equal(checkPayload.additionalNationality,"CA");
+assert.equal(checkPayload.originAirportCode,"JFK");
 assert.equal(checkPayload.destinationAirportCode,"LHR");
 assert.match(await page.locator('select[name="destinationAirportCode"] option:checked').textContent(),/IATA LHR · ICAO EGLL/);
 assert.equal(checkPayload.documents[0].issuedOn,"2025-01-01");
