@@ -185,6 +185,8 @@ test("shared DOM localization runtime is injected for all locale routes", () => 
   assert.ok(localizer.includes("values[name] = currentValue"), "DOM localizer must relearn source attributes when a framework updates an existing control");
   assert.ok(localizer.includes("node.nodeType === 3"), "DOM localizer must detect dynamically inserted text nodes inside existing widgets");
   assert.ok(localizer.includes("targetLanguage: locale"));
+  assert.ok(localizer.includes('const key = locale + "\\u0000" + SOURCE_LANGUAGE + "\\u0000" + item.source;'), "translation cache lookup must use a stable locale/source/text key");
+  assert.ok(localizer.includes('cache.set(locale + "\\u0000" + SOURCE_LANGUAGE + "\\u0000" + item.source, value);'), "translation cache writes must use the exact same key as lookup");
   assert.ok(localizer.includes('group.length >= 20'));
   assert.ok(localizer.includes('["placeholder","title","aria-label","aria-description","aria-placeholder","alt"]'));
   assert.ok(localizer.includes('document.documentElement.dir = locale === "ar" ? "rtl" : "ltr"'));
