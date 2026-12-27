@@ -20,10 +20,10 @@
   }
 
   function language() {
+    if (window.FSG_ROUTE_LOCALE) return normalizeLanguage(window.FSG_ROUTE_LOCALE);
     const select = document.getElementById("language");
     const selected = select && select.value;
     if (selected) return normalizeLanguage(selected);
-    if (window.FSG_ROUTE_LOCALE) return normalizeLanguage(window.FSG_ROUTE_LOCALE);
     try { return normalizeLanguage(window.localStorage.getItem("fsg_language") || "en"); }
     catch (_) { return "en"; }
   }
