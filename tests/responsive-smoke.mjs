@@ -34,7 +34,17 @@ try {
     try {
       await page.waitForFunction(() => document.querySelector("#language")?.options.length === 15 && document.querySelector("#language")?.dataset.fsgLocaleBound === "true", null, { timeout: 10000 });
     } catch (error) {
-      const selectorState = await page.locator("#language").evaluate(el => ({ options: el.options.length, bound: el.dataset.fsgLocaleBound || null, html: el.outerHTML.slice(0, 1200) }));
+      const selectorState = await page.evaluate(() => {
+        const el = document.querySelector("#language");
+        return {
+          url: location.href,
+          title: document.title,
+          readyState: document.readyState,
+          selector: el ? { options: el.options.length, bound: el.dataset.fsgLocaleBound || null, html: el.outerHTML.slice(0, 1200) } : null,
+          bodyText: document.body?.innerText?.slice(0, 600) || "",
+          htmlStart: document.documentElement?.outerHTML?.slice(0, 1800) || ""
+        };
+      });
       throw new Error("Language selector initialization failed: " + JSON.stringify({ selectorState, pageErrors, browserDiagnostics, cause: error.message }));
     }
     const languageCodes = await page.locator("#language option").evaluateAll(options => options.map(option => option.value));
