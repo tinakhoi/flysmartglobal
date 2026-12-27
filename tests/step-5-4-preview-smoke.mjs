@@ -20,12 +20,16 @@ async function post(path, payload) {
       body: JSON.stringify(payload)
     });
     data = await response.json().catch(() => null);
-    const retryable = response.status === 429 || (response.status === 503 && /rate limit/i.test(data?.error || ""));
-    if (!retryable) break;
-    if (attempt < 2) {
-      console.log("Pages Preview translation rate limit reached; waiting 65 seconds before retry", attempt);
-      await new Promise(resolve => setTimeout(resolve, 65000));
-    }
+    // Cloudflare error 1027 is account-wide daily exhaustion and is explicitly
+    // non-retryable until the UTC reset. Never spend another request retrying it.
+    if (data?.error_code === 1027 || data?.error_name === "workers_daily_limit") break;
+    // A 429 is also not retried here: the browser test should record an explicit
+    // unavailable state, not amplify a shared API rate limit.
+    if (response.status === 429) break;
+    const retryable = response.status === 503 && /rate limit/i.test(data?.error || "");
+    if (!retryable || attempt === 2) break;
+    console.log("Transient translation rate limit; waiting 65 seconds before one retry", attempt);
+    await new Promise(resolve => setTimeout(resolve, 65000));
   }
   return { response, data };
 }
@@ -52,7 +56,7 @@ const liveTranslation = await post("/api/translate", {
   targetLanguage: "de",
   sourceLanguage: "en"
 });
-const quotaExhausted = liveTranslation.response.status === 503 && /daily usage allowance is exhausted/i.test(liveTranslation.data?.error || "");
+const quotaExhausted = liveTranslation.data?.error_code === 1027 || liveTranslation.data?.error_name === "workers_daily_limit" || (liveTranslation.response.status === 503 && /daily usage allowance is exhausted/i.test(liveTranslation.data?.error || ""));
 const rateLimited = (liveTranslation.response.status === 429 || liveTranslation.response.status === 503) && /rate.?limit/i.test(liveTranslation.data?.error || "");
 const translationBlocked = quotaExhausted || rateLimited;
 if (quotaExhausted) {
