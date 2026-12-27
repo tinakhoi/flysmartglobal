@@ -361,6 +361,15 @@ async function loadPassportReferenceCards(container,payload){
    addLink(line,item.url,lang.value==="vi"?"Mở cổng tham khảo":lang.value==="es"?"Abrir portal de referencia":"Open portal reference");
    card.append(line);
   });
+  (data.providers||[]).forEach(provider=>{
+   if(provider.documentation)addLink(card,provider.documentation,provider.name+" — data documentation");
+   if(provider.methodology)addLink(card,provider.methodology,provider.name+" — methodology");
+   if(provider.distributions){
+    if(provider.distributions.visaMatrix)addLink(card,provider.distributions.visaMatrix,"Download passport/visa matrix CSV");
+    if(provider.distributions.sources)addLink(card,provider.distributions.sources,"Download source register CSV");
+    if(provider.distributions.passports)addLink(card,provider.distributions.passports,"Download passport catalogue JSON");
+   }
+  });
   card.append(el("small","",data.attribution||"TravelRequirements.info · CC BY 4.0"));
   container.append(card);
  });
