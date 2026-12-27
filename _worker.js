@@ -34,7 +34,7 @@ function injectLocaleRuntime(html, locale, contentLanguage, fallback) {
   ].filter(([src]) => !html.includes('src="' + src) && !html.includes("src='" + src))
    .map(([src]) => '<script src="' + src + '" defer></script>').join("");
   const runtime = bootstrap + scripts;
-  return /<\/head>/i.test(result) ? result.replace(/<\/head>/i, links + "</head>") : links + result;
+  return /<\/head>/i.test(html) ? html.replace(/<\/head>/i, runtime + "</head>") : runtime + html;
 }
 
 function injectLocaleSeo(html, requestUrl, locale, route) {
