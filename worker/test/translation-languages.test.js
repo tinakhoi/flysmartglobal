@@ -44,6 +44,35 @@ test("translation invokes Cloudflare Workers AI with ISO language codes",async()
   assert.deepEqual(bindings.__aiCalls[0],{model:"@cf/meta/m2m100-1.2b",input:{text:"Hello world",source_lang:"en",target_lang:"ja"}});
 });
 
+test("public UI translations use shared edge cache and skip repeated AI calls",async()=>{
+  const bindings=env();
+  const entries=new Map();
+  const previous=Object.getOwnPropertyDescriptor(globalThis,"caches");
+  Object.defineProperty(globalThis,"caches",{configurable:true,writable:true,value:{default:{
+    async match(key){const value=entries.get(key.url);return value?new Response(value):undefined;},
+    async put(key,response){entries.set(key.url,await response.text());}
+  }}});
+  try{
+    const payload={texts:["The traveler must present a valid passport."],sourceLanguage:"en",targetLanguage:"ja",cacheScope:"public-ui"};
+    const first=await worker.fetch(request("/api/translate","POST",payload),bindings);
+    const firstData=await first.json();
+    assert.equal(first.status,200);
+    assert.equal(firstData.translations[0].text,"こんにちは");
+    assert.equal(firstData.cacheHits,0);
+    assert.equal(bindings.__aiCalls.length,1);
+    const second=await worker.fetch(request("/api/translate","POST",payload),bindings);
+    const secondData=await second.json();
+    assert.equal(second.status,200);
+    assert.equal(secondData.translations[0].text,"こんにちは");
+    assert.equal(secondData.translations[0].cacheHit,true);
+    assert.equal(secondData.cacheHits,1);
+    assert.equal(bindings.__aiCalls.length,1,"a shared cached UI string must not invoke Workers AI again");
+  }finally{
+    if(previous)Object.defineProperty(globalThis,"caches",previous);
+    else delete globalThis.caches;
+  }
+});
+
 test("automatic source mode documents its English fallback and still translates",async()=>{
   const bindings=env();
   const response=await worker.fetch(request("/api/translate","POST",{texts:["Good morning"],sourceLanguage:"auto",targetLanguage:"vi"}),bindings);
