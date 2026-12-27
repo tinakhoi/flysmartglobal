@@ -10,6 +10,17 @@ async function get(path) {
   return { response, body };
 }
 
+async function post(path, payload) {
+  const response = await fetch(base + path, {
+    method: "POST",
+    headers: { "content-type": "application/json", "cache-control": "no-cache", origin: base },
+    body: JSON.stringify(payload)
+  });
+  const data = await response.json().catch(() => null);
+  assert.ok(response.ok, path + " returned HTTP " + response.status + ": " + JSON.stringify(data));
+  return { response, data };
+}
+
 const manifest = await get("/locales/manifest.json");
 const localeData = JSON.parse(manifest.body);
 assert.equal(localeData.languages.length, 15, "The deployed locale manifest must expose 15 languages.");
@@ -17,17 +28,26 @@ assert.ok(localeData.languages.some(item => item.code === "ar" && item.dir === "
 assert.ok(localeData.languages.some(item => item.code === "zh-cn"));
 assert.ok(localeData.languages.some(item => item.code === "zh-tw"));
 
-const german = await get("/de/visa-immigration/");
-assert.equal(german.response.headers.get("x-fsg-route-locale"), "de");
-assert.equal(german.response.headers.get("x-fsg-locale-fallback"), "true");
-assert.match(german.body, /FSG_ROUTE_LOCALE="de"/);
-assert.match(german.body, /FSG_CONTENT_LANGUAGE="en"/);
-assert.match(german.body, /fsg-language-switcher\.js/);
+for (const code of ["de","fr","zh-cn","zh-tw","ja","ko","it","pt","ru","ar","th","id"]) {
+  const page = await get("/" + code + "/travel-tools/");
+  assert.equal(page.response.headers.get("x-fsg-route-locale"), code, code + " route locale must be preserved");
+  assert.equal(page.response.headers.get("x-fsg-locale-fallback"), "true", code + " must be explicitly marked as English-source fallback");
+  assert.match(page.body, new RegExp('FSG_ROUTE_LOCALE="' + code + '"'));
+  assert.match(page.body, /FSG_CONTENT_LANGUAGE="en"/);
+  assert.match(page.body, /fsg-language-switcher\.js/);
+  assert.match(page.body, /fsg-global-dom-localizer\.js/);
+}
 
-const arabic = await get("/ar/travel-tools/");
-assert.equal(arabic.response.headers.get("x-fsg-route-locale"), "ar");
-assert.equal(arabic.response.headers.get("x-fsg-locale-fallback"), "true");
-assert.match(arabic.body, /FSG_ROUTE_LOCALE="ar"/);
+const liveTranslation = await post("/api/translate", {
+  texts: ["Hello traveler", "Welcome to FLYSMARTGLOBAL"],
+  targetLanguage: "de",
+  sourceLanguage: "en"
+});
+assert.equal(liveTranslation.data.ok, true);
+assert.equal(liveTranslation.data.targetLanguage, "de");
+assert.equal(liveTranslation.data.translations.length, 2);
+assert.ok(liveTranslation.data.translations.every(item => typeof item.text === "string" && item.text.trim().length > 0),
+  "Pages Preview must return actual translated text from Cloudflare Workers AI.");
 
 for (const [path, code] of [["/es/travel-tools/", "es"], ["/vi/travel-tools/", "vi"]]) {
   const page = await get(path);
