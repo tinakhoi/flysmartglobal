@@ -78,6 +78,7 @@ export async function syncGlobalVisaSources(env, options = {}) {
   const start=currentIndex;
   const batch = destinations.slice(start, start + batchSize);
   let countriesProcessed = 0, sourceLinksRegistered = 0, portalLinksRegistered = 0, portalCountriesProcessed = 0, portalSkipped = 0, portalFailed = 0, skipped = 0, failed = 0;
+  const failedCountries = [];
   for (const destination of batch) {
     const countryCode = String(destination?.iso2 || "").trim().toUpperCase();
     let recordUrl;
@@ -86,8 +87,25 @@ export async function syncGlobalVisaSources(env, options = {}) {
       skipped++; countriesProcessed++; continue;
     }
     try {
-      const recordResponse = await fetch(recordUrl.toString(), { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(10000) });
-      if (!recordResponse.ok) { failed++; countriesProcessed++; continue; }
+      let recordResponse = null;
+      let requestError = null;
+      for (let attempt = 0; attempt < 3; attempt++) {
+        try {
+          recordResponse = await fetch(recordUrl.toString(), { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(10000) });
+          requestError = null;
+          if (recordResponse.ok || (recordResponse.status !== 429 && recordResponse.status < 500) || attempt === 2) break;
+        } catch (error) {
+          requestError = error;
+          if (attempt === 2) break;
+        }
+        await new Promise(resolve => setTimeout(resolve, 250 * (attempt + 1)));
+      }
+      if (requestError || !recordResponse?.ok) {
+        failed++;
+        failedCountries.push({ countryCode, url: recordUrl.toString(), httpStatus: recordResponse?.status || null, error: requestError ? String(requestError?.name || "network_error").slice(0, 60) : null });
+        countriesProcessed++;
+        continue;
+      }
       const record = await recordResponse.json();
       if (String(record?.iso2 || "").toUpperCase() !== countryCode || !Array.isArray(record?.meta?.primarySources)) {
         skipped++; countriesProcessed++; continue;
@@ -102,7 +120,7 @@ export async function syncGlobalVisaSources(env, options = {}) {
         if (Number(result?.meta?.changes || 0) > 0) sourceLinksRegistered++;
       }
       countriesProcessed++;
-    } catch { failed++; countriesProcessed++; }
+    } catch (error) { failed++; failedCountries.push({ countryCode, url: recordUrl.toString(), httpStatus: null, error: String(error?.name || "invalid_response").slice(0, 60) }); countriesProcessed++; }
   }
   // Passport Privilege's CC BY 4.0 catalogue separately contributes only provider-labelled government portals.
   // These are still candidates needing recheck, never verified government facts or visa rules.
@@ -143,7 +161,7 @@ export async function syncGlobalVisaSources(env, options = {}) {
   await env.DB.prepare(
     "UPDATE visa_reference_sync_state SET next_index=?,total_destinations=?,last_sync_at=?,updated_at=?,cycle_failed_count=? WHERE sync_key=?"
   ).bind(nextIndex, destinations.length, syncAt, now(), nextCycleFailedCount, "travelrequirements-primary-sources").run();
-  return { ok: true, sources: ["TravelRequirements.info CC BY 4.0 primary-source references","Passport Privilege CC BY 4.0 government portal candidates"], totalDestinations: destinations.length, batchStart: start, countriesProcessed, sourceLinksRegistered, portalDestinations: portalDestinations.length, portalCountriesProcessed, portalLinksRegistered, portalSkipped, portalFailed, skipped, failed, cycleFailedCount, nextIndex, cycleComplete, classification: "OFFICIAL_SOURCE_CANDIDATES_NEEDS_RECHECK_NOT_FSG_VERIFIED" };
+  return { ok: true, sources: ["TravelRequirements.info CC BY 4.0 primary-source references","Passport Privilege CC BY 4.0 government portal candidates"], totalDestinations: destinations.length, batchStart: start, countriesProcessed, sourceLinksRegistered, portalDestinations: portalDestinations.length, portalCountriesProcessed, portalLinksRegistered, portalSkipped, portalFailed, skipped, failed, failedCountries, cycleFailedCount, nextIndex, cycleComplete, classification: "OFFICIAL_SOURCE_CANDIDATES_NEEDS_RECHECK_NOT_FSG_VERIFIED" };
 }
 
 async function fetchCachedJson(url){
