@@ -212,7 +212,7 @@ test("unified visa intelligence combines destination, transit, passport matrix, 
     return {iso2:code,name:i===0?"Mexico":i===1?"United States":i===2?"Canada":"Country "+i,region:"test",url:"https://travelrequirements.info/data/destinations/"+slug+".json",page:"https://travelrequirements.info/en/destination/"+slug+"/",lastUpdated:"2026-10-22"};
   });
   const index={version:"1.3.0",dateModified:"2026-10-22",coverage:{destinations:199,passports:199,matrixRows:39601,sources:19107},destinations};
-  const makeRecord=(code,name)=>({iso2:code,names:{common:name},visaPolicy:{byPassport:{VN:{status:"visa_required",visaTypes:["tourist"]}}},visaTypes:[{id:"tourist",name:"Tourist visa",category:"tourist",method:"evisa",source:{name:name+" Immigration",url:"https://"+code.toLowerCase()+".gov.example/visa",type:"government",lastVerified:"2026-10-20"}}],meta:{lastUpdated:"2026-10-22",primarySources:[{name:name+" Immigration",type:"government",url:"https://"+code.toLowerCase()+".gov.example/immigration",lastVerified:"2026-10-20"}]}});
+  const makeRecord=(code,name)=>({iso2:code,names:{common:name},visaPolicy:{byPassport:{VN:{status:"visa_required",visaTypes:["tourist"]}}},visaTypes:[{id:"tourist",name:"Tourist visa",category:"tourist",method:"evisa",stayDays:30,validityDays:90,entries:"single",applyUrl:"https://"+code.toLowerCase()+".gov.example/apply",source:{name:name+" Immigration",url:"https://"+code.toLowerCase()+".gov.example/visa",type:"government",lastVerified:"2026-10-20"}}],meta:{lastUpdated:"2026-10-22",primarySources:[{name:name+" Immigration",type:"government",url:"https://"+code.toLowerCase()+".gov.example/immigration",lastVerified:"2026-10-20"}]}});
   const records={mexico:makeRecord("MX","Mexico"),"united-states":makeRecord("US","United States"),canada:{...makeRecord("CA","Canada"),visaTypes:[{id:"pr",name:"Permanent resident card",category:"residence",method:"residence_permit",source:{name:"Canada Immigration",url:"https://canada.ca/immigration",type:"government",lastVerified:"2026-10-20"}}]}};
   globalThis.fetch=async url=>{
     const value=String(url);
@@ -234,6 +234,8 @@ test("unified visa intelligence combines destination, transit, passport matrix, 
     assert.equal(result.coverage.requestedJurisdictions,2);
     assert.deepEqual(result.jurisdictions.map(item=>item.countryCode),["MX","US"]);
     assert.equal(result.jurisdictions[0].passportAssessment.status,"visa_required");
+    assert.equal(result.jurisdictions[0].visaTypes[0].stayDays,30);
+    assert.equal(result.jurisdictions[0].visaTypes[0].applyUrl,"https://mx.gov.example/apply");
     assert.equal(result.jurisdictions[1].countryName,"United States");
     assert.equal(result.documentCatalogues.length,1);
     assert.equal(result.documentCatalogues[0].issuerCountry,"CA");
