@@ -278,3 +278,13 @@ test("localized routes emit canonical, hreflang, language and RTL metadata", asy
   assert.match(body, /hreflang="x-default"/);
   assert.equal((body.match(/rel="canonical"/g) || []).length, 1, "Only one canonical link may be emitted");
 });
+
+test("Pages Preview locale URLs canonicalize to the production host", async () => {
+  const env = assetEnv({ "/travel-tools/": '<html lang="en"><head></head><body>English</body></html>' });
+  const response = await worker.fetch(new Request("https://branch-preview.flysmartglobal.pages.dev/de/travel-tools/"), env);
+  const body = await response.text();
+  assert.equal(response.status, 200);
+  assert.match(body, /<link rel="canonical" href="https:\/\/flysmartglobal\.pages\.dev\/de\/travel-tools\/">/);
+  assert.match(body, /hreflang="x-default" href="https:\/\/flysmartglobal\.pages\.dev\/travel-tools\/">/);
+  assert.ok(!body.includes("branch-preview.flysmartglobal.pages.dev"), "Preview hostname must not be indexed as canonical production content.");
+});
