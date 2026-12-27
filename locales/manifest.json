@@ -1,0 +1,112 @@
+{
+  "schemaVersion": 1,
+  "defaultLocale": "en",
+  "routePrefixRequired": true,
+  "languages": [
+    {
+      "code": "en",
+      "name": "English",
+      "nativeName": "English",
+      "dir": "ltr",
+      "status": "active"
+    },
+    {
+      "code": "vi",
+      "name": "Vietnamese",
+      "nativeName": "Tiếng Việt",
+      "dir": "ltr",
+      "status": "partial"
+    },
+    {
+      "code": "de",
+      "name": "German",
+      "nativeName": "Deutsch",
+      "dir": "ltr",
+      "status": "planned"
+    },
+    {
+      "code": "fr",
+      "name": "French",
+      "nativeName": "Français",
+      "dir": "ltr",
+      "status": "planned"
+    },
+    {
+      "code": "es",
+      "name": "Spanish",
+      "nativeName": "Español",
+      "dir": "ltr",
+      "status": "partial"
+    },
+    {
+      "code": "zh-cn",
+      "name": "Simplified Chinese",
+      "nativeName": "简体中文",
+      "dir": "ltr",
+      "status": "planned"
+    },
+    {
+      "code": "zh-tw",
+      "name": "Traditional Chinese",
+      "nativeName": "繁體中文",
+      "dir": "ltr",
+      "status": "planned"
+    },
+    {
+      "code": "ja",
+      "name": "Japanese",
+      "nativeName": "日本語",
+      "dir": "ltr",
+      "status": "planned"
+    },
+    {
+      "code": "ko",
+      "name": "Korean",
+      "nativeName": "한국어",
+      "dir": "ltr",
+      "status": "planned"
+    },
+    {
+      "code": "it",
+      "name": "Italian",
+      "nativeName": "Italiano",
+      "dir": "ltr",
+      "status": "planned"
+    },
+    {
+      "code": "pt",
+      "name": "Português",
+      "nativeName": "Português",
+      "dir": "ltr",
+      "status": "planned"
+    },
+    {
+      "code": "ru",
+      "name": "Russian",
+      "nativeName": "Русский",
+      "dir": "ltr",
+      "status": "planned"
+    },
+    {
+      "code": "ar",
+      "name": "Arabic",
+      "nativeName": "العربية",
+      "dir": "rtl",
+      "status": "planned"
+    },
+    {
+      "code": "th",
+      "name": "Thai",
+      "nativeName": "ไทย",
+      "dir": "ltr",
+      "status": "planned"
+    },
+    {
+      "code": "id",
+      "name": "Indonesian",
+      "nativeName": "Bahasa Indonesia",
+      "dir": "ltr",
+      "status": "planned"
+    }
+  ]
+}

@@ -181,7 +181,8 @@ try {
 
     await page.keyboard.press("Escape");
     await page.waitForFunction(() => !document.querySelector("#fsg-prebook-dialog")?.classList.contains("open"));
-    await page.locator("#language").selectOption("vi");
+    await page.waitForFunction(()=>typeof window.FSGSetLanguage==="function");
+await page.evaluate(()=>window.FSGSetLanguage("vi",{navigate:false}));
     await page.waitForFunction(() => document.querySelector("#fsg-pv-title")?.textContent.includes("trước khi mua vé"));
     await page.locator("#fsg-pv-open").click();
     await page.locator("#fsg-pv-form-title").waitFor();

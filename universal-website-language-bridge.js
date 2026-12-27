@@ -11,7 +11,7 @@
   if (root && root.document) api.install(root);
 })(typeof window !== "undefined" ? window : null, function () {
   "use strict";
-  const SUPPORTED = Object.freeze(["en", "es", "vi"]);
+  const SUPPORTED = Object.freeze(["en", "vi", "de", "fr", "es", "zh-cn", "zh-tw", "ja", "ko", "it", "pt", "ru", "ar", "th", "id"]);
   const VERSION = "2.0.0";
   const SHORT_LINK_HOSTS = Object.freeze(["tpo.li"]);
   // Only strategies with a verified native locale route are enabled.
@@ -24,8 +24,12 @@
     kiwitaxi: Object.freeze({hosts:Object.freeze(["kiwitaxi.com"]),strategy:"unverified-url-locale"})
   });
   function normalizeLanguage(value) {
-    const lang=String(value||"").trim().toLowerCase().split(/[-_]/)[0];
-    return SUPPORTED.includes(lang)?lang:"en";
+    const raw=String(value||"").trim().toLowerCase().replace(/_/g,"-");
+    if(raw==="zh"||raw==="zh-hans"||raw==="zh-sg")return "zh-cn";
+    if(raw==="zh-hant"||raw==="zh-hk"||raw==="zh-mo")return "zh-tw";
+    if(SUPPORTED.includes(raw))return raw;
+    const base=raw.split("-")[0];
+    return SUPPORTED.includes(base)?base:"en";
   }
   function hostnameMatches(hostname,domain) {
     const host=String(hostname||"").toLowerCase().replace(/^www\./,"");
@@ -67,8 +71,11 @@
     if(!win||!win.document||win.__FSG_UNIVERSAL_WEBSITE_LANGUAGE_BRIDGE__)return win&&win.FSGUniversalWebsiteLanguageBridge;
     const doc=win.document,storageKey="fsg_language";
     function currentLanguage(){
+      if(win.FSG_ROUTE_LOCALE)return normalizeLanguage(win.FSG_ROUTE_LOCALE);
       const select=doc.getElementById("language");
       if(select&&SUPPORTED.includes(String(select.value).toLowerCase()))return normalizeLanguage(select.value);
+      const firstPathSegment=String(win.location&&win.location.pathname||"/").split("/").filter(Boolean)[0]||"";
+      if(SUPPORTED.includes(firstPathSegment.toLowerCase()))return normalizeLanguage(firstPathSegment);
       try{const saved=win.localStorage&&win.localStorage.getItem(storageKey);if(saved&&SUPPORTED.includes(String(saved).toLowerCase()))return normalizeLanguage(saved);}catch(_){}
       return "en";
     }

@@ -51,3 +51,18 @@ test("reader fails closed when AI is unavailable or the per-minute limit is reac
   assert.equal((await translateWebsitePage(req("https://example.org/"),env({ai:false}))).status,503);
   assert.equal((await translateWebsitePage(req("https://example.org/"),env({rate:3}))).status,429);
 });
+
+test("website reader recognizes Chinese locale tags and maps both variants to M2M100 Chinese",async()=>{
+  const original=globalThis.fetch,bindings=env();
+  globalThis.fetch=async()=>new Response('<html lang="zh-CN"><title>旅行指南</title><h1>欢迎</h1></html>',{status:200,headers:{"content-type":"text/html"}});
+  try{
+    const detected=extractReadableBlocks('<html lang="zh-TW"><h1>歡迎</h1></html>');
+    assert.equal(detected.sourceLanguage,"zh-tw");
+    const response=await translateWebsitePage(req("https://example.org/zh","zh-tw"),bindings);
+    const data=await response.json();
+    assert.equal(response.status,200);
+    assert.equal(data.language,"zh-tw");
+    assert.equal(bindings.calls[0].input.source_lang,"zh");
+    assert.equal(bindings.calls[0].input.target_lang,"zh");
+  }finally{globalThis.fetch=original;}
+});

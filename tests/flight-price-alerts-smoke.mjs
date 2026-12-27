@@ -42,7 +42,8 @@ try{
   assert.equal(alerts[0].origin,"MEX");assert.equal(alerts[0].destination,"NRT");
   await page.locator(".fsg-pa-item button").click();
   await page.locator(".fsg-pa-item").getByText("Cancelled",{exact:true}).waitFor({state:"visible"});
-  await page.locator("#language").selectOption("vi");
+  await page.waitForFunction(()=>typeof window.FSGSetLanguage==="function");
+await page.evaluate(()=>window.FSGSetLanguage("vi",{navigate:false}));
   assert.ok((await page.locator("#fsg-pa-title").textContent()).includes("Cảnh báo giá vé máy bay"));
   assert.ok((await page.locator("#fsg-pa-create").textContent()).includes("Tạo cảnh báo giá"));
   await page.locator("#fsg-rescue-button").click();

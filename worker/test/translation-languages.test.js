@@ -24,10 +24,12 @@ test("language list is served locally without Google credentials or leaking secr
   assert.equal(data.ok,true);
   assert.equal(data.provider,"Cloudflare Workers AI");
   assert.equal(data.model,"@cf/meta/m2m100-1.2b");
-  assert.equal(new Set(data.languages.map(x=>x.code)).size,100);
+  assert.equal(new Set(data.languages.map(x=>x.code)).size,102);
   assert.ok(data.languages.some(x=>x.code==="ja"&&x.name==="Japanese"));
   assert.ok(data.languages.some(x=>x.code==="vi"&&x.name==="Vietnamese"));
-  assert.equal(data.count,100);
+  assert.ok(data.languages.some(x=>x.code==="zh-cn"&&x.name==="Simplified Chinese"));
+  assert.ok(data.languages.some(x=>x.code==="zh-tw"&&x.name==="Traditional Chinese"));
+  assert.equal(data.count,102);
   assert.equal(JSON.stringify(data).includes("GOOGLE_TRANSLATE_API_KEY"),false);
 });
 
@@ -67,4 +69,13 @@ test("translation fails closed when the Cloudflare AI binding is absent",async()
   const data=await response.json();
   assert.equal(response.status,503);
   assert.equal(data.ok,false);
+});
+
+test("Chinese locale variants use the supported M2M100 Chinese model code",async()=>{
+  const bindings=env();
+  const response=await worker.fetch(request("/api/translate","POST",{texts:["Hello world"],sourceLanguage:"en",targetLanguage:"zh-tw"}),bindings);
+  const data=await response.json();
+  assert.equal(response.status,200);
+  assert.equal(data.targetLanguage,"zh-tw");
+  assert.equal(bindings.__aiCalls[0].input.target_lang,"zh");
 });

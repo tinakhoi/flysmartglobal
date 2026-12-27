@@ -96,17 +96,18 @@ try {
   assert.match(await page.locator("#fsg-dd-disclosure").textContent(), /commission/i);
   await page.locator("#fsg-fx-convert").click();
   await page.locator("#fsg-fx-result").filter({ hasText: "2026-12-24" }).waitFor({ state: "visible" });
-  await page.locator("#language").selectOption("es");
+  await page.waitForFunction(()=>typeof window.FSGSetLanguage==="function");
+   await page.evaluate(()=>window.FSGSetLanguage("es",{navigate:false}));
   await page.locator("#fsg-dd-intelligence-answer").getByText(/Kyoto destination research \(es\)/).waitFor({state:"visible"});
   assert.equal(intelligenceCalls.at(-1)?.language,"es","Destination intelligence must refresh in Spanish");
   await page.locator("#fsg-ddash-results").getByText(/Hora de observación: 2026-12-24T10:00/).waitFor({ state: "visible" });
   assert.match(await page.locator("#fsg-ddash-results").textContent(), /Fuente: Open-Meteo.*Hora de observación/);
-  await page.locator("#language").selectOption("vi");
+  await page.evaluate(()=>window.FSGSetLanguage("vi",{navigate:false}));
   await page.locator("#fsg-dd-intelligence-answer").getByText(/Kyoto destination research \(vi\)/).waitFor({state:"visible"});
   assert.equal(intelligenceCalls.at(-1)?.language,"vi","Destination intelligence must refresh in Vietnamese");
   await page.locator("#fsg-ddash-results").getByText(/Thời điểm quan trắc: 2026-12-24T10:00/).waitFor({ state: "visible" });
   assert.match(await page.locator("#fsg-ddash-results").textContent(), /Nguồn: Open-Meteo.*Thời điểm quan trắc/);
-  await page.locator("#language").selectOption("en");
+  await page.evaluate(()=>window.FSGSetLanguage("en",{navigate:false}));
   await page.locator("#fsg-ddash-results").getByText(/Observation time: 2026-12-24T10:00/).waitFor({ state: "visible" });
 
   // A later destination selection must win even when an earlier weather response arrives last.

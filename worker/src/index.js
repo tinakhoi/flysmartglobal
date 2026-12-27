@@ -16,7 +16,7 @@ import { getVisaDocumentTypes, getVisaIntelligenceBundle, syncGlobalVisaSources 
 import { receiveFlightByteWebhook, retryPendingFlightByteEvents } from "./flightbyte-webhook.js";
 import { createFlightWatch, listFlightWatches, cancelFlightWatch, listFlightNotifications, markFlightNotificationRead } from "./flightbyte-trip-watches.js";
 import { translateWebsitePage } from "./website-translation.js";
-import { LANGUAGES, LANGUAGE_CODES } from "./translation-languages.js";
+import { LANGUAGES, LANGUAGE_CODES, modelLanguageCode } from "./translation-languages.js";
 import { dateKeyInZone, zonedDateStartUtc, reportPeriodBuckets } from "./report-timezone.js";
 const SESSION_SECONDS = 60 *  60 * 24 * 14;
 const COOKIE = "__Host-fsg_session";
@@ -824,14 +824,16 @@ async function handle(request,env,executionCtx){
     const recent=await env.DB.prepare("SELECT COUNT(*) AS n FROM auth_attempts WHERE attempt_key=? AND julianday(attempted_at)>julianday('now','-1 minute')").bind(rateKey).first();
     if(Number(recent?.n||0)>=12)return fail("Translation rate limit reached. Please wait before trying again.",429);
     await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) VALUES(?,?)").bind(randomId(),rateKey).run();
-    const sourceCode=source==="auto"?"en":source;
+    const sourceLanguageCode=source==="auto"?"en":source;
+    const sourceCode=modelLanguageCode(sourceLanguageCode);
+    const targetModelLanguage=modelLanguageCode(target);
     let activeModel="@cf/meta/m2m100-1.2b";
     try{
       const translations=[];
       for(const textValue of normalized){
         let translatedText="";
         try{
-          const result=await env.AI.run(activeModel,{text:textValue,source_lang:sourceCode,target_lang:target});
+          const result=await env.AI.run(activeModel,{text:textValue,source_lang:sourceCode,target_lang:targetModelLanguage});
           translatedText=typeof result?.translated_text==="string"?result.translated_text:typeof result?.translation==="string"?result.translation:typeof result?.response==="string"?result.response:"";
         }catch(error){
           const reason=String(error?.message||error);
@@ -841,7 +843,7 @@ async function handle(request,env,executionCtx){
         if(!translatedText.trim()){
           activeModel="@cf/zai-org/glm-4.7-flash";
           const languageName=LANGUAGES.find(item=>item.code===target)?.name||target;
-          const sourceName=source==="auto"?"the original language":LANGUAGES.find(item=>item.code===sourceCode)?.name||sourceCode;
+          const sourceName=source==="auto"?"the original language":LANGUAGES.find(item=>item.code===sourceLanguageCode)?.name||sourceLanguageCode;
           const fallback=await env.AI.run(activeModel,{messages:[
             {role:"system",content:"You are a professional translation engine. Translate the user's text faithfully. Return only the translation, with no explanations, labels or quotation marks. Preserve names, numbers, URLs, line breaks and formatting."},
             {role:"user",content:"Translate from "+sourceName+" to "+languageName+". Text:\n"+textValue}
@@ -851,7 +853,7 @@ async function handle(request,env,executionCtx){
         if(!translatedText.trim())return fail("Cloudflare Workers AI returned an empty translation.",503);
         translations.push({text:translatedText.trim(),detectedSourceLanguage:source==="auto"?null:source});
       }
-      return json({ok:true,provider:"Cloudflare Workers AI",model:activeModel,targetLanguage:target,sourceLanguage:sourceCode,sourceLanguageAssumption:source==="auto"?"English fallback; choose the source language when the original is not English.":null,translations,machineTranslated:true},200,{...headers,"Cache-Control":"no-store"});
+      return json({ok:true,provider:"Cloudflare Workers AI",model:activeModel,targetLanguage:target,sourceLanguage:sourceLanguageCode,sourceLanguageAssumption:source==="auto"?"English fallback; choose the source language when the original is not English.":null,translations,machineTranslated:true},200,{...headers,"Cache-Control":"no-store"});
     }catch(error){
       const reason=String(error?.message||error);
       const limited=/429|rate.?limit|quota|allowance|neuron|daily limit/i.test(reason);
