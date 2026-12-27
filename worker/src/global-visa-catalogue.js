@@ -223,8 +223,9 @@ export async function getVisaDocumentTypes(issuerCountry){
  * the government-portal directory. Every external record remains reference-only
  * until an FSG reviewer independently verifies and approves its exact legal facts.
  */
-export async function getVisaIntelligenceBundle({ destination, passportNationality, transitCountry = "", documentIssuers = [] } = {}) {
-  const codes = [...new Set([destination, transitCountry].filter(Boolean).map(value => String(value).trim().toUpperCase()))];
+export async function getVisaIntelligenceBundle({ destination, passportNationality, transitCountry = "", transitCountries = [], documentIssuers = [] } = {}) {
+  const transitCodes = [...(Array.isArray(transitCountries) ? transitCountries : []), transitCountry].filter(Boolean).map(value => String(value).trim().toUpperCase());
+  const codes = [...new Set([destination, ...transitCodes].filter(Boolean).map(value => String(value).trim().toUpperCase()))];
   const passport = String(passportNationality || "").trim().toUpperCase();
   const issuers = [...new Set((Array.isArray(documentIssuers) ? documentIssuers : []).map(value => String(value || "").trim().toUpperCase()).filter(value => /^[A-Z]{2}$/.test(value)))].slice(0, 8);
   if (!codes.length || codes.some(code => !/^[A-Z]{2}$/.test(code)) || !/^[A-Z]{2}$/.test(passport)) {
@@ -298,7 +299,7 @@ export async function getVisaIntelligenceBundle({ destination, passportNationali
       ok: true,
       status: "REFERENCE_BUNDLE_READY",
       coverage: { destinations: destinations.length, passports: index.coverage?.passports || null, visaMatrixRows: index.coverage?.matrixRows || null, sourceRecords: index.coverage?.sources || null },
-      profile: { passportNationality: passport, destinationCountry: String(destination).toUpperCase(), transitCountry: transitCountry ? String(transitCountry).toUpperCase() : null, documentIssuers: issuers },
+      profile: { passportNationality: passport, destinationCountry: String(destination).toUpperCase(), transitCountries: transitCodes, documentIssuers: issuers },
       jurisdictions,
       documentCatalogues,
       portalCandidates,
