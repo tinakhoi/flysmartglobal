@@ -10,16 +10,23 @@ export function safePublicHttps(value){
   u.hash="";return u;
 }
 export function extractReadableBlocks(html){
-  const out=[],seen=new Set();let title="";
-  const languageMatch=html.match(/<html[^>]*\blang\s*=\s*"([a-z]{2})"/i),language=(languageMatch?.[1]||"en").toLowerCase();
-  const push=(type,value,href="")=>{const text=String(value||"").replace(/\s+/g," ").trim();if(!text||text.length<2||text.length>5000)return;const key=type+"|"+text+"|"+href;if(seen.has(key))return;seen.add(key);out.push({type,text,href})};
-  const re=/<title[^>]*>([\s\S]*?)<\/title>|<(h1|h2|h3|p|li|blockquote|figcaption|a)[^>]*>([\s\S]*?)<\/\2>/gi;let m;
-  while((m=re.exec(html))&&out.length<20){
-    if(m[1]){title=m[1].replace(/<[^>]+>/g," ").replace(/&amp;/g,"&").replace(/&lt;/g,"<").replace(/&gt;/g,">").trim();continue}
-    const tag=m[2].toLowerCase(),raw=m[3],plain=raw.replace(/<script[\s\S]*?<\/script>/gi," ").replace(/<style[\s\S]*?<\/style>/gi," ").replace(/<[^>]+>/g," ").replace(/&nbsp;/g," ").replace(/&amp;/g,"&").replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&#39;/g,"'").replace(/&quot;/g,'"');
-    const href=tag==="a"?(m[0].match(/\bhref\s*=\s*["']([^"']+)["']/i)||[])[1]||"":"";push(tag==="a"?"link":"text",plain,href);
+  const source=String(html||"");
+  const languageMatch=source.match(/<html[^>]*\blang\s*=\s*["']([a-z]{2})/i),language=(languageMatch?.[1]||"en").toLowerCase();
+  const decode=value=>String(value||"").replace(/&#(x[0-9a-f]+|[0-9]+);/gi,(_,n)=>{const cp=n[0].toLowerCase()==="x"?parseInt(n.slice(1),16):parseInt(n,10);return Number.isFinite(cp)&&cp<=0x10ffff?String.fromCodePoint(cp):" "}).replace(/&nbsp;/gi," ").replace(/&amp;/gi,"&").replace(/&lt;/gi,"<").replace(/&gt;/gi,">").replace(/&quot;/gi,'"').replace(/&#39;|&apos;/gi,"'");
+  const titleMatch=source.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+  let region=(source.match(/<main\b[^>]*>([\s\S]*?)<\/main>/i)||source.match(/<article\b[^>]*>([\s\S]*?)<\/article>/i)||source.match(/<[^>]+role=["']main["'][^>]*>([\s\S]*?)<\/[^>]+>/i)||[])[1]||source;
+  region=region.replace(/<(script|style|noscript|svg|nav|header|footer|aside|form|dialog|template)\b[^>]*>[\s\S]*?<\/\1>/gi," ").replace(/<!--([\s\S]*?)-->/g," ").replace(/<(input|button|select|textarea)\b[^>]*>/gi," ");
+  const blocks=[],seen=new Set();
+  const re=/<(h1|h2|h3|h4|p|li|blockquote|figcaption|a|td|th)[^>]*>([\s\S]*?)<\/\1>/gi;let match;
+  while((match=re.exec(region))&&blocks.length<120){
+    const tag=match[1].toLowerCase(),raw=match[2];
+    const text=decode(raw.replace(/<(script|style|noscript)\b[^>]*>[\s\S]*?<\/\1>/gi," ").replace(/<[^>]+>/g," ")).replace(/\s+/g," ").trim();
+    if(!text||text.length<2||text.length>5000)continue;
+    const type=tag==="a"?"link":"text",href=type==="link"?(match[0].match(/\bhref\s*=\s*["']([^"']+)["']/i)||[])[1]||"":"";
+    const key=type+"|"+text+"|"+href;if(seen.has(key))continue;seen.add(key);
+    blocks.push({type,text,href});
   }
-  return {title,sourceLanguage:LANGUAGE_CODES.has(language)?language:"en",sourceLanguageDetected:LANGUAGE_CODES.has(language),blocks:out};
+  return {title:decode(titleMatch?.[1]?.replace(/<[^>]+>/g," ")||"").trim(),sourceLanguage:LANGUAGE_CODES.has(language)?language:"en",sourceLanguageDetected:LANGUAGE_CODES.has(language),blocks};
 }
 async function readHtmlLimited(response,limit){
   const declared=Number(response.headers.get("content-length")||0);
@@ -44,7 +51,7 @@ export async function translateWebsitePage(request,env){
   const digest=await crypto.subtle.sign("HMAC",key,new TextEncoder().encode("website-reader|"+ip));
   const rateKey="website-reader|"+[...new Uint8Array(digest)].map(x=>x.toString(16).padStart(2,"0")).join("");
   const recent=await env.DB.prepare("SELECT COUNT(*) AS n FROM auth_attempts WHERE attempt_key=? AND julianday(attempted_at)>julianday('now','-1 minute')").bind(rateKey).first();
-  if(Number(recent?.n||0)>=3)return json({ok:false,error:"Website reader rate limit reached. Please wait before opening another page."},429);
+  if(Number(recent?.n||0)>=12)return json({ok:false,error:"Website reader rate limit reached. Please wait before opening another page."},429);
   await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) VALUES(?,?)").bind(crypto.randomUUID(),rateKey).run();
   const reqUrl=new URL(request.url),original=reqUrl.searchParams.get("url")||"",target=(reqUrl.searchParams.get("lang")||"en").toLowerCase();
   if(!LANGUAGE_CODES.has(target))return json({ok:false,error:"Unsupported M2M100 language."},400);
@@ -59,7 +66,13 @@ export async function translateWebsitePage(request,env){
       }
       break;
     }
-    if(!response||!response.ok)return json({ok:false,error:"The source website could not be retrieved."},502);
+    if(!response)return json({ok:false,error:"The source website did not return a response.",errorCode:"SOURCE_NO_RESPONSE"},502);
+    if(!response.ok){
+      const sourceStatus=response.status;
+      if(sourceStatus===401||sourceStatus===403)return json({ok:false,error:"The source website denied automated access (HTTP "+sourceStatus+"). FLYSMARTGLOBAL cannot bypass the website's access controls. Open the original page directly; translation of this page is unavailable.",errorCode:"SOURCE_ACCESS_DENIED",sourceStatus},502);
+      if(sourceStatus===429)return json({ok:false,error:"The source website is rate-limiting automated requests (HTTP 429). Wait and open the original page directly.",errorCode:"SOURCE_RATE_LIMITED",sourceStatus},502);
+      return json({ok:false,error:"The source website returned HTTP "+sourceStatus+" and could not be retrieved.",errorCode:"SOURCE_HTTP_ERROR",sourceStatus},502);
+    }
     const type=response.headers.get("content-type")||"";if(!/text\/html|application\/xhtml\+xml/i.test(type))return json({ok:false,error:"This source is not a readable HTML page. Open the original website for interactive or document content."},415);
     const html=await readHtmlLimited(response,900000);const extracted=extractReadableBlocks(html);
     if(!extracted.blocks.length)return json({ok:false,error:"No readable page text was found. The source may require JavaScript or sign-in."},422);
@@ -73,16 +86,19 @@ export async function translateWebsitePage(request,env){
     const blocks=[];
     const totalText=extracted.blocks.reduce((sum,item)=>sum+item.text.length,0);
     if(totalText>15000)return json({ok:false,error:"This page contains too much readable text for one translation request. Open a shorter article or the original website."},413);
-    for(let i=0;i<extracted.blocks.length;i++){
-      const item=extracted.blocks[i];let translated=item.text;
-      if(target!==sourceLanguage){
+    for(let offset=0;offset<extracted.blocks.length;offset+=4){
+      const group=extracted.blocks.slice(offset,offset+4);
+      const translatedGroup=target===sourceLanguage?group.map(item=>item.text):await Promise.all(group.map(async item=>{
         const result=await env.AI.run(MODEL,{text:item.text.slice(0,1800),source_lang:sourceLanguage,target_lang:target});
-        translated=String(result?.translated_text||result?.translation||"").trim();
-        if(!translated)return json({ok:false,error:"The translation model did not return readable text."},502);
+        const translated=String(result?.translated_text||result?.translation||"").trim();
+        if(!translated)throw new Error("Translation model returned empty text.");
+        return translated;
+      }));
+      for(let index=0;index<group.length;index++){
+        const item=group[index];let href="";
+        if(item.type==="link"&&item.href){try{href=new URL(item.href,current).toString();if(!safePublicHttps(href))href="";}catch{}}
+        blocks.push({type:item.type,text:translatedGroup[index],href});
       }
-      let href="";
-      if(item.type==="link"&&item.href){try{href=new URL(item.href,current).toString();if(!safePublicHttps(href))href="";}catch{}}
-      blocks.push({type:item.type,text:translated,href});
     }
     return json({ok:true,provider:"Cloudflare Workers AI",model:MODEL,language:target,sourceUrl:current.toString(),title:translatedTitle,sourceLanguage,sourceLanguageDetected:extracted.sourceLanguageDetected,blocks,checkedAt:new Date().toISOString(),limitations:["Readable public HTML text only","Interactive forms, sign-in, checkout and payment remain on the original website","Source language uses a supported M2M100 page lang attribute; otherwise English is assumed"]});
   }catch(error){if(error?.status===413)return json({ok:false,error:"The source page exceeds the 900 KB reader limit."},413);console.error("Website translation reader failed:",String(error?.message||error).slice(0,200));return json({ok:false,error:"Website translation is temporarily unavailable. Open the original page to continue."},502)}
