@@ -74,6 +74,7 @@ await page.route("**/api/visa/reports",async route=>{
 });
 
 await page.goto(baseURL+"/visa-immigration/",{waitUntil:"domcontentloaded"});
+await page.addScriptTag({url:baseURL+"/fsg-language-switcher.js"});
 await page.waitForSelector("#visaForm");
 const visaPurposeOptions=await page.locator('select[name="purpose"] option').evaluateAll(options=>options.map(option=>option.value));
 for(const purpose of ["tourism","family_visit","business","work","study","fiance","family_sponsorship","family_reunification","sibling_sponsorship","permanent_residence","medical","asylum","transit","other"])assert.ok(visaPurposeOptions.includes(purpose),"main visa checker must expose "+purpose+" as a selectable purpose");
