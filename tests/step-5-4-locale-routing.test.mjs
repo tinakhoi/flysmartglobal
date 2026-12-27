@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import worker, { localeRoute, pageLanguage, injectLocaleRuntime } from "../_worker.js";
 import { LANGUAGE_CODES } from "../worker/src/translation-languages.js";
+import apiWorker from "../worker/src/index.js";
 
 const manifest = JSON.parse(readFileSync(new URL("../locales/manifest.json", import.meta.url), "utf8"));
 const common = JSON.parse(readFileSync(new URL("../locales/common.json", import.meta.url), "utf8"));
@@ -35,6 +36,42 @@ test("canonical locale registry contains the requested 15 languages and complete
   }
   assert.equal(manifest.languages.find(item => item.code === "ar").dir, "rtl");
   for (const code of ["en","es","vi"]) assert.equal(manifest.languages.find(item => item.code === code).status, "active", code + " is an established primary locale");
+});
+
+test("translation API accepts all 15 platform locales through its Worker route", async () => {
+  const modelCalls = [];
+  const env = {
+    SITE_ORIGIN: "https://site.example.test",
+    SESSION_SECRET: "step54-test-secret",
+    DB: {
+      prepare() {
+        return {
+          bind() { return this; },
+          async first() { return { n: 0 }; },
+          async run() { return { meta: { changes: 1 } }; }
+        };
+      }
+    },
+    AI: {
+      async run(model, payload) {
+        modelCalls.push({ model, payload });
+        return { translated_text: "translated text" };
+      }
+    }
+  };
+  for (const locale of ["en","es","vi","de","fr","zh-cn","zh-tw","ja","ko","it","pt","ru","ar","th","id"]) {
+    const response = await apiWorker.fetch(new Request("https://api.example.test/api/translate", {
+      method: "POST",
+      headers: { "Origin": "https://site.example.test", "Content-Type": "application/json" },
+      body: JSON.stringify({ texts: ["Hello traveler"], targetLanguage: locale, sourceLanguage: "en" })
+    }), env);
+    const result = await response.json();
+    assert.equal(response.status, 200, locale + " translation request should succeed");
+    assert.equal(result.ok, true, locale + " translation response should be successful");
+    assert.equal(result.targetLanguage, locale);
+    assert.equal(result.translations[0].text, "translated text");
+  }
+  assert.equal(modelCalls.length, 15);
 });
 
 test("route-selected locale notifies legacy EN/ES/VI modules after deferred switcher initialization", () => {
