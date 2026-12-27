@@ -1,0 +1,25 @@
+name: Configure FLYSMARTGLOBAL Pages Functions build
+
+on:
+  push:
+    branches:
+      - fix/step54-restore-trilingual-switching
+    paths:
+      - ".github/workflows/configure-pages-build.yml"
+      - ".github/scripts/configure-pages-build.mjs"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  configure-pages:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Configure Cloudflare Pages build command
+        env:
+          CLOUDFLARE_API_TOKEN: \${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: \${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: node .github/scripts/configure-pages-build.mjs
