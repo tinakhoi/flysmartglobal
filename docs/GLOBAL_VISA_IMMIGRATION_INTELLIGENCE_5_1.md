@@ -131,3 +131,9 @@ This is a jurisdiction-first legal-source directory, not a generated summary of 
 2. Add `FLIGHTBYTE_API_KEY` as a Cloudflare Worker secret to enable the free commercial known-flight status lookup and manual refresh (120 lookups / 3 watched flights per month according to current provider terms).
 3. Do not add an Aviationstack/OpenSky personal or research key to production. Do not describe FlightByte or cached fares as bookable-seat availability.
 4. Continue human verification of each country's law text, legal instrument, articles, publication/effective dates, amendments, nationality scope and exceptions before creating or publishing a visa rule. Global source-link coverage is not global legal-rule coverage.
+
+
+### Operational source-capture cadence update
+
+- The Worker runs the official-source capture queue every five minutes in bounded batches of up to 60 due pages. The six-hour cycle remains responsible for AI-assisted change triage; the 15-minute cycle continues global source registration/discovery/news work. This shortens the initial 390-source baseline sweep to approximately seven capture batches while keeping outbound concurrency bounded and keeping capture distinct from legal verification.
+- A successful page capture stores a timestamped content excerpt and SHA-256 hash only. HTTP errors, blocked pages, rate limits and timeouts remain visible as monitoring failures and never become verified legal content.
