@@ -229,6 +229,15 @@ jobs:
               try { body = rawBody ? JSON.parse(rawBody) : null; } catch { body = rawBody.slice(0, 500); }
               if (response.ok && body?.ok) return body;
               lastStatus = response.status; lastBody = body;
+              if (body?.error_code === 1027 || body?.error_name === "workers_daily_limit") {
+                throw new Error("PAGES_PREVIEW_BLOCKED_WORKERS_DAILY_LIMIT: Cloudflare Workers daily free-tier request allowance is exhausted. Stop without retries and re-run after the UTC reset.");
+              }
+              if (response.status === 429) {
+                throw new Error(path + " was rate limited (HTTP 429); stopping without retries. " + JSON.stringify(lastBody));
+              }
+              if (typeof body === "string" || ![404, 502, 503, 504].includes(response.status)) {
+                throw new Error(path + " returned non-retryable HTTP " + lastStatus + " " + JSON.stringify(lastBody));
+              }
               console.log("Waiting for Pages preview API bridge:", path, "HTTP", lastStatus, "attempt", attempt + "/30");
               await new Promise(resolve => setTimeout(resolve, 2000));
             }
@@ -265,6 +274,10 @@ jobs:
             response = await fetch(base + "/api/translate/languages?target=en", { headers: { accept: "application/json", "cache-control": "no-cache", origin: base } });
             data = await response.json().catch(() => null);
             if (response.ok && data?.ok && data.provider === "Cloudflare Workers AI" && data.model === "@cf/meta/m2m100-1.2b" && data.count === 102 && data.languages?.some(item => item.code === "zh-cn") && data.languages?.some(item => item.code === "zh-tw")) break;
+            if (data?.error_code === 1027 || data?.error_name === "workers_daily_limit") {
+              throw new Error("PAGES_PREVIEW_BLOCKED_WORKERS_DAILY_LIMIT: Cloudflare Workers daily free-tier request allowance is exhausted. Stop without retries and re-run after the UTC reset.");
+            }
+            if (response.status === 429) throw new Error("Workers AI language catalogue API bridge was rate limited (HTTP 429); stopping without retries.");
             console.log("Waiting for staging Worker 15-language API deployment; attempt", attempt + "/60", "count:", data?.count);
             await new Promise(resolve => setTimeout(resolve, 2000));
           }
