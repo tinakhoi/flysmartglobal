@@ -169,7 +169,7 @@ assert.equal(checkPayload.routeLegs.find(leg=>leg.countryCode==="US"&&leg.airpor
 assert.equal(checkPayload.routeLegs.find(leg=>leg.countryCode==="CA"&&leg.airportCode==="YYZ").transitMode,"landside");
 assert.equal(checkPayload.airlineCode,"AB");
 assert.equal(checkPayload.flightNumber,"AB123");
-assert.match(await page.locator("#scheduledFlightStatus").textContent(),/verified flight schedule provider/);
+assert.match(await page.locator("#scheduledFlightStatus").textContent(),/OAG Flight Info v2/);
 assert.ok(await page.locator("#visaResults .result-card").count()>=5,"verified FSG result cards and separate external reference cards must both render");
 assert.ok((await page.locator("#visaResults").textContent()).includes("CA"),"alternative passport readiness must be visible");
 assert.ok((await page.locator("#visaResults").textContent()).includes("JFK"),"alternative passport transit legs must be visible");
