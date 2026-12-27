@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { analyzeLegalChange, runLegalMonitor, publicLegalUpdates, invalidateChangedLegalSource, reviewLegalChange } from "../src/legal-monitor.js";
+import { analyzeLegalChange, runLegalMonitor, publicLegalUpdates, invalidateChangedLegalSource, reviewLegalChange, adminLegalSourceSnapshots } from "../src/legal-monitor.js";
 
 const source = {
   country_code:"MX",
@@ -96,6 +96,45 @@ test("scheduled monitor retries previously failed AI legal-change analysis",asyn
   assert.match(retry,/queued_limit','unavailable','failed/);
   assert.equal(updates.length,1);
   assert.equal(result.checked,0);
+});
+
+test("15-minute official source capture stores a baseline without calling Workers AI",async()=>{
+  const originalFetch=globalThis.fetch;
+  const statements=[];
+  let aiCalls=0;
+  const sourceRow={id:"global-tr-mx-123",url:"https://www.gob.mx/inm/",last_content_hash:null,etag:null,last_modified:null,country_code:"MX",jurisdiction:"Mexico",topic:"visa",agency:"INM",title:"Mexico immigration authority"};
+  const DB={prepare(sql){
+    statements.push(sql);
+    return {sql,args:[],bind(...args){this.args=args;return this;},
+      async all(){return {results:sql.includes("FROM legal_sources WHERE active=1")?[sourceRow]:[]};},
+      async first(){return null;},
+      async run(){return {meta:{changes:1}};}
+    };
+  }};
+  globalThis.fetch=async()=>new Response("<html><body>Official immigration guidance for foreign visitors.</body></html>",{status:200,headers:{"content-type":"text/html","etag":"source-v1"}});
+  try{
+    const result=await runLegalMonitor({DB,AI:{async run(){aiCalls++;throw new Error("AI must not run during baseline capture");}}},{skipAi:true});
+    assert.equal(result.checked,1);
+    assert.equal(result.captured,1);
+    assert.equal(result.errors,0);
+    assert.equal(result.aiSkipped,true);
+    assert.equal(aiCalls,0);
+    assert.ok(statements.some(sql=>sql.includes("INSERT OR IGNORE INTO legal_source_snapshots")),"official page text must be archived in D1");
+    assert.ok(statements.some(sql=>sql.includes("UPDATE legal_sources SET last_checked_at")),"source check timestamp and content hash must be saved");
+  }finally{globalThis.fetch=originalFetch;}
+});
+
+test("admin source snapshot viewer returns captured excerpts only for a known source",async()=>{
+  const source={id:"global-tr-mx-123",country_code:"MX",title:"Mexico immigration authority",url:"https://www.gob.mx/inm/"};
+  const snapshots=[{content_hash:"abc123",fetched_at:"2026-12-27T02:00:00.000Z",content_text:"Official immigration guidance excerpt."}];
+  const DB={prepare(sql){return {bind(){return {first:async()=>source,all:async()=>({results:snapshots})};}};}};
+  const result=await adminLegalSourceSnapshots({DB},"global-tr-mx-123");
+  assert.equal(result.ok,true);
+  assert.equal(result.source.id,source.id);
+  assert.equal(result.snapshots.length,1);
+  assert.equal(result.snapshots[0].content_text,snapshots[0].content_text);
+  const invalid=await adminLegalSourceSnapshots({DB},"bad/id");
+  assert.equal(invalid.ok,false);
 });
 
 test("scheduled source query prioritizes visa, immigration, consular, fee and processing sources",async()=>{
