@@ -93,3 +93,16 @@ test("non-HTML static assets are returned without HTML runtime injection", async
   assert.equal(await response.text(), "window.FSG=true;");
   assert.equal(response.headers.get("x-fsg-route-locale"), null);
 });
+
+
+test("EN/ES/VI language changes stay in-page on unprefixed pages instead of routing to English fallback assets", () => {
+  const switcher = readFileSync(new URL("../fsg-language-switcher.js", import.meta.url), "utf8");
+  assert.match(switcher, /function explicitRouteLocale\(\)/);
+  assert.match(switcher, /if \(!explicitRouteLocale\(\) && \["en", "es", "vi"\]\.includes\(locale\)\)/);
+  assert.match(switcher, /applyInPageLocale\(locale, select\)/);
+  assert.match(switcher, /window\.FSG_ROUTE_LOCALE = locale/);
+  assert.match(switcher, /window\.FSG_CONTENT_LANGUAGE = locale/);
+  assert.match(switcher, /window\.dispatchEvent\(new CustomEvent\("fsg:language-changed"/);
+  assert.match(switcher, /if \(explicitRouteLocale\(\)\) return explicit/);
+  assert.match(switcher, /if \(select && select\.value\) return normalize\(select\.value\)/);
+});
