@@ -146,7 +146,7 @@ async function searchGlobalAirlines(){
 async function loadScheduledFlightNumbers(){
  const form=$("fsg-pv-form"),select=form.elements.scheduledFlightNumber,status=$("pv-schedule-status");
  const previousScheduled=select.value;if(previousScheduled&&form.elements.flightNumber.value===previousScheduled)form.elements.flightNumber.value="";
- const airlineOption=form.elements.airlineCode.selectedOptions[0],airline=form.elements.airlineCode.value.trim().toUpperCase(),airlineCodeType=airlineOption?.dataset.codeType||"IATA",airport=form.elements.destinationAirport.selectedOptions[0]?.dataset.iata||"",date=form.elements.departureDate.value;
+ const airline=form.elements.airlineCode.value.trim().toUpperCase(),airport=form.elements.destinationAirport.selectedOptions[0]?.dataset.iata||"",date=form.elements.departureDate.value;
  select.replaceChildren();const first=document.createElement("option");first.value="";first.textContent=scheduleText("choose");select.appendChild(first);select.disabled=true;status.textContent=scheduleText("missing");
  if(airline&&form.elements.destinationAirport.value&&!airport){status.textContent=scheduleText("noIata");select.firstChild.textContent=scheduleText("noIata");return;}
  if(!airline||!airport||!date)return;
@@ -161,7 +161,7 @@ async function loadScheduledFlightNumbers(){
   if(!flights.length){status.textContent=scheduleText("none");first.textContent=scheduleText("none");return;}
   select.replaceChildren();const blank=document.createElement("option");blank.value="";blank.textContent=scheduleText("manual");select.appendChild(blank);
   flights.forEach(flight=>{const option=document.createElement("option");option.value=flight.flightNumber;option.textContent=flight.flightNumber+" · "+(flight.departureAirport||"—")+" → "+(flight.arrivalAirport||airport)+(flight.departureTime?" · "+flight.departureTime:"");select.appendChild(option);});
-  select.disabled=false;status.textContent=(data.provider||"Verified schedule provider")+" · "+(data.checkedAt||"");
+  select.disabled=false;status.textContent=(data.provider||"OAG Flight Info v2")+" · "+(data.checkedAt||"")+" · "+(language()==="vi"?"Lịch công bố không xác nhận chỗ còn trống.":language()==="es"?"El horario publicado no confirma asientos disponibles.":"Published schedules do not confirm seat availability.");
  }catch{status.textContent=scheduleText("error");first.textContent=scheduleText("error");}
 } 
 async function verifyKnownFlight(){
