@@ -60,25 +60,127 @@ jobs:
           node --test tests/step-5-1-source-evidence-smoke.mjs
           node tests/step-5-2-translator-smoke.mjs
           npm test --prefix worker
-      - name: Responsive browser smoke tests (320px to desktop)
+      - name: Install Playwright Chromium
+        timeout-minutes: 20
         run: |
-          npm install --no-save playwright
+          npm install --no-save --no-package-lock playwright
           npx playwright install --with-deps chromium
+      - name: Responsive layout (320px to desktop)
+        timeout-minutes: 8
+        run: |
           python -m http.server 4173 --bind 127.0.0.1 > /tmp/fsg-http.log 2>&1 &
           SERVER_PID=$!
-          trap "kill $SERVER_PID" EXIT
+          trap "kill $SERVER_PID 2>/dev/null || true" EXIT
+          READY=false
           for attempt in $(seq 1 30); do
-            if curl --silent --fail http://127.0.0.1:4173/ > /dev/null; then break; fi
+            if curl --silent --fail http://127.0.0.1:4173/ > /dev/null; then READY=true; break; fi
             sleep 1
           done
+          if [ "$READY" != "true" ]; then cat /tmp/fsg-http.log; exit 1; fi
           node tests/responsive-smoke.mjs
+      - name: Translation handoff browser smoke
+        timeout-minutes: 8
+        run: |
+          python -m http.server 4173 --bind 127.0.0.1 > /tmp/fsg-http.log 2>&1 &
+          SERVER_PID=$!
+          trap "kill $SERVER_PID 2>/dev/null || true" EXIT
+          READY=false
+          for attempt in $(seq 1 30); do
+            if curl --silent --fail http://127.0.0.1:4173/ > /dev/null; then READY=true; break; fi
+            sleep 1
+          done
+          if [ "$READY" != "true" ]; then cat /tmp/fsg-http.log; exit 1; fi
           node tests/translation-handoff-smoke.mjs
+      - name: Step 5.2 translator browser smoke
+        timeout-minutes: 8
+        run: |
+          python -m http.server 4173 --bind 127.0.0.1 > /tmp/fsg-http.log 2>&1 &
+          SERVER_PID=$!
+          trap "kill $SERVER_PID 2>/dev/null || true" EXIT
+          READY=false
+          for attempt in $(seq 1 30); do
+            if curl --silent --fail http://127.0.0.1:4173/ > /dev/null; then READY=true; break; fi
+            sleep 1
+          done
+          if [ "$READY" != "true" ]; then cat /tmp/fsg-http.log; exit 1; fi
           node tests/step-5-2-translator-browser-smoke.mjs
+      - name: Step 5.3 admin browser smoke
+        timeout-minutes: 8
+        run: |
+          python -m http.server 4173 --bind 127.0.0.1 > /tmp/fsg-http.log 2>&1 &
+          SERVER_PID=$!
+          trap "kill $SERVER_PID 2>/dev/null || true" EXIT
+          READY=false
+          for attempt in $(seq 1 30); do
+            if curl --silent --fail http://127.0.0.1:4173/ > /dev/null; then READY=true; break; fi
+            sleep 1
+          done
+          if [ "$READY" != "true" ]; then cat /tmp/fsg-http.log; exit 1; fi
           node tests/step-5-3-admin-browser-smoke.mjs
+      - name: Destination search browser smoke
+        timeout-minutes: 8
+        run: |
+          python -m http.server 4173 --bind 127.0.0.1 > /tmp/fsg-http.log 2>&1 &
+          SERVER_PID=$!
+          trap "kill $SERVER_PID 2>/dev/null || true" EXIT
+          READY=false
+          for attempt in $(seq 1 30); do
+            if curl --silent --fail http://127.0.0.1:4173/ > /dev/null; then READY=true; break; fi
+            sleep 1
+          done
+          if [ "$READY" != "true" ]; then cat /tmp/fsg-http.log; exit 1; fi
           node tests/destination-search-smoke.mjs
+      - name: My Trips browser smoke
+        timeout-minutes: 8
+        run: |
+          python -m http.server 4173 --bind 127.0.0.1 > /tmp/fsg-http.log 2>&1 &
+          SERVER_PID=$!
+          trap "kill $SERVER_PID 2>/dev/null || true" EXIT
+          READY=false
+          for attempt in $(seq 1 30); do
+            if curl --silent --fail http://127.0.0.1:4173/ > /dev/null; then READY=true; break; fi
+            sleep 1
+          done
+          if [ "$READY" != "true" ]; then cat /tmp/fsg-http.log; exit 1; fi
           node tests/my-trips-smoke.mjs
+      - name: Flight price alerts browser smoke
+        timeout-minutes: 8
+        run: |
+          python -m http.server 4173 --bind 127.0.0.1 > /tmp/fsg-http.log 2>&1 &
+          SERVER_PID=$!
+          trap "kill $SERVER_PID 2>/dev/null || true" EXIT
+          READY=false
+          for attempt in $(seq 1 30); do
+            if curl --silent --fail http://127.0.0.1:4173/ > /dev/null; then READY=true; break; fi
+            sleep 1
+          done
+          if [ "$READY" != "true" ]; then cat /tmp/fsg-http.log; exit 1; fi
           node tests/flight-price-alerts-smoke.mjs
+      - name: Pre-booking visa check browser smoke
+        timeout-minutes: 8
+        run: |
+          python -m http.server 4173 --bind 127.0.0.1 > /tmp/fsg-http.log 2>&1 &
+          SERVER_PID=$!
+          trap "kill $SERVER_PID 2>/dev/null || true" EXIT
+          READY=false
+          for attempt in $(seq 1 30); do
+            if curl --silent --fail http://127.0.0.1:4173/ > /dev/null; then READY=true; break; fi
+            sleep 1
+          done
+          if [ "$READY" != "true" ]; then cat /tmp/fsg-http.log; exit 1; fi
           node tests/pre-booking-visa-check-smoke.mjs
+      - name: Visa & Immigration browser smoke
+        timeout-minutes: 8
+        run: |
+          python -m http.server 4173 --bind 127.0.0.1 > /tmp/fsg-http.log 2>&1 &
+          SERVER_PID=$!
+          trap "kill $SERVER_PID 2>/dev/null || true" EXIT
+          READY=false
+          for attempt in $(seq 1 30); do
+            if curl --silent --fail http://127.0.0.1:4173/ > /dev/null; then READY=true; break; fi
+            sleep 1
+          done
+          if [ "$READY" != "true" ]; then cat /tmp/fsg-http.log; exit 1; fi
           node tests/visa-immigration-smoke.mjs
       - name: Verify destination search against the matching Cloudflare deployment
         run: |

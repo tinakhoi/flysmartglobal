@@ -202,3 +202,54 @@ test("fresh source sync still backfills every missing country in the global inve
     assert.equal(inserted[119][0],"EP");
   }finally{globalThis.fetch=originalFetch;}
 });
+
+
+test("unified visa intelligence combines destination, transit, passport matrix, residence-document issuers and portal candidates",async()=>{
+  const originalFetch=globalThis.fetch;
+  const destinations=Array.from({length:199},(_,i)=>{
+    const code=i===0?"MX":i===1?"US":i===2?"CA":"A"+String(i).padStart(1,"0");
+    const slug=i===0?"mexico":i===1?"united-states":i===2?"canada":"country-"+i;
+    return {iso2:code,name:i===0?"Mexico":i===1?"United States":i===2?"Canada":"Country "+i,region:"test",url:"https://travelrequirements.info/data/destinations/"+slug+".json",page:"https://travelrequirements.info/en/destination/"+slug+"/",lastUpdated:"2026-10-22"};
+  });
+  const index={version:"1.3.0",dateModified:"2026-10-22",coverage:{destinations:199,passports:199,matrixRows:39601,sources:19107},destinations};
+  const makeRecord=(code,name)=>({iso2:code,names:{common:name},visaPolicy:{byPassport:{VN:{status:"visa_required",visaTypes:["tourist"]}}},visaTypes:[{id:"tourist",name:"Tourist visa",category:"tourist",method:"evisa",stayDays:30,validityDays:90,entries:"single",applyUrl:"https://"+code.toLowerCase()+".gov.example/apply",source:{name:name+" Immigration",url:"https://"+code.toLowerCase()+".gov.example/visa",type:"government",lastVerified:"2026-10-20"}}],meta:{lastUpdated:"2026-10-22",primarySources:[{name:name+" Immigration",type:"government",url:"https://"+code.toLowerCase()+".gov.example/immigration",lastVerified:"2026-10-20"}]}});
+  const records={mexico:makeRecord("MX","Mexico"),"united-states":makeRecord("US","United States"),canada:{...makeRecord("CA","Canada"),visaTypes:[{id:"pr",name:"Permanent resident card",category:"residence",method:"residence_permit",source:{name:"Canada Immigration",url:"https://canada.ca/immigration",type:"government",lastVerified:"2026-10-20"}}]}};
+  globalThis.fetch=async url=>{
+    const value=String(url);
+    if(value==="https://travelrequirements.info/data/index.json")return new Response(JSON.stringify(index),{status:200,headers:{"content-type":"application/json"}});
+    if(value==="https://passportprivilege.co/data/official-visa-sites.json")return new Response(JSON.stringify({last_checked:"2026-10-21",destinations:[{iso2:"MX",programmes:[{site_type:"government",site_label:"Mexico eVisa",official_url:"https://www.inm.gob.mx/",status:"active"},{site_type:"third_party",site_label:"Visa agent",official_url:"https://agent.example/",status:"active"}]}]}),{status:200,headers:{"content-type":"application/json"}});
+    const slug=value.split("/").pop().replace(".json","");
+    const record=records[slug];
+    if(!record)throw new Error("Unexpected destination record "+value);
+    return new Response(JSON.stringify(record),{status:200,headers:{"content-type":"application/json"}});
+  };
+  try{
+    const {getVisaIntelligenceBundle}=await import("../src/global-visa-catalogue.js");
+    const result=await getVisaIntelligenceBundle({destination:"MX",passportNationality:"VN",transitCountry:"US",documentIssuers:["CA"]});
+    assert.equal(result.ok,true);
+    assert.equal(result.status,"REFERENCE_BUNDLE_READY");
+    assert.equal(result.coverage.providerDestinations,199);
+    assert.equal(result.coverage.providerVisaMatrixRows,39601);
+    assert.equal(result.coverage.providerSourceRecords,19107);
+    assert.equal(result.coverage.requestedJurisdictions,2);
+    assert.deepEqual(result.jurisdictions.map(item=>item.countryCode),["MX","US"]);
+    assert.equal(result.jurisdictions[0].passportAssessment.status,"visa_required");
+    assert.equal(result.jurisdictions[0].visaTypes[0].stayDays,30);
+    assert.equal(result.jurisdictions[0].visaTypes[0].applyUrl,"https://mx.gov.example/apply");
+    assert.equal(result.jurisdictions[1].countryName,"United States");
+    assert.equal(result.documentCatalogues.length,1);
+    assert.equal(result.documentCatalogues[0].issuerCountry,"CA");
+    assert.equal(result.documentCatalogues[0].types[0].name,"Permanent resident card");
+    assert.equal(result.portalCandidates.some(item=>item.classification==="GOVERNMENT_PORTAL_CANDIDATE_NEEDS_REVIEW"),true);
+    assert.equal(result.portalCandidates.some(item=>item.classification==="THIRD_PARTY_PORTAL_NOT_OFFICIAL"),true);
+    assert.equal(result.classification,"EXTERNAL_REFERENCE_NOT_FSG_VERIFIED");
+    assert.match(result.attribution,/CC BY 4.0/);
+  }finally{globalThis.fetch=originalFetch;}
+});
+
+test("unified visa intelligence rejects incomplete passport and destination profiles",async()=>{
+  const {getVisaIntelligenceBundle}=await import("../src/global-visa-catalogue.js");
+  const result=await getVisaIntelligenceBundle({destination:"MEX",passportNationality:"VN"});
+  assert.equal(result.ok,false);
+  assert.equal(result.status,"INVALID_TRAVEL_PROFILE");
+});

@@ -12,7 +12,7 @@ import { runFlightPriceAlerts, validateAlertInput } from "./price-alerts.js";
 import { validateAffiliateEvent } from "./affiliate-events.js";
 import { syncTravelpayoutsFinance } from "./travelpayouts-finance.js";
 import { normalizeAirport, normalizeAirline, normalizeFlightAwareSchedule, isFlightAwareCommercialScheduleEnabled, validateFlightLookup } from "./aviation.js";
-import { getVisaDocumentTypes, syncGlobalVisaSources } from "./global-visa-catalogue.js";
+import { getVisaDocumentTypes, getVisaIntelligenceBundle, syncGlobalVisaSources } from "./global-visa-catalogue.js";
 import { receiveFlightByteWebhook, retryPendingFlightByteEvents } from "./flightbyte-webhook.js";
 import { createFlightWatch, listFlightWatches, cancelFlightWatch, listFlightNotifications, markFlightNotificationRead } from "./flightbyte-trip-watches.js";
 import { translateWebsitePage } from "./website-translation.js";
@@ -459,6 +459,17 @@ async function handle(request,env,executionCtx){
     const result=json({ok:true,status:"EXTERNAL_REFERENCE_ONLY",source:"DoINeedVisa / passport-index-data",license:"MIT",attribution:"passportindex.org via github.com/imorte/passport-index-data (MIT License); retain the MIT copyright and permission notice when redistributing substantial data. https://doineedvisa.to/api-terms",classification:"EXTERNAL_REFERENCE_NOT_FSG_VERIFIED",record:{from:payload.from,to:payload.to,requirement:payload.requirement,allowed_stay_days:payload.allowed_stay_days,evisa_link:payload.evisa_link,visa_info_link:payload.visa_info_link,fee:payload.fee,required_documents:payload.required_documents,processing_time:payload.processing_time,last_verified_at:payload.last_verified_at,source_url:payload.source_url,source:payload.source}},200,{...headers,"Cache-Control":"public, max-age=86400"});
     if(cache)await cache.put(cacheKey,result.clone());
     return result;
+  }
+
+  if(path==="/api/visa/intelligence"&&method==="GET"){
+    const destination=String(url.searchParams.get("destination")||"").trim().toUpperCase();
+    const passportNationality=String(url.searchParams.get("passport")||"").trim().toUpperCase();
+    const transitCountries=String(url.searchParams.get("transits")||url.searchParams.get("transit")||"").split(",").map(value=>value.trim().toUpperCase()).filter(Boolean);
+    const documentIssuers=String(url.searchParams.get("issuers")||"").split(",").map(value=>value.trim().toUpperCase()).filter(Boolean);
+    if(documentIssuers.length>8)return fail("A maximum of eight document-issuing countries can be checked in one request.",400);
+    if(transitCountries.length>12)return fail("A maximum of twelve transit countries can be checked in one request.",400);
+    const result=await getVisaIntelligenceBundle({destination,passportNationality,transitCountries,documentIssuers});
+    return json(result,result.ok?200:result.status==="INVALID_TRAVEL_PROFILE"?400:502,{...headers,"Cache-Control":"public, max-age=300"});
   }
 
   if(path==="/api/visa/document-types"&&method==="GET"){

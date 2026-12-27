@@ -305,37 +305,79 @@ document.querySelector('[name="destinationCountry"]').addEventListener("change",
 document.getElementById("addVisaDocument").addEventListener("click",()=>{const list=document.getElementById("visaDocumentsList");if(list.querySelectorAll("[data-visa-document]").length>=10)return;const first=list.querySelector("[data-visa-document]"),clone=first.cloneNode(true);clone.querySelectorAll("[id]").forEach(node=>node.removeAttribute("id"));clone.querySelectorAll("input").forEach(input=>input.value="");clone.querySelectorAll("select").forEach(select=>select.selectedIndex=0);renderVisaTypeOptions(clone);updateDocumentValidity(clone);const remove=el("button","secondary","Remove");remove.type="button";remove.addEventListener("click",()=>clone.remove());remove.textContent=t().removeDocument;clone.append(remove);list.append(clone);});
 async function loadPassportReferenceCards(container,payload){
  const passports=[payload.passportNationality,payload.additionalNationality].filter((value,index,array)=>value&&array.indexOf(value)===index);
- const results=await Promise.all(passports.map(async passport=>{
+ const transitCountries=[...new Set((payload.routeLegs||[]).map(leg=>leg.countryCode).filter(Boolean))].slice(0,12);
+ const issuers=[...new Set((payload.documents||[]).map(document=>document.issuerCountry).filter(Boolean))].slice(0,8);
+ const bundles=await Promise.all(passports.map(async passport=>{
+  const params=new URLSearchParams({destination:payload.destinationCountry,passport});
+  if(transitCountries.length)params.set("transits",transitCountries.join(","));
+  if(issuers.length)params.set("issuers",issuers.join(","));
   try{
-   const response=await fetch("/api/visa/reference-data?destination="+encodeURIComponent(payload.destinationCountry)+"&passport="+encodeURIComponent(passport),{headers:{Accept:"application/json"},cache:"no-store"});
+   const response=await fetch("/api/visa/intelligence?"+params.toString(),{headers:{Accept:"application/json"},cache:"no-store"});
    const data=await response.json().catch(()=>null);
    return response.ok&&data?.ok?{passport,data}:null;
   }catch{return null;}
  }));
- results.filter(Boolean).forEach(({passport,data})=>{
+ bundles.filter(Boolean).forEach(({passport,data})=>{
+  const destination=(data.jurisdictions||[]).find(item=>item.countryCode===payload.destinationCountry);
   const card=el("article","result-card");
-  card.append(el("strong","",lang.value==="vi"?"Đối chiếu tham khảo bên ngoài · Hộ chiếu "+passport:lang.value==="es"?"Referencia externa · Pasaporte "+passport:"External reference · Passport "+passport));
-  card.append(el("p","",lang.value==="vi"?"Dữ liệu CC BY 4.0 từ TravelRequirements.info (39.601 cặp hộ chiếu/điểm đến; 210 dòng có trích dẫn riêng, 39.391 dòng kế thừa nguồn chính sách cấp điểm đến). Đây không phải kết luận đã được FLYSMARTGLOBAL xác minh.":lang.value==="es"?"Datos CC BY 4.0 de TravelRequirements.info (39.601 pares pasaporte/destino; 210 filas con cita individual y 39.391 con fuentes de política del destino). No es una conclusión verificada por FLYSMARTGLOBAL.":"CC BY 4.0 reference from TravelRequirements.info (39,601 passport/destination pairs; 210 individually cited rows and 39,391 rows inheriting destination-level policy sources). Not a FLYSMARTGLOBAL-verified legal decision."));
-  const assessment=data.passportAssessment;
-  if(assessment){
-   const labels={"visa-free":lang.value==="vi"?"Miễn visa (tham khảo)":lang.value==="es"?"Exento de visa (referencia)":"Visa-free reference","embassy-visa":lang.value==="vi"?"Cần visa lãnh sự (tham khảo)":lang.value==="es"?"Visa consular (referencia)":"Embassy / consular visa reference","evisa":lang.value==="vi"?"eVisa (tham khảo)":lang.value==="es"?"eVisa (referencia)":"eVisa reference","eta":lang.value==="vi"?"eTA (tham khảo)":lang.value==="es"?"eTA (referencia)":"eTA reference","visa-on-arrival":lang.value==="vi"?"Visa tại cửa khẩu (tham khảo)":lang.value==="es"?"Visa a la llegada (referencia)":"Visa on arrival reference","freedom-of-movement":lang.value==="vi"?"Tự do đi lại (tham khảo)":lang.value==="es"?"Libre circulación (referencia)":"Freedom of movement reference"};
-   card.append(el("p","", (labels[assessment.requirement]||String(assessment.requirement||"Requirement not specified"))+" · "+(data.destination?.name||payload.destinationCountry)));
-   if(assessment.notes){const notes=el("p","",assessment.notes);notes.dataset.fsgMachineTranslate="true";card.append(notes);}
-   (data.matchingVisaTypes||[]).forEach(item=>{
+  card.append(el("strong","",lang.value==="vi"?"Đối chiếu dữ liệu toàn cầu · Hộ chiếu "+passport:lang.value==="es"?"Referencia global · Pasaporte "+passport:"Unified global reference · Passport "+passport));
+  card.append(el("p","",lang.value==="vi"?"Nhà cung cấp công bố 199 điểm đến, 199 quốc tịch hộ chiếu, 39.601 cặp hộ chiếu/điểm đến và 19.107 bản ghi nguồn. Yêu cầu này tải dữ liệu và liên kết nguồn cho các quốc gia đã chọn. Đây vẫn là tham khảo bên ngoài, chưa phải quy tắc pháp lý do FLYSMARTGLOBAL xác minh.":lang.value==="es"?"El proveedor declara 199 destinos, 199 nacionalidades, 39.601 pares pasaporte/destino y 19.107 registros de fuentes. Esta solicitud recupera los datos y enlaces de los países seleccionados. Sigue siendo referencia externa, no una regla legal verificada por FLYSMARTGLOBAL.":"The provider declares 199 destinations, 199 passport nationalities, 39,601 passport/destination pairs and 19,107 source records. This request retrieves data and source links for the selected countries. It remains external reference data, not a FLYSMARTGLOBAL-verified legal rule."));
+  if(destination){
+   const assessment=destination.passportAssessment;
+   card.append(el("p","",((assessment?.requirement||destination.status||"No passport assessment").replaceAll("-"," "))+" · "+(destination.countryName||payload.destinationCountry)));
+   if(assessment?.notes){const notes=el("p","",assessment.notes);notes.dataset.fsgMachineTranslate="true";card.append(notes);}
+   (destination.visaTypes||[]).forEach(item=>{
     card.append(el("p","",item.name||item.id||"Visa category"));
     const details=[item.method,item.stayDays?("Stay up to "+item.stayDays+" days"):"",item.validityDays?("Validity "+item.validityDays+" days"):"",item.entries?("Entries: "+item.entries):""].filter(Boolean);
     if(details.length)card.append(el("small","",details.join(" · ")));
     addLink(card,item.applyUrl,lang.value==="vi"?"Liên kết hồ sơ tham khảo":lang.value==="es"?"Enlace de solicitud de referencia":"Reference application link");
     if(item.source?.url)addLink(card,item.source.url,lang.value==="vi"?"Nguồn visa":lang.value==="es"?"Fuente de visa":"Visa source");
    });
-   const evidence=assessment.source||assessment.quote||assessment.evidence;
-   if(evidence?.url)addLink(card,evidence.url,lang.value==="vi"?"Nguồn bằng chứng":lang.value==="es"?"Fuente de evidencia":"Evidence source");
-  }else card.append(el("p","",lang.value==="vi"?"Không có đánh giá riêng cho hộ chiếu này; không được hiểu là miễn visa.":lang.value==="es"?"No hay evaluación para este pasaporte; no debe interpretarse como exención.":"No passport-specific assessment is listed; do not interpret this as visa-free."));
-  (data.primarySources||[]).slice(0,5).forEach(source=>{const row=el("p","",source.name+" · "+(source.lastVerified||""));addLink(row,source.url,lang.value==="vi"?"Nguồn quốc gia":lang.value==="es"?"Fuente nacional":"Country source");card.append(row);});
+   (destination.primarySources||[]).slice(0,8).forEach(source=>{
+    const row=el("p","",source.name+" · "+(source.lastVerified||""));
+    addLink(row,source.url,lang.value==="vi"?"Nguồn quốc gia":lang.value==="es"?"Fuente nacional":"Country source");
+    card.append(row);
+   });
+   addLink(card,destination.sourceUrl,"TravelRequirements.info — "+(destination.countryName||payload.destinationCountry));
+  }
+  (data.jurisdictions||[]).filter(item=>item.countryCode!==payload.destinationCountry).forEach(item=>{
+   const transit=el("p","",lang.value==="vi"?"Quá cảnh: ":"Transit: "+(item.countryName||item.countryCode)+" · "+(item.passportAssessment?.requirement||item.status||"Not assessed"));
+   if(lang.value==="vi")transit.textContent+=" "+(item.countryName||item.countryCode)+" · "+(item.passportAssessment?.requirement||item.status||"Chưa có đánh giá");
+   addLink(transit,item.sourceUrl,"Country reference");
+   card.append(transit);
+   (item.primarySources||[]).slice(0,3).forEach(source=>addLink(card,source.url,source.name+" — "+item.countryCode));
+  });
+  (data.documentCatalogues||[]).forEach(catalogue=>{
+   const heading=el("strong","",lang.value==="vi"?"Giấy tờ do "+catalogue.issuerCountry+" cấp":lang.value==="es"?"Documentos emitidos por "+catalogue.issuerCountry:"Documents issued by "+catalogue.issuerCountry);
+   card.append(heading);
+   (catalogue.types||[]).forEach(item=>{
+    const line=el("p","",(item.name||item.id)+" · "+(item.category||"other")+" · "+(item.method||"unknown"));
+    if(item.sourceUrl)addLink(line,item.sourceUrl,lang.value==="vi"?"Nguồn cơ quan cấp":lang.value==="es"?"Fuente emisora":"Issuing authority source");
+    card.append(line);
+   });
+  });
+  (data.portalCandidates||[]).forEach(item=>{
+   const line=el("p","",item.name+" · "+item.countryCode+" · "+item.classification);
+   addLink(line,item.url,lang.value==="vi"?"Mở cổng tham khảo":lang.value==="es"?"Abrir portal de referencia":"Open portal reference");
+   card.append(line);
+  });
+  (data.providers||[]).forEach(provider=>{
+   if(provider.documentation)addLink(card,provider.documentation,provider.name+" — data documentation");
+   if(provider.methodology)addLink(card,provider.methodology,provider.name+" — methodology");
+   if(provider.distributions){
+    if(provider.distributions.visaMatrix)addLink(card,provider.distributions.visaMatrix,"Download passport/visa matrix CSV");
+    if(provider.distributions.sources)addLink(card,provider.distributions.sources,"Download source register CSV");
+    if(provider.distributions.passports)addLink(card,provider.distributions.passports,"Download passport catalogue JSON");
+   }
+  });
   card.append(el("small","",data.attribution||"TravelRequirements.info · CC BY 4.0"));
-  addLink(card,data.destination?.page,"TravelRequirements.info — "+(data.destination?.name||payload.destinationCountry));
   container.append(card);
  });
+ if(!bundles.some(Boolean)){
+  const card=el("article","result-card");
+  card.append(el("p","",lang.value==="vi"?"Không thể tải kho dữ liệu tham khảo toàn cầu lúc này. Không suy luận miễn visa khi thiếu dữ liệu.":lang.value==="es"?"No se pudo cargar la referencia global. La ausencia de datos no significa exención de visa.":"The global reference bundle is temporarily unavailable. Missing data must not be interpreted as visa-free."));
+  container.append(card);
+ }
 }
 document.querySelectorAll("[data-visa-document]").forEach(updateDocumentValidity);document.getElementById("visaForm").addEventListener("submit",async event=>{
  event.preventDefault();const form=event.currentTarget;
