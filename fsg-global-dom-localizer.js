@@ -13,6 +13,18 @@
   const originalAttributes = new WeakMap();
   const translatedText = new WeakMap();
   const cache = new Map();
+  const CACHE_KEY = "fsg_locale_translation_cache_v1";
+  try {
+    const stored = JSON.parse(window.localStorage.getItem(CACHE_KEY) || "{}");
+    Object.entries(stored).slice(-1000).forEach(([key, value]) => {
+      if (typeof value === "string") cache.set(key, value);
+    });
+  } catch (_) {}
+  function persistCache() {
+    try {
+      window.localStorage.setItem(CACHE_KEY, JSON.stringify(Object.fromEntries(Array.from(cache.entries()).slice(-1000))));
+    } catch (_) {}
+  }
   let generation = 0;
   let observer = null;
   let running = false;
@@ -43,6 +55,15 @@
     return shouldSkipElement(element) || ["SCRIPT","STYLE","NOSCRIPT","CODE","PRE","KBD","SAMP","SVG","MATH","TEXTAREA","INPUT"].includes(element.tagName);
   }
 
+  function isVisible(element) {
+    for (let current = element; current && current !== document.documentElement; current = current.parentElement) {
+      if (current.hidden || current.getAttribute("aria-hidden") === "true") return false;
+      const style = window.getComputedStyle(current);
+      if (style.display === "none" || style.visibility === "hidden" || style.contentVisibility === "hidden") return false;
+    }
+    return true;
+  }
+
   function rememberText(node) {
     if (!originalText.has(node)) originalText.set(node, node.nodeValue || "");
     return originalText.get(node);
@@ -63,7 +84,7 @@
     let node;
     while ((node = walker.nextNode())) {
       const parent = node.parentElement;
-      if (!parent || shouldSkipText(parent)) continue;
+      if (!parent || shouldSkipText(parent) || !isVisible(parent)) continue;
       const source = rememberText(node);
       if (!source.trim() || source.trim().length < 2 || /^([\d\s.,:/%+-]+)$/.test(source) || /^[A-Z0-9][A-Z0-9&+._/-]{1,24}$/.test(source.trim()) || /^(https?:\/\/|www\.)/i.test(source.trim()) || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(source.trim())) continue;
       items.push({ type: "text", node, source });
@@ -73,7 +94,7 @@
     if (scope.nodeType === 1) elements.push(scope);
     if (scope.querySelectorAll) scope.querySelectorAll("*").forEach(el => elements.push(el));
     elements.forEach(element => {
-      if (shouldSkipElement(element)) return;
+      if (shouldSkipElement(element) || !isVisible(element)) return;
       attributeNames.forEach(name => {
         if (!element.hasAttribute(name)) return;
         const source = rememberAttribute(element, name);
@@ -144,6 +165,7 @@
       } catch (_) {
         failed += batch.length;
       }
+      persistCache();
     }
     // Oversized strings are intentionally left unchanged and counted as failures.
     failed += missing.filter(item => item.source.length > 3000).length;
@@ -193,13 +215,21 @@
   function installObserver() {
     if (observer || !document.body) return;
     observer = new MutationObserver(records => {
-      const added = [];
-      records.forEach(record => record.addedNodes.forEach(node => {
-        if (node.nodeType === 1 && !shouldSkipElement(node)) added.push(node);
-      }));
-      if (added.length) schedule(document.body);
+      let needsRefresh = false;
+      records.forEach(record => {
+        if (record.type === "attributes") needsRefresh = true;
+        record.addedNodes.forEach(node => {
+          if (node.nodeType === 1 && !shouldSkipElement(node)) needsRefresh = true;
+        });
+      });
+      if (needsRefresh) schedule(document.body);
     });
-    observer.observe(document.body, { childList: true, subtree: true });
+    observer.observe(document.body, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["class","style","hidden","aria-hidden"]
+    });
   }
 
   function refresh() {
