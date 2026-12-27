@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 
-const base = String(process.env.PREVIEW_URL || "https://flysmartglobal.pages.dev").replace(/\/$/, "");
+const branch = process.env.GITHUB_HEAD_REF || process.env.GITHUB_REF_NAME || "main";
+const slug = branch.toLowerCase().replace(/[^a-z0-9-]/g, "-").replace(/-+/g, "-").replace(/^-|-$/g, "").slice(0, 28).replace(/-$/g, "");
+const base = String(process.env.PREVIEW_URL || (branch === "main" ? "https://flysmartglobal.pages.dev" : "https://" + slug + ".flysmartglobal.pages.dev")).replace(/\/$/, "");
 async function get(path) {
   const response = await fetch(base + path, { headers: { "cache-control": "no-cache" } });
   const body = await response.text();
