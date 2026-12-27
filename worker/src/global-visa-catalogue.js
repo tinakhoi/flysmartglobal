@@ -298,7 +298,7 @@ export async function getVisaIntelligenceBundle({ destination, passportNationali
     return {
       ok: true,
       status: "REFERENCE_BUNDLE_READY",
-      coverage: { destinations: destinations.length, passports: index.coverage?.passports || null, visaMatrixRows: index.coverage?.matrixRows || null, sourceRecords: index.coverage?.sources || null },
+      coverage: { providerDestinations: destinations.length, providerPassports: index.coverage?.passports || null, providerVisaMatrixRows: index.coverage?.matrixRows || null, providerSourceRecords: index.coverage?.sources || null, requestedJurisdictions: jurisdictions.length, returnedSourceLinks: sources.length },
       profile: { passportNationality: passport, destinationCountry: String(destination).toUpperCase(), transitCountries: transitCodes, documentIssuers: issuers },
       jurisdictions,
       documentCatalogues,
