@@ -81,6 +81,7 @@ test("route-selected locale notifies legacy EN/ES/VI modules after deferred swit
   assert.ok(switcher.includes("select.dispatchEvent(syncEvent);"));
   const homepage = readFileSync(new URL("../index.html", import.meta.url), "utf8");
   assert.ok(homepage.includes("if (event && event.fsgLocaleSync === true) return;"));
+  assert.ok(homepage.includes('if (["en", "es", "vi"].includes(selectedLanguage)) {'));
   for (const code of ["en", "es", "vi", "de", "fr", "zh-cn", "zh-tw", "ja", "ko", "it", "pt", "ru", "ar", "th", "id"]) {
     assert.ok(homepage.includes('"' + code + '"'), "legacy homepage handler missing " + code);
   }
