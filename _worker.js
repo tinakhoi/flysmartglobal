@@ -29,7 +29,8 @@ function injectLocaleRuntime(html, locale, contentLanguage, fallback) {
   const scripts = [
     ["/fsg-i18n.js", "fsg-i18n.js"],
     ["/universal-website-language-bridge.js", "universal-website-language-bridge.js"],
-    ["/fsg-language-switcher.js", "fsg-language-switcher.js"]
+    ["/fsg-language-switcher.js", "fsg-language-switcher.js"],
+    ["/fsg-global-dom-localizer.js", "fsg-global-dom-localizer.js"]
   ].filter(([src]) => !html.includes('src="' + src) && !html.includes("src='" + src))
    .map(([src]) => '<script src="' + src + '" defer></script>').join("");
   const runtime = bootstrap + scripts;
