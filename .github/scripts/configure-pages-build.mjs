@@ -29,7 +29,9 @@ console.log("Current Pages build settings:", JSON.stringify({
   build_command: current.build_command || "",
   destination_dir: current.destination_dir || "",
   root_dir: current.root_dir || "/",
-  uses_functions: before.uses_functions
+  uses_functions: before.uses_functions,
+  preview_fail_open: before.deployment_configs?.preview?.fail_open,
+  production_fail_open: before.deployment_configs?.production?.fail_open
 }));
 if (current.build_command !== buildCommand || current.destination_dir !== destinationDir) {
   await request("PATCH", { build_config: { build_command: buildCommand, destination_dir: destinationDir } });
