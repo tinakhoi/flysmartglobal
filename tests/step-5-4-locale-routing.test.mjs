@@ -76,6 +76,7 @@ test("missing locale content falls back to the same English page and is explicit
   assert.match(body, /FSG_CONTENT_LANGUAGE="en"/);
   assert.match(body, /FSG_LOCALE_FALLBACK=true/);
   assert.match(body, /fsg-language-switcher\.js/);
+  assert.match(body, /fsg-global-dom-localizer\\.js/);
 });
 
 test("existing Spanish pages remain native Spanish assets without fallback", async () => {
