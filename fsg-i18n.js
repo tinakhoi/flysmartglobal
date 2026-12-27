@@ -6,15 +6,29 @@
   "use strict";
   if (window.FSGI18N) return;
 
-  const SUPPORTED_LANGUAGES = Object.freeze(["en", "es", "vi"]);
+  const SUPPORTED_LANGUAGES = Object.freeze(["en", "vi", "de", "fr", "es", "zh-cn", "zh-tw", "ja", "ko", "it", "pt", "ru", "ar", "th", "id"]);
   const dictionaries = new Map();
   const listeners = new Set();
+
+  function normalizeLanguage(value) {
+    const code = String(value || "").trim().toLowerCase().replace(/_/g, "-");
+    if (code === "zh" || code === "zh-hans" || code === "zh-sg") return "zh-cn";
+    if (code === "zh-hant" || code === "zh-hk" || code === "zh-mo") return "zh-tw";
+    if (SUPPORTED_LANGUAGES.includes(code)) return code;
+    const base = code.split("-")[0];
+    return SUPPORTED_LANGUAGES.includes(base) ? base : "en";
+  }
 
   function language() {
     const select = document.getElementById("language");
     const selected = select && select.value;
-    return SUPPORTED_LANGUAGES.includes(selected) ? selected : "en";
+    if (selected) return normalizeLanguage(selected);
+    if (window.FSG_ROUTE_LOCALE) return normalizeLanguage(window.FSG_ROUTE_LOCALE);
+    try { return normalizeLanguage(window.localStorage.getItem("fsg_language") || "en"); }
+    catch (_) { return "en"; }
   }
+
+  function direction(value) { return normalizeLanguage(value) === "ar" ? "rtl" : "ltr"; }
 
   function interpolate(value, variables) {
     return String(value).replace(/\{\{\s*([\w.-]+)\s*\}\}/g, function (_, key) {
@@ -31,7 +45,8 @@
     const english = translations.en || {};
     const missing = [];
     SUPPORTED_LANGUAGES.forEach(function (lang) {
-      const dictionary = translations[lang] || {};
+      if (!translations[lang]) return;
+      const dictionary = translations[lang];
       Object.keys(english).forEach(function (key) {
         if (!Object.prototype.hasOwnProperty.call(dictionary, key)) missing.push(lang + "." + key);
       });
@@ -89,6 +104,8 @@
   const api = Object.freeze({
     supportedLanguages: SUPPORTED_LANGUAGES,
     language: language,
+    direction: direction,
+    normalizeLanguage: normalizeLanguage,
     register: register,
     t: t,
     apply: apply,
