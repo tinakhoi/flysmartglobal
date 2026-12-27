@@ -706,7 +706,7 @@ async function handle(request,env,executionCtx){
   // OAG Flight Info v2: schedule instances; subscription key remains server-side only.
   if(path==="/api/aviation/oag-flights"&&method==="GET"){
     const date=String(url.searchParams.get("date")||"").trim(),origin=String(url.searchParams.get("origin")||"").trim().toUpperCase(),destination=String(url.searchParams.get("destination")||"").trim().toUpperCase(),carrier=String(url.searchParams.get("carrier")||"").trim().toUpperCase(),flightNumber=String(url.searchParams.get("flightNumber")||"").trim();
-    if(!validDate(date))return fail("Provide a valid departure date in YYYY-MM-DD format.");
+    if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(date)||!validDate(date))return fail("Provide a valid departure date in YYYY-MM-DD format.");
     if((origin&&!/^[A-Z]{3}$/.test(origin))||(destination&&!/^[A-Z]{3}$/.test(destination)))return fail("Origin and destination must be three-letter IATA airport codes.");
     if(carrier&&!/^[A-Z0-9]{2,3}$/.test(carrier))return fail("Carrier must be a valid IATA or ICAO airline code.");
     if(flightNumber&&!/^\d{1,4}$/.test(flightNumber))return fail("Flight number must contain 1 to 4 digits.");
@@ -747,8 +747,8 @@ async function handle(request,env,executionCtx){
   }
 
   if(path==="/api/aviation/schedule-provider-status"&&method==="GET"){
-    const configured=isFlightAwareCommercialScheduleEnabled(env);
-    return json({ok:true,provider:"FlightAware AeroAPI",configured,status:configured?"READY":"SCHEDULE_PROVIDER_NOT_CONFIGURED",commercialLicenseRequired:true,notice:"No live schedule query is made by this status endpoint."},200,{...headers,"Cache-Control":"no-store"});
+    const configured=typeof env.OAG_SUBSCRIPTION_KEY==="string"&&env.OAG_SUBSCRIPTION_KEY.trim().length>=16;
+    return json({ok:true,provider:"OAG Flight Info v2",configured,status:configured?"CONFIGURED_NOT_YET_AUTHENTICATED":"OAG_PROVIDER_NOT_CONFIGURED",endpoint:"/api/aviation/oag-flights",authenticationVerified:false,alternativeProvider:{name:"FlightAware AeroAPI",configured:isFlightAwareCommercialScheduleEnabled(env),commercialLicenseRequired:true},notice:"A configured secret does not prove OAG authentication; a permitted OAG lookup is required."},200,{...headers,"Cache-Control":"no-store"});
   }
 
   // FlightAware AeroAPI scheduled arrivals. API key is optional at deploy time and must
