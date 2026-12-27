@@ -10,6 +10,7 @@ try{
  const response=await page.goto(baseURL,{waitUntil:"domcontentloaded",timeout:45000});
  assert.ok(response?.ok(),"FLYSMARTGLOBAL page did not load");
  await page.waitForFunction(()=>Boolean(window.FSGUniversalWebsiteLanguageBridge&&window.FSGTextTranslation));
+ await page.waitForFunction(()=>document.getElementById("language")?.dataset.fsgLocaleBound==="true");
  const indexHtml=readFileSync(new URL("../index.html",import.meta.url),"utf8");
  const localeShell=locale=>indexHtml.replace("<head>","<head><script>window.FSG_ROUTE_LOCALE="+JSON.stringify(locale)+";window.FSG_CONTENT_LANGUAGE=\"en\";window.FSG_LOCALE_FALLBACK=true;</script>");
  await page.route("**/vi/",route=>route.fulfill({status:200,contentType:"text/html",body:localeShell("vi")}));
@@ -17,6 +18,7 @@ try{
  const language=page.locator("#language");await language.selectOption("vi");
  await page.waitForURL(url=>new URL(url).pathname==="/vi/");
  await page.waitForFunction(()=>Boolean(window.FSGUniversalWebsiteLanguageBridge&&window.FSGTextTranslation));
+ await page.waitForFunction(()=>document.getElementById("language")?.dataset.fsgLocaleBound==="true");
  const kkday=await page.evaluate(()=>window.FSGUniversalWebsiteLanguageBridge.resolve("https://www.kkday.com/?cid=620597&clickref=fsg","vi"));
  const kkdayUrl=new URL(kkday.url);assert.equal(kkday.changed,true);assert.equal(kkdayUrl.pathname,"/vi");assert.equal(kkdayUrl.searchParams.get("cid"),"620597");assert.equal(kkdayUrl.searchParams.get("clickref"),"fsg");
  const tiqets=await page.evaluate(()=>window.FSGUniversalWebsiteLanguageBridge.resolve("https://www.tiqets.com/en/attractions-c123/?partner=affiliate-77","vi"));
@@ -47,6 +49,7 @@ try{
  await language.selectOption("es");
  await page.waitForURL(url=>new URL(url).pathname==="/es/");
  await page.waitForFunction(()=>Boolean(window.FSGUniversalWebsiteLanguageBridge));
+ await page.waitForFunction(()=>document.getElementById("language")?.dataset.fsgLocaleBound==="true");
  const tiqetsEs=await page.evaluate(()=>window.FSGUniversalWebsiteLanguageBridge.resolve("https://www.tiqets.com/en/attractions-c123/?partner=abc&campaign_id=77","es"));
  const tiqetsUrl=new URL(tiqetsEs.url);assert.equal(tiqetsEs.changed,true);assert.equal(tiqetsUrl.pathname,"/es/attractions-c123/");assert.equal(tiqetsUrl.searchParams.get("partner"),"abc");assert.equal(tiqetsUrl.searchParams.get("campaign_id"),"77");
  assert.equal(translationApiRequests.length,0,"External/partner link handoff must not call the translation API");
