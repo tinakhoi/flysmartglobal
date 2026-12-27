@@ -105,6 +105,7 @@ assert.ok(visaPage.includes('id="assistantUseProfile"'), "Visa assistant must of
 assert.ok(prebooking.includes('id="pv-ai-use-profile"') && prebooking.includes("profileContextConsent:useProfile"), "Pre-booking assistant must offer consented Traveler Profile handoff too");
 assert.ok(visa.includes('/api/aviation/oag-flights?') && prebooking.includes('/api/aviation/oag-flights?'), "Both visa and pre-booking forms must use OAG Flight Info v2 for scheduled-flight selection");
 assert.ok(!visa.includes('/api/aviation/airport-arrivals?') && !prebooking.includes('/api/aviation/airport-arrivals?'), "Visa scheduled-flight selection must not depend on the separately licensed FlightAware arrivals API");
+assert.ok(!visa.includes("FlightAware AeroAPI") && !prebooking.includes("FlightAware AeroAPI"), "Visa schedule UI must not describe OAG results as FlightAware data");
 assert.ok(visa.includes("profileContextConsent:useProfile") && visa.includes("travelerProfile:useProfile?travelerProfile:undefined"), "Visa assistant must pass the current form profile only after consent");
 assert.ok(visa.includes("documents,routeLegs,airlineCode") && visa.includes("passportExpiry"), "Visa assistant must include third-country documents, transit legs, airline and expiry context");
 assert.ok(workerIndex.includes('path==="/api/visa/assistant"') && workerIndex.includes("checkVisaReadiness(env,profile)"), "Visa assistant must run the structured visa engine before generating its answer");
