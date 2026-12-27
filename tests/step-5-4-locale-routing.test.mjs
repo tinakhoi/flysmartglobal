@@ -170,6 +170,8 @@ test("shared DOM localization runtime is injected for all locale routes", () => 
     assert.ok(LANGUAGE_CODES.has(code), "Cloudflare Workers AI translation API missing " + code);
   }
   assert.ok(localizer.includes("MutationObserver"));
+  assert.ok(localizer.includes("characterData: true"), "DOM localizer must detect frameworks that reuse an existing text node");
+  assert.ok(localizer.includes("lastAppliedText.get(node) !== node.nodeValue"), "DOM localizer must distinguish framework updates from its own translation writes");
   assert.ok(localizer.includes("node.nodeType === 3"), "DOM localizer must detect dynamically inserted text nodes inside existing widgets");
   assert.ok(localizer.includes("targetLanguage: locale"));
   assert.ok(localizer.includes('group.length >= 20'));
