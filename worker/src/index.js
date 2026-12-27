@@ -819,18 +819,44 @@ async function handle(request,env,executionCtx){
     const normalized=texts.map(value=>typeof value==="string"?value.trim():"");
     const total=normalized.reduce((sum,value)=>sum+value.length,0);
     if(normalized.some(value=>!value||value.length>3000)||total>12000)return fail("Translation text is empty or exceeds the request size limit.",413);
-    const rateKey=await sign("cloudflare-ai-translate|"+(request.headers.get("CF-Connecting-IP")||"unknown"),env.SESSION_SECRET);
-    await env.DB.prepare("DELETE FROM auth_attempts WHERE attempt_key=? AND julianday(attempted_at)<julianday('now','-1 day')").bind(rateKey).run();
-    const recent=await env.DB.prepare("SELECT COUNT(*) AS n FROM auth_attempts WHERE attempt_key=? AND julianday(attempted_at)>julianday('now','-1 minute')").bind(rateKey).first();
-    if(Number(recent?.n||0)>=12)return fail("Translation rate limit reached. Please wait before trying again.",429);
-    await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) VALUES(?,?)").bind(randomId(),rateKey).run();
     const sourceLanguageCode=source==="auto"?"en":source;
     const sourceCode=modelLanguageCode(sourceLanguageCode);
     const targetModelLanguage=modelLanguageCode(target);
+    const sharedCache=payload?.cacheScope==="public-ui"&&globalThis.caches?.default?globalThis.caches.default:null;
+    const cacheKeys=[];
+    const cached=new Map();
+    if(sharedCache){
+      for(let index=0;index<normalized.length;index++){
+        const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode("fsg-public-ui-translation-v1\\0"+sourceLanguageCode+"\\0"+target+"\\0"+normalized[index]));
+        const hash=Array.from(new Uint8Array(digest),value=>value.toString(16).padStart(2,"0")).join("");
+        const key=new Request(new URL("/__fsg-translation-cache/"+hash,request.url).toString());
+        cacheKeys[index]=key;
+        try{
+          const hit=await sharedCache.match(key);
+          if(hit){
+            const entry=await hit.json();
+            if(typeof entry?.text==="string"&&entry.text.trim())cached.set(index,entry.text.trim());
+          }
+        }catch(error){console.warn("Public UI translation cache read failed:",String(error?.message||error).slice(0,120));}
+      }
+    }
+    const missingIndexes=normalized.map((_,index)=>index).filter(index=>!cached.has(index));
+    if(missingIndexes.length){
+      const rateKey=await sign("cloudflare-ai-translate|"+(request.headers.get("CF-Connecting-IP")||"unknown"),env.SESSION_SECRET);
+      await env.DB.prepare("DELETE FROM auth_attempts WHERE attempt_key=? AND julianday(attempted_at)<julianday('now','-1 day')").bind(rateKey).run();
+      const recent=await env.DB.prepare("SELECT COUNT(*) AS n FROM auth_attempts WHERE attempt_key=? AND julianday(attempted_at)>julianday('now','-1 minute')").bind(rateKey).first();
+      if(Number(recent?.n||0)>=12)return fail("Translation rate limit reached. Please wait before trying again.",429);
+      await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) VALUES(?,?)").bind(randomId(),rateKey).run();
+    }
     let activeModel="@cf/meta/m2m100-1.2b";
     try{
       const translations=[];
-      for(const textValue of normalized){
+      for(let index=0;index<normalized.length;index++){
+        const textValue=normalized[index];
+        if(cached.has(index)){
+          translations.push({text:cached.get(index),detectedSourceLanguage:source==="auto"?null:source,cacheHit:true});
+          continue;
+        }
         let translatedText="";
         try{
           const result=await env.AI.run(activeModel,{text:textValue,source_lang:sourceCode,target_lang:targetModelLanguage});
@@ -855,9 +881,17 @@ async function handle(request,env,executionCtx){
           translatedText=typeof fallback?.response==="string"?fallback.response:typeof fallback?.choices?.[0]?.message?.content==="string"?fallback.choices[0].message.content:"";
         }
         if(!translatedText.trim())return fail("Cloudflare Workers AI returned an empty translation.",503);
-        translations.push({text:translatedText.trim(),detectedSourceLanguage:source==="auto"?null:source});
+        const finalText=translatedText.trim();
+        translations.push({text:finalText,detectedSourceLanguage:source==="auto"?null:source,cacheHit:false});
+        if(sharedCache&&cacheKeys[index]){
+          try{
+            await sharedCache.put(cacheKeys[index],new Response(JSON.stringify({text:finalText}),{
+              headers:{"Content-Type":"application/json","Cache-Control":"public, max-age=2592000"}
+            }));
+          }catch(error){console.warn("Public UI translation cache write failed:",String(error?.message||error).slice(0,120));}
+        }
       }
-      return json({ok:true,provider:"Cloudflare Workers AI",model:activeModel,targetLanguage:target,sourceLanguage:sourceLanguageCode,sourceLanguageAssumption:source==="auto"?"English fallback; choose the source language when the original is not English.":null,translations,machineTranslated:true},200,{...headers,"Cache-Control":"no-store"});
+      return json({ok:true,provider:"Cloudflare Workers AI",model:activeModel,targetLanguage:target,sourceLanguage:sourceLanguageCode,sourceLanguageAssumption:source==="auto"?"English fallback; choose the source language when the original is not English.":null,translations,machineTranslated:true,cacheHits:translations.filter(item=>item.cacheHit).length},200,{...headers,"Cache-Control":"no-store"});
     }catch(error){
       const reason=String(error?.message||error);
       const exhausted=/quota|allowance|neuron|daily limit/i.test(reason);
