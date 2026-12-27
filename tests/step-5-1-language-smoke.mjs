@@ -49,6 +49,9 @@ for (const [path, expectedEnglishCount] of dictionaries) {
 }
 
 const index = read("index.html");
+assert.ok(index.includes('src="/pre-booking-visa-check.js'), "Step 5.1 pre-booking visa/transit intake must be loaded on the homepage");
+assert.ok(index.indexOf('src="/pre-booking-visa-check.js') < index.indexOf('src="/flight-search.js'), "Pre-booking visa check must load before flight search");
+
 assert.ok(index.includes('src="/fsg-text-translation.js'), "Existing text translation client is not loaded");
 assert.ok(index.includes('src="/universal-website-language-bridge.js'), "Automatic Universal Website Language Bridge is not loaded");
 assert.ok(index.includes('src="/fsg-i18n.js'), "Shared localization runtime is not loaded");
