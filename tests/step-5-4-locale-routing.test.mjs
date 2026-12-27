@@ -167,6 +167,7 @@ test("route-selected locale notifies legacy EN/ES/VI modules after deferred swit
 test("shared DOM localization runtime is injected for all locale routes", () => {
   const workerSource = readFileSync(new URL("../_worker.js", import.meta.url), "utf8");
   const localizer = readFileSync(new URL("../fsg-global-dom-localizer.js", import.meta.url), "utf8");
+  const switcher = readFileSync(new URL("../fsg-language-switcher.js", import.meta.url), "utf8");
   const dynamicTranslations = readFileSync(new URL("../fsg-text-translation.js", import.meta.url), "utf8");
   assert.ok(workerSource.includes("fsg-global-dom-localizer.js"));
   for (const code of ["en","es","vi","de","fr","zh-cn","zh-tw","ja","ko","it","pt","ru","ar","th","id"]) {
