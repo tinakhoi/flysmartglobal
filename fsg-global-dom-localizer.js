@@ -16,6 +16,7 @@
   // Track the exact value written by this runtime so characterData observation
   // can distinguish our own translations from later framework/widget updates.
   const lastAppliedText = new WeakMap();
+  const lastAppliedAttributes = new WeakMap();
   const cache = new Map();
   const CACHE_KEY = "fsg_locale_translation_cache_v1";
   try {
@@ -128,6 +129,9 @@
       lastAppliedText.set(item.node, value);
       translatedText.set(item.node, locale);
     } else {
+      let applied = lastAppliedAttributes.get(item.element);
+      if (!applied) { applied = Object.create(null); lastAppliedAttributes.set(item.element, applied); }
+      applied[item.name] = value;
       item.element.setAttribute(item.name, value);
       item.element.dataset.fsgTranslatedAttributes = locale;
     }
@@ -235,7 +239,21 @@
     observer = new MutationObserver(records => {
       let needsRefresh = false;
       records.forEach(record => {
-        if (record.type === "attributes") needsRefresh = true;
+        if (record.type === "attributes") {
+          const element = record.target;
+          const name = record.attributeName;
+          const applied = lastAppliedAttributes.get(element);
+          const currentValue = element.getAttribute(name);
+          // Ignore our own translated attribute write. A different value means
+          // the application changed an existing control/label after first render.
+          if (!applied || applied[name] !== currentValue) {
+            let values = originalAttributes.get(element);
+            if (!values) { values = Object.create(null); originalAttributes.set(element, values); }
+            values[name] = currentValue;
+            if (applied) delete applied[name];
+            needsRefresh = true;
+          }
+        }
         if (record.type === "characterData" && record.target?.nodeType === 3) {
           const node = record.target;
           // Ignore this localizer's own nodeValue writes. If a framework reuses
@@ -262,7 +280,7 @@
       characterData: true,
       subtree: true,
       attributes: true,
-      attributeFilter: ["class","style","hidden","aria-hidden"]
+      attributeFilter: ["class","style","hidden","aria-hidden","placeholder","title","aria-label","aria-description","aria-placeholder","alt","value"]
     });
   }
 
