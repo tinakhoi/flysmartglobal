@@ -47,9 +47,9 @@ function renderCoverage(data){
   [t().coverageOffices,Number(c.verifiedConsularOffices||0)],
   [t().coverageSources,Number(c.monitoredSources||0)],
   [t().coverageCountriesWithSources,Number(c.countriesWithSources||0)],
-  ["Official source pages captured",Number(data.sourceCapture?.sourcesWithSnapshots||0)],
-  ["Captured source snapshots",Number(data.sourceCapture?.snapshots||0)],
-  ["Sources awaiting first capture",Number(data.sourceCapture?.sourcesAwaitingInitialCapture||0)],
+  [language?.value==="vi"?"Trang nguồn chính thức đã lưu":language?.value==="es"?"Páginas oficiales capturadas":"Official source pages captured",Number(data.sourceCapture?.sourcesWithSnapshots||0)],
+  [language?.value==="vi"?"Tổng bản chụp nội dung nguồn":language?.value==="es"?"Capturas de fuentes guardadas":"Captured source snapshots",Number(data.sourceCapture?.snapshots||0)],
+  [language?.value==="vi"?"Nguồn chờ thu thập lần đầu":language?.value==="es"?"Fuentes pendientes de captura inicial":"Sources awaiting first capture",Number(data.sourceCapture?.sourcesAwaitingInitialCapture||0)],
   ["External reference links (not verified)",Number(g.links||0)],
   ["External reference countries (not verified)",Number(g.countries||0)],
   ["Changes awaiting review",Number(c.changesAwaitingReview||0)],
@@ -260,7 +260,7 @@ async function captureOfficialSources(){
   const response=await fetch("/api/admin/legal/check",{method:"POST",headers:{Accept:"application/json"}});
   const data=await response.json();if(!response.ok||!data.ok)throw new Error(data.error||"source capture failed");
   await loadSources(false);
-  status.textContent=(language?.value==="vi"?"Đã kiểm tra ":"Checked ")+Number(data.checked||0)+(language?.value==="vi"?" nguồn; đã lưu ":" sources; captured ")+Number(data.captured||0)+(language?.value==="vi"?" bản chụp; lỗi ":" snapshots; errors ")+Number(data.errors||0)+".";
+  status.textContent=language?.value==="vi"?`Đã kiểm tra ${Number(data.checked||0)} nguồn; lưu ${Number(data.captured||0)} bản chụp; lỗi ${Number(data.errors||0)}.`:language?.value==="es"?`Revisadas ${Number(data.checked||0)} fuentes; capturadas ${Number(data.captured||0)} páginas; errores ${Number(data.errors||0)}.`:`Checked ${Number(data.checked||0)} sources; captured ${Number(data.captured||0)} pages; errors ${Number(data.errors||0)}.`;
  }catch(error){status.textContent=language?.value==="vi"?"Không thể thu thập nguồn. Hãy kiểm tra quyền quản trị viên.":"Could not capture official sources. Check administrator access.";}
  finally{button.disabled=false;}
 }
