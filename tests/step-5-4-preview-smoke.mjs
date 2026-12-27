@@ -110,6 +110,16 @@ try {
   await page.selectOption("#language", "en");
   assert.match(await headline.textContent(), /Your world\. Your journey\./,
     "Switching back to English must restore the native English dictionary.");
+  
+  // Secondary pages lack the homepage dictionary handler, so primary locales
+  // must navigate to the existing localized assets instead of silently no-op.
+  await page.goto(base + "/travel-tools/", { waitUntil: "domcontentloaded", timeout: 60000 });
+  await page.waitForSelector("#language");
+  await page.selectOption("#language", "es");
+  await page.waitForURL(url => url.pathname === "/es/travel-tools/", { timeout: 15000 });
+  await page.waitForSelector("#language");
+  await page.selectOption("#language", "vi");
+  await page.waitForURL(url => url.pathname === "/vi/travel-tools/", { timeout: 15000 });
 } finally {
   await browser.close();
 }
