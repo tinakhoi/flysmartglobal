@@ -61,7 +61,7 @@
   function t(namespace, key, variables, requestedLanguage) {
     const translations = dictionaries.get(namespace);
     if (!translations) return key;
-    const lang = SUPPORTED_LANGUAGES.includes(requestedLanguage) ? requestedLanguage : language();
+    const lang = requestedLanguage ? normalizeLanguage(requestedLanguage) : language();
     const value = (translations[lang] && translations[lang][key]) ??
       (translations.en && translations.en[key]) ?? key;
     return interpolate(value, variables);
