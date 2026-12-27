@@ -188,10 +188,7 @@
             body: JSON.stringify({
               texts: batch.map(item => item.source),
               targetLanguage: locale,
-              sourceLanguage: SOURCE_LANGUAGE,
-              // Only fixed, public interface strings are eligible for shared edge caching.
-              // User-entered traveler data is never sent with this cache scope.
-              cacheScope: "public-ui"
+              sourceLanguage: SOURCE_LANGUAGE
             })
           });
           data = await response.json().catch(() => null);
