@@ -160,7 +160,7 @@ try {
     assert.equal(submittedPayload.routeLegs.find(leg=>leg.countryCode==="CA"&&leg.airportCode==="YYZ").transitMode,"airside","each transit airport must preserve its own airside/landside mode");
     assert.equal(submittedPayload.airlineCode,"AB");
     assert.equal(submittedPayload.flightNumber,"AB123");
-    assert.match(await page.locator("#pv-schedule-status").textContent(),/FlightAware AeroAPI/);
+    assert.match(await page.locator("#pv-schedule-status").textContent(),/OAG Flight Info v2/);
     assert.equal(await page.locator("#pv-status-grid article").count(), 5,
       "visa, transit, airline boarding, border and alternative-passport readiness must remain separate");
     assert.ok((await page.locator("#pv-status-grid").textContent()).includes("Visa required"), "verified visa-required rule must be explicit");
