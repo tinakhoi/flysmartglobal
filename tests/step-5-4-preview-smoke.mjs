@@ -20,7 +20,8 @@ async function post(path, payload) {
       body: JSON.stringify(payload)
     });
     data = await response.json().catch(() => null);
-    if (response.status !== 429) break;
+    const retryable = response.status === 429 || (response.status === 503 && /rate limit/i.test(data?.error || ""));
+    if (!retryable) break;
     if (attempt < 3) {
       console.log("Pages Preview translation rate limit reached; waiting 65 seconds before retry", attempt);
       await new Promise(resolve => setTimeout(resolve, 65000));
