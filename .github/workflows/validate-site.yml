@@ -31,6 +31,7 @@ jobs:
           python scripts/validate_site.py
           python scripts/validate_emergency.py
           node --check _worker.js
+          node --test --experimental-default-type=module tests/pages-api-bridge.test.mjs
           node --check worker/src/index.js
           node --check worker/src/report-timezone.js
           node --test tests/admin-report-timezone.test.mjs
@@ -220,10 +221,16 @@ jobs:
           export PREVIEW_URL
           node --input-type=module <<'NODE'
           const base = process.env.PREVIEW_URL;
+          const expectedBridge = new URL(base).hostname === "flysmartglobal.pages.dev" ? "production-worker" : "staging-worker";
           async function get(path) {
             let lastStatus = 0, lastBody = null;
             for (let attempt = 1; attempt <= 30; attempt++) {
               const response = await fetch(base + path, { headers: { accept: "application/json", "cache-control": "no-cache" } });
+              const bridge = response.headers.get("x-fsg-api-bridge");
+              if (bridge !== expectedBridge) {
+                const diagnostic = (await response.clone().text()).slice(0, 300);
+                throw new Error("Cloudflare Pages did not execute the root _worker.js API bridge for " + path + ". Expected x-fsg-api-bridge=" + expectedBridge + ", received " + bridge + "; HTTP " + response.status + "; content-type=" + response.headers.get("content-type") + "; body=" + JSON.stringify(diagnostic) + ". Check Pages build output directory, Advanced Mode deployment, and the published _worker.js artifact.");
+              }
               const rawBody = await response.text();
               let body = null;
               try { body = rawBody ? JSON.parse(rawBody) : null; } catch { body = rawBody.slice(0, 500); }
