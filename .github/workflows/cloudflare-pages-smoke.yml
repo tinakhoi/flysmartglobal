@@ -30,6 +30,10 @@ on:
       - "travel-readiness.js"
       - "immigration-dmv-center.js"
       - "visa-application-guide.js"
+      - "pre-booking-visa-check.js"
+      - "tests/pre-booking-visa-check-smoke.mjs"
+      - "data/visa-document-types-global.json"
+      - "data/airlines-cc0.json"
       - "visa-immigration/**"
       - "ai-translator/**"
       - "traveler-navigation.js"
@@ -441,6 +445,63 @@ jobs:
             grep -Fq "$token" /tmp/fsg-visa-application-guide.js || { echo "::error::Published Step 5.1 guide is missing: $token"; exit 1; }
           done
           echo "Published Step 5.1 application guide, mandatory passport/destination/residence/purpose selectors, application APIs and tracker verified."
+
+      - name: Verify published Step 5.1 pre-booking visa and transit check
+        shell: bash
+        run: |
+          set -euo pipefail
+          BASE="https://flysmartglobal.pages.dev"
+          grep -Fq 'src="/pre-booking-visa-check.js?v=20261227-step51-integration"' /tmp/fsg-home.html || { echo "::error::Homepage is missing the Step 5.1 pre-booking visa check script."; exit 1; }
+          PREBOOK_URL="$BASE/pre-booking-visa-check.js?v=20261227-step51-integration&fsg-smoke=${GITHUB_SHA}"
+          curl -fsSL --max-time 30 "$PREBOOK_URL" -o /tmp/fsg-prebooking-visa.js
+          for token in 'id="fsg-prebook-visa"' 'id="fsg-pv-open"' 'id="fsg-pv-form"' 'name="nationality"' 'name="passportType"' 'name="destination"' 'name="destinationAirport"' 'name="transitAirportCountry"' 'name="transitAirport"' 'name="airlineCode"' 'name="flightNumber"' 'name="documentIssuer"' 'name="documentType"' 'name="documentCategory"' 'name="documentExpiry"' '/api/visa/check' '/api/aviation/airports' '/api/aviation/airlines'; do
+            grep -Fq "$token" /tmp/fsg-prebooking-visa.js || { echo "::error::Pre-booking visa intake is missing: $token"; exit 1; }
+          done
+          node --input-type=module <<'NODE'
+          const base = "https://flysmartglobal.pages.dev";
+          async function get(path) {
+            const response = await fetch(base + path, { headers: { accept: "application/json", "cache-control": "no-cache" } });
+            const body = await response.json().catch(() => null);
+            if (!response.ok || body?.ok !== true) throw new Error(path + " failed: HTTP " + response.status + " " + JSON.stringify(body));
+            return body;
+          }
+          const health = await get("/api/health");
+          for (const key of ["visaRuleEngine", "visaReadinessReports", "visaApplicationIntelligence", "visaApplicationEvidence", "airportDirectory"]) {
+            if (health.capabilities?.[key] !== true) throw new Error("Production Worker capability is missing: " + key);
+          }
+          const [catalogue, coverage] = await Promise.all([get("/api/visa/global-catalogue"), get("/api/visa/coverage")]);
+          if (catalogue.classification !== "GLOBAL_REFERENCE_CATALOGUE_NOT_FSG_LEGAL_VERIFICATION" ||
+              !Array.isArray(catalogue.countries) || catalogue.countries.length < 120 ||
+              Number(catalogue.coverage?.destinationCountries) < 120 ||
+              Number(catalogue.coverage?.passportNationalities) < 120) {
+            throw new Error("Global reference catalogue must cover 120+ destinations and passport nationalities without claiming verified law.");
+          }
+          for (const field of ["verifiedRuleCount", "verifiedApplicationRouteCount", "verifiedConsularOfficeCount"]) {
+            if (!Number.isFinite(coverage[field])) throw new Error("Visa coverage response is missing numeric " + field);
+          }
+          const checkResponse = await fetch(base + "/api/visa/check", {
+            method: "POST",
+            headers: { accept: "application/json", "content-type": "application/json", origin: base },
+            body: JSON.stringify({
+              passportNationality: "VN", passportType: "ordinary", passportExpiry: "2028-12-31",
+              residenceCountry: "MX", destinationCountry: "GB", purpose: "tourism",
+              departureDate: "2027-02-01", stayDays: 7, documents: [],
+              routeLegs: [{ countryCode: "US", airportCode: "JFK", transitMode: "airside" }]
+            })
+          });
+          const check = await checkResponse.json().catch(() => null);
+          if (!checkResponse.ok || check?.ok !== true || check.stored !== false ||
+              !check.visaEligibility?.status || !check.transitReadiness?.status ||
+              !check.airlineBoardingReadiness?.status || !check.borderEntryReadiness?.status) {
+            throw new Error("Pre-booking visa/transit API failed or did not return independent readiness states: " + JSON.stringify(check));
+          }
+          console.log("Step 5.1 production verified: 120+ country reference catalogue; verified legal records remain separately counted;",
+            "rules:", coverage.verifiedRuleCount,
+            "application routes:", coverage.verifiedApplicationRouteCount,
+            "consular offices:", coverage.verifiedConsularOfficeCount,
+            "traveler input stored:", check.stored);
+          NODE
+          echo "Published Step 5.1 pre-booking intake, country-first airport/transit fields, airline/flight fields, 120+ reference coverage and fail-closed readiness API verified."
 
       - name: Verify published Step 5.2 translator foundation
         shell: bash
