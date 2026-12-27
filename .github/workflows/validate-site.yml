@@ -30,7 +30,9 @@ jobs:
         run: |
           python scripts/validate_site.py
           python scripts/validate_emergency.py
-          node --check _worker.js
+          node --check functions/_shared/locale-middleware.js
+          node --check 'functions/api/[[path]].js'
+          for file in functions/*/_middleware.js; do node --check "$file"; done
           node --test --experimental-default-type=module tests/pages-api-bridge.test.mjs
           node --check worker/src/index.js
           node --check worker/src/report-timezone.js
@@ -229,7 +231,7 @@ jobs:
               const bridge = response.headers.get("x-fsg-api-bridge");
               if (bridge !== expectedBridge) {
                 const diagnostic = (await response.clone().text()).slice(0, 300);
-                throw new Error("Cloudflare Pages did not execute the root _worker.js API bridge for " + path + ". Expected x-fsg-api-bridge=" + expectedBridge + ", received " + bridge + "; HTTP " + response.status + "; content-type=" + response.headers.get("content-type") + "; body=" + JSON.stringify(diagnostic) + ". Check Pages build output directory, Advanced Mode deployment, and the published _worker.js artifact.");
+                throw new Error("Cloudflare Pages did not execute the native Pages Functions API bridge for " + path + ". Expected x-fsg-api-bridge=" + expectedBridge + ", received " + bridge + "; HTTP " + response.status + "; content-type=" + response.headers.get("content-type") + "; body=" + JSON.stringify(diagnostic) + ". Check the Functions directory deployment and Pages invocation routes.");
               }
               const rawBody = await response.text();
               let body = null;
