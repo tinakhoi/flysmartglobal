@@ -202,6 +202,7 @@ jobs:
           console.log("Staging API health check passed.");
           NODE
 
+      # Keep the live Pages-to-staging-Worker translation smoke in the same deployment run.
       - name: Install Playwright for Step 5.4 Preview verification
         if: github.ref_name == 'fix/step54-restore-trilingual-switching'
         timeout-minutes: 20
