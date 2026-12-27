@@ -202,6 +202,17 @@ jobs:
             if (!planner.ok || plannerBody?.ok !== true || plannerBody?.aiStatus !== 'generated' || !plannerBody?.sources?.length) { console.error('Vietnamese trip planner smoke test failed:',planner.status,plannerBody); process.exit(1); }
             console.log('Spanish AI chat and Vietnamese structured trip planner smoke tests passed.');
           }
+          const visaIntelligence = await fetch('https://flysmartglobal-api.tinakhoi0303.workers.dev/api/visa/intelligence?destination=MX&passport=VN&transits=US&issuers=CA', { headers: { accept: 'application/json', 'cache-control': 'no-cache' } });
+          const visaIntelligenceBody = await visaIntelligence.json().catch(() => null);
+          if (!visaIntelligence.ok || visaIntelligenceBody?.ok !== true || visaIntelligenceBody?.status !== 'REFERENCE_BUNDLE_READY' || Number(visaIntelligenceBody?.coverage?.providerDestinations || 0) < 120 || !visaIntelligenceBody?.jurisdictions?.some(item => item.countryCode === 'MX') || !visaIntelligenceBody?.jurisdictions?.some(item => item.countryCode === 'US') || !visaIntelligenceBody?.documentCatalogues?.some(item => item.issuerCountry === 'CA') || visaIntelligenceBody?.classification !== 'EXTERNAL_REFERENCE_NOT_FSG_VERIFIED') {
+            console.error('Unified visa intelligence production smoke test failed:', visaIntelligence.status, visaIntelligenceBody);
+            process.exit(1);
+          }
+          if (!visaIntelligenceBody?.providers?.some(item => item.distributions?.visaMatrix && item.distributions?.sources)) {
+            console.error('Unified visa intelligence dataset download links are missing:', visaIntelligenceBody?.providers);
+            process.exit(1);
+          }
+          console.log('Unified global visa reference API passed: destination + transit + document issuer, provider coverage', visaIntelligenceBody.coverage.providerDestinations, 'destinations, returned source links', visaIntelligenceBody.coverage.returnedSourceLinks);
           console.log('Worker API health check passed:', body.service, body.time, body.capabilities);
           if (process.env.FLIGHTBYTE_API_KEY && body.capabilities.flightStatusLookup !== true) {
             console.error('FlightByte API key was supplied but the deployed Worker does not report flight-status lookup as configured:', body.capabilities);
