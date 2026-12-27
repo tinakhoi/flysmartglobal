@@ -19,7 +19,7 @@ try {
     // Cloudflare Pages serves the shared homepage for locale-prefixed routes.
     // Mirror that rewrite in the local static-server smoke so /en/ is not a 404.
     const homepage = readFileSync(new URL("../index.html", import.meta.url), "utf8");
-    await page.route(/https?:\\/\\/127\\.0\\.0\\.1:4173\\/(?:en|es|vi|de|fr|zh-cn|zh-tw|ja|ko|it|pt|ru|ar|th|id)\\/?$/, route =>
+    await page.route(/https?:\/\/127\.0\.0\.1:4173\/(?:en|es|vi|de|fr|zh-cn|zh-tw|ja|ko|it|pt|ru|ar|th|id)\/?$/, route =>
       route.fulfill({ status: 200, contentType: "text/html; charset=utf-8", body: homepage })
     );
     const pageErrors = [];
