@@ -53,7 +53,7 @@ const liveTranslation = await post("/api/translate", {
   sourceLanguage: "en"
 });
 const quotaExhausted = liveTranslation.response.status === 503 && /daily usage allowance is exhausted/i.test(liveTranslation.data?.error || "");
-const rateLimited = liveTranslation.response.status === 429 && /rate limit/i.test(liveTranslation.data?.error || "");
+const rateLimited = (liveTranslation.response.status === 429 || liveTranslation.response.status === 503) && /rate.?limit/i.test(liveTranslation.data?.error || "");
 const translationBlocked = quotaExhausted || rateLimited;
 if (quotaExhausted) {
   console.warn("BLOCKED: Cloudflare Workers AI daily allowance is exhausted; continue non-AI browser checks without marking translation as complete.");
