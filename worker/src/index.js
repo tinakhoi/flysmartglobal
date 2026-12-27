@@ -837,8 +837,12 @@ async function handle(request,env,executionCtx){
           translatedText=typeof result?.translated_text==="string"?result.translated_text:typeof result?.translation==="string"?result.translation:typeof result?.response==="string"?result.response:"";
         }catch(error){
           const reason=String(error?.message||error);
-          if(/429|rate.?limit|quota|allowance|neuron|daily limit/i.test(reason))throw error;
-          console.warn("M2M100 translation model unavailable; trying multilingual GLM fallback:",reason.slice(0,180));
+          if(/quota|allowance|neuron|daily limit/i.test(reason))throw error;
+          if(/429|rate.?limit|too many requests/i.test(reason)) {
+            console.warn("M2M100 translation model is temporarily rate-limited; trying multilingual GLM fallback:",reason.slice(0,180));
+          } else {
+            console.warn("M2M100 translation model unavailable; trying multilingual GLM fallback:",reason.slice(0,180));
+          }
         }
         if(!translatedText.trim()){
           activeModel="@cf/zai-org/glm-4.7-flash";
@@ -856,9 +860,14 @@ async function handle(request,env,executionCtx){
       return json({ok:true,provider:"Cloudflare Workers AI",model:activeModel,targetLanguage:target,sourceLanguage:sourceLanguageCode,sourceLanguageAssumption:source==="auto"?"English fallback; choose the source language when the original is not English.":null,translations,machineTranslated:true},200,{...headers,"Cache-Control":"no-store"});
     }catch(error){
       const reason=String(error?.message||error);
-      const limited=/429|rate.?limit|quota|allowance|neuron|daily limit/i.test(reason);
+      const exhausted=/quota|allowance|neuron|daily limit/i.test(reason);
+      const throttled=/429|rate.?limit|too many requests/i.test(reason);
       console.error("Cloudflare Workers AI translation failed:",reason.slice(0,240));
-      return fail(limited?"Cloudflare Workers AI usage allowance or rate limit reached. Please try again after the limit resets.":"Cloudflare Workers AI translation is temporarily unavailable.",503);
+      return fail(exhausted
+        ?"Cloudflare Workers AI daily usage allowance is exhausted. Original text remains visible until the allowance resets."
+        :throttled
+          ?"Cloudflare Workers AI translation rate limit reached. Please retry after the rate window resets."
+          :"Cloudflare Workers AI translation is temporarily unavailable.",503);
     }
   }
 
