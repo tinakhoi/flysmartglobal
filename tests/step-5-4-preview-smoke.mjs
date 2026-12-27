@@ -87,17 +87,17 @@ try {
   await page.waitForSelector("#language");
   const headline = page.locator("#headline");
   await page.selectOption("#language", "es");
-  assert.match(await headline.textContent(), /Tu mundo\\. Tu viaje\\./,
+  assert.match(await headline.textContent(), /Tu mundo\. Tu viaje\./,
     "Selecting Spanish must update the native homepage dictionary without a route reload.");
   assert.equal(new URL(page.url()).pathname, "/",
     "Primary Spanish switching must remain on the existing homepage route.");
   await page.selectOption("#language", "vi");
-  assert.match(await headline.textContent(), /Khám phá thế giới\\./,
+  assert.match(await headline.textContent(), /Khám phá thế giới\./,
     "Selecting Vietnamese must update the native homepage dictionary.");
   assert.equal(new URL(page.url()).pathname, "/",
     "Primary Vietnamese switching must remain on the existing homepage route.");
   await page.selectOption("#language", "en");
-  assert.match(await headline.textContent(), /Your world\\. Your journey\\./,
+  assert.match(await headline.textContent(), /Your world\. Your journey\./,
     "Switching back to English must restore the native English dictionary.");
 } finally {
   await browser.close();
