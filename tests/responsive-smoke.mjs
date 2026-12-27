@@ -1,4 +1,5 @@
 import { chromium } from "playwright";
+import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 
 const baseURL = process.env.RESPONSIVE_BASE_URL || "http://127.0.0.1:4173/";
@@ -15,6 +16,12 @@ const failures = [];
 try {
   for (const viewport of viewports) {
     const page = await browser.newPage({ viewport });
+    // Cloudflare Pages serves the shared homepage for locale-prefixed routes.
+    // Mirror that rewrite in the local static-server smoke so /en/ is not a 404.
+    const homepage = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+    await page.route(/https?:\\/\\/127\\.0\\.0\\.1:4173\\/(?:en|es|vi|de|fr|zh-cn|zh-tw|ja|ko|it|pt|ru|ar|th|id)\\/?$/, route =>
+      route.fulfill({ status: 200, contentType: "text/html; charset=utf-8", body: homepage })
+    );
     const pageErrors = [];
     const browserDiagnostics = [];
     page.on("pageerror", error => pageErrors.push(error.message));
