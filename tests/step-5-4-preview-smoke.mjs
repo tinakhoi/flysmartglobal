@@ -81,6 +81,24 @@ try {
   assert.equal(localization.status, "translated",
     "German Pages Preview must finish translating visible UI instead of leaving English fallback text.");
   assert.ok(localization.translated > 0, "German page should translate visible text and controls.");
+
+  // Exercise the real native EN/ES/VI selector, not only route metadata.
+  await page.goto(base + "/", { waitUntil: "domcontentloaded", timeout: 60000 });
+  await page.waitForSelector("#language");
+  const headline = page.locator("#headline");
+  await page.selectOption("#language", "es");
+  assert.match(await headline.textContent(), /Tu mundo\\. Tu viaje\\./,
+    "Selecting Spanish must update the native homepage dictionary without a route reload.");
+  assert.equal(new URL(page.url()).pathname, "/",
+    "Primary Spanish switching must remain on the existing homepage route.");
+  await page.selectOption("#language", "vi");
+  assert.match(await headline.textContent(), /Khám phá thế giới\\./,
+    "Selecting Vietnamese must update the native homepage dictionary.");
+  assert.equal(new URL(page.url()).pathname, "/",
+    "Primary Vietnamese switching must remain on the existing homepage route.");
+  await page.selectOption("#language", "en");
+  assert.match(await headline.textContent(), /Your world\\. Your journey\\./,
+    "Switching back to English must restore the native English dictionary.");
 } finally {
   await browser.close();
 }
