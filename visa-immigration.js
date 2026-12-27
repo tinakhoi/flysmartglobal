@@ -216,7 +216,7 @@ async function checkFlightStatus(forceRefresh=false){
  finally{button.disabled=false;if(otherButton)otherButton.disabled=false;}
 }
 function scheduleSuccessText(){
- return (lang.value==="vi"?"Nguồn: OAG Flight Info v2 · chuyến bay theo lịch công bố theo ngày.":lang.value==="es"?"Fuente: proveedor de horarios verificado (FlightAware AeroAPI) · llegadas por fecha.":"Source: verified flight schedule provider (FlightAware AeroAPI) · scheduled arrivals by date.")+" "+(lastScheduleCheckedAt||"");
+ return (lang.value==="vi"?"Nguồn: OAG Flight Info v2 · chuyến bay theo lịch công bố theo ngày. Không xác nhận chỗ còn trống.":lang.value==="es"?"Fuente: OAG Flight Info v2 · vuelos programados publicados por fecha. No confirma disponibilidad de asientos.":"Source: OAG Flight Info v2 · published scheduled flights by date. Does not confirm seat availability.")+" "+(lastScheduleCheckedAt||"");
 }
 async function loadScheduledFlightNumbers(){
  const form=document.getElementById("visaForm"),select=form.elements.scheduledFlightNumber,status=document.getElementById("scheduledFlightStatus");
