@@ -79,12 +79,16 @@
     select.value = selected;
     if (select.dataset.fsgLocaleBound !== "true") {
       select.dataset.fsgLocaleBound = "true";
-      select.addEventListener("change", function () {
+      // Handle a real user selection before the legacy homepage listener.
+      // The legacy EN/ES/VI handler also refreshes widgets on change; allowing it
+      // to run here causes duplicate work while this handler navigates to the locale route.
+      select.addEventListener("change", function (event) {
         if (select.dataset.fsgSkipNavigation === "true") return;
         const locale = normalize(select.value);
         try { window.localStorage.setItem(STORAGE, locale); } catch (_) {}
+        event.stopImmediatePropagation();
         window.location.assign(routePath(locale));
-      });
+      }, true);
     }
     // Restore the route-selected language after deferred initialization.
     // Legacy EN/ES/VI modules run before this switcher and need a change event
