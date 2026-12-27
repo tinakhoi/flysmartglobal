@@ -89,3 +89,20 @@ export async function handleLocaleRequest(context, locale) {
   headers.set("x-fsg-locale-fallback",fallback ? "true" : "false");
   return new Response(html,{status:response.status,statusText:response.statusText,headers});
 }
+
+export async function handleDefaultPageRequest(context) {
+  const url = new URL(context.request.url);
+  const response = await context.next();
+  const contentType = response.headers.get("content-type") || "";
+  if (!response.ok || !/text\/html/i.test(contentType)) return response;
+
+  const originalHtml = await response.text();
+  const contentLanguage = pageLanguage(originalHtml);
+  const html = injectLocaleRuntime(injectSeo(originalHtml, url, "en", url.pathname), "en", contentLanguage, false);
+  const headers = new Headers(response.headers);
+  headers.set("content-type", "text/html; charset=utf-8");
+  headers.set("content-language", contentLanguage);
+  headers.set("x-fsg-route-locale", "en");
+  headers.set("x-fsg-locale-fallback", "false");
+  return new Response(html, { status: response.status, statusText: response.statusText, headers });
+}

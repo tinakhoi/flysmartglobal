@@ -436,6 +436,12 @@ for duplicate_route in (
 ):
     if duplicate_route.exists():
         errors.append(f"Duplicate Pages API catch-all must be removed so one bridge owns every /api/* route: {duplicate_route.relative_to(ROOT)}")
+
+# Default English content pages still need the shared language switcher/localizer injection.
+for page_dir in ("admin","ai-translator","airport-transfers","cheap-travel","crypto-travel","esim","legal","money-payments","tours-tickets","travel-guide","travel-safety","travel-tools","trust-safety","visa-immigration","website-translation"):
+    middleware = ROOT / "functions" / page_dir / "_middleware.js"
+    if not middleware.exists():
+        errors.append(f"Default-page locale middleware is missing for /{page_dir}/")
 worker_config = ROOT / "worker" / "wrangler.toml"
 if not worker_config.exists():
     errors.append("Safe Trip Worker configuration is missing")

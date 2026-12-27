@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { onRequest as apiBridge } from "../functions/api/[[path]].js";
-import { handleLocaleRequest } from "../functions/_shared/locale-middleware.js";
+import { handleLocaleRequest, handleDefaultPageRequest } from "../functions/_shared/locale-middleware.js";
 
 const originalFetch = globalThis.fetch;
 
@@ -89,4 +89,21 @@ test("unrelated routes pass through without rewrite", async () => {
   const expected=new Response("ok");
   const context={request:new Request("https://preview.flysmartglobal.pages.dev/api/legal/coverage"),next:async request=>{assert.equal(request,undefined);return expected;}};
   assert.equal(await handleLocaleRequest(context,"vi"),expected);
+});
+
+
+test("default English HTML routes retain shared language scripts and canonical metadata", async () => {
+  const context = {
+    request: new Request("https://preview.flysmartglobal.pages.dev/visa-immigration/"),
+    next: async () => new Response('<html lang="en"><head></head><body>Visa</body></html>', {
+      headers: { "content-type": "text/html; charset=utf-8" }
+    })
+  };
+  const response = await handleDefaultPageRequest(context);
+  assert.equal(response.headers.get("x-fsg-route-locale"), "en");
+  assert.equal(response.headers.get("content-language"), "en");
+  const html = await response.text();
+  assert.match(html, /fsg-language-switcher\\.js/);
+  assert.match(html, /fsg-global-dom-localizer\\.js/);
+  assert.match(html, /rel="canonical" href="https:\\/\\/flysmartglobal\\.pages\\.dev\\/visa-immigration\\//);
 });
