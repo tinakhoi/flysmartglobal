@@ -16,7 +16,7 @@ import { getVisaDocumentTypes, getVisaIntelligenceBundle, syncGlobalVisaSources 
 import { receiveFlightByteWebhook, retryPendingFlightByteEvents } from "./flightbyte-webhook.js";
 import { createFlightWatch, listFlightWatches, cancelFlightWatch, listFlightNotifications, markFlightNotificationRead } from "./flightbyte-trip-watches.js";
 import { translateWebsitePage } from "./website-translation.js";
-import { LANGUAGES, LANGUAGE_CODES } from "./translation-languages.js";
+import { LANGUAGES, LANGUAGE_CODES, modelLanguageCode } from "./translation-languages.js";
 import { dateKeyInZone, zonedDateStartUtc, reportPeriodBuckets } from "./report-timezone.js";
 const SESSION_SECONDS = 60 *  60 * 24 * 14;
 const COOKIE = "__Host-fsg_session";
@@ -824,14 +824,15 @@ async function handle(request,env,executionCtx){
     const recent=await env.DB.prepare("SELECT COUNT(*) AS n FROM auth_attempts WHERE attempt_key=? AND julianday(attempted_at)>julianday('now','-1 minute')").bind(rateKey).first();
     if(Number(recent?.n||0)>=12)return fail("Translation rate limit reached. Please wait before trying again.",429);
     await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) VALUES(?,?)").bind(randomId(),rateKey).run();
-    const sourceCode=source==="auto"?"en":source;
+    const sourceCode=source==="auto"?"en":modelLanguageCode(source);
+    const targetModelLanguage=modelLanguageCode(target);
     let activeModel="@cf/meta/m2m100-1.2b";
     try{
       const translations=[];
       for(const textValue of normalized){
         let translatedText="";
         try{
-          const result=await env.AI.run(activeModel,{text:textValue,source_lang:sourceCode,target_lang:target});
+          const result=await env.AI.run(activeModel,{text:textValue,source_lang:sourceCode,target_lang:targetModelLanguage});
           translatedText=typeof result?.translated_text==="string"?result.translated_text:typeof result?.translation==="string"?result.translation:typeof result?.response==="string"?result.response:"";
         }catch(error){
           const reason=String(error?.message||error);
