@@ -4,6 +4,7 @@
   if (window.__FSG_LANGUAGE_SWITCHER__) return;
   window.__FSG_LANGUAGE_SWITCHER__ = true;
   const FALLBACK = "en";
+  const PRIMARY = new Set(["en", "es", "vi"]);
   const STORAGE = "fsg_language";
   const FALLBACK_MESSAGE = "This page is not yet fully translated. The original English content is shown while localization is being completed.";
   let manifest = null;
