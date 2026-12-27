@@ -63,16 +63,19 @@ test("global visa source sync advances past a failed country instead of blocking
   const originalFetch=globalThis.fetch;
   const destinations=Array.from({length:120},(_,i)=>({iso2:i===0?"US":i===1?"CA":"MX",name:"Country "+i,url:"https://travelrequirements.info/data/destinations/"+i+".json"}));
   const updates=[];
+  let failedCountryAttempts=0;
   const DB={prepare(sql){const statement={values:[],bind(...values){this.values=values;return this;},async all(){return {results:[]};},async first(){return {next_index:0};},async run(){if(sql.startsWith("UPDATE visa_reference_sync_state"))updates.push(this.values);return {meta:{changes:1}};}};return statement;}};
   globalThis.fetch=async url=>{
     const value=String(url);
     if(value==="https://travelrequirements.info/data/index.json")return new Response(JSON.stringify({destinations}),{status:200,headers:{"content-type":"application/json"}});
-    if(value.endsWith("/0.json"))return new Response("unavailable",{status:503});
+    if(value.endsWith("/0.json")){failedCountryAttempts++;return new Response("unavailable",{status:503});}
     return new Response(JSON.stringify({iso2:"CA",meta:{primarySources:[{type:"government",name:"Canada Immigration",url:"https://canada.example/immigration"}]}}),{status:200,headers:{"content-type":"application/json"}});
   };
   try{
     const result=await syncGlobalVisaSources({DB},{batchSize:2});
     assert.equal(result.failed,1);
+    assert.equal(failedCountryAttempts,3,"transient HTTP 503 failures must be retried twice before being recorded");
+    assert.deepEqual(result.failedCountries.map(item=>({countryCode:item.countryCode,httpStatus:item.httpStatus})),[{countryCode:"US",httpStatus:503}]);
     assert.equal(result.countriesProcessed,2);
     assert.equal(result.nextIndex,2,"the cursor must move past a failed country");
     assert.equal(updates.length,1);
