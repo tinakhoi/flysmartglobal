@@ -77,7 +77,7 @@ jobs:
           # A routine Worker code deployment must not read the D1 migrations table
           # when this branch has no schema changes; that read can exhaust the free-tier quota.
           git fetch --no-tags --depth=1 origin main
-          if git diff --quiet FETCH_HEAD...HEAD -- worker/migrations; then
+          if git diff --quiet FETCH_HEAD HEAD -- worker/migrations; then
             echo "No staging D1 migration files changed; safely skipping the migration read."
           else
             npx wrangler d1 migrations apply flysmartglobal-staging --remote --config wrangler.staging.toml
