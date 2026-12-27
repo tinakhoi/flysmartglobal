@@ -96,8 +96,19 @@ assert.ok(index.includes("data.sources.slice(0,8)")&&index.includes("fsg-ai-sour
 assert.ok(index.includes("Fuentes de investigación")&&index.includes("Nguồn nghiên cứu"), "AI assistant source labels must be localized in EN/ES/VI");
 
 const visa = read("visa-immigration.js");
+const visaPage = read("visa-immigration/index.html");
 const prebooking = read("pre-booking-visa-check.js");
 const engine = read("worker/src/visa-engine.js");
+const workerIndex = read("worker/src/index.js");
+const chatBridge = read("functions/api/chat.js");
+assert.ok(visaPage.includes('id="assistantUseProfile"'), "Visa assistant must offer explicit Traveler Profile consent");
+assert.ok(visa.includes("profileContextConsent:useProfile") && visa.includes("travelerProfile:useProfile?travelerProfile:undefined"), "Visa assistant must pass the current form profile only after consent");
+assert.ok(visa.includes("documents,routeLegs,airlineCode") && visa.includes("passportExpiry"), "Visa assistant must include third-country documents, transit legs, airline and expiry context");
+assert.ok(workerIndex.includes('path==="/api/visa/assistant"') && workerIndex.includes("checkVisaReadiness(env,profile)"), "Visa assistant must run the structured visa engine before generating its answer");
+assert.ok(workerIndex.includes("Explicit consent is required before sharing the saved Traveler Profile"), "Saved Traveler Profile must be blocked without explicit consent");
+assert.ok(workerIndex.includes("const cleanDocuments") && workerIndex.includes("const cleanRouteLegs"), "AI context must use a minimized profile field allowlist");
+assert.ok(engine.includes("CONSENTED TRAVELER PROFILE") && engine.includes("STRUCTURED VISA / TRANSIT / AIRLINE READINESS ASSESSMENT"), "Immigration AI prompt must combine consented profile and structured readiness");
+assert.ok(chatBridge.includes('new URL("/api/chat"') && chatBridge.includes("STAGING_API_ORIGIN") && !chatBridge.includes("GEMINI_API_KEY"), "Generic Pages chat must share the Cloudflare Worker AI service and isolated preview bridge");
 assert.ok(visa.includes("language:lang.value"), "Visa assistant must receive selected language");
 assert.ok(prebooking.includes("language:language()"), "Pre-booking assistant must receive selected language");
 assert.ok(prebooking.includes("title.dataset.fsgMachineTranslate"), "Pre-booking assistant source titles must be translated in the selected language");
