@@ -9,6 +9,7 @@
 
   const SUPPORTED = Object.freeze(["en","vi","de","fr","es","zh-cn","zh-tw","ja","ko","it","pt","ru","ar","th","id"]);
   const PRIMARY = new Set(["en","es","vi"]);
+  const SOURCE_LANGUAGE = normalizeSourceLanguage();
   const originalText = new WeakMap();
   const originalAttributes = new WeakMap();
   const translatedText = new WeakMap();
@@ -29,6 +30,13 @@
   let observer = null;
   let running = false;
   let pendingRoot = null;
+
+  function normalizeSourceLanguage() {
+    const raw = String(window.FSG_CONTENT_LANGUAGE || document.documentElement.lang || "en").trim().toLowerCase().replace(/_/g, "-");
+    if (SUPPORTED.includes(raw)) return raw;
+    const base = raw.split("-")[0];
+    return SUPPORTED.includes(base) ? base : "en";
+  }
 
   function normalize(value) {
     const raw = String(value || "").trim().toLowerCase().replace(/_/g, "-");
@@ -118,7 +126,7 @@
   async function requestBatch(items, locale, token) {
     const missing = [];
     items.forEach(item => {
-      const key = locale + "\u0000" + item.source;
+      const key = locale + "\u0000" + SOURCE_LANGUAGE + "\u0000" + item.source;
       if (cache.has(key)) applyValue(item, cache.get(key), locale);
       else missing.push(item);
     });
@@ -148,7 +156,7 @@
           body: JSON.stringify({
             texts: batch.map(item => item.source),
             targetLanguage: locale,
-            sourceLanguage: normalize(window.FSG_CONTENT_LANGUAGE || document.documentElement.lang || "en")
+            sourceLanguage: SOURCE_LANGUAGE
           })
         });
         const data = await response.json().catch(() => null);
@@ -158,7 +166,7 @@
         batch.forEach((item, index) => {
           const value = data.translations[index]?.text;
           if (typeof value !== "string" || !value.trim()) { failed++; return; }
-          cache.set(locale + "\u0000" + item.source, value);
+          cache.set(locale + "\u0000" + SOURCE_LANGUAGE + "\u0000" + item.source, value);
           if (token === generation) applyValue(item, value, locale);
           translated++;
         });
