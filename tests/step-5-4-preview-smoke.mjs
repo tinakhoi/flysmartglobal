@@ -97,7 +97,15 @@ try {
   await page.goto(base + "/", { waitUntil: "domcontentloaded", timeout: 60000 });
   await page.waitForSelector("#language");
   const headline = page.locator("#headline");
+  const preservedSearch = page.locator("#fgGlobalSearchInput");
+  if (await preservedSearch.count() && await preservedSearch.isVisible()) {
+    await preservedSearch.fill("Tokyo, Japan");
+  }
   await page.selectOption("#language", "es");
+  if (await preservedSearch.count() && await preservedSearch.isVisible()) {
+    assert.equal(await preservedSearch.inputValue(), "Tokyo, Japan",
+      "Switching language must preserve the travel search form value.");
+  }
   assert.match(await headline.textContent(), /Tu mundo\. Tu viaje\./,
     "Selecting Spanish must update the native homepage dictionary without a route reload.");
   assert.equal(new URL(page.url()).pathname, "/",
@@ -108,6 +116,10 @@ try {
   assert.equal(new URL(page.url()).pathname, "/",
     "Primary Vietnamese switching must remain on the existing homepage route.");
   await page.selectOption("#language", "en");
+  if (await preservedSearch.count() && await preservedSearch.isVisible()) {
+    assert.equal(await preservedSearch.inputValue(), "Tokyo, Japan",
+      "Switching back to English must preserve the travel search form value.");
+  }
   assert.match(await headline.textContent(), /Your world\. Your journey\./,
     "Switching back to English must restore the native English dictionary.");
   
@@ -120,6 +132,42 @@ try {
   await page.waitForSelector("#language");
   await page.selectOption("#language", "vi");
   await page.waitForURL(url => url.pathname === "/vi/travel-tools/", { timeout: 15000 });
+
+  // Isolated browser test for dynamic text and form-attribute localization.
+  // The preceding Preview API request remains live and is not mocked.
+  const dynamicPage = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  await dynamicPage.route("**/api/translate", async route => {
+    const payload = JSON.parse(route.request().postData() || "{}");
+    const target = String(payload.targetLanguage || "de");
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        ok: true,
+        translations: (payload.texts || []).map(value => ({ text: "[" + target + "] " + value }))
+      })
+    });
+  });
+  await dynamicPage.goto(base + "/de/travel-tools/", { waitUntil: "domcontentloaded", timeout: 60000 });
+  await dynamicPage.waitForFunction(() =>
+    ["translated","partial","unavailable"].includes(document.documentElement.dataset.fsgLocalizationStatus),
+    null, { timeout: 60000 });
+  await dynamicPage.evaluate(() => {
+    const dynamic = document.createElement("section");
+    dynamic.id = "fsg-step54-dynamic-test";
+    const message = document.createElement("p");
+    message.textContent = "Dynamic traveler notification";
+    const input = document.createElement("input");
+    input.id = "fsg-step54-dynamic-input";
+    input.placeholder = "Enter passport number";
+    dynamic.append(message, input);
+    document.body.prepend(dynamic);
+  });
+  await dynamicPage.waitForFunction(() =>
+    document.querySelector("#fsg-step54-dynamic-test p")?.textContent.startsWith("[de] ") &&
+    document.querySelector("#fsg-step54-dynamic-input")?.getAttribute("placeholder")?.startsWith("[de] "),
+    null, { timeout: 30000 });
+  await dynamicPage.close();
 } finally {
   await browser.close();
 }
