@@ -1,0 +1,227 @@
+/* FLYSMARTGLOBAL global DOM localization runtime.
+ * EN/ES/VI keep their established native dictionaries. The other 12 locales
+ * use the shared translation API for static and dynamically rendered UI text.
+ * Original strings are retained per text node so markup and values stay intact.
+ */
+(function (window, document) {
+  "use strict";
+  if (window.FSGGlobalLocalizer) return;
+
+  const SUPPORTED = Object.freeze(["en","vi","de","fr","es","zh-cn","zh-tw","ja","ko","it","pt","ru","ar","th","id"]);
+  const PRIMARY = new Set(["en","es","vi"]);
+  const originalText = new WeakMap();
+  const originalAttributes = new WeakMap();
+  const translatedText = new WeakMap();
+  const cache = new Map();
+  let generation = 0;
+  let observer = null;
+  let running = false;
+  let pendingRoot = null;
+
+  function normalize(value) {
+    const raw = String(value || "").trim().toLowerCase().replace(/_/g, "-");
+    if (raw === "zh" || raw === "zh-hans" || raw === "zh-sg") return "zh-cn";
+    if (raw === "zh-hant" || raw === "zh-hk" || raw === "zh-mo") return "zh-tw";
+    if (SUPPORTED.includes(raw)) return raw;
+    const base = raw.split("-")[0];
+    return SUPPORTED.includes(base) ? base : "en";
+  }
+
+  function language() {
+    return normalize(window.FSG_ROUTE_LOCALE ||
+      document.getElementById("language")?.value ||
+      window.FSGI18N?.language?.() ||
+      "en");
+  }
+
+  function shouldSkip(element) {
+    if (!element || element.nodeType !== 1) return true;
+    if (element.closest("[data-fsg-no-translate], [data-fsg-i18n], [data-fsg-translation-status], script, style, noscript, code, pre, kbd, samp, svg, math, textarea, select, option, input, [contenteditable='true'], [aria-hidden='true']")) return true;
+    const tag = element.tagName;
+    return ["SCRIPT","STYLE","NOSCRIPT","CODE","PRE","KBD","SAMP","SVG","MATH","TEXTAREA","SELECT","OPTION","INPUT"].includes(tag);
+  }
+
+  function rememberText(node) {
+    if (!originalText.has(node)) originalText.set(node, node.nodeValue || "");
+    return originalText.get(node);
+  }
+
+  function rememberAttribute(element, name) {
+    let values = originalAttributes.get(element);
+    if (!values) { values = Object.create(null); originalAttributes.set(element, values); }
+    if (!Object.prototype.hasOwnProperty.call(values, name)) values[name] = element.getAttribute(name);
+    return values[name] || "";
+  }
+
+  function collect(root) {
+    const scope = root || document.body || document.documentElement;
+    const items = [];
+    if (!scope) return items;
+    const walker = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT);
+    let node;
+    while ((node = walker.nextNode())) {
+      const parent = node.parentElement;
+      if (!parent || shouldSkip(parent)) continue;
+      const source = rememberText(node);
+      if (!source.trim() || source.trim().length < 2 || /^([\d\s.,:/%+-]+)$/.test(source)) continue;
+      items.push({ type: "text", node, source });
+    }
+    const attributeNames = ["placeholder","title","aria-label","alt"];
+    const elements = [];
+    if (scope.nodeType === 1) elements.push(scope);
+    if (scope.querySelectorAll) scope.querySelectorAll("*").forEach(el => elements.push(el));
+    elements.forEach(element => {
+      if (shouldSkip(element)) return;
+      attributeNames.forEach(name => {
+        if (!element.hasAttribute(name)) return;
+        const source = rememberAttribute(element, name);
+        if (!source.trim() || source.trim().length < 2) return;
+        items.push({ type: "attribute", element, name, source });
+      });
+    });
+    return items;
+  }
+
+  function applyValue(item, value, locale) {
+    if (item.type === "text") {
+      item.node.nodeValue = value;
+      translatedText.set(item.node, locale);
+    } else {
+      item.element.setAttribute(item.name, value);
+      item.element.dataset.fsgTranslatedAttributes = locale;
+    }
+  }
+
+  async function requestBatch(items, locale, token) {
+    const missing = [];
+    items.forEach(item => {
+      const key = locale + "\u0000" + item.source;
+      if (cache.has(key)) applyValue(item, cache.get(key), locale);
+      else missing.push(item);
+    });
+    if (!missing.length) return { translated: items.length, failed: 0 };
+
+    const groups = [];
+    let group = [], chars = 0;
+    missing.forEach(item => {
+      const length = item.source.length;
+      if (length > 4500) return;
+      if (group.length >= 30 || chars + length > 12000) {
+        groups.push(group); group = []; chars = 0;
+      }
+      group.push(item); chars += length;
+    });
+    if (group.length) groups.push(group);
+
+    let translated = items.length - missing.length, failed = 0;
+    for (const batch of groups) {
+      if (token !== generation) return { translated, failed };
+      try {
+        const response = await fetch("/api/translate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "Accept": "application/json" },
+          credentials: "same-origin",
+          cache: "no-store",
+          body: JSON.stringify({
+            texts: batch.map(item => item.source),
+            targetLanguage: locale,
+            sourceLanguage: "auto"
+          })
+        });
+        const data = await response.json().catch(() => null);
+        if (!response.ok || !data?.ok || !Array.isArray(data.translations) || data.translations.length !== batch.length) {
+          throw new Error(data?.error || "Translation service unavailable");
+        }
+        batch.forEach((item, index) => {
+          const value = data.translations[index]?.text;
+          if (typeof value !== "string" || !value.trim()) { failed++; return; }
+          cache.set(locale + "\u0000" + item.source, value);
+          if (token === generation) applyValue(item, value, locale);
+          translated++;
+        });
+      } catch (_) {
+        failed += batch.length;
+      }
+    }
+    // Oversized strings are intentionally left unchanged and counted as failures.
+    failed += missing.filter(item => item.source.length > 4500).length;
+    return { translated, failed };
+  }
+
+  async function localize(root) {
+    const locale = language();
+    document.documentElement.lang = locale;
+    document.documentElement.dir = locale === "ar" ? "rtl" : "ltr";
+    document.documentElement.dataset.fsgLocale = locale;
+
+    // The three established primary locales retain their existing native
+    // translation modules; this runtime must never replace those dictionaries.
+    if (PRIMARY.has(locale)) {
+      document.documentElement.dataset.fsgLocalizationStatus = "native";
+      return { locale, status: "native", translated: 0, failed: 0 };
+    }
+
+    const token = ++generation;
+    const items = collect(root);
+    const result = await requestBatch(items, locale, token);
+    if (token !== generation) return { locale, status: "superseded", ...result };
+    const status = result.failed ? (result.translated ? "partial" : "unavailable") : "translated";
+    document.documentElement.dataset.fsgLocalizationStatus = status;
+    document.documentElement.dataset.fsgLocalizationCount = String(result.translated);
+    window.dispatchEvent(new CustomEvent("fsg:localization-complete", {
+      detail: { locale, status, translated: result.translated, failed: result.failed }
+    }));
+    return { locale, status, ...result };
+  }
+
+  function schedule(root) {
+    pendingRoot = root || document.body;
+    if (running) return;
+    running = true;
+    Promise.resolve().then(async function drain() {
+      while (pendingRoot) {
+        const currentRoot = pendingRoot;
+        pendingRoot = null;
+        await localize(currentRoot);
+      }
+      running = false;
+    });
+  }
+
+  function installObserver() {
+    if (observer || !document.body) return;
+    observer = new MutationObserver(records => {
+      const added = [];
+      records.forEach(record => record.addedNodes.forEach(node => {
+        if (node.nodeType === 1 && !shouldSkip(node)) added.push(node);
+      }));
+      if (added.length) added.forEach(node => schedule(node));
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+  }
+
+  function refresh() {
+    // A route change reloads the page; this also supports in-page locale changes
+    // from modules that call FSGSetLanguage(..., { navigate:false }).
+    schedule(document.body);
+  }
+
+  window.addEventListener("fsg:language-changed", refresh);
+  document.getElementById("language")?.addEventListener("change", refresh);
+  document.addEventListener("DOMContentLoaded", function () {
+    installObserver();
+    refresh();
+  }, { once: true });
+  if (document.readyState !== "loading") {
+    installObserver();
+    refresh();
+  }
+
+  window.FSGGlobalLocalizer = Object.freeze({
+    supportedLanguages: SUPPORTED,
+    language,
+    refresh,
+    status: () => document.documentElement.dataset.fsgLocalizationStatus || "pending",
+    cacheSize: () => cache.size
+  });
+})(window, document);
