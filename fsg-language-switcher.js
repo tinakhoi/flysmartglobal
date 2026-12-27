@@ -126,6 +126,9 @@
     window.FSG_LOCALES = Object.freeze(data.languages.map(x => Object.freeze(x)));
     window.FSG_LOCALE_MANIFEST = data;
     window.FSG_COMMON_TRANSLATIONS = window.FSG_COMMON_TRANSLATIONS || {};
+    if (window.FSGI18N && typeof window.FSGI18N.register === "function") {
+      window.FSGI18N.register("common", window.FSG_COMMON_TRANSLATIONS);
+    }
     ensureSelector();
     maintainLocaleLinks();
     if (window.FSGI18N && typeof window.FSGI18N.subscribe === "function") window.FSGI18N.subscribe(ensureSelector);
