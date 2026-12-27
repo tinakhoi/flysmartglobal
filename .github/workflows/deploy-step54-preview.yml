@@ -45,7 +45,7 @@ jobs:
           done
           if [ "$READY" != "true" ]; then cat /tmp/fsg-pages-dev.log; exit 1; fi
           curl --silent --show-error --dump-header /tmp/fsg-pages-api.headers --output /tmp/fsg-pages-api.body http://127.0.0.1:8787/api/legal/coverage
-          if ! grep -qi '^x-fsg-api-bridge: staging-pages-function' /tmp/fsg-pages-api.headers; then
+          if ! grep -Eqi '^x-fsg-api-bridge: (staging|production)-pages-function' /tmp/fsg-pages-api.headers; then
             echo "::error::Local Pages runtime did not invoke the API bridge."
             cat /tmp/fsg-pages-api.headers
             head -c 500 /tmp/fsg-pages-api.body
