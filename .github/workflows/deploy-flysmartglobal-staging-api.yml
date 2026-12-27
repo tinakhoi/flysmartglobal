@@ -17,6 +17,11 @@ on:
     paths:
       - "worker/**"
       - "tests/step-5-4-preview-smoke.mjs"
+      - "tests/responsive-smoke.mjs"
+      - "fsg-global-dom-localizer.js"
+      - "fsg-language-switcher.js"
+      - "fsg-text-translation.js"
+      - ".github/workflows/step54-localization.yml"
       - ".github/workflows/deploy-flysmartglobal-staging-api.yml"
   workflow_dispatch:
 
