@@ -129,7 +129,8 @@ try {
   assert.equal(remoteTrips.some(item => item.id === "cloud-local-1"), false);
   assert.equal(JSON.parse(await page.evaluate(() => localStorage.getItem("fsg_my_trips_v1"))).some(item => item.destination === "Kyoto"), false);
 
-  await page.locator("#language").selectOption("vi");
+  await page.waitForFunction(()=>typeof window.FSGSetLanguage==="function");
+await page.evaluate(()=>window.FSGSetLanguage("vi",{navigate:false}));
   await page.locator("#fsg-trip-sync").waitFor({ state: "visible" });
   assert.equal(await page.locator("#fsg-trip-sync").textContent(), "Đồng bộ tài khoản");
   assert.equal(await page.locator(".fsg-trip-card").count(), 1, "Only the remaining account trip should stay visible");
