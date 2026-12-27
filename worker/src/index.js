@@ -11,7 +11,7 @@ import { checkVisaReadiness, getVisaRuleCoverage, answerVisaQuestion, SUPPORTED_
 import { runFlightPriceAlerts, validateAlertInput } from "./price-alerts.js";
 import { validateAffiliateEvent } from "./affiliate-events.js";
 import { syncTravelpayoutsFinance } from "./travelpayouts-finance.js";
-import { normalizeAirport, normalizeAirline, normalizeFlightAwareSchedule, isFlightAwareCommercialScheduleEnabled, validateFlightLookup } from "./aviation.js";
+import { normalizeAirport, normalizeAirline, normalizeFlightAwareSchedule, isFlightAwareCommercialScheduleEnabled, validateFlightLookup, normalizeOagFlight } from "./aviation.js";
 import { getVisaDocumentTypes, getVisaIntelligenceBundle, syncGlobalVisaSources } from "./global-visa-catalogue.js";
 import { receiveFlightByteWebhook, retryPendingFlightByteEvents } from "./flightbyte-webhook.js";
 import { createFlightWatch, listFlightWatches, cancelFlightWatch, listFlightNotifications, markFlightNotificationRead } from "./flightbyte-trip-watches.js";
@@ -703,12 +703,47 @@ async function handle(request,env,executionCtx){
     return json({ok:true,status:matches.length?"LIVE_AIRLINE_RESULTS":"NO_AIRLINE_MATCHES",airlines:matches,totalMatches:filtered.length,datasetRecords:filtered.length,resultsLimit:1500,offset,hasMore:offset+matches.length<filtered.length,checkedAt:new Date().toISOString(),source:"OpenFlights-derived global community airline reference via staticdata.dev",license:"ODbL-1.0",attribution:"Airline data derived from OpenFlights and provided by staticdata.dev under the Open Database License (ODbL) 1.0. Database adaptations must comply with ODbL share-alike terms.",notice:"Community-maintained reference; codes and operating status can lag. Confirm current carrier designators with IATA or the airline. This is not a schedule or proof that a carrier operates a route."},200,{...headers,"Cache-Control":"public, max-age=300"});
   }
 
+  // OAG Flight Info v2: schedule instances; subscription key remains server-side only.
+  if(path==="/api/aviation/oag-flights"&&method==="GET"){
+    const date=String(url.searchParams.get("date")||"").trim(),origin=String(url.searchParams.get("origin")||"").trim().toUpperCase(),destination=String(url.searchParams.get("destination")||"").trim().toUpperCase(),carrier=String(url.searchParams.get("carrier")||"").trim().toUpperCase(),flightNumber=String(url.searchParams.get("flightNumber")||"").trim();
+    if(!validDate(date))return fail("Provide a valid departure date in YYYY-MM-DD format.");
+    if((origin&&!/^[A-Z]{3}$/.test(origin))||(destination&&!/^[A-Z]{3}$/.test(destination)))return fail("Origin and destination must be three-letter IATA airport codes.");
+    if(carrier&&!/^[A-Z0-9]{2,3}$/.test(carrier))return fail("Carrier must be a valid IATA or ICAO airline code.");
+    if(flightNumber&&!/^\d{1,4}$/.test(flightNumber))return fail("Flight number must contain 1 to 4 digits.");
+    if(flightNumber&&!carrier)return fail("A carrier code is required when searching by flight number.");
+    if(!origin&&!destination&&!flightNumber)return fail("Provide an origin, destination, or carrier and flight number.");
+    if(typeof env.OAG_SUBSCRIPTION_KEY!=="string"||env.OAG_SUBSCRIPTION_KEY.trim().length<16)return json({ok:true,status:"OAG_PROVIDER_NOT_CONFIGURED",provider:"OAG Flight Info v2",flights:[],message:"Add the OAG_SUBSCRIPTION_KEY Worker secret to enable OAG Flight Info."},200,headers);
+    const cacheUrl=new URL("https://flysmartglobal-api.tinakhoi0303.workers.dev/__cache/oag-flights");
+    for(const [key,value] of Object.entries({date,origin,destination,carrier,flightNumber}))if(value)cacheUrl.searchParams.set(key,value);
+    const cache=globalThis.caches?.default,cacheRequest=new Request(cacheUrl.toString());
+    if(cache){const cached=await cache.match(cacheRequest);if(cached)return new Response(cached.body,cached);}
+    const rateKey=await sign("oag-flight-info|"+(request.headers.get("CF-Connecting-IP")||"unknown"),env.SESSION_SECRET);
+    const recent=await env.DB.prepare("SELECT COUNT(*) AS n FROM auth_attempts WHERE attempt_key=? AND attempted_at>datetime('now','-10 seconds')").bind(rateKey).first();
+    if(Number(recent?.n||0)>0)return json({ok:true,status:"OAG_RATE_LIMITED",provider:"OAG Flight Info v2",flights:[],message:"Please wait 10 seconds before another OAG lookup."},200,headers);
+    const daily=await env.DB.prepare("SELECT COUNT(*) AS n FROM auth_attempts WHERE attempt_key=? AND attempted_at>datetime('now','-1 day')").bind(rateKey).first();
+    if(Number(daily?.n||0)>=50)return json({ok:true,status:"OAG_DAILY_LIMIT_REACHED",provider:"OAG Flight Info v2",flights:[],message:"The daily FLYSMARTGLOBAL OAG lookup limit has been reached."},200,headers);
+    await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) VALUES(?,?)").bind(randomId(),rateKey).run();
+    const upstream=new URL("https://api.oag.com/flight-instances/");
+    const params={version:"v2",DepartureDateTime:date,CodeType:"IATA,ICAO",FlightType:"Scheduled",Limit:"100"};
+    if(origin)params.DepartureAirport=origin;if(destination)params.ArrivalAirport=destination;if(carrier)params.CarrierCode=carrier;if(flightNumber)params.FlightNumber=flightNumber;
+    for(const [key,value] of Object.entries(params))upstream.searchParams.set(key,value);
+    let response,payload;
+    try{response=await fetch(upstream.toString(),{headers:{Accept:"application/json","Subscription-Key":env.OAG_SUBSCRIPTION_KEY},signal:AbortSignal.timeout(12000)});payload=await response.json().catch(()=>null);}
+    catch{return json({ok:true,status:"OAG_PROVIDER_UNAVAILABLE",provider:"OAG Flight Info v2",flights:[],message:"OAG could not be reached. Try again later."},200,headers);}
+    if(response.status===401||response.status===403)return json({ok:true,status:"OAG_AUTHENTICATION_FAILED",provider:"OAG Flight Info v2",flights:[],message:"OAG rejected the configured key or this subscription does not authorize Flight Info."},200,headers);
+    if(response.status===429)return json({ok:true,status:"OAG_QUOTA_OR_RATE_LIMIT",provider:"OAG Flight Info v2",flights:[],message:"OAG reported a quota or rate limit. Check OAG API usage."},200,headers);
+    if(!response.ok||!Array.isArray(payload?.data))return json({ok:true,status:"OAG_PROVIDER_ERROR",provider:"OAG Flight Info v2",flights:[],message:"OAG returned an unexpected response; no unverified schedule data was presented."},200,headers);
+    const flights=payload.data.map(normalizeOagFlight).filter(Boolean);
+    const result=json({ok:true,status:flights.length?"OAG_SCHEDULE_RESULTS":"OAG_NO_MATCHING_FLIGHTS",provider:"OAG Flight Info v2",source:"OAG",checkedAt:new Date().toISOString(),date,origin:origin||null,destination:destination||null,carrier:carrier||null,flights,totalCount:Number(payload.paging?.totalCount)||flights.length,nextPageAvailable:Boolean(payload.paging?.next),notice:"Published schedule data does not establish seat availability or bookability. Confirm operational changes with the airline."},200,{...headers,"Cache-Control":"private, max-age=300"});
+    if(cache){const copy=result.clone();await cache.put(cacheRequest,copy);}return result;
+  }
+
   if(path==="/api/aviation/providers"&&method==="GET"){
-    const flightAwareConfigured=isFlightAwareCommercialScheduleEnabled(env);
+    const flightAwareConfigured=isFlightAwareCommercialScheduleEnabled(env);\n    const oagConfigured=typeof env.OAG_SUBSCRIPTION_KEY==="string"&&env.OAG_SUBSCRIPTION_KEY.trim().length>=16;
     let flightByteWebhookReceiverReady=false,flightByteTripWatchNotificationsReady=false;
     try{await env.DB.prepare("SELECT COUNT(*) AS n FROM flightbyte_webhook_events").first();flightByteWebhookReceiverReady=Boolean(env.FLIGHTBYTE_WEBHOOK_SECRET);}catch{}
     try{await env.DB.prepare("SELECT COUNT(*) AS n FROM flightbyte_trip_watches").first();await env.DB.prepare("SELECT COUNT(*) AS n FROM flightbyte_notifications").first();flightByteTripWatchNotificationsReady=true;}catch{}
-    return json({ok:true,checkedAt:new Date().toISOString(),providers:{flightStatus:{name:"FlightByte",configured:!!env.FLIGHTBYTE_API_KEY,freePlan:{lookupsPerMonth:120,watchedFlightsPerMonth:3,commercialUse:true},supportsKnownFlightLookup:true,providerSupportsChangeWebhooks:true,fsgWebhookReceiverReady:flightByteWebhookReceiverReady,fsgTripWatchNotificationsReady:flightByteTripWatchNotificationsReady,fsgWebhookIntegration:flightByteWebhookReceiverReady&&flightByteTripWatchNotificationsReady,airportBoards:false,seatInventory:false,refreshSupported:true,setupSecret:"FLIGHTBYTE_API_KEY",webhookSecret:"FLIGHTBYTE_WEBHOOK_SECRET"},scheduledArrivals:{name:"FlightAware AeroAPI",configured:flightAwareConfigured,commercialLicenseRequired:true,setupSecret:"FLIGHTAWARE_API_KEY"},cachedFares:{name:"Travelpayouts Aviasales Data API",configured:!!env.TRAVELPAYOUTS_API_TOKEN,cachedOnly:true,liveOffersApiRequiresProviderApproval:true}},notice:"Flight status, published schedules, cached fares and bookable seat inventory are different data products. No provider status here confirms seats remain available."},200,{...headers,"Cache-Control":"no-store"});
+    return json({ok:true,checkedAt:new Date().toISOString(),providers:{oagFlightInfo:{name:"OAG Flight Info v2",configured:oagConfigured,endpoint:"/api/aviation/oag-flights",setupSecret:"OAG_SUBSCRIPTION_KEY"},flightStatus:{name:"FlightByte",configured:!!env.FLIGHTBYTE_API_KEY,freePlan:{lookupsPerMonth:120,watchedFlightsPerMonth:3,commercialUse:true},supportsKnownFlightLookup:true,providerSupportsChangeWebhooks:true,fsgWebhookReceiverReady:flightByteWebhookReceiverReady,fsgTripWatchNotificationsReady:flightByteTripWatchNotificationsReady,fsgWebhookIntegration:flightByteWebhookReceiverReady&&flightByteTripWatchNotificationsReady,airportBoards:false,seatInventory:false,refreshSupported:true,setupSecret:"FLIGHTBYTE_API_KEY",webhookSecret:"FLIGHTBYTE_WEBHOOK_SECRET"},scheduledArrivals:{name:"FlightAware AeroAPI",configured:flightAwareConfigured,commercialLicenseRequired:true,setupSecret:"FLIGHTAWARE_API_KEY"},cachedFares:{name:"Travelpayouts Aviasales Data API",configured:!!env.TRAVELPAYOUTS_API_TOKEN,cachedOnly:true,liveOffersApiRequiresProviderApproval:true}},notice:"Flight status, published schedules, cached fares and bookable seat inventory are different data products. No provider status here confirms seats remain available."},200,{...headers,"Cache-Control":"no-store"});
   }
 
   if(path==="/api/aviation/schedule-provider-status"&&method==="GET"){
