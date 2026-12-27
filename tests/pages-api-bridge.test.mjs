@@ -39,7 +39,7 @@ test("API bridge preserves POST body, method and query", async () => {
   let captured;
   globalThis.fetch = async request => { captured = request; return Response.json({ok:true}); };
   try {
-    await apiBridge({request:new Request("https://preview.flysmartglobal.pages.dev/api/visa/assistant?x=1",{method:"POST",body:"{\\"nationality\\":\\"VN\\"}",headers:{"content-type":"application/json"}})});
+    await apiBridge({request:new Request("https://preview.flysmartglobal.pages.dev/api/visa/assistant?x=1",{method:"POST",body:JSON.stringify({nationality:"VN"}),headers:{"content-type":"application/json"}})});
     assert.equal(captured.method,"POST");
     assert.equal(captured.url,"https://flysmartglobal-api-staging.tinakhoi0303.workers.dev/api/visa/assistant?x=1");
     assert.deepEqual(await captured.json(),{nationality:"VN"});
