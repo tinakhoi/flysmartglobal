@@ -33,6 +33,7 @@ test("canonical locale registry contains the requested 15 languages and complete
     for (const key of Object.keys(common.en)) assert.ok(common[code][key], code + " missing " + key);
   }
   assert.equal(manifest.languages.find(item => item.code === "ar").dir, "rtl");
+  for (const code of ["en","es","vi"]) assert.equal(manifest.languages.find(item => item.code === code).status, "active", code + " is an established primary locale");
 });
 
 test("route-selected locale notifies legacy EN/ES/VI modules after deferred switcher initialization", () => {
