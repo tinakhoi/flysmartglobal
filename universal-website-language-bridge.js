@@ -71,8 +71,11 @@
     if(!win||!win.document||win.__FSG_UNIVERSAL_WEBSITE_LANGUAGE_BRIDGE__)return win&&win.FSGUniversalWebsiteLanguageBridge;
     const doc=win.document,storageKey="fsg_language";
     function currentLanguage(){
+      if(win.FSG_ROUTE_LOCALE)return normalizeLanguage(win.FSG_ROUTE_LOCALE);
       const select=doc.getElementById("language");
       if(select&&SUPPORTED.includes(String(select.value).toLowerCase()))return normalizeLanguage(select.value);
+      const firstPathSegment=String(win.location&&win.location.pathname||"/").split("/").filter(Boolean)[0]||"";
+      if(SUPPORTED.includes(firstPathSegment.toLowerCase()))return normalizeLanguage(firstPathSegment);
       try{const saved=win.localStorage&&win.localStorage.getItem(storageKey);if(saved&&SUPPORTED.includes(String(saved).toLowerCase()))return normalizeLanguage(saved);}catch(_){}
       return "en";
     }
