@@ -228,6 +228,10 @@
         if (record.type === "attributes") needsRefresh = true;
         record.addedNodes.forEach(node => {
           if (node.nodeType === 1 && !shouldSkipElement(node)) needsRefresh = true;
+          // Frameworks often update an existing widget by replacing only its text node.
+          // Observe those insertions too; translated nodeValue writes do not create childList records.
+          else if (node.nodeType === 3 && node.nodeValue && node.nodeValue.trim() &&
+            node.parentElement && !shouldSkipText(node.parentElement)) needsRefresh = true;
         });
       });
       if (needsRefresh) schedule(document.body);
