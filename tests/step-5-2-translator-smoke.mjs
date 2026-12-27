@@ -14,7 +14,7 @@ assert.ok(worker.includes("LANGUAGES")&&worker.includes("LANGUAGE_CODES.has(targ
 assert.ok(js.includes('fetch("/api/translate/languages?target=en"')&&js.includes("loadLanguages()"),"Load the expanded model language catalogue in the browser");
 assert.ok(js.includes('if(!window.speechSynthesis||!window.SpeechSynthesisUtterance)'),"Speech playback must fail gracefully when the browser has no speech synthesis");
 console.log("Step 5.2 translator foundation and camera/privacy hardening checks passed.");
-assert.ok(worker.includes('source_lang:sourceCode,target_lang:target'),"M2M100 must receive ISO language codes");
+assert.ok(worker.includes('source_lang:sourceCode,target_lang:targetModelLanguage'),"M2M100 must receive ISO language codes");
 assert.ok(worker.includes('activeModel="@cf/meta/m2m100-1.2b"')&&worker.includes('activeModel="@cf/zai-org/glm-4.7-flash"'),"Online text translation must have an alternate Workers AI model");
 assert.ok(worker.includes('path==="/api/website-translation"')&&worker.includes("translateWebsitePage"),"Expose the public website translation reader gateway");
 assert.ok(worker.includes('path==="/api/vision/assistant"')&&worker.includes("@cf/moondream/moondream3.1-9B-A2B")&&worker.includes("fsg-vision-assistant|"),"Expose a rate-limited online visual travel assistant without a browser-exposed API key");
