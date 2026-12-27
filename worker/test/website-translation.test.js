@@ -51,3 +51,17 @@ test("reader fails closed when AI is unavailable or the per-minute limit is reac
   assert.equal((await translateWebsitePage(req("https://example.org/"),env({ai:false}))).status,503);
   assert.equal((await translateWebsitePage(req("https://example.org/"),env({rate:3}))).status,429);
 });
+
+test("reader reports a clear access-denied reason when a source blocks automated retrieval",async()=>{
+  const original=globalThis.fetch,bindings=env();
+  globalThis.fetch=async()=>new Response("Forbidden",{status:403,headers:{"content-type":"text/plain"}});
+  try{
+    const response=await translateWebsitePage(req("https://example.org/contact/"),bindings),data=await response.json();
+    assert.equal(response.status,502);
+    assert.equal(data.ok,false);
+    assert.equal(data.errorCode,"SOURCE_ACCESS_DENIED");
+    assert.equal(data.sourceStatus,403);
+    assert.match(data.error,/cannot bypass/i);
+    assert.equal(bindings.calls.length,0);
+  }finally{globalThis.fetch=original;}
+});
