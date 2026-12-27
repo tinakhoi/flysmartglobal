@@ -415,25 +415,27 @@ else:
             errors.append(f"Safe Trip ride-details migration is missing field: {token}")
 
 # All Pages API paths must proxy to the correct Worker environment.
-pages_api_files = (
-    ROOT / "functions" / "api" / "[[path]].js",
-    ROOT / "functions" / "api" / "legal" / "[[path]].js",
-    ROOT / "functions" / "api" / "visa" / "[[path]].js",
-)
-for pages_api in pages_api_files:
-    if not pages_api.exists():
-        errors.append(f"Cloudflare Pages API bridge route is missing: {pages_api.relative_to(ROOT)}")
-        continue
+pages_api = ROOT / "functions" / "api" / "[[path]].js"
+if not pages_api.exists():
+    errors.append("Canonical Cloudflare Pages API catch-all bridge route is missing")
+else:
     pages_api_text = pages_api.read_text(encoding="utf-8")
     for token in (
         "flysmartglobal.pages.dev",
         "https://flysmartglobal-api.tinakhoi0303.workers.dev",
         "https://flysmartglobal-api-staging.tinakhoi0303.workers.dev",
         "new Request(upstreamUrl, context.request)",
-        "return fetch(upstreamRequest)",
+        'headers.set("x-fsg-api-bridge", environment + "-pages-function")',
+        'status: 502',
     ):
         if token not in pages_api_text:
-            errors.append(f"Cloudflare Pages API bridge route {pages_api.relative_to(ROOT)} is missing: {token}")
+            errors.append(f"Canonical Cloudflare Pages API bridge is missing: {token}")
+for duplicate_route in (
+    ROOT / "functions" / "api" / "legal" / "[[path]].js",
+    ROOT / "functions" / "api" / "visa" / "[[path]].js",
+):
+    if duplicate_route.exists():
+        errors.append(f"Duplicate Pages API catch-all must be removed so one bridge owns every /api/* route: {duplicate_route.relative_to(ROOT)}")
 worker_config = ROOT / "worker" / "wrangler.toml"
 if not worker_config.exists():
     errors.append("Safe Trip Worker configuration is missing")
