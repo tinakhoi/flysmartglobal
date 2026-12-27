@@ -163,6 +163,20 @@ test("permanent-residence cards such as a US Green Card can satisfy an explicitl
   assert.equal(explicitType.visaEligibility.status,"VERIFIED_RULE_REFERENCE_FOUND","an explicitly named permanent-residence document type must match");
 });
 
+test("immigration assistant prompt receives only explicitly consented traveler context and structured readiness",async()=>{
+  let prompt="";
+  const db={prepare(sql){return {bind(){return {all:async()=>({results:[{country_code:"GB",jurisdiction:"United Kingdom",topic:"visa",title_en:"Official visitor guidance",summary_en:"Reviewed visitor requirements",source_url:"https://www.gov.uk/standard-visitor",published_at:"2026-12-01",effective_at:"2026-12-01",reviewed_at:"2026-12-20"}]})};}};}};
+  const readiness={ok:true,visaEligibility:{status:"NOT_YET_VERIFIED"},transitReadiness:{status:"NOT_YET_VERIFIED"},airlineBoardingReadiness:{status:"NOT_CHECKED"}};
+  const profile={passportNationality:"VN",passportType:"ordinary",residenceCountry:"MX",destinationCountry:"GB",purpose:"tourism",departureDate:"2027-04-10",documents:[{issuerCountry:"US",documentType:"permanent_residence",visaCategory:"immigration",documentStatus:"valid",validUntil:"2030-01-01"}],routeLegs:[{countryCode:"US",airportCode:"JFK",transitMode:"airside"}],airlineCode:"AA",flightNumber:"AA123"};
+  const result=await answerVisaQuestion({DB:db,AI:{async run(model,options){prompt=options.messages[1].content;return {response:"Use the reviewed official guidance and verify the unresolved conditions."};}}},{question:"Can I travel and how should I prepare?",countryCode:"GB",nationality:"VN",passportType:"ordinary",residenceCountry:"MX",purpose:"tourism",departureDate:"2027-04-10",language:"en",profileContextConsent:true,travelerContext:profile,readinessAssessment:readiness});
+  assert.equal(result.status,"ADVISORY_SOURCE_GROUNDED");
+  assert.match(prompt,/"issuerCountry":"US"/);
+  assert.match(prompt,/"airportCode":"JFK"/);
+  assert.match(prompt,/"airlineCode":"AA"/);
+  assert.match(prompt,/"NOT_YET_VERIFIED"/);
+  const denied=await answerVisaQuestion({DB:db,AI:{async run(){throw new Error("must not be called");}}},{question:"Can I travel and how should I prepare?",countryCode:"GB",nationality:"VN",language:"en",profileContextConsent:false,travelerContext:profile,readinessAssessment:readiness});
+  assert.equal(denied.status,"ADVISORY_SOURCE_GROUNDED");
+});
 test("immigration assistant refuses to invent answers without reviewed evidence",async()=>{
   let called=false;
   const result=await (await import("../src/visa-engine.js")).answerVisaQuestion({DB:emptyDb(),AI:{async run(){called=true;return {response:"invented answer"};}}},{question:"Can I enter this country?",countryCode:"GB",nationality:"VN"});
