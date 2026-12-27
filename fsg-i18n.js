@@ -1,5 +1,5 @@
 /* FLYSMARTGLOBAL shared localization runtime.
- * New modules should register complete EN/ES/VI dictionaries here and listen
+ * New modules should register complete 15-locale dictionaries here and listen
  * through subscribe(). Existing modules remain compatible with the site event.
  */
 (function (window, document) {
