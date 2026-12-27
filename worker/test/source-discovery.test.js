@@ -33,9 +33,9 @@ test("worldwide source discovery safely stays disabled without the Brave key",as
 
 test("source discovery rotates region, stores HTTPS candidates and runs one AI triage",async()=>{
   const previous=globalThis.fetch;
-  let requested="";
+  const requested=[];
   globalThis.fetch=async(url,options)=>{
-    requested=String(url);
+    requested.push(String(url));
     assert.equal(options.headers["X-Subscription-Token"],"test-key");
     return new Response(JSON.stringify({web:{results:[
       {title:"Official immigration authority",url:"https://immigration.gov.example/visa",description:"Government visa portal"},
@@ -47,11 +47,15 @@ test("source discovery rotates region, stores HTTPS candidates and runs one AI t
   try{
     const result=await runGlobalSourceDiscovery(env);
     assert.equal(result.configured,true);
-    assert.equal(result.region,"Africa");
-    assert.equal(result.results,2);
-    assert.equal(result.added,1);
-    assert.equal(result.aiStatus,"analyzed");
-    assert.match(requested,/country=ALL/);
+    assert.equal(result.region,"Global");
+    assert.equal(result.regions.length,5);
+    assert.deepEqual(result.regions.map(x=>x.name),["Africa","Americas","Asia-Pacific","Europe","Middle East"]);
+    assert.equal(result.results,10);
+    assert.equal(result.added,5);
+    assert.equal(result.aiTriage.length,5);
+    assert.ok(result.aiTriage.every(x=>x.status==="analyzed"));
+    assert.equal(requested.length,5,"one Brave query must cover each world region in the same six-hour sweep");
+    assert.ok(requested.every(url=>new URL(url).searchParams.get("country")==="ALL"));
     assert.ok(db.calls.some(c=>c.sql.includes("INSERT OR IGNORE INTO legal_source_discovery_candidates")));
     assert.ok(db.calls.some(c=>c.sql.includes("UPDATE legal_source_discovery_state")));
   }finally{globalThis.fetch=previous;}
@@ -92,7 +96,8 @@ test("manual source discovery can bypass the six-hour success cooldown",async()=
   try{
     const result=await runGlobalSourceDiscovery({DB:db,BRAVE_SEARCH_API_KEY:"test-key"},{force:true});
     assert.equal(result.queried,true);
-    assert.equal(result.region,"Americas");
+    assert.equal(result.region,"Global");
+    assert.equal(result.regions.length,5);
   }finally{globalThis.fetch=previous;}
 });
 
