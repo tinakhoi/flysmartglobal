@@ -60,7 +60,8 @@ for (const locale of liveLocales) {
   const result = await post("/api/translate", {
     texts: ["The traveler must present a valid passport before boarding the international flight."],
     targetLanguage: locale,
-    sourceLanguage: "en"
+    sourceLanguage: "en",
+    cacheScope: "public-ui"
   });
   liveResults.push({ locale, ...result });
   const quota = result.data?.error_code === 1027 ||
