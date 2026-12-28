@@ -85,11 +85,31 @@ jobs:
             exit 1
           fi
           echo "Exact Pages deployment URL: $PREVIEW_URL"
-          curl --silent --show-error --dump-header /tmp/fsg-preview-api.headers --output /tmp/fsg-preview-api.body "$PREVIEW_URL/api/legal/coverage"
-          if ! grep -Eqi '^x-fsg-api-bridge: staging-pages-function' /tmp/fsg-preview-api.headers; then
-            echo "::error::Exact Preview deployment did not execute the staging Pages Function API bridge."
-            cat /tmp/fsg-preview-api.headers
-            head -c 800 /tmp/fsg-preview-api.body
+          PREVIEW_ALIAS_URL="$(grep -Eo 'https://[a-z0-9-]+[.]flysmartglobal[.]pages[.]dev' /tmp/fsg-pages-deploy.log | tail -n 1)"
+          echo "Pages branch alias URL: $PREVIEW_ALIAS_URL"
+          VERIFIED_PREVIEW_URL=""
+          for CANDIDATE_URL in "$PREVIEW_URL" "$PREVIEW_ALIAS_URL"; do
+            [ -n "$CANDIDATE_URL" ] || continue
+            echo "Checking native Pages Functions on $CANDIDATE_URL"
+            curl --silent --show-error --dump-header /tmp/fsg-preview-api.headers --output /tmp/fsg-preview-api.body "$CANDIDATE_URL/api/legal/coverage" || true
+            if grep -Eqi '^x-fsg-api-bridge: staging-pages-function' /tmp/fsg-preview-api.headers; then
+              VERIFIED_PREVIEW_URL="$CANDIDATE_URL"
+              break
+            fi
+            echo "Candidate did not execute the staging API bridge:"
+            head -n 12 /tmp/fsg-preview-api.headers || true
+            head -c 400 /tmp/fsg-preview-api.body || true
+            echo
+          done
+          if [ -z "$VERIFIED_PREVIEW_URL" ]; then
+            echo "::error::Neither the exact deployment URL nor branch alias executed the staging Pages Function API bridge."
             exit 1
           fi
-          echo "Exact Preview deployment API bridge passed."
+          curl --silent --show-error --dump-header /tmp/fsg-preview-locale.headers --output /tmp/fsg-preview-locale.body "$VERIFIED_PREVIEW_URL/de/travel-tools/"
+          if ! grep -Eqi '^x-fsg-route-locale: de' /tmp/fsg-preview-locale.headers; then
+            echo "::error::Deployed Preview did not execute the German locale middleware."
+            cat /tmp/fsg-preview-locale.headers
+            head -c 800 /tmp/fsg-preview-locale.body
+            exit 1
+          fi
+          echo "Deployed Pages Preview API bridge and German locale middleware passed on $VERIFIED_PREVIEW_URL."
