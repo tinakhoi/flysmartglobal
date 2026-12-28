@@ -20,12 +20,13 @@
   }
 
   function language() {
-    if (window.FSG_ROUTE_LOCALE) return normalizeLanguage(window.FSG_ROUTE_LOCALE);
+    const first = window.location.pathname.split("/").filter(Boolean)[0] || "";
+    if (SUPPORTED_LANGUAGES.includes(first.toLowerCase())) return normalizeLanguage(first);
     const select = document.getElementById("language");
     const selected = select && select.value;
     if (selected) return normalizeLanguage(selected);
-    try { return normalizeLanguage(window.localStorage.getItem("fsg_language") || "en"); }
-    catch (_) { return "en"; }
+    try { return normalizeLanguage(window.localStorage.getItem("fsg_language") || window.FSG_ROUTE_LOCALE || "en"); }
+    catch (_) { return normalizeLanguage(window.FSG_ROUTE_LOCALE || "en"); }
   }
 
   function direction(value) { return normalizeLanguage(value) === "ar" ? "rtl" : "ltr"; }
