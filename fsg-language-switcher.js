@@ -18,18 +18,24 @@
     const supported = manifest ? manifest.languages.map(x => x.code) : ["en","vi","de","fr","es","zh-cn","zh-tw","ja","ko","it","pt","ru","ar","th","id"];
     return supported.includes(value) ? value : (supported.includes(base) ? base : FALLBACK);
   }
-  function routeLocale() {
-    if (window.FSG_ROUTE_LOCALE) return normalize(window.FSG_ROUTE_LOCALE);
+  function explicitRouteLocale() {
     const first = window.location.pathname.split("/").filter(Boolean)[0] || "";
-    return normalize(first);
+    const supported = manifest ? manifest.languages.map(x => x.code) : ["en","vi","de","fr","es","zh-cn","zh-tw","ja","ko","it","pt","ru","ar","th","id"];
+    return supported.includes(first.toLowerCase()) ? normalize(first) : null;
+  }
+  function routeLocale() {
+    return explicitRouteLocale() || normalize(window.FSG_ROUTE_LOCALE || FALLBACK);
   }
   function current() {
-    if (window.FSG_ROUTE_LOCALE) return normalize(window.FSG_ROUTE_LOCALE);
+    // A locale prefix in the URL is authoritative. On the unprefixed homepage,
+    // however, the saved/user-selected language must win over the middleware's
+    // default FSG_ROUTE_LOCALE="en" bootstrap value.
+    const explicit = explicitRouteLocale();
+    if (explicit) return explicit;
     const select = document.getElementById("language");
     if (select && select.value) return normalize(select.value);
-    const route = routeLocale();
-    if (route !== FALLBACK || /^\/en(?:\/|$)/i.test(window.location.pathname)) return route;
-    try { return normalize(window.localStorage.getItem(STORAGE) || route); } catch (_) { return route; }
+    try { return normalize(window.localStorage.getItem(STORAGE) || window.FSG_ROUTE_LOCALE || FALLBACK); }
+    catch (_) { return normalize(window.FSG_ROUTE_LOCALE || FALLBACK); }
   }
   function routePath(locale) {
     const url = new URL(window.location.href);
@@ -91,6 +97,11 @@
         // that actually expose it (currently the homepage). On other pages,
         // route to the existing localized asset instead of silently doing nothing.
         if (PRIMARY.has(locale) && typeof window.setLanguage === "function") {
+          // The default homepage has no locale URL prefix. Keep the middleware
+          // bootstrap, native dictionaries and every shared module in sync.
+          window.FSG_ROUTE_LOCALE = locale;
+          document.documentElement.lang = locale;
+          document.documentElement.dir = "ltr";
           lastNativeLocaleApplied = locale;
           return;
         }
