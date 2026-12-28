@@ -16,6 +16,7 @@ on:
       - fix/step54-restore-trilingual-switching
     paths:
       - "worker/**"
+      - "functions/**"
       - "tests/step-5-4-preview-smoke.mjs"
       - "tests/responsive-smoke.mjs"
       - "fsg-global-dom-localizer.js"
