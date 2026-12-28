@@ -158,11 +158,19 @@ try {
     "Selecting Spanish must update the native homepage dictionary without a route reload.");
   assert.equal(new URL(page.url()).pathname, "/",
     "Primary Spanish switching must remain on the existing homepage route.");
+  assert.equal(await page.evaluate(() => window.FSG_ROUTE_LOCALE), "es",
+    "Spanish selection must update the shared route locale, not leave FSG_ROUTE_LOCALE stuck on the middleware's English default.");
+  assert.equal(await page.evaluate(() => window.FSGI18N.language()), "es",
+    "Shared dictionary modules must observe Spanish immediately after the selector changes.");
   await page.selectOption("#language", "vi");
   assert.match(await headline.textContent(), /Khám phá thế giới\./,
     "Selecting Vietnamese must update the native homepage dictionary.");
   assert.equal(new URL(page.url()).pathname, "/",
     "Primary Vietnamese switching must remain on the existing homepage route.");
+  assert.equal(await page.evaluate(() => window.FSG_ROUTE_LOCALE), "vi",
+    "Vietnamese selection must update the shared route locale.");
+  assert.equal(await page.evaluate(() => window.FSGI18N.language()), "vi",
+    "Shared dictionary modules must observe Vietnamese immediately.");
   await page.selectOption("#language", "en");
   if (await preservedSearch.count() && await preservedSearch.isVisible()) {
     assert.equal(await preservedSearch.inputValue(), "Tokyo, Japan",
@@ -170,6 +178,10 @@ try {
   }
   assert.match(await headline.textContent(), /Your world\. Your journey\./,
     "Switching back to English must restore the native English dictionary.");
+  assert.equal(await page.evaluate(() => window.FSG_ROUTE_LOCALE), "en",
+    "Switching back to English must restore the shared route locale.");
+  assert.equal(await page.evaluate(() => window.FSGI18N.language()), "en",
+    "Shared dictionary modules must observe English after switching back.");
   
   // Secondary pages lack the homepage dictionary handler, so primary locales
   // must navigate to the existing localized assets instead of silently no-op.
