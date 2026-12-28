@@ -52,10 +52,12 @@
   }
 
   function language() {
-    return normalize(window.FSG_ROUTE_LOCALE ||
-      document.getElementById("language")?.value ||
+    const first = window.location.pathname.split("/").filter(Boolean)[0] || "";
+    if (SUPPORTED.includes(first.toLowerCase())) return normalize(first);
+    return normalize(document.getElementById("language")?.value ||
       window.FSGI18N?.language?.() ||
-      "en");
+      window.localStorage.getItem("fsg_language") ||
+      window.FSG_ROUTE_LOCALE || "en");
   }
 
   function shouldSkipElement(element) {
