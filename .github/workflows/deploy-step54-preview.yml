@@ -54,6 +54,20 @@ jobs:
             exit 1
           fi
           echo "Local Pages runtime invoked the API bridge successfully."
+          curl --silent --show-error --dump-header /tmp/fsg-pages-locale.headers --output /tmp/fsg-pages-locale.body http://127.0.0.1:8787/de/travel-tools/
+          if ! grep -Eqi '^x-fsg-route-locale: de' /tmp/fsg-pages-locale.headers; then
+            echo "::error::Local Pages runtime did not invoke the German locale middleware."
+            cat /tmp/fsg-pages-locale.headers
+            head -c 500 /tmp/fsg-pages-locale.body
+            cat /tmp/fsg-pages-dev.log
+            exit 1
+          fi
+          if ! grep -Eqi '^x-fsg-locale-fallback: (true|false)' /tmp/fsg-pages-locale.headers; then
+            echo "::error::German locale middleware did not report its content fallback state."
+            cat /tmp/fsg-pages-locale.headers
+            exit 1
+          fi
+          echo "Local Pages runtime invoked the German locale middleware successfully."
       - name: Deploy Pages assets and root Functions to Preview only
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

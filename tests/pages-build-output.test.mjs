@@ -25,6 +25,7 @@ test("Pages build copies static site into a separate output and excludes Functio
     assert.ok(routes.include.includes("/api/*"),"API bridge must be included in Pages Functions invocation routes");
     for (const locale of ["en","es","vi","de","fr","it","pt","ja","ko","zh-cn","zh-tw","th","id","ar","ru"]) {
       assert.ok(routes.include.includes("/"+locale+"/*"),"Locale middleware route must be included: "+locale);
+      await access(path.join(root,"functions",locale,"[[path]].js"));
     }
     assert.deepEqual(routes.exclude,[]);
     for (const folder of ["functions","worker","tests","scripts",".github"]) {
