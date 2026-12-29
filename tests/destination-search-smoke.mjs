@@ -182,9 +182,12 @@ try {
   // Global Search must provide an explicit empty state and recoverable network-error state.
   await openGlobalSearch();
   await globalInput.fill("Atlantis");
-  await page.locator("#fgSearchResults .fg-destination-status").filter({ hasText: "No matching destinations" }).waitFor({ state: "visible", timeout: 10000 });
+  const globalSearchLanguage = await page.locator("#language").inputValue();
+  const noDestinationMessage = globalSearchLanguage === "vi" ? /Không tìm thấy điểm đến/ : globalSearchLanguage === "es" ? /No encontramos destinos/ : /No matching destinations/;
+  await page.locator("#fgSearchResults .fg-destination-status").filter({ hasText: noDestinationMessage }).waitFor({ state: "visible", timeout: 10000 });
   await globalInput.fill("networkfail");
-  await page.locator("#fgSearchResults .fg-destination-status").filter({ hasText: "temporarily unavailable" }).waitFor({ state: "visible", timeout: 10000 });
+  const destinationFailureMessage = globalSearchLanguage === "vi" ? /Tìm kiếm điểm đến tạm thời không khả dụng/ : globalSearchLanguage === "es" ? /no está disponible temporalmente/ : /temporarily unavailable/;
+  await page.locator("#fgSearchResults .fg-destination-status").filter({ hasText: destinationFailureMessage }).waitFor({ state: "visible", timeout: 10000 });
 
   // Shortening a query invalidates the previous geocoding response.
   await globalInput.fill("Slowtown");
