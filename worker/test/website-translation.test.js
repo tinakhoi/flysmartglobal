@@ -81,3 +81,51 @@ test("website reader recognizes Chinese locale tags and maps both variants to M2
     assert.ok(data.blocks.every(item=>item.text==="簡體中文"),"zh-TW readable blocks must be converted to Traditional Chinese.");
   }finally{globalThis.fetch=original;}
 });
+
+test("website reader reuses a cached public page before rate limiting or invoking Workers AI",async()=>{
+  const original=globalThis.fetch,bindings=env(),entries=new Map();
+  const previous=Object.getOwnPropertyDescriptor(globalThis,"caches");
+  Object.defineProperty(globalThis,"caches",{configurable:true,writable:true,value:{default:{
+    async match(key){const value=entries.get(key.url);return value?new Response(value):undefined;},
+    async put(key,response){entries.set(key.url,await response.text());}
+  }}});
+  let sourceFetches=0;
+  globalThis.fetch=async()=>{sourceFetches++;return new Response('<html lang="en"><title>Travel tips</title><h1>Welcome</h1><p>Plan your trip.</p></html>',{status:200,headers:{"content-type":"text/html"}});};
+  try{
+    const first=await translateWebsitePage(req("https://example.org/public-article","es"),bindings);
+    const firstData=await first.json();
+    assert.equal(first.status,200);
+    assert.equal(firstData.cacheHit,false);
+    assert.equal(bindings.calls.length,3,"title and two readable blocks are translated once on cache miss");
+    assert.equal(sourceFetches,1);
+    const second=await translateWebsitePage(req("https://example.org/public-article","es"),bindings);
+    const secondData=await second.json();
+    assert.equal(second.status,200);
+    assert.equal(secondData.cacheHit,true);
+    assert.equal(bindings.calls.length,3,"cache hit must not invoke Workers AI again");
+    assert.equal(sourceFetches,1,"cache hit must not refetch the public source page");
+  }finally{
+    globalThis.fetch=original;
+    if(previous)Object.defineProperty(globalThis,"caches",previous);else delete globalThis.caches;
+  }
+});
+
+test("website reader does not cache query-string URLs that may carry private or affiliate state",async()=>{
+  const original=globalThis.fetch,bindings=env(),entries=new Map();
+  const previous=Object.getOwnPropertyDescriptor(globalThis,"caches");
+  Object.defineProperty(globalThis,"caches",{configurable:true,writable:true,value:{default:{
+    async match(key){const value=entries.get(key.url);return value?new Response(value):undefined;},
+    async put(key,response){entries.set(key.url,await response.text());}
+  }}});
+  globalThis.fetch=async()=>new Response('<html lang="en"><title>Travel tips</title><h1>Welcome</h1></html>',{status:200,headers:{"content-type":"text/html"}});
+  try{
+    const response=await translateWebsitePage(req("https://example.org/article?affiliate_id=abc","es"),bindings);
+    const data=await response.json();
+    assert.equal(response.status,200);
+    assert.equal(data.cacheHit,false);
+    assert.equal(entries.size,0,"query-string URLs must not enter the shared page cache");
+  }finally{
+    globalThis.fetch=original;
+    if(previous)Object.defineProperty(globalThis,"caches",previous);else delete globalThis.caches;
+  }
+});
