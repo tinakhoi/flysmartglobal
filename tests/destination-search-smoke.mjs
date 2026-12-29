@@ -209,7 +209,7 @@ try {
   // An explicit country qualifier must never silently fall back to unrelated same-name matches.
   await mainInput.fill("Kyoto, France");
   await mainInput.press("Enter");
-  await page.locator("#fsg-destination-list-main .fsg-destination-suggestion-note").filter({ hasText: "No matching cities" }).waitFor({ state: "visible", timeout: 10000 });
+  await page.locator("#fsg-destination-list-main .fsg-destination-suggestion-note").filter({ hasText: /No matching cities|No encontramos ciudades|Không tìm thấy thành phố/ }).waitFor({ state: "visible", timeout: 10000 });
 
   assert.deepEqual(pageErrors, [], "No uncaught browser errors should occur during destination search");
   console.log(JSON.stringify({ destinationCandidates: 2, selectedCity: await mainInput.inputValue(), globalSearch: "passed", keyboard: "passed", pageErrors }));
