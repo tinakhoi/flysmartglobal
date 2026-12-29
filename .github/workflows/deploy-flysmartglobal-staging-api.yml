@@ -74,7 +74,12 @@ jobs:
             echo "::error::Set STAGING_SESSION_SECRET or SESSION_SECRET in GitHub Actions secrets."
             exit 1
           fi
+      # Step 5.4 uses its dedicated manual Preview preflight. Do not issue an
+      # automatic health request on every branch push while the shared daily
+      # Workers request pool is exhausted; the Preview workflow owns the single
+      # explicitly requested post-reset health probe.
       - name: Preflight shared Workers daily quota before staging deployment
+        if: github.ref_name != 'fix/step54-restore-trilingual-switching'
         env:
           STAGING_API_URL: https://flysmartglobal-api-staging.tinakhoi0303.workers.dev
         run: |
