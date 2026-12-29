@@ -182,17 +182,20 @@
         // remain explicit failures and are never disguised as successful output.
         for (let attempt = 0; attempt < 2; attempt++) {
           if (token !== generation) break;
-          const response = await fetch("/api/translate", {
-            method: "POST",
-            headers: { "Content-Type": "application/json", "Accept": "application/json" },
-            credentials: "same-origin",
-            cache: "no-store",
-            body: JSON.stringify({
-              texts: batch.map(item => item.source),
-              targetLanguage: locale,
-              sourceLanguage: SOURCE_LANGUAGE
-            })
-          });
+          const payload = {
+            texts: batch.map(item => item.source),
+            targetLanguage: locale,
+            sourceLanguage: SOURCE_LANGUAGE
+          };
+          const response = window.FSGTranslationTransport?.request
+            ? await window.FSGTranslationTransport.request(payload)
+            : await fetch("/api/translate", {
+                method: "POST",
+                headers: { "Content-Type": "application/json", "Accept": "application/json" },
+                credentials: "same-origin",
+                cache: "no-store",
+                body: JSON.stringify(payload)
+              });
           data = await response.json().catch(() => null);
           if (response.status === 429) {
             if (attempt === 1) throw new Error(data?.error || "Translation rate limit reached");
@@ -204,7 +207,8 @@
           }
           break;
         }
-        if (token !== generation) return { translated, failed };
+        // Even if a later DOM mutation superseded this pass, keep the completed
+        // translation in cache. The next pass can reuse it without another AI call.
         if (!Array.isArray(data?.translations) || data.translations.length !== batch.length) {
           throw new Error(data?.error || "Translation service unavailable");
         }
