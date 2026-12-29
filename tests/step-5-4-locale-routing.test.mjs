@@ -86,6 +86,7 @@ test("locale runtime injection avoids duplicate shared scripts", () => {
   assert.equal((result.match(/fsg-i18n\.js/g) || []).length, 1);
   assert.match(result, /universal-website-language-bridge\.js/);
   assert.match(result, /fsg-language-switcher\.js/);
+  assert.match(result, /fsg-global-dom-localizer\\.js/);
 });
 
 test("non-HTML static assets are returned without HTML runtime injection", async () => {
