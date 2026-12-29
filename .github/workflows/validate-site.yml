@@ -27,6 +27,8 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.x"
+      - name: Install Worker runtime dependencies
+        run: npm install --prefix worker --no-package-lock --ignore-scripts
       - name: Validate JavaScript, HTML references, sitemap and Emergency Assistance
         run: |
           python scripts/validate_site.py
@@ -66,7 +68,6 @@ jobs:
           node tests/step-5-1-language-smoke.mjs
           node --test tests/step-5-1-source-evidence-smoke.mjs
           node tests/step-5-2-translator-smoke.mjs
-          npm install --prefix worker --no-package-lock --ignore-scripts
           npm test --prefix worker
       - name: Install Playwright Chromium
         timeout-minutes: 20
