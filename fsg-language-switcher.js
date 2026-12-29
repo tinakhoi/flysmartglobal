@@ -21,7 +21,28 @@
     const first = window.location.pathname.split("/").filter(Boolean)[0] || "";
     return normalize(first);
   }
+  function explicitRouteLocale() {
+    const first = window.location.pathname.split("/").filter(Boolean)[0] || "";
+    const supported = manifest ? manifest.languages.map(x => x.code) : ["en","vi","de","fr","es","zh-cn","zh-tw","ja","ko","it","pt","ru","ar","th","id"];
+    return supported.includes(first.toLowerCase()) ? normalize(first) : "";
+  }
+  function applyInPageLocale(locale, select) {
+    const code = normalize(locale);
+    const nativeSetter = typeof window.setLanguage === "function" ? window.setLanguage : null;
+    if (!nativeSetter) return false;
+    if (select) select.value = code;
+    nativeSetter(code);
+    window.FSG_ROUTE_LOCALE = code;
+    window.FSG_CONTENT_LANGUAGE = code;
+    document.documentElement.lang = code;
+    document.documentElement.dir = code === "ar" ? "rtl" : "ltr";
+    if (window.FSGI18N && typeof window.FSGI18N.apply === "function") window.FSGI18N.apply(document);
+    window.dispatchEvent(new CustomEvent("fsg:language-changed", { detail: { locale: code } }));
+    return true;
+  }
   function current() {
+    const explicit = explicitRouteLocale();
+    if (explicit) return explicit;
     if (window.FSG_ROUTE_LOCALE) return normalize(window.FSG_ROUTE_LOCALE);
     const select = document.getElementById("language");
     if (select && select.value) return normalize(select.value);
@@ -85,9 +106,8 @@
         // EN/ES/VI have page-level dictionaries and must switch in place on
         // unprefixed pages. Sending these users to /es/ or /vi/ served the
         // English fallback asset and made the whole site appear English-only.
-        if (!explicitRouteLocale() && ["en", "es", "vi"].includes(locale)) {
-          applyInPageLocale(locale, select);
-          return;
+        if (!explicitRouteLocale() && ["en", "es", "vi"].includes(locale) && typeof window.setLanguage === "function") {
+          if (applyInPageLocale(locale, select)) return;
         }
         window.location.assign(routePath(locale));
       });
@@ -116,12 +136,12 @@
     const select = document.getElementById("language");
     if (!select) return false;
     try { window.localStorage.setItem(STORAGE, locale); } catch (_) {}
-    if ((options && options.navigate === false) || (!explicitRouteLocale() && ["en", "es", "vi"].includes(locale))) {
+    if ((options && options.navigate === false) || (!explicitRouteLocale() && ["en", "es", "vi"].includes(locale) && typeof window.setLanguage === "function")) {
       select.dataset.fsgSkipNavigation = "true";
       select.value = locale;
-      applyInPageLocale(locale, select);
+      const applied = applyInPageLocale(locale, select);
       delete select.dataset.fsgSkipNavigation;
-      return true;
+      if (applied) return true;
     }
     window.location.assign(routePath(locale));
     return true;
