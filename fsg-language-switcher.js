@@ -35,13 +35,13 @@
     // Requiring window.setLanguage here silently forced a full navigation on
     // pages that do not load that legacy dictionary, so their active search
     // results never received the locale-change event.
-    if (nativeSetter) nativeSetter(code);
+    if (nativeSetter) nativeSetter(code, false);
     window.FSG_ROUTE_LOCALE = code;
     window.FSG_CONTENT_LANGUAGE = code;
     document.documentElement.lang = code;
     document.documentElement.dir = code === "ar" ? "rtl" : "ltr";
     if (window.FSGI18N && typeof window.FSGI18N.apply === "function") window.FSGI18N.apply(document);
-    window.dispatchEvent(new CustomEvent("fsg:language-changed", { detail: { locale: code } }));
+    if (!nativeSetter) window.dispatchEvent(new CustomEvent("fsg:language-changed", { detail: { locale: code } }));
     return true;
   }
   function current() {
