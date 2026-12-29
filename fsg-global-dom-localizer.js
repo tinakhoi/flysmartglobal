@@ -199,7 +199,9 @@
           data = await response.json().catch(() => null);
           if (response.status === 429) {
             if (attempt === 1) throw new Error(data?.error || "Translation rate limit reached");
-            await new Promise(resolve => window.setTimeout(resolve, 61000));
+            const retrySeconds = Math.max(1, Math.min(300,
+              Number(response.headers.get("Retry-After")) || Number(data?.retryAfterSeconds) || 60));
+            await new Promise(resolve => window.setTimeout(resolve, retrySeconds * 1000));
             continue;
           }
           if (!response.ok || !data?.ok || !Array.isArray(data.translations) || data.translations.length !== batch.length) {
