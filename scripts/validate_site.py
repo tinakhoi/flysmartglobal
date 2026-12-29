@@ -414,24 +414,34 @@ else:
         if token not in migration_text:
             errors.append(f"Safe Trip ride-details migration is missing field: {token}")
 
-# Cloudflare Pages Advanced Mode uses _worker.js as the single request router.
-# Keep API proxying in that Worker; do not maintain a parallel Pages Functions bridge.
-pages_worker = ROOT / "_worker.js"
-if not pages_worker.exists():
-    errors.append("Cloudflare Pages Advanced Mode router is missing: _worker.js")
+# Cloudflare Pages Standard Mode uses Pages Functions as the single frontend router.
+pages_api = ROOT / "functions/api/[[path]].js"
+locale_middleware = ROOT / "functions/_shared/locale-middleware.js"
+if not pages_api.exists():
+    errors.append("Cloudflare Pages API bridge is missing: functions/api/[[path]].js")
 else:
-    pages_worker_text = pages_worker.read_text(encoding="utf-8")
+    pages_api_text = pages_api.read_text(encoding="utf-8")
     for token in (
-        'requestUrl.pathname.startsWith("/api/")',
-        "https://flysmartglobal-api.tinakhoi0303.workers.dev",
-        "https://flysmartglobal-api-staging.tinakhoi0303.workers.dev",
-        'responseHeaders.set("x-fsg-api-bridge"',
-        '"/fsg-global-dom-localizer.js"',
-        "function injectLocaleSeo",
-        "return new Response(upstreamResponse.body",
+        "PRODUCTION_API_ORIGIN",
+        "STAGING_API_ORIGIN",
+        'headers.set("x-fsg-api-bridge"',
+        'environment + "-pages-function"',
     ):
-        if token not in pages_worker_text:
-            errors.append(f"Cloudflare Pages Advanced Mode API bridge is missing: {token}")
+        if token not in pages_api_text:
+            errors.append(f"Cloudflare Pages Functions API bridge is missing: {token}")
+if not locale_middleware.exists():
+    errors.append("Shared 15-locale Pages Functions middleware is missing.")
+else:
+    locale_text = locale_middleware.read_text(encoding="utf-8")
+    for token in (
+        "handleLocaleRequest",
+        "handleDefaultPageRequest",
+        "fsg-global-dom-localizer.js",
+        "hreflang",
+        'locale === "ar" ? "rtl" : "ltr"',
+    ):
+        if token not in locale_text:
+            errors.append(f"Shared locale middleware is missing: {token}")
 
 worker_config = ROOT / "worker" / "wrangler.toml"
 if not worker_config.exists():

@@ -5,12 +5,12 @@
 
 ## Executive decision
 
-Use **Cloudflare Pages Advanced Mode with `_worker.js` as the only Pages request router**. The current production architecture already uses this mode. A parallel Pages Functions API bridge was being added in another branch, while Advanced Mode continued to intercept requests. That made CI demand a Pages Functions marker even though the active runtime was the Advanced Worker. It also left duplicate, inactive API handlers in `functions/api/`.
+Use **Cloudflare Pages Standard Mode with `functions/_middleware.js` and `functions/api/[[path]].js` as the single Pages Functions routing layer**. The current Pages project setting is retained; Pages Functions are discovered from the repository-root `functions/` directory. A parallel Pages Functions API bridge was being added in another branch, while Pages Functions continued to intercept requests. That made CI demand a Pages Functions marker even though the active runtime was the Pages Functions. It also left duplicate, inactive API handlers in `functions/api/`.
 
 The integration branch now:
-- Keeps API proxying, locale routing, SEO metadata, and runtime injection in `_worker.js`.
+- Uses one global Pages middleware for default-language pages, locale-specific middleware for the 15 locale prefixes, and one API catch-all for `/api/*`.
 - Removes the duplicate `functions/api/*` routes from this branch.
-- Adds an explicit `x-fsg-api-bridge` marker to API responses from the active Advanced Worker.
+- Adds an explicit `x-fsg-api-bridge` marker to API responses from the active Pages Functions routes.
 - Makes static validation and preview smoke tests assert the same runtime.
 - Ports the visa/OAG, admin-auth, and multilingual Worker changes into one Worker source.
 
@@ -18,9 +18,9 @@ Do not merge the separate Pages Functions architecture from PR #206 on top of th
 
 ## Root causes found
 
-1. **Two Pages routing models were mixed.** `_worker.js` Advanced Mode was active, but new code and CI expected `functions/api/[[path]].js` to run. This was an architectural mismatch, not an API purchase issue.
+1. **Two Pages routing models were mixed.** `_worker.js` Pages Functions was active, but new code and CI expected `functions/api/[[path]].js` to run. This was an architectural mismatch, not an API purchase issue.
 2. **The API bridge smoke test had a malformed JSON content-type regular expression.** The over-escaped character class caused Node.js to stop parsing the test before making any API request.
-3. **The static validator and Step 5.1 smoke test hard-coded Pages Functions paths.** They were inconsistent with the actual Advanced Mode router.
+3. **The static validator and Step 5.1 smoke test hard-coded Pages Functions paths.** They were inconsistent with the actual Pages Functions router.
 4. **The translation test required a generative fallback model.** The 5.4 implementation intentionally removes that fallback so translation cannot silently switch to a separately priced model. The test has been aligned with M2M100-only translation.
 5. **Worker code imports `opencc-js`, but CI/deploy workflows did not install Worker package dependencies.** This caused `ERR_MODULE_NOT_FOUND` across otherwise unrelated Worker tests. Install steps have been added.
 6. **Production deploy workflow could apply D1 migrations and deploy on every push to main.** That is unsafe while the free D1 quota is uncertain. Production migration and Worker deployment are now manual and gated by explicit quota confirmation.
@@ -60,7 +60,7 @@ OAG request contract checked against the official Flight Info v2 documentation: 
 
 ### Step 5.4 — 15 languages
 
-Integrated into the Advanced Mode architecture:
+Integrated into the Pages Functions architecture:
 - 15 locale route prefixes and locale metadata.
 - EN/ES/VI native dictionaries retained; secondary pages use the shared DOM localization runtime when no native page dictionary exists.
 - M2M100-only Workers AI translation, shared cache support, language normalization, Simplified/Traditional Chinese mapping, Arabic RTL, canonical and hreflang metadata.
@@ -90,7 +90,7 @@ Still not accepted:
 ## Related pull requests
 
 - PR #205: consolidated integration branch (being used as the single candidate).
-- PR #206: source of the 5.4 localization changes; its Pages Functions routing model is not to be layered over Advanced Mode.
+- PR #206: source of the 5.4 localization changes; its Pages Functions routing model is not to be layered over Pages Functions.
 - PR #207: source of the Admin authentication guard and production smoke checks, now ported into the consolidated branch.
 - PR #204: Step 5.1 hero visual change, ported into the consolidated branch.
 
