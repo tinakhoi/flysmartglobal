@@ -94,6 +94,28 @@ for (const locale of localeData.languages.map(item => item.code)) {
 assert.ok(sitemap.body.includes('xmlns:xhtml="http://www.w3.org/1999/xhtml"'));
 assert.match(sitemap.body, /hreflang="x-default"/);
 
+// Validate all 12 public routes in every one of the 15 locales.
+const sitemapRoutes = new Set([...sitemapLocs].map(url => {
+  const pathname = url.replace("https://flysmartglobal.pages.dev", "");
+  const parts = pathname.split("/").filter(Boolean);
+  if (localeData.languages.some(item => item.code === (parts[0] || ""))) parts.shift();
+  return "/" + parts.join("/") + (parts.length ? "/" : "");
+}));
+assert.equal(sitemapRoutes.size, 12, "Sitemap must represent all 12 public routes.");
+for (const route of sitemapRoutes) {
+  for (const locale of localeData.languages.map(item => item.code)) {
+    const expectedPath = locale === "en" ? route : "/" + locale + (route === "/" ? "/" : route);
+    assert.ok(sitemapLocs.has("https://flysmartglobal.pages.dev" + expectedPath),
+      "Sitemap is missing " + locale + " version of " + route);
+  }
+}
+const sitemapBlocks = [...sitemap.body.matchAll(/<url>([\\s\\S]*?)<\\/url>/g)].map(match => match[1]);
+assert.equal(sitemapBlocks.length, 180, "Sitemap must contain 12 routes × 15 locales.");
+for (const block of sitemapBlocks) {
+  assert.equal((block.match(/hreflang=/g) || []).length, 16,
+    "Every localized URL must declare 15 language alternates and x-default.");
+}
+
 for (const code of ["de","fr","zh-cn","zh-tw","ja","ko","it","pt","ru","ar","th","id"]) {
   const page = await get("/" + code + "/travel-tools/");
   assert.equal(page.response.headers.get("x-fsg-route-locale"), code, code + " route locale must be preserved");
@@ -102,6 +124,13 @@ for (const code of ["de","fr","zh-cn","zh-tw","ja","ko","it","pt","ru","ar","th"
   assert.match(page.body, /FSG_CONTENT_LANGUAGE="en"/);
   assert.match(page.body, /fsg-language-switcher\.js/);
   assert.match(page.body, /fsg-global-dom-localizer\.js/);
+  assert.match(page.body, new RegExp('<link rel="canonical" href="https://flysmartglobal\\.pages\\.dev/' + code + '/travel-tools/">'));
+  assert.equal((page.body.match(/hreflang=/g) || []).length, 16,
+    code + " page must expose all 15 hreflang alternates plus x-default.");
+  if (code === "ar") {
+    assert.match(page.body, /<html[^>]+lang="ar" dir="rtl"/i,
+      "Arabic page must declare RTL direction at the document root.");
+  }
 }
 
 const liveLocales = ["de","fr","it","pt","ja","ko","zh-cn","zh-tw","th","id","ar","ru"];
