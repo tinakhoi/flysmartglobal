@@ -82,7 +82,15 @@ async function loadDestinationIntelligence(destination,detail){
 }
 function build(){
  const t=copy[currentLang()], destination=safeText(el("fsg-dd-input").value);
- if(!destination){el("fsg-dd-result").textContent=t.empty;return;}
+ const sharedDestination=new URLSearchParams(location.search).get("destination");
+ const explicitlyShared=sharedDestination&&safeText(sharedDestination)===destination;
+ // A typed query is not a confirmed destination. Only a selected geocoding
+ // result (or an explicit shared destination URL) may populate the guide.
+ if(!destination||(!explicitlyShared&&(!selectedPlace||String(selectedPlace.destination||"")!==destination))){
+  el("fsg-dd-result").textContent=t.empty;
+  const panel=root.querySelector("#fsg-dd-intelligence");if(panel)panel.remove();
+  return;
+ }
  el("fsg-dd-result").textContent=destination;
  refreshShareLinks();
  const detail=selectedPlace&&String(selectedPlace.destination||"")===destination?{...selectedPlace,destination}:{destination};
