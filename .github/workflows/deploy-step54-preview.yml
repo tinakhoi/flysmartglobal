@@ -54,7 +54,7 @@ jobs:
             exit 1
           fi
           echo "Local Pages runtime invoked the API bridge successfully."
-          curl --silent --show-error --dump-header /tmp/fsg-pages-locale.headers --output /tmp/fsg-pages-locale.body http://127.0.0.1:8787/de/travel-tools/
+          curl --silent --show-error --dump-header /tmp/fsg-pages-locale.headers --output /tmp/fsg-pages-locale.body http://127.0.0.1:8787/de/
           if ! grep -Eqi '^x-fsg-route-locale: de' /tmp/fsg-pages-locale.headers; then
             echo "::error::Local Pages runtime did not invoke the German locale middleware."
             cat /tmp/fsg-pages-locale.headers
@@ -105,7 +105,7 @@ jobs:
             echo "::error::Neither the exact deployment URL nor branch alias executed the staging Pages Function API bridge."
             exit 1
           fi
-          curl --silent --show-error --dump-header /tmp/fsg-preview-locale.headers --output /tmp/fsg-preview-locale.body "$VERIFIED_PREVIEW_URL/de/travel-tools/"
+          curl --silent --show-error --dump-header /tmp/fsg-preview-locale.headers --output /tmp/fsg-preview-locale.body "$VERIFIED_PREVIEW_URL/de/"
           if ! grep -Eqi '^x-fsg-route-locale: de' /tmp/fsg-preview-locale.headers; then
             echo "::error::Deployed Preview did not execute the German locale middleware."
             cat /tmp/fsg-preview-locale.headers
