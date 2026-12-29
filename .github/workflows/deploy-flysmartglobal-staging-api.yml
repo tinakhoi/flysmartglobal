@@ -46,6 +46,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Install Worker dependencies
+        run: npm install --no-package-lock --ignore-scripts
       - name: Install Wrangler
         run: npm install --global wrangler@4
       - name: Validate Worker and authentication tests
