@@ -5,6 +5,12 @@ on:
   # Keep staging deployment manual until the quota resets and an operator
   # explicitly chooses to spend the available D1 migration/read budget.
   workflow_dispatch:
+    inputs:
+      d1_quota_reset_confirmed:
+        description: "Confirm Cloudflare D1 daily read quota has reset before applying remote migrations."
+        required: true
+        type: boolean
+        default: false
 permissions:
   contents: read
 
@@ -47,6 +53,14 @@ jobs:
           fi
           if [[ -z "$SESSION_SECRET" || "${#SESSION_SECRET}" -lt 32 ]]; then
             echo "::error::Set STAGING_SESSION_SECRET or SESSION_SECRET in GitHub Actions secrets."
+            exit 1
+          fi
+      - name: Require explicit D1 quota confirmation
+        env:
+          D1_QUOTA_RESET_CONFIRMED: ${{ inputs.d1_quota_reset_confirmed }}
+        run: |
+          if [[ "$D1_QUOTA_RESET_CONFIRMED" != "true" ]]; then
+            echo "::error::Staging deployment paused. Confirm the D1 daily row-read quota has reset before any remote migration query."
             exit 1
           fi
       - name: Apply migrations to isolated staging D1
