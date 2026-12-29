@@ -74,7 +74,7 @@ test("translation API accepts all 15 platform locales through its Worker route",
   assert.equal(modelCalls.length, 15);
 });
 
-test("translation falls back to multilingual GLM when M2M100 is transiently rate-limited", async () => {
+test("translation fails closed on transient M2M100 errors without invoking another priced model", async () => {
   const models = [];
   const env = {
     SITE_ORIGIN: "https://site.example.test",
@@ -91,8 +91,7 @@ test("translation falls back to multilingual GLM when M2M100 is transiently rate
     AI: {
       async run(model) {
         models.push(model);
-        if (model === "@cf/meta/m2m100-1.2b") throw new Error("429 rate limit");
-        return { response: "Hallo Reisender" };
+        throw new Error("429 rate limit");
       }
     }
   };
@@ -102,11 +101,40 @@ test("translation falls back to multilingual GLM when M2M100 is transiently rate
     body: JSON.stringify({ texts: ["Hello traveler"], targetLanguage: "de", sourceLanguage: "en" })
   }), env);
   const result = await response.json();
-  assert.equal(response.status, 200);
-  assert.equal(result.ok, true);
-  assert.equal(result.model, "@cf/zai-org/glm-4.7-flash");
-  assert.equal(result.translations[0].text, "Hallo Reisender");
-  assert.deepEqual(models, ["@cf/meta/m2m100-1.2b", "@cf/zai-org/glm-4.7-flash"]);
+  assert.equal(response.status, 503);
+  assert.match(result.error, /temporarily unavailable/);
+  assert.deepEqual(models, ["@cf/meta/m2m100-1.2b"]);
+});
+
+test("translation rate limit reserves slots atomically and returns Retry-After when full", async () => {
+  const statements = [];
+  const env = {
+    SITE_ORIGIN: "https://site.example.test",
+    SESSION_SECRET: "step54-test-secret",
+    DB: {
+      prepare(sql) {
+        statements.push(sql);
+        return {
+          bind() { return this; },
+          async run() {
+            return { meta: { changes: sql.includes("INSERT INTO auth_attempts(id,attempt_key) SELECT ?,?") ? 0 : 1 } };
+          }
+        };
+      }
+    },
+    AI: { async run() { throw new Error("AI must not run after the rate limit is full"); } }
+  };
+  const response = await apiWorker.fetch(new Request("https://api.example.test/api/translate", {
+    method: "POST",
+    headers: { "Origin": "https://site.example.test", "Content-Type": "application/json" },
+    body: JSON.stringify({ texts: ["Hello traveler"], targetLanguage: "de", sourceLanguage: "en" })
+  }), env);
+  const result = await response.json();
+  assert.equal(response.status, 429);
+  assert.equal(response.headers.get("Retry-After"), "60");
+  assert.equal(result.limit, 12);
+  assert.equal(result.windowSeconds, 60);
+  assert.ok(statements.some(sql => sql.includes("INSERT INTO auth_attempts(id,attempt_key) SELECT ?,?")));
 });
 
 test("translation reports exhausted daily Workers AI allowance without retrying another model", async () => {
