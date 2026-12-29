@@ -225,11 +225,19 @@ jobs:
             for (let attempt = 1; attempt <= 30; attempt++) {
               const response = await fetch(base + path, { headers: { accept: "application/json", "cache-control": "no-cache" } });
               const rawBody = await response.text();
+              const bridge = response.headers.get("x-fsg-api-bridge");
+              const contentType = response.headers.get("content-type") || "";
+              if (bridge !== "staging-pages-function") {
+                throw new Error(path + " did not execute the staging Pages API bridge (x-fsg-api-bridge=" + bridge + "). Refusing to treat a static HTML fallback as API success.");
+              }
+              if (!/application\\/(?:[\\w.+-]+\\+)?json/i.test(contentType)) {
+                throw new Error(path + " returned non-JSON content through the Pages API bridge: " + contentType + " " + rawBody.slice(0, 240));
+              }
               let body = null;
               try { body = rawBody ? JSON.parse(rawBody) : null; } catch { body = rawBody.slice(0, 500); }
               if (response.ok && body?.ok) return body;
               lastStatus = response.status; lastBody = body;
-              console.log("Waiting for Pages preview API bridge:", path, "HTTP", lastStatus, "attempt", attempt + "/30");
+              console.log("Waiting for staging Worker API readiness:", path, "HTTP", lastStatus, "attempt", attempt + "/30");
               await new Promise(resolve => setTimeout(resolve, 2000));
             }
             throw new Error(path + " failed through Pages preview: HTTP " + lastStatus + " " + JSON.stringify(lastBody));
