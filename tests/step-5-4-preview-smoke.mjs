@@ -36,7 +36,7 @@ async function post(path, payload) {
     // Worker JSON. Detect the raw response and stop immediately: no retry.
     const dailyQuotaError = response.status === 1027 ||
       data?.error_code === 1027 || data?.error_name === "workers_daily_limit" ||
-      /error\\s*1027|daily request limit|workers daily limit/i.test(rawBody);
+      /error\s*1027|daily request limit|workers daily limit/i.test(rawBody);
     if (dailyQuotaError) return { response, data, rawBody, dailyQuotaError: true };
     // A 429 is also not retried here: the browser test should record an explicit
     // unavailable state, not amplify a shared API rate limit.
