@@ -11,6 +11,10 @@ on:
       - "fsg-*.js"
       - "locales/**"
       - "worker/src/translation-languages.js"
+      - "worker/src/index.js"
+      - "worker/src/website-translation.js"
+      - "worker/test/**"
+      - "worker/package.json"
       - "tests/responsive-smoke.mjs"
       - "tests/step-5-4-locale-routing.test.mjs"
       - ".github/workflows/step54-localization.yml"
@@ -28,6 +32,8 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Install Worker dependencies for imported Worker modules
+        run: npm install --prefix worker --no-package-lock --ignore-scripts
       - name: Run Step 5.4 locale tests
         run: node --experimental-default-type=module --test tests/step-5-4-locale-routing.test.mjs
 
