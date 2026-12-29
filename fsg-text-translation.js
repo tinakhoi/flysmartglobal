@@ -5,17 +5,34 @@
  "use strict";
  if(window.FSGTextTranslation)return;
  const nodes=new Set();
- let translationQueue=Promise.resolve(),lastRequestAt=0;
+ // One transport queue is shared by static DOM localization and dynamic widgets.
+ // The Worker allows 12 requests/IP/minute; 5.1 seconds leaves a small safety
+ // margin and prevents the two clients from independently exhausting the limit.
+ let translationQueue=Promise.resolve(),lastRequestAt=0,cooldownUntil=0;
+ const inFlight=new Map();
  function requestTranslation(payload){
+  const key=JSON.stringify(payload);
+  if(inFlight.has(key))return inFlight.get(key).then(response=>response.clone());
   const task=translationQueue.then(async()=>{
-   const wait=Math.max(0,5000-(Date.now()-lastRequestAt));
+   const wait=Math.max(0,5100-(Date.now()-lastRequestAt),cooldownUntil-Date.now());
    if(wait)await new Promise(resolve=>setTimeout(resolve,wait));
    lastRequestAt=Date.now();
-   return fetch("/api/translate",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},credentials:"same-origin",cache:"no-store",body:JSON.stringify(payload)});
+   const response=await fetch("/api/translate",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},credentials:"same-origin",cache:"no-store",body:key});
+   if(response.status===429){
+    const retry=Math.max(1,Math.min(300,Number(response.headers.get("Retry-After"))||60));
+    cooldownUntil=Math.max(cooldownUntil,Date.now()+retry*1000);
+   }
+   return response;
   });
   translationQueue=task.catch(()=>{});
-  return task;
+  inFlight.set(key,task);
+  task.finally(()=>inFlight.delete(key)).catch(()=>{});
+  return task.then(response=>response.clone());
  }
+ window.FSGTranslationTransport=window.FSGTranslationTransport||Object.freeze({
+  request:requestTranslation,
+  get queued(){return inFlight.size;}
+ });
  const copy={
   en:{label:"AI machine translation",unavailable:"Translation service unavailable; original text is shown.",unavailableLabel:"Original text · translation unavailable"},
   es:{label:"Traducción automática",unavailable:"Servicio de traducción no disponible; se muestra el texto original.",unavailableLabel:"Texto original · traducción no disponible"},
