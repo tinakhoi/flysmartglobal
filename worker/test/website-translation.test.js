@@ -77,7 +77,7 @@ test("website reader recognizes Chinese locale tags and maps both variants to M2
     assert.equal(data.language,"zh-tw");
     assert.equal(bindings.calls[0].input.source_lang,"zh");
     assert.equal(bindings.calls[0].input.target_lang,"zh");
-    assert.equal(data.title,"簡體中文");
-    assert.ok(data.blocks.every(item=>item.text==="簡體中文"));
+    assert.equal(data.title,"簡體中文","zh-TW page title must be converted to Traditional Chinese.");
+    assert.ok(data.blocks.every(item=>item.text==="簡體中文"),"zh-TW readable blocks must be converted to Traditional Chinese.");
   }finally{globalThis.fetch=original;}
 });
