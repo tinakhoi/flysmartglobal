@@ -227,7 +227,7 @@ jobs:
               const rawBody = await response.text();
               const bridge = response.headers.get("x-fsg-api-bridge");
               const contentType = response.headers.get("content-type") || "";
-              if (bridge !== "staging-pages-function") {
+              if (bridge !== "staging-advanced-worker") {
                 throw new Error(path + " did not execute the staging Pages API bridge (x-fsg-api-bridge=" + bridge + "). Refusing to treat a static HTML fallback as API success.");
               }
               if (!/application\/(?:[\w.+-]+\+)?json/i.test(contentType)) {
