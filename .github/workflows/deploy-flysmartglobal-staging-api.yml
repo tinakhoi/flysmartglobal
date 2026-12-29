@@ -31,8 +31,9 @@ permissions:
 
 concurrency:
   group: flysmartglobal-api-staging-v3
-  # A newer staging deployment supersedes a stuck or stale validation run.
-  cancel-in-progress: true
+  # Serialize staging deployments and AI probes; cancelling or overlapping them
+  # wastes the shared Workers AI daily allowance and leaves the staging state ambiguous.
+  cancel-in-progress: false
 
 jobs:
   deploy-staging:
