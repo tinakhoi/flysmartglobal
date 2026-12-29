@@ -286,14 +286,27 @@ jobs:
           echo "Using Pages Preview deployment: $preview_url"
           echo "PREVIEW_URL=$preview_url" >> "$GITHUB_ENV"
       - name: Install Playwright for Step 5.4 Preview verification
-        if: success() && github.ref_name == 'fix/step54-restore-trilingual-switching'
+        if: success() && github.ref_name == 'fix/step54-restore-trilingual-switching' && env.STAGING_WORKERS_AI_QUOTA != 'exhausted'
         timeout-minutes: 20
         working-directory: ${{ github.workspace }}
         run: |
           npm install --no-save --no-package-lock playwright
           npx playwright install --with-deps chromium
+      - name: Record live translation verification blocked by Cloudflare daily quota
+        if: success() && github.ref_name == 'fix/step54-restore-trilingual-switching' && env.STAGING_WORKERS_AI_QUOTA == 'exhausted'
+        run: |
+          {
+            echo "## Step 5.4 live verification: BLOCKED by Cloudflare quota"
+            echo
+            echo "- Staging Worker deployment completed."
+            echo "- Cloudflare returned Error 1027 for the shared Workers/Pages Functions daily request allowance."
+            echo "- Live Pages middleware and Workers AI probes were intentionally skipped; a missing bridge header under Error 1027 is not treated as a source-code regression."
+            echo "- No live translation result is counted as passed. Re-run the live verification after the UTC daily reset."
+            echo "- No paid translation provider or plan was enabled."
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "::notice::Step 5.4 live verification skipped because Cloudflare daily quota is exhausted. This is an explicit blocked acceptance item, not a translation pass."
       - name: Verify Step 5.4 15-locale Pages Preview and live Workers AI translation
-        if: success() && github.ref_name == 'fix/step54-restore-trilingual-switching'
+        if: success() && github.ref_name == 'fix/step54-restore-trilingual-switching' && env.STAGING_WORKERS_AI_QUOTA != 'exhausted'
         timeout-minutes: 15
         working-directory: ${{ github.workspace }}
         run: node tests/step-5-4-preview-smoke.mjs
