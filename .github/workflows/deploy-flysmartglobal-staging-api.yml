@@ -253,7 +253,7 @@ jobs:
                   item.deployment_trigger?.metadata?.branch===process.env.PAGES_BRANCH &&
                   item.latest_stage?.status==="success" &&
                   typeof item.url==="string" &&
-                  /^[a-z0-9-]+\\.flysmartglobal\\.pages\\.dev$/i.test(item.url)
+                  /^[a-z0-9-]+\.flysmartglobal\.pages\.dev$/i.test(item.url)
                 );
                 if(deployment) process.stdout.write("https://"+deployment.url);
               } catch {}
