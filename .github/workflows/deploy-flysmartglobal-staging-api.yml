@@ -31,7 +31,8 @@ permissions:
 
 concurrency:
   group: flysmartglobal-api-staging
-  cancel-in-progress: false
+  # A newer staging deployment supersedes a stuck or stale validation run.
+  cancel-in-progress: true
 
 jobs:
   deploy-staging:
