@@ -77,6 +77,7 @@ test("Arabic fallback keeps the requested locale distinct from English content",
   assert.equal(response.headers.get("content-language"), "en");
   assert.match(body, /FSG_ROUTE_LOCALE="ar"/);
   assert.match(body, /FSG_LOCALE_FALLBACK=true/);
+  assert.match(body, /<html[^>]*lang="ar" dir="rtl"/);
 });
 
 test("locale runtime injection avoids duplicate shared scripts", () => {
