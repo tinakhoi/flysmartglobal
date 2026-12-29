@@ -85,14 +85,15 @@ jobs:
           HEALTH_STATUS="$(curl --silent --show-error --max-time 15 -o "$HEALTH_FILE" -w '%{http_code}' "https://flysmartglobal-api-staging.tinakhoi0303.workers.dev/api/health" || true)"
           HEALTH_BODY="$(cat "$HEALTH_FILE" 2>/dev/null || true)"
           if printf '%s' "$HEALTH_BODY" | grep -Eqi '(^|[^0-9])1027([^0-9]|$)|daily request limit|daily usage allowance'; then
-            echo "::error::STAGING_BLOCKED_WORKERS_DAILY_LIMIT: Cloudflare Workers Free daily request quota is exhausted (Error 1027). Stop here; it resets at 00:00 UTC. No paid provider or plan was enabled."
-            exit 2
-          fi
-          if [ "$HEALTH_STATUS" != "200" ] || ! printf '%s' "$HEALTH_BODY" | grep -q '"ok"[[:space:]]*:[[:space:]]*true'; then
+            STAGING_WORKERS_AI_QUOTA="exhausted"
+            echo "::notice::Cloudflare Error 1027 confirmed. Continue deploying static Preview assets, but skip remote Pages Functions/live translation checks until the UTC quota reset."
+          elif [ "$HEALTH_STATUS" != "200" ] || ! printf '%s' "$HEALTH_BODY" | grep -q '"ok"[[:space:]]*:[[:space:]]*true'; then
             echo "::error::Staging Worker health preflight failed (HTTP $HEALTH_STATUS): $HEALTH_BODY"
             exit 1
+          else
+            STAGING_WORKERS_AI_QUOTA="available"
+            echo "Staging Worker health preflight passed."
           fi
-          echo "Staging Worker health preflight passed."
           rm -f "$HEALTH_FILE"
           npx --yes wrangler@4 --cwd "$GITHUB_WORKSPACE" pages deploy dist \
             --project-name flysmartglobal \
@@ -108,6 +109,19 @@ jobs:
           echo "Exact Pages deployment URL: $PREVIEW_URL"
           PREVIEW_ALIAS_URL="$(grep -Eo 'https://[a-z0-9-]+[.]flysmartglobal[.]pages[.]dev' /tmp/fsg-pages-deploy.log | tail -n 1)"
           echo "Pages branch alias URL: $PREVIEW_ALIAS_URL"
+          echo "PREVIEW_URL=$PREVIEW_URL" >> "$GITHUB_ENV"
+          if [ "$STAGING_WORKERS_AI_QUOTA" = "exhausted" ]; then
+            {
+              echo "## Step 5.4 Preview deployment: STATIC ASSETS DEPLOYED; live Functions blocked"
+              echo
+              echo "- Pages static assets were deployed to the isolated Preview."
+              echo "- Cloudflare Error 1027 prevents remote Pages Functions and Workers AI requests until the UTC daily quota reset."
+              echo "- Local Pages Functions routing tests passed before deployment; live bridge, middleware and translation checks remain explicitly unverified."
+              echo "- No paid translation provider or plan was enabled."
+            } >> "$GITHUB_STEP_SUMMARY"
+            echo "::notice::Static Preview deployment completed. Live Pages Functions and Workers AI checks are blocked by Cloudflare daily quota; no translation pass is claimed."
+            exit 0
+          fi
           VERIFIED_PREVIEW_URL=""
           for CANDIDATE_URL in "$PREVIEW_URL" "$PREVIEW_ALIAS_URL"; do
             [ -n "$CANDIDATE_URL" ] || continue
