@@ -12,6 +12,8 @@ on:
       - "*.js"
       - "*.css"
       - "assets/**"
+      - "sitemap.xml"
+      - "tests/step-5-4-preview-smoke.mjs"
       - ".github/workflows/deploy-step54-preview.yml"
   workflow_dispatch:
 
