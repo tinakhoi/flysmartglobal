@@ -118,7 +118,7 @@ for (const [localeIndex, locale] of liveLocales.entries()) {
   assert.equal(result.data.translations.length, 1);
   const translated = result.data.translations[0]?.text?.trim();
   assert.ok(translated && translated.length > 0, locale + " must return actual translated text.");
-  assert.notEqual(translated.toLowerCase(), "the traveler must present a valid passport before boarding the international flight.",
+  assert.notEqual(translated.toLowerCase(), "a valid passport is required for boarding.",
     locale + " returned the original English source instead of a translation.");
   console.log("Live Workers AI translation passed:", locale);
 }
