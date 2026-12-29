@@ -209,6 +209,11 @@ jobs:
             });
             if (!response.ok) throw new Error("Could not read Cloudflare Pages check run: HTTP " + response.status);
             const data = await response.json();
+            const cloudflareCheck = (data.check_runs || []).find(item => item.name === "Cloudflare Pages");
+            if (cloudflareCheck?.conclusion === "failure" || cloudflareCheck?.conclusion === "cancelled") {
+              const summary = String(cloudflareCheck.output?.summary || "").replace(/<[^>]*>/g, " ").replace(/\\s+/g, " ").trim();
+              throw new Error("Cloudflare Pages preview build " + cloudflareCheck.conclusion + " for " + process.env.TARGET_SHA + ". Deployment details: " + cloudflareCheck.details_url + ". Check summary: " + summary);
+            }
             const check = (data.check_runs || []).find(item =>
               item.name === "Cloudflare Pages" &&
               item.conclusion === "success" &&
