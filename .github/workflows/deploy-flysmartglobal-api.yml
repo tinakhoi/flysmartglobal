@@ -101,6 +101,7 @@ jobs:
           FLIGHTAWARE_API_KEY: ${{ secrets.FLIGHTAWARE_API_KEY }}
           FLIGHTAWARE_COMMERCIAL_LICENSE_CONFIRMED: ${{ secrets.FLIGHTAWARE_COMMERCIAL_LICENSE_CONFIRMED }}
           FLIGHTBYTE_API_KEY: ${{ secrets.FLIGHTBYTE_API_KEY }}
+          OAG_SUBSCRIPTION_KEY: ${{ secrets.OAG_SUBSCRIPTION_KEY }}
           FLIGHTBYTE_WEBHOOK_SECRET: ${{ secrets.FLIGHTBYTE_WEBHOOK_SECRET }}
           BRAVE_SEARCH_API_KEY: ${{ secrets.BRAVE_SEARCH_API_KEY }}
         run: |
@@ -121,6 +122,12 @@ jobs:
           if [[ -n "$FLIGHTAWARE_API_KEY" ]]; then printf '%s' "$FLIGHTAWARE_API_KEY" | npx wrangler secret put FLIGHTAWARE_API_KEY; fi
           if [[ -n "$BRAVE_SEARCH_API_KEY" ]]; then printf '%s' "$BRAVE_SEARCH_API_KEY" | npx wrangler secret put BRAVE_SEARCH_API_KEY; fi
           printf '%s' "${FLIGHTAWARE_COMMERCIAL_LICENSE_CONFIRMED:-false}" | npx wrangler secret put FLIGHTAWARE_COMMERCIAL_LICENSE_CONFIRMED
+          if [[ -n "$OAG_SUBSCRIPTION_KEY" ]]; then
+            printf '%s' "$OAG_SUBSCRIPTION_KEY" | npx wrangler secret put OAG_SUBSCRIPTION_KEY
+            echo "OAG Flight Info v2 subscription secret configured for Production."
+          else
+            echo "::warning::OAG_SUBSCRIPTION_KEY is not set in GitHub Actions; Production OAG lookups will remain disabled."
+          fi
           if [[ -n "$FLIGHTBYTE_API_KEY" ]]; then
             printf '%s' "$FLIGHTBYTE_API_KEY" | npx wrangler secret put FLIGHTBYTE_API_KEY
             echo "FlightByte flight-status lookup API key configured."
