@@ -2,7 +2,7 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
   <url>
     <loc>https://flysmartglobal.pages.dev/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/"/>
@@ -24,9 +24,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/es/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>1.0</priority>
+    <priority>0.75</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/"/>
@@ -46,9 +46,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/vi/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>1.0</priority>
+    <priority>0.75</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/"/>
@@ -68,9 +68,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/de/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>1.0</priority>
+    <priority>0.75</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/"/>
@@ -90,9 +90,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/fr/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>1.0</priority>
+    <priority>0.75</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/"/>
@@ -112,9 +112,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/it/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>1.0</priority>
+    <priority>0.75</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/"/>
@@ -134,9 +134,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/pt/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>1.0</priority>
+    <priority>0.75</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/"/>
@@ -156,9 +156,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/ja/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>1.0</priority>
+    <priority>0.75</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/"/>
@@ -178,9 +178,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/ko/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>1.0</priority>
+    <priority>0.75</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/"/>
@@ -200,9 +200,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/zh-cn/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>1.0</priority>
+    <priority>0.75</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/"/>
@@ -222,9 +222,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/zh-tw/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>1.0</priority>
+    <priority>0.75</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/"/>
@@ -244,9 +244,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/th/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>1.0</priority>
+    <priority>0.75</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/"/>
@@ -266,9 +266,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/id/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>1.0</priority>
+    <priority>0.75</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/"/>
@@ -288,9 +288,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/ar/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>1.0</priority>
+    <priority>0.75</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/"/>
@@ -310,9 +310,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/ru/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>1.0</priority>
+    <priority>0.75</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/"/>
@@ -332,9 +332,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/travel-tools/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.9</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/travel-tools/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/travel-tools/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/travel-tools/"/>
@@ -354,9 +354,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/es/travel-tools/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.68</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/travel-tools/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/travel-tools/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/travel-tools/"/>
@@ -376,9 +376,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/vi/travel-tools/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.68</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/travel-tools/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/travel-tools/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/travel-tools/"/>
@@ -398,9 +398,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/de/travel-tools/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.68</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/travel-tools/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/travel-tools/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/travel-tools/"/>
@@ -420,9 +420,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/fr/travel-tools/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.68</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/travel-tools/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/travel-tools/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/travel-tools/"/>
@@ -442,9 +442,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/it/travel-tools/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.68</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/travel-tools/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/travel-tools/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/travel-tools/"/>
@@ -464,9 +464,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/pt/travel-tools/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.68</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/travel-tools/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/travel-tools/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/travel-tools/"/>
@@ -486,9 +486,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/ja/travel-tools/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.68</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/travel-tools/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/travel-tools/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/travel-tools/"/>
@@ -508,9 +508,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/ko/travel-tools/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.68</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/travel-tools/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/travel-tools/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/travel-tools/"/>
@@ -530,9 +530,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/zh-cn/travel-tools/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.68</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/travel-tools/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/travel-tools/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/travel-tools/"/>
@@ -552,9 +552,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/zh-tw/travel-tools/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.68</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/travel-tools/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/travel-tools/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/travel-tools/"/>
@@ -574,9 +574,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/th/travel-tools/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.68</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/travel-tools/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/travel-tools/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/travel-tools/"/>
@@ -596,9 +596,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/id/travel-tools/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.68</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/travel-tools/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/travel-tools/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/travel-tools/"/>
@@ -618,9 +618,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/ar/travel-tools/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.68</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/travel-tools/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/travel-tools/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/travel-tools/"/>
@@ -640,9 +640,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/ru/travel-tools/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.68</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/travel-tools/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/travel-tools/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/travel-tools/"/>
@@ -662,7 +662,7 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/money-payments/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-24</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/money-payments/"/>
@@ -684,9 +684,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/es/money-payments/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-24</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.60</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/money-payments/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/money-payments/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/money-payments/"/>
@@ -706,9 +706,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/vi/money-payments/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-24</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.60</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/money-payments/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/money-payments/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/money-payments/"/>
@@ -728,9 +728,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/de/money-payments/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-24</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.60</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/money-payments/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/money-payments/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/money-payments/"/>
@@ -750,9 +750,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/fr/money-payments/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-24</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.60</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/money-payments/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/money-payments/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/money-payments/"/>
@@ -772,9 +772,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/it/money-payments/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-24</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.60</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/money-payments/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/money-payments/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/money-payments/"/>
@@ -794,9 +794,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/pt/money-payments/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-24</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.60</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/money-payments/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/money-payments/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/money-payments/"/>
@@ -816,9 +816,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/ja/money-payments/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-24</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.60</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/money-payments/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/money-payments/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/money-payments/"/>
@@ -838,9 +838,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/ko/money-payments/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-24</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.60</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/money-payments/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/money-payments/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/money-payments/"/>
@@ -860,9 +860,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/zh-cn/money-payments/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-24</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.60</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/money-payments/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/money-payments/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/money-payments/"/>
@@ -882,9 +882,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/zh-tw/money-payments/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-24</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.60</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/money-payments/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/money-payments/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/money-payments/"/>
@@ -904,9 +904,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/th/money-payments/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-24</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.60</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/money-payments/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/money-payments/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/money-payments/"/>
@@ -926,9 +926,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/id/money-payments/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-24</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.60</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/money-payments/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/money-payments/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/money-payments/"/>
@@ -948,9 +948,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/ar/money-payments/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-24</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.60</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/money-payments/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/money-payments/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/money-payments/"/>
@@ -970,9 +970,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/ru/money-payments/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-24</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.60</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/money-payments/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/money-payments/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/money-payments/"/>
@@ -992,7 +992,7 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/crypto-travel/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-24</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/crypto-travel/"/>
@@ -1014,9 +1014,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/es/crypto-travel/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-24</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.60</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/crypto-travel/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/crypto-travel/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/crypto-travel/"/>
@@ -1036,9 +1036,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/vi/crypto-travel/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-24</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.60</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/crypto-travel/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/crypto-travel/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/crypto-travel/"/>
@@ -1058,9 +1058,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/de/crypto-travel/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-24</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.60</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/crypto-travel/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/crypto-travel/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/crypto-travel/"/>
@@ -1080,9 +1080,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/fr/crypto-travel/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-24</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.60</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/crypto-travel/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/crypto-travel/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/crypto-travel/"/>
@@ -1102,9 +1102,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/it/crypto-travel/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-24</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.60</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/crypto-travel/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/crypto-travel/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/crypto-travel/"/>
@@ -1124,9 +1124,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/pt/crypto-travel/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-24</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.60</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/crypto-travel/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/crypto-travel/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/crypto-travel/"/>
@@ -1146,9 +1146,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/ja/crypto-travel/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-24</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.60</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/crypto-travel/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/crypto-travel/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/crypto-travel/"/>
@@ -1168,9 +1168,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/ko/crypto-travel/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-24</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.60</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/crypto-travel/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/crypto-travel/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/crypto-travel/"/>
@@ -1190,9 +1190,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/zh-cn/crypto-travel/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-24</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.60</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/crypto-travel/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/crypto-travel/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/crypto-travel/"/>
@@ -1212,9 +1212,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/zh-tw/crypto-travel/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-24</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.60</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/crypto-travel/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/crypto-travel/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/crypto-travel/"/>
@@ -1234,9 +1234,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/th/crypto-travel/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-24</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.60</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/crypto-travel/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/crypto-travel/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/crypto-travel/"/>
@@ -1256,9 +1256,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/id/crypto-travel/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-24</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.60</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/crypto-travel/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/crypto-travel/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/crypto-travel/"/>
@@ -1278,9 +1278,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/ar/crypto-travel/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-24</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.60</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/crypto-travel/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/crypto-travel/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/crypto-travel/"/>
@@ -1300,9 +1300,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/ru/crypto-travel/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-24</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.60</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/crypto-travel/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/crypto-travel/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/crypto-travel/"/>
@@ -1322,7 +1322,7 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/cheap-travel/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/cheap-travel/"/>
@@ -1344,9 +1344,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/es/cheap-travel/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.60</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/cheap-travel/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/cheap-travel/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/cheap-travel/"/>
@@ -1366,9 +1366,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/vi/cheap-travel/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.60</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/cheap-travel/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/cheap-travel/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/cheap-travel/"/>
@@ -1388,9 +1388,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/de/cheap-travel/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.60</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/cheap-travel/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/cheap-travel/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/cheap-travel/"/>
@@ -1410,9 +1410,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/fr/cheap-travel/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.60</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/cheap-travel/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/cheap-travel/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/cheap-travel/"/>
@@ -1432,9 +1432,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/it/cheap-travel/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.60</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/cheap-travel/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/cheap-travel/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/cheap-travel/"/>
@@ -1454,9 +1454,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/pt/cheap-travel/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.60</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/cheap-travel/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/cheap-travel/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/cheap-travel/"/>
@@ -1476,9 +1476,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/ja/cheap-travel/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.60</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/cheap-travel/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/cheap-travel/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/cheap-travel/"/>
@@ -1498,9 +1498,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/ko/cheap-travel/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.60</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/cheap-travel/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/cheap-travel/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/cheap-travel/"/>
@@ -1520,9 +1520,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/zh-cn/cheap-travel/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.60</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/cheap-travel/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/cheap-travel/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/cheap-travel/"/>
@@ -1542,9 +1542,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/zh-tw/cheap-travel/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.60</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/cheap-travel/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/cheap-travel/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/cheap-travel/"/>
@@ -1564,9 +1564,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/th/cheap-travel/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.60</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/cheap-travel/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/cheap-travel/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/cheap-travel/"/>
@@ -1586,9 +1586,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/id/cheap-travel/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.60</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/cheap-travel/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/cheap-travel/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/cheap-travel/"/>
@@ -1608,9 +1608,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/ar/cheap-travel/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.60</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/cheap-travel/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/cheap-travel/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/cheap-travel/"/>
@@ -1630,9 +1630,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/ru/cheap-travel/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.60</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/cheap-travel/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/cheap-travel/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/cheap-travel/"/>
@@ -1652,7 +1652,7 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/airport-transfers/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/airport-transfers/"/>
@@ -1674,9 +1674,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/es/airport-transfers/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.60</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/airport-transfers/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/airport-transfers/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/airport-transfers/"/>
@@ -1696,9 +1696,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/vi/airport-transfers/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.60</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/airport-transfers/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/airport-transfers/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/airport-transfers/"/>
@@ -1718,9 +1718,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/de/airport-transfers/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.60</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/airport-transfers/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/airport-transfers/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/airport-transfers/"/>
@@ -1740,9 +1740,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/fr/airport-transfers/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.60</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/airport-transfers/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/airport-transfers/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/airport-transfers/"/>
@@ -1762,9 +1762,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/it/airport-transfers/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.60</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/airport-transfers/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/airport-transfers/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/airport-transfers/"/>
@@ -1784,9 +1784,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/pt/airport-transfers/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.60</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/airport-transfers/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/airport-transfers/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/airport-transfers/"/>
@@ -1806,9 +1806,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/ja/airport-transfers/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.60</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/airport-transfers/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/airport-transfers/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/airport-transfers/"/>
@@ -1828,9 +1828,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/ko/airport-transfers/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.60</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/airport-transfers/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/airport-transfers/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/airport-transfers/"/>
@@ -1850,9 +1850,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/zh-cn/airport-transfers/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.60</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/airport-transfers/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/airport-transfers/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/airport-transfers/"/>
@@ -1872,9 +1872,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/zh-tw/airport-transfers/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.60</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/airport-transfers/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/airport-transfers/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/airport-transfers/"/>
@@ -1894,9 +1894,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/th/airport-transfers/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.60</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/airport-transfers/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/airport-transfers/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/airport-transfers/"/>
@@ -1916,9 +1916,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/id/airport-transfers/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.60</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/airport-transfers/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/airport-transfers/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/airport-transfers/"/>
@@ -1938,9 +1938,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/ar/airport-transfers/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.60</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/airport-transfers/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/airport-transfers/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/airport-transfers/"/>
@@ -1960,9 +1960,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/ru/airport-transfers/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.60</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/airport-transfers/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/airport-transfers/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/airport-transfers/"/>
@@ -1982,7 +1982,7 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/esim/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/esim/"/>
@@ -2004,9 +2004,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/es/esim/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.60</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/esim/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/esim/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/esim/"/>
@@ -2026,9 +2026,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/vi/esim/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.60</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/esim/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/esim/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/esim/"/>
@@ -2048,9 +2048,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/de/esim/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.60</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/esim/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/esim/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/esim/"/>
@@ -2070,9 +2070,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/fr/esim/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.60</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/esim/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/esim/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/esim/"/>
@@ -2092,9 +2092,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/it/esim/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.60</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/esim/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/esim/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/esim/"/>
@@ -2114,9 +2114,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/pt/esim/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.60</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/esim/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/esim/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/esim/"/>
@@ -2136,9 +2136,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/ja/esim/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.60</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/esim/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/esim/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/esim/"/>
@@ -2158,9 +2158,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/ko/esim/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.60</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/esim/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/esim/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/esim/"/>
@@ -2180,9 +2180,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/zh-cn/esim/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.60</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/esim/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/esim/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/esim/"/>
@@ -2202,9 +2202,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/zh-tw/esim/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.60</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/esim/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/esim/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/esim/"/>
@@ -2224,9 +2224,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/th/esim/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.60</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/esim/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/esim/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/esim/"/>
@@ -2246,9 +2246,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/id/esim/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.60</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/esim/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/esim/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/esim/"/>
@@ -2268,9 +2268,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/ar/esim/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.60</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/esim/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/esim/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/esim/"/>
@@ -2290,9 +2290,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/ru/esim/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.60</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/esim/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/esim/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/esim/"/>
@@ -2312,7 +2312,7 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/tours-tickets/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/tours-tickets/"/>
@@ -2334,9 +2334,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/es/tours-tickets/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.60</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/tours-tickets/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/tours-tickets/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/tours-tickets/"/>
@@ -2356,9 +2356,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/vi/tours-tickets/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.60</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/tours-tickets/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/tours-tickets/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/tours-tickets/"/>
@@ -2378,9 +2378,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/de/tours-tickets/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.60</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/tours-tickets/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/tours-tickets/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/tours-tickets/"/>
@@ -2400,9 +2400,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/fr/tours-tickets/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.60</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/tours-tickets/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/tours-tickets/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/tours-tickets/"/>
@@ -2422,9 +2422,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/it/tours-tickets/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.60</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/tours-tickets/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/tours-tickets/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/tours-tickets/"/>
@@ -2444,9 +2444,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/pt/tours-tickets/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.60</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/tours-tickets/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/tours-tickets/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/tours-tickets/"/>
@@ -2466,9 +2466,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/ja/tours-tickets/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.60</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/tours-tickets/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/tours-tickets/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/tours-tickets/"/>
@@ -2488,9 +2488,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/ko/tours-tickets/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.60</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/tours-tickets/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/tours-tickets/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/tours-tickets/"/>
@@ -2510,9 +2510,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/zh-cn/tours-tickets/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.60</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/tours-tickets/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/tours-tickets/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/tours-tickets/"/>
@@ -2532,9 +2532,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/zh-tw/tours-tickets/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.60</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/tours-tickets/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/tours-tickets/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/tours-tickets/"/>
@@ -2554,9 +2554,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/th/tours-tickets/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.60</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/tours-tickets/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/tours-tickets/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/tours-tickets/"/>
@@ -2576,9 +2576,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/id/tours-tickets/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.60</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/tours-tickets/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/tours-tickets/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/tours-tickets/"/>
@@ -2598,9 +2598,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/ar/tours-tickets/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.60</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/tours-tickets/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/tours-tickets/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/tours-tickets/"/>
@@ -2620,9 +2620,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/ru/tours-tickets/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.60</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/tours-tickets/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/tours-tickets/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/tours-tickets/"/>
@@ -2642,7 +2642,7 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/travel-safety/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-23</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/travel-safety/"/>
@@ -2664,9 +2664,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/es/travel-safety/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-23</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.9</priority>
+    <priority>0.68</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/travel-safety/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/travel-safety/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/travel-safety/"/>
@@ -2686,9 +2686,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/vi/travel-safety/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-23</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.9</priority>
+    <priority>0.68</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/travel-safety/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/travel-safety/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/travel-safety/"/>
@@ -2708,9 +2708,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/de/travel-safety/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-23</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.9</priority>
+    <priority>0.68</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/travel-safety/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/travel-safety/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/travel-safety/"/>
@@ -2730,9 +2730,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/fr/travel-safety/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-23</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.9</priority>
+    <priority>0.68</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/travel-safety/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/travel-safety/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/travel-safety/"/>
@@ -2752,9 +2752,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/it/travel-safety/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-23</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.9</priority>
+    <priority>0.68</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/travel-safety/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/travel-safety/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/travel-safety/"/>
@@ -2774,9 +2774,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/pt/travel-safety/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-23</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.9</priority>
+    <priority>0.68</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/travel-safety/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/travel-safety/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/travel-safety/"/>
@@ -2796,9 +2796,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/ja/travel-safety/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-23</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.9</priority>
+    <priority>0.68</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/travel-safety/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/travel-safety/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/travel-safety/"/>
@@ -2818,9 +2818,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/ko/travel-safety/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-23</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.9</priority>
+    <priority>0.68</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/travel-safety/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/travel-safety/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/travel-safety/"/>
@@ -2840,9 +2840,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/zh-cn/travel-safety/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-23</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.9</priority>
+    <priority>0.68</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/travel-safety/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/travel-safety/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/travel-safety/"/>
@@ -2862,9 +2862,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/zh-tw/travel-safety/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-23</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.9</priority>
+    <priority>0.68</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/travel-safety/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/travel-safety/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/travel-safety/"/>
@@ -2884,9 +2884,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/th/travel-safety/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-23</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.9</priority>
+    <priority>0.68</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/travel-safety/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/travel-safety/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/travel-safety/"/>
@@ -2906,9 +2906,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/id/travel-safety/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-23</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.9</priority>
+    <priority>0.68</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/travel-safety/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/travel-safety/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/travel-safety/"/>
@@ -2928,9 +2928,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/ar/travel-safety/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-23</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.9</priority>
+    <priority>0.68</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/travel-safety/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/travel-safety/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/travel-safety/"/>
@@ -2950,9 +2950,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/ru/travel-safety/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-23</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.9</priority>
+    <priority>0.68</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/travel-safety/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/travel-safety/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/travel-safety/"/>
@@ -2972,7 +2972,7 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/trust-safety/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/trust-safety/"/>
@@ -2994,9 +2994,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/es/trust-safety/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.60</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/trust-safety/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/trust-safety/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/trust-safety/"/>
@@ -3016,9 +3016,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/vi/trust-safety/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.60</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/trust-safety/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/trust-safety/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/trust-safety/"/>
@@ -3038,9 +3038,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/de/trust-safety/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.60</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/trust-safety/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/trust-safety/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/trust-safety/"/>
@@ -3060,9 +3060,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/fr/trust-safety/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.60</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/trust-safety/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/trust-safety/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/trust-safety/"/>
@@ -3082,9 +3082,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/it/trust-safety/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.60</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/trust-safety/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/trust-safety/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/trust-safety/"/>
@@ -3104,9 +3104,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/pt/trust-safety/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.60</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/trust-safety/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/trust-safety/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/trust-safety/"/>
@@ -3126,9 +3126,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/ja/trust-safety/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.60</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/trust-safety/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/trust-safety/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/trust-safety/"/>
@@ -3148,9 +3148,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/ko/trust-safety/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.60</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/trust-safety/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/trust-safety/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/trust-safety/"/>
@@ -3170,9 +3170,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/zh-cn/trust-safety/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.60</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/trust-safety/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/trust-safety/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/trust-safety/"/>
@@ -3192,9 +3192,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/zh-tw/trust-safety/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.60</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/trust-safety/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/trust-safety/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/trust-safety/"/>
@@ -3214,9 +3214,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/th/trust-safety/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.60</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/trust-safety/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/trust-safety/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/trust-safety/"/>
@@ -3236,9 +3236,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/id/trust-safety/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.60</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/trust-safety/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/trust-safety/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/trust-safety/"/>
@@ -3258,9 +3258,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/ar/trust-safety/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.60</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/trust-safety/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/trust-safety/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/trust-safety/"/>
@@ -3280,9 +3280,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/ru/trust-safety/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.60</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/trust-safety/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/trust-safety/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/trust-safety/"/>
@@ -3302,9 +3302,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/travel-guide/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-23</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.9</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/travel-guide/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/travel-guide/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/travel-guide/"/>
@@ -3324,9 +3324,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/es/travel-guide/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-23</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.68</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/travel-guide/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/travel-guide/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/travel-guide/"/>
@@ -3346,9 +3346,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/vi/travel-guide/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-23</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.68</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/travel-guide/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/travel-guide/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/travel-guide/"/>
@@ -3368,9 +3368,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/de/travel-guide/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-23</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.68</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/travel-guide/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/travel-guide/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/travel-guide/"/>
@@ -3390,9 +3390,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/fr/travel-guide/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-23</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.68</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/travel-guide/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/travel-guide/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/travel-guide/"/>
@@ -3412,9 +3412,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/it/travel-guide/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-23</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.68</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/travel-guide/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/travel-guide/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/travel-guide/"/>
@@ -3434,9 +3434,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/pt/travel-guide/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-23</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.68</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/travel-guide/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/travel-guide/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/travel-guide/"/>
@@ -3456,9 +3456,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/ja/travel-guide/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-23</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.68</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/travel-guide/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/travel-guide/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/travel-guide/"/>
@@ -3478,9 +3478,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/ko/travel-guide/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-23</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.68</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/travel-guide/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/travel-guide/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/travel-guide/"/>
@@ -3500,9 +3500,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/zh-cn/travel-guide/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-23</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.68</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/travel-guide/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/travel-guide/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/travel-guide/"/>
@@ -3522,9 +3522,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/zh-tw/travel-guide/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-23</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.68</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/travel-guide/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/travel-guide/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/travel-guide/"/>
@@ -3544,9 +3544,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/th/travel-guide/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-23</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.68</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/travel-guide/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/travel-guide/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/travel-guide/"/>
@@ -3566,9 +3566,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/id/travel-guide/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-23</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.68</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/travel-guide/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/travel-guide/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/travel-guide/"/>
@@ -3588,9 +3588,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/ar/travel-guide/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-23</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.68</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/travel-guide/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/travel-guide/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/travel-guide/"/>
@@ -3610,9 +3610,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/ru/travel-guide/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-23</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.68</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/travel-guide/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/travel-guide/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/travel-guide/"/>
@@ -3632,9 +3632,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/visa-immigration/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-25</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.9</priority>
+    <priority>0.95</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/visa-immigration/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/visa-immigration/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/visa-immigration/"/>
@@ -3654,9 +3654,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/es/visa-immigration/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-25</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.9</priority>
+    <priority>0.71</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/visa-immigration/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/visa-immigration/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/visa-immigration/"/>
@@ -3676,9 +3676,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/vi/visa-immigration/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-25</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.9</priority>
+    <priority>0.71</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/visa-immigration/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/visa-immigration/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/visa-immigration/"/>
@@ -3698,9 +3698,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/de/visa-immigration/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-25</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.9</priority>
+    <priority>0.71</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/visa-immigration/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/visa-immigration/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/visa-immigration/"/>
@@ -3720,9 +3720,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/fr/visa-immigration/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-25</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.9</priority>
+    <priority>0.71</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/visa-immigration/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/visa-immigration/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/visa-immigration/"/>
@@ -3742,9 +3742,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/it/visa-immigration/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-25</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.9</priority>
+    <priority>0.71</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/visa-immigration/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/visa-immigration/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/visa-immigration/"/>
@@ -3764,9 +3764,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/pt/visa-immigration/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-25</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.9</priority>
+    <priority>0.71</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/visa-immigration/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/visa-immigration/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/visa-immigration/"/>
@@ -3786,9 +3786,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/ja/visa-immigration/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-25</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.9</priority>
+    <priority>0.71</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/visa-immigration/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/visa-immigration/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/visa-immigration/"/>
@@ -3808,9 +3808,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/ko/visa-immigration/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-25</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.9</priority>
+    <priority>0.71</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/visa-immigration/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/visa-immigration/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/visa-immigration/"/>
@@ -3830,9 +3830,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/zh-cn/visa-immigration/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-25</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.9</priority>
+    <priority>0.71</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/visa-immigration/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/visa-immigration/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/visa-immigration/"/>
@@ -3852,9 +3852,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/zh-tw/visa-immigration/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-25</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.9</priority>
+    <priority>0.71</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/visa-immigration/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/visa-immigration/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/visa-immigration/"/>
@@ -3874,9 +3874,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/th/visa-immigration/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-25</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.9</priority>
+    <priority>0.71</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/visa-immigration/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/visa-immigration/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/visa-immigration/"/>
@@ -3896,9 +3896,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/id/visa-immigration/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-25</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.9</priority>
+    <priority>0.71</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/visa-immigration/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/visa-immigration/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/visa-immigration/"/>
@@ -3918,9 +3918,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/ar/visa-immigration/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-25</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.9</priority>
+    <priority>0.71</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/visa-immigration/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/visa-immigration/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/visa-immigration/"/>
@@ -3940,9 +3940,9 @@
   </url>
   <url>
     <loc>https://flysmartglobal.pages.dev/ru/visa-immigration/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-25</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.9</priority>
+    <priority>0.71</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://flysmartglobal.pages.dev/visa-immigration/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://flysmartglobal.pages.dev/es/visa-immigration/"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://flysmartglobal.pages.dev/vi/visa-immigration/"/>
