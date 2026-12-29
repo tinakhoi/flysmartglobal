@@ -133,7 +133,9 @@ try {
   await page.waitForFunction(() => document.querySelector("#fsg-ddash-results")?.textContent.includes("Kyoto"));
   await page.evaluate(() => window.dispatchEvent(new CustomEvent("fsg:destination-cleared")));
   assert.equal((await page.locator("#fsg-ddash-results").textContent()).trim(), "");
-  assert.match(await page.locator("#fsg-ddash-status").textContent(), /Choose a city/);
+  const activeDashboardLanguage = await page.locator("#language").inputValue();
+  const chooseCityMessage = activeDashboardLanguage === "vi" ? /Chọn thành phố/ : activeDashboardLanguage === "es" ? /Elige una ciudad/ : /Choose a city/;
+  assert.match(await page.locator("#fsg-ddash-status").textContent(), chooseCityMessage, "Cleared weather status must follow the currently selected EN/ES/VI language");
 
   // Dashboard search must disambiguate duplicate city names and preserve the exact selected result.
   const dashboardInput = page.locator("#fsg-ddash-query");
