@@ -12,6 +12,7 @@ on:
       - feature/step-5-2-ai-translator-completion
       - feat/official-source-website-translation
       - feat/global-travel-intelligence-search
+      - feat/oag-flight-info-integration
       - feat/step54-global-15-language-platform
     paths:
       - "worker/**"
