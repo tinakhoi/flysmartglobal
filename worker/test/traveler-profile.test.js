@@ -12,6 +12,8 @@ test("Traveler Profile is account-owned and stored only after explicit save cons
   assert.match(worker,/ON CONFLICT\(user_id\) DO UPDATE/);
   assert.match(migration,/user_id TEXT PRIMARY KEY REFERENCES users\(id\) ON DELETE CASCADE/);
   assert.match(migration,/CHECK\(length\(profile_json\) <= 20000\)/);
+  assert.match(worker,/SELECT COUNT\(\*\) AS n FROM traveler_profiles/);
+  assert.match(worker,/travelerProfiles/);
 });
 
 test("Traveler Profile deletion is authenticated, scoped to the signed-in owner and audited",()=>{
