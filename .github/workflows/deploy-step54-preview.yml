@@ -80,6 +80,20 @@ jobs:
             exit 1
           fi
           set -o pipefail
+          echo "Preflight: check shared Workers/Pages Functions quota before deploying Preview."
+          HEALTH_FILE="$(mktemp)"
+          HEALTH_STATUS="$(curl --silent --show-error --max-time 15 -o "$HEALTH_FILE" -w '%{http_code}' "https://flysmartglobal-api-staging.tinakhoi0303.workers.dev/api/health" || true)"
+          HEALTH_BODY="$(cat "$HEALTH_FILE" 2>/dev/null || true)"
+          if printf '%s' "$HEALTH_BODY" | grep -Eqi '(^|[^0-9])1027([^0-9]|$)|daily request limit|daily usage allowance'; then
+            echo "::error::STAGING_BLOCKED_WORKERS_DAILY_LIMIT: Cloudflare Workers Free daily request quota is exhausted (Error 1027). Stop here; it resets at 00:00 UTC. No paid provider or plan was enabled."
+            exit 2
+          fi
+          if [ "$HEALTH_STATUS" != "200" ] || ! printf '%s' "$HEALTH_BODY" | grep -q '"ok"[[:space:]]*:[[:space:]]*true'; then
+            echo "::error::Staging Worker health preflight failed (HTTP $HEALTH_STATUS): $HEALTH_BODY"
+            exit 1
+          fi
+          echo "Staging Worker health preflight passed."
+          rm -f "$HEALTH_FILE"
           npx --yes wrangler@4 --cwd "$GITHUB_WORKSPACE" pages deploy dist \
             --project-name flysmartglobal \
             --branch fix/step54-restore-trilingual-switching \
@@ -92,24 +106,6 @@ jobs:
             exit 1
           fi
           echo "Exact Pages deployment URL: $PREVIEW_URL"
-          echo "Checking the staging Worker directly before testing Pages Functions."
-          STAGING_HEALTH="$(curl --silent --show-error --max-time 15 "https://flysmartglobal-api-staging.tinakhoi0303.workers.dev/api/health" || true)"
-          printf '%s' "$STAGING_HEALTH" | node -e '
-            let raw=""; process.stdin.on("data", chunk => raw += chunk);
-            process.stdin.on("end", () => {
-              let body; try { body=JSON.parse(raw); } catch {
-                console.error("Staging Worker health endpoint did not return JSON:", raw.slice(0,500)); process.exit(1);
-              }
-              if (body.error_code===1027 || body.error_name==="workers_daily_limit") {
-                console.error("STAGING_BLOCKED_WORKERS_DAILY_LIMIT: the shared Cloudflare Workers/Pages Functions free daily request allowance is exhausted; it resets at 00:00 UTC.");
-                process.exit(2);
-              }
-              if (body.ok!==true) {
-                console.error("Staging Worker health check failed:", JSON.stringify(body).slice(0,1000));
-                process.exit(1);
-              }
-              console.log("Staging Worker is healthy; a missing Pages bridge marker is not an upstream Worker outage.");
-            });'
           PREVIEW_ALIAS_URL="$(grep -Eo 'https://[a-z0-9-]+[.]flysmartglobal[.]pages[.]dev' /tmp/fsg-pages-deploy.log | tail -n 1)"
           echo "Pages branch alias URL: $PREVIEW_ALIAS_URL"
           VERIFIED_PREVIEW_URL=""
