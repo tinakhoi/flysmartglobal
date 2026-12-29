@@ -21,7 +21,7 @@ async function post(path, payload) {
         body: JSON.stringify(payload),
         // A stalled Pages → Worker → Workers AI request must not hold the
         // staging concurrency group until the entire job-level timeout.
-        signal: AbortSignal.timeout(45000)
+        signal: AbortSignal.timeout(25000)
       });
     } catch (error) {
       if (error?.name === "TimeoutError" || error?.name === "AbortError") {
@@ -68,6 +68,7 @@ let translationBlocked = false;
 let quotaExhausted = false;
 let rateLimited = false;
 for (const locale of liveLocales) {
+  console.log("Testing live Pages-to-staging Workers AI translation:", locale);
   const result = await post("/api/translate", {
     texts: ["The traveler must present a valid passport before boarding the international flight."],
     targetLanguage: locale,
@@ -75,6 +76,7 @@ for (const locale of liveLocales) {
     cacheScope: "public-ui"
   });
   liveResults.push({ locale, ...result });
+  assert.equal(result.response.headers.get("x-fsg-api-bridge"), "staging-pages-function", locale + " must pass through the deployed Pages API bridge to staging Worker");
   const quota = result.data?.error_code === 1027 ||
     result.data?.error_name === "workers_daily_limit" ||
     (result.response.status === 503 && /daily usage allowance is exhausted/i.test(result.data?.error || ""));
@@ -90,6 +92,7 @@ for (const locale of liveLocales) {
     break;
   }
   assert.ok(result.response.ok, locale + " translation returned HTTP " + result.response.status + ": " + JSON.stringify(result.data));
+  console.log("Live translation response received:", locale, "HTTP", result.response.status);
   assert.equal(result.data.ok, true, locale + " translation must return ok=true");
   assert.equal(result.data.targetLanguage, locale);
   assert.equal(result.data.provider, "Cloudflare Workers AI");
