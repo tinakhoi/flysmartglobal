@@ -45,6 +45,36 @@ async function post(path, payload) {
   return { response, data };
 }
 
+async function postThroughVerifiedPagesBridge(path, payload) {
+  let last;
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    last = await post(path, payload);
+    const marker = last.response.headers.get("x-fsg-api-bridge");
+    if (marker === "staging-pages-function") return last;
+    const diagnostic = {
+      attempt,
+      status: last.response.status,
+      finalUrl: last.response.url,
+      redirected: last.response.redirected,
+      bridge: marker,
+      contentType: last.response.headers.get("content-type"),
+      server: last.response.headers.get("server"),
+      body: JSON.stringify(last.data).slice(0, 500)
+    };
+    console.warn("Pages API bridge marker missing; retrying without counting this as a translation:", JSON.stringify(diagnostic));
+    // A branch-alias edge can briefly serve a stale deployment while Pages
+    // finishes propagating. Retry only when the marker proves the request did
+    // not traverse the Pages Function; do not retry Worker 429/quota responses.
+    if (last.response.status === 429 || last.data?.error_code === 1027 ||
+        last.data?.error_name === "workers_daily_limit" || attempt === 3) {
+      throw new Error("Preview API bridge was not invoked for " + payload.targetLanguage +
+        ": " + JSON.stringify(diagnostic));
+    }
+    await new Promise(resolve => setTimeout(resolve, 2000));
+  }
+  throw new Error("Preview API bridge verification failed for " + payload.targetLanguage);
+}
+
 const manifest = await get("/locales/manifest.json");
 const localeData = JSON.parse(manifest.body);
 assert.equal(localeData.languages.length, 15, "The deployed locale manifest must expose 15 languages.");
@@ -87,14 +117,13 @@ await new Promise(resolve => setTimeout(resolve, 65000));
 for (const [localeIndex, locale] of liveLocales.entries()) {
   if (localeIndex > 0) await new Promise(resolve => setTimeout(resolve, 5200));
   console.log("Testing live Pages-to-staging Workers AI translation:", locale);
-  const result = await post("/api/translate", {
+  const result = await postThroughVerifiedPagesBridge("/api/translate", {
     texts: ["A valid passport is required for boarding."],
     targetLanguage: locale,
     sourceLanguage: "en",
     cacheScope: "public-ui"
   });
   liveResults.push({ locale, ...result });
-  assert.equal(result.response.headers.get("x-fsg-api-bridge"), "staging-pages-function", locale + " must pass through the deployed Pages API bridge to staging Worker");
   const quota = result.data?.error_code === 1027 ||
     result.data?.error_name === "workers_daily_limit" ||
     (result.response.status === 503 && /daily usage allowance is exhausted/i.test(result.data?.error || ""));
