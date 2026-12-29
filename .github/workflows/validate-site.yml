@@ -230,7 +230,7 @@ jobs:
               if (bridge !== "staging-pages-function") {
                 throw new Error(path + " did not execute the staging Pages API bridge (x-fsg-api-bridge=" + bridge + "). Refusing to treat a static HTML fallback as API success.");
               }
-              if (!/application\\/(?:[\\w.+-]+\\+)?json/i.test(contentType)) {
+              if (!/application\/(?:[\w.+-]+\+)?json/i.test(contentType)) {
                 throw new Error(path + " returned non-JSON content through the Pages API bridge: " + contentType + " " + rawBody.slice(0, 240));
               }
               let body = null;
