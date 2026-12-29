@@ -66,6 +66,20 @@ Still not accepted:
 - The 12 extended locales rely on Workers AI for page text not present in static dictionaries. When the free allowance or service is unavailable, original text remains and the UI reports partial/unavailable status. This is not proof of complete 15-language content coverage.
 - Staging must prove actual non-English page content for representative pages in all 15 locales, including dynamic widgets and forms.
 
+## Latest CI evidence (29 Dec 2026, approximately 16:03 UTC)
+
+On the latest consolidated integration SHA `fc77aedfdba4c4bb67b4a514c25febdc31cb3d85`:
+- Static site / JavaScript validation passed.
+- Responsive browser smoke passed.
+- Step 5.2 translator browser smoke passed.
+- Step 5.3 Admin browser smoke passed.
+- Destination search, My Trips, flight price alerts, pre-booking visa and Visa & Immigration browser smoke passed.
+- Step 5.1 Worker visa-engine regression suite passed.
+- Android Translator build passed.
+- The combined workflow then failed only at resolving the exact Cloudflare Pages Preview URL because the Cloudflare Pages check itself reported **Build failed**. This means API/locale end-to-end behavior on the real Pages Preview is still unverified. The private Cloudflare build log is not exposed through the GitHub check summary, so the precise Pages build error cannot be responsibly inferred from CI alone.
+
+The Step 5.5 prototype's local responsive browser smoke also passed at 320px, 390px, 768px and desktop. Its Cloudflare Pages Preview build likewise reported **Build failed**. It is not the live homepage.
+
 ## Infrastructure safety
 
 - The D1 Time Travel workflow verified that Time Travel metadata is available. Its restore steps were skipped; no data was restored and this does **not** prove that the D1 daily read quota has reset.
