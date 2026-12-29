@@ -237,7 +237,7 @@ test("dynamic widget and DOM localization clients share one throttled request tr
     "The shared queue must honor Retry-After cooldowns.");
   assert.ok(localizer.includes("window.FSGTranslationTransport?.request"),
     "DOM localization must use the shared transport rather than a private fetch queue.");
-  assert.ok(localizer.includes("keep the completed translation in cache"),
+  assert.ok(localizer.includes("Even if a later DOM mutation superseded this pass, keep the completed"),
     "A completed request must populate cache even when a newer DOM pass supersedes it.");
 });
 
