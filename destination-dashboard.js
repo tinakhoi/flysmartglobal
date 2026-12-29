@@ -289,7 +289,13 @@
   language?.addEventListener("change",renderCopy);
   // Route-based locale changes use the shared event rather than a native select change.
   // Re-render cached weather immediately so EN/ES/VI labels cannot remain stale.
-  window.addEventListener("fsg:language-changed",renderCopy);
+  window.addEventListener("fsg:language-changed",event=>{
+    // Keep the dashboard selector state in sync with both legacy {language}
+    // and route-switcher {locale} event payloads before repainting cached data.
+    const next=event&&event.detail&&(event.detail.language||event.detail.locale);
+    if(language&&typeof next==="string"&&/^[a-z]{2}(?:-[a-z]{2})?$/i.test(next))language.value=next.toLowerCase();
+    renderCopy();
+  });
   window.addEventListener("fsg:destination-cleared",()=>{
     requestSequence++;
     cancelPendingRequests();
