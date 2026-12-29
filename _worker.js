@@ -29,11 +29,33 @@ function injectLocaleRuntime(html, locale, contentLanguage, fallback) {
   const scripts = [
     ["/fsg-i18n.js", "fsg-i18n.js"],
     ["/universal-website-language-bridge.js", "universal-website-language-bridge.js"],
-    ["/fsg-language-switcher.js", "fsg-language-switcher.js"]
+    ["/fsg-language-switcher.js", "fsg-language-switcher.js"],
+    ["/fsg-global-dom-localizer.js", "fsg-global-dom-localizer.js"]
   ].filter(([src]) => !html.includes('src="' + src) && !html.includes("src='" + src))
    .map(([src]) => '<script src="' + src + '" defer></script>').join("");
   const runtime = bootstrap + scripts;
   return /<\/head>/i.test(html) ? html.replace(/<\/head>/i, runtime + "</head>") : runtime + html;
+}
+
+function injectLocaleSeo(html, requestUrl, locale, assetPath) {
+  const url = new URL(requestUrl);
+  const canonicalOrigin = url.hostname.endsWith(".flysmartglobal.pages.dev") && url.hostname !== "flysmartglobal.pages.dev"
+    ? "https://flysmartglobal.pages.dev"
+    : url.origin;
+  const pathFor = code => code === "en" ? assetPath : "/" + code + (assetPath === "/" ? "/" : assetPath);
+  const languageTag = code => ({"zh-cn":"zh-CN","zh-tw":"zh-TW"}[code] || code);
+  const escapeAttr = value => String(value).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;");
+  const links = [
+    '<link rel="canonical" href="' + escapeAttr(canonicalOrigin + pathFor(locale)) + '">',
+    ...LOCALES.map(code => '<link rel="alternate" hreflang="' + languageTag(code) + '" href="' + escapeAttr(canonicalOrigin + pathFor(code)) + '">'),
+    '<link rel="alternate" hreflang="x-default" href="' + escapeAttr(canonicalOrigin + assetPath) + '">'
+  ].join("");
+  let result = String(html).replace(/<link\b(?=[^>]*\brel\s*=\s*["'](?:canonical|alternate)["'])[^>]*>/gi,"");
+  result = result.replace(/<html\b([^>]*)>/i, (tag, attrs) => {
+    const clean = attrs.replace(/\s(?:lang|dir)\s*=\s*(["'])[^"']*\1/gi,"");
+    return '<html' + clean + ' lang="' + locale + '" dir="' + (locale === "ar" ? "rtl" : "ltr") + '">';
+  });
+  return /<\/head>/i.test(result) ? result.replace(/<\/head>/i, links + "</head>") : links + result;
 }
 
 async function fetchAsset(request, env, pathname) {
@@ -71,7 +93,8 @@ async function servePage(request, env) {
   const original = await response.text();
   const contentLanguage = pageLanguage(original);
   if (route && contentLanguage !== locale) fallback = true;
-  const html = injectLocaleRuntime(original, locale, contentLanguage, fallback);
+  const assetPath = route?.assetPath || url.pathname || "/";
+  const html = injectLocaleRuntime(injectLocaleSeo(original, url, locale, assetPath), locale, contentLanguage, fallback);
   const headers = new Headers(response.headers);
   headers.set("content-type", "text/html; charset=utf-8");
   headers.set("content-language", contentLanguage);
