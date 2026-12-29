@@ -109,7 +109,7 @@ jobs:
             if printf '%s' "$HEALTH_BODY" | grep -Eqi '(^|[^0-9])1027([^0-9]|$)|daily request limit|daily usage allowance'; then
               STAGING_WORKERS_AI_QUOTA="exhausted"
               echo "::notice::Cloudflare Error 1027 confirmed. Live bridge and translation probes remain disabled until quota reset."
-            elif [ "$HEALTH_STATUS" = "200" ] && printf '%s' "$HEALTH_BODY" | grep -q '"ok'[[:space:]]*:[[:space:]]*true'; then
+            elif [ "$HEALTH_STATUS" = "200" ] && printf '%s' "$HEALTH_BODY" | grep -Eq '"ok"[[:space:]]*:[[:space:]]*true'; then
               STAGING_WORKERS_AI_QUOTA="available"
               echo "Staging Worker health preflight passed."
             else
