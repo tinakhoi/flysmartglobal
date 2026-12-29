@@ -109,7 +109,7 @@ for (const route of sitemapRoutes) {
       "Sitemap is missing " + locale + " version of " + route);
   }
 }
-const sitemapBlocks = [...sitemap.body.matchAll(/<url>([\\s\\S]*?)<\\/url>/g)].map(match => match[1]);
+const sitemapBlocks = [...sitemap.body.matchAll(/<url>([\s\S]*?)<\/url>/g)].map(match => match[1]);
 assert.equal(sitemapBlocks.length, 180, "Sitemap must contain 12 routes × 15 locales.");
 for (const block of sitemapBlocks) {
   assert.equal((block.match(/hreflang=/g) || []).length, 16,
