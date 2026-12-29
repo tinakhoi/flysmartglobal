@@ -76,9 +76,15 @@ export async function translateWebsitePage(request,env){
   const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(env.SESSION_SECRET),{name:"HMAC",hash:"SHA-256"},false,["sign"]);
   const digest=await crypto.subtle.sign("HMAC",key,new TextEncoder().encode("website-reader|"+ip));
   const rateKey="website-reader|"+[...new Uint8Array(digest)].map(x=>x.toString(16).padStart(2,"0")).join("");
-  const recent=await env.DB.prepare("SELECT COUNT(*) AS n FROM auth_attempts WHERE attempt_key=? AND julianday(attempted_at)>julianday('now','-1 minute')").bind(rateKey).first();
-  if(Number(recent?.n||0)>=3)return json({ok:false,error:"Website reader rate limit reached. Please wait before opening another page."},429);
-  await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) VALUES(?,?)").bind(crypto.randomUUID(),rateKey).run();
+  await env.DB.prepare("DELETE FROM auth_attempts WHERE attempt_key=? AND julianday(attempted_at)<julianday('now','-1 day')").bind(rateKey).run();
+  // Reserve the page slot atomically. SELECT-then-INSERT can race when several
+  // reader tabs open together and exceed the intended per-IP request ceiling.
+  const reservation=await env.DB.prepare(
+    "INSERT INTO auth_attempts(id,attempt_key) SELECT ?,? WHERE (SELECT COUNT(*) FROM auth_attempts WHERE attempt_key=? AND julianday(attempted_at)>julianday('now','-1 minute')) < 3"
+  ).bind(crypto.randomUUID(),rateKey,rateKey).run();
+  if(Number(reservation?.meta?.changes||0)!==1){
+    return json({ok:false,error:"Website reader rate limit reached. Please wait before opening another page.",retryAfterSeconds:60,limit:3,windowSeconds:60},429);
+  }
   const targetModelLanguage=modelLanguageCode(target);
   let current=requested;
   let response=null;
