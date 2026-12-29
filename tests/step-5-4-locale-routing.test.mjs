@@ -42,7 +42,7 @@ test("canonical locale registry contains the requested 15 languages and complete
 test("website translation reader localizes its controls in all 15 languages and sets Arabic RTL", () => {
   const reader = readFileSync(new URL("../website-translation/index.html", import.meta.url), "utf8");
   for (const locale of ["en","es","vi","de","fr","it","pt","ja","ko","zh-cn","zh-tw","th","id","ar","ru"]) {
-    assert.ok(reader.includes(locale + ":{reader:"), "Reader chrome dictionary missing " + locale);
+    assert.ok(reader.includes(locale + ":{reader:") || reader.includes("\"" + locale + "\":{reader:"), "Reader chrome dictionary missing " + locale);
   }
   const inlineScripts = [...reader.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(match => match[1]);
   assert.equal(inlineScripts.length, 1, "Reader must expose one self-contained application script.");
