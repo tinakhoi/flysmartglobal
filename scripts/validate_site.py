@@ -476,13 +476,22 @@ if sitemap.exists():
     try:
         tree = ET.parse(sitemap)
         ns = {"sm": "http://www.sitemaps.org/schemas/sitemap/0.9"}
+        sitemap_locales = {"en", "es", "vi", "de", "fr", "it", "pt", "ja", "ko", "zh-cn", "zh-tw", "th", "id", "ar", "ru"}
         for node in tree.findall(".//sm:loc", ns):
             url = (node.text or "").strip()
-            path = local_path(url.replace("https://flysmartglobal.pages.dev", ""))
+            route = url.replace("https://flysmartglobal.pages.dev", "")
+            # Locale-prefixed routes are virtual Pages Function routes. Their
+            # content is served by stripping the locale prefix and resolving
+            # the underlying static page; validate that real source asset.
+            segments = route.strip("/").split("/") if route.strip("/") else []
+            if segments and segments[0].lower() in sitemap_locales:
+                remainder = segments[1:]
+                route = "/" + ("/".join(remainder) + "/" if remainder else "")
+            path = local_path(route)
             if path is not None:
                 target = path / "index.html" if path.is_dir() else path
                 if not target.exists():
-                    errors.append(f"Sitemap URL has no matching file: {url}")
+                    errors.append(f"Sitemap URL has no matching source page (including locale middleware resolution): {url}")
     except ET.ParseError as exc:
         errors.append(f"Invalid sitemap.xml: {exc}")
 else:
