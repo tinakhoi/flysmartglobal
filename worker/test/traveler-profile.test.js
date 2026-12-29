@@ -14,6 +14,11 @@ test("Traveler Profile is account-owned and stored only after explicit save cons
   assert.match(migration,/CHECK\(length\(profile_json\) <= 20000\)/);
 });
 
+test("Traveler Profile deletion is authenticated, scoped to the signed-in owner and audited",()=>{
+  assert.match(worker,/if\(method===\"DELETE\"\)\{\s*await env\.DB\.prepare\(\"DELETE FROM traveler_profiles WHERE user_id=\?\"\)\.bind\(profileUser\.id\)\.run\(\);\s*await audit\(env,profileUser\.id,\"traveler_profile\.deleted\",\"traveler_profile\",profileUser\.id\);\s*return json\(\{ok:true,deleted:true\}/);
+  assert.match(worker,/if\(!profileUser\)return fail\(\"Sign in to manage your Traveler Profile\.",401\)/);
+});
+
 test("Saved Traveler Profile is retrieved only for the signed-in owner and AI sharing requires per-request consent",()=>{
   assert.match(worker,/useSavedTravelerProfile===true/);
   assert.match(worker,/profileContextConsent!==true/);
