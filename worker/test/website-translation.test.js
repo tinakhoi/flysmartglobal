@@ -25,6 +25,19 @@ test("reader extracts readable text only and excludes scripts and form controls"
 });
 test("reader detects Spanish page language from the HTML lang attribute",()=>{const result=extractReadableBlocks('<html lang="es"><h1>Hola</h1></html>');assert.equal(result.sourceLanguage,"es");assert.equal(result.sourceLanguageDetected,true);});
 
+test("reader normalizes regional and script-tagged HTML language values",()=>{
+  const regional=extractReadableBlocks('<html lang="es-MX"><h1>Hola</h1></html>');
+  assert.equal(regional.sourceLanguage,"es");
+  assert.equal(regional.sourceLanguageDetected,true);
+  const traditional=extractReadableBlocks('<html lang="zh-Hant-TW"><h1>歡迎</h1></html>');
+  assert.equal(traditional.sourceLanguage,"zh-tw");
+  assert.equal(traditional.sourceLanguageDetected,true);
+  const unsupported=extractReadableBlocks('<html lang="xx-YY"><h1>Hello</h1></html>');
+  assert.equal(unsupported.sourceLanguage,"en");
+  assert.equal(unsupported.sourceLanguageDetected,false);
+});
+
+
 test("website reader translates public HTML using ISO language codes and returns extracted text",async()=>{
   const original=globalThis.fetch,bindings=env();
   globalThis.fetch=async url=>{
