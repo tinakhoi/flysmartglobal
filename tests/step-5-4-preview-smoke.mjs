@@ -108,6 +108,10 @@ for (const locale of liveLocales) {
 const browser = await chromium.launch({ headless: true });
 try {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  const browserDiagnostics = { pageErrors: [], failedRequests: [], localizerLoaded: false };
+  page.on("pageerror", error => browserDiagnostics.pageErrors.push(String(error)));
+  page.on("requestfailed", request => browserDiagnostics.failedRequests.push({ url: request.url(), error: request.failure()?.errorText || "request failed" }));
+  page.on("console", message => { if (message.type() === "error") browserDiagnostics.pageErrors.push("console: " + message.text()); });
   // One real API request above verifies the live service. Browser localization
   // is then deterministic and does not exhaust the shared per-IP rate limit.
   await page.route("**/api/translate", async route => {
@@ -133,11 +137,21 @@ try {
     });
   });
   await page.goto(base + "/de/travel-tools/", { waitUntil: "domcontentloaded", timeout: 60000 });
-  await page.waitForFunction(() => {
-    return ["translated","partial","unavailable","native"].includes(
+  try {
+    await page.waitForFunction(() => !!window.FSGGlobalLocalizer, null, { timeout: 15000 });
+    browserDiagnostics.localizerLoaded = true;
+    await page.waitForFunction(() => ["translated","partial","unavailable","native"].includes(
       document.documentElement.dataset.fsgLocalizationStatus
-    );
-  }, null, { timeout: 60000 });
+    ), null, { timeout: 45000 });
+  } catch (error) {
+    const state = await page.evaluate(() => ({ url: location.href, readyState: document.readyState,
+      locale: document.documentElement.dataset.fsgLocale || null,
+      status: document.documentElement.dataset.fsgLocalizationStatus || null,
+      scripts: Array.from(document.scripts).map(script => ({ src: script.src, loaded: !!script.dataset.loaded })),
+      localizer: typeof window.FSGGlobalLocalizer,
+      bodyText: (document.body?.innerText || "").slice(0, 500) })).catch(() => null);
+    throw new Error("German localization did not reach a terminal state: " + JSON.stringify({ state, browserDiagnostics }) + "; " + error.message);
+  }
   const localization = await page.evaluate(() => ({
     locale: document.documentElement.dataset.fsgLocale,
     status: document.documentElement.dataset.fsgLocalizationStatus,
