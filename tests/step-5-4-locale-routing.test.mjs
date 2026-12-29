@@ -100,8 +100,8 @@ test("EN/ES/VI language changes stay in-page on unprefixed pages instead of rout
   assert.match(switcher, /function explicitRouteLocale\(\)/);
   assert.match(switcher, /if \(!explicitRouteLocale\(\) && \["en", "es", "vi"\]\.includes\(locale\) && typeof window\.setLanguage === "function"\)/);
   assert.match(switcher, /applyInPageLocale\(locale, select\)/);
-  assert.match(switcher, /window\.FSG_ROUTE_LOCALE = locale/);
-  assert.match(switcher, /window\.FSG_CONTENT_LANGUAGE = locale/);
+  assert.match(switcher, /window\.FSG_ROUTE_LOCALE = code/);
+  assert.match(switcher, /window\.FSG_CONTENT_LANGUAGE = code/);
   assert.match(switcher, /window\.dispatchEvent\(new CustomEvent\("fsg:language-changed"/);
   assert.match(switcher, /const explicit = explicitRouteLocale\(\);\s*if \(explicit\) return explicit/);
   assert.match(switcher, /if \(select && select\.value\) return normalize\(select\.value\)/);
