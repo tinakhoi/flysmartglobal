@@ -12,7 +12,7 @@ function env({ai=true,rate=0}={}){
   return {
     SITE_ORIGIN:ORIGIN,
     SESSION_SECRET:"translation-test-session-secret-with-more-than-32-characters",
-    AI:ai?{async run(model,input){calls.push({model,input});return {translated_text:input.target_lang==="ja"?"こんにちは":"Hola mundo"};}}:undefined,
+    AI:ai?{async run(model,input){calls.push({model,input});return {translated_text:input.target_lang==="ja"?"こんにちは":input.target_lang==="zh"?"简体中文":"Hola mundo"};}}:undefined,
     DB:{prepare(sql){return {sql,bind(){return this},async first(){return {n:rate}},async run(){return {success:true,meta:{changes:1}}}}}},
     __aiCalls:calls
   };
@@ -108,6 +108,7 @@ test("Chinese locale variants use the supported M2M100 Chinese model code",async
   assert.equal(response.status,200);
   assert.equal(data.targetLanguage,"zh-tw");
   assert.equal(bindings.__aiCalls[0].input.target_lang,"zh");
+  assert.equal(data.translations[0].text,"簡體中文","zh-TW must convert model Chinese output to Traditional Chinese with phrase-aware OpenCC.");
 });
 
 test("BCP-47 regional and Chinese script tags normalize without guessing unsupported languages",()=>{
