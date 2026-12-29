@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import worker from "../src/index.js";
+import { normalizeLanguageCode, modelLanguageCode } from "../src/translation-languages.js";
 
 const ORIGIN="https://flysmartglobal.pages.dev";
 function request(path,method="GET",payload){
@@ -11,7 +12,7 @@ function env({ai=true,rate=0}={}){
   return {
     SITE_ORIGIN:ORIGIN,
     SESSION_SECRET:"translation-test-session-secret-with-more-than-32-characters",
-    AI:ai?{async run(model,input){calls.push({model,input});return {translated_text:input.target_lang==="ja"?"こんにちは":"Hola mundo"};}}:undefined,
+    AI:ai?{async run(model,input){calls.push({model,input});return {translated_text:input.target_lang==="ja"?"こんにちは":input.target_lang==="zh"?"简体中文":"Hola mundo"};}}:undefined,
     DB:{prepare(sql){return {sql,bind(){return this},async first(){return {n:rate}},async run(){return {success:true,meta:{changes:1}}}}}},
     __aiCalls:calls
   };
@@ -42,6 +43,35 @@ test("translation invokes Cloudflare Workers AI with ISO language codes",async()
   assert.equal(data.translations[0].text,"こんにちは");
   assert.equal(bindings.__aiCalls.length,1);
   assert.deepEqual(bindings.__aiCalls[0],{model:"@cf/meta/m2m100-1.2b",input:{text:"Hello world",source_lang:"en",target_lang:"ja"}});
+});
+
+test("public UI translations use shared edge cache and skip repeated AI calls",async()=>{
+  const bindings=env();
+  const entries=new Map();
+  const previous=Object.getOwnPropertyDescriptor(globalThis,"caches");
+  Object.defineProperty(globalThis,"caches",{configurable:true,writable:true,value:{default:{
+    async match(key){const value=entries.get(key.url);return value?new Response(value):undefined;},
+    async put(key,response){entries.set(key.url,await response.text());}
+  }}});
+  try{
+    const payload={texts:["The traveler must present a valid passport."],sourceLanguage:"en",targetLanguage:"ja",cacheScope:"public-ui"};
+    const first=await worker.fetch(request("/api/translate","POST",payload),bindings);
+    const firstData=await first.json();
+    assert.equal(first.status,200);
+    assert.equal(firstData.translations[0].text,"こんにちは");
+    assert.equal(firstData.cacheHits,0);
+    assert.equal(bindings.__aiCalls.length,1);
+    const second=await worker.fetch(request("/api/translate","POST",payload),bindings);
+    const secondData=await second.json();
+    assert.equal(second.status,200);
+    assert.equal(secondData.translations[0].text,"こんにちは");
+    assert.equal(secondData.translations[0].cacheHit,true);
+    assert.equal(secondData.cacheHits,1);
+    assert.equal(bindings.__aiCalls.length,1,"a shared cached UI string must not invoke Workers AI again");
+  }finally{
+    if(previous)Object.defineProperty(globalThis,"caches",previous);
+    else delete globalThis.caches;
+  }
 });
 
 test("automatic source mode documents its English fallback and still translates",async()=>{
@@ -78,4 +108,27 @@ test("Chinese locale variants use the supported M2M100 Chinese model code",async
   assert.equal(response.status,200);
   assert.equal(data.targetLanguage,"zh-tw");
   assert.equal(bindings.__aiCalls[0].input.target_lang,"zh");
+  assert.equal(data.translations[0].text,"簡體中文","zh-TW must convert model Chinese output to Traditional Chinese with phrase-aware OpenCC.");
+});
+
+test("BCP-47 regional and Chinese script tags normalize without guessing unsupported languages",()=>{
+  assert.equal(normalizeLanguageCode("es-MX"),"es");
+  assert.equal(normalizeLanguageCode("pt_BR"),"pt");
+  assert.equal(normalizeLanguageCode("ar-EG"),"ar");
+  assert.equal(normalizeLanguageCode("zh-Hant-TW"),"zh-tw");
+  assert.equal(normalizeLanguageCode("zh-Hans-CN"),"zh-cn");
+  assert.equal(normalizeLanguageCode("xx-YY"),null);
+  assert.equal(modelLanguageCode("zh-TW"),"zh");
+});
+
+test("translation accepts regional source and target locale tags and sends normalized model codes",async()=>{
+  const bindings=env();
+  const response=await worker.fetch(request("/api/translate","POST",{
+    texts:["Hello world"],sourceLanguage:"en-US",targetLanguage:"es-MX"
+  }),bindings);
+  const data=await response.json();
+  assert.equal(response.status,200);
+  assert.equal(data.ok,true);
+  assert.equal(data.targetLanguage,"es");
+  assert.deepEqual(bindings.__aiCalls[0].input,{text:"Hello world",source_lang:"en",target_lang:"es"});
 });
