@@ -1188,6 +1188,7 @@ async function handle(request,env,executionCtx){
   }
 
   const user=await currentUser(request,env);
+  if(path.startsWith("/api/admin/")&&!user)return fail("Authentication required.",401);
   // Explicit opt-in: save only a minimal visa-readiness summary against an existing My Trip.
   if(path==="/api/visa/reports"&&method==="GET"){
     if(!user)return fail("Authentication required.",401);
