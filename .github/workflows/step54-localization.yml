@@ -7,6 +7,9 @@ on:
       - "wrangler.toml"
       - "tests/pages-api-bridge.test.mjs"
       - "tests/step-5-4-locale-routing.test.mjs"
+      - "tests/universal-website-language-bridge.test.cjs"
+      - "website-translation/**"
+      - "universal-website-language-bridge.js"
       - "index.html"
       - "fsg-*.js"
       - "locales/**"
@@ -15,6 +18,9 @@ on:
       - "worker/src/website-translation.js"
       - "worker/test/**"
       - "worker/package.json"
+      - "website-translation/**"
+      - "universal-website-language-bridge.js"
+      - "tests/universal-website-language-bridge.test.cjs"
       - "tests/responsive-smoke.mjs"
       - "tests/step-5-4-locale-routing.test.mjs"
       - ".github/workflows/step54-localization.yml"
@@ -35,7 +41,7 @@ jobs:
       - name: Install Worker dependencies for imported Worker modules
         run: npm install --prefix worker --no-package-lock --ignore-scripts
       - name: Run Step 5.4 locale tests
-        run: node --experimental-default-type=module --test tests/step-5-4-locale-routing.test.mjs
+        run: node --experimental-default-type=module --test tests/step-5-4-locale-routing.test.mjs tests/universal-website-language-bridge.test.cjs worker/test/website-translation.test.js
 
   responsive-browser:
     runs-on: ubuntu-latest
