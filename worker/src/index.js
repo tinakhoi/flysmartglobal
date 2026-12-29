@@ -16,9 +16,11 @@ import { getVisaDocumentTypes, getVisaIntelligenceBundle, syncGlobalVisaSources 
 import { receiveFlightByteWebhook, retryPendingFlightByteEvents } from "./flightbyte-webhook.js";
 import { createFlightWatch, listFlightWatches, cancelFlightWatch, listFlightNotifications, markFlightNotificationRead } from "./flightbyte-trip-watches.js";
 import { translateWebsitePage } from "./website-translation.js";
-import { LANGUAGES, LANGUAGE_CODES, modelLanguageCode } from "./translation-languages.js";
+import { LANGUAGES, LANGUAGE_CODES, normalizeLanguageCode, modelLanguageCode } from "./translation-languages.js";
+import OpenCC from "opencc-js";
 import { dateKeyInZone, zonedDateStartUtc, reportPeriodBuckets } from "./report-timezone.js";
 const SESSION_SECONDS = 60 *  60 * 24 * 14;
+const TRADITIONAL_CHINESE = OpenCC.Converter({ from: "cn", to: "tw" });
 const COOKIE = "__Host-fsg_session";
 const JSON_HEADERS = {"content-type":"application/json; charset=utf-8","cache-control":"no-store"};
 const json = (data, status=200, headers={}) => new Response(JSON.stringify(data), {status,headers:{...JSON_HEADERS,...headers}});
@@ -856,54 +858,85 @@ async function handle(request,env,executionCtx){
     if(!env.AI||typeof env.AI.run!=="function")return fail("Cloudflare Workers AI binding is unavailable. Check the Worker AI binding.",503);
     if(!env.DB||!env.SESSION_SECRET)return fail("Translation rate-limit security services are not configured.",503);
     const payload=await body(request);
-    const target=String(payload?.targetLanguage||"").toLowerCase();
-    const source=String(payload?.sourceLanguage||"auto").toLowerCase();
+    const target=normalizeLanguageCode(payload?.targetLanguage)||"";
+    const rawSource=String(payload?.sourceLanguage||"auto").trim().toLowerCase().replace(/_/g,"-");
+    const source=rawSource==="auto"?"auto":(normalizeLanguageCode(rawSource)||"");
     const texts=Array.isArray(payload?.texts)?payload.texts:null;
     
     if(!LANGUAGE_CODES.has(target)||!(source==="auto"||LANGUAGE_CODES.has(source))||!texts||texts.length<1||texts.length>20)return fail("Provide 1–20 text items and select a supported M2M100 language.",400);
     const normalized=texts.map(value=>typeof value==="string"?value.trim():"");
     const total=normalized.reduce((sum,value)=>sum+value.length,0);
     if(normalized.some(value=>!value||value.length>3000)||total>12000)return fail("Translation text is empty or exceeds the request size limit.",413);
-    const rateKey=await sign("cloudflare-ai-translate|"+(request.headers.get("CF-Connecting-IP")||"unknown"),env.SESSION_SECRET);
-    await env.DB.prepare("DELETE FROM auth_attempts WHERE attempt_key=? AND julianday(attempted_at)<julianday('now','-1 day')").bind(rateKey).run();
-    const recent=await env.DB.prepare("SELECT COUNT(*) AS n FROM auth_attempts WHERE attempt_key=? AND julianday(attempted_at)>julianday('now','-1 minute')").bind(rateKey).first();
-    if(Number(recent?.n||0)>=12)return fail("Translation rate limit reached. Please wait before trying again.",429);
-    await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) VALUES(?,?)").bind(randomId(),rateKey).run();
     const sourceLanguageCode=source==="auto"?"en":source;
     const sourceCode=modelLanguageCode(sourceLanguageCode);
     const targetModelLanguage=modelLanguageCode(target);
-    let activeModel="@cf/meta/m2m100-1.2b";
+    const sharedCache=payload?.cacheScope==="public-ui"&&globalThis.caches?.default?globalThis.caches.default:null;
+    const cacheKeys=[];
+    const cached=new Map();
+    if(sharedCache){
+      for(let index=0;index<normalized.length;index++){
+        const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode("fsg-public-ui-translation-v1\\0"+sourceLanguageCode+"\\0"+target+"\\0"+normalized[index]));
+        const hash=Array.from(new Uint8Array(digest),value=>value.toString(16).padStart(2,"0")).join("");
+        const key=new Request(new URL("/__fsg-translation-cache/"+hash,request.url).toString());
+        cacheKeys[index]=key;
+        try{
+          const hit=await sharedCache.match(key);
+          if(hit){
+            const entry=await hit.json();
+            if(typeof entry?.text==="string"&&entry.text.trim())cached.set(index,entry.text.trim());
+          }
+        }catch(error){console.warn("Public UI translation cache read failed:",String(error?.message||error).slice(0,120));}
+      }
+    }
+    const missingIndexes=normalized.map((_,index)=>index).filter(index=>!cached.has(index));
+    if(missingIndexes.length){
+      const rateKey=await sign("cloudflare-ai-translate|"+(request.headers.get("CF-Connecting-IP")||"unknown"),env.SESSION_SECRET);
+      await env.DB.prepare("DELETE FROM auth_attempts WHERE attempt_key=? AND julianday(attempted_at)<julianday('now','-1 day')").bind(rateKey).run();
+      // Atomically reserve one per-IP translation slot. A separate SELECT then
+      // INSERT races under concurrent DOM batches and can exceed the limit.
+      const reservation=await env.DB.prepare(
+        "INSERT INTO auth_attempts(id,attempt_key) SELECT ?,? WHERE (SELECT COUNT(*) FROM auth_attempts WHERE attempt_key=? AND julianday(attempted_at)>julianday('now','-1 minute')) < 12"
+      ).bind(randomId(),rateKey,rateKey).run();
+      if(Number(reservation?.meta?.changes||0)!==1){
+        return json({ok:false,error:"Translation rate limit reached. Please wait before trying again.",retryAfterSeconds:60,limit:12,windowSeconds:60},429,{...headers,"Retry-After":"60","X-RateLimit-Limit":"12","X-RateLimit-Window":"60"});
+      }
+    }
+    const activeModel="@cf/meta/m2m100-1.2b";
     try{
       const translations=[];
-      for(const textValue of normalized){
-        let translatedText="";
-        try{
-          const result=await env.AI.run(activeModel,{text:textValue,source_lang:sourceCode,target_lang:targetModelLanguage});
-          translatedText=typeof result?.translated_text==="string"?result.translated_text:typeof result?.translation==="string"?result.translation:typeof result?.response==="string"?result.response:"";
-        }catch(error){
-          const reason=String(error?.message||error);
-          if(/429|rate.?limit|quota|allowance|neuron|daily limit/i.test(reason))throw error;
-          console.warn("M2M100 translation model unavailable; trying multilingual GLM fallback:",reason.slice(0,180));
+      for(let index=0;index<normalized.length;index++){
+        const textValue=normalized[index];
+        if(cached.has(index)){
+          translations.push({text:cached.get(index),detectedSourceLanguage:source==="auto"?null:source,cacheHit:true});
+          continue;
         }
-        if(!translatedText.trim()){
-          activeModel="@cf/zai-org/glm-4.7-flash";
-          const languageName=LANGUAGES.find(item=>item.code===target)?.name||target;
-          const sourceName=source==="auto"?"the original language":LANGUAGES.find(item=>item.code===sourceLanguageCode)?.name||sourceLanguageCode;
-          const fallback=await env.AI.run(activeModel,{messages:[
-            {role:"system",content:"You are a professional translation engine. Translate the user's text faithfully. Return only the translation, with no explanations, labels or quotation marks. Preserve names, numbers, URLs, line breaks and formatting."},
-            {role:"user",content:"Translate from "+sourceName+" to "+languageName+". Text:\n"+textValue}
-          ],temperature:0.1,max_completion_tokens:1800,chat_template_kwargs:{enable_thinking:false}});
-          translatedText=typeof fallback?.response==="string"?fallback.response:typeof fallback?.choices?.[0]?.message?.content==="string"?fallback.choices[0].message.content:"";
+        // Use only the explicitly selected translation model. Do not silently
+        // switch to a generative model with separate token pricing/billing.
+        const result=await env.AI.run(activeModel,{text:textValue,source_lang:sourceCode,target_lang:targetModelLanguage});
+        const translatedText=typeof result?.translated_text==="string"?result.translated_text:typeof result?.translation==="string"?result.translation:typeof result?.response==="string"?result.response:"";
+        if(!translatedText.trim())return fail("Cloudflare Workers AI translation model returned an empty result.",503);
+        const modelText=translatedText.trim();
+        const finalText=target==="zh-tw"?TRADITIONAL_CHINESE(modelText):modelText;
+        translations.push({text:finalText,detectedSourceLanguage:source==="auto"?null:source,cacheHit:false});
+        if(sharedCache&&cacheKeys[index]){
+          try{
+            await sharedCache.put(cacheKeys[index],new Response(JSON.stringify({text:finalText}),{
+              headers:{"Content-Type":"application/json","Cache-Control":"public, max-age=2592000"}
+            }));
+          }catch(error){console.warn("Public UI translation cache write failed:",String(error?.message||error).slice(0,120));}
         }
-        if(!translatedText.trim())return fail("Cloudflare Workers AI returned an empty translation.",503);
-        translations.push({text:translatedText.trim(),detectedSourceLanguage:source==="auto"?null:source});
       }
-      return json({ok:true,provider:"Cloudflare Workers AI",model:activeModel,targetLanguage:target,sourceLanguage:sourceLanguageCode,sourceLanguageAssumption:source==="auto"?"English fallback; choose the source language when the original is not English.":null,translations,machineTranslated:true},200,{...headers,"Cache-Control":"no-store"});
+      return json({ok:true,provider:"Cloudflare Workers AI",model:activeModel,targetLanguage:target,sourceLanguage:sourceLanguageCode,sourceLanguageAssumption:source==="auto"?"English fallback; choose the source language when the original is not English.":null,translations,machineTranslated:true,cacheHits:translations.filter(item=>item.cacheHit).length},200,{...headers,"Cache-Control":"no-store"});
     }catch(error){
       const reason=String(error?.message||error);
-      const limited=/429|rate.?limit|quota|allowance|neuron|daily limit/i.test(reason);
+      const exhausted=/quota|allowance|neuron|daily limit/i.test(reason);
+      const throttled=/429|rate.?limit|too many requests/i.test(reason);
       console.error("Cloudflare Workers AI translation failed:",reason.slice(0,240));
-      return fail(limited?"Cloudflare Workers AI usage allowance or rate limit reached. Please try again after the limit resets.":"Cloudflare Workers AI translation is temporarily unavailable.",503);
+      return fail(exhausted
+        ?"Cloudflare Workers AI daily usage allowance is exhausted. Original text remains visible until the allowance resets."
+        :throttled
+          ?"Cloudflare Workers AI translation rate limit reached. Please retry after the rate window resets."
+          :"Cloudflare Workers AI translation is temporarily unavailable.",503);
     }
   }
 
