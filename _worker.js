@@ -91,11 +91,19 @@ export default {
       const upstreamUrl = new URL(requestUrl.pathname + requestUrl.search, upstreamOrigin);
       try {
         const upstreamRequest = new Request(upstreamUrl, request);
-        return await fetch(upstreamRequest);
+        const upstreamResponse = await fetch(upstreamRequest);
+        const responseHeaders = new Headers(upstreamResponse.headers);
+        responseHeaders.set("x-fsg-api-bridge", (isPagesPreview ? "staging" : "production") + "-advanced-worker");
+        responseHeaders.set("cache-control", "no-store");
+        return new Response(upstreamResponse.body, {
+          status: upstreamResponse.status,
+          statusText: upstreamResponse.statusText,
+          headers: responseHeaders
+        });
       } catch {
         return Response.json(
           { ok: false, error: "The FLYSMARTGLOBAL API is temporarily unavailable." },
-          { status: 502, headers: { "Cache-Control": "no-store" } }
+          { status: 502, headers: { "Cache-Control": "no-store", "x-fsg-api-bridge": (isPagesPreview ? "staging" : "production") + "-advanced-worker" } }
         );
       }
     }
