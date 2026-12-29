@@ -1,17 +1,39 @@
 #!/usr/bin/env node
 /**
- * Dependency-free Cloudflare Pages build gate.
+ * Build the FLYSMARTGLOBAL static asset bundle for Cloudflare Pages.
  *
- * FLYSMARTGLOBAL is served as a static root site with Pages advanced-mode
- * routing in _worker.js. There is no bundler or package-install step; this
- * script validates the deployable entry points and leaves the repository
- * root as the Pages output directory.
+ * Cloudflare Pages is configured to publish ./dist. The site itself is authored
+ * at the repository root, so this script mirrors deployable site assets into
+ * dist while leaving Pages Functions at /functions (Cloudflare discovers that
+ * directory separately from the static asset output).
  */
-import { existsSync, statSync } from "node:fs";
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  rmSync,
+  statSync,
+} from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
+const output = join(root, "dist");
+const excluded = new Set([
+  ".git",
+  ".github",
+  ".wrangler",
+  "android",
+  "dist",
+  "docs",
+  "functions",
+  "netlify",
+  "node_modules",
+  "scripts",
+  "tests",
+]);
+
 const requiredFiles = [
   "index.html",
   "_worker.js",
@@ -32,5 +54,24 @@ if (missing.length) {
   process.exit(1);
 }
 
-console.log("FLYSMARTGLOBAL static Pages build validation passed.");
-console.log(`Validated ${requiredFiles.length} required entry files; output directory remains the repository root.`);
+rmSync(output, { recursive: true, force: true });
+mkdirSync(output, { recursive: true });
+
+for (const entry of readdirSync(root, { withFileTypes: true })) {
+  if (excluded.has(entry.name)) continue;
+  cpSync(join(root, entry.name), join(output, entry.name), { recursive: true });
+}
+
+const missingFromOutput = requiredFiles.filter((relativePath) => {
+  const absolutePath = join(output, relativePath);
+  return !existsSync(absolutePath) || !statSync(absolutePath).isFile();
+});
+
+if (missingFromOutput.length) {
+  console.error("Cloudflare Pages build failed; required output files are missing:");
+  for (const file of missingFromOutput) console.error(` - dist/${file}`);
+  process.exit(1);
+}
+
+console.log("FLYSMARTGLOBAL Cloudflare Pages asset build passed.");
+console.log(`Copied deployable site assets into dist; validated ${requiredFiles.length} required entry files.`);
