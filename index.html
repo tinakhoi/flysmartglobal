@@ -3554,6 +3554,9 @@ if(SpeechRecognitionAPI){
   if (language) {
     language.addEventListener("change", render);
   }
+  // Keep this widget in sync when the shared language bridge changes locale
+  // without dispatching a native <select> change event.
+  window.addEventListener("fsg:language-changed", render);
 
   render();
 })();
