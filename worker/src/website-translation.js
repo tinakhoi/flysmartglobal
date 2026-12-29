@@ -41,6 +41,35 @@ async function readHtmlLimited(response,limit){
   return new TextDecoder().decode(bytes);
 }
 export async function translateWebsitePage(request,env){
+  const reqUrl=new URL(request.url);
+  const original=reqUrl.searchParams.get("url")||"";
+  const target=normalizeLanguageCode(reqUrl.searchParams.get("lang")||"en");
+  if(!target)return json({ok:false,error:"Unsupported M2M100 language."},400);
+  const requested=safePublicHttps(original);
+  if(!requested)return json({ok:false,error:"Only public HTTPS websites can be opened in the translation reader."},400);
+
+  // Cache complete public pages before rate limiting or invoking Workers AI.
+  // URLs with query parameters are deliberately excluded because they may
+  // contain signed/private tokens or user-specific affiliate/session state.
+  let pageCache=null,cacheKey=null;
+  if(!requested.search&&globalThis.caches?.default){
+    try{
+      const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode("fsg-website-reader-v1|"+requested.toString()+"|"+target));
+      const hash=Array.from(new Uint8Array(digest),value=>value.toString(16).padStart(2,"0")).join("");
+      cacheKey=new Request(new URL("/__fsg-website-translation-cache/"+hash,request.url).toString());
+      pageCache=globalThis.caches.default;
+      const hit=await pageCache.match(cacheKey);
+      if(hit){
+        const cached=await hit.json();
+        if(cached&&cached.ok===true&&Array.isArray(cached.blocks)){
+          return json({...cached,cacheHit:true},200);
+        }
+      }
+    }catch(error){
+      console.warn("Website translation cache read failed:",String(error?.message||error).slice(0,120));
+      pageCache=null;cacheKey=null;
+    }
+  }
   if(!env.AI||typeof env.AI.run!=="function")return json({ok:false,error:"Cloudflare Workers AI is not available."},503);
   if(!env.DB||!env.SESSION_SECRET)return json({ok:false,error:"Website reader security services are not configured."},503);
   const ip=String(request.headers.get("CF-Connecting-IP")||"unknown");
@@ -50,10 +79,8 @@ export async function translateWebsitePage(request,env){
   const recent=await env.DB.prepare("SELECT COUNT(*) AS n FROM auth_attempts WHERE attempt_key=? AND julianday(attempted_at)>julianday('now','-1 minute')").bind(rateKey).first();
   if(Number(recent?.n||0)>=3)return json({ok:false,error:"Website reader rate limit reached. Please wait before opening another page."},429);
   await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) VALUES(?,?)").bind(crypto.randomUUID(),rateKey).run();
-  const reqUrl=new URL(request.url),original=reqUrl.searchParams.get("url")||"",target=normalizeLanguageCode(reqUrl.searchParams.get("lang")||"en");
-  if(!target)return json({ok:false,error:"Unsupported M2M100 language."},400);
   const targetModelLanguage=modelLanguageCode(target);
-  let current=safePublicHttps(original);if(!current)return json({ok:false,error:"Only public HTTPS websites can be opened in the translation reader."},400);
+  let current=requested;
   let response=null;
   try{
     for(let hop=0;hop<4;hop++){
@@ -92,6 +119,17 @@ export async function translateWebsitePage(request,env){
       if(item.type==="link"&&item.href){try{href=new URL(item.href,current).toString();if(!safePublicHttps(href))href="";}catch{}}
       blocks.push({type:item.type,text:translated,href});
     }
-    return json({ok:true,provider:"Cloudflare Workers AI",model:MODEL,language:target,sourceUrl:current.toString(),title:translatedTitle,sourceLanguage,sourceLanguageDetected:extracted.sourceLanguageDetected,blocks,checkedAt:new Date().toISOString(),limitations:["Readable public HTML text only","Interactive forms, sign-in, checkout and payment remain on the original website","Source language uses a supported M2M100 page lang attribute; otherwise English is assumed"]});
+    const result={ok:true,provider:"Cloudflare Workers AI",model:MODEL,language:target,sourceUrl:current.toString(),title:translatedTitle,sourceLanguage,sourceLanguageDetected:extracted.sourceLanguageDetected,blocks,checkedAt:new Date().toISOString(),cacheHit:false,limitations:["Readable public HTML text only","Interactive forms, sign-in, checkout and payment remain on the original website","Source language uses a supported M2M100 page lang attribute; otherwise English is assumed"]};
+    // Cache only if both the requested and final redirect URL are query-free.
+    // A one-hour TTL keeps public articles reusable without treating the reader
+    // as a permanent archive of changing external content.
+    if(pageCache&&cacheKey&&!current.search){
+      try{
+        await pageCache.put(cacheKey,new Response(JSON.stringify(result),{
+          headers:{"Content-Type":"application/json; charset=utf-8","Cache-Control":"public, max-age=3600"}
+        }));
+      }catch(error){console.warn("Website translation cache write failed:",String(error?.message||error).slice(0,120));}
+    }
+    return json(result);
   }catch(error){if(error?.status===413)return json({ok:false,error:"The source page exceeds the 900 KB reader limit."},413);console.error("Website translation reader failed:",String(error?.message||error).slice(0,200));return json({ok:false,error:"Website translation is temporarily unavailable. Open the original page to continue."},502)}
 }
