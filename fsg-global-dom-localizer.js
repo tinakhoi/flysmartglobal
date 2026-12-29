@@ -238,11 +238,23 @@
     document.documentElement.dir = locale === "ar" ? "rtl" : "ltr";
     document.documentElement.dataset.fsgLocale = locale;
 
-    // The three established primary locales retain their existing native
-    // translation modules; this runtime must never replace those dictionaries.
-    if (PRIMARY.has(locale)) {
-      document.documentElement.dataset.fsgLocalizationStatus = "native";
-      return { locale, status: "native", translated: 0, failed: 0 };
+    // Keep the established native EN/ES/VI dictionaries on pages that
+    // actually provide the legacy setLanguage() implementation (the homepage).
+    // Locale-prefixed secondary pages may be English middleware fallbacks and
+    // have no native dictionary handler; skipping them here left ES/VI pages
+    // silently in English. In that case use the same first-party Worker
+    // translation path as extended locales, with honest unavailable status.
+    const hasNativePrimaryDictionary = PRIMARY.has(locale) &&
+      typeof window.setLanguage === "function";
+    if (locale === "en" || hasNativePrimaryDictionary) {
+      document.documentElement.dataset.fsgLocalizationStatus =
+        hasNativePrimaryDictionary ? "native" : "original";
+      return {
+        locale,
+        status: hasNativePrimaryDictionary ? "native" : "original",
+        translated: 0,
+        failed: 0
+      };
     }
 
     const token = ++generation;
