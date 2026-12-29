@@ -792,6 +792,8 @@ document.getElementById("loadMyTrips").addEventListener("click",loadMyAccountTri
 document.getElementById("saveVisaReportButton").addEventListener("click",saveVisaReportToMyTrips);
 document.getElementById("findApplicationRoute").addEventListener("click",loadVisaApplications);
 lang.addEventListener("change",()=>{paint();loadSources();loadUpdates();loadCoverage();document.querySelectorAll("[data-visa-document]").forEach(updateDocumentValidity);});
+// Keep visa labels and dynamic controls in sync with the shared site-wide locale bridge.
+window.addEventListener("fsg:language-changed",()=>{paint();loadSources();loadUpdates();loadCoverage();document.querySelectorAll("[data-visa-document]").forEach(updateDocumentValidity);});
 document.getElementById("directoryCountry").addEventListener("change",()=>{loadSources();loadUpdates();});
 document.getElementById("visaForm").elements.passportNationality.addEventListener("change",()=>{const country=document.getElementById("directoryCountry").value;if(country)loadExternalVisaPortals(country);});
 paint();loadSources();loadUpdates();loadCoverage();
