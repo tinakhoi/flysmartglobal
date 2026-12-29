@@ -505,7 +505,9 @@ if destination_copy_file.exists():
     for token in (
         'vi:{eyebrow:"KHÁM PHÁ ĐIỂM ĐẾN"',
         'toursText:"Tìm hoạt động địa phương, tour có hướng dẫn và vé tham quan."',
-        'window.addEventListener("fsg:language-changed",()=>{render();'
+        'function refreshForLanguage(){',
+        'window.addEventListener("fsg:language-changed",refreshForLanguage)',
+        'loadDestinationIntelligence(destination,detail)'
     ):
         if token not in destination_copy:
             errors.append(f"Destination Discovery Vietnamese partner copy is missing: {token}")
