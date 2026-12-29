@@ -30,7 +30,9 @@ jobs:
         with:
           node-version: 22
       - name: Install Wrangler
-        run: npm install --global wrangler@4
+        run: |
+          npm install --global wrangler@4
+          npm install --no-package-lock --ignore-scripts
       - name: Validate Worker and authentication tests
         run: |
           node --check src/index.js
