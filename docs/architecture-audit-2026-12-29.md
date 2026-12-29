@@ -7,9 +7,9 @@
 
 Use **Cloudflare Pages Standard Mode with one root catch-all Pages Function**:
 - `functions/[[path]].js` routes default-language pages and all 15 locale prefixes through the shared locale middleware.
-- `functions/api/[[path]].js` is the single API catch-all and proxies to the appropriate Worker origin.
-- `functions/api/chat.js` is the specific chat route and proxies to the same Worker AI service.
+- `functions/api/[[path]].js` is the **only API gateway**. It proxies every `/api/*` path—including `/api/chat`—to the appropriate Worker origin, with one consistent error contract and bridge marker.
 - `functions/_shared/locale-middleware.js` owns locale parsing, fallback, SEO metadata, and runtime script injection.
+- The redundant `functions/api/chat.js` special-case proxy has been removed so chat cannot drift from the common API gateway.
 
 The Pages project build setting is left unchanged; the repository-root `functions/` directory is used. The Advanced Mode files `_worker.js` and `_routes.json` are removed from the integration branch. Do not reintroduce a second Pages router.
 
@@ -17,7 +17,7 @@ The Pages project build setting is left unchanged; the repository-root `function
 
 1. **The earlier branch mixed Advanced Mode and Pages Functions.** The exact unique Cloudflare Preview URL for a commit still returned no `x-fsg-api-bridge` marker when the branch attempted to rely on `_worker.js`. This proved the Worker was not executing in the deployed Preview output. Testing the branch alias had also risked reading a stale deployment. The integration now uses the Standard Pages Functions runtime and resolves the exact per-commit Preview URL from the Cloudflare Pages check run.
 2. **The API bridge smoke test had a malformed JSON content-type regular expression.** Over-escaped characters caused Node.js to stop parsing the test before making an API request. The expression is corrected.
-3. **Static validation and the Step 5.1 chat smoke test were tied to the wrong router.** They now validate the root Pages catch-all, shared locale middleware, generic API bridge, and specific Worker chat proxy.
+3. **Static validation and the Step 5.1 chat smoke test were tied to the wrong router.** They now validate the root Pages catch-all, shared locale middleware, and one generic API bridge for every API path.
 4. **The translation test required a generative fallback model.** That contradicted the no-unapproved-cost requirement. Text translation is now tested as M2M100-only and fails closed when its allowance is unavailable.
 5. **Worker code imports `opencc-js`, but CI/deploy workflows did not install Worker dependencies.** Install steps have been added before Worker tests and bundling.
 6. **The Production workflow could apply D1 migrations and deploy on every push to main.** That was unsafe while the free D1 quota was uncertain. Production migration and Worker deployment are now manual and gated by explicit quota confirmation.
