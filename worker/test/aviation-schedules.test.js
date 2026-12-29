@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import worker from "../src/index.js";
+import { normalizeOagFlight } from "../src/aviation.js";
 
 function envWithDb(extra={}){
   return {
@@ -199,4 +200,89 @@ test("FlightByte lookup uses the Worker secret and returns the provider flight s
     assert.ok(requestedUrl.startsWith("https://api.flightbyte.dev/v1/flights/"));
     assert.equal(requestedKey,"server-only-test-key");
   }finally{globalThis.fetch=originalFetch;}
+});
+
+
+test("OAG Flight Info reports configured credentials separately from verified authentication",async()=>{
+  const response=await worker.fetch(new Request("https://api.example.test/api/aviation/oag-provider-status"),envWithDb({OAG_SUBSCRIPTION_KEY:"configured-test-key-123456"}));
+  const body=await response.json();
+  assert.equal(response.status,200);
+  assert.equal(body.configured,true);
+  assert.equal(body.authenticationVerified,false);
+  assert.equal(body.status,"CONFIGURED_NOT_YET_AUTHENTICATED");
+});
+
+test("OAG Flight Info refuses a lookup without a server-side subscription key",async()=>{
+  const originalFetch=globalThis.fetch;let called=false;
+  globalThis.fetch=async()=>{called=true;throw new Error("OAG must not be called without a key");};
+  try{
+    const date=new Date(Date.now()+86400000).toISOString().slice(0,10);
+    const response=await worker.fetch(new Request("https://api.example.test/api/aviation/oag-flights?date="+date+"&origin=MEX"),envWithDb());
+    const body=await response.json();
+    assert.equal(response.status,200);
+    assert.equal(body.status,"OAG_PROVIDER_NOT_CONFIGURED");
+    assert.deepEqual(body.flights,[]);
+    assert.equal(called,false);
+  }finally{globalThis.fetch=originalFetch;}
+});
+
+test("OAG Flight Info validates date, airport, carrier and flight-number query before provider access",async()=>{
+  const originalFetch=globalThis.fetch;let called=false;
+  globalThis.fetch=async()=>{called=true;throw new Error("invalid OAG query must not reach provider");};
+  try{
+    const env=envWithDb({OAG_SUBSCRIPTION_KEY:"configured-test-key-123456"});
+    for(const query of ["date=2027-02-30&origin=MEX","date=2027-01-15&origin=BADCODE","date=2027-01-15&carrier=A","date=2027-01-15&flightNumber=123"]){
+      const response=await worker.fetch(new Request("https://api.example.test/api/aviation/oag-flights?"+query),env);
+      assert.equal(response.status,400);
+    }
+    assert.equal(called,false);
+  }finally{globalThis.fetch=originalFetch;}
+});
+
+test("OAG Flight Info maps real provider fields and keeps the subscription key server-side",async()=>{
+  const originalFetch=globalThis.fetch;let requestedUrl="",requestedKey="";
+  globalThis.fetch=async(url,options)=>{
+    requestedUrl=String(url);requestedKey=options?.headers?.["Subscription-Key"]||"";
+    return new Response(JSON.stringify({data:[{
+      carrier:{iata:"AM",icao:"AMX",name:"Aeromexico"},flightNumber:"123",
+      departure:{airport:{iata:"MEX"},date:{local:"2027-01-15"},time:{local:"08:10"}},
+      arrival:{airport:{iata:"JFK"},date:{local:"2027-01-15"},time:{local:"13:45"}},
+      elapsedTime:275,aircraftType:{iata:"738"}
+    }],paging:{totalCount:1}}),{status:200,headers:{"content-type":"application/json"}});
+  };
+  try{
+    const date="2027-01-15",secret="configured-test-key-123456";
+    const response=await worker.fetch(new Request("https://api.example.test/api/aviation/oag-flights?date="+date+"&origin=MEX&destination=JFK&carrier=AM&flightNumber=123"),envWithDb({OAG_SUBSCRIPTION_KEY:secret}));
+    const body=await response.json();
+    assert.equal(response.status,200);
+    assert.equal(body.status,"OAG_SCHEDULE_RESULTS");
+    assert.equal(body.provider,"OAG Flight Info v2");
+    assert.equal(body.flights.length,1);
+    assert.deepEqual(body.flights[0],{flightNumber:"AM123",carrierCode:"AM",carrierName:"Aeromexico",departureAirport:"MEX",arrivalAirport:"JFK",departureDate:date,departureTime:"08:10",arrivalDate:date,arrivalTime:"13:45",durationMinutes:275,aircraftType:"738",source:"OAG Flight Info v2"});
+    assert.equal(new URL(requestedUrl).searchParams.get("DepartureAirport"),"MEX");
+    assert.equal(new URL(requestedUrl).searchParams.get("ArrivalAirport"),"JFK");
+    assert.equal(new URL(requestedUrl).searchParams.get("CarrierCode"),"AM");
+    assert.equal(new URL(requestedUrl).searchParams.get("FlightNumber"),"123");
+    assert.equal(requestedKey,secret);
+    assert.equal(JSON.stringify(body).includes(secret),false);
+  }finally{globalThis.fetch=originalFetch;}
+});
+
+test("OAG authentication and quota failures are reported distinctly without fabricating flights",async()=>{
+  const originalFetch=globalThis.fetch;
+  try{
+    for(const [status,expected] of [[401,"OAG_AUTHENTICATION_FAILED"],[429,"OAG_QUOTA_OR_RATE_LIMIT"]]){
+      globalThis.fetch=async()=>new Response(JSON.stringify({error:"provider response"}),{status});
+      const response=await worker.fetch(new Request("https://api.example.test/api/aviation/oag-flights?date=2027-01-15&origin=MEX"),envWithDb({OAG_SUBSCRIPTION_KEY:"configured-test-key-123456"}));
+      const body=await response.json();
+      assert.equal(response.status,200);
+      assert.equal(body.status,expected);
+      assert.deepEqual(body.flights,[]);
+    }
+  }finally{globalThis.fetch=originalFetch;}
+});
+
+test("OAG normalization rejects incomplete provider rows rather than inventing route data",()=>{
+  assert.equal(normalizeOagFlight({carrier:{iata:"AM"},flightNumber:"123",departure:{airport:{iata:"MEX"}}}),null);
+  assert.equal(normalizeOagFlight({carrier:{iata:"AM"},flightNumber:"ABC",departure:{airport:{iata:"MEX"}},arrival:{airport:{iata:"JFK"}}}),null);
 });
