@@ -80,6 +80,19 @@ jobs:
           done
           if [ "$READY" != "true" ]; then cat /tmp/fsg-http.log; exit 1; fi
           node tests/responsive-smoke.mjs
+      - name: Step 5.5 homepage prototype responsive browser smoke
+        timeout-minutes: 8
+        run: |
+          python -m http.server 4173 --bind 127.0.0.1 > /tmp/fsg-http.log 2>&1 &
+          SERVER_PID=$!
+          trap "kill $SERVER_PID 2>/dev/null || true" EXIT
+          READY=false
+          for attempt in $(seq 1 30); do
+            if curl --silent --fail http://127.0.0.1:4173/step55-prototype/ > /dev/null; then READY=true; break; fi
+            sleep 1
+          done
+          if [ "$READY" != "true" ]; then cat /tmp/fsg-http.log; exit 1; fi
+          node tests/step-5-5-prototype-smoke.mjs
       - name: Translation handoff browser smoke
         timeout-minutes: 8
         run: |
