@@ -185,7 +185,8 @@
           const payload = {
             texts: batch.map(item => item.source),
             targetLanguage: locale,
-            sourceLanguage: SOURCE_LANGUAGE
+            sourceLanguage: SOURCE_LANGUAGE,
+            cacheScope: "public-ui"
           };
           const response = window.FSGTranslationTransport?.request
             ? await window.FSGTranslationTransport.request(payload)
