@@ -433,6 +433,17 @@ document.getElementById("saveTravelerProfileButton")?.addEventListener("click",a
  }catch(error){status.textContent=error.message||"Could not save Traveler Profile.";}
  finally{button.disabled=false;}
 });
+document.getElementById("deleteTravelerProfileButton")?.addEventListener("click",async()=>{
+ const status=document.getElementById("travelerProfileStatus"),button=document.getElementById("deleteTravelerProfileButton");
+ button.disabled=true;status.textContent="Deleting your saved Traveler Profile…";
+ try{
+  const response=await fetch("/api/traveler-profile",{method:"DELETE",headers:{"Accept":"application/json"},cache:"no-store"});
+  const data=await response.json().catch(()=>null);if(!response.ok||!data?.ok)throw new Error(data?.error||"Could not delete Traveler Profile.");
+  document.getElementById("assistantUseSavedProfile").checked=false;
+  status.textContent="Saved Traveler Profile deleted from your account.";
+ }catch(error){status.textContent=error.message||"Could not delete Traveler Profile.";}
+ finally{button.disabled=false;}
+});
 document.getElementById("assistantAsk").addEventListener("click",async()=>{
  const question=document.getElementById("assistantQuestion").value.trim(),form=document.getElementById("visaForm"),out=document.getElementById("assistantAnswer");
  if(question.length<8){out.textContent=t().noEvidence;return;}out.textContent=t().askLoading;
