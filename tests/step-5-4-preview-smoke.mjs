@@ -67,7 +67,13 @@ const liveResults = [];
 let translationBlocked = false;
 let quotaExhausted = false;
 let rateLimited = false;
-for (const locale of liveLocales) {
+// Previous workflow attempts share the same GitHub-hosted egress IP and the
+// Worker rate limit is per IP. Let any earlier run age out before reserving
+// the 12 locale slots; then space calls so this smoke test does not burst.
+console.log("Waiting 65 seconds for the shared per-IP translation window to clear.");
+await new Promise(resolve => setTimeout(resolve, 65000));
+for (const [localeIndex, locale] of liveLocales.entries()) {
+  if (localeIndex > 0) await new Promise(resolve => setTimeout(resolve, 5200));
   console.log("Testing live Pages-to-staging Workers AI translation:", locale);
   const result = await post("/api/translate", {
     texts: ["The traveler must present a valid passport before boarding the international flight."],
