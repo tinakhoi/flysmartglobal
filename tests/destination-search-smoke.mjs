@@ -122,8 +122,10 @@ try {
   assert.doesNotMatch(await page.locator("#fsg-ddash-results").textContent(), /Slow City/);
 
   // Provider failure must not leave the previous destination's weather on screen.
+  const failedWeatherResponse = page.waitForResponse(response => response.url().includes("api.open-meteo.com/v1/forecast") && response.status() === 503, { timeout: 10000 });
   await page.evaluate(() => window.dispatchEvent(new CustomEvent("fsg:destination-selected", { detail: { destination: "Unavailable City", latitude: 99, longitude: 0 } })));
-  await page.locator("#fsg-ddash-status").filter({ hasText: "temporarily unavailable" }).waitFor({ state: "visible", timeout: 10000 });
+  assert.equal((await failedWeatherResponse).status(), 503, "Weather provider failure fixture must be exercised");
+  await page.locator("#fsg-ddash-status").filter({ hasText: /temporarily unavailable|no está disponible temporalmente|tạm thời chưa khả dụng/i }).waitFor({ state: "visible", timeout: 10000 });
   assert.equal((await page.locator("#fsg-ddash-results").textContent()).trim(), "", "Failed weather lookup must clear stale results");
 
   // Destination selection clears stale weather while the next city is being chosen.
