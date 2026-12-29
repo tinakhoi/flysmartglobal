@@ -5,7 +5,7 @@ function env({ai=true,rate=0}={}) {
   const calls=[];
   return {
     SESSION_SECRET:"website-reader-test-secret-with-at-least-32-characters",
-    AI:ai?{async run(model,input){calls.push({model,input});return {translated_text:"Contenido traducido"};}}:undefined,
+    AI:ai?{async run(model,input){calls.push({model,input});return {translated_text:input.target_lang==="zh"?"简体中文":"Contenido traducido"};}}:undefined,
     DB:{prepare(sql){return {sql,bind(){return this},async first(){return {n:rate}},async run(){return {success:true,meta:{changes:1}}}}}},
     calls
   };
@@ -77,5 +77,7 @@ test("website reader recognizes Chinese locale tags and maps both variants to M2
     assert.equal(data.language,"zh-tw");
     assert.equal(bindings.calls[0].input.source_lang,"zh");
     assert.equal(bindings.calls[0].input.target_lang,"zh");
+    assert.equal(data.title,"簡體中文");
+    assert.ok(data.blocks.every(item=>item.text==="簡體中文"));
   }finally{globalThis.fetch=original;}
 });
