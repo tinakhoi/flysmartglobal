@@ -16,7 +16,7 @@ import { getVisaDocumentTypes, getVisaIntelligenceBundle, syncGlobalVisaSources 
 import { receiveFlightByteWebhook, retryPendingFlightByteEvents } from "./flightbyte-webhook.js";
 import { createFlightWatch, listFlightWatches, cancelFlightWatch, listFlightNotifications, markFlightNotificationRead } from "./flightbyte-trip-watches.js";
 import { translateWebsitePage } from "./website-translation.js";
-import { LANGUAGES, LANGUAGE_CODES, modelLanguageCode } from "./translation-languages.js";
+import { LANGUAGES, LANGUAGE_CODES, normalizeLanguageCode, modelLanguageCode } from "./translation-languages.js";
 import { dateKeyInZone, zonedDateStartUtc, reportPeriodBuckets } from "./report-timezone.js";
 const SESSION_SECONDS = 60 *  60 * 24 * 14;
 const COOKIE = "__Host-fsg_session";
@@ -811,8 +811,9 @@ async function handle(request,env,executionCtx){
     if(!env.AI||typeof env.AI.run!=="function")return fail("Cloudflare Workers AI binding is unavailable. Check the Worker AI binding.",503);
     if(!env.DB||!env.SESSION_SECRET)return fail("Translation rate-limit security services are not configured.",503);
     const payload=await body(request);
-    const target=String(payload?.targetLanguage||"").toLowerCase();
-    const source=String(payload?.sourceLanguage||"auto").toLowerCase();
+    const target=normalizeLanguageCode(payload?.targetLanguage)||"";
+    const rawSource=String(payload?.sourceLanguage||"auto").trim().toLowerCase().replace(/_/g,"-");
+    const source=rawSource==="auto"?"auto":(normalizeLanguageCode(rawSource)||"");
     const texts=Array.isArray(payload?.texts)?payload.texts:null;
     
     if(!LANGUAGE_CODES.has(target)||!(source==="auto"||LANGUAGE_CODES.has(source))||!texts||texts.length<1||texts.length>20)return fail("Provide 1–20 text items and select a supported M2M100 language.",400);
