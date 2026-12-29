@@ -32,6 +32,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Install Worker dependencies
+        run: npm install --no-package-lock --ignore-scripts
       - name: Validate visa engine and source discovery syntax
         run: |
           node --check src/visa-engine.js
