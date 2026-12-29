@@ -287,6 +287,9 @@
     },{enableHighAccuracy:false,timeout:10000,maximumAge:300000});
   });
   language?.addEventListener("change",renderCopy);
+  // Route-based locale changes use the shared event rather than a native select change.
+  // Re-render cached weather immediately so EN/ES/VI labels cannot remain stale.
+  window.addEventListener("fsg:language-changed",renderCopy);
   window.addEventListener("fsg:destination-cleared",()=>{
     requestSequence++;
     cancelPendingRequests();
