@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { runInNewContext } from "node:vm";
+import { runInNewContext, Script } from "node:vm";
 import worker, { localeRoute, pageLanguage, injectLocaleRuntime } from "./fixtures/pages-functions-adapter.js";
 import { LANGUAGE_CODES } from "../worker/src/translation-languages.js";
 import apiWorker from "../worker/src/index.js";
@@ -42,8 +42,11 @@ test("canonical locale registry contains the requested 15 languages and complete
 test("website translation reader localizes its controls in all 15 languages and sets Arabic RTL", () => {
   const reader = readFileSync(new URL("../website-translation/index.html", import.meta.url), "utf8");
   for (const locale of ["en","es","vi","de","fr","it","pt","ja","ko","zh-cn","zh-tw","th","id","ar","ru"]) {
-    assert.ok(reader.includes('"' + locale + '":{reader:'), "Reader chrome dictionary missing " + locale);
+    assert.ok(reader.includes(locale + ":{reader:"), "Reader chrome dictionary missing " + locale);
   }
+  const inlineScripts = [...reader.matchAll(/<script>([\\s\\S]*?)<\\/script>/g)].map(match => match[1]);
+  assert.equal(inlineScripts.length, 1, "Reader must expose one self-contained application script.");
+  assert.doesNotThrow(() => new Script(inlineScripts[0]), "Reader application script must parse without syntax errors.");
   assert.ok(reader.includes('document.documentElement.lang=lang'));
   assert.ok(reader.includes('document.documentElement.dir=lang==="ar"?"rtl":"ltr"'));
   assert.ok(reader.includes('text.notice'));
