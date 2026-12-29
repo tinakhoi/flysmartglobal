@@ -102,7 +102,7 @@ test("translation fails closed on transient M2M100 errors without invoking anoth
   }), env);
   const result = await response.json();
   assert.equal(response.status, 503);
-  assert.match(result.error, /temporarily unavailable/);
+  assert.match(result.error, /rate limit reached/);
   assert.deepEqual(models, ["@cf/meta/m2m100-1.2b"]);
 });
 
