@@ -54,7 +54,7 @@ async function postThroughVerifiedPagesBridge(path, payload) {
   for (let attempt = 1; attempt <= 3; attempt++) {
     last = await post(path, payload);
     const marker = last.response.headers.get("x-fsg-api-bridge");
-    if (marker === "staging-pages-function") return last;
+    if (marker === "staging-advanced-worker") return last;
     const diagnostic = {
       attempt,
       status: last.response.status,
