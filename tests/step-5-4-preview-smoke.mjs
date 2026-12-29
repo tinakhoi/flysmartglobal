@@ -118,7 +118,7 @@ for (const [localeIndex, locale] of liveLocales.entries()) {
   if (localeIndex > 0) await new Promise(resolve => setTimeout(resolve, 5200));
   console.log("Testing live Pages-to-staging Workers AI translation:", locale);
   const result = await postThroughVerifiedPagesBridge("/api/translate", {
-    texts: ["A valid passport is required for boarding."],
+    texts: ["A passport is required."],
     targetLanguage: locale,
     sourceLanguage: "en",
     cacheScope: "public-ui"
@@ -147,8 +147,16 @@ for (const [localeIndex, locale] of liveLocales.entries()) {
   assert.equal(result.data.translations.length, 1);
   const translated = result.data.translations[0]?.text?.trim();
   assert.ok(translated && translated.length > 0, locale + " must return actual translated text.");
-  assert.notEqual(translated.toLowerCase(), "a valid passport is required for boarding.",
+  assert.notEqual(translated.toLowerCase(), "a passport is required.",
     locale + " returned the original English source instead of a translation.");
+  if (locale === "zh-cn") {
+    assert.ok(translated.includes("护照") && !translated.includes("護照"),
+      "zh-CN must return Simplified Chinese passport wording, not Traditional Chinese: " + translated);
+  }
+  if (locale === "zh-tw") {
+    assert.ok(translated.includes("護照") && !translated.includes("护照"),
+      "zh-TW must return Traditional Chinese passport wording, not Simplified Chinese: " + translated);
+  }
   console.log("Live Workers AI translation passed:", locale);
 }
 
