@@ -55,6 +55,7 @@ jobs:
           node --test tests/step-5-4-locale-routing.test.mjs
           node --test tests/universal-website-language-bridge.test.cjs
           node --check fsg-text-translation.js
+          node --check fsg-global-dom-localizer.js
           node --check ai-translator/translator.js
           node --check admin/dashboard.js
           node tests/step-5-3-admin-smoke.mjs
