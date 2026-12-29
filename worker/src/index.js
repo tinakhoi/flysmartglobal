@@ -844,11 +844,16 @@ async function handle(request,env,executionCtx){
     if(missingIndexes.length){
       const rateKey=await sign("cloudflare-ai-translate|"+(request.headers.get("CF-Connecting-IP")||"unknown"),env.SESSION_SECRET);
       await env.DB.prepare("DELETE FROM auth_attempts WHERE attempt_key=? AND julianday(attempted_at)<julianday('now','-1 day')").bind(rateKey).run();
-      const recent=await env.DB.prepare("SELECT COUNT(*) AS n FROM auth_attempts WHERE attempt_key=? AND julianday(attempted_at)>julianday('now','-1 minute')").bind(rateKey).first();
-      if(Number(recent?.n||0)>=12)return fail("Translation rate limit reached. Please wait before trying again.",429);
-      await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) VALUES(?,?)").bind(randomId(),rateKey).run();
+      // Atomically reserve one per-IP translation slot. A separate SELECT then
+      // INSERT races under concurrent DOM batches and can exceed the limit.
+      const reservation=await env.DB.prepare(
+        "INSERT INTO auth_attempts(id,attempt_key) SELECT ?,? WHERE (SELECT COUNT(*) FROM auth_attempts WHERE attempt_key=? AND julianday(attempted_at)>julianday('now','-1 minute')) < 12"
+      ).bind(randomId(),rateKey,rateKey).run();
+      if(Number(reservation?.meta?.changes||0)!==1){
+        return json({ok:false,error:"Translation rate limit reached. Please wait before trying again.",retryAfterSeconds:60,limit:12,windowSeconds:60},429,{...headers,"Retry-After":"60","X-RateLimit-Limit":"12","X-RateLimit-Window":"60"});
+      }
     }
-    let activeModel="@cf/meta/m2m100-1.2b";
+    const activeModel="@cf/meta/m2m100-1.2b";
     try{
       const translations=[];
       for(let index=0;index<normalized.length;index++){
@@ -857,30 +862,11 @@ async function handle(request,env,executionCtx){
           translations.push({text:cached.get(index),detectedSourceLanguage:source==="auto"?null:source,cacheHit:true});
           continue;
         }
-        let translatedText="";
-        try{
-          const result=await env.AI.run(activeModel,{text:textValue,source_lang:sourceCode,target_lang:targetModelLanguage});
-          translatedText=typeof result?.translated_text==="string"?result.translated_text:typeof result?.translation==="string"?result.translation:typeof result?.response==="string"?result.response:"";
-        }catch(error){
-          const reason=String(error?.message||error);
-          if(/quota|allowance|neuron|daily limit/i.test(reason))throw error;
-          if(/429|rate.?limit|too many requests/i.test(reason)) {
-            console.warn("M2M100 translation model is temporarily rate-limited; trying multilingual GLM fallback:",reason.slice(0,180));
-          } else {
-            console.warn("M2M100 translation model unavailable; trying multilingual GLM fallback:",reason.slice(0,180));
-          }
-        }
-        if(!translatedText.trim()){
-          activeModel="@cf/zai-org/glm-4.7-flash";
-          const languageName=LANGUAGES.find(item=>item.code===target)?.name||target;
-          const sourceName=source==="auto"?"the original language":LANGUAGES.find(item=>item.code===sourceLanguageCode)?.name||sourceLanguageCode;
-          const fallback=await env.AI.run(activeModel,{messages:[
-            {role:"system",content:"You are a professional translation engine. Translate the user's text faithfully. Return only the translation, with no explanations, labels or quotation marks. Preserve names, numbers, URLs, line breaks and formatting."},
-            {role:"user",content:"Translate from "+sourceName+" to "+languageName+". Text:\n"+textValue}
-          ],temperature:0.1,max_completion_tokens:1800,chat_template_kwargs:{enable_thinking:false}});
-          translatedText=typeof fallback?.response==="string"?fallback.response:typeof fallback?.choices?.[0]?.message?.content==="string"?fallback.choices[0].message.content:"";
-        }
-        if(!translatedText.trim())return fail("Cloudflare Workers AI returned an empty translation.",503);
+        // Use only the explicitly selected translation model. Do not silently
+        // switch to a generative model with separate token pricing/billing.
+        const result=await env.AI.run(activeModel,{text:textValue,source_lang:sourceCode,target_lang:targetModelLanguage});
+        const translatedText=typeof result?.translated_text==="string"?result.translated_text:typeof result?.translation==="string"?result.translation:typeof result?.response==="string"?result.response:"";
+        if(!translatedText.trim())return fail("Cloudflare Workers AI translation model returned an empty result.",503);
         const finalText=translatedText.trim();
         translations.push({text:finalText,detectedSourceLanguage:source==="auto"?null:source,cacheHit:false});
         if(sharedCache&&cacheKeys[index]){
