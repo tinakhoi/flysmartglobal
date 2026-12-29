@@ -25,6 +25,6 @@ test("Saved Traveler Profile is retrieved only for the signed-in owner and AI sh
 test("Traveler Profile persists only allowlisted travel metadata, never passport numbers or uploaded identity files",()=>{
   for(const field of ["passportNationality","passportType","residenceCountry","destinationCountry","destinationAirportCode","documents","routeLegs","airlineCode","flightNumber"])assert.ok(worker.includes(field),`Missing allowlisted field ${field}`);
   assert.match(worker,/documentCount:docs\.length,routeLegCount:legs\.length/);
-  assert.match(worker,/No passport\/document numbers or uploaded identity files/);
+  assert.match(migration,/No passport\/document numbers or uploaded identity files/);
   assert.match(worker,/serialized\.length>20000/);
 });
