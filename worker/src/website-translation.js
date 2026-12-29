@@ -1,4 +1,4 @@
-import { LANGUAGE_CODES, modelLanguageCode } from "./translation-languages.js";
+import { LANGUAGE_CODES, normalizeLanguageCode, modelLanguageCode } from "./translation-languages.js";
 const MODEL="@cf/meta/m2m100-1.2b";
 function json(data,status=200){return new Response(JSON.stringify(data),{status,headers:{"content-type":"application/json; charset=utf-8","cache-control":"no-store","x-content-type-options":"nosniff"}})}
 export function safePublicHttps(value){
@@ -11,7 +11,9 @@ export function safePublicHttps(value){
 }
 export function extractReadableBlocks(html){
   const out=[],seen=new Set();let title="";
-  const languageMatch=html.match(/<html[^>]*\blang\s*=\s*"([a-z]{2}(?:-[a-z]{2})?)"/i),language=(languageMatch?.[1]||"en").toLowerCase();
+  const languageMatch=html.match(/<html[^>]*\blang\s*=\s*["']([a-z]{2,3}(?:-[a-z0-9]{2,8})*)["']/i);
+  const detectedLanguage=languageMatch?.[1]||"";
+  const language=normalizeLanguageCode(detectedLanguage)||"en";
   const push=(type,value,href="")=>{const text=String(value||"").replace(/\s+/g," ").trim();if(!text||text.length<2||text.length>5000)return;const key=type+"|"+text+"|"+href;if(seen.has(key))return;seen.add(key);out.push({type,text,href})};
   const re=/<title[^>]*>([\s\S]*?)<\/title>|<(h1|h2|h3|p|li|blockquote|figcaption|a)[^>]*>([\s\S]*?)<\/\2>/gi;let m;
   while((m=re.exec(html))&&out.length<20){
@@ -19,7 +21,7 @@ export function extractReadableBlocks(html){
     const tag=m[2].toLowerCase(),raw=m[3],plain=raw.replace(/<script[\s\S]*?<\/script>/gi," ").replace(/<style[\s\S]*?<\/style>/gi," ").replace(/<[^>]+>/g," ").replace(/&nbsp;/g," ").replace(/&amp;/g,"&").replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&#39;/g,"'").replace(/&quot;/g,'"');
     const href=tag==="a"?(m[0].match(/\bhref\s*=\s*["']([^"']+)["']/i)||[])[1]||"":"";push(tag==="a"?"link":"text",plain,href);
   }
-  return {title,sourceLanguage:LANGUAGE_CODES.has(language)?language:"en",sourceLanguageDetected:LANGUAGE_CODES.has(language),blocks:out};
+  return {title,sourceLanguage:LANGUAGE_CODES.has(language)?language:"en",sourceLanguageDetected:!!detectedLanguage&&!!normalizeLanguageCode(detectedLanguage),blocks:out};
 }
 async function readHtmlLimited(response,limit){
   const declared=Number(response.headers.get("content-length")||0);
@@ -46,8 +48,8 @@ export async function translateWebsitePage(request,env){
   const recent=await env.DB.prepare("SELECT COUNT(*) AS n FROM auth_attempts WHERE attempt_key=? AND julianday(attempted_at)>julianday('now','-1 minute')").bind(rateKey).first();
   if(Number(recent?.n||0)>=3)return json({ok:false,error:"Website reader rate limit reached. Please wait before opening another page."},429);
   await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) VALUES(?,?)").bind(crypto.randomUUID(),rateKey).run();
-  const reqUrl=new URL(request.url),original=reqUrl.searchParams.get("url")||"",target=(reqUrl.searchParams.get("lang")||"en").toLowerCase();
-  if(!LANGUAGE_CODES.has(target))return json({ok:false,error:"Unsupported M2M100 language."},400);
+  const reqUrl=new URL(request.url),original=reqUrl.searchParams.get("url")||"",target=normalizeLanguageCode(reqUrl.searchParams.get("lang")||"en");
+  if(!target)return json({ok:false,error:"Unsupported M2M100 language."},400);
   const targetModelLanguage=modelLanguageCode(target);
   let current=safePublicHttps(original);if(!current)return json({ok:false,error:"Only public HTTPS websites can be opened in the translation reader."},400);
   let response=null;
