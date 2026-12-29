@@ -56,6 +56,7 @@ jobs:
           node --check external-link-translation.js
           node --check universal-website-language-bridge.js
           node --check fsg-language-switcher.js
+          npm install --prefix worker --no-package-lock --ignore-scripts
           node --test tests/step-5-4-locale-routing.test.mjs
           node --test tests/universal-website-language-bridge.test.cjs
           node --check fsg-text-translation.js
@@ -65,7 +66,6 @@ jobs:
           node tests/step-5-1-language-smoke.mjs
           node --test tests/step-5-1-source-evidence-smoke.mjs
           node tests/step-5-2-translator-smoke.mjs
-          npm install --prefix worker --no-package-lock --ignore-scripts
           npm test --prefix worker
       - name: Install Playwright Chromium
         timeout-minutes: 20
