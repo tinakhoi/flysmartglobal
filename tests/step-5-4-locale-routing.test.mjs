@@ -195,6 +195,22 @@ test("route-selected locale notifies legacy EN/ES/VI modules after deferred swit
   assert.ok(switcher.indexOf("select.dispatchEvent(syncEvent)") < switcher.indexOf("const fallback = window.FSG_LOCALE_FALLBACK"));
 });
 
+test("dynamic widget and DOM localization clients share one throttled request transport", () => {
+  const dynamicTranslations = readFileSync(new URL("../fsg-text-translation.js", import.meta.url), "utf8");
+  const localizer = readFileSync(new URL("../fsg-global-dom-localizer.js", import.meta.url), "utf8");
+  assert.ok(dynamicTranslations.includes("window.FSGTranslationTransport"));
+  assert.ok(dynamicTranslations.includes("5100-(Date.now()-lastRequestAt)"),
+    "All browser translation calls must be spaced to stay below the 12/minute Worker limit.");
+  assert.ok(dynamicTranslations.includes("const inFlight=new Map()"),
+    "Identical simultaneous translation batches must share one request.");
+  assert.ok(dynamicTranslations.includes("cooldownUntil-Date.now()"),
+    "The shared queue must honor Retry-After cooldowns.");
+  assert.ok(localizer.includes("window.FSGTranslationTransport?.request"),
+    "DOM localization must use the shared transport rather than a private fetch queue.");
+  assert.ok(localizer.includes("keep the completed translation in cache"),
+    "A completed request must populate cache even when a newer DOM pass supersedes it.");
+});
+
 test("shared DOM localization runtime is injected for all locale routes", () => {
   const workerSource = readFileSync(new URL("../functions/_shared/locale-middleware.js", import.meta.url), "utf8");
   const localizer = readFileSync(new URL("../fsg-global-dom-localizer.js", import.meta.url), "utf8");
