@@ -31,8 +31,8 @@ permissions:
 
 concurrency:
   group: flysmartglobal-api-staging-v3
-  # Serialize staging deployments and AI probes; cancelling or overlapping them
-  # wastes the shared Workers AI daily allowance and leaves the staging state ambiguous.
+  # Serialize staging deployments and live probes; cancelling or overlapping them
+  # wastes the account-wide Workers daily request allowance and leaves staging ambiguous.
   cancel-in-progress: false
 
 jobs:
@@ -82,8 +82,8 @@ jobs:
           health_status="$(curl --silent --show-error --max-time 15 -o "$health_file" -w '%{http_code}' "$STAGING_API_URL/api/health" || true)"
           health_body="$(cat "$health_file" 2>/dev/null || true)"
           if printf '%s' "$health_body" | grep -Eqi '(^|[^0-9])1027([^0-9]|$)|daily request limit|daily usage allowance'; then
-            echo "::warning::STAGING_WORKERS_AI_QUOTA_EXHAUSTED: the currently deployed Worker reports Cloudflare Error 1027. This is a runtime AI quota condition, not a deployment credential or source-code validation failure. Continue deploying the candidate Worker; live translation must still report quota exhaustion honestly and must not be counted as a language pass. Free quota resets at 00:00 UTC. No paid service was enabled."
-            echo "STAGING_WORKERS_AI_QUOTA=exhausted" >> "$GITHUB_ENV"
+            echo "::warning::STAGING_WORKERS_DAILY_REQUEST_LIMIT: the currently deployed Worker reports Cloudflare Error 1027. This is the account-wide Workers daily request limit, not the Workers AI model or Neurons quota, deployment credentials, or source-code validation. Continue deploying the candidate Worker; live translation must still report quota exhaustion honestly and must not be counted as a language pass. Free quota resets at 00:00 UTC. No paid service was enabled."
+            echo "STAGING_WORKERS_DAILY_REQUEST_QUOTA=exhausted" >> "$GITHUB_ENV"
           elif [ "$health_status" != "200" ] || ! printf '%s' "$health_body" | grep -q '"ok"[[:space:]]*:[[:space:]]*true'; then
             echo "::warning::Existing staging Worker health preflight is HTTP $health_status. Continue with the candidate deployment so it can repair a stale or unhealthy staging Worker. Post-deploy health and API smoke tests remain authoritative."
           else
