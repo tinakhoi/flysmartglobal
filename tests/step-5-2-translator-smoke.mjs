@@ -15,7 +15,7 @@ assert.ok(js.includes('fetch("/api/translate/languages?target=en"')&&js.includes
 assert.ok(js.includes('if(!window.speechSynthesis||!window.SpeechSynthesisUtterance)'),"Speech playback must fail gracefully when the browser has no speech synthesis");
 console.log("Step 5.2 translator foundation and camera/privacy hardening checks passed.");
 assert.ok(worker.includes('source_lang:sourceCode,target_lang:targetModelLanguage'),"M2M100 must receive ISO language codes");
-assert.ok(worker.includes('activeModel="@cf/meta/m2m100-1.2b"')&&worker.includes('activeModel="@cf/zai-org/glm-4.7-flash"'),"Online text translation must have an alternate Workers AI model");
+assert.ok(worker.includes('const activeModel="@cf/meta/m2m100-1.2b"')&&!worker.includes('activeModel="@cf/zai-org/glm-4.7-flash"'),"Online text translation must use the approved M2M100 model only and must not invoke a separately priced fallback");
 assert.ok(worker.includes('path==="/api/website-translation"')&&worker.includes("translateWebsitePage"),"Expose the public website translation reader gateway");
 assert.ok(worker.includes('path==="/api/vision/assistant"')&&worker.includes("@cf/moondream/moondream3.1-9B-A2B")&&worker.includes("fsg-vision-assistant|"),"Expose a rate-limited online visual travel assistant without a browser-exposed API key");
 assert.ok(worker.includes('const TRAVEL_INTELLIGENCE_MODEL="@cf/zai-org/glm-4.7-flash"')&&worker.includes('const TRAVEL_INTELLIGENCE_FALLBACK_MODEL="@cf/google/gemma-4-26b-a4b-it"'),"Travel intelligence must use currently supported Workers AI models");
