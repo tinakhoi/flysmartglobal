@@ -100,7 +100,7 @@ const visaPage = read("visa-immigration/index.html");
 const prebooking = read("pre-booking-visa-check.js");
 const engine = read("worker/src/visa-engine.js");
 const workerIndex = read("worker/src/index.js");
-const chatBridge = read("functions/api/chat.js");
+const chatBridge = read("_worker.js");
 assert.ok(visaPage.includes('id="assistantUseProfile"'), "Visa assistant must offer explicit Traveler Profile consent");
 assert.ok(visaPage.includes('id="saveTravelerProfileButton"')&&visaPage.includes('id="deleteTravelerProfileButton"')&&visaPage.includes('id="assistantUseSavedProfile"'), "Visa assistant must allow private account profile save and consented reuse");
 assert.ok(visa.includes('fetch("/api/traveler-profile"')&&visa.includes('method:"DELETE"')&&visa.includes('useSavedTravelerProfile:true')&&visa.includes("collectCurrentTravelerProfile"), "Visa assistant must save and retrieve the authenticated account Traveler Profile rather than relying only on transient form data");
@@ -114,7 +114,7 @@ assert.ok(workerIndex.includes('path==="/api/visa/assistant"') && workerIndex.in
 assert.ok(workerIndex.includes("Explicit consent is required before sharing the saved Traveler Profile"), "Saved Traveler Profile must be blocked without explicit consent");
 assert.ok(workerIndex.includes("const cleanDocuments") && workerIndex.includes("const cleanRouteLegs"), "AI context must use a minimized profile field allowlist");
 assert.ok(engine.includes("CONSENTED TRAVELER PROFILE") && engine.includes("STRUCTURED VISA / TRANSIT / AIRLINE READINESS ASSESSMENT"), "Immigration AI prompt must combine consented profile and structured readiness");
-assert.ok(chatBridge.includes('new URL("/api/chat"') && chatBridge.includes("STAGING_API_ORIGIN") && !chatBridge.includes("GEMINI_API_KEY"), "Generic Pages chat must share the Cloudflare Worker AI service and isolated preview bridge");
+assert.ok(chatBridge.includes('requestUrl.pathname.startsWith("/api/")') && chatBridge.includes("STAGING_API_ORIGIN") && chatBridge.includes('responseHeaders.set("x-fsg-api-bridge"') && !chatBridge.includes("GEMINI_API_KEY"), "Generic Pages chat must share the Cloudflare Worker AI service and isolated preview bridge");
 assert.ok(visa.includes("language:lang.value"), "Visa assistant must receive selected language");
 assert.ok(prebooking.includes("language:language()"), "Pre-booking assistant must receive selected language");
 assert.ok(prebooking.includes("title.dataset.fsgMachineTranslate"), "Pre-booking assistant source titles must be translated in the selected language");
