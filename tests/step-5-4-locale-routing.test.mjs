@@ -39,6 +39,18 @@ test("canonical locale registry contains the requested 15 languages and complete
   for (const code of ["en","es","vi"]) assert.equal(manifest.languages.find(item => item.code === code).status, "active", code + " is an established primary locale");
 });
 
+test("website translation reader localizes its controls in all 15 languages and sets Arabic RTL", () => {
+  const reader = readFileSync(new URL("../website-translation/index.html", import.meta.url), "utf8");
+  for (const locale of ["en","es","vi","de","fr","it","pt","ja","ko","zh-cn","zh-tw","th","id","ar","ru"]) {
+    assert.ok(reader.includes('"' + locale + '":{reader:'), "Reader chrome dictionary missing " + locale);
+  }
+  assert.ok(reader.includes('document.documentElement.lang=lang'));
+  assert.ok(reader.includes('document.documentElement.dir=lang==="ar"?"rtl":"ltr"'));
+  assert.ok(reader.includes('text.notice'));
+  assert.ok(reader.includes('text.open'));
+  assert.ok(reader.includes('text.translated'));
+});
+
 test("all 15 locale routes return correct document language, direction and SEO without Workers AI", async () => {
   const codes = ["en","vi","de","fr","es","zh-cn","zh-tw","ja","ko","it","pt","ru","ar","th","id"];
   const english = '<!doctype html><html lang="en"><head><title>Visa and Immigration</title></head><body><main>English source content</main></body></html>';
