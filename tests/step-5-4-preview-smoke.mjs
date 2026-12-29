@@ -88,7 +88,7 @@ for (const [localeIndex, locale] of liveLocales.entries()) {
   if (localeIndex > 0) await new Promise(resolve => setTimeout(resolve, 5200));
   console.log("Testing live Pages-to-staging Workers AI translation:", locale);
   const result = await post("/api/translate", {
-    texts: ["The traveler must present a valid passport before boarding the international flight."],
+    texts: ["A valid passport is required for boarding."],
     targetLanguage: locale,
     sourceLanguage: "en",
     cacheScope: "public-ui"
