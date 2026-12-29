@@ -119,7 +119,7 @@
     const fallback = window.FSG_LOCALE_FALLBACK === true;
     const contentLanguage = normalize(window.FSG_CONTENT_LANGUAGE || document.documentElement.lang || "en");
     document.documentElement.lang = contentLanguage;
-    document.documentElement.dir = (selected === "ar" && !fallback) ? "rtl" : "ltr";
+    document.documentElement.dir = selected === "ar" ? "rtl" : "ltr";
     if (fallback && selected !== "en" && !document.getElementById("fsg-language-fallback")) {
       const note = document.createElement("div");
       note.id = "fsg-language-fallback";
