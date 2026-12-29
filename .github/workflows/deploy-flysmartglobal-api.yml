@@ -247,6 +247,35 @@ jobs:
           console.log('A7 flight price alert authentication guard passed.');
           NODE
       
+      - name: Production admin API authentication smoke test
+        if: ${{ github.event_name == 'push' || inputs.deploy_worker == true }}
+        run: |
+          node --input-type=module <<'NODE'
+          const base = 'https://flysmartglobal-api.tinakhoi0303.workers.dev';
+          const headers = { accept: 'application/json', origin: 'https://flysmartglobal.pages.dev', 'cache-control': 'no-cache' };
+          const meResponse = await fetch(base + '/api/auth/me', { headers });
+          const me = await meResponse.json().catch(() => null);
+          if (!meResponse.ok || me?.ok !== true || me.user !== null) {
+            throw new Error('Anonymous session introspection must return HTTP 200 with user=null: ' + meResponse.status + ' ' + JSON.stringify(me));
+          }
+          const paths = [
+            '/api/admin/overview',
+            '/api/admin/reports',
+            '/api/admin/users',
+            '/api/admin/audit-logs',
+            '/api/admin/notifications',
+            '/api/admin/settings',
+            '/api/admin/metric-details?metric=users'
+          ];
+          for (const path of paths) {
+            const response = await fetch(base + path, { headers });
+            const data = await response.json().catch(() => null);
+            if (response.status !== 401 || data?.ok !== false || !/authentication required/i.test(data?.error || '')) {
+              throw new Error(path + ' must return JSON HTTP 401 without a session, got HTTP ' + response.status + ' ' + JSON.stringify(data));
+            }
+          }
+          console.log('Production admin API authentication passed: 7 protected endpoints return JSON HTTP 401 to anonymous requests.');
+          NODE
       - name: Production visa engine and live immigration AI smoke test
         if: ${{ github.event_name == 'push' || inputs.deploy_worker == true }}
         run: node test/production-visa-smoke.mjs
