@@ -414,26 +414,24 @@ else:
         if token not in migration_text:
             errors.append(f"Safe Trip ride-details migration is missing field: {token}")
 
-# All Pages API paths must proxy to the correct Worker environment.
-pages_api_files = (
-    ROOT / "functions" / "api" / "[[path]].js",
-    ROOT / "functions" / "api" / "legal" / "[[path]].js",
-    ROOT / "functions" / "api" / "visa" / "[[path]].js",
-)
-for pages_api in pages_api_files:
-    if not pages_api.exists():
-        errors.append(f"Cloudflare Pages API bridge route is missing: {pages_api.relative_to(ROOT)}")
-        continue
+# A single catch-all Pages Function owns every /api/* path. Avoid duplicate
+# nested catch-all files (for example api/legal/[[path]].js), which can shadow
+# the canonical bridge and make some API requests fall through to static HTML.
+pages_api = ROOT / "functions" / "api" / "[[path]].js"
+if not pages_api.exists():
+    errors.append("Cloudflare Pages API catch-all bridge route is missing: functions/api/[[path]].js")
+else:
     pages_api_text = pages_api.read_text(encoding="utf-8")
     for token in (
         "flysmartglobal.pages.dev",
         "https://flysmartglobal-api.tinakhoi0303.workers.dev",
         "https://flysmartglobal-api-staging.tinakhoi0303.workers.dev",
         "new Request(upstreamUrl, context.request)",
-        "return fetch(upstreamRequest)",
+        'headers.set("x-fsg-api-bridge"',
+        "return new Response(upstreamResponse.body",
     ):
         if token not in pages_api_text:
-            errors.append(f"Cloudflare Pages API bridge route {pages_api.relative_to(ROOT)} is missing: {token}")
+            errors.append(f"Cloudflare Pages API catch-all bridge is missing: {token}")
 worker_config = ROOT / "worker" / "wrangler.toml"
 if not worker_config.exists():
     errors.append("Safe Trip Worker configuration is missing")
