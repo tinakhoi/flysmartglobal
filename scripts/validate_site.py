@@ -492,7 +492,7 @@ if sitemap.exists():
                 target = path / "index.html" if path.is_dir() else path
                 if not target.exists():
                     # Locale prefixes are virtual routes handled by the single
-                    # Cloudflare Pages Advanced Mode router, not duplicated files.
+                    # Cloudflare Pages Functions catch-all, not duplicated static files.
                     locale_prefixes = {"en","vi","de","fr","es","zh-cn","zh-tw","ja","ko","it","pt","ru","ar","th","id"}
                     parts = path.relative_to(ROOT).parts if path.is_relative_to(ROOT) else ()
                     if parts and parts[0] in locale_prefixes:

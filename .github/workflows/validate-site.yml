@@ -31,7 +31,10 @@ jobs:
         run: |
           python scripts/validate_site.py
           python scripts/validate_emergency.py
-          node --check _worker.js
+          node --check 'functions/[[path]].js'
+          node --check 'functions/api/[[path]].js'
+          node --check functions/api/chat.js
+          node --check functions/_shared/locale-middleware.js
           node --check worker/src/index.js
           node --check worker/src/report-timezone.js
           node --test tests/admin-report-timezone.test.mjs

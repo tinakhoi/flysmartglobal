@@ -5,6 +5,7 @@ import { runInNewContext, Script } from "node:vm";
 import worker, { localeRoute, pageLanguage, injectLocaleRuntime } from "./fixtures/pages-functions-adapter.js";
 import { LANGUAGE_CODES } from "../worker/src/translation-languages.js";
 import apiWorker from "../worker/src/index.js";
+import { onRequest as pagesRoute } from "../functions/[[path]].js";
 
 const manifest = JSON.parse(readFileSync(new URL("../locales/manifest.json", import.meta.url), "utf8"));
 const common = JSON.parse(readFileSync(new URL("../locales/common.json", import.meta.url), "utf8"));
@@ -359,6 +360,37 @@ test("shared DOM localization runtime is injected for all locale routes", () => 
   assert.ok(destinationTime.includes("new Intl.DateTimeFormat(locale"), "Destination date and time must use the selected locale");
   assert.ok(destinationCurrency.includes("FORMAT_LOCALES[language()]"), "Destination currency estimates must use the selected locale");
 });
+test("single Pages catch-all routes locale pages through shared middleware and leaves API paths to API handlers", async () => {
+  const html = '<!doctype html><html lang="en"><head><title>Visa</title></head><body>English source</body></html>';
+  const requested = [];
+  const context = {
+    request: new Request("https://flysmartglobal.pages.dev/de/visa-immigration/"),
+    async next(request) {
+      const url = new URL(request?.url || this.request.url);
+      requested.push(url.pathname);
+      if (url.pathname === "/de/visa-immigration/") return new Response("Not found", { status: 404 });
+      return new Response(html, { status: 200, headers: { "content-type": "text/html; charset=utf-8" } });
+    }
+  };
+  const response = await pagesRoute(context);
+  const body = await response.text();
+  assert.equal(response.status, 200);
+  assert.deepEqual(requested, ["/de/visa-immigration/", "/visa-immigration/"]);
+  assert.equal(response.headers.get("x-fsg-route-locale"), "de");
+  assert.equal(response.headers.get("x-fsg-locale-fallback"), "true");
+  assert.match(body, /FSG_ROUTE_LOCALE="de"/);
+
+  const apiContext = {
+    request: new Request("https://flysmartglobal.pages.dev/api/legal/coverage"),
+    async next() {
+      return Response.json({ ok: true, source: "api-route" });
+    }
+  };
+  const apiResponse = await pagesRoute(apiContext);
+  assert.deepEqual(await apiResponse.json(), { ok: true, source: "api-route" });
+  assert.equal(apiResponse.headers.get("x-fsg-route-locale"), null);
+});
+
 test("locale route parser supports regional Chinese route prefixes", () => {
   assert.deepEqual(localeRoute("/zh-cn/visa-immigration/"), { locale: "zh-cn", assetPath: "/visa-immigration/" });
   assert.deepEqual(localeRoute("/zh-tw/"), { locale: "zh-tw", assetPath: "/" });
