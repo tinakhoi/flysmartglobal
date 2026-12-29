@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import worker from "../src/index.js";
+import { normalizeLanguageCode, modelLanguageCode } from "../src/translation-languages.js";
 
 const ORIGIN="https://flysmartglobal.pages.dev";
 function request(path,method="GET",payload){
@@ -107,4 +108,26 @@ test("Chinese locale variants use the supported M2M100 Chinese model code",async
   assert.equal(response.status,200);
   assert.equal(data.targetLanguage,"zh-tw");
   assert.equal(bindings.__aiCalls[0].input.target_lang,"zh");
+});
+
+test("BCP-47 regional and Chinese script tags normalize without guessing unsupported languages",()=>{
+  assert.equal(normalizeLanguageCode("es-MX"),"es");
+  assert.equal(normalizeLanguageCode("pt_BR"),"pt");
+  assert.equal(normalizeLanguageCode("ar-EG"),"ar");
+  assert.equal(normalizeLanguageCode("zh-Hant-TW"),"zh-tw");
+  assert.equal(normalizeLanguageCode("zh-Hans-CN"),"zh-cn");
+  assert.equal(normalizeLanguageCode("xx-YY"),null);
+  assert.equal(modelLanguageCode("zh-TW"),"zh");
+});
+
+test("translation accepts regional source and target locale tags and sends normalized model codes",async()=>{
+  const bindings=env();
+  const response=await worker.fetch(request("/api/translate","POST",{
+    texts:["Hello world"],sourceLanguage:"en-US",targetLanguage:"es-MX"
+  }),bindings);
+  const data=await response.json();
+  assert.equal(response.status,200);
+  assert.equal(data.ok,true);
+  assert.equal(data.targetLanguage,"es");
+  assert.deepEqual(bindings.__aiCalls[0].input,{text:"Hello world",source_lang:"en",target_lang:"es"});
 });
