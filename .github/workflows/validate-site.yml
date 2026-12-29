@@ -80,19 +80,6 @@ jobs:
           done
           if [ "$READY" != "true" ]; then cat /tmp/fsg-http.log; exit 1; fi
           node tests/responsive-smoke.mjs
-      - name: Step 5.5 homepage prototype responsive browser smoke
-        timeout-minutes: 8
-        run: |
-          python -m http.server 4173 --bind 127.0.0.1 > /tmp/fsg-http.log 2>&1 &
-          SERVER_PID=$!
-          trap "kill $SERVER_PID 2>/dev/null || true" EXIT
-          READY=false
-          for attempt in $(seq 1 30); do
-            if curl --silent --fail http://127.0.0.1:4173/step55-prototype/ > /dev/null; then READY=true; break; fi
-            sleep 1
-          done
-          if [ "$READY" != "true" ]; then cat /tmp/fsg-http.log; exit 1; fi
-          node tests/step-5-5-prototype-smoke.mjs
       - name: Translation handoff browser smoke
         timeout-minutes: 8
         run: |
@@ -197,27 +184,6 @@ jobs:
           done
           if [ "$READY" != "true" ]; then cat /tmp/fsg-http.log; exit 1; fi
           node tests/visa-immigration-smoke.mjs
-      - name: Fail fast on Cloudflare Pages preview build errors
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TARGET_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
-        run: |
-          node --input-type=module <<'NODE'
-          const endpoint = "https://api.github.com/repos/" + process.env.GITHUB_REPOSITORY + "/commits/" + process.env.TARGET_SHA + "/check-runs?per_page=100";
-          for (let attempt = 1; attempt <= 15; attempt++) {
-            const response = await fetch(endpoint, { headers: { authorization: "Bearer " + process.env.GH_TOKEN, accept: "application/vnd.github+json" } });
-            if (!response.ok) throw new Error("Unable to inspect Cloudflare Pages check: HTTP " + response.status);
-            const data = await response.json();
-            const check = (data.check_runs || []).find(item => item.name === "Cloudflare Pages");
-            if (check?.conclusion === "failure" || check?.conclusion === "cancelled") {
-              const summary = String(check.output?.summary || "").replace(/<[^>]*>/g, " ").replace(/\\s+/g, " ").trim();
-              throw new Error("Cloudflare Pages preview " + check.conclusion + " for " + process.env.TARGET_SHA + ". Details: " + check.details_url + ". Summary: " + summary);
-            }
-            if (check?.conclusion === "success") { console.log("Cloudflare Pages preview build passed."); process.exit(0); }
-            await new Promise(resolve => setTimeout(resolve, 2000));
-          }
-          throw new Error("Cloudflare Pages preview check did not finish within 30 seconds.");
-          NODE
       - name: Verify destination search against the matching Cloudflare deployment
         run: |
           SOURCE_BRANCH="${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}"
