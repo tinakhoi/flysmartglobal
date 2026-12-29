@@ -1739,7 +1739,7 @@ function setLanguage(lang, reloadWidgets = true){
 }
 
 const languageControl = document.getElementById("language");
-const supportedLanguages = ["en", "es", "vi"];
+const supportedLanguages = ["en", "es", "vi", "de", "fr", "zh-cn", "zh-tw", "ja", "ko", "it", "pt", "ru", "ar", "th", "id"];
 let initialLanguage = "en";
 try {
   const savedLanguage = localStorage.getItem("fsg_language");
@@ -1759,10 +1759,13 @@ try {
 }
 languageControl.value = initialLanguage;
 
-languageControl.addEventListener("change", function(){
+languageControl.addEventListener("change", function(event){
+  if (event && event.fsgLocaleSync === true) return;
   const selectedLanguage = supportedLanguages.includes(this.value) ? this.value : "en";
   try { localStorage.setItem("fsg_language", selectedLanguage); } catch(e) {}
-  setLanguage(selectedLanguage, true);
+  if (["en", "es", "vi"].includes(selectedLanguage)) {
+    setLanguage(selectedLanguage, true);
+  }
 });
 
 document.getElementById("year").textContent = new Date().getFullYear();
@@ -3554,6 +3557,9 @@ if(SpeechRecognitionAPI){
   if (language) {
     language.addEventListener("change", render);
   }
+  // Keep this widget in sync when the shared language bridge changes locale
+  // without dispatching a native <select> change event.
+  window.addEventListener("fsg:language-changed", render);
 
   render();
 })();
@@ -3738,7 +3744,12 @@ if(SpeechRecognitionAPI){
   };
 
   function words(){
-    const lang = language ? language.value : "en";
+    // Prefer the shared locale bridge state so this widget stays correct even
+    // when a route-level locale changes without a native select change.
+    const shared = window.FSG_ROUTE_LOCALE || window.FSG_CONTENT_LANGUAGE || document.documentElement.lang || "";
+    const sharedBase = String(shared).toLowerCase().split("-")[0];
+    const selected = language ? String(language.value || "").toLowerCase().split("-")[0] : "en";
+    const lang = translations[sharedBase] ? sharedBase : selected;
     return translations[lang] || translations.en;
   }
 
@@ -3817,6 +3828,12 @@ if(SpeechRecognitionAPI){
   if (language) {
     language.addEventListener("change", render);
   }
+  // The shared locale bridge can emit a new language without changing the legacy select.
+  window.addEventListener("fsg:language-changed", function(event){
+    const next = event && event.detail && (event.detail.language || event.detail.locale);
+    if (language && typeof next === "string" && translations[next]) language.value = next;
+    render();
+  });
 
   render();
 })();
@@ -4900,6 +4917,7 @@ if(SpeechRecognitionAPI){
 <!-- External translation proxy removed: partner-native locale routing only. -->
 <script src="/universal-website-language-bridge.js?v=1.0.0" defer></script>
 <script src="/fsg-language-switcher.js?v=1.0.0" defer></script>
+<script src="/fsg-global-dom-localizer.js?v=20261227-step54" defer></script>
 <script src="/traveler-navigation.js?v=20261224-grouped-service-nav" defer></script>
 <script src="/travel-readiness.js?v=1" defer></script>
 <script src="/pwa-register.js?v=1" defer></script>

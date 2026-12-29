@@ -11,14 +11,16 @@ import { checkVisaReadiness, getVisaRuleCoverage, answerVisaQuestion, SUPPORTED_
 import { runFlightPriceAlerts, validateAlertInput } from "./price-alerts.js";
 import { validateAffiliateEvent } from "./affiliate-events.js";
 import { syncTravelpayoutsFinance } from "./travelpayouts-finance.js";
-import { normalizeAirport, normalizeAirline, normalizeFlightAwareSchedule, isFlightAwareCommercialScheduleEnabled, validateFlightLookup } from "./aviation.js";
+import { normalizeAirport, normalizeAirline, normalizeFlightAwareSchedule, isFlightAwareCommercialScheduleEnabled, validateFlightLookup, normalizeOagFlight, isValidOagDate } from "./aviation.js";
 import { getVisaDocumentTypes, getVisaIntelligenceBundle, syncGlobalVisaSources } from "./global-visa-catalogue.js";
 import { receiveFlightByteWebhook, retryPendingFlightByteEvents } from "./flightbyte-webhook.js";
 import { createFlightWatch, listFlightWatches, cancelFlightWatch, listFlightNotifications, markFlightNotificationRead } from "./flightbyte-trip-watches.js";
 import { translateWebsitePage } from "./website-translation.js";
-import { LANGUAGES, LANGUAGE_CODES, modelLanguageCode } from "./translation-languages.js";
+import { LANGUAGES, LANGUAGE_CODES, normalizeLanguageCode, modelLanguageCode } from "./translation-languages.js";
+import OpenCC from "opencc-js";
 import { dateKeyInZone, zonedDateStartUtc, reportPeriodBuckets } from "./report-timezone.js";
 const SESSION_SECONDS = 60 *  60 * 24 * 14;
+const TRADITIONAL_CHINESE = OpenCC.Converter({ from: "cn", to: "tw" });
 const COOKIE = "__Host-fsg_session";
 const JSON_HEADERS = {"content-type":"application/json; charset=utf-8","cache-control":"no-store"};
 const json = (data, status=200, headers={}) => new Response(JSON.stringify(data), {status,headers:{...JSON_HEADERS,...headers}});
@@ -200,14 +202,15 @@ async function handle(request,env,executionCtx){
   if(!originAllowed(request,env))return fail("Origin not allowed",403);
   const headers=cors(request,env);
   if(path==="/api/health"&&method==="GET"){
-    let partnerApplications=false,visaRuleEngine=false,visaReadinessReports=false,visaApplicationIntelligence=false,visaApplicationEvidence=false,flightByteWebhookReceiver=false,flightByteTripWatchNotifications=false;
+    let partnerApplications=false,visaRuleEngine=false,visaReadinessReports=false,visaApplicationIntelligence=false,visaApplicationEvidence=false,travelerProfiles=false,flightByteWebhookReceiver=false,flightByteTripWatchNotifications=false;
     try{await env.DB.prepare("SELECT COUNT(*) AS n FROM partner_applications").first();partnerApplications=true;}catch{}
     try{await env.DB.prepare("SELECT COUNT(*) AS n FROM visa_rules").first();visaRuleEngine=true;}catch{}
     try{await env.DB.prepare("SELECT COUNT(*) AS n FROM flightbyte_webhook_events").first();flightByteWebhookReceiver=Boolean(env.FLIGHTBYTE_WEBHOOK_SECRET);}catch{}
     try{await env.DB.prepare("SELECT COUNT(*) AS n FROM flightbyte_trip_watches").first();await env.DB.prepare("SELECT COUNT(*) AS n FROM flightbyte_notifications").first();flightByteTripWatchNotifications=true;}catch{}
     try{await env.DB.prepare("SELECT COUNT(*) AS n FROM visa_readiness_reports").first();visaReadinessReports=true;}catch{}
     try{await env.DB.prepare("SELECT COUNT(*) AS n FROM visa_application_routes").first();await env.DB.prepare("SELECT COUNT(*) AS n FROM visa_application_offices").first();visaApplicationIntelligence=true;await env.DB.prepare("SELECT forms_json,fee_items_json,payment_methods_json,originals_copies_json,application_steps_json,appointment_wait_min_days,appointment_wait_max_days FROM visa_application_routes LIMIT 1").first();visaApplicationEvidence=true;}catch{}
-    return json({ok:true,service:"flysmartglobal-api",time:new Date().toISOString(),capabilities:{partnerApplications,flightPriceAlerts:Boolean(env.TRAVELPAYOUTS_API_TOKEN&&env.RESEND_API_KEY&&env.RESEND_FROM),affiliateFinanceSync:Boolean(env.TRAVELPAYOUTS_API_TOKEN),affiliatePostbacks:Boolean(env.AFFILIATE_INGEST_SECRET),airportDirectory:true,flightStatusLookup:Boolean(env.FLIGHTBYTE_API_KEY),flightByteWebhookReceiver,flightByteTripWatchNotifications,legalAiMonitoring:Boolean(env.AI&&typeof env.AI.run==="function"),globalSourceDiscovery:Boolean(env.BRAVE_SEARCH_API_KEY),globalSearch:Boolean(env.BRAVE_SEARCH_API_KEY),globalNewsDiscovery:Boolean(env.BRAVE_SEARCH_API_KEY),cloudflareWorkersAI:Boolean(env.AI&&typeof env.AI.run==="function"),travelIntelligence:Boolean(env.AI&&typeof env.AI.run==="function"),visaRuleEngine,visaReadinessReports,visaApplicationIntelligence,visaApplicationEvidence},...(env.ENVIRONMENT==="staging"?{environment:"staging"}:{})},200,headers);
+    try{await env.DB.prepare("SELECT COUNT(*) AS n FROM traveler_profiles").first();travelerProfiles=true;}catch{}
+    return json({ok:true,service:"flysmartglobal-api",time:new Date().toISOString(),capabilities:{partnerApplications,flightPriceAlerts:Boolean(env.TRAVELPAYOUTS_API_TOKEN&&env.RESEND_API_KEY&&env.RESEND_FROM),affiliateFinanceSync:Boolean(env.TRAVELPAYOUTS_API_TOKEN),affiliatePostbacks:Boolean(env.AFFILIATE_INGEST_SECRET),airportDirectory:true,flightStatusLookup:Boolean(env.FLIGHTBYTE_API_KEY),flightByteWebhookReceiver,flightByteTripWatchNotifications,legalAiMonitoring:Boolean(env.AI&&typeof env.AI.run==="function"),globalSourceDiscovery:Boolean(env.BRAVE_SEARCH_API_KEY),globalSearch:Boolean(env.BRAVE_SEARCH_API_KEY),globalNewsDiscovery:Boolean(env.BRAVE_SEARCH_API_KEY),cloudflareWorkersAI:Boolean(env.AI&&typeof env.AI.run==="function"),travelIntelligence:Boolean(env.AI&&typeof env.AI.run==="function"),visaRuleEngine,visaReadinessReports,visaApplicationIntelligence,visaApplicationEvidence,travelerProfiles},...(env.ENVIRONMENT==="staging"?{environment:"staging"}:{})},200,headers);
   }
   
   // Public emergency location lookup. Coordinates are processed transiently and are never written to D1.
@@ -389,7 +392,7 @@ async function handle(request,env,executionCtx){
       const destinations=Array.isArray(index?.destinations)?index.destinations:[];
       const passports=Array.isArray(passportData?.passports)?passportData.passports:[];
       const portalDestinations=Array.isArray(portalData?.destinations)?portalData.destinations:[];
-      if(destinations.length<120||passports.length<120||portalDestinations.length<1)return fail("Global reference catalogue returned incomplete country coverage.",502);
+      if(destinations.length<185||passports.length<185||portalDestinations.length<1)return fail("Global reference catalogue returned incomplete country coverage.",502);
       const byCode=new Map();
       for(const item of destinations){
         const code=String(item?.iso2||"").toUpperCase();
@@ -703,17 +706,61 @@ async function handle(request,env,executionCtx){
     return json({ok:true,status:matches.length?"LIVE_AIRLINE_RESULTS":"NO_AIRLINE_MATCHES",airlines:matches,totalMatches:filtered.length,datasetRecords:filtered.length,resultsLimit:1500,offset,hasMore:offset+matches.length<filtered.length,checkedAt:new Date().toISOString(),source:"OpenFlights-derived global community airline reference via staticdata.dev",license:"ODbL-1.0",attribution:"Airline data derived from OpenFlights and provided by staticdata.dev under the Open Database License (ODbL) 1.0. Database adaptations must comply with ODbL share-alike terms.",notice:"Community-maintained reference; codes and operating status can lag. Confirm current carrier designators with IATA or the airline. This is not a schedule or proof that a carrier operates a route."},200,{...headers,"Cache-Control":"public, max-age=300"});
   }
 
+  // OAG Flight Info v2: schedule instances; subscription key remains server-side only.
+  if(path==="/api/aviation/oag-flights"&&method==="GET"){
+    const date=String(url.searchParams.get("date")||"").trim(),origin=String(url.searchParams.get("origin")||"").trim().toUpperCase(),destination=String(url.searchParams.get("destination")||"").trim().toUpperCase(),carrier=String(url.searchParams.get("carrier")||"").trim().toUpperCase(),flightNumber=String(url.searchParams.get("flightNumber")||"").trim(),after=String(url.searchParams.get("after")||"").trim();
+    if(!isValidOagDate(date))return fail("Provide a valid departure date in YYYY-MM-DD format.");
+    if((origin&&!/^[A-Z]{3}$/.test(origin))||(destination&&!/^[A-Z]{3}$/.test(destination)))return fail("Origin and destination must be three-letter IATA airport codes.");
+    if(carrier&&!/^[A-Z0-9]{2,3}$/.test(carrier))return fail("Carrier must be a valid IATA or ICAO airline code.");
+    if(flightNumber&&!/^\d{1,4}$/.test(flightNumber))return fail("Flight number must contain 1 to 4 digits.");
+    if(after&&!/^[A-Za-z0-9_-]{1,256}$/.test(after))return fail("Invalid OAG pagination cursor.");
+    if(flightNumber&&!carrier)return fail("A carrier code is required when searching by flight number.");
+    if(!origin&&!destination&&!flightNumber)return fail("Provide an origin, destination, or carrier and flight number.");
+    if(typeof env.OAG_SUBSCRIPTION_KEY!=="string"||env.OAG_SUBSCRIPTION_KEY.trim().length<16)return json({ok:true,status:"OAG_PROVIDER_NOT_CONFIGURED",provider:"OAG Flight Info v2",flights:[],message:"Add the OAG_SUBSCRIPTION_KEY Worker secret to enable OAG Flight Info."},200,headers);
+    const cacheUrl=new URL("https://flysmartglobal-api.tinakhoi0303.workers.dev/__cache/oag-flights");
+    for(const [key,value] of Object.entries({date,origin,destination,carrier,flightNumber,after}))if(value)cacheUrl.searchParams.set(key,value);
+    const cache=globalThis.caches?.default,cacheRequest=new Request(cacheUrl.toString());
+    if(cache){const cached=await cache.match(cacheRequest);if(cached)return new Response(cached.body,cached);}
+    const rateKey=await sign("oag-flight-info|"+(request.headers.get("CF-Connecting-IP")||"unknown"),env.SESSION_SECRET);
+    const recent=await env.DB.prepare("SELECT COUNT(*) AS n FROM auth_attempts WHERE attempt_key=? AND attempted_at>datetime('now','-10 seconds')").bind(rateKey).first();
+    if(Number(recent?.n||0)>0)return json({ok:true,status:"OAG_RATE_LIMITED",provider:"OAG Flight Info v2",flights:[],message:"Please wait 10 seconds before another OAG lookup."},200,headers);
+    const daily=await env.DB.prepare("SELECT COUNT(*) AS n FROM auth_attempts WHERE attempt_key=? AND attempted_at>datetime('now','-1 day')").bind(rateKey).first();
+    if(Number(daily?.n||0)>=50)return json({ok:true,status:"OAG_DAILY_LIMIT_REACHED",provider:"OAG Flight Info v2",flights:[],message:"The daily FLYSMARTGLOBAL OAG lookup limit has been reached."},200,headers);
+    await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) VALUES(?,?)").bind(randomId(),rateKey).run();
+    const upstream=new URL("https://api.oag.com/flight-instances");
+    const params={version:"v2",DepartureDateTime:date,CodeType:"IATA,ICAO",FlightType:"Scheduled",Limit:"10"};
+    if(origin)params.DepartureAirport=origin;if(destination)params.ArrivalAirport=destination;if(carrier)params.CarrierCode=carrier;if(flightNumber)params.FlightNumber=flightNumber;if(after)params.After=after;
+    for(const [key,value] of Object.entries(params))upstream.searchParams.set(key,value);
+    let response,payload;
+    try{response=await fetch(upstream.toString(),{headers:{Accept:"application/json","Subscription-Key":env.OAG_SUBSCRIPTION_KEY},signal:AbortSignal.timeout(12000)});payload=await response.json().catch(()=>null);}
+    catch{return json({ok:true,status:"OAG_PROVIDER_UNAVAILABLE",provider:"OAG Flight Info v2",flights:[],message:"OAG could not be reached. Try again later."},200,headers);}
+    if(response.status===401||response.status===403)return json({ok:true,status:"OAG_AUTHENTICATION_FAILED",provider:"OAG Flight Info v2",flights:[],message:"OAG rejected the configured key or this subscription does not authorize Flight Info."},200,headers);
+    if(response.status===429)return json({ok:true,status:"OAG_QUOTA_OR_RATE_LIMIT",provider:"OAG Flight Info v2",flights:[],message:"OAG reported a quota or rate limit. Check OAG API usage."},200,headers);
+    if(!response.ok||!Array.isArray(payload?.data))return json({ok:true,status:"OAG_PROVIDER_ERROR",provider:"OAG Flight Info v2",flights:[],message:"OAG returned an unexpected response; no unverified schedule data was presented."},200,headers);
+    const flights=payload.data.map(normalizeOagFlight).filter(Boolean);
+    let nextCursor=null;
+    if(typeof payload.paging?.next==="string"&&payload.paging.next){try{const nextUrl=new URL(payload.paging.next,"https://api.oag.com");if(nextUrl.hostname==="api.oag.com")nextCursor=nextUrl.searchParams.get("After");}catch{}}
+    const result=json({ok:true,status:flights.length?"OAG_SCHEDULE_RESULTS":"OAG_NO_MATCHING_FLIGHTS",provider:"OAG Flight Info v2",source:"OAG",checkedAt:new Date().toISOString(),date,origin:origin||null,destination:destination||null,carrier:carrier||null,flights,totalCount:Number(payload.paging?.totalCount)||flights.length,nextPageAvailable:Boolean(nextCursor),nextCursor,notice:"Published schedule data does not establish seat availability or bookability. Confirm operational changes with the airline."},200,{...headers,"Cache-Control":"private, max-age=300"});
+    if(cache){const copy=result.clone();await cache.put(cacheRequest,copy);}return result;
+  }
+
   if(path==="/api/aviation/providers"&&method==="GET"){
     const flightAwareConfigured=isFlightAwareCommercialScheduleEnabled(env);
+    const oagConfigured=typeof env.OAG_SUBSCRIPTION_KEY==="string"&&env.OAG_SUBSCRIPTION_KEY.trim().length>=16;
     let flightByteWebhookReceiverReady=false,flightByteTripWatchNotificationsReady=false;
     try{await env.DB.prepare("SELECT COUNT(*) AS n FROM flightbyte_webhook_events").first();flightByteWebhookReceiverReady=Boolean(env.FLIGHTBYTE_WEBHOOK_SECRET);}catch{}
     try{await env.DB.prepare("SELECT COUNT(*) AS n FROM flightbyte_trip_watches").first();await env.DB.prepare("SELECT COUNT(*) AS n FROM flightbyte_notifications").first();flightByteTripWatchNotificationsReady=true;}catch{}
-    return json({ok:true,checkedAt:new Date().toISOString(),providers:{flightStatus:{name:"FlightByte",configured:!!env.FLIGHTBYTE_API_KEY,freePlan:{lookupsPerMonth:120,watchedFlightsPerMonth:3,commercialUse:true},supportsKnownFlightLookup:true,providerSupportsChangeWebhooks:true,fsgWebhookReceiverReady:flightByteWebhookReceiverReady,fsgTripWatchNotificationsReady:flightByteTripWatchNotificationsReady,fsgWebhookIntegration:flightByteWebhookReceiverReady&&flightByteTripWatchNotificationsReady,airportBoards:false,seatInventory:false,refreshSupported:true,setupSecret:"FLIGHTBYTE_API_KEY",webhookSecret:"FLIGHTBYTE_WEBHOOK_SECRET"},scheduledArrivals:{name:"FlightAware AeroAPI",configured:flightAwareConfigured,commercialLicenseRequired:true,setupSecret:"FLIGHTAWARE_API_KEY"},cachedFares:{name:"Travelpayouts Aviasales Data API",configured:!!env.TRAVELPAYOUTS_API_TOKEN,cachedOnly:true,liveOffersApiRequiresProviderApproval:true}},notice:"Flight status, published schedules, cached fares and bookable seat inventory are different data products. No provider status here confirms seats remain available."},200,{...headers,"Cache-Control":"no-store"});
+    return json({ok:true,checkedAt:new Date().toISOString(),providers:{oagFlightInfo:{name:"OAG Flight Info v2",configured:oagConfigured,endpoint:"/api/aviation/oag-flights",setupSecret:"OAG_SUBSCRIPTION_KEY"},flightStatus:{name:"FlightByte",configured:!!env.FLIGHTBYTE_API_KEY,freePlan:{lookupsPerMonth:120,watchedFlightsPerMonth:3,commercialUse:true},supportsKnownFlightLookup:true,providerSupportsChangeWebhooks:true,fsgWebhookReceiverReady:flightByteWebhookReceiverReady,fsgTripWatchNotificationsReady:flightByteTripWatchNotificationsReady,fsgWebhookIntegration:flightByteWebhookReceiverReady&&flightByteTripWatchNotificationsReady,airportBoards:false,seatInventory:false,refreshSupported:true,setupSecret:"FLIGHTBYTE_API_KEY",webhookSecret:"FLIGHTBYTE_WEBHOOK_SECRET"},scheduledArrivals:{name:"FlightAware AeroAPI",configured:flightAwareConfigured,commercialLicenseRequired:true,setupSecret:"FLIGHTAWARE_API_KEY"},cachedFares:{name:"Travelpayouts Aviasales Data API",configured:!!env.TRAVELPAYOUTS_API_TOKEN,cachedOnly:true,liveOffersApiRequiresProviderApproval:true}},notice:"Flight status, published schedules, cached fares and bookable seat inventory are different data products. No provider status here confirms seats remain available."},200,{...headers,"Cache-Control":"no-store"});
   }
 
   if(path==="/api/aviation/schedule-provider-status"&&method==="GET"){
     const configured=isFlightAwareCommercialScheduleEnabled(env);
     return json({ok:true,provider:"FlightAware AeroAPI",configured,status:configured?"READY":"SCHEDULE_PROVIDER_NOT_CONFIGURED",commercialLicenseRequired:true,notice:"No live schedule query is made by this status endpoint."},200,{...headers,"Cache-Control":"no-store"});
+  }
+
+  if(path==="/api/aviation/oag-provider-status"&&method==="GET"){
+    const configured=typeof env.OAG_SUBSCRIPTION_KEY==="string"&&env.OAG_SUBSCRIPTION_KEY.trim().length>=16;
+    return json({ok:true,provider:"OAG Flight Info v2",configured,status:configured?"CONFIGURED_NOT_YET_AUTHENTICATED":"OAG_PROVIDER_NOT_CONFIGURED",endpoint:"/api/aviation/oag-flights",authenticationVerified:false,notice:"A configured secret does not prove OAG authentication; a permitted OAG lookup is required."},200,{...headers,"Cache-Control":"no-store"});
   }
 
   // FlightAware AeroAPI scheduled arrivals. API key is optional at deploy time and must
@@ -811,54 +858,85 @@ async function handle(request,env,executionCtx){
     if(!env.AI||typeof env.AI.run!=="function")return fail("Cloudflare Workers AI binding is unavailable. Check the Worker AI binding.",503);
     if(!env.DB||!env.SESSION_SECRET)return fail("Translation rate-limit security services are not configured.",503);
     const payload=await body(request);
-    const target=String(payload?.targetLanguage||"").toLowerCase();
-    const source=String(payload?.sourceLanguage||"auto").toLowerCase();
+    const target=normalizeLanguageCode(payload?.targetLanguage)||"";
+    const rawSource=String(payload?.sourceLanguage||"auto").trim().toLowerCase().replace(/_/g,"-");
+    const source=rawSource==="auto"?"auto":(normalizeLanguageCode(rawSource)||"");
     const texts=Array.isArray(payload?.texts)?payload.texts:null;
     
     if(!LANGUAGE_CODES.has(target)||!(source==="auto"||LANGUAGE_CODES.has(source))||!texts||texts.length<1||texts.length>20)return fail("Provide 1–20 text items and select a supported M2M100 language.",400);
     const normalized=texts.map(value=>typeof value==="string"?value.trim():"");
     const total=normalized.reduce((sum,value)=>sum+value.length,0);
     if(normalized.some(value=>!value||value.length>3000)||total>12000)return fail("Translation text is empty or exceeds the request size limit.",413);
-    const rateKey=await sign("cloudflare-ai-translate|"+(request.headers.get("CF-Connecting-IP")||"unknown"),env.SESSION_SECRET);
-    await env.DB.prepare("DELETE FROM auth_attempts WHERE attempt_key=? AND julianday(attempted_at)<julianday('now','-1 day')").bind(rateKey).run();
-    const recent=await env.DB.prepare("SELECT COUNT(*) AS n FROM auth_attempts WHERE attempt_key=? AND julianday(attempted_at)>julianday('now','-1 minute')").bind(rateKey).first();
-    if(Number(recent?.n||0)>=12)return fail("Translation rate limit reached. Please wait before trying again.",429);
-    await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) VALUES(?,?)").bind(randomId(),rateKey).run();
     const sourceLanguageCode=source==="auto"?"en":source;
     const sourceCode=modelLanguageCode(sourceLanguageCode);
     const targetModelLanguage=modelLanguageCode(target);
-    let activeModel="@cf/meta/m2m100-1.2b";
+    const sharedCache=payload?.cacheScope==="public-ui"&&globalThis.caches?.default?globalThis.caches.default:null;
+    const cacheKeys=[];
+    const cached=new Map();
+    if(sharedCache){
+      for(let index=0;index<normalized.length;index++){
+        const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode("fsg-public-ui-translation-v1\\0"+sourceLanguageCode+"\\0"+target+"\\0"+normalized[index]));
+        const hash=Array.from(new Uint8Array(digest),value=>value.toString(16).padStart(2,"0")).join("");
+        const key=new Request(new URL("/__fsg-translation-cache/"+hash,request.url).toString());
+        cacheKeys[index]=key;
+        try{
+          const hit=await sharedCache.match(key);
+          if(hit){
+            const entry=await hit.json();
+            if(typeof entry?.text==="string"&&entry.text.trim())cached.set(index,entry.text.trim());
+          }
+        }catch(error){console.warn("Public UI translation cache read failed:",String(error?.message||error).slice(0,120));}
+      }
+    }
+    const missingIndexes=normalized.map((_,index)=>index).filter(index=>!cached.has(index));
+    if(missingIndexes.length){
+      const rateKey=await sign("cloudflare-ai-translate|"+(request.headers.get("CF-Connecting-IP")||"unknown"),env.SESSION_SECRET);
+      await env.DB.prepare("DELETE FROM auth_attempts WHERE attempt_key=? AND julianday(attempted_at)<julianday('now','-1 day')").bind(rateKey).run();
+      // Atomically reserve one per-IP translation slot. A separate SELECT then
+      // INSERT races under concurrent DOM batches and can exceed the limit.
+      const reservation=await env.DB.prepare(
+        "INSERT INTO auth_attempts(id,attempt_key) SELECT ?,? WHERE (SELECT COUNT(*) FROM auth_attempts WHERE attempt_key=? AND julianday(attempted_at)>julianday('now','-1 minute')) < 12"
+      ).bind(randomId(),rateKey,rateKey).run();
+      if(Number(reservation?.meta?.changes||0)!==1){
+        return json({ok:false,error:"Translation rate limit reached. Please wait before trying again.",retryAfterSeconds:60,limit:12,windowSeconds:60},429,{...headers,"Retry-After":"60","X-RateLimit-Limit":"12","X-RateLimit-Window":"60"});
+      }
+    }
+    const activeModel="@cf/meta/m2m100-1.2b";
     try{
       const translations=[];
-      for(const textValue of normalized){
-        let translatedText="";
-        try{
-          const result=await env.AI.run(activeModel,{text:textValue,source_lang:sourceCode,target_lang:targetModelLanguage});
-          translatedText=typeof result?.translated_text==="string"?result.translated_text:typeof result?.translation==="string"?result.translation:typeof result?.response==="string"?result.response:"";
-        }catch(error){
-          const reason=String(error?.message||error);
-          if(/429|rate.?limit|quota|allowance|neuron|daily limit/i.test(reason))throw error;
-          console.warn("M2M100 translation model unavailable; trying multilingual GLM fallback:",reason.slice(0,180));
+      for(let index=0;index<normalized.length;index++){
+        const textValue=normalized[index];
+        if(cached.has(index)){
+          translations.push({text:cached.get(index),detectedSourceLanguage:source==="auto"?null:source,cacheHit:true});
+          continue;
         }
-        if(!translatedText.trim()){
-          activeModel="@cf/zai-org/glm-4.7-flash";
-          const languageName=LANGUAGES.find(item=>item.code===target)?.name||target;
-          const sourceName=source==="auto"?"the original language":LANGUAGES.find(item=>item.code===sourceLanguageCode)?.name||sourceLanguageCode;
-          const fallback=await env.AI.run(activeModel,{messages:[
-            {role:"system",content:"You are a professional translation engine. Translate the user's text faithfully. Return only the translation, with no explanations, labels or quotation marks. Preserve names, numbers, URLs, line breaks and formatting."},
-            {role:"user",content:"Translate from "+sourceName+" to "+languageName+". Text:\n"+textValue}
-          ],temperature:0.1,max_completion_tokens:1800,chat_template_kwargs:{enable_thinking:false}});
-          translatedText=typeof fallback?.response==="string"?fallback.response:typeof fallback?.choices?.[0]?.message?.content==="string"?fallback.choices[0].message.content:"";
+        // Use only the explicitly selected translation model. Do not silently
+        // switch to a generative model with separate token pricing/billing.
+        const result=await env.AI.run(activeModel,{text:textValue,source_lang:sourceCode,target_lang:targetModelLanguage});
+        const translatedText=typeof result?.translated_text==="string"?result.translated_text:typeof result?.translation==="string"?result.translation:typeof result?.response==="string"?result.response:"";
+        if(!translatedText.trim())return fail("Cloudflare Workers AI translation model returned an empty result.",503);
+        const modelText=translatedText.trim();
+        const finalText=target==="zh-tw"?TRADITIONAL_CHINESE(modelText):modelText;
+        translations.push({text:finalText,detectedSourceLanguage:source==="auto"?null:source,cacheHit:false});
+        if(sharedCache&&cacheKeys[index]){
+          try{
+            await sharedCache.put(cacheKeys[index],new Response(JSON.stringify({text:finalText}),{
+              headers:{"Content-Type":"application/json","Cache-Control":"public, max-age=2592000"}
+            }));
+          }catch(error){console.warn("Public UI translation cache write failed:",String(error?.message||error).slice(0,120));}
         }
-        if(!translatedText.trim())return fail("Cloudflare Workers AI returned an empty translation.",503);
-        translations.push({text:translatedText.trim(),detectedSourceLanguage:source==="auto"?null:source});
       }
-      return json({ok:true,provider:"Cloudflare Workers AI",model:activeModel,targetLanguage:target,sourceLanguage:sourceLanguageCode,sourceLanguageAssumption:source==="auto"?"English fallback; choose the source language when the original is not English.":null,translations,machineTranslated:true},200,{...headers,"Cache-Control":"no-store"});
+      return json({ok:true,provider:"Cloudflare Workers AI",model:activeModel,targetLanguage:target,sourceLanguage:sourceLanguageCode,sourceLanguageAssumption:source==="auto"?"English fallback; choose the source language when the original is not English.":null,translations,machineTranslated:true,cacheHits:translations.filter(item=>item.cacheHit).length},200,{...headers,"Cache-Control":"no-store"});
     }catch(error){
       const reason=String(error?.message||error);
-      const limited=/429|rate.?limit|quota|allowance|neuron|daily limit/i.test(reason);
+      const exhausted=/quota|allowance|neuron|daily limit/i.test(reason);
+      const throttled=/429|rate.?limit|too many requests/i.test(reason);
       console.error("Cloudflare Workers AI translation failed:",reason.slice(0,240));
-      return fail(limited?"Cloudflare Workers AI usage allowance or rate limit reached. Please try again after the limit resets.":"Cloudflare Workers AI translation is temporarily unavailable.",503);
+      return fail(exhausted
+        ?"Cloudflare Workers AI daily usage allowance is exhausted. Original text remains visible until the allowance resets."
+        :throttled
+          ?"Cloudflare Workers AI translation rate limit reached. Please retry after the rate window resets."
+          :"Cloudflare Workers AI translation is temporarily unavailable.",503);
     }
   }
 
@@ -942,9 +1020,58 @@ async function handle(request,env,executionCtx){
     const recent=await env.DB.prepare("SELECT COUNT(*) AS n FROM auth_attempts WHERE attempt_key=? AND attempted_at>datetime('now','-1 minute')").bind(rateKey).first();
     if(Number(recent?.n||0)>=10)return fail("Immigration assistant rate limit reached. Please wait before trying again.",429);
     await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) VALUES(?,?)").bind(randomId(),rateKey).run();
-    const result=await answerVisaQuestion(env,await body(request));
+    const payload=await body(request);
+    if(!payload||typeof payload!=="object"||Array.isArray(payload))return fail("Invalid immigration assistant request.",400);
+    const usesSavedProfile=payload.useSavedTravelerProfile===true;
+    const hasInlineProfile=payload.travelerProfile!==undefined;
+    if((usesSavedProfile||hasInlineProfile)&&payload.profileContextConsent!==true)return fail("Explicit consent is required before sharing the saved Traveler Profile with the AI assistant.",403);
+    let profile;
+    if(usesSavedProfile){
+      const profileUser=await currentUser(request,env);
+      if(!profileUser)return fail("Sign in before sharing your saved Traveler Profile.",401);
+      const saved=await env.DB.prepare("SELECT profile_json FROM traveler_profiles WHERE user_id=?").bind(profileUser.id).first();
+      if(!saved)return fail("No saved Traveler Profile was found for this account.",404);
+      try{profile=JSON.parse(saved.profile_json);}catch{return fail("Saved Traveler Profile is invalid. Please update it.",500);}
+    }else profile=hasInlineProfile?payload.travelerProfile:(payload.profile&&typeof payload.profile==="object"?payload.profile:payload);
+    if(!profile||typeof profile!=="object"||Array.isArray(profile))return fail("Provide a valid Traveler Profile.",400);
+    const question=String(payload.message||payload.question||"").trim();
+    if(question.length<8||question.length>1200)return fail("Enter a question of 8–1,200 characters.",400);
+    const profileContextConsent=usesSavedProfile?true:payload.profileContextConsent===true;
+    const completeProfile=Boolean(profile.passportNationality&&profile.destinationCountry&&profile.passportType&&profile.purpose&&profile.departureDate);
+    let readinessAssessment=null;
+    if(completeProfile){
+      readinessAssessment=await checkVisaReadiness(env,profile);
+      if(!readinessAssessment.ok)return fail(readinessAssessment.error||"Traveler Profile validation failed.",readinessAssessment.status||400);
+    }
+    const cleanDocuments=Array.isArray(profile.documents)?profile.documents.slice(0,10).map(doc=>({
+      issuerCountry:doc?.issuerCountry,documentType:doc?.documentType,visaCategory:doc?.visaCategory,visaCategoryDetail:doc?.visaCategoryDetail,
+      issuedOn:doc?.issuedOn,documentStatus:doc?.documentStatus,validUntil:doc?.validUntil,entryCount:doc?.entryCount,
+      entriesAllowed:doc?.entriesAllowed,entriesUsed:doc?.entriesUsed,used:doc?.used
+    })):[];
+    const cleanRouteLegs=Array.isArray(profile.routeLegs)?profile.routeLegs.slice(0,12).map(leg=>({
+      countryCode:leg?.countryCode,airportCode:leg?.airportCode,transitMode:leg?.transitMode,
+      separateTicket:leg?.separateTicket===true,selfTransfer:leg?.selfTransfer===true,baggageRecheck:leg?.baggageRecheck===true,
+      airportChange:leg?.airportChange===true,overnight:leg?.overnight===true
+    })):[];
+    const travelerContext=profileContextConsent?{
+      passportNationality:profile.passportNationality,additionalNationality:profile.additionalNationality,passportType:profile.passportType,
+      residenceCountry:profile.residenceCountry,destinationCountry:profile.destinationCountry,destinationAirportCode:profile.destinationAirportCode,
+      purpose:profile.purpose,departureDate:profile.departureDate,passportExpiry:profile.passportExpiry,stayDays:profile.stayDays,
+      documents:cleanDocuments,routeLegs:cleanRouteLegs,airlineCode:profile.airlineCode,flightNumber:profile.flightNumber
+    }:null;
+    const assistantInput={
+      ...profile,
+      question,
+      countryCode:profile.destinationCountry||profile.countryCode,
+      nationality:profile.passportNationality||profile.nationality,
+      language:["en","es","vi"].includes(payload.language)?payload.language:"en",
+      profileContextConsent,
+      travelerContext,
+      readinessAssessment
+    };
+    const result=await answerVisaQuestion(env,assistantInput);
     if(!result.ok)return fail(result.error,result.status||400);
-    return json(result,200,{...headers,"Cache-Control":"no-store"});
+    return json({...result,profileContextUsed:profileContextConsent,readinessAssessment,assistant:"FLYSMARTGLOBAL Global Visa & Immigration AI"},200,{...headers,"Cache-Control":"no-store"});
   }
 
 
@@ -993,6 +1120,60 @@ async function handle(request,env,executionCtx){
   }
   if(path==="/api/auth/logout"&&method==="POST"){const user=await currentUser(request,env);if(user)await env.DB.prepare("DELETE FROM sessions WHERE id=?").bind(user.session_id).run();return json({ok:true},200,{...headers,"Set-Cookie":clearCookie()});}
   if(path==="/api/auth/me"&&method==="GET"){const u=await currentUser(request,env);return json({ok:true,user:u?{id:u.id,email:u.email,role:u.role}:null},200,headers);}
+
+  // Traveler Profile is account-owned, minimized and never contains passport/document numbers.
+  if(path==="/api/traveler-profile"&&["GET","PUT","DELETE"].includes(method)){
+    const profileUser=await currentUser(request,env);
+    if(!profileUser)return fail("Sign in to manage your Traveler Profile.",401);
+    if(method==="GET"){
+      const row=await env.DB.prepare("SELECT profile_json,updated_at FROM traveler_profiles WHERE user_id=?").bind(profileUser.id).first();
+      if(!row)return json({ok:true,profile:null,updatedAt:null},200,headers);
+      try{return json({ok:true,profile:JSON.parse(row.profile_json),updatedAt:row.updated_at},200,headers);}
+      catch{return fail("Saved Traveler Profile could not be read. Please replace it.",500);}
+    }
+    if(method==="DELETE"){
+      await env.DB.prepare("DELETE FROM traveler_profiles WHERE user_id=?").bind(profileUser.id).run();
+      await audit(env,profileUser.id,"traveler_profile.deleted","traveler_profile",profileUser.id);
+      return json({ok:true,deleted:true},200,headers);
+    }
+    const payload=await body(request);
+    if(!payload||payload.consent!==true||!payload.profile||typeof payload.profile!=="object"||Array.isArray(payload.profile))return fail("Explicit consent and a valid profile are required before saving.",400);
+    const raw=payload.profile;
+    const textValue=(value,max)=>typeof value==="string"?value.trim().slice(0,max):"";
+    const country=value=>{const v=textValue(value,2).toUpperCase();return /^[A-Z]{2}$/.test(v)?v:"";};
+    const docs=Array.isArray(raw.documents)?raw.documents.slice(0,10).map(doc=>({
+      issuerCountry:country(doc?.issuerCountry),documentType:textValue(doc?.documentType,40),
+      visaCategory:textValue(doc?.visaCategory,80),visaCategoryDetail:textValue(doc?.visaCategoryDetail,120),
+      issuedOn:validDate(doc?.issuedOn)?textValue(doc?.issuedOn,10):"",
+      documentStatus:textValue(doc?.documentStatus,30),validUntil:validDate(doc?.validUntil)?textValue(doc?.validUntil,10):"",
+      entryCount:textValue(doc?.entryCount,20),entriesAllowed:textValue(doc?.entriesAllowed,20),
+      entriesUsed:textValue(doc?.entriesUsed,20),used:doc?.used===true
+    })): [];
+    const legs=Array.isArray(raw.routeLegs)?raw.routeLegs.slice(0,12).map(leg=>({
+      countryCode:country(leg?.countryCode),airportCode:textValue(leg?.airportCode,3).toUpperCase(),
+      transitMode:["airside","landside","unknown"].includes(leg?.transitMode)?leg.transitMode:"unknown",
+      separateTicket:leg?.separateTicket===true,selfTransfer:leg?.selfTransfer===true,
+      baggageRecheck:leg?.baggageRecheck===true,airportChange:leg?.airportChange===true,overnight:leg?.overnight===true
+    })): [];
+    const clean={
+      passportNationality:country(raw.passportNationality),additionalNationality:country(raw.additionalNationality),
+      passportType:textValue(raw.passportType,30),residenceCountry:country(raw.residenceCountry),
+      destinationCountry:country(raw.destinationCountry),destinationAirportCode:textValue(raw.destinationAirportCode,3).toUpperCase(),
+      purpose:textValue(raw.purpose,30),departureDate:validDate(raw.departureDate)?textValue(raw.departureDate,10):"",
+      passportExpiry:validDate(raw.passportExpiry)?textValue(raw.passportExpiry,10):"",
+      stayDays:Number.isInteger(Number(raw.stayDays))?Math.max(1,Math.min(365,Number(raw.stayDays))):null,
+      documents:docs,routeLegs:legs,airlineCode:textValue(raw.airlineCode,3).toUpperCase(),
+      flightNumber:textValue(raw.flightNumber,12)
+    };
+    if(!clean.passportNationality||!clean.passportType||!clean.destinationCountry)return fail("Passport nationality, passport type and destination country are required.",400);
+    if(!/^[A-Z]{3}$/.test(clean.destinationAirportCode)&&clean.destinationAirportCode)return fail("Destination airport must be a valid three-letter IATA code.",400);
+    if(clean.routeLegs.some(leg=>leg.airportCode&&!/^[A-Z]{3}$/.test(leg.airportCode)))return fail("Transit airports must use three-letter IATA codes.",400);
+    const serialized=JSON.stringify(clean);
+    if(serialized.length>20000)return fail("Traveler Profile exceeds the 20 KB limit.",413);
+    await env.DB.prepare("INSERT INTO traveler_profiles(user_id,profile_json,updated_at) VALUES(?,?,?) ON CONFLICT(user_id) DO UPDATE SET profile_json=excluded.profile_json,updated_at=excluded.updated_at").bind(profileUser.id,serialized,new Date().toISOString()).run();
+    await audit(env,profileUser.id,"traveler_profile.saved","traveler_profile",profileUser.id,{documentCount:docs.length,routeLegCount:legs.length});
+    return json({ok:true,profile:clean,saved:true},200,headers);
+  }
   if(path==="/api/admin/bootstrap"&&method==="POST"){
     if(!env.ADMIN_BOOTSTRAP_SECRET||request.headers.get("X-FSG-CSRF")!==env.ADMIN_BOOTSTRAP_SECRET)return fail("Bootstrap authorization failed.",403);
     const count=await env.DB.prepare("SELECT COUNT(*) AS n FROM users WHERE role IN ('admin','super_admin')").first();
@@ -1040,6 +1221,7 @@ async function handle(request,env,executionCtx){
   }
 
   const user=await currentUser(request,env);
+  if(path.startsWith("/api/admin/")&&!user)return fail("Authentication required.",401);
   // Explicit opt-in: save only a minimal visa-readiness summary against an existing My Trip.
   if(path==="/api/visa/reports"&&method==="GET"){
     if(!user)return fail("Authentication required.",401);

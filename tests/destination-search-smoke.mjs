@@ -122,8 +122,10 @@ try {
   assert.doesNotMatch(await page.locator("#fsg-ddash-results").textContent(), /Slow City/);
 
   // Provider failure must not leave the previous destination's weather on screen.
+  const failedWeatherResponse = page.waitForResponse(response => response.url().includes("api.open-meteo.com/v1/forecast") && response.status() === 503, { timeout: 10000 });
   await page.evaluate(() => window.dispatchEvent(new CustomEvent("fsg:destination-selected", { detail: { destination: "Unavailable City", latitude: 99, longitude: 0 } })));
-  await page.locator("#fsg-ddash-status").filter({ hasText: "temporarily unavailable" }).waitFor({ state: "visible", timeout: 10000 });
+  assert.equal((await failedWeatherResponse).status(), 503, "Weather provider failure fixture must be exercised");
+  await page.locator("#fsg-ddash-status").filter({ hasText: /temporarily unavailable|no está disponible temporalmente|tạm thời chưa khả dụng/i }).waitFor({ state: "visible", timeout: 10000 });
   assert.equal((await page.locator("#fsg-ddash-results").textContent()).trim(), "", "Failed weather lookup must clear stale results");
 
   // Destination selection clears stale weather while the next city is being chosen.
@@ -131,7 +133,9 @@ try {
   await page.waitForFunction(() => document.querySelector("#fsg-ddash-results")?.textContent.includes("Kyoto"));
   await page.evaluate(() => window.dispatchEvent(new CustomEvent("fsg:destination-cleared")));
   assert.equal((await page.locator("#fsg-ddash-results").textContent()).trim(), "");
-  assert.match(await page.locator("#fsg-ddash-status").textContent(), /Choose a city/);
+  const activeDashboardLanguage = await page.locator("#language").inputValue();
+  const chooseCityMessage = activeDashboardLanguage === "vi" ? /Chọn thành phố/ : activeDashboardLanguage === "es" ? /Elige una ciudad/ : /Choose a city/;
+  assert.match(await page.locator("#fsg-ddash-status").textContent(), chooseCityMessage, "Cleared weather status must follow the currently selected EN/ES/VI language");
 
   // Dashboard search must disambiguate duplicate city names and preserve the exact selected result.
   const dashboardInput = page.locator("#fsg-ddash-query");
@@ -178,9 +182,12 @@ try {
   // Global Search must provide an explicit empty state and recoverable network-error state.
   await openGlobalSearch();
   await globalInput.fill("Atlantis");
-  await page.locator("#fgSearchResults .fg-destination-status").filter({ hasText: "No matching destinations" }).waitFor({ state: "visible", timeout: 10000 });
+  const globalSearchLanguage = await page.locator("#language").inputValue();
+  const noDestinationMessage = globalSearchLanguage === "vi" ? /Không tìm thấy điểm đến/ : globalSearchLanguage === "es" ? /No encontramos destinos/ : /No matching destinations/;
+  await page.locator("#fgSearchResults .fg-destination-status").filter({ hasText: noDestinationMessage }).waitFor({ state: "visible", timeout: 10000 });
   await globalInput.fill("networkfail");
-  await page.locator("#fgSearchResults .fg-destination-status").filter({ hasText: "temporarily unavailable" }).waitFor({ state: "visible", timeout: 10000 });
+  const destinationFailureMessage = globalSearchLanguage === "vi" ? /Tìm kiếm điểm đến tạm thời không khả dụng/ : globalSearchLanguage === "es" ? /no está disponible temporalmente/ : /temporarily unavailable/;
+  await page.locator("#fgSearchResults .fg-destination-status").filter({ hasText: destinationFailureMessage }).waitFor({ state: "visible", timeout: 10000 });
 
   // Shortening a query invalidates the previous geocoding response.
   await globalInput.fill("Slowtown");
@@ -202,7 +209,7 @@ try {
   // An explicit country qualifier must never silently fall back to unrelated same-name matches.
   await mainInput.fill("Kyoto, France");
   await mainInput.press("Enter");
-  await page.locator("#fsg-destination-list-main .fsg-destination-suggestion-note").filter({ hasText: "No matching cities" }).waitFor({ state: "visible", timeout: 10000 });
+  await page.locator("#fsg-destination-list-main .fsg-destination-suggestion-note").filter({ hasText: /No matching cities|No encontramos ciudades|Không tìm thấy thành phố/ }).waitFor({ state: "visible", timeout: 10000 });
 
   assert.deepEqual(pageErrors, [], "No uncaught browser errors should occur during destination search");
   console.log(JSON.stringify({ destinationCandidates: 2, selectedCity: await mainInput.inputValue(), globalSearch: "passed", keyboard: "passed", pageErrors }));

@@ -30,10 +30,10 @@ try {
       body: JSON.stringify({ ok: true, sources: [{ id: "sample-source" }] })
     }));
     await page.route("**/api/aviation/airlines**", route => route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,status:"LIVE_AIRLINE_RESULTS",checkedAt:"2026-12-25T00:00:00Z",totalMatches:1,license:"ODbL-1.0",airlines:[{name:"Example Air",iataCode:"AB",icaoCode:"EXA",country:"Exampleland"},{name:"No IATA Air",iataCode:null,icaoCode:"NIA",country:"Exampleland"}]})}));
-    await page.route("**/api/aviation/airport-arrivals**", route => {
-      const url=new URL(route.request().url()),icao=url.searchParams.get("airlineIcao");
-      const flight=icao?{flightNumber:"NIA123",departureAirport:"JFK",arrivalAirport:"MEX",departureTime:"10:00"}:{flightNumber:"AB123",departureAirport:"JFK",arrivalAirport:"MEX",departureTime:"09:00"};
-      return route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,status:"LIVE_SCHEDULE_RESULTS",checkedAt:"2026-12-25T00:00:00Z",provider:"FlightAware AeroAPI",flights:[flight]})});
+    await page.route("**/api/aviation/oag-flights**", route => {
+      const url=new URL(route.request().url()),carrier=url.searchParams.get("carrier");
+      const flight=carrier==="NIA"?{flightNumber:"NIA123",departureAirport:"JFK",arrivalAirport:"MEX",departureTime:"10:00"}:{flightNumber:"AB123",departureAirport:"JFK",arrivalAirport:"MEX",departureTime:"09:00"};
+      return route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,status:"OAG_SCHEDULE_RESULTS",checkedAt:"2026-12-25T00:00:00Z",provider:"OAG Flight Info v2",flights:[flight]})});
     });
     await page.route("**/api/aviation/flight-status**",route=>{
       const url=new URL(route.request().url());
@@ -92,6 +92,9 @@ try {
     await page.locator('#fsg-pv-form select[name="airlineCode"]').selectOption("AB");
     await page.locator('#fsg-pv-form select[name="transitMode"]').selectOption("landside");
     await page.locator('#fsg-pv-form select[name="destination"]').selectOption("MX");
+    await page.locator('#fsg-pv-form select[name="originAirportCountry"]').selectOption("US");
+    await page.waitForFunction(() => Array.from(document.querySelector('#fsg-pv-form select[name="originAirport"]').options).some(option=>option.value==="JFK"));
+    await page.locator('#fsg-pv-form select[name="originAirport"]').selectOption("JFK");
     await page.locator('#fsg-pv-form select[name="destinationAirport"]').selectOption("MEX",{timeout:15000});
     await page.locator('#fsg-pv-form select[name="transitAirportCountry"]').selectOption("US");
     await page.waitForFunction(() => Array.from(document.querySelector('#fsg-pv-form select[name="transitAirport"]').options).some(option=>option.value==="KZZZ"));
@@ -105,14 +108,15 @@ try {
     await page.locator('#pv-transit-stops .check select').nth(1).selectOption("airside");
     await page.locator('#fsg-pv-form input[name="departureDate"]').fill("2027-04-10");
     await page.waitForFunction(()=>Array.from(document.querySelector('#fsg-pv-form select[name="scheduledFlightNumber"]').options).some(option=>option.value==="AB123"));
-    const icaoScheduleResponse=page.waitForResponse(response=>response.url().includes("/api/aviation/airport-arrivals")&&new URL(response.url()).searchParams.get("airlineIcao")==="NIA");
+    const icaoScheduleResponse=page.waitForResponse(response=>response.url().includes("/api/aviation/oag-flights")&&new URL(response.url()).searchParams.get("carrier")==="NIA");
     await page.locator('#fsg-pv-form select[name="airlineCode"]').selectOption("NIA");
     const icaoResponse=await icaoScheduleResponse;
-    assert.equal(new URL(icaoResponse.url()).searchParams.get("airlineIcao"),"NIA","ICAO-only airlines must use the airlineIcao query parameter");
+    assert.equal(new URL(icaoResponse.url()).searchParams.get("carrier"),"NIA","OAG CarrierCode must accept an ICAO airline code");
     await page.waitForFunction(()=>Array.from(document.querySelector("#fsg-pv-form select[name='scheduledFlightNumber']").options).some(option=>option.value==="NIA123"));
-    const iataScheduleResponse=page.waitForResponse(response=>response.url().includes("/api/aviation/airport-arrivals")&&new URL(response.url()).searchParams.get("airline")==="AB");
+    const iataScheduleResponse=page.waitForResponse(response=>response.url().includes("/api/aviation/oag-flights")&&new URL(response.url()).searchParams.get("carrier")==="AB");
     await page.locator('#fsg-pv-form select[name="airlineCode"]').selectOption("AB");
-    await iataScheduleResponse;
+    const iataResponse=await iataScheduleResponse;
+    assert.equal(new URL(iataResponse.url()).searchParams.get("origin"),"JFK","OAG schedule search must include the selected departure airport");
     await page.locator('#fsg-pv-form select[name="scheduledFlightNumber"]').selectOption("AB123");
     await page.locator("#pv-verify-flight").click();
     await page.waitForFunction(()=>document.querySelector("#pv-flight-status")?.textContent.includes("FlightByte"));
@@ -144,6 +148,7 @@ try {
     await page.locator("#pv-result:not([hidden])").waitFor();
     await page.waitForFunction(() => document.querySelectorAll("#pv-status-grid article").length === 5);
     assert.equal(await page.locator("#pv-pending").textContent(), "NOT YET VERIFIED");
+    assert.equal(submittedPayload.originAirportCode,"JFK");
     assert.equal(submittedPayload.destinationAirportCode,"MEX");
     assert.equal(submittedPayload.additionalNationality,"CA");
     assert.equal(submittedPayload.documents[0].issuedOn,"2025-01-01");
@@ -160,7 +165,7 @@ try {
     assert.equal(submittedPayload.routeLegs.find(leg=>leg.countryCode==="CA"&&leg.airportCode==="YYZ").transitMode,"airside","each transit airport must preserve its own airside/landside mode");
     assert.equal(submittedPayload.airlineCode,"AB");
     assert.equal(submittedPayload.flightNumber,"AB123");
-    assert.match(await page.locator("#pv-schedule-status").textContent(),/FlightAware AeroAPI/);
+    assert.match(await page.locator("#pv-schedule-status").textContent(),/OAG Flight Info v2/);
     assert.equal(await page.locator("#pv-status-grid article").count(), 5,
       "visa, transit, airline boarding, border and alternative-passport readiness must remain separate");
     assert.ok((await page.locator("#pv-status-grid").textContent()).includes("Visa required"), "verified visa-required rule must be explicit");

@@ -5,6 +5,13 @@ export function normalizeAirport(row,country){
   if(countryCode!==country||!String(row?.name||"").trim()||(!/^[A-Z]{3}$/.test(iata)&&!/^[A-Z]{4}$/.test(icao)))return null;
   return {code:/^[A-Z]{3}$/.test(iata)?iata:icao,iata:/^[A-Z]{3}$/.test(iata)?iata:"",icao:/^[A-Z]{4}$/.test(icao)?icao:"",name:String(row.name).trim(),country:countryCode,city:String(row?.municipality||"").trim(),type:String(row?.type||""),timeZone:String(row?.time_zone||"")};
 }
+export function isValidOagDate(value){
+  if(typeof value!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(value))return false;
+  const [year,month,day]=value.split("-").map(Number);
+  const parsed=new Date(Date.UTC(year,month-1,day));
+  return parsed.getUTCFullYear()===year&&parsed.getUTCMonth()===month-1&&parsed.getUTCDate()===day;
+}
+
 export function validateFlightLookup({carrier,flightNumber,date,origin}){
   if(!/^[A-Z0-9]{2,3}$/.test(String(carrier||"").toUpperCase())||!/^[0-9]{1,4}[A-Z]?$/.test(String(flightNumber||"").toUpperCase())||!/^\d{4}-\d{2}-\d{2}$/.test(String(date||""))||(origin&&!/^[A-Z]{3}$/.test(String(origin).toUpperCase())))return false;
   const parsed=new Date(date+"T00:00:00Z");
@@ -51,3 +58,13 @@ export function isFlightAwareCommercialScheduleEnabled(env){
   );
 }
 
+/** Normalize OAG Flight Info v2 records without inventing missing schedule fields. */
+export function normalizeOagFlight(row){
+  if(!row||typeof row!=="object")return null;
+  const carrierCode=String(row.carrier?.iata||row.carrier?.icao||"").trim().toUpperCase();
+  const numericFlight=String(row.flightNumber??"").trim();
+  const departureAirport=String(row.departure?.airport?.iata||row.departure?.airport?.icao||"").trim().toUpperCase();
+  const arrivalAirport=String(row.arrival?.airport?.iata||row.arrival?.airport?.icao||"").trim().toUpperCase();
+  if(!carrierCode||!/^\d{1,4}$/.test(numericFlight)||!departureAirport||!arrivalAirport)return null;
+  return {flightNumber:carrierCode+numericFlight,carrierCode,carrierName:String(row.carrier?.name||"").trim()||null,departureAirport,arrivalAirport,departureDate:String(row.departure?.date?.local||"").trim()||null,departureTime:String(row.departure?.time?.local||"").trim()||null,arrivalDate:String(row.arrival?.date?.local||"").trim()||null,arrivalTime:String(row.arrival?.time?.local||"").trim()||null,durationMinutes:Number.isFinite(Number(row.elapsedTime))?Number(row.elapsedTime):null,aircraftType:String(row.aircraftType?.iata||row.aircraftType?.icao||"").trim()||null,source:"OAG Flight Info v2"};
+}

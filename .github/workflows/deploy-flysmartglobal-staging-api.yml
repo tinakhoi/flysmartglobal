@@ -1,23 +1,21 @@
 name: Deploy FLYSMARTGLOBAL staging API
 
 on:
-  push:
-    branches:
-      - fix/a2-account-preview-integration
-      - feature/a6-my-trips-account-sync-reliability
-      - feature/a7-flight-price-alerts
-      - feature/step-5-1-ai-legal-monitor
-      - feat/step-5-1-visa-intelligence-coverage
-      - feat/step-5-1-global-199-country-catalogue
-      - feature/step-5-2-ai-translator-completion
-      - feat/official-source-website-translation
-      - feat/global-travel-intelligence-search
-      - feat/step54-global-15-language-platform
-    paths:
-      - "worker/**"
-      - ".github/workflows/deploy-flysmartglobal-staging-api.yml"
+  # Remote D1 free-tier reads are currently exhausted (Cloudflare error 7500).
+  # Keep staging deployment manual until the quota resets and an operator
+  # explicitly chooses to spend the available D1 migration/read budget.
   workflow_dispatch:
-
+    inputs:
+      d1_quota_reset_confirmed:
+        description: "Confirm Cloudflare D1 daily read quota has reset before applying remote migrations."
+        required: true
+        type: boolean
+        default: false
+      verify_oag:
+        description: "Make one bounded OAG Flight Info v2 authentication lookup after staging deployment."
+        required: true
+        type: boolean
+        default: false
 permissions:
   contents: read
 
@@ -37,7 +35,9 @@ jobs:
         with:
           node-version: 22
       - name: Install Wrangler
-        run: npm install --global wrangler@4
+        run: |
+          npm install --global wrangler@4
+          npm install --no-package-lock --ignore-scripts
       - name: Validate Worker and authentication tests
         run: |
           node --check src/index.js
@@ -62,6 +62,14 @@ jobs:
             echo "::error::Set STAGING_SESSION_SECRET or SESSION_SECRET in GitHub Actions secrets."
             exit 1
           fi
+      - name: Require explicit D1 quota confirmation
+        env:
+          D1_QUOTA_RESET_CONFIRMED: ${{ inputs.d1_quota_reset_confirmed }}
+        run: |
+          if [[ "$D1_QUOTA_RESET_CONFIRMED" != "true" ]]; then
+            echo "::error::Staging deployment paused. Confirm the D1 daily row-read quota has reset before any remote migration query."
+            exit 1
+          fi
       - name: Apply migrations to isolated staging D1
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -73,9 +81,11 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           SESSION_SECRET: ${{ secrets.STAGING_SESSION_SECRET || secrets.SESSION_SECRET }}
           BRAVE_SEARCH_API_KEY: ${{ secrets.BRAVE_SEARCH_API_KEY }}
+          OAG_SUBSCRIPTION_KEY: ${{ secrets.OAG_SUBSCRIPTION_KEY }}
         run: |
           printf '%s' "$SESSION_SECRET" | npx wrangler secret put SESSION_SECRET --config wrangler.staging.toml
           if [[ -n "$BRAVE_SEARCH_API_KEY" ]]; then printf '%s' "$BRAVE_SEARCH_API_KEY" | npx wrangler secret put BRAVE_SEARCH_API_KEY --config wrangler.staging.toml; fi
+          if [[ -n "$OAG_SUBSCRIPTION_KEY" ]]; then printf '%s' "$OAG_SUBSCRIPTION_KEY" | npx wrangler secret put OAG_SUBSCRIPTION_KEY --config wrangler.staging.toml; fi
       - name: Deploy staging Worker
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -199,4 +209,23 @@ jobs:
             process.exit(1);
           }
           console.log("Staging API health check passed.");
+          NODE
+
+      - name: Verify OAG Flight Info v2 with one bounded live lookup
+        if: ${{ inputs.verify_oag == true }}
+        env:
+          STAGING_API_ORIGIN: https://flysmartglobal-api-staging.tinakhoi0303.workers.dev
+        run: |
+          node --input-type=module <<'NODE'
+          const endpoint = new URL("/api/aviation/oag-flights", process.env.STAGING_API_ORIGIN);
+          endpoint.searchParams.set("date", new Date().toISOString().slice(0, 10));
+          endpoint.searchParams.set("origin", "JFK");
+          endpoint.searchParams.set("destination", "LHR");
+          const response = await fetch(endpoint, { headers: { accept: "application/json", "cache-control": "no-cache" } });
+          const data = await response.json().catch(() => null);
+          const authenticatedStatuses = new Set(["OAG_SCHEDULE_RESULTS", "OAG_NO_MATCHING_FLIGHTS"]);
+          if (!response.ok || !data?.ok || !authenticatedStatuses.has(data.status)) {
+            throw new Error("OAG authentication was not proven by the bounded live lookup: " + JSON.stringify({ http: response.status, status: data?.status, message: data?.message }));
+          }
+          console.log("OAG Flight Info v2 authentication verified; returned schedule records:", data.flights?.length || 0, "total:", data.totalCount || 0);
           NODE

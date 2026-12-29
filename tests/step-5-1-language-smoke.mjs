@@ -28,7 +28,7 @@ function localeKeys(block) {
 }
 
 const dictionaries = [
-  ["visa-immigration.js", 275],
+  ["visa-immigration.js", 277],
   ["pre-booking-visa-check.js", 138],
   ["global-country-law-search.js", 43],
   ["admin-source-manager.js", 99],
@@ -96,8 +96,25 @@ assert.ok(index.includes("data.sources.slice(0,8)")&&index.includes("fsg-ai-sour
 assert.ok(index.includes("Fuentes de investigación")&&index.includes("Nguồn nghiên cứu"), "AI assistant source labels must be localized in EN/ES/VI");
 
 const visa = read("visa-immigration.js");
+const visaPage = read("visa-immigration/index.html");
 const prebooking = read("pre-booking-visa-check.js");
 const engine = read("worker/src/visa-engine.js");
+const workerIndex = read("worker/src/index.js");
+const chatBridge = read("functions/api/[[path]].js");
+assert.ok(visaPage.includes('id="assistantUseProfile"'), "Visa assistant must offer explicit Traveler Profile consent");
+assert.ok(visaPage.includes('id="saveTravelerProfileButton"')&&visaPage.includes('id="deleteTravelerProfileButton"')&&visaPage.includes('id="assistantUseSavedProfile"'), "Visa assistant must allow private account profile save and consented reuse");
+assert.ok(visa.includes('fetch("/api/traveler-profile"')&&visa.includes('method:"DELETE"')&&visa.includes('useSavedTravelerProfile:true')&&visa.includes("collectCurrentTravelerProfile"), "Visa assistant must save and retrieve the authenticated account Traveler Profile rather than relying only on transient form data");
+assert.ok(prebooking.includes('id="pv-ai-use-profile"') && prebooking.includes("profileContextConsent:useProfile"), "Pre-booking assistant must offer consented Traveler Profile handoff too");
+assert.ok(visa.includes('/api/aviation/oag-flights?') && prebooking.includes('/api/aviation/oag-flights?'), "Both visa and pre-booking forms must use OAG Flight Info v2 for scheduled-flight selection");
+assert.ok(!visa.includes('/api/aviation/airport-arrivals?') && !prebooking.includes('/api/aviation/airport-arrivals?'), "Visa scheduled-flight selection must not depend on the separately licensed FlightAware arrivals API");
+assert.ok(!visa.includes("FlightAware AeroAPI") && !prebooking.includes("FlightAware AeroAPI"), "Visa schedule UI must not describe OAG results as FlightAware data");
+assert.ok(visa.includes("profileContextConsent:useProfile||useSavedProfile") && visa.includes("...(useSavedProfile?{useSavedTravelerProfile:true}:useProfile?{travelerProfile}: {})"), "Visa assistant must pass either the current form or saved account profile only after explicit consent");
+assert.ok(visa.includes("documents,routeLegs,airlineCode") && visa.includes("passportExpiry"), "Visa assistant must include third-country documents, transit legs, airline and expiry context");
+assert.ok(workerIndex.includes('path==="/api/visa/assistant"') && workerIndex.includes("checkVisaReadiness(env,profile)"), "Visa assistant must run the structured visa engine before generating its answer");
+assert.ok(workerIndex.includes("Explicit consent is required before sharing the saved Traveler Profile"), "Saved Traveler Profile must be blocked without explicit consent");
+assert.ok(workerIndex.includes("const cleanDocuments") && workerIndex.includes("const cleanRouteLegs"), "AI context must use a minimized profile field allowlist");
+assert.ok(engine.includes("CONSENTED TRAVELER PROFILE") && engine.includes("STRUCTURED VISA / TRANSIT / AIRLINE READINESS ASSESSMENT"), "Immigration AI prompt must combine consented profile and structured readiness");
+assert.ok(chatBridge.includes("requestUrl.pathname + requestUrl.search") && chatBridge.includes("STAGING_API_ORIGIN") && chatBridge.includes("PRODUCTION_API_ORIGIN") && chatBridge.includes('headers.set("x-fsg-api-bridge"'), "The single Pages API catch-all must proxy every API path, including /api/chat, to the environment-specific Worker and expose its bridge marker");
 assert.ok(visa.includes("language:lang.value"), "Visa assistant must receive selected language");
 assert.ok(prebooking.includes("language:language()"), "Pre-booking assistant must receive selected language");
 assert.ok(prebooking.includes("title.dataset.fsgMachineTranslate"), "Pre-booking assistant source titles must be translated in the selected language");
