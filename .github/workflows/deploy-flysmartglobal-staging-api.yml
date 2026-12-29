@@ -1,24 +1,10 @@
 name: Deploy FLYSMARTGLOBAL staging API
 
 on:
-  push:
-    branches:
-      - fix/a2-account-preview-integration
-      - feature/a6-my-trips-account-sync-reliability
-      - feature/a7-flight-price-alerts
-      - feature/step-5-1-ai-legal-monitor
-      - feat/step-5-1-visa-intelligence-coverage
-      - feat/step-5-1-global-199-country-catalogue
-      - feature/step-5-2-ai-translator-completion
-      - feat/official-source-website-translation
-      - feat/global-travel-intelligence-search
-      - feat/oag-flight-info-integration
-      - feat/step54-global-15-language-platform
-    paths:
-      - "worker/**"
-      - ".github/workflows/deploy-flysmartglobal-staging-api.yml"
+  # Remote D1 free-tier reads are currently exhausted (Cloudflare error 7500).
+  # Keep staging deployment manual until the quota resets and an operator
+  # explicitly chooses to spend the available D1 migration/read budget.
   workflow_dispatch:
-
 permissions:
   contents: read
 
