@@ -230,7 +230,7 @@
       renderWeather(data,cityName);
       setStatus("");
     } catch (error) {
-      if (seq === requestSequence && error.name !== "AbortError") setStatus(t().error,true);
+      if (seq === requestSequence) setStatus(t().error,true);
     } finally {
       if (weatherController === controller) weatherController = null;
     }
@@ -259,7 +259,7 @@
       const name = [place.name,place.admin1,place.country].filter(Boolean).join(", ");
       await loadWeather(place.latitude,place.longitude,name);
     } catch (error) {
-      if (seq === requestSequence && error.name !== "AbortError") setStatus(t().error,true);
+      if (seq === requestSequence) setStatus(t().error,true);
     } finally {
       if (geocodingController === controller) geocodingController = null;
     }
