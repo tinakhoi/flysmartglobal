@@ -190,10 +190,11 @@ jobs:
       - name: Resolve exact Cloudflare Pages deployment URL for this commit
         env:
           GH_TOKEN: ${{ github.token }}
+          TARGET_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
           node --input-type=module <<'NODE'
           import { appendFileSync } from "node:fs";
-          const endpoint = "https://api.github.com/repos/" + process.env.GITHUB_REPOSITORY + "/commits/" + process.env.GITHUB_SHA + "/check-runs?per_page=100";
+          const endpoint = "https://api.github.com/repos/" + process.env.GITHUB_REPOSITORY + "/commits/" + process.env.TARGET_SHA + "/check-runs?per_page=100";
           let preview = null;
           for (let attempt = 1; attempt <= 60; attempt++) {
             const response = await fetch(endpoint, {
