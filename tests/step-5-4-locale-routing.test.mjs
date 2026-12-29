@@ -99,7 +99,7 @@ test("EN/ES/VI language changes stay in-page on unprefixed pages instead of rout
   const switcher = readFileSync(new URL("../fsg-language-switcher.js", import.meta.url), "utf8");
   assert.match(switcher, /function explicitRouteLocale\(\)/);
   assert.match(switcher, /if \(!explicitRouteLocale\(\) && \["en", "es", "vi"\]\.includes\(locale\)\)/);
-  assert.match(switcher, /if \(nativeSetter\) nativeSetter\(code\)/);
+  assert.match(switcher, /if \(nativeSetter\) nativeSetter\(code, false\)/);
   assert.match(switcher, /applyInPageLocale\(locale, select\)/);
   assert.match(switcher, /window\.FSG_ROUTE_LOCALE = code/);
   assert.match(switcher, /window\.FSG_CONTENT_LANGUAGE = code/);
