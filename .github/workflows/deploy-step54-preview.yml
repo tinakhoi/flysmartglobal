@@ -14,6 +14,9 @@ on:
       - "assets/**"
       - "sitemap.xml"
       - "tests/step-5-4-preview-smoke.mjs"
+      - "website-translation/**"
+      - "locales/**"
+      - "universal-website-language-bridge.js"
       - ".github/workflows/deploy-step54-preview.yml"
   workflow_dispatch:
 
@@ -56,20 +59,33 @@ jobs:
             exit 1
           fi
           echo "Local Pages runtime invoked the API bridge successfully."
-          curl --silent --show-error --dump-header /tmp/fsg-pages-locale.headers --output /tmp/fsg-pages-locale.body http://127.0.0.1:8787/de/
-          if ! grep -Eqi '^x-fsg-route-locale: de' /tmp/fsg-pages-locale.headers; then
-            echo "::error::Local Pages runtime did not invoke the German locale middleware."
-            cat /tmp/fsg-pages-locale.headers
-            head -c 500 /tmp/fsg-pages-locale.body
-            cat /tmp/fsg-pages-dev.log
-            exit 1
-          fi
-          if ! grep -Eqi '^x-fsg-locale-fallback: (true|false)' /tmp/fsg-pages-locale.headers; then
-            echo "::error::German locale middleware did not report its content fallback state."
-            cat /tmp/fsg-pages-locale.headers
-            exit 1
-          fi
-          echo "Local Pages runtime invoked the German locale middleware successfully."
+          for locale in en es vi de fr it pt ja ko zh-cn zh-tw th id ar ru; do
+            curl --silent --show-error --dump-header "/tmp/fsg-pages-$locale.headers" --output "/tmp/fsg-pages-$locale.body" "http://127.0.0.1:8787/$locale/"
+            if ! grep -Eqi "^x-fsg-route-locale: $locale" "/tmp/fsg-pages-$locale.headers"; then
+              echo "::error::Local Pages runtime did not invoke the $locale locale middleware."
+              cat "/tmp/fsg-pages-$locale.headers"
+              head -c 500 "/tmp/fsg-pages-$locale.body"
+              cat /tmp/fsg-pages-dev.log
+              exit 1
+            fi
+            if ! grep -Eqi '^x-fsg-locale-fallback: (true|false)' "/tmp/fsg-pages-$locale.headers"; then
+              echo "::error::$locale middleware did not report its content fallback state."
+              cat "/tmp/fsg-pages-$locale.headers"
+              exit 1
+            fi
+            if ! grep -Eqi "<html[^>]*lang=\"$locale\"" "/tmp/fsg-pages-$locale.body"; then
+              echo "::error::$locale route returned the wrong document language."
+              head -c 500 "/tmp/fsg-pages-$locale.body"
+              exit 1
+            fi
+            if [ "$locale" = "ar" ]; then
+              if ! grep -Eqi '<html[^>]*dir="rtl"' "/tmp/fsg-pages-$locale.body"; then
+                echo "::error::Arabic Pages route did not set RTL document direction."
+                exit 1
+              fi
+            fi
+          done
+          echo "Local Pages runtime verified all 15 locale routes, fallback headers and Arabic RTL."
       - name: Deploy Pages assets and root Functions to Preview only
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
