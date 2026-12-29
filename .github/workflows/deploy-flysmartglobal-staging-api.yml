@@ -88,7 +88,7 @@ jobs:
             echo "::warning::Existing staging Worker health preflight is HTTP $health_status. Continue with the candidate deployment so it can repair a stale or unhealthy staging Worker. Post-deploy health and API smoke tests remain authoritative."
           else
             echo "Existing staging Worker health preflight passed."
-            echo "STAGING_WORKERS_AI_QUOTA=available" >> "$GITHUB_ENV"
+            echo "STAGING_WORKERS_DAILY_REQUEST_QUOTA=available" >> "$GITHUB_ENV"
           fi
           rm -f "$health_file"
           echo "Pre-deploy observation complete; it does not block deployment of the candidate Worker."
@@ -288,14 +288,14 @@ jobs:
           echo "Using Pages Preview deployment: $preview_url"
           echo "PREVIEW_URL=$preview_url" >> "$GITHUB_ENV"
       - name: Install Playwright for Step 5.4 Preview verification
-        if: success() && github.ref_name == 'fix/step54-restore-trilingual-switching' && env.STAGING_WORKERS_AI_QUOTA != 'exhausted'
+        if: success() && github.ref_name == 'fix/step54-restore-trilingual-switching' && env.STAGING_WORKERS_DAILY_REQUEST_QUOTA != 'exhausted'
         timeout-minutes: 20
         working-directory: ${{ github.workspace }}
         run: |
           npm install --no-save --no-package-lock playwright
           npx playwright install --with-deps chromium
       - name: Record live translation verification blocked by Cloudflare daily quota
-        if: success() && github.ref_name == 'fix/step54-restore-trilingual-switching' && env.STAGING_WORKERS_AI_QUOTA == 'exhausted'
+        if: success() && github.ref_name == 'fix/step54-restore-trilingual-switching' && env.STAGING_WORKERS_DAILY_REQUEST_QUOTA == 'exhausted'
         run: |
           {
             echo "## Step 5.4 live verification: BLOCKED by Cloudflare quota"
@@ -308,7 +308,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
           echo "::notice::Step 5.4 live verification skipped because Cloudflare daily quota is exhausted. This is an explicit blocked acceptance item, not a translation pass."
       - name: Verify Step 5.4 15-locale Pages Preview and live Workers AI translation
-        if: success() && github.ref_name == 'fix/step54-restore-trilingual-switching' && env.STAGING_WORKERS_AI_QUOTA != 'exhausted'
+        if: success() && github.ref_name == 'fix/step54-restore-trilingual-switching' && env.STAGING_WORKERS_DAILY_REQUEST_QUOTA != 'exhausted'
         timeout-minutes: 15
         working-directory: ${{ github.workspace }}
         run: node tests/step-5-4-preview-smoke.mjs
