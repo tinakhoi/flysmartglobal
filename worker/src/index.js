@@ -17,8 +17,10 @@ import { receiveFlightByteWebhook, retryPendingFlightByteEvents } from "./flight
 import { createFlightWatch, listFlightWatches, cancelFlightWatch, listFlightNotifications, markFlightNotificationRead } from "./flightbyte-trip-watches.js";
 import { translateWebsitePage } from "./website-translation.js";
 import { LANGUAGES, LANGUAGE_CODES, normalizeLanguageCode, modelLanguageCode } from "./translation-languages.js";
+import OpenCC from "opencc-js";
 import { dateKeyInZone, zonedDateStartUtc, reportPeriodBuckets } from "./report-timezone.js";
 const SESSION_SECONDS = 60 *  60 * 24 * 14;
+const TRADITIONAL_CHINESE = OpenCC.Converter({ from: "cn", to: "tw" });
 const COOKIE = "__Host-fsg_session";
 const JSON_HEADERS = {"content-type":"application/json; charset=utf-8","cache-control":"no-store"};
 const json = (data, status=200, headers={}) => new Response(JSON.stringify(data), {status,headers:{...JSON_HEADERS,...headers}});
@@ -868,7 +870,8 @@ async function handle(request,env,executionCtx){
         const result=await env.AI.run(activeModel,{text:textValue,source_lang:sourceCode,target_lang:targetModelLanguage});
         const translatedText=typeof result?.translated_text==="string"?result.translated_text:typeof result?.translation==="string"?result.translation:typeof result?.response==="string"?result.response:"";
         if(!translatedText.trim())return fail("Cloudflare Workers AI translation model returned an empty result.",503);
-        const finalText=translatedText.trim();
+        const modelText=translatedText.trim();
+        const finalText=target==="zh-tw"?TRADITIONAL_CHINESE(modelText):modelText;
         translations.push({text:finalText,detectedSourceLanguage:source==="auto"?null:source,cacheHit:false});
         if(sharedCache&&cacheKeys[index]){
           try{
