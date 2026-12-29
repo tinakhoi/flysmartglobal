@@ -51,11 +51,13 @@ await page.route("**/api/aviation/oag-flights**",route=>route.fulfill({status:20
 await page.route("**/api/visa/check",route=>{checkPayload=route.request().postDataJSON();return route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,stored:false,visaEligibility:{status:"VERIFIED_RULE_REFERENCE_FOUND",entryOutcome:"visa_required",message:"Verified visa-required rule.",matches:[]},transitReadiness:{status:"NOT_PROVIDED",legs:[]},airlineBoardingReadiness:{status:"NOT_CHECKED",message:"No carrier code.",matches:[]},borderEntryReadiness:{status:"NOT_YET_VERIFIED",message:"No border rule.",matches:[]},additionalNationalityAssessment:{passportNationality:"CA",visaEligibility:{status:"NOT_YET_VERIFIED",message:"No verified alternative-passport entry rule.",matches:[]},transitReadiness:{status:"NOT_YET_VERIFIED",legs:[{countryCode:"US",airportCode:"JFK",status:"NOT_YET_VERIFIED",message:"No verified transit rule."}]},airlineBoardingReadiness:{status:"NOT_CHECKED",message:"No carrier rule."},borderEntryReadiness:{status:"NOT_YET_VERIFIED",message:"No border rule."},notice:"Separate assessment for the alternative passport."}})});});
 const assistantPayloads=[];
 await page.route("**/api/visa/assistant",route=>{assistantPayloads.push(route.request().postDataJSON());return route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,status:"ADVISORY_SOURCE_GROUNDED",answer:"Use the current official government source.",sources:[{title:"Official source",sourceUrl:"https://www.gov.uk/"}]})});});
-let savedTravelerProfile=null;
+let savedTravelerProfile=null,travelerProfileDeleteCalled=false;
 await page.route("**/api/traveler-profile",async route=>{
- if(route.request().method()==="PUT"){const payload=route.request().postDataJSON();assert.equal(payload.consent,true);savedTravelerProfile=payload.profile;return route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,saved:true,profile:savedTravelerProfile})});}
- if(route.request().method()==="GET")return route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,profile:savedTravelerProfile})});
- savedTravelerProfile=null;return route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,deleted:true})});
+ const method=route.request().method();
+ if(method==="PUT"){const payload=route.request().postDataJSON();assert.equal(payload.consent,true);savedTravelerProfile=payload.profile;return route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,saved:true,profile:savedTravelerProfile})});}
+ if(method==="GET")return route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,profile:savedTravelerProfile})});
+ assert.equal(method,"DELETE","Traveler Profile removal must use the authenticated DELETE endpoint");
+ travelerProfileDeleteCalled=true;savedTravelerProfile=null;return route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,deleted:true})});
 });
 await page.route("**/api/visa/coverage",route=>route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,verifiedRuleCount:0,coverageStatus:"NO_VERIFIED_VISA_RULES_YET"})}));
 let includeVerifiedApplicationRoute=true;
@@ -234,6 +236,7 @@ assert.equal(assistantPayloads.at(-1)?.profileContextConsent,true);
 assert.equal("travelerProfile" in assistantPayloads.at(-1),false,"Saved profile must be retrieved server-side, not resent by the browser.");
 await page.locator("#deleteTravelerProfileButton").click();
 await page.waitForFunction(()=>document.querySelector("#travelerProfileStatus")?.textContent.includes("deleted from your account"));
+assert.equal(travelerProfileDeleteCalled,true,"Delete action must call the account-owned API route");
 assert.equal(savedTravelerProfile,null);
 assert.equal(await page.locator("#assistantUseSavedProfile").isChecked(),false);
 await page.setViewportSize({width:1365,height:900});
