@@ -38,6 +38,36 @@ test("canonical locale registry contains the requested 15 languages and complete
   for (const code of ["en","es","vi"]) assert.equal(manifest.languages.find(item => item.code === code).status, "active", code + " is an established primary locale");
 });
 
+test("all 15 locale routes return correct document language, direction and SEO without Workers AI", async () => {
+  const codes = ["en","vi","de","fr","es","zh-cn","zh-tw","ja","ko","it","pt","ru","ar","th","id"];
+  const english = '<!doctype html><html lang="en"><head><title>Visa and Immigration</title></head><body><main>English source content</main></body></html>';
+  const spanish = '<!doctype html><html lang="es"><head><title>Visas e inmigración</title></head><body><main>Contenido en español</main></body></html>';
+  const vietnamese = '<!doctype html><html lang="vi"><head><title>Visa và nhập cảnh</title></head><body><main>Nội dung tiếng Việt</main></body></html>';
+  const env = assetEnv({
+    "/visa-immigration/": english,
+    "/es/visa-immigration/": spanish,
+    "/vi/visa-immigration/": vietnamese
+  });
+  for (const locale of codes) {
+    const pathname = locale === "en" ? "/visa-immigration/" : "/" + locale + "/visa-immigration/";
+    const response = await worker.fetch(new Request("https://flysmartglobal.pages.dev" + pathname), env);
+    const body = await response.text();
+    assert.equal(response.status, 200, locale + " route must resolve");
+    assert.equal(response.headers.get("x-fsg-route-locale"), locale);
+    assert.match(body, new RegExp('<html[^>]+lang="' + locale + '"', "i"), locale + " document language");
+    assert.match(body, new RegExp('<html[^>]+dir="' + (locale === "ar" ? "rtl" : "ltr") + '"', "i"), locale + " text direction");
+    assert.equal((body.match(/hreflang=/g) || []).length, 16, locale + " must expose 15 locales and x-default");
+    assert.ok(body.includes('rel="canonical"'), locale + " must expose a canonical URL");
+    assert.ok(body.includes("fsg-global-dom-localizer.js"), locale + " must load the global localization runtime");
+    if (["en","es","vi"].includes(locale)) {
+      assert.equal(response.headers.get("x-fsg-locale-fallback"), "false", locale + " native page must not be marked as fallback");
+    } else {
+      assert.equal(response.headers.get("x-fsg-locale-fallback"), "true", locale + " English source must be explicitly marked pending AI localization");
+      assert.ok(body.includes('FSG_LOCALE_FALLBACK=true'), locale + " must not silently claim native translated content");
+    }
+  }
+});
+
 test("translation API accepts all 15 platform locales through its Worker route", async () => {
   const modelCalls = [];
   const env = {
