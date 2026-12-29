@@ -3820,6 +3820,12 @@ if(SpeechRecognitionAPI){
   if (language) {
     language.addEventListener("change", render);
   }
+  // The shared locale bridge can emit a new language without changing the legacy select.
+  window.addEventListener("fsg:language-changed", function(event){
+    const next = event && event.detail && (event.detail.language || event.detail.locale);
+    if (language && typeof next === "string" && translations[next]) language.value = next;
+    render();
+  });
 
   render();
 })();
