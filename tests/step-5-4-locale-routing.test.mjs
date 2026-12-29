@@ -253,6 +253,11 @@ test("dynamic widget and DOM localization clients share one throttled request tr
     "The shared queue must honor Retry-After cooldowns.");
   assert.ok(localizer.includes("window.FSGTranslationTransport?.request"),
     "DOM localization must use the shared transport rather than a private fetch queue.");
+  assert.ok(localizer.includes('const hasNativePrimaryDictionary = PRIMARY.has(locale) &&') &&
+    localizer.includes('typeof window.setLanguage === "function";'),
+    "EN/ES/VI must use native dictionaries only where the legacy handler exists; English-fallback secondary pages must use the shared Worker translator.");
+  assert.ok(localizer.includes('if (locale === "en" || hasNativePrimaryDictionary)'),
+    "Only English originals and pages with native primary dictionaries may bypass AI localization.");
   assert.ok(localizer.includes("Even if a later DOM mutation superseded this pass, keep the completed"),
     "A completed request must populate cache even when a newer DOM pass supersedes it.");
 });
