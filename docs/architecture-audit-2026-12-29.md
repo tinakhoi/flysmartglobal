@@ -42,7 +42,7 @@ Still not accepted:
 - Candidate source links from third-party indexes are not equivalent to verified government evidence. Live source synchronization and provenance must be rechecked.
 - OAG secret configuration does not prove authentication. The staging workflow now has an optional, single bounded live lookup, but it has not been run. Production OAG remains disabled unless its secret is configured separately.
 
-OAG request contract checked against the official Flight Info v2 documentation: `Subscription-Key`, `version=v2`, `DepartureDateTime`, `CodeType`, `FlightType`, and `Limit` are documented. This confirms the request shape, not the user's subscription entitlement or successful live access.
+OAG request contract checked against the official Flight Info v2 documentation: `Subscription-Key`, `version=v2`, `DepartureDateTime`, `CodeType`, `FlightType`, and `Limit` are documented. The OAG Developer Portal currently advertises a free tier of 1,000 Flight Info calls per month and 10 results per call, with no credit card required to start. This confirms a no-new-purchase test path, not the user's subscription entitlement or successful live access.
 
 ### Step 5.2 — AI Translator / Visual Assistant
 
@@ -64,7 +64,7 @@ Integrated into the Advanced Mode architecture:
 - 15 locale route prefixes and locale metadata.
 - EN/ES/VI native dictionaries retained; secondary pages use the shared DOM localization runtime when no native page dictionary exists.
 - M2M100-only Workers AI translation, shared cache support, language normalization, Simplified/Traditional Chinese mapping, Arabic RTL, canonical and hreflang metadata.
-- No Google Translation API or paid translation fallback was added.
+- No Google Translation API or paid translation fallback was added. Cloudflare documents a Free Workers AI allocation of 10,000 Neurons per day; on Free, requests over the allowance fail with a quota error rather than silently becoming billable. The current M2M100 translation route stays on the selected model; the Travel Intelligence fallback models are from Cloudflare's Free-access model list.
 
 Still not accepted:
 - The 12 extended locales rely on Workers AI for page text not present in static dictionaries. When the free Workers AI allowance or service is unavailable, original text remains and the UI reports partial/unavailable status. This is not proof of complete 15-language content coverage.
