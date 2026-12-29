@@ -92,6 +92,24 @@ jobs:
             exit 1
           fi
           echo "Exact Pages deployment URL: $PREVIEW_URL"
+          echo "Checking the staging Worker directly before testing Pages Functions."
+          STAGING_HEALTH="$(curl --silent --show-error --max-time 15 "https://flysmartglobal-api-staging.tinakhoi0303.workers.dev/api/health" || true)"
+          printf '%s' "$STAGING_HEALTH" | node -e '
+            let raw=""; process.stdin.on("data", chunk => raw += chunk);
+            process.stdin.on("end", () => {
+              let body; try { body=JSON.parse(raw); } catch {
+                console.error("Staging Worker health endpoint did not return JSON:", raw.slice(0,500)); process.exit(1);
+              }
+              if (body.error_code===1027 || body.error_name==="workers_daily_limit") {
+                console.error("STAGING_BLOCKED_WORKERS_DAILY_LIMIT: the shared Cloudflare Workers/Pages Functions free daily request allowance is exhausted; it resets at 00:00 UTC.");
+                process.exit(2);
+              }
+              if (body.ok!==true) {
+                console.error("Staging Worker health check failed:", JSON.stringify(body).slice(0,1000));
+                process.exit(1);
+              }
+              console.log("Staging Worker is healthy; a missing Pages bridge marker is not an upstream Worker outage.");
+            });'
           PREVIEW_ALIAS_URL="$(grep -Eo 'https://[a-z0-9-]+[.]flysmartglobal[.]pages[.]dev' /tmp/fsg-pages-deploy.log | tail -n 1)"
           echo "Pages branch alias URL: $PREVIEW_ALIAS_URL"
           VERIFIED_PREVIEW_URL=""
