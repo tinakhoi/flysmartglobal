@@ -988,9 +988,17 @@ async function handle(request,env,executionCtx){
     await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) VALUES(?,?)").bind(randomId(),rateKey).run();
     const payload=await body(request);
     if(!payload||typeof payload!=="object"||Array.isArray(payload))return fail("Invalid immigration assistant request.",400);
-    const usesSavedProfile=payload.travelerProfile!==undefined;
-    if(usesSavedProfile&&payload.profileContextConsent!==true)return fail("Explicit consent is required before sharing the saved Traveler Profile with the AI assistant.",403);
-    const profile=usesSavedProfile?payload.travelerProfile:(payload.profile&&typeof payload.profile==="object"?payload.profile:payload);
+    const usesSavedProfile=payload.useSavedTravelerProfile===true;
+    const hasInlineProfile=payload.travelerProfile!==undefined;
+    if((usesSavedProfile||hasInlineProfile)&&payload.profileContextConsent!==true)return fail("Explicit consent is required before sharing the Traveler Profile with the AI assistant.",403);
+    let profile;
+    if(usesSavedProfile){
+      const profileUser=await currentUser(request,env);
+      if(!profileUser)return fail("Sign in before sharing your saved Traveler Profile.",401);
+      const saved=await env.DB.prepare("SELECT profile_json FROM traveler_profiles WHERE user_id=?").bind(profileUser.id).first();
+      if(!saved)return fail("No saved Traveler Profile was found for this account.",404);
+      try{profile=JSON.parse(saved.profile_json);}catch{return fail("Saved Traveler Profile is invalid. Please update it.",500);}
+    }else profile=hasInlineProfile?payload.travelerProfile:(payload.profile&&typeof payload.profile==="object"?payload.profile:payload);
     if(!profile||typeof profile!=="object"||Array.isArray(profile))return fail("Provide a valid Traveler Profile.",400);
     const question=String(payload.message||payload.question||"").trim();
     if(question.length<8||question.length>1200)return fail("Enter a question of 8–1,200 characters.",400);
@@ -1078,6 +1086,60 @@ async function handle(request,env,executionCtx){
   }
   if(path==="/api/auth/logout"&&method==="POST"){const user=await currentUser(request,env);if(user)await env.DB.prepare("DELETE FROM sessions WHERE id=?").bind(user.session_id).run();return json({ok:true},200,{...headers,"Set-Cookie":clearCookie()});}
   if(path==="/api/auth/me"&&method==="GET"){const u=await currentUser(request,env);return json({ok:true,user:u?{id:u.id,email:u.email,role:u.role}:null},200,headers);}
+
+  // Traveler Profile is account-owned, minimized and never contains passport/document numbers.
+  if(path==="/api/traveler-profile"&&["GET","PUT","DELETE"].includes(method)){
+    const profileUser=await currentUser(request,env);
+    if(!profileUser)return fail("Sign in to manage your Traveler Profile.",401);
+    if(method==="GET"){
+      const row=await env.DB.prepare("SELECT profile_json,updated_at FROM traveler_profiles WHERE user_id=?").bind(profileUser.id).first();
+      if(!row)return json({ok:true,profile:null,updatedAt:null},200,headers);
+      try{return json({ok:true,profile:JSON.parse(row.profile_json),updatedAt:row.updated_at},200,headers);}
+      catch{return fail("Saved Traveler Profile could not be read. Please replace it.",500);}
+    }
+    if(method==="DELETE"){
+      await env.DB.prepare("DELETE FROM traveler_profiles WHERE user_id=?").bind(profileUser.id).run();
+      await audit(env,profileUser.id,"traveler_profile.deleted","traveler_profile",profileUser.id);
+      return json({ok:true,deleted:true},200,headers);
+    }
+    const payload=await body(request);
+    if(!payload||payload.consent!==true||!payload.profile||typeof payload.profile!=="object"||Array.isArray(payload.profile))return fail("Explicit consent and a valid profile are required before saving.",400);
+    const raw=payload.profile;
+    const textValue=(value,max)=>typeof value==="string"?value.trim().slice(0,max):"";
+    const country=value=>{const v=textValue(value,2).toUpperCase();return /^[A-Z]{2}$/.test(v)?v:"";};
+    const docs=Array.isArray(raw.documents)?raw.documents.slice(0,10).map(doc=>({
+      issuerCountry:country(doc?.issuerCountry),documentType:textValue(doc?.documentType,40),
+      visaCategory:textValue(doc?.visaCategory,80),visaCategoryDetail:textValue(doc?.visaCategoryDetail,120),
+      issuedOn:validDate(doc?.issuedOn)?textValue(doc?.issuedOn,10):"",
+      documentStatus:textValue(doc?.documentStatus,30),validUntil:validDate(doc?.validUntil)?textValue(doc?.validUntil,10):"",
+      entryCount:textValue(doc?.entryCount,20),entriesAllowed:textValue(doc?.entriesAllowed,20),
+      entriesUsed:textValue(doc?.entriesUsed,20),used:doc?.used===true
+    })): [];
+    const legs=Array.isArray(raw.routeLegs)?raw.routeLegs.slice(0,12).map(leg=>({
+      countryCode:country(leg?.countryCode),airportCode:textValue(leg?.airportCode,3).toUpperCase(),
+      transitMode:["airside","landside","unknown"].includes(leg?.transitMode)?leg.transitMode:"unknown",
+      separateTicket:leg?.separateTicket===true,selfTransfer:leg?.selfTransfer===true,
+      baggageRecheck:leg?.baggageRecheck===true,airportChange:leg?.airportChange===true,overnight:leg?.overnight===true
+    })): [];
+    const clean={
+      passportNationality:country(raw.passportNationality),additionalNationality:country(raw.additionalNationality),
+      passportType:textValue(raw.passportType,30),residenceCountry:country(raw.residenceCountry),
+      destinationCountry:country(raw.destinationCountry),destinationAirportCode:textValue(raw.destinationAirportCode,3).toUpperCase(),
+      purpose:textValue(raw.purpose,30),departureDate:validDate(raw.departureDate)?textValue(raw.departureDate,10):"",
+      passportExpiry:validDate(raw.passportExpiry)?textValue(raw.passportExpiry,10):"",
+      stayDays:Number.isInteger(Number(raw.stayDays))?Math.max(1,Math.min(365,Number(raw.stayDays))):null,
+      documents:docs,routeLegs:legs,airlineCode:textValue(raw.airlineCode,3).toUpperCase(),
+      flightNumber:textValue(raw.flightNumber,12)
+    };
+    if(!clean.passportNationality||!clean.passportType||!clean.destinationCountry)return fail("Passport nationality, passport type and destination country are required.",400);
+    if(!/^[A-Z]{3}$/.test(clean.destinationAirportCode)&&clean.destinationAirportCode)return fail("Destination airport must be a valid three-letter IATA code.",400);
+    if(clean.routeLegs.some(leg=>leg.airportCode&&!/^[A-Z]{3}$/.test(leg.airportCode)))return fail("Transit airports must use three-letter IATA codes.",400);
+    const serialized=JSON.stringify(clean);
+    if(serialized.length>20000)return fail("Traveler Profile exceeds the 20 KB limit.",413);
+    await env.DB.prepare("INSERT INTO traveler_profiles(user_id,profile_json,updated_at) VALUES(?,?,?) ON CONFLICT(user_id) DO UPDATE SET profile_json=excluded.profile_json,updated_at=excluded.updated_at").bind(profileUser.id,serialized,new Date().toISOString()).run();
+    await audit(env,profileUser.id,"traveler_profile.saved","traveler_profile",profileUser.id,{documentCount:docs.length,routeLegCount:legs.length});
+    return json({ok:true,profile:clean,saved:true},200,headers);
+  }
   if(path==="/api/admin/bootstrap"&&method==="POST"){
     if(!env.ADMIN_BOOTSTRAP_SECRET||request.headers.get("X-FSG-CSRF")!==env.ADMIN_BOOTSTRAP_SECRET)return fail("Bootstrap authorization failed.",403);
     const count=await env.DB.prepare("SELECT COUNT(*) AS n FROM users WHERE role IN ('admin','super_admin')").first();
