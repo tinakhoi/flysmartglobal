@@ -14,11 +14,22 @@ async function get(path) {
 async function post(path, payload) {
   let response, data;
   for (let attempt = 1; attempt <= 2; attempt++) {
-    response = await fetch(base + path, {
-      method: "POST",
-      headers: { "content-type": "application/json", "cache-control": "no-cache", origin: base },
-      body: JSON.stringify(payload)
-    });
+    try {
+      response = await fetch(base + path, {
+        method: "POST",
+        headers: { "content-type": "application/json", "cache-control": "no-cache", origin: base },
+        body: JSON.stringify(payload),
+        // A stalled Pages → Worker → Workers AI request must not hold the
+        // staging concurrency group until the entire job-level timeout.
+        signal: AbortSignal.timeout(45000)
+      });
+    } catch (error) {
+      if (error?.name === "TimeoutError" || error?.name === "AbortError") {
+        throw new Error("Live Workers AI translation request timed out after 45 seconds for " +
+          (payload.targetLanguage || "unknown locale") + "; the endpoint is unavailable, not a successful translation.");
+      }
+      throw error;
+    }
     data = await response.json().catch(() => null);
     // Cloudflare error 1027 is account-wide daily exhaustion and is explicitly
     // non-retryable until the UTC reset. Never spend another request retrying it.
