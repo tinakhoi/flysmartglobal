@@ -4,9 +4,11 @@
   if (window.__FSG_LANGUAGE_SWITCHER__) return;
   window.__FSG_LANGUAGE_SWITCHER__ = true;
   const FALLBACK = "en";
+  const PRIMARY = new Set(["en", "es", "vi"]);
   const STORAGE = "fsg_language";
   const FALLBACK_MESSAGE = "This page is not yet fully translated. The original English content is shown while localization is being completed.";
   let manifest = null;
+  let lastNativeLocaleApplied = null;
 
   function normalize(code) {
     const value = String(code || "").trim().toLowerCase().replace(/_/g, "-");
@@ -16,43 +18,24 @@
     const supported = manifest ? manifest.languages.map(x => x.code) : ["en","vi","de","fr","es","zh-cn","zh-tw","ja","ko","it","pt","ru","ar","th","id"];
     return supported.includes(value) ? value : (supported.includes(base) ? base : FALLBACK);
   }
-  function routeLocale() {
-    if (window.FSG_ROUTE_LOCALE) return normalize(window.FSG_ROUTE_LOCALE);
-    const first = window.location.pathname.split("/").filter(Boolean)[0] || "";
-    return normalize(first);
-  }
   function explicitRouteLocale() {
     const first = window.location.pathname.split("/").filter(Boolean)[0] || "";
     const supported = manifest ? manifest.languages.map(x => x.code) : ["en","vi","de","fr","es","zh-cn","zh-tw","ja","ko","it","pt","ru","ar","th","id"];
-    return supported.includes(first.toLowerCase()) ? normalize(first) : "";
+    return supported.includes(first.toLowerCase()) ? normalize(first) : null;
   }
-  function applyInPageLocale(locale, select) {
-    const code = normalize(locale);
-    const nativeSetter = typeof window.setLanguage === "function" ? window.setLanguage : null;
-    if (select) select.value = code;
-    // Legacy page dictionaries are optional. Modules such as Destination
-    // Discovery subscribe to this event and own their EN/ES/VI translations.
-    // Requiring window.setLanguage here silently forced a full navigation on
-    // pages that do not load that legacy dictionary, so their active search
-    // results never received the locale-change event.
-    if (nativeSetter) nativeSetter(code, false);
-    window.FSG_ROUTE_LOCALE = code;
-    window.FSG_CONTENT_LANGUAGE = code;
-    document.documentElement.lang = code;
-    document.documentElement.dir = code === "ar" ? "rtl" : "ltr";
-    if (window.FSGI18N && typeof window.FSGI18N.apply === "function") window.FSGI18N.apply(document);
-    if (!nativeSetter) window.dispatchEvent(new CustomEvent("fsg:language-changed", { detail: { locale: code } }));
-    return true;
+  function routeLocale() {
+    return explicitRouteLocale() || normalize(window.FSG_ROUTE_LOCALE || FALLBACK);
   }
   function current() {
+    // A locale prefix in the URL is authoritative. On the unprefixed homepage,
+    // however, the saved/user-selected language must win over the middleware's
+    // default FSG_ROUTE_LOCALE="en" bootstrap value.
     const explicit = explicitRouteLocale();
     if (explicit) return explicit;
-    if (window.FSG_ROUTE_LOCALE) return normalize(window.FSG_ROUTE_LOCALE);
     const select = document.getElementById("language");
     if (select && select.value) return normalize(select.value);
-    const route = routeLocale();
-    if (route !== FALLBACK || /^\/en(?:\/|$)/i.test(window.location.pathname)) return route;
-    try { return normalize(window.localStorage.getItem(STORAGE) || route); } catch (_) { return route; }
+    try { return normalize(window.localStorage.getItem(STORAGE) || window.FSG_ROUTE_LOCALE || FALLBACK); }
+    catch (_) { return normalize(window.FSG_ROUTE_LOCALE || FALLBACK); }
   }
   function routePath(locale) {
     const url = new URL(window.location.href);
@@ -63,6 +46,21 @@
     url.pathname = "/" + locale + suffix;
     return url.pathname + url.search + url.hash;
   }
+  function applyInPageLocale(locale, select) {
+    const code = normalize(locale);
+    if (select) select.value = code;
+    // When a legacy page dictionary exists, its own handler owns the change.
+    // On pages without that handler, notify shared widgets and the DOM localizer
+    // directly so EN/ES/VI do not silently remain in English.
+    window.FSG_ROUTE_LOCALE = code;
+    window.FSG_CONTENT_LANGUAGE = code;
+    document.documentElement.lang = code;
+    document.documentElement.dir = code === "ar" ? "rtl" : "ltr";
+    if (window.FSGI18N && typeof window.FSGI18N.apply === "function") window.FSGI18N.apply(document);
+    window.dispatchEvent(new CustomEvent("fsg:language-changed", { detail: { locale: code } }));
+    return true;
+  }
+
   function addStyles() {
     if (document.getElementById("fsg-language-switcher-style")) return;
     const style = document.createElement("style");
@@ -103,18 +101,53 @@
     select.value = selected;
     if (select.dataset.fsgLocaleBound !== "true") {
       select.dataset.fsgLocaleBound = "true";
-      select.addEventListener("change", function () {
+      // Handle a real user selection before the legacy homepage listener.
+      // The legacy EN/ES/VI handler also refreshes widgets on change; allowing it
+      // to run here causes duplicate work while this handler navigates to the locale route.
+      select.addEventListener("change", function (event) {
         if (select.dataset.fsgSkipNavigation === "true") return;
         const locale = normalize(select.value);
         try { window.localStorage.setItem(STORAGE, locale); } catch (_) {}
-        // EN/ES/VI have page-level dictionaries and must switch in place on
-        // unprefixed pages. Sending these users to /es/ or /vi/ served the
-        // English fallback asset and made the whole site appear English-only.
-        if (!explicitRouteLocale() && ["en", "es", "vi"].includes(locale)) {
-          if (applyInPageLocale(locale, select)) return;
+        // Preserve the established native dictionary handler only on pages
+        // that actually expose it (currently the homepage). On other pages,
+        // route to the existing localized asset instead of silently doing nothing.
+        if (PRIMARY.has(locale) && typeof window.setLanguage === "function") {
+          // The default homepage has no locale URL prefix. Keep the middleware
+          // bootstrap, native dictionaries and every shared module in sync.
+          if (!explicitRouteLocale()) {
+            window.FSG_ROUTE_LOCALE = locale;
+            document.documentElement.lang = locale;
+            document.documentElement.dir = "ltr";
+            lastNativeLocaleApplied = locale;
+            return;
+          }
         }
+        if (!explicitRouteLocale() && PRIMARY.has(locale) && applyInPageLocale(locale, select)) return;
+        lastNativeLocaleApplied = null;
+        event.stopImmediatePropagation();
         window.location.assign(routePath(locale));
-      });
+      }, true);
+    }
+    // Restore the route-selected language after deferred initialization.
+    // Legacy EN/ES/VI modules run before this switcher and need a change event
+    // to render their existing dictionaries on the first page load.
+    const legacyNotified = PRIMARY.has(selected) && typeof window.setLanguage === "function";
+    if (legacyNotified) {
+      // FSGI18N.subscribe invokes its listener immediately. Mark the locale
+      // before calling the legacy handler so its language event cannot re-enter
+      // this initialization path recursively.
+      if (lastNativeLocaleApplied !== selected) {
+        lastNativeLocaleApplied = selected;
+        window.setLanguage(selected, false);
+      }
+    } else {
+      lastNativeLocaleApplied = null;
+      select.dataset.fsgSkipNavigation = "true";
+      const syncEvent = new Event("change", { bubbles: true });
+      syncEvent.fsgLocaleSync = true;
+      select.dispatchEvent(syncEvent);
+      delete select.dataset.fsgSkipNavigation;
+      window.dispatchEvent(new CustomEvent("fsg:language-changed", { detail: { language: selected } }));
     }
     const fallback = window.FSG_LOCALE_FALLBACK === true;
     const contentLanguage = normalize(window.FSG_CONTENT_LANGUAGE || document.documentElement.lang || "en");
@@ -140,12 +173,14 @@
     const select = document.getElementById("language");
     if (!select) return false;
     try { window.localStorage.setItem(STORAGE, locale); } catch (_) {}
-    if ((options && options.navigate === false) || (!explicitRouteLocale() && ["en", "es", "vi"].includes(locale))) {
+    if (options && options.navigate === false) {
+      window.FSG_ROUTE_LOCALE = locale;
       select.dataset.fsgSkipNavigation = "true";
       select.value = locale;
-      const applied = applyInPageLocale(locale, select);
+      select.dispatchEvent(new Event("change", { bubbles: true }));
       delete select.dataset.fsgSkipNavigation;
-      if (applied) return true;
+      if (window.FSGI18N && typeof window.FSGI18N.apply === "function") window.FSGI18N.apply(document);
+      return true;
     }
     window.location.assign(routePath(locale));
     return true;
