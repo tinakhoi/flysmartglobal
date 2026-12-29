@@ -6,7 +6,7 @@ function env({ai=true,rate=0}={}) {
   return {
     SESSION_SECRET:"website-reader-test-secret-with-at-least-32-characters",
     AI:ai?{async run(model,input){calls.push({model,input});return {translated_text:input.target_lang==="zh"?"简体中文":"Contenido traducido"};}}:undefined,
-    DB:{prepare(sql){return {sql,bind(){return this},async first(){return {n:rate}},async run(){return {success:true,meta:{changes:1}}}}}},
+    DB:{prepare(sql){return {sql,bind(){return this},async first(){return {n:rate}},async run(){return {success:true,meta:{changes:rate>=3?0:1}}}}}},
     calls
   };
 }
