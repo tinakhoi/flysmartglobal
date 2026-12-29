@@ -307,9 +307,7 @@ jobs:
           NODE
       - name: Verify 15-locale Pages preview routing
         timeout-minutes: 5
-        env:
-          PREVIEW_URL: ${{ env.FSG_PREVIEW_URL }}
-        run: node tests/step-5-4-preview-smoke.mjs
+        run: PREVIEW_URL="$FSG_PREVIEW_URL" node tests/step-5-4-preview-smoke.mjs
       - name: A2 Preview authentication integration
         timeout-minutes: 20
         if: github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'fix/a2-account-preview-integration'
