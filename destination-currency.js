@@ -53,11 +53,14 @@ function detectCurrency(destination){
  return "";
 }
 const cache=new Map();
-function language(){return lang&&text[lang.value]?lang.value:"en";}
-function setCopy(){const t=text[language()];const put=(id,value)=>{const el=document.getElementById(id);if(el)el.textContent=value;};put("fsg-fx-title",t.title);put("fsg-fx-intro",t.intro);put("fsg-fx-amount-label",t.amount);put("fsg-fx-source-label",t.from);put("fsg-fx-target-label",t.target);if(target.options&&target.options.length)target.options[0].textContent=t.choose;button.textContent=t.convert;source.textContent=t.source;if(!target.value)result.textContent=t.choose;}
+const SUPPORTED_LOCALES=["en","es","vi","de","fr","zh-cn","zh-tw","ja","ko","it","pt","ru","ar","th","id"];
+const FORMAT_LOCALES={en:"en-US",es:"es-MX",vi:"vi-VN",de:"de-DE",fr:"fr-FR","zh-cn":"zh-CN","zh-tw":"zh-TW",ja:"ja-JP",ko:"ko-KR",it:"it-IT",pt:"pt-PT",ru:"ru-RU",ar:"ar",th:"th-TH",id:"id-ID"};
+function language(){const code=String(lang&&lang.value||window.FSG_ROUTE_LOCALE||"en").toLowerCase();return SUPPORTED_LOCALES.includes(code)?code:"en";}
+function copy(){return text[language()]||text.en;}
+function setCopy(){const t=copy();const put=(id,value)=>{const el=document.getElementById(id);if(el)el.textContent=value;};put("fsg-fx-title",t.title);put("fsg-fx-intro",t.intro);put("fsg-fx-amount-label",t.amount);put("fsg-fx-source-label",t.from);put("fsg-fx-target-label",t.target);if(target.options&&target.options.length)target.options[0].textContent=t.choose;button.textContent=t.convert;source.textContent=t.source;if(!target.value)result.textContent=t.choose;}
 function fmt(value,currency,locale){try{return new Intl.NumberFormat(locale,{style:"currency",currency,maximumFractionDigits:currency==="VND"||currency==="JPY"||currency==="KRW"?0:2}).format(value);}catch{return value.toLocaleString()+" "+currency;}}
 async function convert(){
- const t=text[language()],n=Number(amount.value),to=target.value,from=fromSelect&&supportedCurrencies.includes(fromSelect.value)?fromSelect.value:localeCurrency();
+ const t=copy(),n=Number(amount.value),to=target.value,from=fromSelect&&supportedCurrencies.includes(fromSelect.value)?fromSelect.value:localeCurrency();
  if(!Number.isFinite(n)||n<=0||n>1e12){result.textContent=t.invalid;return;}
  if(!to){result.textContent=t.choose;return;}
  if(to===from){result.textContent=t.same+" "+fmt(n,to,language()==="vi"?"vi-VN":language()==="es"?"es-MX":"en-US");return;}
@@ -73,16 +76,16 @@ async function convert(){
    cache.set(key,{data:rate,savedAt:now});
   }
   const total=n*Number(rate.rate);
-  const locale=language()==="vi"?"vi-VN":language()==="es"?"es-MX":"en-US";
+  const locale=FORMAT_LOCALES[language()]||"en-US";
   result.textContent=t.disclaimer+": "+fmt(n,from,locale)+" ≈ "+fmt(total,to,locale)+" · "+t.date+": "+rate.date;
  }catch{result.textContent=t.unavailable;}
  finally{button.disabled=false;}
 }
 button.addEventListener("click",convert);
-if(fromSelect)fromSelect.addEventListener("change",()=>{result.textContent=text[language()].choose;});
+if(fromSelect)fromSelect.addEventListener("change",()=>{result.textContent=copy().choose;});
 if(lang)lang.addEventListener("change",setCopy);
 target.addEventListener("change",()=>{target.dataset.manual="1";});
-window.addEventListener("fsg:destination-selected",event=>{const detected=detectCurrency(event.detail&&event.detail.destination);if(detected){target.value=detected;delete target.dataset.manual;result.textContent=text[language()].choose;}else{target.value="";delete target.dataset.manual;result.textContent=text[language()].choose;}});
+window.addEventListener("fsg:destination-selected",event=>{const detected=detectCurrency(event.detail&&event.detail.destination);if(detected){target.value=detected;delete target.dataset.manual;result.textContent=copy().choose;}else{target.value="";delete target.dataset.manual;result.textContent=copy().choose;}});
 const sharedDestination=new URLSearchParams(location.search).get("destination");if(sharedDestination){const detected=detectCurrency(sharedDestination);if(detected)target.value=detected;}
 setCopy();
 })();
