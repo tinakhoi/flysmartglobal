@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { runInNewContext } from "node:vm";
 import worker, { localeRoute, pageLanguage, injectLocaleRuntime } from "./fixtures/pages-functions-adapter.js";
 import { LANGUAGE_CODES } from "../worker/src/translation-languages.js";
 import apiWorker from "../worker/src/index.js";
@@ -239,6 +240,62 @@ test("dynamic widget and DOM localization clients share one throttled request tr
     "DOM localization must use the shared transport rather than a private fetch queue.");
   assert.ok(localizer.includes("Even if a later DOM mutation superseded this pass, keep the completed"),
     "A completed request must populate cache even when a newer DOM pass supersedes it.");
+});
+
+test("shared browser translation transport deduplicates concurrent calls and enforces the 12/minute ceiling", async () => {
+  const source = readFileSync(new URL("../fsg-text-translation.js", import.meta.url), "utf8");
+  let now = 100000;
+  const requests = [];
+  class FakeDate extends Date { static now() { return now; } }
+  const window = { addEventListener() {} };
+  const document = { getElementById() { return null; }, addEventListener() {}, readyState: "complete" };
+  const context = {
+    window, document, Date: FakeDate, Response, Promise, Map, Set, JSON, Math, Number, String, Array, Object,
+    setTimeout(callback, milliseconds) { now += milliseconds; callback(); return 1; },
+    fetch: async (_url, options) => {
+      requests.push({ at: now, body: options.body });
+      return new Response(JSON.stringify({ ok: true, translations: [] }), { status: 200 });
+    }
+  };
+  runInNewContext(source, context);
+  const transport = window.FSGTranslationTransport;
+  const payload = { texts: ["Hello"], targetLanguage: "de", sourceLanguage: "en" };
+  const [first, duplicate] = await Promise.all([transport.request(payload), transport.request(payload)]);
+  assert.equal(first.status, 200);
+  assert.equal(duplicate.status, 200);
+  assert.equal(requests.length, 1, "identical simultaneous payloads must share one network request");
+  await transport.request({ texts: ["Goodbye"], targetLanguage: "de", sourceLanguage: "en" });
+  assert.equal(requests.length, 2);
+  assert.ok(requests[1].at - requests[0].at >= 5100,
+    "different payloads must be spaced by at least 5.1 seconds");
+});
+
+test("shared browser translation transport honors server Retry-After cooldown", async () => {
+  const source = readFileSync(new URL("../fsg-text-translation.js", import.meta.url), "utf8");
+  let now = 200000;
+  const requests = [];
+  class FakeDate extends Date { static now() { return now; } }
+  const window = { addEventListener() {} };
+  const document = { getElementById() { return null; }, addEventListener() {}, readyState: "complete" };
+  const context = {
+    window, document, Date: FakeDate, Response, Promise, Map, Set, JSON, Math, Number, String, Array, Object,
+    setTimeout(callback, milliseconds) { now += milliseconds; callback(); return 1; },
+    fetch: async (_url, options) => {
+      requests.push({ at: now, body: options.body });
+      if (requests.length === 1) return new Response(JSON.stringify({ ok: false }), {
+        status: 429, headers: { "Retry-After": "10" }
+      });
+      return new Response(JSON.stringify({ ok: true, translations: [] }), { status: 200 });
+    }
+  };
+  runInNewContext(source, context);
+  const transport = window.FSGTranslationTransport;
+  const first = await transport.request({ texts: ["one"], targetLanguage: "fr", sourceLanguage: "en" });
+  assert.equal(first.status, 429);
+  const second = await transport.request({ texts: ["two"], targetLanguage: "fr", sourceLanguage: "en" });
+  assert.equal(second.status, 200);
+  assert.ok(requests[1].at - requests[0].at >= 10000,
+    "the next request must wait at least the server-provided cooldown");
 });
 
 test("shared DOM localization runtime is injected for all locale routes", () => {
