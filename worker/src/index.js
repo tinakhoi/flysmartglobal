@@ -990,7 +990,7 @@ async function handle(request,env,executionCtx){
     if(!payload||typeof payload!=="object"||Array.isArray(payload))return fail("Invalid immigration assistant request.",400);
     const usesSavedProfile=payload.useSavedTravelerProfile===true;
     const hasInlineProfile=payload.travelerProfile!==undefined;
-    if((usesSavedProfile||hasInlineProfile)&&payload.profileContextConsent!==true)return fail("Explicit consent is required before sharing the Traveler Profile with the AI assistant.",403);
+    if((usesSavedProfile||hasInlineProfile)&&payload.profileContextConsent!==true)return fail("Explicit consent is required before sharing the saved Traveler Profile with the AI assistant.",403);
     let profile;
     if(usesSavedProfile){
       const profileUser=await currentUser(request,env);
