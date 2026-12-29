@@ -49,7 +49,14 @@ await page.route("**/api/legal/updates",route=>route.fulfill({status:200,content
 await page.route("**/api/aviation/airlines**",route=>route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,status:"LIVE_AIRLINE_RESULTS",checkedAt:"2026-12-25T00:00:00Z",airlines:[{name:"Example Air",iataCode:"AB",icaoCode:"EXA",country:"Exampleland"}]})}));
 await page.route("**/api/aviation/oag-flights**",route=>route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,status:"OAG_SCHEDULE_RESULTS",provider:"OAG Flight Info v2",checkedAt:"2026-12-25T00:00:00Z",flights:[{flightNumber:"AB123",departureAirport:"JFK",arrivalAirport:"LHR",departureTime:"09:00"}]})}));
 await page.route("**/api/visa/check",route=>{checkPayload=route.request().postDataJSON();return route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,stored:false,visaEligibility:{status:"VERIFIED_RULE_REFERENCE_FOUND",entryOutcome:"visa_required",message:"Verified visa-required rule.",matches:[]},transitReadiness:{status:"NOT_PROVIDED",legs:[]},airlineBoardingReadiness:{status:"NOT_CHECKED",message:"No carrier code.",matches:[]},borderEntryReadiness:{status:"NOT_YET_VERIFIED",message:"No border rule.",matches:[]},additionalNationalityAssessment:{passportNationality:"CA",visaEligibility:{status:"NOT_YET_VERIFIED",message:"No verified alternative-passport entry rule.",matches:[]},transitReadiness:{status:"NOT_YET_VERIFIED",legs:[{countryCode:"US",airportCode:"JFK",status:"NOT_YET_VERIFIED",message:"No verified transit rule."}]},airlineBoardingReadiness:{status:"NOT_CHECKED",message:"No carrier rule."},borderEntryReadiness:{status:"NOT_YET_VERIFIED",message:"No border rule."},notice:"Separate assessment for the alternative passport."}})});});
-await page.route("**/api/visa/assistant",route=>route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,status:"ADVISORY_SOURCE_GROUNDED",answer:"Use the current official government source.",sources:[{title:"Official source",sourceUrl:"https://www.gov.uk/"}]})}));
+const assistantPayloads=[];
+await page.route("**/api/visa/assistant",route=>{assistantPayloads.push(route.request().postDataJSON());return route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,status:"ADVISORY_SOURCE_GROUNDED",answer:"Use the current official government source.",sources:[{title:"Official source",sourceUrl:"https://www.gov.uk/"}]})});});
+let savedTravelerProfile=null;
+await page.route("**/api/traveler-profile",async route=>{
+ if(route.request().method()==="PUT"){const payload=route.request().postDataJSON();assert.equal(payload.consent,true);savedTravelerProfile=payload.profile;return route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,saved:true,profile:savedTravelerProfile})});}
+ if(route.request().method()==="GET")return route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,profile:savedTravelerProfile})});
+ return route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,deleted:true})});
+});
 await page.route("**/api/visa/coverage",route=>route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,verifiedRuleCount:0,coverageStatus:"NO_VERIFIED_VISA_RULES_YET"})}));
 let includeVerifiedApplicationRoute=true;
 await page.route("**/api/visa/applications**",async route=>{
@@ -214,6 +221,17 @@ assert.equal("passportExpiry" in savedReportPayload,false,"Passport expiry must 
 await page.locator("#assistantQuestion").fill("What does the official update say?");
 await page.locator("#assistantAsk").click();
 await page.waitForFunction(()=>document.querySelector("#assistantAnswer")?.textContent.includes("current official government source"));
+await page.locator("#saveTravelerProfileButton").click();
+await page.waitForFunction(()=>document.querySelector("#travelerProfileStatus")?.textContent.includes("saved to your account"));
+assert.equal(savedTravelerProfile?.passportNationality,"VN");
+assert.equal("passportNumber" in savedTravelerProfile,false);
+await page.locator("#assistantUseSavedProfile").check();
+await page.locator("#assistantQuestion").fill("Use my saved profile and explain the entry conditions.");
+await page.locator("#assistantAsk").click();
+await page.waitForFunction(()=>document.querySelector("#assistantAnswer")?.textContent.includes("current official government source"));
+assert.equal(assistantPayloads.at(-1)?.useSavedTravelerProfile,true);
+assert.equal(assistantPayloads.at(-1)?.profileContextConsent,true);
+assert.equal("travelerProfile" in assistantPayloads.at(-1),false,"Saved profile must be retrieved server-side, not resent by the browser.");
 await page.setViewportSize({width:1365,height:900});
 await page.locator("#visaForm button[type=submit]").click();
 await page.waitForSelector("#visaResults .result-card");
