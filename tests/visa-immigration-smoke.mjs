@@ -55,7 +55,7 @@ let savedTravelerProfile=null;
 await page.route("**/api/traveler-profile",async route=>{
  if(route.request().method()==="PUT"){const payload=route.request().postDataJSON();assert.equal(payload.consent,true);savedTravelerProfile=payload.profile;return route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,saved:true,profile:savedTravelerProfile})});}
  if(route.request().method()==="GET")return route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,profile:savedTravelerProfile})});
- return route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,deleted:true})});
+ savedTravelerProfile=null;return route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,deleted:true})});
 });
 await page.route("**/api/visa/coverage",route=>route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,verifiedRuleCount:0,coverageStatus:"NO_VERIFIED_VISA_RULES_YET"})}));
 let includeVerifiedApplicationRoute=true;
@@ -232,6 +232,10 @@ await page.waitForFunction(()=>document.querySelector("#assistantAnswer")?.textC
 assert.equal(assistantPayloads.at(-1)?.useSavedTravelerProfile,true);
 assert.equal(assistantPayloads.at(-1)?.profileContextConsent,true);
 assert.equal("travelerProfile" in assistantPayloads.at(-1),false,"Saved profile must be retrieved server-side, not resent by the browser.");
+await page.locator("#deleteTravelerProfileButton").click();
+await page.waitForFunction(()=>document.querySelector("#travelerProfileStatus")?.textContent.includes("deleted from your account"));
+assert.equal(savedTravelerProfile,null);
+assert.equal(await page.locator("#assistantUseSavedProfile").isChecked(),false);
 await page.setViewportSize({width:1365,height:900});
 await page.locator("#visaForm button[type=submit]").click();
 await page.waitForSelector("#visaResults .result-card");
