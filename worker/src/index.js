@@ -1040,6 +1040,9 @@ async function handle(request,env,executionCtx){
   }
 
   const user=await currentUser(request,env);
+  // Never dereference a missing session in administrator routes. Return a clear
+  // authentication response before any role checks or database access.
+  if(path.startsWith("/api/admin/")&&!user)return fail("Authentication required.",401);
   // Explicit opt-in: save only a minimal visa-readiness summary against an existing My Trip.
   if(path==="/api/visa/reports"&&method==="GET"){
     if(!user)return fail("Authentication required.",401);
