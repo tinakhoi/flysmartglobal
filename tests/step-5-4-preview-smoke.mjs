@@ -25,7 +25,7 @@ async function post(path, payload) {
       });
     } catch (error) {
       if (error?.name === "TimeoutError" || error?.name === "AbortError") {
-        throw new Error("Live Workers AI translation request timed out after 45 seconds for " +
+        throw new Error("Live Workers AI translation request timed out after 25 seconds for " +
           (payload.targetLanguage || "unknown locale") + "; the endpoint is unavailable, not a successful translation.");
       }
       throw error;
