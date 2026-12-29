@@ -416,7 +416,15 @@ else:
 
 # Cloudflare Pages Standard Mode uses Pages Functions as the single frontend router.
 pages_api = ROOT / "functions/api/[[path]].js"
+page_router = ROOT / "functions/[[path]].js"
 locale_middleware = ROOT / "functions/_shared/locale-middleware.js"
+if not page_router.exists():
+    errors.append("Cloudflare Pages default/locale catch-all is missing: functions/[[path]].js")
+else:
+    router_text = page_router.read_text(encoding="utf-8")
+    for token in ("handleDefaultPageRequest", "handleLocaleRequest", "localeRoute"):
+        if token not in router_text:
+            errors.append(f"Cloudflare Pages default/locale router is missing: {token}")
 if not pages_api.exists():
     errors.append("Cloudflare Pages API bridge is missing: functions/api/[[path]].js")
 else:
