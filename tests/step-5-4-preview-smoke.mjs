@@ -30,10 +30,14 @@ async function post(path, payload) {
       }
       throw error;
     }
-    data = await response.json().catch(() => null);
-    // Cloudflare error 1027 is account-wide daily exhaustion and is explicitly
-    // non-retryable until the UTC reset. Never spend another request retrying it.
-    if (data?.error_code === 1027 || data?.error_name === "workers_daily_limit") break;
+    const rawBody = await response.text();
+    try { data = JSON.parse(rawBody); } catch { data = null; }
+    // Cloudflare Error 1027 may arrive as an HTML edge error page rather than
+    // Worker JSON. Detect the raw response and stop immediately: no retry.
+    const dailyQuotaError = response.status === 1027 ||
+      data?.error_code === 1027 || data?.error_name === "workers_daily_limit" ||
+      /error\\s*1027|daily request limit|workers daily limit/i.test(rawBody);
+    if (dailyQuotaError) return { response, data, rawBody, dailyQuotaError: true };
     // A 429 is also not retried here: the browser test should record an explicit
     // unavailable state, not amplify a shared API rate limit.
     if (response.status === 429) break;
@@ -65,8 +69,8 @@ async function postThroughVerifiedPagesBridge(path, payload) {
     // A branch-alias edge can briefly serve a stale deployment while Pages
     // finishes propagating. Retry only when the marker proves the request did
     // not traverse the Pages Function; do not retry Worker 429/quota responses.
-    if (last.response.status === 429 || last.data?.error_code === 1027 ||
-        last.data?.error_name === "workers_daily_limit" || attempt === 3) {
+    if (last.dailyQuotaError || last.response.status === 429 ||
+        last.data?.error_code === 1027 || last.data?.error_name === "workers_daily_limit" || attempt === 3) {
       throw new Error("Preview API bridge was not invoked for " + payload.targetLanguage +
         ": " + JSON.stringify(diagnostic));
     }
