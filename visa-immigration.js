@@ -401,36 +401,48 @@ document.querySelectorAll("[data-visa-document]").forEach(updateDocumentValidity
   loadVisaApplications(); 
  }catch(e){lastVisaCheck=null;document.getElementById("saveVisaReport").hidden=true;out.textContent=e.message||t().checkError;}
 });
+function collectCurrentTravelerProfile(form){
+ const routeLegs=parseLegs(form.elements.transitRoute.value,form);if(routeLegs===null)throw new Error(t().transitRouteFormat);
+ const documents=Array.from(form.querySelectorAll("[data-visa-document]")).map(entry=>{
+  const value=name=>entry.querySelector(`[name="${name}"]`)?.value||"",issuerCountry=value("issuerCountry");if(!issuerCountry)return null;
+  return {issuerCountry,documentType:value("documentType"),visaCategory:value("visaCategory"),visaCategoryDetail:value("visaCategoryDetail"),
+   issuedOn:value("documentIssueDate")||null,documentStatus:value("documentStatus")||"unknown",validUntil:value("documentExpiry")||null,
+   entryCount:value("entryCount")||"unknown",entriesAllowed:value("entriesAllowed")===""?null:Number(value("entriesAllowed")),
+   entriesUsed:value("entriesUsed")===""?null:Number(value("entriesUsed")),used:value("documentUsed")==="unknown"||!value("documentUsed")?null:value("documentUsed")==="yes"};
+ }).filter(Boolean);
+ const profile={
+  passportNationality:form.elements.passportNationality.value,additionalNationality:form.elements.additionalNationality.value||null,
+  passportType:form.elements.passportType.value,passportExpiry:form.elements.passportExpiry.value||null,
+  residenceCountry:form.elements.residenceCountry.value||null,destinationCountry:form.elements.destinationCountry.value,
+  destinationAirportCode:form.elements.destinationAirportCode.value||null,purpose:form.elements.purpose.value,
+  departureDate:form.elements.departureDate.value,stayDays:form.elements.stayDays.value?Number(form.elements.stayDays.value):null,
+  documents,routeLegs,airlineCode:form.elements.airlineCode.value.trim().toUpperCase(),
+  flightNumber:form.elements.flightNumber.value.trim().toUpperCase()
+ };
+ if(!profile.passportNationality||!profile.destinationCountry||!profile.departureDate)throw new Error(t().checkRequired||t().noEvidence);
+ return profile;
+}
+document.getElementById("saveTravelerProfileButton")?.addEventListener("click",async()=>{
+ const status=document.getElementById("travelerProfileStatus"),button=document.getElementById("saveTravelerProfileButton"),form=document.getElementById("visaForm");
+ button.disabled=true;status.textContent="Saving your minimized Traveler Profile securely…";
+ try{
+  const profile=collectCurrentTravelerProfile(form);
+  const response=await fetch("/api/traveler-profile",{method:"PUT",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({consent:true,profile}),cache:"no-store"});
+  const data=await response.json().catch(()=>null);if(!response.ok||!data?.ok)throw new Error(data?.error||"Could not save Traveler Profile.");
+  status.textContent="Traveler Profile saved to your account. Passport and document numbers and identity images are not stored.";
+ }catch(error){status.textContent=error.message||"Could not save Traveler Profile.";}
+ finally{button.disabled=false;}
+});
 document.getElementById("assistantAsk").addEventListener("click",async()=>{
  const question=document.getElementById("assistantQuestion").value.trim(),form=document.getElementById("visaForm"),out=document.getElementById("assistantAnswer");
  if(question.length<8){out.textContent=t().noEvidence;return;}out.textContent=t().askLoading;
  try{
   const useProfile=document.getElementById("assistantUseProfile").checked;
-  let travelerProfile=null;
-  if(useProfile){
-   const routeLegs=parseLegs(form.elements.transitRoute.value,form);
-   if(routeLegs===null)throw new Error(t().transitRouteFormat);
-   const documents=Array.from(form.querySelectorAll("[data-visa-document]")).map(entry=>{
-    const value=name=>entry.querySelector(`[name="${name}"]`)?.value||"";
-    const issuerCountry=value("issuerCountry");if(!issuerCountry)return null;
-    return {issuerCountry,documentType:value("documentType"),visaCategory:value("visaCategory"),visaCategoryDetail:value("visaCategoryDetail"),
-     issuedOn:value("documentIssueDate")||null,documentStatus:value("documentStatus")||"unknown",validUntil:value("documentExpiry")||null,
-     entryCount:value("entryCount")||"unknown",entriesAllowed:value("entriesAllowed")===""?null:Number(value("entriesAllowed")),
-     entriesUsed:value("entriesUsed")===""?null:Number(value("entriesUsed")),used:value("documentUsed")==="unknown"||!value("documentUsed")?null:value("documentUsed")==="yes"};
-   }).filter(Boolean);
-   travelerProfile={
-    passportNationality:form.elements.passportNationality.value,additionalNationality:form.elements.additionalNationality.value||null,
-    passportType:form.elements.passportType.value,passportExpiry:form.elements.passportExpiry.value||null,
-    residenceCountry:form.elements.residenceCountry.value||null,destinationCountry:form.elements.destinationCountry.value,
-    destinationAirportCode:form.elements.destinationAirportCode.value||null,purpose:form.elements.purpose.value,
-    departureDate:form.elements.departureDate.value,stayDays:form.elements.stayDays.value?Number(form.elements.stayDays.value):null,
-    documents,routeLegs,airlineCode:form.elements.airlineCode.value.trim().toUpperCase(),
-    flightNumber:form.elements.flightNumber.value.trim().toUpperCase()
-   };
-   if(!travelerProfile.passportNationality||!travelerProfile.destinationCountry||!travelerProfile.departureDate)throw new Error(t().checkRequired||t().noEvidence);
-  }
+  const useSavedProfile=document.getElementById("assistantUseSavedProfile").checked;
+  if(useProfile&&useSavedProfile)throw new Error("Choose either the current form or the saved account profile, not both.");
+  const travelerProfile=useProfile?collectCurrentTravelerProfile(form):null;
   const response=await fetch("/api/visa/assistant",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},
-   body:JSON.stringify({question,language:lang.value,profileContextConsent:useProfile,travelerProfile:useProfile?travelerProfile:undefined}),cache:"no-store"});
+   body:JSON.stringify({question,language:lang.value,profileContextConsent:useProfile||useSavedProfile,...(useSavedProfile?{useSavedTravelerProfile:true}:useProfile?{travelerProfile}: {})}),cache:"no-store"});
   const data=await response.json().catch(()=>null);if(!response.ok||!data?.ok)throw new Error(data?.error||t().noEvidence);
   const answer=el("p","",data.answer||t().noEvidence),list=el("div","list");
   if(data.readinessAssessment){
