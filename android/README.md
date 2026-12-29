@@ -41,6 +41,24 @@ ML Kit Translation supports 50+ languages. The ML Kit Basic Speech Recognition m
 - The APK produced by CI is an unsigned debug build for internal device acceptance. A signed release APK/AAB, package-signing keys, Play Store listing, privacy review and real-device offline acceptance are still required before public distribution.
 - Browser voice and browser speech playback are separate convenience features and are not a substitute for the native offline engine.
 
+## Release acceptance checklist
+
+The automated Android job is expected to compile the debug application and run JVM unit tests when this directory changes. A green build is a compile gate only; it does not prove offline models are available on a particular device.
+
+Before Step 5.2 can be called production-ready, record device-level results for each item:
+
+- [ ] Install the debug APK on a supported Android 8+ device and confirm launch, language selectors and permissions.
+- [ ] Download source and target ML Kit translation models while online; verify the UI reports successful model installation.
+- [ ] Disable Wi-Fi and mobile data; translate both directions and verify no request reaches `/api/translate`.
+- [ ] Test offline speech recognition on Android 12+ for a supported locale; record unsupported locale/device behavior without claiming coverage.
+- [ ] Test local TTS voice selection and confirm the UI discloses when Android only offers a network voice.
+- [ ] Test camera and gallery OCR offline, including Latin and at least one installed non-Latin OCR model; verify images are not uploaded in offline mode.
+- [ ] Test PDF extraction on a multi-page file and verify the documented 10-page limit and non-layout-preserving output.
+- [ ] Re-enable network and test online translation and the protected visual-assistant endpoint; verify image-size limits and graceful quota/provider errors.
+- [ ] Confirm model deletion removes the selected target pack and that offline translation then refuses to silently fall back online.
+
+Do not mark device acceptance complete from source-code assertions or a successful APK build alone. Attach device model, Android version, tested language pairs and observed results to the release record.
+
 ## Build
 
 From this directory, with JDK 17, Android SDK and Gradle 8.9 installed:
