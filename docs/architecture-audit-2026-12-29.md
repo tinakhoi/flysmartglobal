@@ -80,6 +80,11 @@ On the latest consolidated integration SHA `fc77aedfdba4c4bb67b4a514c25febdc31cb
 
 The Step 5.5 prototype's local responsive browser smoke also passed at 320px, 390px, 768px and desktop. Its Cloudflare Pages Preview build likewise reported **Build failed**. It is not the live homepage.
 
+Cloudflare Pages deployment details for the latest consolidated PR #205 commit:
+https://dash.cloudflare.com/?to=/bdb61a124a3e20def19dccb8814f99df/pages/view/flysmartglobal/903f795d-9abf-47c2-970d-936ddbbca9dd
+
+The GitHub integration only reports the generic "Build failed" summary. The deployment's private build log is required to identify the actual failing build step.
+
 ## Infrastructure safety
 
 - The D1 Time Travel workflow verified that Time Travel metadata is available. Its restore steps were skipped; no data was restored and this does **not** prove that the D1 daily read quota has reset.
