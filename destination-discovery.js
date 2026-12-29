@@ -130,8 +130,20 @@ if(copyBtn)copyBtn.addEventListener("click",async()=>{
 });
 const destinationInput=el("fsg-dd-input");
 if(destinationInput)destinationInput.addEventListener("input",refreshShareLinks);
-if(langEl)langEl.addEventListener("change",()=>{render();refreshShareLinks();if(safeText(el("fsg-dd-input").value))build();});
-window.addEventListener("fsg:language-changed",()=>{render();if(safeText(el("fsg-dd-input").value))build();});
+function refreshForLanguage(){
+ const destination=safeText(el("fsg-dd-input").value);
+ render();refreshShareLinks();
+ // Refresh only language-dependent intelligence. Re-dispatching the selected
+ // destination here also re-fetches weather, clears the cached observation and
+ // races with rapid EN/ES/VI changes. The dashboard already re-renders cached
+ // weather from its own fsg:language-changed listener.
+ if(destination){
+  const detail=selectedPlace&&String(selectedPlace.destination||"")===destination?{...selectedPlace,destination}:{destination};
+  loadDestinationIntelligence(destination,detail);
+ }
+}
+if(langEl)langEl.addEventListener("change",refreshForLanguage);
+window.addEventListener("fsg:language-changed",refreshForLanguage);
 const params=new URLSearchParams(location.search);const dest=params.get("destination");if(dest)el("fsg-dd-input").value=dest;
 render();refreshShareLinks();if(dest)build();
 })();
