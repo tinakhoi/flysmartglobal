@@ -1,5 +1,7 @@
 import { LANGUAGE_CODES, normalizeLanguageCode, modelLanguageCode } from "./translation-languages.js";
+import OpenCC from "opencc-js";
 const MODEL="@cf/meta/m2m100-1.2b";
+const TRADITIONAL_CHINESE=OpenCC.Converter({from:"cn",to:"tw"});
 function json(data,status=200){return new Response(JSON.stringify(data),{status,headers:{"content-type":"application/json; charset=utf-8","cache-control":"no-store","x-content-type-options":"nosniff"}})}
 export function safePublicHttps(value){
   let u;try{u=new URL(value)}catch{return null}
@@ -73,6 +75,7 @@ export async function translateWebsitePage(request,env){
       const titleResult=await env.AI.run(MODEL,{text:extracted.title.slice(0,300),source_lang:sourceModelLanguage,target_lang:targetModelLanguage});
       translatedTitle=String(titleResult?.translated_text||"").trim();
       if(!translatedTitle)return json({ok:false,error:"The translation model did not return a readable page title."},502);
+      if(target==="zh-tw")translatedTitle=TRADITIONAL_CHINESE(translatedTitle);
     }
     const blocks=[];
     const totalText=extracted.blocks.reduce((sum,item)=>sum+item.text.length,0);
@@ -83,6 +86,7 @@ export async function translateWebsitePage(request,env){
         const result=await env.AI.run(MODEL,{text:item.text.slice(0,1800),source_lang:sourceModelLanguage,target_lang:targetModelLanguage});
         translated=String(result?.translated_text||result?.translation||"").trim();
         if(!translated)return json({ok:false,error:"The translation model did not return readable text."},502);
+        if(target==="zh-tw")translated=TRADITIONAL_CHINESE(translated);
       }
       let href="";
       if(item.type==="link"&&item.href){try{href=new URL(item.href,current).toString();if(!safePublicHttps(href))href="";}catch{}}
