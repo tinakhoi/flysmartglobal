@@ -52,6 +52,18 @@ assert.ok(localeData.languages.some(item => item.code === "ar" && item.dir === "
 assert.ok(localeData.languages.some(item => item.code === "zh-cn"));
 assert.ok(localeData.languages.some(item => item.code === "zh-tw"));
 
+// The sitemap must expose each existing public page in every supported locale,
+// with hreflang alternates rather than only listing EN/ES/VI URLs.
+const sitemap = await get("/sitemap.xml");
+const sitemapLocs = new Set([...sitemap.body.matchAll(/<loc>([^<]+)<\\/loc>/g)].map(match => match[1]));
+for (const locale of localeData.languages.map(item => item.code)) {
+  const expected = locale === "en" ? "/travel-tools/" : "/" + locale + "/travel-tools/";
+  assert.ok(sitemapLocs.has("https://flysmartglobal.pages.dev" + expected),
+    "Sitemap must include travel-tools route for " + locale);
+}
+assert.match(sitemap.body, /xmlns:xhtml="http:\\/\\/www\\.w3\\.org\\/1999\\/xhtml"/);
+assert.match(sitemap.body, /hreflang="x-default"/);
+
 for (const code of ["de","fr","zh-cn","zh-tw","ja","ko","it","pt","ru","ar","th","id"]) {
   const page = await get("/" + code + "/travel-tools/");
   assert.equal(page.response.headers.get("x-fsg-route-locale"), code, code + " route locale must be preserved");
