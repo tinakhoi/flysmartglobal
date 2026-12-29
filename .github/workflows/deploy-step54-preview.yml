@@ -80,7 +80,12 @@ jobs:
             exit 1
           fi
           set -o pipefail
-          npx --yes wrangler@4 pages deploy dist --project-name flysmartglobal --branch fix/step54-restore-trilingual-switching 2>&1 | tee /tmp/fsg-pages-deploy.log
+          npx --yes wrangler@4 --cwd "$GITHUB_WORKSPACE" pages deploy dist \
+            --project-name flysmartglobal \
+            --branch fix/step54-restore-trilingual-switching \
+            --commit-hash "$GITHUB_SHA" \
+            --commit-message "Step 5.4 preview $GITHUB_SHA" \
+            --commit-dirty=true 2>&1 | tee /tmp/fsg-pages-deploy.log
           PREVIEW_URL="$(grep -Eo 'https://[a-z0-9-]+[.]flysmartglobal[.]pages[.]dev' /tmp/fsg-pages-deploy.log | head -n 1)"
           if [ -z "$PREVIEW_URL" ]; then
             echo "::error::Wrangler did not return an exact Preview deployment URL."
@@ -93,23 +98,34 @@ jobs:
           for CANDIDATE_URL in "$PREVIEW_URL" "$PREVIEW_ALIAS_URL"; do
             [ -n "$CANDIDATE_URL" ] || continue
             echo "Checking native Pages Functions on $CANDIDATE_URL"
-            curl --silent --show-error --dump-header /tmp/fsg-preview-api.headers --output /tmp/fsg-preview-api.body "$CANDIDATE_URL/api/legal/coverage" || true
-            if grep -Eqi '^x-fsg-api-bridge: staging-pages-function' /tmp/fsg-preview-api.headers; then
-              VERIFIED_PREVIEW_URL="$CANDIDATE_URL"
-              break
-            fi
+            for attempt in $(seq 1 5); do
+              curl --silent --show-error --dump-header /tmp/fsg-preview-api.headers --output /tmp/fsg-preview-api.body "$CANDIDATE_URL/api/legal/coverage" || true
+              if grep -Eqi '^x-fsg-api-bridge: staging-pages-function' /tmp/fsg-preview-api.headers; then
+                VERIFIED_PREVIEW_URL="$CANDIDATE_URL"
+                break
+              fi
+              echo "Pages API Function not observed yet (attempt $attempt/5); checking locale middleware separately."
+              curl --silent --show-error --dump-header /tmp/fsg-preview-locale.headers --output /tmp/fsg-preview-locale.body "$CANDIDATE_URL/de/" || true
+              if grep -Eqi '^x-fsg-route-locale: de' /tmp/fsg-preview-locale.headers; then
+                echo "Locale middleware is active; API bridge route is still not active."
+              else
+                echo "Neither API nor locale Function route is active yet."
+              fi
+              sleep 4
+            done
+            [ -n "$VERIFIED_PREVIEW_URL" ] && break
             echo "Candidate did not execute the staging API bridge:"
             head -n 12 /tmp/fsg-preview-api.headers || true
             head -c 400 /tmp/fsg-preview-api.body || true
             echo
           done
           if [ -z "$VERIFIED_PREVIEW_URL" ]; then
-            echo "::error::Neither the exact deployment URL nor branch alias executed the staging Pages Function API bridge."
+            echo "::error::Deployed Pages Functions are not active on either deployment URL. Check the Pages Functions invocation quota/runtime before running translation probes."
             exit 1
           fi
           curl --silent --show-error --dump-header /tmp/fsg-preview-locale.headers --output /tmp/fsg-preview-locale.body "$VERIFIED_PREVIEW_URL/de/"
           if ! grep -Eqi '^x-fsg-route-locale: de' /tmp/fsg-preview-locale.headers; then
-            echo "::error::Deployed Preview did not execute the German locale middleware."
+            echo "::error::Deployed Preview API bridge is active but German locale middleware is not."
             cat /tmp/fsg-preview-locale.headers
             head -c 800 /tmp/fsg-preview-locale.body
             exit 1
