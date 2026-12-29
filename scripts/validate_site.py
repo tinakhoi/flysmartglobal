@@ -426,6 +426,8 @@ else:
         "https://flysmartglobal-api.tinakhoi0303.workers.dev",
         "https://flysmartglobal-api-staging.tinakhoi0303.workers.dev",
         'responseHeaders.set("x-fsg-api-bridge"',
+        '"/fsg-global-dom-localizer.js"',
+        "function injectLocaleSeo",
         "return new Response(upstreamResponse.body",
     ):
         if token not in pages_worker_text:
