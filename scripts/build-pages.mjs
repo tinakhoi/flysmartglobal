@@ -2,10 +2,10 @@
 /**
  * Build the FLYSMARTGLOBAL static asset bundle for Cloudflare Pages.
  *
- * Cloudflare Pages is configured to publish ./dist. The site itself is authored
- * at the repository root, so this script mirrors deployable site assets into
- * dist while leaving Pages Functions at /functions (Cloudflare discovers that
- * directory separately from the static asset output).
+ * Optional explicit build for a Cloudflare Pages output directory of ./dist.
+ * The repository uses Advanced Mode: _worker.js is the single request router,
+ * and this build copies it with _routes.json into the published asset root.
+ * Pages Functions are intentionally not part of this runtime.
  */
 import {
   cpSync,
@@ -40,6 +40,7 @@ const requiredFiles = [
   "_routes.json",
   "fsg-i18n.js",
   "fsg-language-switcher.js",
+  "fsg-global-dom-localizer.js",
   "universal-website-language-bridge.js",
 ];
 
