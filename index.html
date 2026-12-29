@@ -3741,7 +3741,12 @@ if(SpeechRecognitionAPI){
   };
 
   function words(){
-    const lang = language ? language.value : "en";
+    // Prefer the shared locale bridge state so this widget stays correct even
+    // when a route-level locale changes without a native select change.
+    const shared = window.FSG_ROUTE_LOCALE || window.FSG_CONTENT_LANGUAGE || document.documentElement.lang || "";
+    const sharedBase = String(shared).toLowerCase().split("-")[0];
+    const selected = language ? String(language.value || "").toLowerCase().split("-")[0] : "en";
+    const lang = translations[sharedBase] ? sharedBase : selected;
     return translations[lang] || translations.en;
   }
 
