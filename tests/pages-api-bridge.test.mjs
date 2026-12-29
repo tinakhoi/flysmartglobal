@@ -10,7 +10,7 @@ test("Pages Standard Mode has one root router and one API catch-all", async () =
   const router = await readFile(new URL("../functions/[[path]].js", import.meta.url), "utf8");
   const api = await readFile(new URL("../functions/api/[[path]].js", import.meta.url), "utf8");
   const locale = await readFile(new URL("../functions/_shared/locale-middleware.js", import.meta.url), "utf8");
-  assert.match(router, /url\\.pathname === "\\/api" \\|\\| url\\.pathname\\.startsWith\("\\/api\/"\)/);
+  assert.ok(router.includes('url.pathname === "/api" || url.pathname.startsWith("/api/")'));
   assert.match(router, /handleLocaleRequest/);
   assert.match(api, /PRODUCTION_API_ORIGIN/);
   assert.match(api, /STAGING_API_ORIGIN/);
