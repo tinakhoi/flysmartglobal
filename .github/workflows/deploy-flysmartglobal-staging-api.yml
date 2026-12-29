@@ -241,6 +241,6 @@ jobs:
           npx playwright install --with-deps chromium
       - name: Verify Step 5.4 15-locale Pages Preview and live Workers AI translation
         if: always() && github.ref_name == 'fix/step54-restore-trilingual-switching'
-        timeout-minutes: 8
+        timeout-minutes: 15
         working-directory: ${{ github.workspace }}
         run: node tests/step-5-4-preview-smoke.mjs
