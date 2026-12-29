@@ -1,12 +1,23 @@
-/* FLYSMARTGLOBAL — Google Cloud Translation client for dynamic search metadata.
+/* FLYSMARTGLOBAL — Cloudflare Workers AI translation client for dynamic search metadata.
  * Original source text is retained in data attributes; machine translations are advisory.
  */
 (function(window,document){
  "use strict";
  if(window.FSGTextTranslation)return;
  const nodes=new Set();
+ let translationQueue=Promise.resolve(),lastRequestAt=0;
+ function requestTranslation(payload){
+  const task=translationQueue.then(async()=>{
+   const wait=Math.max(0,5000-(Date.now()-lastRequestAt));
+   if(wait)await new Promise(resolve=>setTimeout(resolve,wait));
+   lastRequestAt=Date.now();
+   return fetch("/api/translate",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},credentials:"same-origin",cache:"no-store",body:JSON.stringify(payload)});
+  });
+  translationQueue=task.catch(()=>{});
+  return task;
+ }
  const copy={
-  en:{label:"Google machine translation",unavailable:"Translation service unavailable; original text is shown.",unavailableLabel:"Original text · translation unavailable"},
+  en:{label:"AI machine translation",unavailable:"Translation service unavailable; original text is shown.",unavailableLabel:"Original text · translation unavailable"},
   es:{label:"Traducción automática",unavailable:"Servicio de traducción no disponible; se muestra el texto original.",unavailableLabel:"Texto original · traducción no disponible"},
   vi:{label:"Bản dịch máy",unavailable:"Dịch vụ dịch thuật hiện không khả dụng; đang hiển thị nội dung gốc.",unavailableLabel:"Nội dung gốc · dịch thuật không khả dụng"},
   de:{label:"Maschinelle Übersetzung",unavailable:"Übersetzungsdienst nicht verfügbar; der Originaltext wird angezeigt.",unavailableLabel:"Originaltext · Übersetzung nicht verfügbar"},
@@ -30,8 +41,8 @@
   const active=list.filter(node=>node.isConnected!==false);
   if(lang==="en"){active.forEach(node=>{if(node.dataset.fsgOriginalText!==undefined)node.textContent=node.dataset.fsgOriginalText;delete node.dataset.fsgTranslatedLanguage;node.dataset.fsgTranslationStatus="original";});return {status:"ORIGINAL",count:active.length};}
   active.forEach(node=>{if(node.dataset.fsgOriginalText===undefined)node.dataset.fsgOriginalText=node.textContent||"";});
-  const pending=active.filter(node=>node.dataset.fsgTranslatedLanguage!==lang&&node.dataset.fsgOriginalText.trim());
-  if(!pending.length)return {status:"CACHED",count:active.length};
+  const pending=active.filter(node=>node.dataset.fsgTranslatedLanguage!==lang&&node.dataset.fsgOriginalText.trim()&&Number(node.dataset.fsgRetryAfter||0)<=Date.now());
+  if(!pending.length){const deferred=active.filter(node=>Number(node.dataset.fsgRetryAfter||0)>Date.now()).length;const translated=active.filter(node=>node.dataset.fsgTranslatedLanguage===lang).length;return {status:deferred?"UNAVAILABLE":"CACHED",count:translated,failed:deferred};}
   pending.forEach(node=>{node.textContent=node.dataset.fsgOriginalText;delete node.dataset.fsgTranslatedLanguage;});
   const batches=[];let batch=[],chars=0;
   pending.forEach(node=>{const length=node.dataset.fsgOriginalText.length;if(length>3000){node.dataset.fsgTranslationStatus="too-long";node.title=copy[lang].unavailable;const marker=document.createElement("small");marker.className="fsg-machine-translation-label";marker.textContent=" · "+copy[lang].unavailableLabel;node.appendChild(marker);return;}if(batch.length>=20||chars+length>12000){batches.push(batch);batch=[];chars=0;}batch.push(node);chars+=length;});
@@ -39,10 +50,14 @@
   let translatedCount=0,failedCount=0;
   for(const group of batches){
    try{
-    const response=await fetch("/api/translate",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},credentials:"same-origin",cache:"no-store",body:JSON.stringify({texts:group.map(node=>node.dataset.fsgOriginalText),targetLanguage:lang,sourceLanguage:"auto"})});
+    const response=await requestTranslation({texts:group.map(node=>node.dataset.fsgOriginalText),targetLanguage:lang,sourceLanguage:"auto"});
     const data=await response.json().catch(()=>null);
-    if(!response.ok||!data?.ok||!Array.isArray(data.translations))throw new Error(data?.error||"Translation unavailable");
-    group.forEach((node,index)=>{const result=data.translations[index];if(!result?.text)return;node.textContent=result.text;const marker=document.createElement("small");marker.className="fsg-machine-translation-label";marker.textContent=" · "+copy[lang].label;node.appendChild(marker);node.title=copy[lang].label+". Original: "+node.dataset.fsgOriginalText;node.dataset.fsgTranslatedLanguage=lang;node.dataset.fsgTranslationStatus="machine-translated";translatedCount++;});
+    if(!response.ok||!data?.ok||!Array.isArray(data.translations)){
+     const retrySeconds=response.status===429?Math.max(1,Math.min(300,Number(response.headers.get("Retry-After"))||60)):0;
+     if(retrySeconds)group.forEach(node=>node.dataset.fsgRetryAfter=String(Date.now()+retrySeconds*1000));
+     throw new Error(data?.error||"Translation unavailable");
+    }
+    group.forEach((node,index)=>{const result=data.translations[index];if(!result?.text)return;delete node.dataset.fsgRetryAfter;node.textContent=result.text;const marker=document.createElement("small");marker.className="fsg-machine-translation-label";marker.textContent=" · "+copy[lang].label;node.appendChild(marker);node.title=copy[lang].label+". Original: "+node.dataset.fsgOriginalText;node.dataset.fsgTranslatedLanguage=lang;node.dataset.fsgTranslationStatus="machine-translated";translatedCount++;});
    }catch(error){group.forEach(node=>{node.dataset.fsgTranslationStatus="not-configured";node.title=copy[lang].unavailable;const marker=document.createElement("small");marker.className="fsg-machine-translation-label";marker.textContent=" · "+copy[lang].unavailableLabel;node.appendChild(marker);});failedCount+=group.length;}
   }
   return {status:failedCount?(translatedCount?"PARTIAL":"UNAVAILABLE"):"TRANSLATED",count:translatedCount,failed:failedCount};
