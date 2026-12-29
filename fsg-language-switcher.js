@@ -29,9 +29,13 @@
   function applyInPageLocale(locale, select) {
     const code = normalize(locale);
     const nativeSetter = typeof window.setLanguage === "function" ? window.setLanguage : null;
-    if (!nativeSetter) return false;
     if (select) select.value = code;
-    nativeSetter(code);
+    // Legacy page dictionaries are optional. Modules such as Destination
+    // Discovery subscribe to this event and own their EN/ES/VI translations.
+    // Requiring window.setLanguage here silently forced a full navigation on
+    // pages that do not load that legacy dictionary, so their active search
+    // results never received the locale-change event.
+    if (nativeSetter) nativeSetter(code);
     window.FSG_ROUTE_LOCALE = code;
     window.FSG_CONTENT_LANGUAGE = code;
     document.documentElement.lang = code;
@@ -106,7 +110,7 @@
         // EN/ES/VI have page-level dictionaries and must switch in place on
         // unprefixed pages. Sending these users to /es/ or /vi/ served the
         // English fallback asset and made the whole site appear English-only.
-        if (!explicitRouteLocale() && ["en", "es", "vi"].includes(locale) && typeof window.setLanguage === "function") {
+        if (!explicitRouteLocale() && ["en", "es", "vi"].includes(locale)) {
           if (applyInPageLocale(locale, select)) return;
         }
         window.location.assign(routePath(locale));
@@ -136,7 +140,7 @@
     const select = document.getElementById("language");
     if (!select) return false;
     try { window.localStorage.setItem(STORAGE, locale); } catch (_) {}
-    if ((options && options.navigate === false) || (!explicitRouteLocale() && ["en", "es", "vi"].includes(locale) && typeof window.setLanguage === "function")) {
+    if ((options && options.navigate === false) || (!explicitRouteLocale() && ["en", "es", "vi"].includes(locale))) {
       select.dataset.fsgSkipNavigation = "true";
       select.value = locale;
       const applied = applyInPageLocale(locale, select);
