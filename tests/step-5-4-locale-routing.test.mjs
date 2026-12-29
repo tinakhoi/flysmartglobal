@@ -80,6 +80,31 @@ test("Arabic fallback keeps the requested locale distinct from English content",
   assert.match(body, /<html[^>]*lang="ar" dir="rtl"/);
 });
 
+test("all 15 locale routes expose correct language, direction, canonical and hreflang metadata", async () => {
+  const codes = ["en","vi","de","fr","es","zh-cn","zh-tw","ja","ko","it","pt","ru","ar","th","id"];
+  const english = '<!doctype html><html lang="en"><head><title>Visa and Immigration</title></head><body><main>English source content</main></body></html>';
+  const spanish = '<!doctype html><html lang="es"><head><title>Visas e inmigración</title></head><body><main>Contenido en español</main></body></html>';
+  const vietnamese = '<!doctype html><html lang="vi"><head><title>Visa và nhập cảnh</title></head><body><main>Nội dung tiếng Việt</main></body></html>';
+  const env = assetEnv({
+    "/visa-immigration/": english,
+    "/es/visa-immigration/": spanish,
+    "/vi/visa-immigration/": vietnamese
+  });
+  for (const locale of codes) {
+    const pathname = locale === "en" ? "/visa-immigration/" : "/" + locale + "/visa-immigration/";
+    const response = await worker.fetch(new Request("https://flysmartglobal.pages.dev" + pathname), env);
+    const body = await response.text();
+    assert.equal(response.status, 200, locale + " route must resolve");
+    assert.equal(response.headers.get("x-fsg-route-locale"), locale);
+    assert.match(body, new RegExp('<html[^>]+lang="' + locale + '"', "i"), locale + " document language");
+    assert.match(body, new RegExp('<html[^>]+dir="' + (locale === "ar" ? "rtl" : "ltr") + '"', "i"), locale + " text direction");
+    assert.equal((body.match(/hreflang=/g) || []).length, 16, locale + " must expose 15 locales and x-default");
+    assert.ok(body.includes('rel="canonical"'), locale + " canonical URL missing");
+    assert.ok(body.includes("fsg-global-dom-localizer.js"), locale + " global localizer missing");
+    assert.equal(response.headers.get("x-fsg-locale-fallback"), ["en","es","vi"].includes(locale) ? "false" : "true");
+  }
+});
+
 test("locale runtime injection avoids duplicate shared scripts", () => {
   const html = '<html lang="en"><head><script src="/fsg-i18n.js?v=1" defer></script></head><body></body></html>';
   const result = injectLocaleRuntime(html, "en", "en", false);
