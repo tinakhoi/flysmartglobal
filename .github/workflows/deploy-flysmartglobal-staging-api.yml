@@ -233,6 +233,33 @@ jobs:
           NODE
 
       # Keep the live Pages-to-staging-Worker translation smoke in the same deployment run.
+      - name: Resolve immutable Pages Preview deployment URL
+        if: always() && github.ref_name == 'fix/step54-restore-trilingual-switching'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          PAGES_BRANCH: ${{ github.ref_name }}
+        run: |
+          response="$(curl --silent --show-error --fail \
+            -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/flysmartglobal/deployments?env=preview&per_page=20")"
+          preview_url="$(printf '%s' "$response" | node -e '
+            let raw=""; process.stdin.on("data", chunk => raw += chunk);
+            process.stdin.on("end", () => {
+              const data=JSON.parse(raw);
+              if(data.success!==true) throw new Error("Cloudflare Pages deployment lookup failed.");
+              const deployment=(data.result||[]).find(item =>
+                item.environment==="preview" &&
+                item.deployment_trigger?.metadata?.branch===process.env.PAGES_BRANCH &&
+                item.latest_stage?.status==="success" &&
+                typeof item.url==="string" &&
+                /^[a-z0-9-]+\\.flysmartglobal\\.pages\\.dev$/i.test(item.url)
+              );
+              if(!deployment) throw new Error("No successful immutable Preview deployment exists for this branch.");
+              process.stdout.write("https://"+deployment.url);
+            });')"
+          echo "Using immutable Pages Preview deployment: $preview_url"
+          echo "PREVIEW_URL=$preview_url" >> "$GITHUB_ENV"
       - name: Install Playwright for Step 5.4 Preview verification
         if: always() && github.ref_name == 'fix/step54-restore-trilingual-switching'
         timeout-minutes: 20
