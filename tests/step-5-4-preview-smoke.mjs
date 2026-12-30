@@ -193,9 +193,14 @@ for (const [localeIndex, locale] of liveLocales.entries()) {
   console.log("Live Workers AI translation passed:", locale);
 }
 
-const browser = await chromium.launch({ headless: true });
+console.log("[5.4 browser] launching Chromium with a 30s startup limit");
+const browser = await chromium.launch({ headless: true, timeout: 30000 });
+console.log("[5.4 browser] Chromium launched");
 try {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  page.setDefaultTimeout(15000);
+  page.setDefaultNavigationTimeout(30000);
+  console.log("[5.4 browser] created primary page");
   const browserDiagnostics = { pageErrors: [], failedRequests: [], localizerLoaded: false };
   page.on("pageerror", error => browserDiagnostics.pageErrors.push(String(error)));
   page.on("requestfailed", request => browserDiagnostics.failedRequests.push({ url: request.url(), error: request.failure()?.errorText || "request failed" }));
@@ -224,9 +229,13 @@ try {
       })
     });
   });
-  await page.goto(base + "/de/travel-tools/", { waitUntil: "domcontentloaded", timeout: 60000 });
+  console.log("[5.4 browser] opening /de/travel-tools/");
+  await page.goto(base + "/de/travel-tools/", { waitUntil: "domcontentloaded", timeout: 30000 });
+  console.log("[5.4 browser] German page DOM ready");
   try {
+    console.log("[5.4 browser] waiting for FSGGlobalLocalizer");
     await page.waitForFunction(() => !!window.FSGGlobalLocalizer, null, { timeout: 15000 });
+    console.log("[5.4 browser] localizer loaded; waiting for terminal localization state");
     browserDiagnostics.localizerLoaded = true;
     await page.waitForFunction(() => ["translated","partial","unavailable","native"].includes(
       document.documentElement.dataset.fsgLocalizationStatus
@@ -259,14 +268,18 @@ try {
   }
 
   // Exercise the real native EN/ES/VI selector, not only route metadata.
-  await page.goto(base + "/", { waitUntil: "domcontentloaded", timeout: 60000 });
+  console.log("[5.4 browser] opening homepage for native EN/ES/VI switching");
+  await page.goto(base + "/", { waitUntil: "domcontentloaded", timeout: 30000 });
+  console.log("[5.4 browser] homepage DOM ready");
   await page.waitForSelector("#language");
   const headline = page.locator("#headline");
   const preservedSearch = page.locator("#fgGlobalSearchInput");
   if (await preservedSearch.count() && await preservedSearch.isVisible()) {
     await preservedSearch.fill("Tokyo, Japan");
   }
+  console.log("[5.4 browser] switching homepage to Spanish");
   await page.selectOption("#language", "es");
+  console.log("[5.4 browser] Spanish dictionary assertions starting");
   if (await preservedSearch.count() && await preservedSearch.isVisible()) {
     assert.equal(await preservedSearch.inputValue(), "Tokyo, Japan",
       "Switching language must preserve the travel search form value.");
@@ -279,6 +292,7 @@ try {
     "Spanish selection must update the shared route locale, not leave FSG_ROUTE_LOCALE stuck on the middleware's English default.");
   assert.equal(await page.evaluate(() => window.FSGI18N.language()), "es",
     "Shared dictionary modules must observe Spanish immediately after the selector changes.");
+  console.log("[5.4 browser] switching homepage to Vietnamese");
   await page.selectOption("#language", "vi");
   assert.match(await headline.textContent(), /Khám phá thế giới\./,
     "Selecting Vietnamese must update the native homepage dictionary.");
@@ -288,6 +302,7 @@ try {
     "Vietnamese selection must update the shared route locale.");
   assert.equal(await page.evaluate(() => window.FSGI18N.language()), "vi",
     "Shared dictionary modules must observe Vietnamese immediately.");
+  console.log("[5.4 browser] switching homepage back to English");
   await page.selectOption("#language", "en");
   if (await preservedSearch.count() && await preservedSearch.isVisible()) {
     assert.equal(await preservedSearch.inputValue(), "Tokyo, Japan",
@@ -302,17 +317,23 @@ try {
   
   // Secondary pages lack the homepage dictionary handler, so primary locales
   // must navigate to the existing localized assets instead of silently no-op.
-  await page.goto(base + "/travel-tools/", { waitUntil: "domcontentloaded", timeout: 60000 });
+  console.log("[5.4 browser] opening secondary page for locale navigation");
+  await page.goto(base + "/travel-tools/", { waitUntil: "domcontentloaded", timeout: 30000 });
   await page.waitForSelector("#language");
   await page.selectOption("#language", "es");
   await page.waitForURL(url => url.pathname === "/es/travel-tools/", { timeout: 15000 });
+  console.log("[5.4 browser] secondary page navigated to Spanish");
   await page.waitForSelector("#language");
   await page.selectOption("#language", "vi");
   await page.waitForURL(url => url.pathname === "/vi/travel-tools/", { timeout: 15000 });
+  console.log("[5.4 browser] secondary page navigated to Vietnamese");
 
   // Isolated browser test for dynamic text and form-attribute localization.
   // The preceding Preview API request remains live and is not mocked.
+  console.log("[5.4 browser] creating isolated dynamic-content page");
   const dynamicPage = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  dynamicPage.setDefaultTimeout(15000);
+  dynamicPage.setDefaultNavigationTimeout(30000);
   await dynamicPage.route("**/api/translate", async route => {
     const payload = JSON.parse(route.request().postData() || "{}");
     const target = String(payload.targetLanguage || "de");
@@ -325,7 +346,8 @@ try {
       })
     });
   });
-  await dynamicPage.goto(base + "/de/travel-tools/", { waitUntil: "domcontentloaded", timeout: 60000 });
+  console.log("[5.4 browser] opening dynamic-content test page");
+  await dynamicPage.goto(base + "/de/travel-tools/", { waitUntil: "domcontentloaded", timeout: 30000 });
   await dynamicPage.waitForFunction(() =>
     ["translated","partial","unavailable"].includes(document.documentElement.dataset.fsgLocalizationStatus),
     null, { timeout: 60000 });
