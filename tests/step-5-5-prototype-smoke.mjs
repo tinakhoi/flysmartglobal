@@ -49,7 +49,7 @@ try {
     page.on("pageerror", error => pageErrors.push(error.message));
     const response = await page.goto(siteOrigin + "/", {waitUntil:"domcontentloaded",timeout:60000});
     assert.ok(response && response.ok(),"Live homepage must return HTTP 200");
-    await page.waitForSelector("#fsg-traveler-nav .fsg-traveler-nav__mobile-dock",{timeout:30000});
+    await page.waitForSelector("#fsg-traveler-nav .fsg-traveler-nav__mobile-dock",{state:"attached",timeout:30000});
     const dock = page.locator("#fsg-traveler-nav .fsg-traveler-nav__mobile-dock");
     const items = dock.locator(":scope > .fsg-traveler-nav__item");
     assert.equal(await items.count(),5,"Live mobile dock must expose exactly five core destinations");
