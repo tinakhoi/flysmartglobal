@@ -266,7 +266,8 @@ jobs:
           let data = null;
           try { data = raw ? JSON.parse(raw) : null; } catch {}
           if (!response.ok || data?.ok !== true || data?.aiStatus !== "generated" || data?.provider !== "Gemini" || typeof data.reply !== "string" || data.reply.trim().length < 20) {
-            throw new Error("Real Gemini Preview chat failed: HTTP " + response.status + ", response=" + raw.slice(0, 600) +
+            const responseHeaders = Object.fromEntries(["content-type","allow","server","cf-ray","x-fsg-route-locale"].map(name => [name, response.headers.get(name)]).filter(([,value]) => value));
+            throw new Error("Real Gemini Preview chat failed: HTTP " + response.status + ", headers=" + JSON.stringify(responseHeaders) + ", response=" + raw.slice(0, 600) +
               ". If the response says Gemini is not configured, set the existing GEMINI_API_KEY in Cloudflare Pages Preview variables; do not add a new provider.");
           }
           console.log("Real Gemini Preview chat passed using", data.aiModel, "with a generated Spanish response.");
