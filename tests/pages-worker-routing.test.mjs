@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const apiSource=await readFile(new URL("../functions/api/[[path]].js",import.meta.url),"utf8");
-const chatSource=await readFile(new URL("../functions/api/chat.js",import.meta.url),"utf8");
+const chatSource=await readFile(new URL("../functions/api/chat/index.js",import.meta.url),"utf8");
 const geminiSource=await readFile(new URL("../functions/lib/gemini-chat.js",import.meta.url),"utf8");
 const helperUrl="data:text/javascript;base64,"+Buffer.from(geminiSource).toString("base64");
 const chatModuleSource=chatSource.replace('"../lib/gemini-chat.js"',JSON.stringify(helperUrl));
