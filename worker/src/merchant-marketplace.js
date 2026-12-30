@@ -164,9 +164,9 @@ export async function handleMerchantRoutes({ request, env, path, method, user, h
     ).bind(submitMatch[1]).first();
     if (!app) return fail("No editable business application was found.", 404, headers);
     const docs = await env.DB.prepare(
-      "SELECT COUNT(DISTINCT document_type) AS n FROM business_documents WHERE business_id=? AND document_status='clean' AND document_type IN ('business_registration','owner_identity','representative_authorization')"
+      "SELECT COUNT(DISTINCT CASE WHEN document_type='business_registration' THEN document_type END) AS registration_count,COUNT(DISTINCT CASE WHEN document_type IN ('owner_identity','representative_authorization') THEN document_type END) AS identity_count FROM business_documents WHERE business_id=? AND document_status='clean'"
     ).bind(submitMatch[1]).first();
-    const ready = Number(docs?.n || 0) >= 2;
+    const ready = Number(docs?.registration_count || 0) === 1 && Number(docs?.identity_count || 0) >= 1;
     const nextStatus = ready ? "submitted" : "documents_required";
     const verificationStatus = ready ? "human_review_pending" : "additional_information_required";
     await env.DB.batch([
@@ -212,9 +212,9 @@ export async function handleMerchantRoutes({ request, env, path, method, user, h
     if (!app) return fail("Merchant application not found.", 404, headers);
     if (next === "approved") {
       const docs = await env.DB.prepare(
-        "SELECT COUNT(DISTINCT document_type) AS n FROM business_documents WHERE business_id=? AND document_status='clean' AND document_type IN ('business_registration','owner_identity','representative_authorization')"
+        "SELECT COUNT(DISTINCT CASE WHEN document_type='business_registration' THEN document_type END) AS registration_count,COUNT(DISTINCT CASE WHEN document_type IN ('owner_identity','representative_authorization') THEN document_type END) AS identity_count FROM business_documents WHERE business_id=? AND document_status='clean'"
       ).bind(app.business_id).first();
-      if (Number(docs?.n || 0) < 2) return fail("Approval blocked: clean business registration and owner/representative evidence are required.", 409, headers);
+      if (Number(docs?.registration_count || 0) !== 1 || Number(docs?.identity_count || 0) < 1) return fail("Approval blocked: clean business registration and owner/representative evidence are required.", 409, headers);
     }
     const businessStatus = next === "approved" ? "approved" : next;
     const verificationStatus = next === "approved" ? "approved" :
