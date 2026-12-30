@@ -454,12 +454,14 @@ else:
         'const requiredFiles = ["index.html"]',
         'await access(resolve(root, "functions/_middleware.js"), constants.R_OK)',
         '".git", ".github", "_routes.json", "_worker.js", "android"',
-        'for (const forbidden of ["functions", "_worker.js", "_routes.json"])',
+        'for (const forbidden of ["functions", "_worker.js"])',
     ):
         if token not in pages_build_text:
             errors.append(f"Cloudflare Pages static build script is missing: {token}")
     if 'await cp(resolve(root, "_worker.js")' in pages_build_text:
         errors.append("Pages Functions build must not copy an Advanced Mode worker into public dist")
+    if 'include: ["/api", "/api/*"]' not in pages_build_text:
+        errors.append("Pages build script must route /api and /api/* through the Functions runtime")
 
 worker_config = ROOT / "worker" / "wrangler.toml"
 if not worker_config.exists():
