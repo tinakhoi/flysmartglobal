@@ -3,9 +3,11 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const apiSource = await readFile(new URL("../functions/api/[[path]].js", import.meta.url), "utf8");
+const chatSource = await readFile(new URL("../functions/api/chat.js", import.meta.url), "utf8");
 const homepage = await readFile(new URL("../index.html", import.meta.url), "utf8");
 const routes = JSON.parse(await readFile(new URL("../_routes.json", import.meta.url), "utf8"));
 const { onRequest: apiRequest } = await import("data:text/javascript;base64," + Buffer.from(apiSource).toString("base64"));
+const { onRequest: chatRequest } = await import("data:text/javascript;base64," + Buffer.from(chatSource).toString("base64"));
 
 test("Pages API catch-all proxies non-chat paths once to the canonical API Worker", async () => {
   const originalFetch = globalThis.fetch;
@@ -30,7 +32,7 @@ test("Pages API catch-all proxies non-chat paths once to the canonical API Worke
   } finally { globalThis.fetch = originalFetch; }
 });
 
-test("The single Pages API gateway runs Gemini and retries the configured fallback model", async () => {
+test("Explicit Pages chat route runs Gemini and retries the configured fallback model", async () => {
   const originalFetch = globalThis.fetch;
   const calls = [];
   globalThis.fetch = async (url,options) => {
@@ -43,7 +45,7 @@ test("The single Pages API gateway runs Gemini and retries the configured fallba
       method:"POST",headers:{"content-type":"application/json"},
       body:JSON.stringify({message:"Ayúdame a planear un viaje.",language:"es"})
     });
-    const response = await apiRequest({request,env:{GEMINI_API_KEY:"test-only"}});
+    const response = await chatRequest({request,env:{GEMINI_API_KEY:"test-only"}});
     const body = await response.json();
     assert.equal(response.status,200);
     assert.equal(body.ok,true);
@@ -71,7 +73,7 @@ test("Gemini fallback is attempted after an empty primary model response", async
       method:"POST",headers:{"content-type":"application/json"},
       body:JSON.stringify({message:"Hello",language:"en"})
     });
-    const response = await apiRequest({request,env:{GEMINI_API_KEY:"test-only"}});
+    const response = await chatRequest({request,env:{GEMINI_API_KEY:"test-only"}});
     const body = await response.json();
     assert.equal(response.status,200);
     assert.equal(body.reply,"Recovered response.");
@@ -92,7 +94,7 @@ test("Gemini EN, ES and VI language mapping is preserved", async () => {
         method:"POST",headers:{"content-type":"application/json"},
         body:JSON.stringify({message:"Help me plan a trip.",language})
       });
-      const response = await apiRequest({request,env:{GEMINI_API_KEY:"test-only"}});
+      const response = await chatRequest({request,env:{GEMINI_API_KEY:"test-only"}});
       const body = await response.json();
       assert.equal(response.status,200);
       assert.equal(body.provider,"Gemini");
@@ -107,11 +109,19 @@ test("Gemini returns a controlled JSON error when its existing secret is missing
     method:"POST",headers:{"content-type":"application/json"},
     body:JSON.stringify({message:"Hello",language:"en"})
   });
-  const response = await apiRequest({request,env:{}});
+  const response = await chatRequest({request,env:{}});
   const body = await response.json();
   assert.equal(response.status,503);
   assert.equal(body.ok,false);
   assert.match(body.error,/Gemini is not configured/);
+});
+
+test("Explicit Pages chat route returns JSON for unsupported methods", async () => {
+  const request = new Request("https://flysmartglobal.pages.dev/api/chat",{method:"GET"});
+  const response = await chatRequest({request,env:{GEMINI_API_KEY:"test-only"}});
+  assert.equal(response.status,405);
+  assert.equal(response.headers.get("content-type"),"application/json; charset=utf-8");
+  assert.deepEqual(await response.json(),{ok:false,error:"Method not allowed."});
 });
 
 test("Homepage AI chat uses only the canonical Pages API route", () => {
