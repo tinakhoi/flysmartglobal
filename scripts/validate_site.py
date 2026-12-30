@@ -432,14 +432,23 @@ else:
     except (OSError, json.JSONDecodeError, AttributeError) as error:
         errors.append(f"Pages route manifest is invalid: {error}")
 
-# Cloudflare Pages uses one catch-all Function route before static assets.
+# Cloudflare Pages uses one locale middleware and one API catch-all route.
 if not (ROOT / "404.html").exists():
     errors.append("Top-level 404.html is required to preserve explicit SPA fallback after API routing")
-pages_router = ROOT / "functions" / "[[path]].js"
-if not pages_router.exists():
-    errors.append("Cloudflare Pages catch-all Function is missing: functions/[[path]].js")
+locale_middleware = ROOT / "functions" / "_middleware.js"
+if not locale_middleware.exists():
+    errors.append("Cloudflare Pages locale middleware is missing: functions/_middleware.js")
 else:
-    pages_router_text = pages_router.read_text(encoding="utf-8")
+    locale_text = locale_middleware.read_text(encoding="utf-8")
+    for token in ("export async function onRequest(context)", "context.next(", "localeRoute(", "injectLocaleRuntime("):
+        if token not in locale_text:
+            errors.append(f"Cloudflare Pages locale middleware is missing: {token}")
+
+api_router = ROOT / "functions" / "api" / "[[path]].js"
+if not api_router.exists():
+    errors.append("Cloudflare Pages API catch-all route is missing: functions/api/[[path]].js")
+else:
+    api_text = api_router.read_text(encoding="utf-8")
     for token in (
         'export async function onRequest(context)',
         'const PRODUCTION_API_ORIGIN = "https://flysmartglobal-api.tinakhoi0303.workers.dev"',
@@ -448,17 +457,19 @@ else:
         'upstreamRequest.headers.delete("Host")',
         'upstreamRequest.headers.set("Origin", "https://" + PRODUCTION_HOST)',
         "return await fetch(upstreamRequest)",
-        "context.next(",
     ):
-        if token not in pages_router_text:
-            errors.append(f"Cloudflare Pages catch-all Function is missing: {token}")
-    if "flysmartglobal-api-staging.tinakhoi0303.workers.dev" in pages_router_text:
-        errors.append("Cloudflare Pages catch-all Function must not route immutable previews to an unverified staging Worker")
+        if token not in api_text:
+            errors.append(f"Cloudflare Pages API router is missing: {token}")
+    if "flysmartglobal-api-staging.tinakhoi0303.workers.dev" in api_text:
+        errors.append("Cloudflare Pages API router must not route immutable previews to an unverified staging Worker")
+
 if (ROOT / "_worker.js").exists():
-    errors.append("Do not deploy both _worker.js and Pages Functions; the catch-all Pages Function is the sole router")
-function_files = sorted(path.name for path in (ROOT / "functions").glob("*.js")) if (ROOT / "functions").exists() else []
-if function_files != ["[[path]].js"]:
-    errors.append(f"Expected exactly one Pages Function router functions/[[path]].js; found {function_files}")
+    errors.append("Do not deploy _worker.js alongside Pages Functions; the Functions routes are the sole router")
+root_function_files = sorted(path.name for path in (ROOT / "functions").glob("*.js")) if (ROOT / "functions").exists() else []
+api_function_files = sorted(path.name for path in (ROOT / "functions" / "api").glob("*.js")) if (ROOT / "functions" / "api").exists() else []
+if root_function_files != ["_middleware.js"] or api_function_files != ["[[path]].js"]:
+    errors.append(f"Expected one locale middleware and one API catch-all route; found root={root_function_files}, api={api_function_files}")
+
 worker_config = ROOT / "worker" / "wrangler.toml"
 if not worker_config.exists():
     errors.append("Safe Trip Worker configuration is missing")
