@@ -233,39 +233,30 @@ jobs:
             exit 1
           fi
           RESPONSIVE_BASE_URL="$PREVIEW_URL/" node tests/destination-search-smoke.mjs
-      - name: Wait for Git-integrated Pages Advanced Mode preview
+      - name: Deploy exact dist artifact to an isolated Cloudflare Pages Preview
         id: pages_preview
         if: github.event_name == 'pull_request'
         env:
-          GITHUB_TOKEN: ${{ github.token }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          PREVIEW_BRANCH: pr-${{ github.event.pull_request.number }}
         run: |
           set -euo pipefail
-          # Use Cloudflare's immutable deployment URL for this exact commit.
-          # The branch alias can lag or point at a previous deployment.
-          PREVIEW_URL=""
-          # For pull_request events GITHUB_SHA is the synthetic merge commit,
-          # while Cloudflare attaches its deployment check to the PR head commit.
-          # Query the exact source commit that Cloudflare deployed.
-          PREVIEW_COMMIT_SHA="${{ github.event.pull_request.head.sha || github.sha }}"
-          echo "Resolving Cloudflare deployment check for source commit: $PREVIEW_COMMIT_SHA"
-          for attempt in $(seq 1 60); do
-            CHECKS="$(curl --silent --show-error --fail --max-time 10 -H "Authorization: Bearer $GITHUB_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/$GITHUB_REPOSITORY/commits/$PREVIEW_COMMIT_SHA/check-runs?per_page=100")"
-            PREVIEW_URL="$(printf '%s' "$CHECKS" | node --input-type=module -e '
-              let s=""; for await (const c of process.stdin) s+=c;
-              const data=JSON.parse(s);
-              const run=(data.check_runs||[]).find(x=>x.app?.slug==="cloudflare-workers-and-pages" && x.conclusion==="success");
-              const match=run?.output?.summary?.match(/https:\/\/[a-z0-9-]+\.flysmartglobal\.pages\.dev/);
-              if(match) process.stdout.write(match[0]);
-            ')"
-            if [ -n "$PREVIEW_URL" ]; then break; fi
-            sleep 2
-          done
+          if [[ -z "$CLOUDFLARE_API_TOKEN" || -z "$CLOUDFLARE_ACCOUNT_ID" ]]; then
+            echo "::error::Cloudflare Preview deployment credentials are unavailable."
+            exit 1
+          fi
+          # Upload the exact artifact built and checked in this job. This bypasses
+          # Pages dashboard build-output drift while keeping the deployment on a
+          # PR-only branch; it cannot replace the production main deployment.
+          npx --yes wrangler@4 pages deploy dist --project-name flysmartglobal --branch "$PREVIEW_BRANCH" 2>&1 | tee /tmp/fsg-pages-preview.log
+          PREVIEW_URL="$(grep -Eo 'https://[a-z0-9-]+\.flysmartglobal\.pages\.dev' /tmp/fsg-pages-preview.log | head -n 1 || true)"
           if [ -z "$PREVIEW_URL" ]; then
-            echo "::error::Cloudflare did not publish an immutable Preview URL for this commit."
+            echo "::error::Wrangler did not return a Cloudflare Pages Preview URL."
             exit 1
           fi
           echo "preview_url=$PREVIEW_URL" >> "$GITHUB_OUTPUT"
-          echo "Testing immutable Git-integrated Preview for $PREVIEW_COMMIT_SHA: $PREVIEW_URL"
+          echo "Testing exact dist artifact on isolated Preview: $PREVIEW_URL"
           READY=false
           for attempt in $(seq 1 30); do
             HEADERS="$(curl --silent --show-error --max-time 5 -D - -o /dev/null "$PREVIEW_URL/api/chat?fsg_worker_probe=$GITHUB_SHA-$attempt" || true)"
@@ -276,12 +267,12 @@ jobs:
             sleep 2
           done
           if [ "$READY" != "true" ]; then
-            echo "::error::Immutable Git-integrated Preview did not invoke the Pages Advanced Mode worker: $PREVIEW_URL"
+            echo "::error::Uploaded Preview artifact did not invoke the Pages Advanced Mode worker: $PREVIEW_URL"
             curl --silent --show-error --max-time 5 -D - "$PREVIEW_URL/api/chat?fsg_final_probe=$GITHUB_SHA" -o /tmp/fsg-chat-probe.txt || true
             head -c 600 /tmp/fsg-chat-probe.txt || true
             exit 1
           fi
-          echo "Pages Advanced Mode handler is active on immutable Git-integrated Preview."
+          echo "Pages Advanced Mode handler is active on the exact uploaded Preview artifact."
       - name: Diagnose Pages Advanced Mode routing and Gemini binding
         if: always() && (github.ref == 'refs/heads/main' || github.event_name == 'pull_request')
         run: |
