@@ -421,6 +421,15 @@ pages_functions_dir = ROOT / "functions"
 if pages_functions_dir.exists():
     errors.append("Legacy Pages Functions directory must be removed; _worker.js is the single Advanced Mode router")
 
+pages_build_script = ROOT / "scripts" / "build-pages.mjs"
+if not pages_build_script.exists():
+    errors.append("Cloudflare Pages Advanced Mode build script is missing")
+else:
+    pages_build_text = pages_build_script.read_text(encoding="utf-8")
+    for token in ('const requiredFiles = ["index.html", "_worker.js"]', 'await rm(resolve(output, "_routes.json"), { force: true })', 'Legacy _routes.json and Pages Functions routes are excluded'):
+        if token not in pages_build_text:
+            errors.append(f"Cloudflare Pages Advanced Mode build script is missing: {token}")
+
 pages_worker = ROOT / "_worker.js"
 if not pages_worker.exists():
     errors.append("Cloudflare Pages Advanced Mode _worker.js is missing")
