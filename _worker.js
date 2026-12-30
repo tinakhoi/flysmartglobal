@@ -159,7 +159,7 @@ export default {
             { status: 502, headers: { "Cache-Control": "no-store", "X-FSG-API-BRIDGE": "redirect-blocked" } }
           );
         }
-        if (/text\\/html/i.test(responseType)) {
+        if (/text\/html/i.test(responseType)) {
           return Response.json(
             { ok: false, error: "The API upstream returned HTML instead of JSON.", code: "API_UPSTREAM_HTML" },
             { status: 502, headers: { "Cache-Control": "no-store", "X-FSG-API-BRIDGE": "invalid-upstream-content" } }
