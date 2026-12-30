@@ -1,9 +1,8 @@
 #!/usr/bin/env node
 /**
  * Build the static Pages asset directory expected by the Cloudflare project.
- * The repository is a dependency-free static site using standard Cloudflare
- * Pages Functions. Keep the Functions directory at the repository root (not
- * inside dist); dist contains only public static assets.
+ * The repository uses Cloudflare Pages Advanced Mode. The single _worker.js
+ * router is copied into dist beside the public static assets for deployment.
  */
 import { access, cp, mkdir, readdir, rm, writeFile } from "node:fs/promises";
 import { constants } from "node:fs";
