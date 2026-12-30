@@ -305,11 +305,14 @@ jobs:
             }
             throw new Error(path + " failed through Pages preview: HTTP " + lastStatus + " " + JSON.stringify(lastBody));
           }
-          const homepage = await fetch(base + "/", { headers: { accept: "text/html", "cache-control": "no-cache" } });
-          const routeMarker = homepage.headers.get("x-fsg-route-locale");
-          console.log("Pages root Function probe:", { status: homepage.status, contentType: homepage.headers.get("content-type"), routeMarker });
-          if (!homepage.ok || routeMarker !== "en") {
-            throw new Error("The Pages root Function did not execute on the deployed Preview (x-fsg-route-locale=" + routeMarker + "). Check Functions deployment root and _routes.json placement.");
+          // A root-level [[path]] catch-all matches paths below /, not the empty
+          // root path itself. Probe a real page route so this tests Functions
+          // deployment rather than incorrectly requiring a root index function.
+          const functionProbe = await fetch(base + "/travel-tools/", { headers: { accept: "text/html", "cache-control": "no-cache" } });
+          const routeMarker = functionProbe.headers.get("x-fsg-route-locale");
+          console.log("Pages route Function probe:", { status: functionProbe.status, contentType: functionProbe.headers.get("content-type"), routeMarker });
+          if (!functionProbe.ok || routeMarker !== "en") {
+            throw new Error("The Pages route Function did not execute on /travel-tools/ (x-fsg-route-locale=" + routeMarker + "). Check Functions deployment root and _routes.json placement.");
           }
           const coverage = await get("/api/legal/coverage");
           if (!Number.isFinite(coverage.coverage?.monitoredSources)) throw new Error("Pages preview did not return Global Visa Intelligence coverage.");
