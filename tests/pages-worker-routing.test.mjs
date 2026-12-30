@@ -2,12 +2,12 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-const source = await readFile(new URL("../functions/api/[[path]].js", import.meta.url), "utf8");
-const { onRequest } = await import(
-  "data:text/javascript;base64," + Buffer.from(source).toString("base64")
-);
+const apiSource = await readFile(new URL("../functions/api/[[path]].js", import.meta.url), "utf8");
+const chatSource = await readFile(new URL("../functions/api/chat.js", import.meta.url), "utf8");
+const { onRequest: apiRequest } = await import("data:text/javascript;base64," + Buffer.from(apiSource).toString("base64"));
+const { onRequest: chatRequest } = await import("data:text/javascript;base64," + Buffer.from(chatSource).toString("base64"));
 
-test("Pages global middleware proxies API paths once to the canonical API Worker", async () => {
+test("Pages API catch-all proxies non-chat paths once to the canonical API Worker", async () => {
   const originalFetch = globalThis.fetch;
   let forwarded;
   globalThis.fetch = async request => {
@@ -18,7 +18,7 @@ test("Pages global middleware proxies API paths once to the canonical API Worker
     const request = new Request("https://preview-123.flysmartglobal.pages.dev/api/legal/coverage?fresh=1", {
       headers: { origin: "https://preview-123.flysmartglobal.pages.dev", "x-fsg-test": "preserved" }
     });
-    const response = await onRequest({ request, env: {}, next: () => { throw new Error("API must not reach static assets"); } });
+    const response = await apiRequest({ request, env: {} });
     assert.equal(response.status, 200);
     assert.deepEqual(await response.json(), { ok: true, coverage: { monitoredSources: 12 } });
     assert.equal(new URL(forwarded.url).origin, "https://flysmartglobal-api.tinakhoi0303.workers.dev");
@@ -46,7 +46,7 @@ test("Pages /api/chat uses Gemini with the original model order and generation s
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ message: "Ayúdame a planear un viaje.", language: "es" })
     });
-    const response = await onRequest({ request, env: { GEMINI_API_KEY: "test-only" }, next: () => { throw new Error("Chat must not reach static assets"); } });
+    const response = await chatRequest({ request, env: { GEMINI_API_KEY: "test-only" } });
     const body = await response.json();
     assert.equal(response.status, 200);
     assert.equal(body.ok, true);
@@ -69,7 +69,7 @@ test("Pages /api/chat fails explicitly when the Gemini secret is missing", async
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ message: "Hello", language: "en" })
   });
-  const response = await onRequest({ request, env: {}, next: () => { throw new Error("Chat must not fall through to another AI provider"); } });
+  const response = await chatRequest({ request, env: {} });
   const body = await response.json();
   assert.equal(response.status, 503);
   assert.equal(body.ok, false);
@@ -90,7 +90,7 @@ test("Pages AI chat language mapping preserves EN, ES and VI without a second pr
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ message: "Help me plan a trip.", language })
       });
-      const response = await onRequest({ request, env: { GEMINI_API_KEY: "test-only" }, next: () => { throw new Error("Chat must not reach assets"); } });
+      const response = await chatRequest({ request, env: { GEMINI_API_KEY: "test-only" } });
       const body = await response.json();
       assert.equal(response.status, 200);
       assert.equal(body.provider, "Gemini");
@@ -109,14 +109,13 @@ test("Homepage chat client does not retry through the duplicate API Worker chat 
   assert.doesNotMatch(html, /retrying through the existing API Worker/i);
 });
 
-test("API catch-all route rejects unsupported methods before the upstream bridge", async () => {
+test("Explicit Pages chat route rejects unsupported methods with JSON", async () => {
   const request = new Request("https://preview.pages.dev/api/chat", {
     method: "GET",
     headers: { accept: "application/json" }
   });
-  const response = await onRequest({ request, env: {}, next: () => { throw new Error("API route must be intercepted before static assets"); } });
+  const response = await chatRequest({ request, env: {} });
   assert.equal(response.status, 405);
   assert.equal(response.headers.get("content-type"), "application/json");
   assert.deepEqual(await response.json(), { ok: false, error: "Method not allowed." });
 });
-
