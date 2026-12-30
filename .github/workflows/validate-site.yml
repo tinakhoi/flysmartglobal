@@ -289,6 +289,30 @@ jobs:
           }
           console.log("Real Gemini Preview chat passed using", data.aiModel, "with a generated Spanish response.");
           NODE
+      - name: Diagnostic existing Production Gemini route (read-only request)
+        if: always() && github.event_name == 'pull_request'
+        continue-on-error: true
+        timeout-minutes: 2
+        run: |
+          node --input-type=module <<'NODE'
+          const response = await fetch("https://flysmartglobal.pages.dev/api/chat", {
+            method: "POST",
+            headers: { "content-type": "application/json", accept: "application/json" },
+            body: JSON.stringify({ message: "Reply briefly in English: confirm the travel assistant is responding.", language: "en" })
+          });
+          const raw = await response.text();
+          let data = null;
+          try { data = raw ? JSON.parse(raw) : null; } catch {}
+          console.log("Production Gemini diagnostic:", JSON.stringify({
+            status: response.status,
+            contentType: response.headers.get("content-type"),
+            ok: data?.ok === true,
+            provider: data?.provider || null,
+            aiModel: data?.aiModel || null,
+            replyReceived: typeof data?.reply === "string" && data.reply.trim().length > 0,
+            bodyPreview: raw.slice(0, 300)
+          }));
+          NODE
       - name: Verify Global Visa Intelligence through the matching Pages preview API bridge
         if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
         run: |
