@@ -1,5 +1,5 @@
 /**
- * Cloudflare Pages advanced-mode API and locale router.
+ * Cloudflare Pages Functions API and locale middleware.
  * Locale-prefixed URLs reuse translated static assets when present. If a page
  * is not yet translated, the English asset is served with an explicit fallback
  * marker; no missing translation is silently presented as complete.
@@ -134,7 +134,7 @@ export async function onRequest(context) {
         return Response.json({ok:false,error:"AI is temporarily unavailable. Please try again."},{status:502,headers:{"Cache-Control":"no-store","X-FSG-GEMINI-HANDLER":"pages-functions-middleware"}});
       }
     }
-    if (requestUrl.pathname.startsWith("/api/")) {
+    if (requestUrl.pathname === "/api" || requestUrl.pathname.startsWith("/api/")) {
       // All Pages deployments (production and immutable preview URLs) use the
       // same production API/D1 authority. Preview hostnames are not a reliable
       // signal that a matching staging Worker exists; routing them to a missing
@@ -153,18 +153,19 @@ export async function onRequest(context) {
         const headers = new Headers(upstream.headers);
         headers.set("Cache-Control", "no-store");
         headers.set("X-FSG-API-BRIDGE", "proxied");
+        headers.set("X-FSG-PAGES-FUNCTIONS", "pages-middleware");
         const contentType = headers.get("content-type") || "";
         if ((upstream.status >= 300 && upstream.status < 400) || /text\/html/i.test(contentType)) {
           return Response.json(
             { ok: false, error: "The upstream API returned a non-JSON response.", code: "API_UPSTREAM_NON_JSON" },
-            { status: upstream.status >= 400 ? upstream.status : 502, headers: { "Cache-Control": "no-store", "X-FSG-API-BRIDGE": "upstream-non-json" } }
+            { status: upstream.status >= 400 ? upstream.status : 502, headers: { "Cache-Control": "no-store", "X-FSG-API-BRIDGE": "upstream-non-json", "X-FSG-PAGES-FUNCTIONS": "pages-middleware" } }
           );
         }
         return new Response(upstream.body, { status: upstream.status, statusText: upstream.statusText, headers });
       } catch {
         return Response.json(
           { ok: false, error: "The FLYSMARTGLOBAL API is temporarily unavailable.", code: "API_BRIDGE_FETCH_FAILED" },
-          { status: 502, headers: { "Cache-Control": "no-store", "X-FSG-API-BRIDGE": "fetch-failed" } }
+          { status: 502, headers: { "Cache-Control": "no-store", "X-FSG-API-BRIDGE": "fetch-failed", "X-FSG-PAGES-FUNCTIONS": "pages-middleware" } }
         );
       }
     }
@@ -172,7 +173,7 @@ export async function onRequest(context) {
       return await servePage(request, context);
     } catch (error) {
       console.error("FLYSMARTGLOBAL locale routing failed:", String(error?.message || error).slice(0,180));
-      return Response.json({ok:false,error:"The requested page is temporarily unavailable."},{status:502});
+      return Response.json({ok:false,error:"The requested page is temporarily unavailable."},{status:502,headers:{"X-FSG-PAGES-FUNCTIONS":"pages-middleware"}});
     }
 }
 
