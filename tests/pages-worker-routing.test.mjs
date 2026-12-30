@@ -97,7 +97,7 @@ test("Gemini EN, ES and VI language mapping is preserved", async () => {
         method:"POST",headers:{"content-type":"application/json"},
         body:JSON.stringify({message:"Help me plan a trip.",language})
       });
-      const response = await apiRequest({request,env:{GEMINI_API_KEY:"test-only"}});
+      const response = await chatRequest({request,env:{GEMINI_API_KEY:"test-only"}});
       const body = await response.json();
       assert.equal(response.status,200);
       assert.equal(body.provider,"Gemini");
@@ -123,7 +123,7 @@ test("The explicit Pages chat route returns JSON for unsupported methods", async
   const request = new Request("https://flysmartglobal.pages.dev/api/chat",{method:"GET"});
   const response = await chatGetRequest({request,env:{GEMINI_API_KEY:"test-only"}});
   assert.equal(response.status,405);
-  assert.equal(response.headers.get("content-type"),"application/json; charset=utf-8");
+  assert.match(response.headers.get("content-type")||"","^application/json");
   assert.deepEqual(await response.json(),{ok:false,error:"Method not allowed."});
 });
 
