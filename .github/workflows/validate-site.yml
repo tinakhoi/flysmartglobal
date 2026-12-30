@@ -32,7 +32,11 @@ jobs:
         run: |
           python scripts/validate_site.py
           python scripts/validate_emergency.py
-          node --check _worker.js
+          node --check 'functions/api/[[path]].js'
+          node --check functions/api/chat.js
+          node --check functions/lib/gemini-chat.js
+          node --check functions/lib/locale-routing.js
+          node --check 'functions/[locale]/[[path]].js'
           node --test tests/pages-worker-routing.test.mjs
           node --check worker/src/index.js
           node --check worker/src/report-timezone.js
@@ -262,7 +266,7 @@ jobs:
             exit 1
           fi
           RESPONSIVE_BASE_URL="$PREVIEW_URL/" node tests/destination-search-smoke.mjs
-      - name: Verify Advanced Worker Gemini route through Pages Preview
+      - name: Verify Pages Functions Gemini route through Pages Preview
         if: github.event_name == 'pull_request'
         timeout-minutes: 2
         env:
@@ -290,7 +294,7 @@ jobs:
           let methodData = null;
           try { methodData = methodRaw ? JSON.parse(methodRaw) : null; } catch {}
           if (methodProbe.status !== 405 || methodData?.error !== "Method not allowed.") {
-            throw new Error("Advanced Worker route is not active on Preview: GET /api/chat returned HTTP " + methodProbe.status + " with " + methodProbe.headers.get("content-type") + " body=" + methodRaw.slice(0,250));
+            throw new Error("Pages Function route is not active on Preview: GET /api/chat returned HTTP " + methodProbe.status + " with " + methodProbe.headers.get("content-type") + " body=" + methodRaw.slice(0,250));
           }
 
           const response = await fetch(base + "/api/chat", {
@@ -310,7 +314,7 @@ jobs:
             if (response.status !== 503 || !String(data?.error||"").includes("Gemini is not configured")) {
               throw new Error("Preview without GEMINI_API_KEY must return a controlled JSON 503, got HTTP " + response.status + " " + raw.slice(0,300));
             }
-            console.log("Preview routing passed: Advanced Worker returned controlled JSON 503 because Preview has no GEMINI_API_KEY. Production Gemini smoke is authoritative.");
+            console.log("Preview routing passed: Pages Function returned controlled JSON 503 because Preview has no GEMINI_API_KEY. Production Gemini smoke is authoritative.");
           }
           NODE
       - name: Verify Production Gemini using the existing Pages secret
