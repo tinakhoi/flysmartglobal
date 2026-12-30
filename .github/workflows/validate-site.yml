@@ -236,6 +236,16 @@ jobs:
             }
             throw new Error(path + " failed through Pages preview: HTTP " + lastStatus + " " + JSON.stringify(lastBody));
           }
+          const directResponse = await fetch("https://flysmartglobal-api.tinakhoi0303.workers.dev/api/legal/coverage", { headers: { accept: "application/json", "cache-control": "no-cache" } });
+          const directRaw = await directResponse.text();
+          let directBody = null;
+          try { directBody = directRaw ? JSON.parse(directRaw) : null; } catch {}
+          if (!directResponse.ok || !directBody?.ok || !Number.isFinite(directBody.coverage?.monitoredSources)) {
+            throw new Error("Direct API Worker diagnostic failed before testing Pages bridge: HTTP " + directResponse.status +
+              ", content-type=" + directResponse.headers.get("content-type") +
+              ", body=" + directRaw.slice(0, 500));
+          }
+          console.log("Direct API Worker returns valid Global Visa JSON; now checking Pages bridge independently.");
           const coverage = await get("/api/legal/coverage");
           if (!Number.isFinite(coverage.coverage?.monitoredSources)) throw new Error("Pages preview did not return Global Visa Intelligence coverage.");
           const portals = await get("/api/visa/official-portals?country=MX");
