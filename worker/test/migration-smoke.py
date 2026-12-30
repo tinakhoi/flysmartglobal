@@ -117,6 +117,33 @@ def main():
     else:
         raise AssertionError("An unapproved business was able to publish a store profile")
 
+    # Approval is a human decision; publication is allowed only after approval.
+    db.execute("UPDATE businesses SET lifecycle_status='approved' WHERE id='marketplace-test-business'")
+    db.execute(
+        "INSERT INTO store_profiles(business_id,publication_status) VALUES(?,?)",
+        ("marketplace-test-business", "published"),
+    )
+    db.execute("UPDATE businesses SET lifecycle_status='suspended' WHERE id='marketplace-test-business'")
+    publication = db.execute(
+        "SELECT publication_status FROM store_profiles WHERE business_id='marketplace-test-business'"
+    ).fetchone()[0]
+    if publication != "unpublished":
+        raise AssertionError("A suspended business retained a published store profile")
+
+    db.execute(
+        "INSERT INTO business_applications(id,business_id,submitted_by,status,owner_full_name) VALUES(?,?,?,?,?)",
+        ("marketplace-test-app", "marketplace-test-business", "marketplace-test-owner", "draft", "Test Owner"),
+    )
+    try:
+        db.execute(
+            "INSERT INTO business_applications(id,business_id,submitted_by,status,owner_full_name) VALUES(?,?,?,?,?)",
+            ("marketplace-test-app-duplicate", "marketplace-test-business", "marketplace-test-owner", "draft", "Test Owner"),
+        )
+    except sqlite3.IntegrityError:
+        pass
+    else:
+        raise AssertionError("A second open application for one business was accepted")
+
     db.execute(
         "INSERT INTO business_branches(id,business_id,branch_name,latitude,longitude) VALUES(?,?,?,?,?)",
         ("marketplace-test-branch", "marketplace-test-business", "Branch 1", 19.4326, -99.1332),
