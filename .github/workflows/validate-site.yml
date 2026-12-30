@@ -262,35 +262,59 @@ jobs:
             exit 1
           fi
           RESPONSIVE_BASE_URL="$PREVIEW_URL/" node tests/destination-search-smoke.mjs
-      - name: Verify real Gemini AI chat through Pages Preview
+      - name: Verify Advanced Worker Gemini route through Pages Preview
         if: github.event_name == 'pull_request'
         timeout-minutes: 2
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           PREVIEW_URL="${FSG_PREVIEW_URL:?Exact Cloudflare Preview deployment was not resolved}"
           PREVIEW_URL="$PREVIEW_URL" node --input-type=module <<'NODE'
           const base = process.env.PREVIEW_URL;
-          const methodProbe = await fetch(base + "/api/chat", { method: "GET", redirect: "manual", headers: { accept: "application/json" } });
-          const methodProbeBody = await methodProbe.text();
-          console.log("Gemini route GET diagnostic:", JSON.stringify({ status: methodProbe.status, url: methodProbe.url, redirected: methodProbe.redirected, contentType: methodProbe.headers.get("content-type"), body: methodProbeBody.slice(0, 300) }));
+          const token = process.env.CLOUDFLARE_API_TOKEN;
+          const account = process.env.CLOUDFLARE_ACCOUNT_ID;
+          let previewHasGeminiKey = false;
+          if (token && account) {
+            const endpoint = "https://api.cloudflare.com/client/v4/accounts/" + account + "/pages/projects/flysmartglobal";
+            const configResponse = await fetch(endpoint, { headers: { authorization: "Bearer " + token, accept: "application/json" } });
+            const configPayload = await configResponse.json().catch(() => null);
+            if (!configResponse.ok || !configPayload?.success) throw new Error("Unable to inspect Cloudflare Pages environment configuration: HTTP " + configResponse.status);
+            const previewVars = configPayload.result?.deployment_configs?.preview?.env_vars || {};
+            previewHasGeminiKey = Object.hasOwn(previewVars,"GEMINI_API_KEY");
+            console.log("Preview Gemini secret configured:",previewHasGeminiKey);
+          }
+
+          const methodProbe = await fetch(base + "/api/chat", {method:"GET",redirect:"manual",headers:{accept:"application/json"}});
+          const methodRaw = await methodProbe.text();
+          let methodData = null;
+          try { methodData = methodRaw ? JSON.parse(methodRaw) : null; } catch {}
+          if (methodProbe.status !== 405 || methodData?.error !== "Method not allowed.") {
+            throw new Error("Advanced Worker route is not active on Preview: GET /api/chat returned HTTP " + methodProbe.status + " with " + methodProbe.headers.get("content-type") + " body=" + methodRaw.slice(0,250));
+          }
+
           const response = await fetch(base + "/api/chat", {
-            method: "POST",
-            redirect: "manual",
-            headers: { "content-type": "application/json", accept: "application/json" },
-            body: JSON.stringify({ message: "Responde brevemente en español: ¿qué debo revisar antes de reservar un vuelo?", language: "es" })
+            method:"POST",redirect:"manual",
+            headers:{"content-type":"application/json",accept:"application/json"},
+            body:JSON.stringify({message:"Responde brevemente en español: ¿qué debo revisar antes de reservar un vuelo?",language:"es"})
           });
           const raw = await response.text();
           let data = null;
           try { data = raw ? JSON.parse(raw) : null; } catch {}
-          if (!response.ok || data?.ok !== true || data?.aiStatus !== "generated" || data?.provider !== "Gemini" || typeof data.reply !== "string" || data.reply.trim().length < 20) {
-            const responseHeaders = Object.fromEntries(["content-type","allow","server","cf-ray","x-fsg-route-locale"].map(name => [name, response.headers.get(name)]).filter(([,value]) => value));
-            throw new Error("Real Gemini Preview chat failed: HTTP " + response.status + ", headers=" + JSON.stringify(responseHeaders) + ", response=" + raw.slice(0, 600) +
-              ". If the response says Gemini is not configured, set the existing GEMINI_API_KEY in Cloudflare Pages Preview variables; do not add a new provider.");
+          if (previewHasGeminiKey) {
+            if (!response.ok || data?.ok !== true || data?.aiStatus !== "generated" || data?.provider !== "Gemini" || typeof data.reply !== "string" || data.reply.trim().length < 20) {
+              throw new Error("Gemini Preview smoke failed: HTTP " + response.status + ", response=" + raw.slice(0,500));
+            }
+            console.log("Gemini Preview passed using",data.aiModel,"with a generated Spanish response.");
+          } else {
+            if (response.status !== 503 || !String(data?.error||"").includes("Gemini is not configured")) {
+              throw new Error("Preview without GEMINI_API_KEY must return a controlled JSON 503, got HTTP " + response.status + " " + raw.slice(0,300));
+            }
+            console.log("Preview routing passed: Advanced Worker returned controlled JSON 503 because Preview has no GEMINI_API_KEY. Production Gemini smoke is authoritative.");
           }
-          console.log("Real Gemini Preview chat passed using", data.aiModel, "with a generated Spanish response.");
           NODE
-      - name: Diagnostic existing Production Gemini route and Pages bindings (read-only)
+      - name: Verify Production Gemini using the existing Pages secret
         if: always() && github.event_name == 'pull_request'
-        continue-on-error: true
         timeout-minutes: 2
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -299,59 +323,33 @@ jobs:
           node --input-type=module <<'NODE'
           const token = process.env.CLOUDFLARE_API_TOKEN;
           const account = process.env.CLOUDFLARE_ACCOUNT_ID;
-          if (token && account) {
-            const endpoint = "https://api.cloudflare.com/client/v4/accounts/" + account + "/pages/projects/flysmartglobal";
-            const configResponse = await fetch(endpoint, { headers: { authorization: "Bearer " + token, accept: "application/json" } });
-            const configPayload = await configResponse.json().catch(() => null);
-            const project = configPayload?.result || {};
-            const productionVars = project.deployment_configs?.production?.env_vars || {};
-            const previewVars = project.deployment_configs?.preview?.env_vars || {};
-            console.log("Pages binding diagnostic:", JSON.stringify({
-              configHttp: configResponse.status,
-              productionHasGeminiKey: Object.hasOwn(productionVars,"GEMINI_API_KEY"),
-              previewHasGeminiKey: Object.hasOwn(previewVars,"GEMINI_API_KEY"),
-              productionBindingNames: Object.keys(productionVars).sort(),
-              previewBindingNames: Object.keys(previewVars).sort(),
-              buildConfig: project.build_config || null
-            }));
-          } else {
-            console.log("Pages binding diagnostic skipped: Cloudflare read credentials are unavailable.");
+          if (!token || !account) throw new Error("Cloudflare read credentials are required for the Production Gemini acceptance test.");
+          const endpoint = "https://api.cloudflare.com/client/v4/accounts/" + account + "/pages/projects/flysmartglobal";
+          const configResponse = await fetch(endpoint,{headers:{authorization:"Bearer "+token,accept:"application/json"}});
+          const configPayload = await configResponse.json().catch(()=>null);
+          if (!configResponse.ok || !configPayload?.success) throw new Error("Cloudflare Pages project configuration could not be read: HTTP "+configResponse.status);
+          const productionVars = configPayload.result?.deployment_configs?.production?.env_vars || {};
+          if (!Object.hasOwn(productionVars,"GEMINI_API_KEY")) throw new Error("Production GEMINI_API_KEY is not configured; do not add another provider.");
+
+          const response = await fetch("https://flysmartglobal.pages.dev/api/chat",{
+            method:"POST",
+            headers:{"content-type":"application/json",accept:"application/json"},
+            body:JSON.stringify({message:"Reply briefly in English: confirm the travel assistant is responding.",language:"en"})
+          });
+          const raw = await response.text();
+          let data = null;
+          try { data = raw ? JSON.parse(raw) : null; } catch {}
+          console.log("Production Gemini acceptance:",JSON.stringify({
+            status:response.status,
+            contentType:response.headers.get("content-type"),
+            ok:data?.ok===true,
+            provider:data?.provider||null,
+            aiModel:data?.aiModel||null,
+            replyReceived:typeof data?.reply==="string"&&data.reply.trim().length>0
+          }));
+          if (!response.ok || data?.ok!==true || data?.aiStatus!=="generated" || data?.provider!=="Gemini" || typeof data.reply!=="string" || data.reply.trim().length<20) {
+            throw new Error("Production Gemini did not generate a real response: HTTP "+response.status+" body="+raw.slice(0,500));
           }
-          const response = await fetch("https://flysmartglobal.pages.dev/api/chat", {
-            method: "POST",
-            headers: { "content-type": "application/json", accept: "application/json" },
-            body: JSON.stringify({ message: "Reply briefly in English: confirm the travel assistant is responding.", language: "en" })
-          });
-          const raw = await response.text();
-          let data = null;
-          try { data = raw ? JSON.parse(raw) : null; } catch {}
-          console.log("Production Gemini diagnostic:", JSON.stringify({
-            status: response.status,
-            contentType: response.headers.get("content-type"),
-            ok: data?.ok === true,
-            provider: data?.provider || null,
-            aiModel: data?.aiModel || null,
-            replyReceived: typeof data?.reply === "string" && data.reply.trim().length > 0,
-            bodyPreview: raw.slice(0, 300)
-          }));
-          NODE
-          const response = await fetch("https://flysmartglobal.pages.dev/api/chat", {
-            method: "POST",
-            headers: { "content-type": "application/json", accept: "application/json" },
-            body: JSON.stringify({ message: "Reply briefly in English: confirm the travel assistant is responding.", language: "en" })
-          });
-          const raw = await response.text();
-          let data = null;
-          try { data = raw ? JSON.parse(raw) : null; } catch {}
-          console.log("Production Gemini diagnostic:", JSON.stringify({
-            status: response.status,
-            contentType: response.headers.get("content-type"),
-            ok: data?.ok === true,
-            provider: data?.provider || null,
-            aiModel: data?.aiModel || null,
-            replyReceived: typeof data?.reply === "string" && data.reply.trim().length > 0,
-            bodyPreview: raw.slice(0, 300)
-          }));
           NODE
       - name: Verify Global Visa Intelligence through the matching Pages preview API bridge
         if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
