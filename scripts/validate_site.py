@@ -442,11 +442,10 @@ if routes_file.exists():
         routes_manifest = json.loads(routes_file.read_text(encoding="utf-8"))
         includes = routes_manifest.get("include", [])
         excludes = routes_manifest.get("exclude", [])
-        required_routes = ["/api/*"] + ["/" + locale + "/*" for locale in ["en","vi","de","fr","es","zh-cn","zh-tw","ja","ko","it","pt","ru","ar","th","id"]]
         if routes_manifest.get("version") != 1 or not isinstance(includes, list) or not isinstance(excludes, list):
             errors.append("Pages route manifest must use version 1 with include/exclude arrays")
-        elif "/*" in includes or not all(route in includes for route in required_routes) or "/api/*" in excludes:
-            errors.append("Pages route manifest must include /api/* and all 15 locale prefixes without an overlapping global /* rule")
+        elif includes != ["/*"] or excludes:
+            errors.append("Pages route manifest must invoke the Functions router on all paths until routing is verified")
     except (OSError, json.JSONDecodeError, AttributeError) as error:
         errors.append(f"Pages route manifest is invalid: {error}")
 else:
