@@ -83,10 +83,11 @@ Users must book directly with travel providers.
         }
 
         if (!response.ok) {
+          // A provider failure on the primary model must not prevent the
+          // configured fallback model from being attempted.
           console.error("Gemini API error:", model, response.status, result.error?.message);
           lastError = response.status;
-          if ([429, 500, 502, 503, 504].includes(response.status)) continue;
-          return json({ error: "AI provider request failed." }, 502);
+          continue;
         }
 
         const reply = result.candidates?.[0]?.content?.parts
