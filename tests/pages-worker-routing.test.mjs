@@ -114,3 +114,51 @@ test("Homepage chat client does not retry through the duplicate API Worker chat 
   assert.doesNotMatch(html, /flysmartglobal-api\.tinakhoi0303\.workers\.dev\/api\/chat/);
   assert.doesNotMatch(html, /retrying through the existing API Worker/i);
 });
+
+test("Pages API method checks are not swallowed by the SPA asset fallback", async () => {
+  const request = new Request("https://preview.pages.dev/api/chat", {
+    method: "GET",
+    headers: { accept: "application/json" }
+  });
+  const response = await pagesWorker.fetch(request, {
+    ASSETS: { fetch: () => { throw new Error("API routes must not fall through to static assets"); } }
+  });
+  assert.equal(response.status, 405);
+  assert.equal(response.headers.get("content-type"), "application/json");
+  assert.deepEqual(await response.json(), { ok: false, error: "Method not allowed." });
+});
+
+test("SPA page navigation still falls back to index.html after adding a top-level 404 page", async () => {
+  const originalFetch = globalThis.fetch;
+  const requestedPaths = [];
+  const assets = {
+    async fetch(request) {
+      const pathname = new URL(request.url).pathname;
+      requestedPaths.push(pathname);
+      if (pathname === "/index.html") {
+        return new Response('<!doctype html><html lang="en"><head><title>FLYSMARTGLOBAL</title></head><body>SPA shell</body></html>', {
+          status: 200,
+          headers: { "content-type": "text/html; charset=utf-8" }
+        });
+      }
+      return new Response('<!doctype html><html lang="en"><body>Not found</body></html>', {
+        status: 404,
+        headers: { "content-type": "text/html; charset=utf-8" }
+      });
+    }
+  };
+  try {
+    const request = new Request("https://preview.pages.dev/visa/entry-requirements", {
+      headers: { accept: "text/html" }
+    });
+    const response = await pagesWorker.fetch(request, { ASSETS: assets });
+    const html = await response.text();
+    assert.equal(response.status, 200);
+    assert.match(html, /SPA shell/);
+    assert.equal(response.headers.get("x-fsg-locale-fallback"), "false");
+    assert.ok(requestedPaths.includes("/visa/entry-requirements"));
+    assert.ok(requestedPaths.includes("/index.html"));
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
