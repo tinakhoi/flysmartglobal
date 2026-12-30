@@ -32,6 +32,7 @@ jobs:
           python scripts/validate_emergency.py
           node --check _worker.js
           node scripts/build-pages.mjs
+          node --check dist/_worker.js
           node --input-type=module <<'NODE'
           import { access } from "node:fs/promises";
           const required = ["dist/index.html", "dist/_routes.json", "dist/_worker.js", "_worker.js"];
@@ -225,7 +226,7 @@ jobs:
             exit 1
           fi
           RESPONSIVE_BASE_URL="$PREVIEW_URL/" node tests/destination-search-smoke.mjs
-      - name: Diagnose Pages Functions routing and Gemini binding
+      - name: Diagnose Pages Advanced Mode routing and Gemini binding
         if: github.ref == 'refs/heads/main' || github.event_name == 'pull_request'
         run: |
           SOURCE_BRANCH="${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}"
@@ -269,7 +270,7 @@ jobs:
             }
           }
           NODE
-      - name: Verify real Gemini chat through the Pages Functions handler
+      - name: Verify real Gemini chat through the Pages Advanced Mode handler
         if: github.ref == 'refs/heads/main' || github.event_name == 'pull_request'
         run: |
           SOURCE_BRANCH="${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}"
