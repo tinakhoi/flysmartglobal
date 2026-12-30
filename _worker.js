@@ -158,7 +158,7 @@ async function servePage(request, env) {
     if (locale === "en") {
       response = await fetchPageAsset(request, env, route.assetPath);
     } else {
-      response = await fetchPageAsset(request, env, url.pathname);
+      response = await fetchAsset(request, env, url.pathname);
       if (response.status === 404) {
         response = await fetchPageAsset(request, env, route.assetPath);
         fallback = response.status !== 404;
