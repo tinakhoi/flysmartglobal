@@ -220,11 +220,11 @@ jobs:
             exit 1
           fi
           DEPLOY_OUTPUT="$(npx --yes wrangler@4 pages deploy dist --project-name flysmartglobal --branch "$SOURCE_BRANCH" --commit-hash "$GITHUB_SHA" --commit-message "PR validation $GITHUB_SHA" 2>&1)" || {
-            printf '%s\\n' "$DEPLOY_OUTPUT"
+            printf '%s\n' "$DEPLOY_OUTPUT"
             exit 1
           }
-          printf '%s\\n' "$DEPLOY_OUTPUT"
-          IMMUTABLE_URL="$(printf '%s\\n' "$DEPLOY_OUTPUT" | grep -Eo 'https://[a-f0-9-]+\\.flysmartglobal\\.pages\\.dev' | head -n 1 || true)"
+          printf '%s\n' "$DEPLOY_OUTPUT"
+          IMMUTABLE_URL="$(printf '%s\n' "$DEPLOY_OUTPUT" | grep -Eo 'https://[a-f0-9-]+\.flysmartglobal\.pages\.dev' | head -n 1 || true)"
           if [[ -z "$IMMUTABLE_URL" ]]; then
             echo "::error::Wrangler did not return an immutable Pages deployment URL."
             exit 1
