@@ -330,6 +330,4 @@ jobs:
       - name: A2 Preview authentication integration
         timeout-minutes: 20
         if: github.event_name == 'pull_request' && (github.event.pull_request.head.ref == 'fix/a2-account-preview-integration' || github.event.pull_request.head.ref == 'rebuild/steps-51-55-standard-mode')
-        env:
-          PREVIEW_URL: ${{ env.FSG_PREVIEW_URL }}
-        run: node worker/test/preview-auth.integration.mjs
+        run: PREVIEW_URL="$FSG_PREVIEW_URL" node worker/test/preview-auth.integration.mjs
