@@ -23,6 +23,13 @@ function assetEnv(files) {
   };
 }
 
+async function routeRequest(request, env) {
+  return localeMiddleware({
+    request,
+    next: async nextRequest => env.ASSETS.fetch(nextRequest || request)
+  });
+}
+
 test("canonical locale registry contains the requested 15 languages and complete core labels", () => {
   const codes = manifest.languages.map(item => item.code);
   assert.equal(codes.length, 15);
