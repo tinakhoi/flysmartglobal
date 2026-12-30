@@ -414,6 +414,23 @@ else:
         if token not in migration_text:
             errors.append(f"Safe Trip ride-details migration is missing field: {token}")
 
+routes_file = ROOT / "_routes.json"
+if not routes_file.exists():
+    errors.append("Cloudflare Pages Functions route manifest is missing: _routes.json")
+else:
+    try:
+        routes_manifest = json.loads(routes_file.read_text(encoding="utf-8"))
+        if routes_manifest.get("version") != 1 or "/*" not in routes_manifest.get("include", []):
+            errors.append("Pages route manifest must invoke the global middleware on application routes")
+        required_static_excludes = ["/assets/*", "/*.js", "/*.css", "/*.json", "/*.svg"]
+        for pattern in required_static_excludes:
+            if pattern not in routes_manifest.get("exclude", []):
+                errors.append(f"Pages route manifest must exclude static assets: {pattern}")
+        if "/api/*" in routes_manifest.get("exclude", []):
+            errors.append("Pages route manifest must not exclude API routes from the global middleware")
+    except (OSError, json.JSONDecodeError, AttributeError) as error:
+        errors.append(f"Pages route manifest is invalid: {error}")
+
 # Cloudflare Pages uses one global middleware before static assets.
 if not (ROOT / "404.html").exists():
     errors.append("Top-level 404.html is required to preserve explicit SPA fallback after API routing")
