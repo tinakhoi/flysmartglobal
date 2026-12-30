@@ -2,6 +2,7 @@
 # CI also runs on pushes to the platform integration branch.
 """Dependency-free static checks for the FLYSMARTGLOBAL Pages site."""
 from html.parser import HTMLParser
+import json
 from pathlib import Path
 import subprocess
 import re
