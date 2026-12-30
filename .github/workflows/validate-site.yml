@@ -37,6 +37,9 @@ jobs:
           test -s dist/index.html
           test -f 'functions/[[path]].js'
           test -f 'functions/api/[[path]].js'
+          test -s _routes.json
+          test -s dist/_routes.json
+          node -e 'const r=require("./_routes.json");if(r.version!==1||!r.include.includes("/*"))process.exit(1)'
           test ! -e dist/functions
           test ! -e dist/docs
           echo "Cloudflare Pages static output and root Functions layout verified."
