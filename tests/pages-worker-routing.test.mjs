@@ -133,8 +133,12 @@ test("Homepage AI chat uses only the canonical Pages API route", () => {
   assert.doesNotMatch(homepage,/flysmartglobal-api\.tinakhoi0303\.workers\.dev\/api\/chat/);
 });
 
-test("Pages route manifest has one global rule and no overlapping API include", () => {
-  assert.deepEqual(routes.include, ["/*"]);
-  assert.equal(routes.include.includes("/api/*"), false);
+test("Pages route manifest includes API and locale paths without overlapping global rules", () => {
+  assert.ok(routes.include.includes("/"));
+  assert.ok(routes.include.includes("/api/*"));
+  assert.equal(routes.include.includes("/*"), false);
   assert.equal(routes.exclude.includes("/api/*"), false);
+  for (const locale of ["en","vi","de","fr","es","zh-cn","zh-tw","ja","ko","it","pt","ru","ar","th","id"]) {
+    assert.ok(routes.include.includes("/" + locale + "/*"), "missing locale route " + locale);
+  }
 });
