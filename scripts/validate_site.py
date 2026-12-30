@@ -435,15 +435,15 @@ else:
 if (ROOT / ".github" / "workflows" / "deploy-flysmartglobal-pages.yml").exists():
     errors.append("Duplicate Wrangler Pages deploy workflow found; Cloudflare Pages Git integration is the sole deployment path")
 
-# Cloudflare Pages uses one locale middleware and one unified API catch-all route.
-locale_middleware = ROOT / "functions" / "_middleware.js"
-if not locale_middleware.exists():
-    errors.append("Cloudflare Pages locale middleware is missing: functions/_middleware.js")
+# Cloudflare Pages uses separate, non-overlapping API and locale-prefix routes.
+locale_router = ROOT / "functions" / "[locale]" / "[[path]].js"
+if not locale_router.exists():
+    errors.append("Cloudflare Pages locale route is missing: functions/[locale]/[[path]].js")
 else:
-    locale_text = locale_middleware.read_text(encoding="utf-8")
-    for token in ("export async function onRequest(context)", "context.next(", "localeRoute(", "injectLocaleRuntime("):
+    locale_text = locale_router.read_text(encoding="utf-8")
+    for token in ("export async function onRequest(context)", "localeRoute(", "injectLocaleRuntime(", "context.next("):
         if token not in locale_text:
-            errors.append(f"Cloudflare Pages locale middleware is missing: {token}")
+            errors.append(f"Cloudflare Pages locale route is missing: {token}")
 
 api_router = ROOT / "functions" / "api" / "[[path]].js"
 if not api_router.exists():
@@ -451,51 +451,33 @@ if not api_router.exists():
 else:
     api_text = api_router.read_text(encoding="utf-8")
     for token in (
-        'import { handleGeminiChat } from "../lib/gemini-chat.js"',
         'export async function onRequest(context)',
         'const PRODUCTION_API_ORIGIN = "https://flysmartglobal-api.tinakhoi0303.workers.dev"',
-        'new Request(upstreamUrl,request)',
+        'requestUrl.pathname === "/api/chat"',
+        "GEMINI_API_KEY",
+        "handleGeminiChat",
+        "gemini-3.8-flash",
+        "gemini-3.5-flash-lite",
+        "new Request(upstreamUrl",
         'upstreamRequest.headers.delete("Host")',
         'upstreamRequest.headers.set("Origin"',
-        'return await fetch(upstreamRequest)',
+        "return await fetch(upstreamRequest)",
     ):
         if token not in api_text:
-            errors.append(f"Cloudflare Pages API catch-all route is missing: {token}")
+            errors.append(f"Cloudflare Pages unified API route is missing: {token}")
     if "flysmartglobal-api-staging.tinakhoi0303.workers.dev" in api_text:
         errors.append("Cloudflare Pages API router must not route previews to an unverified staging Worker")
 
-chat_router = ROOT / "functions" / "api" / "chat.js"
-if not chat_router.exists():
-    errors.append("Explicit Gemini Pages chat route is missing: functions/api/chat.js")
-else:
-    chat_text = chat_router.read_text(encoding="utf-8")
-    if 'import { handleGeminiChat } from "../lib/gemini-chat.js"' not in chat_text or "export async function onRequestPost(context)" not in chat_text:
-        errors.append("Explicit Gemini Pages chat route must call the shared Gemini handler")
-
-gemini_handler = ROOT / "functions" / "lib" / "gemini-chat.js"
-if not gemini_handler.exists():
-    errors.append("Shared Gemini chat handler is missing: functions/lib/gemini-chat.js")
-else:
-    gemini_text = gemini_handler.read_text(encoding="utf-8")
-    for token in (
-        "export async function handleGeminiChat(request, env)",
-        "GEMINI_API_KEY",
-        "gemini-3.8-flash",
-        "gemini-3.5-flash-lite",
-        "AbortSignal.timeout(20000)",
-        "maxOutputTokens:1800",
-        'aiStatus:"generated"',
-        'provider:"Gemini"',
-    ):
-        if token not in gemini_text:
-            errors.append(f"Shared Gemini handler is missing: {token}")
-
 if (ROOT / "_worker.js").exists():
     errors.append("Do not deploy _worker.js alongside Pages Functions; Pages Functions are the sole router")
-root_function_files = sorted(path.name for path in (ROOT / "functions").glob("*.js")) if (ROOT / "functions").exists() else []
+if (ROOT / "functions" / "_middleware.js").exists():
+    errors.append("Global middleware must not intercept the API route; use locale-prefixed routing only")
+if (ROOT / "functions" / "api" / "chat.js").exists():
+    errors.append("Duplicate /api/chat route found; unified API gateway owns chat and the remaining API bridge")
 api_function_files = sorted(path.name for path in (ROOT / "functions" / "api").glob("*.js")) if (ROOT / "functions" / "api").exists() else []
-if root_function_files != ["_middleware.js"] or api_function_files != ["[[path]].js", "chat.js"]:
-    errors.append(f"Expected one locale middleware, one explicit Gemini route and one API catch-all; found root={root_function_files}, api={api_function_files}")
+locale_function_files = sorted(path.name for path in (ROOT / "functions" / "[locale]").glob("*.js")) if (ROOT / "functions" / "[locale]").exists() else []
+if api_function_files != ["[[path]].js"] or locale_function_files != ["[[path]].js"]:
+    errors.append(f"Expected exactly one API catch-all and one locale-prefix route; found api={api_function_files}, locale={locale_function_files}")
 
 worker_config = ROOT / "worker" / "wrangler.toml"
 if not worker_config.exists():
