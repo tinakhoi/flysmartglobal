@@ -45,10 +45,12 @@ jobs:
       - name: Build Cloudflare Pages Functions static artifact
         run: |
           node --check functions/_middleware.js
+          node --check functions/api/chat.js
+          node --check 'functions/api/[[path]].js'
           node scripts/build-pages.mjs
           node --input-type=module <<'NODE'
           import { access, readFile } from "node:fs/promises";
-          for (const file of ["dist/index.html", "functions/_middleware.js"]) await access(file);
+          for (const file of ["dist/index.html", "functions/_middleware.js", "functions/api/chat.js", "functions/api/[[path]].js"]) await access(file);
           for (const file of ["dist/functions", "dist/_worker.js", "dist/_routes.json", "_worker.js"]) {
             try { await access(file); throw new Error("Unexpected Advanced Mode artifact: " + file); }
             catch (error) { if (error?.code !== "ENOENT") throw error; }
