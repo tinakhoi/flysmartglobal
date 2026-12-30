@@ -19,6 +19,9 @@ test("Pages Standard Mode has one root router and one API catch-all", async () =
   assert.match(locale, /export async function handleDefaultPageRequest/);
   await assert.rejects(readFile(new URL("../_worker.js", import.meta.url)), { code: "ENOENT" });
   const routes = JSON.parse(await readFile(new URL("../_routes.json", import.meta.url), "utf8"));
+  const wrangler = await readFile(new URL("../wrangler.toml", import.meta.url), "utf8");
+  assert.match(wrangler, /pages_build_output_dir\s*=\s*["']\.\/dist["']/,
+    "Pages must publish dist while keeping /functions at the project root.");
   assert.equal(routes.version, 1);
   assert.ok(routes.include.includes("/*"), "HTML and API requests must explicitly invoke Pages Functions.");
   assert.ok(routes.exclude.includes("/*.js") && routes.exclude.includes("/*.css") && routes.exclude.includes("/*.png"),
