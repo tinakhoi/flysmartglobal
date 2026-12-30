@@ -499,20 +499,23 @@ else:
         if token not in gemini_text:
             errors.append(f"Shared Gemini handler is missing: {token}")
 
-locale_router = ROOT / "functions" / "[locale]" / "[[path]].js"
-if not locale_router.exists():
-    errors.append("Pages locale-prefix route is missing: functions/[locale]/[[path]].js")
-else:
-    locale_text = locale_router.read_text(encoding="utf-8")
-    if "export async function onRequest(context)" not in locale_text or "context.next()" not in locale_text:
-        errors.append("Pages locale-prefix route must export onRequest and pass unknown locale prefixes through")
+locale_codes = ["en","vi","de","fr","es","zh-cn","zh-tw","ja","ko","it","pt","ru","ar","th","id"]
+for locale in locale_codes:
+    locale_router = ROOT / "functions" / locale / "[[path]].js"
+    if not locale_router.exists():
+        errors.append(f"Explicit Pages locale route is missing: functions/{locale}/[[path]].js")
+    else:
+        locale_text = locale_router.read_text(encoding="utf-8")
+        if 'import { servePage } from "../lib/locale-routing.js"' not in locale_text or f'servePage(context.request,context.env,"{locale}")' not in locale_text:
+            errors.append(f"Pages locale route {locale} must call the shared locale handler with its fixed locale")
 
 if (ROOT / "functions" / "_middleware.js").exists():
     errors.append("Do not add global Pages middleware that can intercept /api/*; use explicit API and locale routes")
+if (ROOT / "functions" / "[locale]").exists():
+    errors.append("Do not use an ambiguous dynamic [locale] route alongside /api/*; use explicit locale prefixes")
 api_function_files = sorted(path.name for path in (ROOT / "functions" / "api").glob("*.js")) if (ROOT / "functions" / "api").exists() else []
-locale_function_files = sorted(path.name for path in (ROOT / "functions" / "[locale]").glob("*.js")) if (ROOT / "functions" / "[locale]").exists() else []
-if api_function_files != ["[[path]].js", "chat.js"] or locale_function_files != ["[[path]].js"]:
-    errors.append(f"Expected one explicit Gemini route, one API catch-all and one locale-prefix route; found api={api_function_files}, locale={locale_function_files}")
+if api_function_files != ["[[path]].js", "chat.js"]:
+    errors.append(f"Expected one explicit Gemini route and one API catch-all; found api={api_function_files}")
 
 worker_config = ROOT / "worker" / "wrangler.toml"
 if not worker_config.exists():
