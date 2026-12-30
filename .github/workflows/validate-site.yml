@@ -329,7 +329,7 @@ jobs:
         run: PREVIEW_URL="$FSG_PREVIEW_URL" node tests/step-5-4-preview-smoke.mjs
       - name: A2 Preview authentication integration
         timeout-minutes: 20
-        if: github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'fix/a2-account-preview-integration'
+        if: github.event_name == 'pull_request' && (github.event.pull_request.head.ref == 'fix/a2-account-preview-integration' || github.event.pull_request.head.ref == 'rebuild/steps-51-55-standard-mode')
         env:
-          PREVIEW_URL: https://fix-a2-account-preview-integ.flysmartglobal.pages.dev
+          PREVIEW_URL: ${{ env.FSG_PREVIEW_URL }}
         run: node worker/test/preview-auth.integration.mjs
