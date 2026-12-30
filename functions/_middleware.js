@@ -143,7 +143,7 @@ async function servePage(context) {
   }
 
   const type = response.headers.get("content-type") || "";
-  if (!/text\\/html/i.test(type) || !response.ok) return response;
+  if (!/text\/html/i.test(type) || !response.ok) return response;
   const original = await response.text();
   const contentLanguage = pageLanguage(original);
   if (route && contentLanguage !== locale) fallback = true;
