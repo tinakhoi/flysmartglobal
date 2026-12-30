@@ -46,11 +46,12 @@ jobs:
         run: |
           node --check functions/_middleware.js
           node --check functions/api/chat.js
+          node --check functions/api/runtime-probe.js
           node --check 'functions/api/[[path]].js'
           node scripts/build-pages.mjs
           node --input-type=module <<'NODE'
           import { access, readFile } from "node:fs/promises";
-          for (const file of ["dist/index.html", "dist/_routes.json", "functions/_middleware.js", "functions/api/chat.js", "functions/api/[[path]].js"]) await access(file);
+          for (const file of ["dist/index.html", "dist/_routes.json", "functions/_middleware.js", "functions/api/chat.js", "functions/api/[[path]].js", "functions/api/runtime-probe.js"]) await access(file);
           for (const file of ["dist/functions", "dist/_worker.js", "_worker.js"]) {
             try { await access(file); throw new Error("Unexpected Advanced Mode artifact: " + file); }
             catch (error) { if (error?.code !== "ENOENT") throw error; }
