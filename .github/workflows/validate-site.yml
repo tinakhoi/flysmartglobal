@@ -233,40 +233,88 @@ jobs:
             exit 1
           fi
           RESPONSIVE_BASE_URL="$PREVIEW_URL/" node tests/destination-search-smoke.mjs
-      - name: Deploy exact dist artifact to an isolated Cloudflare Pages Preview
+      - name: Deploy exact Git-integrated Cloudflare Pages Preview
         id: pages_preview
         if: github.event_name == 'pull_request'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          PREVIEW_BRANCH: pr-${{ github.event.pull_request.number }}
+          SOURCE_BRANCH: ${{ github.head_ref }}
+          SOURCE_COMMIT: ${{ github.event.pull_request.head.sha }}
         run: |
           set -euo pipefail
-          if [[ -z "$CLOUDFLARE_API_TOKEN" || -z "$CLOUDFLARE_ACCOUNT_ID" ]]; then
-            echo "::error::Cloudflare Preview deployment credentials are unavailable."
+          if [[ -z "$CLOUDFLARE_API_TOKEN" || -z "$CLOUDFLARE_ACCOUNT_ID" || -z "$SOURCE_BRANCH" || -z "$SOURCE_COMMIT" ]]; then
+            echo "::error::Cloudflare Pages Git Preview deployment inputs are unavailable."
             exit 1
           fi
-          # Upload the exact artifact built and checked in this job. This bypasses
-          # Pages dashboard build-output drift while keeping the deployment on a
-          # PR-only branch; it cannot replace the production main deployment.
-          npx --yes wrangler@4 pages deploy dist --project-name flysmartglobal --branch "$PREVIEW_BRANCH" 2>&1 | tee /tmp/fsg-pages-preview.log
-          IMMUTABLE_URL="$(grep -Eo 'https://[a-z0-9-]+\.flysmartglobal\.pages\.dev' /tmp/fsg-pages-preview.log | head -n 1 || true)"
-          ALIAS_URL="https://$PREVIEW_BRANCH.flysmartglobal.pages.dev"
-          if [ -z "$IMMUTABLE_URL" ] || [ -z "$ALIAS_URL" ]; then
-            echo "::error::Wrangler did not return both immutable and branch-alias Pages Preview URLs."
-            cat /tmp/fsg-pages-preview.log
+          API="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/flysmartglobal"
+          AUTH="Authorization: Bearer $CLOUDFLARE_API_TOKEN"
+          echo "Reading current Pages Git build configuration."
+          CURRENT="$(curl --fail-with-body --silent --show-error "$API" -H "$AUTH")"
+          if ! printf '%s' "$CURRENT" | jq -e '.success == true' >/dev/null; then
+            echo "::error::Cloudflare Pages project configuration could not be read."
+            printf '%s\n' "$CURRENT" | jq '{success,errors,messages}' || true
             exit 1
           fi
+          echo "Configuring Git-integrated Advanced Mode build: node scripts/build-pages.mjs -> dist."
+          UPDATED="$(curl --fail-with-body --silent --show-error -X PATCH "$API" \
+            -H "$AUTH" -H 'Content-Type: application/json' \
+            --data '{"build_config":{"build_command":"node scripts/build-pages.mjs","destination_dir":"dist","root_dir":"/"}}')"
+          if ! printf '%s' "$UPDATED" | jq -e '.success == true' >/dev/null; then
+            echo "::error::Cloudflare Pages build configuration update failed. Verify the Actions token has Pages Write permission."
+            printf '%s\n' "$UPDATED" | jq '{success,errors,messages}' || true
+            exit 1
+          fi
+          printf '%s' "$UPDATED" | jq -r '"Pages build config: command=" + (.result.build_config.build_command // "null") + ", output=" + (.result.build_config.destination_dir // "null")'
+          echo "Requesting a Git-backed Preview for $SOURCE_BRANCH at $SOURCE_COMMIT."
+          DEPLOYMENT="$(curl --fail-with-body --silent --show-error -X POST "$API/deployments" \
+            -H "$AUTH" \
+            -F "branch=$SOURCE_BRANCH" \
+            -F "commit_hash=$SOURCE_COMMIT" \
+            -F "commit_message=FLYSMARTGLOBAL B1 Advanced Mode Preview verification")"
+          if ! printf '%s' "$DEPLOYMENT" | jq -e '.success == true and (.result.id | type == "string")' >/dev/null; then
+            echo "::error::Cloudflare could not create the Git-backed Pages Preview deployment."
+            printf '%s\n' "$DEPLOYMENT" | jq '{success,errors,messages}' || true
+            exit 1
+          fi
+          DEPLOYMENT_ID="$(printf '%s' "$DEPLOYMENT" | jq -r '.result.id')"
+          IMMUTABLE_URL="$(printf '%s' "$DEPLOYMENT" | jq -r '.result.url // empty')"
+          ALIAS_URL="$(printf '%s' "$DEPLOYMENT" | jq -r '.result.aliases[0] // empty')"
+          if [ -z "$IMMUTABLE_URL" ]; then
+            echo "::error::Cloudflare created a deployment but returned no immutable Preview URL."
+            printf '%s' "$DEPLOYMENT" | jq '{result:{id:.result.id,aliases:.result.aliases,url:.result.url,latest_stage:.result.latest_stage}}'
+            exit 1
+          fi
+          echo "deployment_id=$DEPLOYMENT_ID" >> "$GITHUB_OUTPUT"
           echo "immutable_preview_url=$IMMUTABLE_URL" >> "$GITHUB_OUTPUT"
           echo "preview_alias_url=$ALIAS_URL" >> "$GITHUB_OUTPUT"
-          # Probe the branch alias first; retain the immutable URL as a diagnostic
-          # fallback instead of assuming both hostnames route identically.
+          echo "Waiting for Git-integrated Pages deployment to finish: $DEPLOYMENT_ID"
+          DEPLOYED=false
+          for attempt in $(seq 1 60); do
+            STATUS="$(curl --fail-with-body --silent --show-error "$API/deployments/$DEPLOYMENT_ID" -H "$AUTH")"
+            STAGE_STATUS="$(printf '%s' "$STATUS" | jq -r '.result.latest_stage.status // empty')"
+            STAGE_NAME="$(printf '%s' "$STATUS" | jq -r '.result.latest_stage.name // empty')"
+            SKIPPED="$(printf '%s' "$STATUS" | jq -r '.result.is_skipped // false')"
+            echo "Pages deployment stage: $STAGE_NAME / $STAGE_STATUS"
+            if [ "$SKIPPED" = "true" ] || [ "$STAGE_STATUS" = "failure" ] || [ "$STAGE_STATUS" = "canceled" ]; then
+              printf '%s' "$STATUS" | jq '{result:{id:.result.id,is_skipped:.result.is_skipped,skip_reason:.result.skip_reason,latest_stage:.result.latest_stage,stages:.result.stages}}'
+              echo "::error::Git-integrated Pages Preview deployment did not complete successfully."
+              exit 1
+            fi
+            if [ "$STAGE_STATUS" = "success" ] && [ "$STAGE_NAME" = "deploy" ]; then DEPLOYED=true; break; fi
+            sleep 5
+          done
+          if [ "$DEPLOYED" != "true" ]; then
+            echo "::error::Timed out waiting for Git-integrated Pages Preview deployment."
+            exit 1
+          fi
+          echo "Probing Pages Advanced Mode on the Git-integrated deployment."
           PREVIEW_URL=""
           for candidate in "$ALIAS_URL" "$IMMUTABLE_URL"; do
-            echo "Checking Advanced Mode handler at $candidate"
+            [ -n "$candidate" ] || continue
             READY=false
-            for attempt in $(seq 1 15); do
-              HEADERS="$(curl --silent --show-error --max-time 5 -D - -o /dev/null "$candidate/api/chat?fsg_worker_probe=$GITHUB_SHA-$attempt" || true)"
+            for attempt in $(seq 1 30); do
+              HEADERS="$(curl --silent --show-error --max-time 8 -D - -o /dev/null "$candidate/api/chat?fsg_worker_probe=$SOURCE_COMMIT-$attempt" || true)"
               if printf '%s' "$HEADERS" | tr '[:upper:]' '[:lower:]' | grep -qi 'x-fsg-gemini-handler: pages-advanced-worker'; then
                 PREVIEW_URL="$candidate"
                 READY=true
@@ -275,12 +323,12 @@ jobs:
               sleep 2
             done
             if [ "$READY" = "true" ]; then break; fi
-            echo "No Advanced Mode header observed at $candidate; final response:"
-            curl --silent --show-error --max-time 5 -D - "$candidate/api/chat?fsg_final_probe=$GITHUB_SHA" -o /tmp/fsg-chat-probe.txt || true
-            head -c 300 /tmp/fsg-chat-probe.txt || true
+            echo "Advanced Mode header not observed at $candidate; final response:"
+            curl --silent --show-error --max-time 8 -D - "$candidate/api/chat?fsg_final_probe=$SOURCE_COMMIT" -o /tmp/fsg-chat-probe.txt || true
+            head -c 500 /tmp/fsg-chat-probe.txt || true
           done
           if [ -z "$PREVIEW_URL" ]; then
-            echo "::error::Neither Pages Preview hostname invoked the uploaded Advanced Mode worker."
+            echo "::error::Git-integrated Preview still does not invoke Pages Advanced Mode _worker.js."
             exit 1
           fi
           echo "preview_url=$PREVIEW_URL" >> "$GITHUB_OUTPUT"
