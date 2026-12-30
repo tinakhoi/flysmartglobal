@@ -223,7 +223,7 @@ jobs:
       - name: Diagnose Pages Worker API routing and Gemini binding
         if: github.ref == 'refs/heads/main' || github.event_name == 'pull_request'
         env:
-          PREVIEW_URL: https://f0624794.flysmartglobal.pages.dev
+          PREVIEW_URL: https://37252054.flysmartglobal.pages.dev
         run: |
           node --input-type=module <<'NODE'
           const base = process.env.PREVIEW_URL;
@@ -233,7 +233,7 @@ jobs:
             { name: "immutable-preview-health", url: base + "/api/health" + cacheBust, method: "GET" },
             { name: "immutable-preview-chat-get", url: base + "/api/chat" + cacheBust, method: "GET" },
             { name: "immutable-preview-chat-post", url: base + "/api/chat" + cacheBust, method: "POST", body: JSON.stringify({ message: "Reply with exactly FSG_GEMINI_SMOKE_OK.", language: "en" }) },
-            { name: "branch-alias-homepage", url: "https://fix-cloudflare-api-b.flysmartglobal.pages.dev/" + cacheBust, method: "GET" },
+            { name: "branch-alias-homepage", url: "https://fix-cloudflare-preview-api-b.flysmartglobal.pages.dev/" + cacheBust, method: "GET" },
             { name: "upstream-health", url: "https://flysmartglobal-api.tinakhoi0303.workers.dev/api/health" + cacheBust, method: "GET" }
           ];          for (const item of requests) {
             try {
@@ -260,7 +260,7 @@ jobs:
       - name: Verify real Gemini chat through the Pages Advanced Worker
         if: github.ref == 'refs/heads/main' || github.event_name == 'pull_request'
         env:
-          PREVIEW_URL: https://f0624794.flysmartglobal.pages.dev
+          PREVIEW_URL: https://37252054.flysmartglobal.pages.dev
         run: |
           node --input-type=module <<'NODE'
           const base = process.env.PREVIEW_URL;
@@ -284,12 +284,12 @@ jobs:
       - name: Diagnose Preview and upstream API routing
         if: github.ref == 'refs/heads/main' || github.event_name == 'pull_request'
         env:
-          PREVIEW_URL: https://f0624794.flysmartglobal.pages.dev
+          PREVIEW_URL: https://37252054.flysmartglobal.pages.dev
         run: |
           node --input-type=module <<'NODE'
           const targets = [
             process.env.PREVIEW_URL + "/api/legal/coverage",
-            "https://f0624794.flysmartglobal.pages.dev/api/legal/coverage",
+            "https://37252054.flysmartglobal.pages.dev/api/legal/coverage",
             process.env.PREVIEW_URL + "/api/chat",
             "https://flysmartglobal-api.tinakhoi0303.workers.dev/api/legal/coverage"
           ];
