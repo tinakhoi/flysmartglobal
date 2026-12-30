@@ -127,7 +127,7 @@ export async function onRequest(context) {
     // reusing the already-configured Pages GEMINI_API_KEY; no new paid service.
     if (requestUrl.pathname === "/api/chat") {
       if (request.method !== "POST") return Response.json({ok:false,error:"Method not allowed.",code:"CHAT_METHOD_NOT_ALLOWED"},{status:405,headers:{"Cache-Control":"no-store","X-FSG-GEMINI-HANDLER":"pages-functions-middleware","X-FSG-PAGES-FUNCTIONS":"pages-middleware"}});
-      if (!env?.GEMINI_API_KEY) return Response.json({ok:false,error:"Gemini is not configured for this Pages deployment.",code:"GEMINI_KEY_NOT_BOUND"},{status:503,headers:{"Cache-Control":"no-store","X-FSG-GEMINI-HANDLER":"pages-functions-middleware"}});
+      if (!env?.GEMINI_API_KEY) return Response.json({ok:false,error:"Gemini is not configured for this Pages deployment.",code:"GEMINI_KEY_NOT_BOUND"},{status:503,headers:{"Cache-Control":"no-store","X-FSG-GEMINI-HANDLER":"pages-functions-middleware","X-FSG-PAGES-FUNCTIONS":"pages-middleware"}});
       try { return await handleGeminiChat(request, env.GEMINI_API_KEY); }
       catch (error) {
         console.error("FLYSMARTGLOBAL Gemini chat bridge failed:",String(error?.message||error).slice(0,180));
