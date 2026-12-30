@@ -414,32 +414,33 @@ else:
         if token not in migration_text:
             errors.append(f"Safe Trip ride-details migration is missing field: {token}")
 
-# Cloudflare Pages Advanced Mode owns all requests through _worker.js.
-# The /functions directory is ignored by Cloudflare in this mode and must not
-# be maintained as a second, misleading API router.
+# Cloudflare Pages uses one global middleware before static assets.
 if not (ROOT / "404.html").exists():
-    errors.append("Top-level 404.html is required to prevent Pages SPA fallback from swallowing API requests")
-
-pages_worker = ROOT / "_worker.js"
-if not pages_worker.exists():
-    errors.append("Cloudflare Pages Advanced Mode router is missing: _worker.js")
+    errors.append("Top-level 404.html is required to preserve explicit SPA fallback after API routing")
+pages_router = ROOT / "functions" / "_middleware.js"
+if not pages_router.exists():
+    errors.append("Cloudflare Pages global middleware is missing: functions/_middleware.js")
 else:
-    pages_worker_text = pages_worker.read_text(encoding="utf-8")
+    pages_router_text = pages_router.read_text(encoding="utf-8")
     for token in (
-        'const PRODUCTION_HOST = "flysmartglobal.pages.dev"',
+        'export async function onRequest(context)',
         'const PRODUCTION_API_ORIGIN = "https://flysmartglobal-api.tinakhoi0303.workers.dev"',
-        'if (requestUrl.pathname.startsWith("/api/"))',
+        'requestUrl.pathname === "/api/chat"',
         "new Request(upstreamUrl, request)",
         'upstreamRequest.headers.delete("Host")',
         'upstreamRequest.headers.set("Origin", "https://" + PRODUCTION_HOST)',
         "return await fetch(upstreamRequest)",
+        "context.next(",
     ):
-        if token not in pages_worker_text:
-            errors.append(f"Cloudflare Pages Advanced Mode router is missing: {token}")
-    if "flysmartglobal-api-staging.tinakhoi0303.workers.dev" in pages_worker_text:
-        errors.append("Cloudflare Pages Advanced Mode router must not send immutable previews to an unverified staging Worker")
-if (ROOT / "functions").exists():
-    errors.append("Unused Pages Functions directory duplicates the Advanced Mode router and must be removed")
+        if token not in pages_router_text:
+            errors.append(f"Cloudflare Pages global middleware is missing: {token}")
+    if "flysmartglobal-api-staging.tinakhoi0303.workers.dev" in pages_router_text:
+        errors.append("Cloudflare Pages middleware must not route immutable previews to an unverified staging Worker")
+if (ROOT / "_worker.js").exists():
+    errors.append("Do not deploy both _worker.js and Pages Functions; the global Pages middleware is the sole router")
+function_files = sorted(path.name for path in (ROOT / "functions").glob("*.js")) if (ROOT / "functions").exists() else []
+if function_files != ["_middleware.js"]:
+    errors.append(f"Expected exactly one Pages Function router functions/_middleware.js; found {function_files}")
 worker_config = ROOT / "worker" / "wrangler.toml"
 if not worker_config.exists():
     errors.append("Safe Trip Worker configuration is missing")
