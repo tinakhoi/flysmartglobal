@@ -129,11 +129,7 @@ test("Homepage AI chat uses only the same-origin Pages API route",()=>{
   assert.doesNotMatch(homepage,/flysmartglobal-api\.tinakhoi0303\.workers\.dev\/api\/chat/);
 });
 
-test("Pages route manifest includes only API and the 15 supported locale prefixes",()=>{
-  assert.ok(routes.include.includes("/api/*"));
-  assert.equal(routes.include.includes("/*"),false);
-  assert.equal(routes.exclude.includes("/api/*"),false);
-  for(const locale of ["en","vi","de","fr","es","zh-cn","zh-tw","ja","ko","it","pt","ru","ar","th","id"]){
-    assert.ok(routes.include.includes("/"+locale+"/*"),"missing locale route "+locale);
-  }
+test("Pages route manifest invokes the Functions router on all paths",()=>{
+  assert.deepEqual(routes.include,["/*"]);
+  assert.deepEqual(routes.exclude,[]);
 });
