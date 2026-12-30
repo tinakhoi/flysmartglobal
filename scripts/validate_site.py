@@ -438,7 +438,7 @@ else:
 if (ROOT / "_worker.js").exists():
     errors.append("Stale Advanced Mode _worker.js must be removed when using Pages Functions middleware")
 
-for route_path in ("functions/api/chat.js", "functions/api/[[path]].js"):
+for route_path in ("functions/api/chat.js", "functions/api/[[path]].js", "functions/api/runtime-probe.js"):
     route_file = ROOT / route_path
     if not route_file.exists():
         errors.append(f"Explicit Pages API route is missing: {route_path}")
