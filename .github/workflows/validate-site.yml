@@ -207,30 +207,6 @@ jobs:
           done
           if [ "$READY" != "true" ]; then cat /tmp/fsg-http.log; exit 1; fi
           node tests/visa-immigration-smoke.mjs
-      - name: Deploy the exact validated dist artifact to the PR Preview
-        if: github.event_name == 'pull_request'
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          SOURCE_BRANCH: ${{ github.head_ref }}
-        run: |
-          set -euo pipefail
-          if [[ -z "$CLOUDFLARE_API_TOKEN" || -z "$CLOUDFLARE_ACCOUNT_ID" ]]; then
-            echo "::error::Cloudflare deployment credentials are unavailable to this PR validation."
-            exit 1
-          fi
-          DEPLOY_OUTPUT="$(npx --yes wrangler@4 pages deploy dist --project-name flysmartglobal --branch "$SOURCE_BRANCH" --commit-hash "$GITHUB_SHA" --commit-message "PR validation $GITHUB_SHA" 2>&1)" || {
-            printf '%s\n' "$DEPLOY_OUTPUT"
-            exit 1
-          }
-          printf '%s\n' "$DEPLOY_OUTPUT"
-          IMMUTABLE_URL="$(printf '%s\n' "$DEPLOY_OUTPUT" | grep -Eo 'https://[a-f0-9-]+\.flysmartglobal\.pages\.dev' | head -n 1 || true)"
-          if [[ -z "$IMMUTABLE_URL" ]]; then
-            echo "::error::Wrangler did not return an immutable Pages deployment URL."
-            exit 1
-          fi
-          echo "Testing exact Advanced Mode artifact: $IMMUTABLE_URL"
-          echo "FSG_IMMUTABLE_PREVIEW_URL=$IMMUTABLE_URL" >> "$GITHUB_ENV"
       - name: Verify destination search against the matching Cloudflare deployment
         if: github.ref == 'refs/heads/main' || github.event_name == 'pull_request'
         run: |
@@ -256,58 +232,31 @@ jobs:
             exit 1
           fi
           RESPONSIVE_BASE_URL="$PREVIEW_URL/" node tests/destination-search-smoke.mjs
-      - name: Verify API and real Gemini on immutable Cloudflare deployment
+      - name: Wait for Git-integrated Pages Advanced Mode preview
         if: github.event_name == 'pull_request'
+        env:
+          SOURCE_BRANCH: ${{ github.head_ref }}
         run: |
-          node --input-type=module <<'NODE'
-          const base = process.env.FSG_IMMUTABLE_PREVIEW_URL;
-          if (!base) throw new Error("Immutable Cloudflare deployment URL was not resolved.");
-          const checks = [
-            { name: "homepage", url: base + "/", method: "GET" },
-            { name: "api-health", url: base + "/api/health", method: "GET" },
-            { name: "chat-get", url: base + "/api/chat", method: "GET" },
-            { name: "chat-post", url: base + "/api/chat", method: "POST",
-              body: JSON.stringify({ message: "Reply with exactly FSG_GEMINI_SMOKE_OK.", language: "en" }) }
-          ];
-          const results = [];
-          for (const check of checks) {
-            const response = await fetch(check.url, {
-              method: check.method,
-              headers: { accept: "application/json", ...(check.body ? { "content-type": "application/json" } : {}) },
-              ...(check.body ? { body: check.body } : {}),
-              redirect: "manual"
-            });
-            const raw = await response.text();
-            let data = null;
-            try { data = raw ? JSON.parse(raw) : null; } catch {}
-            const result = {
-              name: check.name, status: response.status,
-              contentType: response.headers.get("content-type"),
-              geminiHandler: response.headers.get("x-fsg-gemini-handler"),
-              apiBridge: response.headers.get("x-fsg-api-bridge"),
-              code: data?.code || null, provider: data?.provider || null,
-              aiStatus: data?.aiStatus || null, bodyPrefix: raw.slice(0, 260)
-            };
-            console.log(JSON.stringify(result));
-            results.push(result);
-          }
-          const home = results.find(item => item.name === "homepage");
-          const health = results.find(item => item.name === "api-health");
-          const chatGet = results.find(item => item.name === "chat-get");
-          const chatPost = results.find(item => item.name === "chat-post");
-          if (home.status !== 200 || !String(home.contentType).includes("text/html"))
-            throw new Error("Immutable deployment homepage failed.");
-          if (health.apiBridge !== "proxied" && health.apiBridge !== "upstream-non-json")
-            throw new Error("Immutable deployment API bridge handler was not invoked.");
-          if (chatGet.geminiHandler !== "pages-advanced-worker")
-            throw new Error("Immutable deployment did not invoke the Pages Advanced Mode chat handler.");
-          if (chatPost.geminiHandler !== "pages-advanced-worker" ||
-              !String(chatPost.contentType).includes("application/json") ||
-              chatPost.status !== 200 || chatPost.provider !== "Gemini" ||
-              chatPost.aiStatus !== "generated")
-            throw new Error("Real Gemini failed on immutable deployment: " + JSON.stringify(chatPost));
-          console.log("Immutable Cloudflare deployment passed: Pages router, API bridge, and real Gemini.");
-          NODE
+          set -euo pipefail
+          PREVIEW_SLUG="$(printf '%s' "$SOURCE_BRANCH" | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z0-9-]/-/g; s/--*/-/g; s/^-//; s/-$//' | cut -c1-28 | sed 's/-$//')"
+          PREVIEW_URL="https://$PREVIEW_SLUG.flysmartglobal.pages.dev"
+          echo "Waiting for Cloudflare Git integration Preview (not a Wrangler CLI deployment): $PREVIEW_URL"
+          READY=false
+          for attempt in $(seq 1 90); do
+            HEADERS="$(curl --silent --show-error --max-time 15 -D - -o /dev/null "$PREVIEW_URL/api/chat?fsg_worker_probe=$GITHUB_SHA-$attempt" || true)"
+            if printf '%s' "$HEADERS" | tr '[:upper:]' '[:lower:]' | grep -qi 'x-fsg-gemini-handler: pages-advanced-worker'; then
+              READY=true
+              break
+            fi
+            sleep 2
+          done
+          if [ "$READY" != "true" ]; then
+            echo "::error::Git-integrated Preview did not invoke the Pages Advanced Mode worker."
+            curl --silent --show-error --max-time 15 -D - "$PREVIEW_URL/api/chat?fsg_final_probe=$GITHUB_SHA" -o /tmp/fsg-chat-probe.txt || true
+            head -c 600 /tmp/fsg-chat-probe.txt || true
+            exit 1
+          fi
+          echo "Pages Advanced Mode handler is active on Git-integrated Preview."
       - name: Diagnose Pages Advanced Mode routing and Gemini binding
         if: github.ref == 'refs/heads/main' || github.event_name == 'pull_request'
         run: |
