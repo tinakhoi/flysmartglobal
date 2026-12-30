@@ -419,10 +419,13 @@ else:
 # it with Advanced Mode _worker.js because that disables file-based routing.
 pages_functions_dir = ROOT / "functions"
 pages_api_handler = pages_functions_dir / "api" / "[[path]].js"
+pages_chat_handler = pages_functions_dir / "api" / "chat.js"
 if not pages_functions_dir.is_dir():
     errors.append("Cloudflare Pages Functions directory is missing")
 if not pages_api_handler.exists():
     errors.append("Cloudflare Pages API catch-all handler is missing")
+if not pages_chat_handler.exists():
+    errors.append("Cloudflare Pages explicit Gemini chat handler is missing")
 pages_locale_middleware = pages_functions_dir / "_middleware.js"
 if not pages_locale_middleware.exists():
     errors.append("Cloudflare Pages 15-locale middleware is missing")
@@ -439,6 +442,7 @@ else:
         'await rm(resolve(output, "_worker.js"), { force: true })',
         'writeFile(resolve(output, "_routes.json")',
         'functions/api/[[path]].js',
+        'functions/api/chat.js',
     ):
         if token not in pages_build_text:
             errors.append(f"Cloudflare Pages static build script is missing: {token}")
@@ -448,6 +452,12 @@ if pages_locale_middleware.exists():
     for token in ("export const LOCALES", "context.next(rewrittenRequest(request, route.assetPath))", "x-fsg-route-locale", "x-fsg-locale-fallback", "universal-website-language-bridge.js"):
         if token not in locale_text:
             errors.append(f"Cloudflare Pages locale middleware is missing: {token}")
+
+if pages_chat_handler.exists():
+    chat_text = pages_chat_handler.read_text(encoding="utf-8")
+    for token in ('const languages = { en: "English", es: "Spanish", vi: "Vietnamese" }', 'GEMINI_API_KEY', 'gemini-3.8-flash', 'gemini-3.5-flash-lite', 'provider: "Gemini"', 'aiStatus: "generated"', 'X-FSG-GEMINI-HANDLER'):
+        if token not in chat_text:
+            errors.append(f"Cloudflare Pages Gemini chat handler is missing: {token}")
 
 if pages_api_handler.exists():
     pages_api_text = pages_api_handler.read_text(encoding="utf-8")
