@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 
 const apiSource = await readFile(new URL("../functions/api/[[path]].js", import.meta.url), "utf8");
 const homepage = await readFile(new URL("../index.html", import.meta.url), "utf8");
+const routes = JSON.parse(await readFile(new URL("../_routes.json", import.meta.url), "utf8"));
 const { onRequest: apiRequest } = await import("data:text/javascript;base64," + Buffer.from(apiSource).toString("base64"));
 
 test("Pages API catch-all proxies non-chat paths once to the canonical API Worker", async () => {
@@ -116,4 +117,10 @@ test("Gemini returns a controlled JSON error when its existing secret is missing
 test("Homepage AI chat uses only the canonical Pages API route", () => {
   assert.match(homepage,/fetch\('\/api\/chat', chatRequest\)/);
   assert.doesNotMatch(homepage,/flysmartglobal-api\.tinakhoi0303\.workers\.dev\/api\/chat/);
+});
+
+test("Pages route manifest has one global rule and no overlapping API include", () => {
+  assert.deepEqual(routes.include, ["/*"]);
+  assert.equal(routes.include.includes("/api/*"), false);
+  assert.equal(routes.exclude.includes("/api/*"), false);
 });
