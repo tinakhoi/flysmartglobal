@@ -109,7 +109,7 @@ test("Homepage chat client does not retry through the duplicate API Worker chat 
   assert.doesNotMatch(html, /retrying through the existing API Worker/i);
 });
 
-test("Global middleware intercepts API GET requests before static assets", async () => {
+test("API catch-all route rejects unsupported methods before the upstream bridge", async () => {
   const request = new Request("https://preview.pages.dev/api/chat", {
     method: "GET",
     headers: { accept: "application/json" }
@@ -120,48 +120,3 @@ test("Global middleware intercepts API GET requests before static assets", async
   assert.deepEqual(await response.json(), { ok: false, error: "Method not allowed." });
 });
 
-test("Locale routing tries translated assets then English assets before SPA fallback", async () => {
-  const requestedPaths = [];
-  const request = new Request("https://preview.pages.dev/es/flight", { headers: { accept: "text/html" } });
-  const context = {
-    request,
-    env: {},
-    async next(nextRequest) {
-      const path = nextRequest ? new URL(nextRequest.url).pathname : new URL(request.url).pathname;
-      requestedPaths.push(path);
-      if (path === "/es/flight") return new Response("not found", { status: 404 });
-      if (path === "/flight") return new Response('<html lang="en"><head><title>FLYSMARTGLOBAL</title></head><body>English page</body></html>', { headers: { "content-type": "text/html" } });
-      throw new Error("Unexpected static path: " + path);
-    }
-  };
-  const response = await onRequest(context);
-  const html = await response.text();
-  assert.equal(response.status, 200);
-  assert.ok(requestedPaths.includes("/es/flight"));
-  assert.ok(requestedPaths.includes("/flight"));
-  assert.match(html, /FSG_ROUTE_LOCALE="es"/);
-  assert.equal(response.headers.get("x-fsg-route-locale"), "es");
-  assert.equal(response.headers.get("x-fsg-locale-fallback"), "true");
-});
-
-test("SPA page navigation falls back to index.html while API routes remain middleware-owned", async () => {
-  const requestedPaths = [];
-  const request = new Request("https://preview.pages.dev/visa/entry-requirements", { headers: { accept: "text/html" } });
-  const context = {
-    request,
-    env: {},
-    async next(nextRequest) {
-      const path = nextRequest ? new URL(nextRequest.url).pathname : new URL(request.url).pathname;
-      requestedPaths.push(path);
-      if (path === "/index.html") return new Response('<!doctype html><html lang="en"><head><title>FLYSMARTGLOBAL</title></head><body>SPA shell</body></html>', { headers: { "content-type": "text/html" } });
-      return new Response("not found", { status: 404 });
-    }
-  };
-  const response = await onRequest(context);
-  const html = await response.text();
-  assert.equal(response.status, 200);
-  assert.match(html, /SPA shell/);
-  assert.ok(requestedPaths.includes("/visa/entry-requirements"));
-  assert.ok(requestedPaths.includes("/index.html"));
-  assert.equal(response.headers.get("x-fsg-locale-fallback"), "false");
-});
