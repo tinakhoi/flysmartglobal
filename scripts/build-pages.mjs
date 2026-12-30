@@ -14,7 +14,7 @@ if (routes.version !== 1 || !Array.isArray(routes.include) || !Array.isArray(rou
   throw new Error("_routes.json must define Pages routes version 1 with include/exclude arrays.");
 }
 
-// Pages Function source remains at repository-root /functions/[[path]].js.
+// Pages Function sources remain at repository-root /functions/_middleware.js and /functions/api/[[path]].js.
 // It is compiled by Pages and must not be copied into the static asset bundle.
 const excluded = new Set([
   ".git", ".github", "android", "docs", "dist", "functions",
@@ -38,4 +38,4 @@ for (const file of requiredFiles) {
 
 console.log("FLYSMARTGLOBAL Pages build passed.");
 console.log("Static output directory: dist/");
-console.log("Pages catch-all router: functions/[[path]].js (single request handler).");
+console.log("Pages routing: one locale middleware plus one API catch-all route.");
