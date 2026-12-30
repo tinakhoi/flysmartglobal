@@ -129,7 +129,7 @@ jobs:
               --data "$PAYLOAD" -o /tmp/fsg-ai-chat.json -w '%{http_code}')
             echo "Direct API Worker AI chat HTTP status: $AI_STATUS"
           fi
-          if [[ "$AI_STATUS" == "429" ]] && node --input-type=module -e 'import fs from "node:fs";let d;try{d=JSON.parse(fs.readFileSync("/tmp/fsg-ai-chat.json","utf8"))}catch{};process.exit(d?.error_code===1027 || /daily request limit/i.test(d?.detail||"") ? 0 : 1)'; then
+          if [[ "$AI_STATUS" == "429" ]] && { grep -qi 'error code: 1027\|workers_daily_limit\|daily request limit' /tmp/fsg-ai-chat.json || node --input-type=module -e 'import fs from "node:fs";let d;try{d=JSON.parse(fs.readFileSync("/tmp/fsg-ai-chat.json","utf8"))}catch{};process.exit(d?.error_code===1027 || d?.error_name==="workers_daily_limit" || /daily request limit/i.test(d?.detail||"") ? 0 : 1)'; }; then
             echo "::warning::AI route fallback reached the configured Cloudflare API Worker, but the Free-tier daily request cap (Error 1027) is exhausted. Runtime generation will be retested after Cloudflare resets the quota."
             exit 0
           fi
