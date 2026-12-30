@@ -211,15 +211,24 @@ jobs:
             const payload = await response.json().catch(() => null);
             if (!response.ok || payload?.success !== true) throw new Error("Cloudflare Pages deployments API failed: HTTP " + response.status + " " + JSON.stringify(payload?.errors || payload).slice(0, 800));
             const deployments = Array.isArray(payload.result) ? payload.result : [];
-            const match = deployments.find(item => item.environment === "preview" && item.deployment_trigger?.metadata?.commit_hash === expectedCommit && item.latest_stage?.status === "success" && typeof item.url === "string");
-            if (match) {
-              fs.appendFileSync(process.env.GITHUB_ENV, "FSG_PREVIEW_URL=" + match.url + "\n");
-              console.log("Resolved exact Preview deployment for PR commit:", expectedCommit, "URL:", match.url, "deployment:", match.id);
-              const detailResponse = await fetch(endpoint.replace("?env=preview&per_page=25", "/" + match.id), { headers: { authorization: "Bearer " + process.env.CLOUDFLARE_API_TOKEN, accept: "application/json" } });
+            const exactDeployment = deployments.find(item => item.environment === "preview" && item.deployment_trigger?.metadata?.commit_hash === expectedCommit);
+            if (exactDeployment && exactDeployment.latest_stage?.status === "failure") {
+              const logsUrl = endpoint.replace("?env=preview&per_page=25", "/" + exactDeployment.id + "/history/logs");
+              const logsResponse = await fetch(logsUrl, { headers: { authorization: "Bearer " + process.env.CLOUDFLARE_API_TOKEN, accept: "application/json" } });
+              const logsPayload = await logsResponse.json().catch(() => null);
+              const failureLogs = (logsPayload?.result?.data || []).map(item => item.line || "").filter(line => /error|failed|failure|functions|wrangler|build|route/i.test(line)).slice(-60);
+              console.log("Exact Pages Preview deployment failed:", exactDeployment.id, exactDeployment.latest_stage?.name);
+              console.log("Exact Preview failure diagnostics:", JSON.stringify(failureLogs));
+              throw new Error("Cloudflare Pages Preview build failed for the latest Pages source commit: " + expectedCommit);
+            }
+            if (exactDeployment && exactDeployment.latest_stage?.status === "success" && typeof exactDeployment.url === "string") {
+              fs.appendFileSync(process.env.GITHUB_ENV, "FSG_PREVIEW_URL=" + exactDeployment.url + "\n");
+              console.log("Resolved exact Preview deployment for Pages source commit:", expectedCommit, "URL:", exactDeployment.url, "deployment:", exactDeployment.id);
+              const detailResponse = await fetch(endpoint.replace("?env=preview&per_page=25", "/" + exactDeployment.id), { headers: { authorization: "Bearer " + process.env.CLOUDFLARE_API_TOKEN, accept: "application/json" } });
               const detailPayload = await detailResponse.json().catch(() => null);
               const detail = detailPayload?.result || {};
               console.log("Preview build configuration:", JSON.stringify({ uses_functions: detail.uses_functions, build_config: detail.build_config, latest_stage: detail.latest_stage }));
-              const logsUrl = endpoint.replace("?env=preview&per_page=25", "/" + match.id + "/history/logs");
+              const logsUrl = endpoint.replace("?env=preview&per_page=25", "/" + exactDeployment.id + "/history/logs");
               const logsResponse = await fetch(logsUrl, { headers: { authorization: "Bearer " + process.env.CLOUDFLARE_API_TOKEN, accept: "application/json" } });
               const logsPayload = await logsResponse.json().catch(() => null);
               const relevantLogs = (logsPayload?.result?.data || []).map(item => item.line || "").filter(line => /build command|wrangler|_worker|functions|dist|output|compiled|success|error|fail/i.test(line)).slice(-35);
