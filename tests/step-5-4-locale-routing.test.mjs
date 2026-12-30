@@ -5,7 +5,7 @@ import { readFile } from "node:fs/promises";
 const helperSource=await readFile(new URL("../functions/lib/locale-routing.js",import.meta.url),"utf8");
 const routeSource=await readFile(new URL("../functions/[locale]/[[path]].js",import.meta.url),"utf8");
 const helperUrl="data:text/javascript;base64,"+Buffer.from(helperSource).toString("base64");
-const routeModuleSource=routeSource.replace('"../../lib/locale-routing.js"',JSON.stringify(helperUrl));
+const routeModuleSource=routeSource.replace('"../lib/locale-routing.js"',JSON.stringify(helperUrl));
 const {localeRoute,pageLanguage,injectLocaleRuntime,servePage}=await import("data:text/javascript;base64,"+Buffer.from(helperSource).toString("base64"));
 const {onRequest:localeRequest}=await import("data:text/javascript;base64,"+Buffer.from(routeModuleSource).toString("base64"));
 const manifest=JSON.parse(await readFile(new URL("../locales/manifest.json",import.meta.url),"utf8"));
