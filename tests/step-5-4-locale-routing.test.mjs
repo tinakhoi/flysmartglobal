@@ -383,12 +383,22 @@ test("single Pages catch-all routes locale pages through shared middleware and l
   const apiContext = {
     request: new Request("https://flysmartglobal.pages.dev/api/legal/coverage"),
     async next() {
-      return Response.json({ ok: true, source: "api-route" });
+      throw new Error("API paths must not fall through to static assets.");
     }
   };
-  const apiResponse = await pagesRoute(apiContext);
-  assert.deepEqual(await apiResponse.json(), { ok: true, source: "api-route" });
-  assert.equal(apiResponse.headers.get("x-fsg-route-locale"), null);
+  const originalFetch = globalThis.fetch;
+  try {
+    globalThis.fetch = async request => {
+      assert.match(String(request), /^https:\/\/flysmartglobal-api\.tinakhoi0303\.workers\.dev\/api\/legal\/coverage$/);
+      return Response.json({ ok: true, source: "api-worker" });
+    };
+    const apiResponse = await pagesRoute(apiContext);
+    assert.deepEqual(await apiResponse.json(), { ok: true, source: "api-worker" });
+    assert.equal(apiResponse.headers.get("x-fsg-route-locale"), null);
+    assert.equal(apiResponse.headers.get("x-fsg-api-bridge"), "production-pages-function");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
 });
 
 test("locale route parser supports regional Chinese route prefixes", () => {
