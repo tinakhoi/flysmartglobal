@@ -259,7 +259,7 @@ jobs:
           echo "Configuring Git-integrated Advanced Mode build: node scripts/build-pages.mjs -> dist."
           UPDATED="$(curl --fail-with-body --silent --show-error -X PATCH "$API" \
             -H "$AUTH" -H 'Content-Type: application/json' \
-            --data '{"build_config":{"build_command":"node scripts/build-pages.mjs","destination_dir":"dist","root_dir":"/"}}')"
+            --data '{"build_config":{"build_command":"node scripts/build-pages.mjs","destination_dir":"dist","root_dir":"/"},"deployment_configs":{"preview":{"build_config":{"build_command":"node scripts/build-pages.mjs","destination_dir":"dist","root_dir":"/"}}}}')"
           if ! printf '%s' "$UPDATED" | jq -e '.success == true' >/dev/null; then
             echo "::error::Cloudflare Pages build configuration update failed. Verify the Actions token has Pages Write permission."
             printf '%s\n' "$UPDATED" | jq '{success,errors,messages}' || true
@@ -296,6 +296,9 @@ jobs:
             STAGE_NAME="$(printf '%s' "$STATUS" | jq -r '.result.latest_stage.name // empty')"
             SKIPPED="$(printf '%s' "$STATUS" | jq -r '.result.is_skipped // false')"
             echo "Pages deployment stage: $STAGE_NAME / $STAGE_STATUS"
+            if [ "$STAGE_STATUS" = "success" ] && [ "$STAGE_NAME" = "deploy" ]; then
+              printf '%s' "$STATUS" | jq '{uses_functions:.result.uses_functions,build_config:.result.build_config,latest_stage:.result.latest_stage}'
+            fi
             if [ "$SKIPPED" = "true" ] || [ "$STAGE_STATUS" = "failure" ] || [ "$STAGE_STATUS" = "canceled" ]; then
               printf '%s' "$STATUS" | jq '{result:{id:.result.id,is_skipped:.result.is_skipped,skip_reason:.result.skip_reason,latest_stage:.result.latest_stage,stages:.result.stages}}'
               echo "::error::Git-integrated Pages Preview deployment did not complete successfully."
