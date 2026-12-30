@@ -185,15 +185,45 @@ jobs:
           done
           if [ "$READY" != "true" ]; then cat /tmp/fsg-http.log; exit 1; fi
           node tests/visa-immigration-smoke.mjs
+      - name: Resolve the exact Cloudflare Pages Preview deployment for this commit
+        if: github.event_name == 'pull_request'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [[ -z "$CLOUDFLARE_API_TOKEN" || -z "$CLOUDFLARE_ACCOUNT_ID" ]]; then
+            echo "::error::Cloudflare Pages read credentials are unavailable; cannot verify the exact Preview deployment."
+            exit 1
+          fi
+          GITHUB_SHA="$GITHUB_SHA" CLOUDFLARE_ACCOUNT_ID="$CLOUDFLARE_ACCOUNT_ID" CLOUDFLARE_API_TOKEN="$CLOUDFLARE_API_TOKEN" node --input-type=module <<'NODE'
+          import fs from "node:fs";
+          const sha = process.env.GITHUB_SHA;
+          const account = process.env.CLOUDFLARE_ACCOUNT_ID;
+          const endpoint = "https://api.cloudflare.com/client/v4/accounts/" + account + "/pages/projects/flysmartglobal/deployments?env=preview&per_page=25";
+          for (let attempt = 1; attempt <= 36; attempt++) {
+            const response = await fetch(endpoint, { headers: { authorization: "Bearer " + process.env.CLOUDFLARE_API_TOKEN, accept: "application/json" } });
+            const payload = await response.json().catch(() => null);
+            if (!response.ok || payload?.success !== true) throw new Error("Cloudflare Pages deployments API failed: HTTP " + response.status + " " + JSON.stringify(payload?.errors || payload).slice(0, 800));
+            const deployments = Array.isArray(payload.result) ? payload.result : [];
+            const match = deployments.find(item => item.environment === "preview" && item.deployment_trigger?.metadata?.commit_hash === sha && item.latest_stage?.status === "success" && typeof item.url === "string");
+            if (match) {
+              fs.appendFileSync(process.env.GITHUB_ENV, "FSG_PREVIEW_URL=" + match.url + "\n");
+              console.log("Resolved exact Preview deployment:", match.url, "deployment:", match.id, "commit:", sha);
+              process.exit(0);
+            }
+            const recent = deployments.slice(0, 5).map(item => ({ branch: item.deployment_trigger?.metadata?.branch, commit: item.deployment_trigger?.metadata?.commit_hash, stage: item.latest_stage?.status, url: item.url }));
+            console.log("Waiting for exact Preview deployment", attempt + "/36", JSON.stringify(recent));
+            await new Promise(resolve => setTimeout(resolve, 5000));
+          }
+          throw new Error("No successful Cloudflare Pages Preview deployment was found for this exact Git commit: " + sha);
+          NODE
       - name: Verify destination search against the matching Cloudflare deployment
         if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
         run: |
-          SOURCE_BRANCH="${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}"
-          if [ "$SOURCE_BRANCH" = "main" ]; then
-            PREVIEW_URL="https://main.flysmartglobal.pages.dev"
+          if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
+            PREVIEW_URL="${FSG_PREVIEW_URL:?Exact Cloudflare Preview deployment was not resolved}"
           else
-            PREVIEW_SLUG="$(printf '%s' "$SOURCE_BRANCH" | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z0-9-]/-/g; s/--*/-/g; s/^-//; s/-$//' | cut -c1-28 | sed 's/-$//')"
-            PREVIEW_URL="https://$PREVIEW_SLUG.flysmartglobal.pages.dev"
+            PREVIEW_URL="https://main.flysmartglobal.pages.dev"
           fi
           echo "Testing deployed destination search at $PREVIEW_URL"
           READY=false
@@ -214,9 +244,7 @@ jobs:
         if: github.event_name == 'pull_request'
         timeout-minutes: 2
         run: |
-          SOURCE_BRANCH="${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}"
-          PREVIEW_SLUG="$(printf '%s' "$SOURCE_BRANCH" | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z0-9-]/-/g; s/--*/-/g; s/^-//; s/-$//' | cut -c1-28 | sed 's/-$//')"
-          PREVIEW_URL="https://$PREVIEW_SLUG.flysmartglobal.pages.dev"
+          PREVIEW_URL="${FSG_PREVIEW_URL:?Exact Cloudflare Preview deployment was not resolved}"
           PREVIEW_URL="$PREVIEW_URL" node --input-type=module <<'NODE'
           const base = process.env.PREVIEW_URL;
           const response = await fetch(base + "/api/chat", {
@@ -236,12 +264,10 @@ jobs:
       - name: Verify Global Visa Intelligence through the matching Pages preview API bridge
         if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
         run: |
-          SOURCE_BRANCH="${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}"
-          if [ "$SOURCE_BRANCH" = "main" ]; then
-            PREVIEW_URL="https://main.flysmartglobal.pages.dev"
+          if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
+            PREVIEW_URL="${FSG_PREVIEW_URL:?Exact Cloudflare Preview deployment was not resolved}"
           else
-            PREVIEW_SLUG="$(printf '%s' "$SOURCE_BRANCH" | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z0-9-]/-/g; s/--*/-/g; s/^-//; s/-$//' | cut -c1-28 | sed 's/-$//')"
-            PREVIEW_URL="https://$PREVIEW_SLUG.flysmartglobal.pages.dev"
+            PREVIEW_URL="https://main.flysmartglobal.pages.dev"
           fi
           export PREVIEW_URL
           node --input-type=module <<'NODE'
@@ -293,12 +319,10 @@ jobs:
       - name: Verify Cloudflare Workers AI language catalogue through Pages preview API bridge
         if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
         run: |
-          SOURCE_BRANCH="${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}"
-          if [ "$SOURCE_BRANCH" = "main" ]; then
-            PREVIEW_URL="https://main.flysmartglobal.pages.dev"
+          if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
+            PREVIEW_URL="${FSG_PREVIEW_URL:?Exact Cloudflare Preview deployment was not resolved}"
           else
-            PREVIEW_SLUG="$(printf '%s' "$SOURCE_BRANCH" | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z0-9-]/-/g; s/--*/-/g; s/^-//; s/-$//' | cut -c1-28 | sed 's/-$//')"
-            PREVIEW_URL="https://$PREVIEW_SLUG.flysmartglobal.pages.dev"
+            PREVIEW_URL="https://main.flysmartglobal.pages.dev"
           fi
           PREVIEW_URL="$PREVIEW_URL" node --input-type=module <<'NODE'
           if (process.env.FSG_LIVE_API_QUOTA_LIMITED === "true") {
