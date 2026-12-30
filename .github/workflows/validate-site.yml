@@ -227,13 +227,15 @@ jobs:
         run: |
           node --input-type=module <<'NODE'
           const base = process.env.PREVIEW_URL;
+          const cacheBust = "?fsg_probe=" + Date.now();
           const requests = [
-            { name: "immutable-preview-health", url: base + "/api/health", method: "GET" },
-            { name: "immutable-preview-chat", url: base + "/api/chat", method: "POST", body: JSON.stringify({ message: "Reply with exactly FSG_GEMINI_SMOKE_OK.", language: "en" }) },
-            { name: "branch-alias-health", url: "https://fix-cloudflare-preview-api-b.flysmartglobal.pages.dev/api/health", method: "GET" },
-            { name: "upstream-health", url: "https://flysmartglobal-api.tinakhoi0303.workers.dev/api/health", method: "GET" }
-          ];
-          for (const item of requests) {
+            { name: "immutable-preview-homepage", url: base + "/" + cacheBust, method: "GET" },
+            { name: "immutable-preview-health", url: base + "/api/health" + cacheBust, method: "GET" },
+            { name: "immutable-preview-chat-get", url: base + "/api/chat" + cacheBust, method: "GET" },
+            { name: "immutable-preview-chat-post", url: base + "/api/chat" + cacheBust, method: "POST", body: JSON.stringify({ message: "Reply with exactly FSG_GEMINI_SMOKE_OK.", language: "en" }) },
+            { name: "branch-alias-homepage", url: "https://fix-cloudflare-api-b.flysmartglobal.pages.dev/" + cacheBust, method: "GET" },
+            { name: "upstream-health", url: "https://flysmartglobal-api.tinakhoi0303.workers.dev/api/health" + cacheBust, method: "GET" }
+          ];          for (const item of requests) {
             try {
               const response = await fetch(item.url, {
                 method: item.method,
