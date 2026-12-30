@@ -455,10 +455,8 @@ else:
         'export async function onRequest(context)',
         'const PRODUCTION_API_ORIGIN = "https://flysmartglobal-api.tinakhoi0303.workers.dev"',
         'requestUrl.pathname === "/api/chat"',
-        "GEMINI_API_KEY",
-        "handleGeminiChat",
-        "gemini-3.8-flash",
-        "gemini-3.5-flash-lite",
+        'import { handleGeminiChat } from "../lib/gemini-chat.js"',
+        "handleGeminiChat(request,context.env)",
         "new Request(upstreamUrl",
         'upstreamRequest.headers.delete("Host")',
         'upstreamRequest.headers.set("Origin"',
@@ -469,10 +467,19 @@ else:
     if "flysmartglobal-api-staging.tinakhoi0303.workers.dev" in api_text:
         errors.append("Cloudflare Pages API router must not route previews to an unverified staging Worker")
 
+gemini_helper = ROOT / "functions" / "lib" / "gemini-chat.js"
+if not gemini_helper.exists():
+    errors.append("Shared Gemini handler is missing: functions/lib/gemini-chat.js")
+else:
+    gemini_text = gemini_helper.read_text(encoding="utf-8")
+    for token in ("env.GEMINI_API_KEY", "gemini-3.8-flash", "gemini-3.5-flash-lite", "temperature:0.5", "maxOutputTokens:1800"):
+        if token not in gemini_text:
+            errors.append(f"Shared Gemini handler is missing: {token}")
+
 if (ROOT / "_worker.js").exists():
     errors.append("Do not deploy _worker.js alongside Pages Functions; Pages Functions are the sole router")
 if (ROOT / "functions" / "_middleware.js").exists():
-    errors.append("Global middleware must not intercept the API route; use locale-prefixed routing only")
+    errors.append("Global middleware must not intercept API routing; use separate locale-prefix routing")
 if (ROOT / "functions" / "api" / "chat.js").exists():
     errors.append("Duplicate /api/chat route found; unified API gateway owns chat and the remaining API bridge")
 api_function_files = sorted(path.name for path in (ROOT / "functions" / "api").glob("*.js")) if (ROOT / "functions" / "api").exists() else []
