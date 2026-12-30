@@ -421,8 +421,9 @@ if not routes_file.exists():
 else:
     try:
         routes_manifest = json.loads(routes_file.read_text(encoding="utf-8"))
-        if routes_manifest.get("version") != 1 or "/" not in routes_manifest.get("include", []) or "/api/*" not in routes_manifest.get("include", []) or "/*" in routes_manifest.get("include", []):
-            errors.append("Pages route manifest must invoke the global middleware on application routes")
+        required_includes = ["/api/*"] + [f"/{locale}/*" for locale in ("en","vi","de","fr","es","zh-cn","zh-tw","ja","ko","it","pt","ru","ar","th","id")]
+        if routes_manifest.get("version") != 1 or "/*" in routes_manifest.get("include", []) or not all(pattern in routes_manifest.get("include", []) for pattern in required_includes):
+            errors.append("Pages route manifest must include API and all 15 locale prefixes without a broad overlapping wildcard")
         required_static_excludes = ["/assets/*", "/*.js", "/*.css", "/*.json", "/*.svg"]
         for pattern in required_static_excludes:
             if pattern not in routes_manifest.get("exclude", []):
