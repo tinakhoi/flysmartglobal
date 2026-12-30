@@ -6,6 +6,7 @@ import worker, { localeRoute, pageLanguage, injectLocaleRuntime } from "./fixtur
 import { LANGUAGE_CODES } from "../worker/src/translation-languages.js";
 import apiWorker from "../worker/src/index.js";
 import { onRequest as pagesRoute } from "../functions/[[path]].js";
+import { onRequest as pagesMiddleware } from "../functions/_middleware.js";
 
 const manifest = JSON.parse(readFileSync(new URL("../locales/manifest.json", import.meta.url), "utf8"));
 const common = JSON.parse(readFileSync(new URL("../locales/common.json", import.meta.url), "utf8"));
@@ -360,7 +361,7 @@ test("shared DOM localization runtime is injected for all locale routes", () => 
   assert.ok(destinationTime.includes("new Intl.DateTimeFormat(locale"), "Destination date and time must use the selected locale");
   assert.ok(destinationCurrency.includes("FORMAT_LOCALES[language()]"), "Destination currency estimates must use the selected locale");
 });
-test("single Pages catch-all routes locale pages through shared middleware and leaves API paths to API handlers", async () => {
+test("Pages locale router handles pages while root middleware dispatches API paths", async () => {
   const html = '<!doctype html><html lang="en"><head><title>Visa</title></head><body>English source</body></html>';
   const requested = [];
   const context = {
@@ -392,7 +393,7 @@ test("single Pages catch-all routes locale pages through shared middleware and l
       assert.match(request.url, /^https:\/\/flysmartglobal-api\.tinakhoi0303\.workers\.dev\/api\/legal\/coverage$/);
       return Response.json({ ok: true, source: "api-worker" });
     };
-    const apiResponse = await pagesRoute(apiContext);
+    const apiResponse = await pagesMiddleware(apiContext);
     assert.deepEqual(await apiResponse.json(), { ok: true, source: "api-worker" });
     assert.equal(apiResponse.headers.get("x-fsg-route-locale"), null);
     assert.equal(apiResponse.headers.get("x-fsg-api-bridge"), "production-pages-function");
