@@ -3,7 +3,7 @@ import { join, resolve } from "node:path";
 
 const root = process.cwd();
 const output = resolve(root, "dist");
-const requiredFiles = ["index.html", "404.html", "_worker.js", "_routes.json"];
+const requiredFiles = ["index.html", "404.html", "_routes.json"];
 
 for (const file of requiredFiles) {
   await access(resolve(root, file));
@@ -14,13 +14,8 @@ if (routes.version !== 1 || !Array.isArray(routes.include) || !Array.isArray(rou
   throw new Error("_routes.json must define Pages routes version 1 with include/exclude arrays.");
 }
 
-const worker = await readFile(resolve(root, "_worker.js"), "utf8");
-if (!worker.includes("export default") || !worker.includes("async fetch(request, env)")) {
-  throw new Error("_worker.js does not contain the expected Pages advanced Worker entry point.");
-}
-
-// Cloudflare Pages Advanced Mode uses the _worker.js entry point. Cloudflare
-// ignores the /functions directory in this mode, so only one router is shipped.
+// Pages Functions source remains at repository-root /functions/_middleware.js.
+// It is compiled by Pages and must not be copied into the static asset bundle.
 const excluded = new Set([
   ".git", ".github", "android", "docs", "dist", "functions",
   "node_modules", "scripts", "tests", "worker"
@@ -43,5 +38,4 @@ for (const file of requiredFiles) {
 
 console.log("FLYSMARTGLOBAL Pages build passed.");
 console.log("Static output directory: dist/");
-console.log("Advanced Worker: dist/_worker.js");
-console.log("Pages Functions are intentionally not used; Advanced Mode _worker.js is the sole Pages router.");
+console.log("Pages global middleware: functions/_middleware.js (single request router).");
