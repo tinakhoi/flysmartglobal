@@ -207,6 +207,30 @@ jobs:
           done
           if [ "$READY" != "true" ]; then cat /tmp/fsg-http.log; exit 1; fi
           node tests/visa-immigration-smoke.mjs
+      - name: Deploy the exact validated dist artifact to the PR Preview
+        if: github.event_name == 'pull_request'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          SOURCE_BRANCH: ${{ github.head_ref }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$CLOUDFLARE_API_TOKEN" || -z "$CLOUDFLARE_ACCOUNT_ID" ]]; then
+            echo "::error::Cloudflare deployment credentials are unavailable to this PR validation."
+            exit 1
+          fi
+          DEPLOY_OUTPUT="$(npx --yes wrangler@4 pages deploy dist --project-name flysmartglobal --branch "$SOURCE_BRANCH" --commit-hash "$GITHUB_SHA" --commit-message "PR validation $GITHUB_SHA" 2>&1)" || {
+            printf '%s\\n' "$DEPLOY_OUTPUT"
+            exit 1
+          }
+          printf '%s\\n' "$DEPLOY_OUTPUT"
+          IMMUTABLE_URL="$(printf '%s\\n' "$DEPLOY_OUTPUT" | grep -Eo 'https://[a-f0-9-]+\\.flysmartglobal\\.pages\\.dev' | head -n 1 || true)"
+          if [[ -z "$IMMUTABLE_URL" ]]; then
+            echo "::error::Wrangler did not return an immutable Pages deployment URL."
+            exit 1
+          fi
+          echo "Testing exact Advanced Mode artifact: $IMMUTABLE_URL"
+          echo "FSG_IMMUTABLE_PREVIEW_URL=$IMMUTABLE_URL" >> "$GITHUB_ENV"
       - name: Verify destination search against the matching Cloudflare deployment
         if: github.ref == 'refs/heads/main' || github.event_name == 'pull_request'
         run: |
@@ -232,42 +256,6 @@ jobs:
             exit 1
           fi
           RESPONSIVE_BASE_URL="$PREVIEW_URL/" node tests/destination-search-smoke.mjs
-      - name: Resolve immutable Cloudflare Pages deployment URL
-        if: github.event_name == 'pull_request'
-        env:
-          PR_NUMBER: ${{ github.event.pull_request.number }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: |
-          set -euo pipefail
-          HEAD_SHORT="${HEAD_SHA:0:7}"
-          export HEAD_SHORT
-          PREVIEW_URL=""
-          for attempt in $(seq 1 60); do
-            PREVIEW_URL="$(curl --silent --show-error --fail \
-              "https://api.github.com/repos/tinakhoi/flysmartglobal/issues/$PR_NUMBER/comments?per_page=100" \
-              -H "Accept: application/vnd.github+json" |
-              node -e '
-                let raw = "";
-                process.stdin.on("data", chunk => raw += chunk);
-                process.stdin.on("end", () => {
-                  const comments = JSON.parse(raw);
-                  const match = [...comments].reverse().find(item =>
-                    String(item.body || "").includes(process.env.HEAD_SHORT) &&
-                    /https:\/\/[a-f0-9]+\.flysmartglobal\.pages\.dev/.test(item.body || "")
-                  );
-                  const url = match?.body?.match(/https:\/\/[a-f0-9]+\.flysmartglobal\.pages\.dev/)?.[0];
-                  if (url) process.stdout.write(url);
-                });
-              ' || true)"
-            if [ -n "$PREVIEW_URL" ]; then break; fi
-            sleep 2
-          done
-          if [ -z "$PREVIEW_URL" ]; then
-            echo "::error::No immutable Cloudflare Pages deployment URL was found for commit $HEAD_SHORT."
-            exit 1
-          fi
-          echo "Testing immutable Cloudflare deployment: $PREVIEW_URL"
-          echo "FSG_IMMUTABLE_PREVIEW_URL=$PREVIEW_URL" >> "$GITHUB_ENV"
       - name: Verify API and real Gemini on immutable Cloudflare deployment
         if: github.event_name == 'pull_request'
         run: |
