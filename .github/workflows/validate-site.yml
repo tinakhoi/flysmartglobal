@@ -257,6 +257,18 @@ jobs:
             exit 1
           fi
           printf '%s' "$CURRENT" | jq '{name:.result.name,subdomain:.result.subdomain,source_type:.result.source.type,production_branch:.result.production_branch,preview_script_name:.result.preview_script_name,production_script_name:.result.production_script_name,uses_functions:.result.uses_functions,build_config:.result.build_config,preview_build_config:.result.deployment_configs.preview.build_config}'
+          PREVIEW_SCRIPT_NAME="$(printf '%s' "$CURRENT" | jq -r '.result.preview_script_name // empty')"
+          if [ -n "$PREVIEW_SCRIPT_NAME" ]; then
+            SCRIPT_SETTINGS="$(curl --silent --show-error --max-time 15 "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts/$PREVIEW_SCRIPT_NAME/settings" -H "$AUTH" || true)"
+            if printf '%s' "$SCRIPT_SETTINGS" | jq -e '.success == true' >/dev/null; then
+              printf '%s' "$SCRIPT_SETTINGS" | jq '{preview_script_bindings:[.result.bindings[]? | {name,type}],annotations:.result.annotations}'
+            else
+              echo "Worker script settings endpoint is not authorized or unavailable; Pages deployment metadata remains the source of truth."
+              printf '%s' "$SCRIPT_SETTINGS" | jq '{success,errors,messages}' || true
+            fi
+          else
+            echo "::warning::Pages project does not report a preview_script_name."
+          fi
           echo "Configuring Git-integrated Advanced Mode build: node scripts/build-pages.mjs -> dist."
           UPDATED="$(curl --fail-with-body --silent --show-error -X PATCH "$API" \
             -H "$AUTH" -H 'Content-Type: application/json' \
