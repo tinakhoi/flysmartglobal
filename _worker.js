@@ -127,11 +127,24 @@ export default {
     // Restore the existing Gemini chat provider directly on the Pages bridge.
     // This keeps chat independent of the API Worker's daily request cap while
     // reusing the already-configured Pages GEMINI_API_KEY; no new paid service.
-    if (requestUrl.pathname === "/api/chat" && request.method === "POST" && env?.GEMINI_API_KEY) {
-      try { return await handleGeminiChat(request, env.GEMINI_API_KEY); }
-      catch (error) {
+    if (requestUrl.pathname === "/api/chat") {
+      const chatHeaders = { "Cache-Control": "no-store", "X-FSG-GEMINI-HANDLER": "pages-advanced-worker" };
+      if (request.method !== "POST") {
+        return Response.json({ ok: false, error: "Method not allowed.", code: "CHAT_METHOD_NOT_ALLOWED" }, { status: 405, headers: chatHeaders });
+      }
+      if (!env?.GEMINI_API_KEY) {
+        console.error("FLYSMARTGLOBAL Gemini chat is missing the GEMINI_API_KEY Pages binding.");
+        return Response.json({ ok: false, error: "Gemini is not configured for this Pages deployment.", code: "GEMINI_KEY_NOT_BOUND" }, { status: 503, headers: chatHeaders });
+      }
+      try {
+        const response = await handleGeminiChat(request, env.GEMINI_API_KEY);
+        const headers = new Headers(response.headers);
+        headers.set("X-FSG-GEMINI-HANDLER", "pages-advanced-worker");
+        headers.set("Cache-Control", "no-store");
+        return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+      } catch (error) {
         console.error("FLYSMARTGLOBAL Gemini chat bridge failed:",String(error?.message||error).slice(0,180));
-        return Response.json({ok:false,error:"AI is temporarily unavailable. Please try again."},{status:502,headers:{"Cache-Control":"no-store"}});
+        return Response.json({ok:false,error:"AI is temporarily unavailable. Please try again.",code:"GEMINI_REQUEST_FAILED"},{status:502,headers:chatHeaders});
       }
     }
     if (requestUrl.pathname.startsWith("/api/")) {
