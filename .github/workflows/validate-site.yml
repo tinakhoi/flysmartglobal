@@ -190,7 +190,7 @@ jobs:
           if [ "$SOURCE_BRANCH" = "main" ]; then
             PREVIEW_URL="https://flysmartglobal.pages.dev"
           else
-            PREVIEW_SLUG="$(printf '%s' "$SOURCE_BRANCH" | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z0-9-]/-/g; s/--*/-/g; s/^-//; s/-$//' | cut -c1-28 | sed 's/-$//')"
+            PREVIEW_SLUG="$(printf '%s' "$SOURCE_BRANCH" | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z0-9-]/-/g; s/--*/-/g; s/^-//; s/-$//')"
             PREVIEW_URL="https://$PREVIEW_SLUG.flysmartglobal.pages.dev"
           fi
           echo "Testing deployed destination search at $PREVIEW_URL"
@@ -214,7 +214,7 @@ jobs:
           if [ "$SOURCE_BRANCH" = "main" ]; then
             PREVIEW_URL="https://flysmartglobal.pages.dev"
           else
-            PREVIEW_SLUG="$(printf '%s' "$SOURCE_BRANCH" | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z0-9-]/-/g; s/--*/-/g; s/^-//; s/-$//' | cut -c1-28 | sed 's/-$//')"
+            PREVIEW_SLUG="$(printf '%s' "$SOURCE_BRANCH" | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z0-9-]/-/g; s/--*/-/g; s/^-//; s/-$//')"
             PREVIEW_URL="https://$PREVIEW_SLUG.flysmartglobal.pages.dev"
           fi
           export PREVIEW_URL
@@ -255,7 +255,7 @@ jobs:
           if [ "$SOURCE_BRANCH" = "main" ]; then
             PREVIEW_URL="https://flysmartglobal.pages.dev"
           else
-            PREVIEW_SLUG="$(printf '%s' "$SOURCE_BRANCH" | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z0-9-]/-/g; s/--*/-/g; s/^-//; s/-$//' | cut -c1-28 | sed 's/-$//')"
+            PREVIEW_SLUG="$(printf '%s' "$SOURCE_BRANCH" | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z0-9-]/-/g; s/--*/-/g; s/^-//; s/-$//')"
             PREVIEW_URL="https://$PREVIEW_SLUG.flysmartglobal.pages.dev"
           fi
           PREVIEW_URL="$PREVIEW_URL" node --input-type=module <<'NODE'
