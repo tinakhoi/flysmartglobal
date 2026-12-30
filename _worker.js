@@ -41,6 +41,26 @@ async function fetchAsset(request, env, pathname) {
   return env.ASSETS.fetch(new Request(url.toString(), request));
 }
 
+async function fetchPageAsset(request, env, pathname) {
+  const response = await fetchAsset(request, env, pathname);
+  const accept = request.headers.get("accept") || "";
+  const isHtmlNavigation = request.method === "GET" && /text\/html/i.test(accept);
+  if (response.status !== 404 || !isHtmlNavigation) return response;
+
+  // A top-level 404.html disables Pages' implicit SPA index.html fallback.
+  // Re-create that fallback explicitly for browser page navigation only,
+  // leaving /api/* and missing non-HTML assets available to the Worker router.
+  const indexResponse = await fetchAsset(request, env, "/index.html");
+  if (!indexResponse.ok) return response;
+  const headers = new Headers(indexResponse.headers);
+  headers.set("x-fsg-spa-fallback", "true");
+  return new Response(indexResponse.body, {
+    status: indexResponse.status,
+    statusText: indexResponse.statusText,
+    headers
+  });
+}
+
 async function handleGeminiChat(request, apiKey) {
   const headers = {"content-type":"application/json; charset=utf-8","cache-control":"no-store"};
   const json = (data,status=200) => new Response(JSON.stringify(data),{status,headers});
@@ -136,16 +156,23 @@ async function servePage(request, env) {
 
   if (route) {
     if (locale === "en") {
-      response = await fetchAsset(request, env, route.assetPath);
+      response = await fetchPageAsset(request, env, route.assetPath);
     } else {
-      response = await fetchAsset(request, env, url.pathname);
+      response = await fetchPageAsset(request, env, url.pathname);
       if (response.status === 404) {
-        response = await fetchAsset(request, env, route.assetPath);
+        response = await fetchPageAsset(request, env, route.assetPath);
         fallback = response.status !== 404;
       }
     }
   } else {
-    response = await env.ASSETS.fetch(request);
+    response = await fetchPageAsset(request, env, url.pathname);
+  }
+
+  if (response.headers.get("x-fsg-spa-fallback") === "true") fallback = true;
+  if (response.headers.has("x-fsg-spa-fallback")) {
+    const cleanHeaders = new Headers(response.headers);
+    cleanHeaders.delete("x-fsg-spa-fallback");
+    response = new Response(response.body, { status: response.status, statusText: response.statusText, headers: cleanHeaders });
   }
 
   const type = response.headers.get("content-type") || "";
