@@ -133,7 +133,7 @@ export default {
       try { return await handleGeminiChat(request, env.GEMINI_API_KEY); }
       catch (error) {
         console.error("FLYSMARTGLOBAL Gemini chat bridge failed:",String(error?.message||error).slice(0,180));
-        return Response.json({ok:false,error:"AI is temporarily unavailable. Please try again."},{status:502,headers:{"Cache-Control":"no-store"}});
+        return Response.json({ok:false,error:"AI is temporarily unavailable. Please try again."},{status:502,headers:{"Cache-Control":"no-store","X-FSG-GEMINI-HANDLER":"pages-advanced-worker"}});
       }
     }
     if (requestUrl.pathname.startsWith("/api/")) {
@@ -156,17 +156,17 @@ export default {
         headers.set("Cache-Control", "no-store");
         headers.set("X-FSG-API-BRIDGE", "proxied");
         const contentType = headers.get("content-type") || "";
-        if (/text\/html/i.test(contentType)) {
+        if ((upstream.status >= 300 && upstream.status < 400) || /text\/html/i.test(contentType)) {
           return Response.json(
-            { ok: false, error: "The upstream API returned HTML instead of JSON.", code: "API_UPSTREAM_NON_JSON" },
+            { ok: false, error: "The upstream API returned a non-JSON response.", code: "API_UPSTREAM_NON_JSON" },
             { status: upstream.status >= 400 ? upstream.status : 502, headers: { "Cache-Control": "no-store", "X-FSG-API-BRIDGE": "upstream-non-json" } }
           );
         }
         return new Response(upstream.body, { status: upstream.status, statusText: upstream.statusText, headers });
       } catch {
         return Response.json(
-          { ok: false, error: "The FLYSMARTGLOBAL API is temporarily unavailable." },
-          { status: 502, headers: { "Cache-Control": "no-store" } }
+          { ok: false, error: "The FLYSMARTGLOBAL API is temporarily unavailable.", code: "API_BRIDGE_FETCH_FAILED" },
+          { status: 502, headers: { "Cache-Control": "no-store", "X-FSG-API-BRIDGE": "fetch-failed" } }
         );
       }
     }
