@@ -11,7 +11,7 @@ test("Pages Advanced Mode routes preview API requests to staging and preserves r
     return Response.json({ ok: true, upstream: "staging" });
   };
   try {
-    const request = new Request("https://rebuild-steps-51-55-clean-arch.flysmartglobal.pages.dev/api/health?probe=bridge", {
+    const request = new Request("https://rebuild-steps-51-55-clean-ar.flysmartglobal.pages.dev/api/health?probe=bridge", {
       method: "POST",
       headers: { "content-type": "application/json", "x-fsg-test": "bridge-smoke" },
       body: JSON.stringify({ check: true })
