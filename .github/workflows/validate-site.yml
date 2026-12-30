@@ -236,9 +236,10 @@ jobs:
         if: github.event_name == 'pull_request'
         env:
           PR_NUMBER: ${{ github.event.pull_request.number }}
-          HEAD_SHORT: ${GITHUB_SHA:0:7}
         run: |
           set -euo pipefail
+          HEAD_SHORT="${GITHUB_SHA:0:7}"
+          export HEAD_SHORT
           PREVIEW_URL=""
           for attempt in $(seq 1 60); do
             PREVIEW_URL="$(curl --silent --show-error --fail \
