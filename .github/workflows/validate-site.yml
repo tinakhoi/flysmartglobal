@@ -189,7 +189,7 @@ jobs:
         run: |
           SOURCE_BRANCH="${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}"
           if [ "$SOURCE_BRANCH" = "main" ]; then
-            PREVIEW_URL="https://flysmartglobal.pages.dev"
+            PREVIEW_URL="https://main.flysmartglobal.pages.dev"
           else
             PREVIEW_SLUG="$(printf '%s' "$SOURCE_BRANCH" | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z0-9-]/-/g; s/--*/-/g; s/^-//; s/-$//' | cut -c1-28 | sed 's/-$//')"
             PREVIEW_URL="https://$PREVIEW_SLUG.flysmartglobal.pages.dev"
@@ -214,7 +214,7 @@ jobs:
         run: |
           SOURCE_BRANCH="${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}"
           if [ "$SOURCE_BRANCH" = "main" ]; then
-            PREVIEW_URL="https://flysmartglobal.pages.dev"
+            PREVIEW_URL="https://main.flysmartglobal.pages.dev"
           else
             PREVIEW_SLUG="$(printf '%s' "$SOURCE_BRANCH" | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z0-9-]/-/g; s/--*/-/g; s/^-//; s/-$//' | cut -c1-28 | sed 's/-$//')"
             PREVIEW_URL="https://$PREVIEW_SLUG.flysmartglobal.pages.dev"
@@ -256,7 +256,7 @@ jobs:
         run: |
           SOURCE_BRANCH="${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}"
           if [ "$SOURCE_BRANCH" = "main" ]; then
-            PREVIEW_URL="https://flysmartglobal.pages.dev"
+            PREVIEW_URL="https://main.flysmartglobal.pages.dev"
           else
             PREVIEW_SLUG="$(printf '%s' "$SOURCE_BRANCH" | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z0-9-]/-/g; s/--*/-/g; s/^-//; s/-$//' | cut -c1-28 | sed 's/-$//')"
             PREVIEW_URL="https://$PREVIEW_SLUG.flysmartglobal.pages.dev"

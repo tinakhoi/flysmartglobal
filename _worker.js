@@ -145,7 +145,10 @@ export default {
         // The Pages bridge is the trusted same-origin boundary. Normalize the
         // forwarded Origin so the API Worker applies its production allowlist;
         // the browser still talks only to its own Pages hostname.
-        upstreamRequest.headers.set("Origin", "https://" + PRODUCTION_HOST);
+        // Never forward the incoming Pages Host header to the API Worker.
+  // It can cause the fetch to be routed back to Pages and return index.html.
+  upstreamRequest.headers.delete("Host");
+  upstreamRequest.headers.set("Origin", "https://" + PRODUCTION_HOST);
         return await fetch(upstreamRequest);
       } catch {
         return Response.json(
