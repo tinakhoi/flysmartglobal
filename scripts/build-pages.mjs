@@ -55,6 +55,7 @@ try {
 }
 
 await access(resolve(root, "functions/api/[[path]].js"), constants.R_OK);
+await access(resolve(root, "functions/api/chat.js"), constants.R_OK);
 await access(resolve(root, "functions/_middleware.js"), constants.R_OK);
 console.log(`Cloudflare Pages static assets copied to ${output}; standard Functions remain at repository root.`);
 console.log("API routing is owned by functions/api/[[path]].js; locale routing is handled by root middleware.");
