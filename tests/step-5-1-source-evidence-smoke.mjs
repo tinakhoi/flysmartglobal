@@ -30,7 +30,7 @@ test("source revocation clears evidence and atomically downgrades dependent publ
 });
 
 test("Google discovery links cover the global country selector without claiming an automated Google API", () => {
-  const countryCodes = (countrySearch.match(/const codes=\\[([^\\]]+)\\];/)?.[1] || "").match(/"[A-Z]{2}"/g) || [];
+  const countryCodes = (countrySearch.match(/const codes=\[([^\]]+)\];/)?.[1] || "").match(/"[A-Z]{2}"/g) || [];
   assert.ok(countryCodes.length >= 120, "Country selector must expose at least 120 country/territory codes.");
   assert.ok(countrySearch.includes("https://www.google.com/search?q="), "Google Search links must be generated for selected jurisdictions.");
   assert.ok(countrySearch.includes('countryName+" official government visa application eVisa portal apply visa authority'),
