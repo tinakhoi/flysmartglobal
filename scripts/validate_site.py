@@ -446,10 +446,12 @@ else:
     for token in (
         'const requiredFiles = ["index.html"]',
         'await cp(resolve(root, "_worker.js"), resolve(output, "_worker.js"))',
-        'writeFile(resolve(output, "_routes.json")',
+        '".git", ".github", "_routes.json", "android"',
     ):
         if token not in pages_build_text:
             errors.append(f"Cloudflare Pages static build script is missing: {token}")
+    if 'writeFile(resolve(output, "_routes.json")' in pages_build_text:
+        errors.append("Advanced Mode build must not emit a Pages Functions _routes.json override")
 
 worker_config = ROOT / "worker" / "wrangler.toml"
 if not worker_config.exists():
