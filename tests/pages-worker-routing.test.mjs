@@ -11,7 +11,7 @@ const apiModuleSource = apiSource.replace('"../lib/gemini-chat.js"', JSON.string
 const homepage = await readFile(new URL("../index.html", import.meta.url), "utf8");
 const routes = JSON.parse(await readFile(new URL("../_routes.json", import.meta.url), "utf8"));
 const { onRequest: apiRequest } = await import("data:text/javascript;base64," + Buffer.from(apiModuleSource).toString("base64"));
-const { onRequest: chatRequest } = await import("data:text/javascript;base64," + Buffer.from(chatModuleSource).toString("base64"));
+const { onRequestPost: chatRequest, onRequestGet: chatGetRequest } = await import("data:text/javascript;base64," + Buffer.from(chatModuleSource).toString("base64"));
 
 test("Pages API catch-all proxies non-chat paths once to the canonical API Worker", async () => {
   const originalFetch = globalThis.fetch;
@@ -122,7 +122,7 @@ test("Gemini returns a controlled JSON error when its existing secret is missing
 
 test("Explicit Pages chat route returns JSON for unsupported methods", async () => {
   const request = new Request("https://flysmartglobal.pages.dev/api/chat",{method:"GET"});
-  const response = await chatRequest({request,env:{GEMINI_API_KEY:"test-only"}});
+  const response = await chatGetRequest({request,env:{GEMINI_API_KEY:"test-only"}});
   assert.equal(response.status,405);
   assert.equal(response.headers.get("content-type"),"application/json; charset=utf-8");
   assert.deepEqual(await response.json(),{ok:false,error:"Method not allowed."});
