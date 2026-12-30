@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
- * Build the static Pages asset directory expected by the Cloudflare project.
- * The repository uses Cloudflare Pages Advanced Mode. The single _worker.js
- * router is copied into dist beside the public static assets for deployment.
+ * Build Cloudflare Pages Advanced Mode output.
+ * Route every request through the single _worker.js router; it delegates
+ * ordinary static assets to env.ASSETS and owns API/locale handling itself.
  */
 import { access, cp, mkdir, readdir, rm, writeFile } from "node:fs/promises";
 import { constants } from "node:fs";
@@ -36,14 +36,11 @@ for (const entry of await readdir(root, { withFileTypes: true })) {
   });
 }
 
-// Cloudflare Pages Advanced Mode requires _worker.js inside the build output.
-// The repository root copy is the single runtime router for APIs and locales.
 await cp(resolve(root, "_worker.js"), resolve(output, "_worker.js"));
-const locales = ["en","vi","de","fr","es","zh-cn","zh-tw","ja","ko","it","pt","ru","ar","th","id"];
-const include = ["/api", "/api/*", ...locales.flatMap(locale => ["/" + locale, "/" + locale + "/*"])];
-await writeFile(resolve(output, "_routes.json"), JSON.stringify({ version: 1, include, exclude: [] }, null, 2) + "\n");
+await writeFile(resolve(output, "_routes.json"),
+  JSON.stringify({ version: 1, include: ["/*"], exclude: [] }, null, 2) + "\n");
 
-for (const relativePath of requiredFiles) {
+for (const relativePath of [...requiredFiles, "_worker.js", "_routes.json"]) {
   await access(resolve(output, relativePath), constants.R_OK);
 }
 try {
@@ -53,6 +50,5 @@ try {
   if (error?.code !== "ENOENT") throw error;
 }
 
-await access(resolve(output, "_worker.js"), constants.R_OK);
-console.log(`Cloudflare Pages static assets and Advanced Mode router copied to ${output}.`);
-console.log("API and locale routing are owned by the single Advanced Mode _worker.js.");
+console.log(`Cloudflare Pages Advanced Mode output built at ${output}.`);
+console.log("All request paths invoke the single _worker.js; static files use env.ASSETS.");
