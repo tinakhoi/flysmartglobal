@@ -29,6 +29,17 @@ if (!(await stat(indexPath).catch(() => null))?.isFile()) {
   throw new Error("Build aborted: root index.html is missing.");
 }
 
+
+const requiredFunctions = [
+  path.join(root, "functions", "[[path]].js"),
+  path.join(root, "functions", "api", "[[path]].js"),
+];
+for (const file of requiredFunctions) {
+  if (!(await stat(file).catch(() => null))?.isFile()) {
+    throw new Error(`Build aborted: required Pages Function is missing: ${path.relative(root, file)}`);
+  }
+}
+
 await rm(output, { recursive: true, force: true });
 await mkdir(output, { recursive: true });
 
