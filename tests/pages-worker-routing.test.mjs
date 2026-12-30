@@ -71,7 +71,7 @@ test("Gemini fallback is attempted after an empty primary model response",async(
       method:"POST",headers:{"content-type":"application/json"},
       body:JSON.stringify({message:"Hello",language:"en"})
     });
-    const response=await chatRequest({request,env:{GEMINI_API_KEY:"test-only"}});
+    const response=await apiRequest({request,env:{GEMINI_API_KEY:"test-only"}});
     const body=await response.json();
     assert.equal(response.status,200);
     assert.equal(body.reply,"Recovered response.");
@@ -92,7 +92,7 @@ test("Gemini EN, ES and VI language mapping is preserved",async()=>{
         method:"POST",headers:{"content-type":"application/json"},
         body:JSON.stringify({message:"Help me plan a trip.",language})
       });
-      const response=await chatRequest({request,env:{GEMINI_API_KEY:"test-only"}});
+      const response=await apiRequest({request,env:{GEMINI_API_KEY:"test-only"}});
       const body=await response.json();
       assert.equal(response.status,200);
       assert.equal(body.provider,"Gemini");
