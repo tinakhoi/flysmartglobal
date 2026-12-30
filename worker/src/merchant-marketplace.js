@@ -52,6 +52,7 @@ export async function handleMerchantRoutes({ request, env, path, method, user, h
     const b = await request.json().catch(() => null);
     if (!b || typeof b !== "object" || Array.isArray(b)) return fail("Invalid merchant registration.", 400, headers);
     const legalName = text(b.legalName, 180), displayName = text(b.displayName, 120);
+    const registrationNumber = text(b.registrationNumber, 100);
     const countryCode = text(b.countryCode, 2).toUpperCase();
     const businessType = text(b.businessType, 40);
     const categoryId = text(b.categoryId, 80);
@@ -82,8 +83,8 @@ export async function handleMerchantRoutes({ request, env, path, method, user, h
     const businessId = id(), applicationId = id(), branchId = id();
     try {
       await env.DB.batch([
-        env.DB.prepare("INSERT INTO businesses(id,legal_name,display_name,country_code,business_type,category_id,primary_email,primary_phone,website_url,legal_address_json,owner_user_id) VALUES(?,?,?,?,?,?,?,?,?,?,?)")
-          .bind(businessId, legalName, displayName, countryCode, businessType, categoryId, email, phone, website || null, addressJson, user.id),
+        env.DB.prepare("INSERT INTO businesses(id,legal_name,display_name,registration_number,country_code,business_type,category_id,primary_email,primary_phone,website_url,legal_address_json,owner_user_id) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)")
+          .bind(businessId, legalName, displayName, registrationNumber || null, countryCode, businessType, categoryId, email, phone, website || null, addressJson, user.id),
         env.DB.prepare("INSERT INTO business_members(id,business_id,user_id,member_role,status) VALUES(?,?,?,'owner','active')")
           .bind(id(), businessId, user.id),
         env.DB.prepare("INSERT INTO business_applications(id,business_id,submitted_by,status,owner_full_name,branch_count) VALUES(?,?,?,'draft',?,1)")
@@ -210,6 +211,17 @@ export async function handleMerchantRoutes({ request, env, path, method, user, h
     const app = await env.DB.prepare("SELECT id,business_id,status FROM business_applications WHERE id=?")
       .bind(reviewMatch[1]).first();
     if (!app) return fail("Merchant application not found.", 404, headers);
+    const transitions = {
+      submitted: ["under_review", "documents_required", "additional_information_required", "approved", "rejected", "suspended"],
+      documents_required: ["under_review", "additional_information_required", "rejected", "suspended"],
+      under_review: ["documents_required", "additional_information_required", "approved", "rejected", "suspended"],
+      additional_information_required: ["under_review", "documents_required", "approved", "rejected", "suspended"],
+      approved: ["suspended"],
+      suspended: ["under_review"],
+      rejected: []
+    };
+    if (!(transitions[app.status] || []).includes(next))
+      return fail("This application status transition is not allowed. Reopen through a new application where required.", 409, headers);
     if (next === "approved") {
       const docs = await env.DB.prepare(
         "SELECT COUNT(DISTINCT CASE WHEN document_type='business_registration' THEN document_type END) AS registration_count,COUNT(DISTINCT CASE WHEN document_type IN ('owner_identity','representative_authorization') THEN document_type END) AS identity_count FROM business_documents WHERE business_id=? AND document_status='clean'"
