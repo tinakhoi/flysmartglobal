@@ -1862,10 +1862,27 @@ setLanguage(languageControl.value, true);
  if(siteLanguage)siteLanguage.addEventListener('change',()=>{if(['en','es','vi'].includes(siteLanguage.value)&&lang.value!==siteLanguage.value){lang.value=siteLanguage.value;lang.dispatchEvent(new Event('change',{bubbles:true}));}});
  lang.addEventListener('change',()=>{if(siteLanguage&&siteLanguage.value!==lang.value){siteLanguage.value=lang.value;siteLanguage.dispatchEvent(new Event('change',{bubbles:true}));}});
 
-document.getElementById('fsg-ai-button').onclick=()=>{
-  panel.style.display='flex';
-};
- document.getElementById('fsg-ai-close').onclick=()=>panel.style.display='none';
+const assistantButton=document.getElementById('fsg-ai-button');
+ const assistantClose=document.getElementById('fsg-ai-close');
+ assistantButton.setAttribute('aria-controls','fsg-ai-panel');
+ assistantButton.setAttribute('aria-expanded','false');
+ panel.setAttribute('role','region');
+ panel.setAttribute('aria-labelledby','fsg-ai-head');
+ assistantClose.setAttribute('aria-label','Close AI Travel Assistant');
+ function closeAssistant(){
+   panel.style.display='none';
+   assistantButton.setAttribute('aria-expanded','false');
+   assistantButton.focus();
+ }
+ assistantButton.onclick=()=>{
+   panel.style.display='flex';
+   assistantButton.setAttribute('aria-expanded','true');
+   input.focus();
+ };
+ assistantClose.onclick=closeAssistant;
+ document.addEventListener('keydown',event=>{
+   if(event.key==='Escape'&&panel.style.display==='flex')closeAssistant();
+ });
 
  const text={
   en:{placeholder:'Ask about your trip...',send:'Send',wait:'Please wait...',error:'The AI service is not connected yet. Please try again later.',sources:'Research sources',noSources:'No current web sources were found for this answer.'},
