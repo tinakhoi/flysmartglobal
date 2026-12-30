@@ -1,4 +1,4 @@
-import { localeRoute, servePage } from "../../lib/locale-routing.js";
+import { localeRoute, servePage } from "../lib/locale-routing.js";
 
 export async function onRequest(context) {
   const route=localeRoute(new URL(context.request.url).pathname);
