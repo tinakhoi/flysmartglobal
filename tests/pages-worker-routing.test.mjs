@@ -81,3 +81,36 @@ test("Pages /api/chat fails explicitly when the Gemini secret is missing", async
     globalThis.fetch = originalFetch;
   }
 });
+
+test("Pages AI chat language mapping preserves EN, ES and VI without a second provider", async () => {
+  const originalFetch = globalThis.fetch;
+  const prompts = [];
+  globalThis.fetch = async (_url, options) => {
+    prompts.push(JSON.parse(options.body).systemInstruction.parts[0].text);
+    return Response.json({ candidates: [{ content: { parts: [{ text: "Generated test reply." }] } }] });
+  };
+  try {
+    for (const [language, expected] of [["en", "English"], ["es", "Spanish"], ["vi", "Vietnamese"]]) {
+      const request = new Request("https://flysmartglobal.pages.dev/api/chat", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ message: "Help me plan a trip.", language })
+      });
+      const response = await pagesWorker.fetch(request, { GEMINI_API_KEY: "test-only" });
+      const body = await response.json();
+      assert.equal(response.status, 200);
+      assert.equal(body.provider, "Gemini");
+      assert.match(prompts.at(-1), new RegExp("Reply in " + expected));
+    }
+    assert.equal(prompts.length, 3);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("Homepage chat client does not retry through the duplicate API Worker chat route", async () => {
+  const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
+  assert.match(html, /fetch\('\/api\/chat', chatRequest\)/);
+  assert.doesNotMatch(html, /flysmartglobal-api\.tinakhoi0303\.workers\.dev\/api\/chat/);
+  assert.doesNotMatch(html, /retrying through the existing API Worker/i);
+});
