@@ -13,13 +13,9 @@ const routes = JSON.parse(await readFile(resolve(root, "_routes.json"), "utf8"))
 if (routes.version !== 1 || !Array.isArray(routes.include) || !Array.isArray(routes.exclude)) {
   throw new Error("_routes.json must define Pages routes version 1 with include/exclude arrays.");
 }
-const requiredRoutes = ["/api/*", ...["en","vi","de","fr","es","zh-cn","zh-tw","ja","ko","it","pt","ru","ar","th","id"].map(locale => "/" + locale + "/*")];
-if (routes.include.includes("/*") || !requiredRoutes.every(route => routes.include.includes(route))) {
-  throw new Error("Cloudflare Pages routes must include the API and all locale prefixes without an overlapping global /* rule.");
-}
 
-// Pages Function sources remain at repository-root /functions/api/[[path]].js and /functions/[locale]/[[path]].js.
-// It is compiled by Pages and must not be copied into the static asset bundle.
+// Advanced Mode router must be copied into the Pages build output. Pages ignores
+// Functions when _worker.js is present; the Worker owns API, Gemini and locale routing.
 const excluded = new Set([
   ".git", ".github", "android", "docs", "dist", "functions",
   "node_modules", "scripts", "tests", "worker"
