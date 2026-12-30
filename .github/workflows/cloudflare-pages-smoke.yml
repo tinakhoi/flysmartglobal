@@ -65,7 +65,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          BASE="https://flysmartglobal.pages.dev"
+          BASE="https://main.flysmartglobal.pages.dev"
           EXPECTED='meta name="fsg-release" content="global-travel-intelligence-20261226"'
           READY=0
           for attempt in $(seq 1 30); do
@@ -88,7 +88,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          BASE="https://flysmartglobal.pages.dev"
+          BASE="https://main.flysmartglobal.pages.dev"
           grep -Fq 'src="/destination-picker.js?v=a4-2"' /tmp/fsg-home.html || { echo "::error::Production homepage does not reference the current A4 destination picker."; exit 1; }
           curl -fsSL --max-time 30 "$BASE/destination-picker.js?v=a4-2&fsg-smoke=${GITHUB_SHA}" -o /tmp/fsg-destination-picker.js
           for token in 'geocoding-api.open-meteo.com/v1/search' 'places=exact' 'function globalStatus' 'globalError' 'fsg:destination-picked' 'fsg:destination-selected' 'AbortController'; do
@@ -115,7 +115,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          BASE="https://flysmartglobal.pages.dev"
+          BASE="https://main.flysmartglobal.pages.dev"
           PAYLOAD='{"message":"Name two distinctive places to visit in Kyoto, Japan.","language":"en"}'
           AI_STATUS=$(curl -sS --max-time 35 -X POST "$BASE/api/chat" \
             -H 'Content-Type: application/json' -H 'Accept: application/json' \
@@ -125,7 +125,7 @@ jobs:
             echo "Pages returned 405; testing the first-party API Worker fallback used by the chat UI."
             AI_STATUS=$(curl -sS --max-time 35 -X POST "https://flysmartglobal-api.tinakhoi0303.workers.dev/api/chat" \
               -H 'Content-Type: application/json' -H 'Accept: application/json' \
-              -H 'Origin: https://flysmartglobal.pages.dev' \
+              -H 'Origin: https://main.flysmartglobal.pages.dev' \
               --data "$PAYLOAD" -o /tmp/fsg-ai-chat.json -w '%{http_code}')
             echo "Direct API Worker AI chat HTTP status: $AI_STATUS"
           fi
@@ -149,7 +149,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          BASE="https://flysmartglobal.pages.dev"
+          BASE="https://main.flysmartglobal.pages.dev"
           API_READY=0
           for attempt in $(seq 1 20); do
             curl -sS -L --max-time 20 -H 'Cache-Control: no-cache' "$BASE/api/health?fsg-smoke=${GITHUB_SHA}" -o /tmp/fsg-api-health.json || true
@@ -182,7 +182,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          BASE="https://flysmartglobal.pages.dev"
+          BASE="https://main.flysmartglobal.pages.dev"
           curl -fsSL --max-time 30 "$BASE/admin/" -o /tmp/fsg-admin.html
           curl -fsSL --max-time 30 "$BASE/admin/dashboard.js" -o /tmp/fsg-admin-dashboard.js
           curl -fsSL --max-time 30 "$BASE/admin/dashboard.css" -o /tmp/fsg-admin-dashboard.css
@@ -199,7 +199,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          BASE="https://flysmartglobal.pages.dev"
+          BASE="https://main.flysmartglobal.pages.dev"
           HEALTH_READY=0
           for attempt in $(seq 1 20); do
             curl -sS --max-time 25 -H 'Cache-Control: no-cache' "$BASE/api/health?travel-intelligence-smoke=${GITHUB_SHA}-${attempt}" -o /tmp/fsg-travel-health.json || true
@@ -249,7 +249,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          URL="https://flysmartglobal.pages.dev/traveler-navigation.css?v=20261224-grouped-service-nav"
+          URL="https://main.flysmartglobal.pages.dev/traveler-navigation.css?v=20261224-grouped-service-nav"
           curl -fsSL --max-time 30 "$URL" -o /tmp/fsg-mobile.css
           grep -Fq '#fgGlobalSearchButton{display:none!important}' /tmp/fsg-mobile.css
           grep -Fq 'bottom:calc(96px + env(safe-area-inset-bottom))!important' /tmp/fsg-mobile.css
@@ -260,7 +260,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          BASE="https://flysmartglobal.pages.dev"
+          BASE="https://main.flysmartglobal.pages.dev"
           curl -fsSL --max-time 30 "$BASE/global-country-law-search.js?v=20261223-law-topic-coverage" -o /tmp/fsg-law.js
           curl -fsSL --max-time 30 "$BASE/global-jurisdiction-expansion.js?v=20261223-passport-nationality" -o /tmp/fsg-law-guides.js
           grep -Fq 'id="gls-passport"' /tmp/fsg-law.js
@@ -293,7 +293,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          BASE="https://flysmartglobal.pages.dev"
+          BASE="https://main.flysmartglobal.pages.dev"
           grep -Fq 'id="fgGlobalSearchPanel"' /tmp/fsg-home.html
           grep -Fq 'document.addEventListener("fsg:open-global-search", openSearch)' /tmp/fsg-home.html
           curl -fsSL --max-time 30 "$BASE/my-trips.js?v=20261225-a6-account-sync-copy&fsg-smoke=${GITHUB_SHA}" -o /tmp/fsg-my-trips.js
@@ -315,7 +315,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          BASE="https://flysmartglobal.pages.dev"
+          BASE="https://main.flysmartglobal.pages.dev"
           curl -fsSL --max-time 30 "$BASE/travel-guide/?fsg-smoke=${GITHUB_SHA}" -o /tmp/fsg-guide.html
           grep -Fq 'Traveler Guide & Help Center' /tmp/fsg-guide.html
           grep -Fq 'Guía del viajero y centro de ayuda' /tmp/fsg-guide.html
@@ -397,7 +397,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          BASE="https://flysmartglobal.pages.dev"
+          BASE="https://main.flysmartglobal.pages.dev"
           grep -Fq 'traveler-navigation.js?v=20261224-grouped-service-nav' /tmp/fsg-home.html || { echo "::error::Homepage does not reference the cache-busted navigation module."; exit 1; }
           echo "Homepage is serving the cache-busted Money/Crypto navigation release."
           curl -fsSL --max-time 30 "$BASE/traveler-navigation.js?v=20261224-grouped-service-nav&fsg-smoke=${GITHUB_SHA}" -o /tmp/fsg-traveler-nav.js
@@ -416,7 +416,7 @@ jobs:
           done
           curl -fsSL --max-time 30 "$BASE/sitemap.xml?fsg-smoke=${GITHUB_SHA}" -o /tmp/fsg-sitemap.xml
           for route in money-payments crypto-travel es/money-payments vi/money-payments es/crypto-travel vi/crypto-travel; do
-            grep -Fq "https://flysmartglobal.pages.dev/$route/" /tmp/fsg-sitemap.xml || { echo "::error::Sitemap is missing route: $route"; exit 1; }
+            grep -Fq "https://main.flysmartglobal.pages.dev/$route/" /tmp/fsg-sitemap.xml || { echo "::error::Sitemap is missing route: $route"; exit 1; }
           done
           echo "Published sitemap entries for all six Money/Crypto routes verified."
 
@@ -471,7 +471,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          BASE="https://flysmartglobal.pages.dev"
+          BASE="https://main.flysmartglobal.pages.dev"
           curl -fsSL --max-time 30 "$BASE/visa-immigration/?fsg-smoke=${GITHUB_SHA}" -o /tmp/fsg-visa-page.html
           grep -Fq 'src="/visa-application-guide.js?v=step-5-1-application-guide-20261226"' /tmp/fsg-visa-page.html || { echo "::error::Visa application guide script is not loaded by the live immigration page."; exit 1; }
           curl -fsSL --max-time 30 "$BASE/visa-application-guide.js?v=step-5-1-application-guide-20261226&fsg-smoke=${GITHUB_SHA}" -o /tmp/fsg-visa-application-guide.js
@@ -484,7 +484,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          BASE="https://flysmartglobal.pages.dev"
+          BASE="https://main.flysmartglobal.pages.dev"
           grep -Fq 'src="/pre-booking-visa-check.js?v=20261227-step51-integration"' /tmp/fsg-home.html || { echo "::error::Homepage is missing the Step 5.1 pre-booking visa check script."; exit 1; }
           PREBOOK_URL="$BASE/pre-booking-visa-check.js?v=20261227-step51-integration&fsg-smoke=${GITHUB_SHA}"
           curl -fsSL --max-time 30 "$PREBOOK_URL" -o /tmp/fsg-prebooking-visa.js
@@ -492,7 +492,7 @@ jobs:
             grep -Fq "$token" /tmp/fsg-prebooking-visa.js || { echo "::error::Pre-booking visa intake is missing: $token"; exit 1; }
           done
           node --input-type=module <<'NODE'
-          const base = "https://flysmartglobal.pages.dev";
+          const base = "https://main.flysmartglobal.pages.dev";
           async function get(path) {
             const response = await fetch(base + path, { headers: { accept: "application/json", "cache-control": "no-cache" } });
             const body = await response.json().catch(() => null);
@@ -541,7 +541,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          BASE="https://flysmartglobal.pages.dev"
+          BASE="https://main.flysmartglobal.pages.dev"
           curl -fsSL --max-time 30 "$BASE/ai-translator/?fsg-smoke=${GITHUB_SHA}" -o /tmp/fsg-translator.html
           curl -fsSL --max-time 30 "$BASE/ai-translator/translator.js?v=step52-foundation-1&fsg-smoke=${GITHUB_SHA}" -o /tmp/fsg-translator.js
           grep -Fq 'id="sourceText"' /tmp/fsg-translator.html
@@ -557,7 +557,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          curl -fsSL --max-time 30 "https://flysmartglobal.pages.dev/sw.js?fsg-smoke=${GITHUB_SHA}" -o /tmp/fsg-sw.js
+          curl -fsSL --max-time 30 "https://main.flysmartglobal.pages.dev/sw.js?fsg-smoke=${GITHUB_SHA}" -o /tmp/fsg-sw.js
           grep -Fq 'fsg-offline-shell-v2' /tmp/fsg-sw.js
           grep -Fq '/\.(?:css|js|svg|png|webp|ico|woff2?)$/i' /tmp/fsg-sw.js
           grep -Fq 'url.pathname.startsWith("/api/")' /tmp/fsg-sw.js
