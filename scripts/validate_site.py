@@ -414,36 +414,34 @@ else:
         if token not in migration_text:
             errors.append(f"Safe Trip ride-details migration is missing field: {token}")
 
-# All Pages API paths must proxy to the authoritative production Worker.
-pages_api_files = (
-    ROOT / "functions" / "api" / "[[path]].js",
-)
-for duplicate_route in (
-    ROOT / "functions" / "api" / "legal" / "[[path]].js",
-    ROOT / "functions" / "api" / "visa" / "[[path]].js",
-):
-    if duplicate_route.exists():
-        errors.append(f"Duplicate Pages API catch-all route must be removed: {duplicate_route.relative_to(ROOT)}")
-for pages_api in pages_api_files:
-    if not pages_api.exists():
-        errors.append(f"Cloudflare Pages API bridge route is missing: {pages_api.relative_to(ROOT)}")
-        continue
-    pages_api_text = pages_api.read_text(encoding="utf-8")
+# The Pages project uses Advanced Mode: _worker.js is the single request router.
+# Keeping a /functions directory alongside it can cause Cloudflare to select
+# the separate Pages Functions build instead of the advanced Worker.
+pages_functions_dir = ROOT / "functions"
+if pages_functions_dir.exists():
+    errors.append("Legacy Pages Functions directory must be removed; _worker.js is the single Advanced Mode router")
+
+pages_worker = ROOT / "_worker.js"
+if not pages_worker.exists():
+    errors.append("Cloudflare Pages Advanced Mode _worker.js is missing")
+else:
+    pages_worker_text = pages_worker.read_text(encoding="utf-8")
     for token in (
-        "flysmartglobal.pages.dev",
-        "https://flysmartglobal-api.tinakhoi0303.workers.dev",
-        "new Request(upstreamUrl, context.request)",
+        'const PRODUCTION_API_ORIGIN = "https://flysmartglobal-api.tinakhoi0303.workers.dev"',
+        'requestUrl.pathname.startsWith("/api/")',
         'upstreamRequest.headers.delete("Host")',
         'upstreamRequest.headers.set("Origin", "https://" + PRODUCTION_HOST)',
         'upstreamRequest.headers.set("Accept", "application/json")',
         'fetch(upstreamRequest, { redirect: "manual" })',
         "API_UPSTREAM_HTML",
         "X-FSG-API-BRIDGE",
+        'requestUrl.pathname === "/api/chat"',
+        "handleGeminiChat(request, env.GEMINI_API_KEY)",
+        'provider:"Gemini"',
     ):
-        if token not in pages_api_text:
-            errors.append(f"Cloudflare Pages API bridge route {pages_api.relative_to(ROOT)} is missing: {token}")
-    if "flysmartglobal-api-staging.tinakhoi0303.workers.dev" in pages_api_text:
-        errors.append(f"Cloudflare Pages API bridge route {pages_api.relative_to(ROOT)} must not route immutable previews to an unverified staging Worker")
+        if token not in pages_worker_text:
+            errors.append(f"Cloudflare Pages Advanced Mode worker is missing: {token}")
+
 worker_config = ROOT / "worker" / "wrangler.toml"
 if not worker_config.exists():
     errors.append("Safe Trip Worker configuration is missing")
