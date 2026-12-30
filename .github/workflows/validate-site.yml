@@ -286,7 +286,7 @@ jobs:
           echo "preview_url=$PREVIEW_URL" >> "$GITHUB_OUTPUT"
           echo "Pages Advanced Mode handler is active at $PREVIEW_URL."
       - name: Diagnose Pages Advanced Mode routing and Gemini binding
-        if: always() && (github.ref == 'refs/heads/main' || github.event_name == 'pull_request')
+        if: success() && (github.ref == 'refs/heads/main' || github.event_name == 'pull_request')
         run: |
           PREVIEW_URL="${{ steps.pages_preview.outputs.preview_url }}"
           if [ -z "$PREVIEW_URL" ]; then echo "::error::Immutable Pages Preview URL missing"; exit 1; fi
