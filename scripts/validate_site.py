@@ -463,10 +463,6 @@ if pages_api_handler.exists():
     pages_api_text = pages_api_handler.read_text(encoding="utf-8")
     for token in (
         'const PRODUCTION_API_ORIGIN = "https://flysmartglobal-api.tinakhoi0303.workers.dev"',
-        'pathname === "/api/chat"',
-        'handleGeminiChat(context.request, context.env)',
-        'provider: "Gemini"',
-        'X-FSG-GEMINI-HANDLER',
         'upstreamRequest.headers.delete("Host")',
         'upstreamRequest.headers.set("Origin", "https://" + PRODUCTION_HOST)',
         'fetch(upstreamRequest, { redirect: "manual" })',
