@@ -170,3 +170,13 @@ WHEN NEW.publication_status='published'
 BEGIN
   SELECT RAISE(ABORT,'only an approved business can publish a store profile');
 END;
+
+-- If an approved business is later suspended/rejected/expired, immediately hide its public store profile.
+CREATE TRIGGER IF NOT EXISTS trg_business_unpublish_when_not_approved
+AFTER UPDATE OF lifecycle_status ON businesses
+WHEN OLD.lifecycle_status='approved' AND NEW.lifecycle_status<>'approved'
+BEGIN
+  UPDATE store_profiles
+     SET publication_status='unpublished',published_at=NULL,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now')
+   WHERE business_id=NEW.id AND publication_status='published';
+END;
