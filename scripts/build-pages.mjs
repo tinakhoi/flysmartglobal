@@ -47,7 +47,7 @@ for (const relativePath of requiredFiles) {
 }
 try {
   await access(resolve(output, "functions"), constants.R_OK);
-  throw new Error("Legacy Pages Functions directory must not be present in the Advanced Mode output.");
+  throw new Error("Server-side Pages Functions must not be copied into the public static asset directory.");
 } catch (error) {
   if (error?.code !== "ENOENT") throw error;
 }
