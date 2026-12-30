@@ -162,3 +162,11 @@ WHEN NEW.publication_status='published'
 BEGIN
   SELECT RAISE(ABORT,'only an approved business can publish a store profile');
 END;
+
+CREATE TRIGGER IF NOT EXISTS trg_store_profile_insert_publish_requires_approval
+BEFORE INSERT ON store_profiles
+WHEN NEW.publication_status='published'
+ AND (SELECT lifecycle_status FROM businesses WHERE id=NEW.business_id)<>'approved'
+BEGIN
+  SELECT RAISE(ABORT,'only an approved business can publish a store profile');
+END;
