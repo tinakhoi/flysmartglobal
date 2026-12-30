@@ -40,7 +40,7 @@ for (const relativePath of requiredFiles) {
   await access(resolve(output, relativePath), constants.R_OK);
 }
 await writeFile(resolve(output, "_routes.json"),
-  JSON.stringify({ version: 1, include: ["/api", "/api/*"], exclude: [] }, null, 2) + "\\n");
+  JSON.stringify({ version: 1, include: ["/api", "/api/*"], exclude: [] }, null, 2) + "\n");
 
 for (const forbidden of ["functions", "_worker.js"]) {
   try {
