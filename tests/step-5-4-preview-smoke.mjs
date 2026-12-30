@@ -352,15 +352,18 @@ try {
   console.log("[5.4 browser] checking Arabic RTL layout");
   await page.goto(base + "/ar/travel-tools/", { waitUntil: "domcontentloaded", timeout: 30000 });
   const rtlState = await page.evaluate(() => ({
-    lang: document.documentElement.lang,
+    routeLocale: window.FSG_ROUTE_LOCALE,
+    contentLanguage: window.FSG_CONTENT_LANGUAGE,
+    documentLanguage: document.documentElement.lang,
     dir: document.documentElement.dir,
     bodyDirection: getComputedStyle(document.body).direction,
     width: document.documentElement.scrollWidth,
     viewport: innerWidth
   }));
-  assert.equal(rtlState.lang, "ar");
+  assert.equal(rtlState.routeLocale, "ar", "Arabic locale route must remain selected.");
   assert.equal(rtlState.dir, "rtl");
   assert.equal(rtlState.bodyDirection, "rtl");
+  assert.equal(rtlState.contentLanguage, "en", "English fallback content must retain its truthful content language.");
   assert.ok(rtlState.width <= rtlState.viewport + 1, "Arabic RTL route must not overflow horizontally.");
   console.log("[5.4 browser] Arabic RTL assertions passed:", JSON.stringify(rtlState));
 
