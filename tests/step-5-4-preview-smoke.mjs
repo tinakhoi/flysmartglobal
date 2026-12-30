@@ -328,6 +328,42 @@ try {
   await page.waitForURL(url => url.pathname === "/vi/travel-tools/", { timeout: 15000 });
   console.log("[5.4 browser] secondary page navigated to Vietnamese");
 
+  // Visa intake contains traveler and document data. Keep ordinary planning
+  // fields across locale navigation in this tab, then consume the one-use state.
+  console.log("[5.4 browser] checking visa form state survives locale navigation");
+  await page.goto(base + "/visa-immigration/", { waitUntil: "domcontentloaded", timeout: 30000 });
+  await page.waitForSelector('input[name="departureDate"]');
+  await page.locator('input[name="departureDate"]').fill("2027-02-01");
+  await page.locator('input[name="stayDays"]').fill("14");
+  await page.locator('input[name="airlineSearch"]').fill("Aeromexico");
+  await page.selectOption("#language", "es");
+  await page.waitForURL(url => url.pathname === "/es/visa-immigration/", { timeout: 15000 });
+  await page.waitForSelector('input[name="departureDate"]');
+  assert.equal(await page.locator('input[name="departureDate"]').inputValue(), "2027-02-01",
+    "Departure date must survive a language route change.");
+  assert.equal(await page.locator('input[name="stayDays"]').inputValue(), "14",
+    "Stay duration must survive a language route change.");
+  assert.equal(await page.locator('input[name="airlineSearch"]').inputValue(), "Aeromexico",
+    "Airline search text must survive a language route change.");
+  assert.equal(await page.evaluate(() => sessionStorage.getItem("fsg_locale_form_state_v1")), null,
+    "One-use locale form state must be removed immediately after restoration.");
+  console.log("[5.4 browser] visa form state restored and one-use session state consumed");
+
+  console.log("[5.4 browser] checking Arabic RTL layout");
+  await page.goto(base + "/ar/travel-tools/", { waitUntil: "domcontentloaded", timeout: 30000 });
+  const rtlState = await page.evaluate(() => ({
+    lang: document.documentElement.lang,
+    dir: document.documentElement.dir,
+    bodyDirection: getComputedStyle(document.body).direction,
+    width: document.documentElement.scrollWidth,
+    viewport: innerWidth
+  }));
+  assert.equal(rtlState.lang, "ar");
+  assert.equal(rtlState.dir, "rtl");
+  assert.equal(rtlState.bodyDirection, "rtl");
+  assert.ok(rtlState.width <= rtlState.viewport + 1, "Arabic RTL route must not overflow horizontally.");
+  console.log("[5.4 browser] Arabic RTL assertions passed:", JSON.stringify(rtlState));
+
   // Isolated browser test for dynamic text and form-attribute localization.
   // The preceding Preview API request remains live and is not mocked.
   console.log("[5.4 browser] creating isolated dynamic-content page");
