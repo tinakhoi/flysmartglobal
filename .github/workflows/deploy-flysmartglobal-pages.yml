@@ -50,10 +50,14 @@ jobs:
           node scripts/build-pages.mjs
           node --input-type=module <<'NODE'
           import { access, readFile } from "node:fs/promises";
-          for (const file of ["dist/index.html", "functions/_middleware.js", "functions/api/chat.js", "functions/api/[[path]].js"]) await access(file);
-          for (const file of ["dist/functions", "dist/_worker.js", "dist/_routes.json", "_worker.js"]) {
+          for (const file of ["dist/index.html", "dist/_routes.json", "functions/_middleware.js", "functions/api/chat.js", "functions/api/[[path]].js"]) await access(file);
+          for (const file of ["dist/functions", "dist/_worker.js", "_worker.js"]) {
             try { await access(file); throw new Error("Unexpected Advanced Mode artifact: " + file); }
             catch (error) { if (error?.code !== "ENOENT") throw error; }
+          }
+          const routes = JSON.parse(await readFile("dist/_routes.json", "utf8"));
+          if (routes.version !== 1 || routes.include.join(",") !== "/api,/api/*" || routes.exclude.length !== 0) {
+            throw new Error("Pages Functions route manifest must include /api and /api/*.");
           }
           const middleware = await readFile("functions/_middleware.js", "utf8");
           if (!middleware.includes('requestUrl.pathname === "/api/chat"') ||
