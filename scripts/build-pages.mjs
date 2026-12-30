@@ -18,7 +18,7 @@ if (routes.version !== 1 || !Array.isArray(routes.include) || !Array.isArray(rou
 // Functions when _worker.js is present; the Worker owns API, Gemini and locale routing.
 const excluded = new Set([
   ".git", ".github", "android", "docs", "dist", "functions",
-  "node_modules", "scripts", "tests", "worker"
+  "node_modules", "scripts", "tests", "worker", "wrangler.jsonc"
 ]);
 
 await rm(output, { recursive: true, force: true });
