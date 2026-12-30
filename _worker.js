@@ -42,6 +42,48 @@ async function fetchAsset(request, env, pathname) {
   return env.ASSETS.fetch(new Request(url.toString(), request));
 }
 
+async function handleGeminiChat(request, apiKey) {
+  const headers = {"content-type":"application/json; charset=utf-8","cache-control":"no-store"};
+  const json = (data,status=200) => new Response(JSON.stringify(data),{status,headers});
+  let input;
+  try { input = await request.json(); } catch { return json({ok:false,error:"Invalid request body."},400); }
+  const message = String(input?.message || "").trim();
+  const languages = {en:"English",es:"Spanish",vi:"Vietnamese"};
+  const language = languages[input?.language] || "English";
+  if (!message) return json({ok:false,error:"Please enter a message."},400);
+  if (message.length > 4000) return json({ok:false,error:"Message is too long."},413);
+  const systemPrompt = "You are FLYSMARTGLOBAL AI Travel Assistant. Reply in " + language +
+    ". Be friendly, fast, concise and practical. Normally answer in 3-6 short sentences. Answer directly. " +
+    "Ask only one follow-up question when essential. Help with flights, hotels, destinations, transport, insurance, tours and eSIM. " +
+    "Never invent live prices, availability, schedules or bookings. Users must book directly with travel providers.";
+  let lastError = "AI provider request failed.";
+  for (const model of ["gemini-3.8-flash","gemini-3.5-flash-lite"]) {
+    try {
+      const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent", {
+        method:"POST",
+        headers:{"content-type":"application/json","x-goog-api-key":apiKey},
+        signal:AbortSignal.timeout(20000),
+        body:JSON.stringify({
+          systemInstruction:{parts:[{text:systemPrompt}]},
+          contents:[{role:"user",parts:[{text:message}]}],
+          generationConfig:{maxOutputTokens:1800}
+        })
+      });
+      const raw = await response.text();
+      let data = null;
+      try { data = raw ? JSON.parse(raw) : null; } catch { lastError = "AI provider returned an invalid response."; continue; }
+      const reply = data?.candidates?.[0]?.content?.parts?.map(part=>part.text||"").join("").trim();
+      if (response.ok && reply) return json({ok:true,reply,sources:[],aiStatus:"generated",aiModel:model,provider:"Gemini"});
+      lastError = data?.error?.message || (response.ok ? "AI provider returned an empty reply." : "AI provider request failed.");
+      console.warn("FLYSMARTGLOBAL Gemini chat attempt failed:",model,response.status);
+    } catch (error) {
+      lastError = String(error?.message || error).slice(0,240);
+      console.warn("FLYSMARTGLOBAL Gemini chat request failed:",model,lastError);
+    }
+  }
+  return json({ok:false,error:"AI is temporarily unavailable. " + lastError},502);
+}
+
 async function servePage(request, env) {
   if (!env || !env.ASSETS || typeof env.ASSETS.fetch !== "function") {
     return Response.json({ok:false,error:"Static asset binding is unavailable."},{status:503});
@@ -83,6 +125,16 @@ async function servePage(request, env) {
 export default {
   async fetch(request, env) {
     const requestUrl = new URL(request.url);
+    // Restore the existing Gemini chat provider directly on the Pages bridge.
+    // This keeps chat independent of the API Worker's daily request cap while
+    // reusing the already-configured Pages GEMINI_API_KEY; no new paid service.
+    if (requestUrl.pathname === "/api/chat" && request.method === "POST" && env?.GEMINI_API_KEY) {
+      try { return await handleGeminiChat(request, env.GEMINI_API_KEY); }
+      catch (error) {
+        console.error("FLYSMARTGLOBAL Gemini chat bridge failed:",String(error?.message||error).slice(0,180));
+        return Response.json({ok:false,error:"AI is temporarily unavailable. Please try again."},{status:502,headers:{"Cache-Control":"no-store"}});
+      }
+    }
     if (requestUrl.pathname.startsWith("/api/")) {
       const isPagesPreview =
         requestUrl.hostname !== PRODUCTION_HOST &&
