@@ -120,12 +120,18 @@ Users must book directly with travel providers.
 
           lastError = response.status;
 
-          if ([429, 500, 502, 503, 504].includes(response.status)) {
+          // A model-specific 404 or transient gateway/rate-limit response must
+          // not stop the configured fallback model from being tried.
+          if ([404, 408, 429, 500, 502, 503, 504].includes(response.status)) {
             continue;
           }
 
+          // Authentication and request-validation errors are not helped by
+          // switching models; stop without exposing provider internals.
           return json({
-            error: "AI provider request failed."
+            error: response.status === 401 || response.status === 403
+              ? "AI service authentication is unavailable. Please contact support."
+              : "AI provider request failed."
           }, 502);
         }
 
@@ -148,8 +154,8 @@ Users must book directly with travel providers.
     }
 
     return json({
-      error: lastError === 503 || lastError === 429
-        ? "AI is temporarily busy. Please try again shortly."
+      error: [408, 429, 500, 502, 503, 504].includes(lastError)
+        ? "AI is temporarily unavailable. Please try again shortly."
         : "AI provider request failed. Please try again."
     }, 502);
 
