@@ -36,6 +36,19 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Detect D1 migration changes
+        id: d1_migrations
+        if: ${{ github.event_name == 'push' }}
+        shell: bash
+        run: |
+          if git -C .. diff --name-only "${{ github.event.before }}" "${{ github.sha }}" -- worker/migrations/ | grep -q .; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            echo "D1 migration files changed; migrations will be applied."
+          else
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "No D1 migration files changed; skipping remote migration-table reads."
+          fi
+
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -133,7 +146,7 @@ jobs:
           fi
 
       - name: Apply D1 migrations
-        if: ${{ github.event_name == 'push' || inputs.apply_migrations == true }}
+        if: ${{ (github.event_name == 'push' && steps.d1_migrations.outputs.changed == 'true') || inputs.apply_migrations == true }}
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
