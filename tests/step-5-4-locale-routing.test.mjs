@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { onRequest, localeRoute, pageLanguage, injectLocaleRuntime } from "../functions/_middleware.js";
 import { onRequest as chatRoute } from "../functions/api/chat.js";
 import { onRequest as apiCatchallRoute } from "../functions/api/[[path]].js";
+import { onRequest as runtimeProbeRoute } from "../functions/api/runtime-probe.js";
 
 const manifest = JSON.parse(readFileSync(new URL("../locales/manifest.json", import.meta.url), "utf8"));
 const common = JSON.parse(readFileSync(new URL("../locales/common.json", import.meta.url), "utf8"));
@@ -114,6 +115,14 @@ test("Pages Functions middleware chat route returns controlled JSON for unsuppor
   assert.equal(response.headers.get("x-fsg-gemini-handler"), "pages-functions-middleware");
   assert.equal(response.headers.get("x-fsg-pages-functions"), "pages-middleware");
   assert.equal(data.code, "CHAT_METHOD_NOT_ALLOWED");
+});
+
+test("Direct Pages Functions runtime probe returns its own JSON handler marker", async () => {
+  const response = await runtimeProbeRoute({});
+  const data = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(data.handler, "pages-functions");
+  assert.equal(response.headers.get("x-fsg-pages-functions"), "pages-runtime-probe");
 });
 
 test("Pages API catch-all route delegates to the shared API middleware", async () => {
