@@ -424,6 +424,9 @@ if routes_file.exists():
     except (OSError, json.JSONDecodeError, AttributeError) as error:
         errors.append(f"Pages route manifest is invalid: {error}")
 
+if not (ROOT / "404.html").exists():
+    errors.append("Top-level 404.html is required to disable Pages SPA fallback so /api/* reaches the Advanced Worker")
+
 # Cloudflare Pages Advanced Mode requires _worker.js inside the configured dist output.
 worker_file = ROOT / "_worker.js"
 if not worker_file.exists():
