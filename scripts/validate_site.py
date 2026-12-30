@@ -414,29 +414,29 @@ else:
         if token not in migration_text:
             errors.append(f"Safe Trip ride-details migration is missing field: {token}")
 
-# Cloudflare Pages Advanced Mode uses one _worker.js inside the static build output.
-# Do not mix the Advanced Mode router with a root-level Functions directory.
-pages_worker = ROOT / "_worker.js"
-if not pages_worker.exists():
-    errors.append("Cloudflare Pages Advanced Mode _worker.js is missing")
+# Cloudflare Pages uses one root Functions middleware for API and locale routing.
+pages_middleware = ROOT / "functions" / "_middleware.js"
+if not pages_middleware.exists():
+    errors.append("Cloudflare Pages Functions middleware is missing")
 else:
-    worker_text = pages_worker.read_text(encoding="utf-8")
+    middleware_text = pages_middleware.read_text(encoding="utf-8")
     for token in (
         'const PRODUCTION_API_ORIGIN = "https://flysmartglobal-api.tinakhoi0303.workers.dev"',
         'requestUrl.pathname === "/api/chat"',
         'GEMINI_API_KEY',
         'gemini-3.8-flash',
         'gemini-3.5-flash-lite',
-        'pages-advanced-worker',
+        'pages-functions-middleware',
         'X-FSG-API-BRIDGE',
         'upstreamRequest.headers.delete("Host")',
         'upstreamRequest.headers.set("Origin", "https://" + PRODUCTION_HOST)',
-        'env.ASSETS.fetch',
+        'export async function onRequest(context)',
+        'context.next',
     ):
-        if token not in worker_text:
-            errors.append(f"Cloudflare Pages Advanced Mode router is missing: {token}")
-if (ROOT / "functions").exists():
-    errors.append("Duplicate Pages Functions directory must be removed when using Advanced Mode")
+        if token not in middleware_text:
+            errors.append(f"Cloudflare Pages Functions middleware is missing: {token}")
+if (ROOT / "_worker.js").exists():
+    errors.append("Stale Advanced Mode _worker.js must be removed when using Pages Functions middleware")
 
 pages_build_script = ROOT / "scripts" / "build-pages.mjs"
 if not pages_build_script.exists():
@@ -445,13 +445,14 @@ else:
     pages_build_text = pages_build_script.read_text(encoding="utf-8")
     for token in (
         'const requiredFiles = ["index.html"]',
-        'await cp(resolve(root, "_worker.js"), resolve(output, "_worker.js"))',
-        '".git", ".github", "_routes.json", "android"',
+        'await access(resolve(root, "functions/_middleware.js"), constants.R_OK)',
+        '".git", ".github", "_routes.json", "_worker.js", "android"',
+        'for (const forbidden of ["functions", "_worker.js", "_routes.json"])',
     ):
         if token not in pages_build_text:
             errors.append(f"Cloudflare Pages static build script is missing: {token}")
-    if 'writeFile(resolve(output, "_routes.json")' in pages_build_text:
-        errors.append("Advanced Mode build must not emit a Pages Functions _routes.json override")
+    if 'await cp(resolve(root, "_worker.js")' in pages_build_text:
+        errors.append("Pages Functions build must not copy an Advanced Mode worker into public dist")
 
 worker_config = ROOT / "worker" / "wrangler.toml"
 if not worker_config.exists():
