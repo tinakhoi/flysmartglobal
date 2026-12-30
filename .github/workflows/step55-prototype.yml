@@ -75,7 +75,7 @@ jobs:
             await new Promise(resolve => setTimeout(resolve, 2000));
           }
           if (!preview) throw new Error("Cloudflare Pages did not publish an exact Preview URL for this commit.");
-          appendFileSync(process.env.GITHUB_ENV, "FSG_PREVIEW_URL=" + preview + "\\n");
+          appendFileSync(process.env.GITHUB_ENV, "FSG_PREVIEW_URL=" + preview + "\n");
           console.log("Resolved exact Pages preview:", preview);
           NODE
 
