@@ -431,7 +431,10 @@ for pages_api in pages_api_files:
         "new Request(upstreamUrl, context.request)",
         'upstreamRequest.headers.delete("Host")',
         'upstreamRequest.headers.set("Origin", "https://" + PRODUCTION_HOST)',
-        "return fetch(upstreamRequest)",
+        'upstreamRequest.headers.set("Accept", "application/json")',
+        'fetch(upstreamRequest, { redirect: "manual" })',
+        "API_UPSTREAM_HTML",
+        "X-FSG-API-BRIDGE",
     ):
         if token not in pages_api_text:
             errors.append(f"Cloudflare Pages API bridge route {pages_api.relative_to(ROOT)} is missing: {token}")
