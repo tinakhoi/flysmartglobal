@@ -417,6 +417,9 @@ else:
 # Cloudflare Pages Advanced Mode owns all requests through _worker.js.
 # The /functions directory is ignored by Cloudflare in this mode and must not
 # be maintained as a second, misleading API router.
+if not (ROOT / "404.html").exists():
+    errors.append("Top-level 404.html is required to prevent Pages SPA fallback from swallowing API requests")
+
 pages_worker = ROOT / "_worker.js"
 if not pages_worker.exists():
     errors.append("Cloudflare Pages Advanced Mode router is missing: _worker.js")
