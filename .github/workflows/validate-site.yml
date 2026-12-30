@@ -292,6 +292,10 @@ jobs:
             console.log("Pages Functions invocation configuration:",JSON.stringify({
               projectKeys:Object.keys(project).sort(),
               previewConfigKeys:Object.keys(previewConfig).sort(),
+              previewFailOpen:previewConfig.fail_open ?? null,
+              previewUsageModel:previewConfig.usage_model ?? null,
+              productionFailOpen:project.deployment_configs?.production?.fail_open ?? null,
+              productionUsageModel:project.deployment_configs?.production?.usage_model ?? null,
               routeSettings
             }));
             console.log("Preview Gemini secret configured:",previewHasGeminiKey);
