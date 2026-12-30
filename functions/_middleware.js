@@ -42,7 +42,7 @@ async function fetchAsset(request, context, pathname) {
 }
 
 async function handleGeminiChat(request, apiKey) {
-  const headers = {"content-type":"application/json; charset=utf-8","cache-control":"no-store","x-fsg-gemini-handler":"pages-functions-middleware"};
+  const headers = {"content-type":"application/json; charset=utf-8","cache-control":"no-store","x-fsg-gemini-handler":"pages-functions-middleware","x-fsg-pages-functions":"pages-middleware"};
   const json = (data,status=200) => new Response(JSON.stringify(data),{status,headers});
   let input;
   try { input = await request.json(); } catch { return json({ok:false,error:"Invalid request body."},400); }
@@ -126,7 +126,7 @@ export async function onRequest(context) {
     // This keeps chat independent of the API Worker's daily request cap while
     // reusing the already-configured Pages GEMINI_API_KEY; no new paid service.
     if (requestUrl.pathname === "/api/chat") {
-      if (request.method !== "POST") return Response.json({ok:false,error:"Method not allowed.",code:"CHAT_METHOD_NOT_ALLOWED"},{status:405,headers:{"Cache-Control":"no-store","X-FSG-GEMINI-HANDLER":"pages-functions-middleware"}});
+      if (request.method !== "POST") return Response.json({ok:false,error:"Method not allowed.",code:"CHAT_METHOD_NOT_ALLOWED"},{status:405,headers:{"Cache-Control":"no-store","X-FSG-GEMINI-HANDLER":"pages-functions-middleware","X-FSG-PAGES-FUNCTIONS":"pages-middleware"}});
       if (!env?.GEMINI_API_KEY) return Response.json({ok:false,error:"Gemini is not configured for this Pages deployment.",code:"GEMINI_KEY_NOT_BOUND"},{status:503,headers:{"Cache-Control":"no-store","X-FSG-GEMINI-HANDLER":"pages-functions-middleware"}});
       try { return await handleGeminiChat(request, env.GEMINI_API_KEY); }
       catch (error) {
