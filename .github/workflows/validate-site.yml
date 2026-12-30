@@ -243,8 +243,13 @@ jobs:
           # Use Cloudflare's immutable deployment URL for this exact commit.
           # The branch alias can lag or point at a previous deployment.
           PREVIEW_URL=""
+          # For pull_request events GITHUB_SHA is the synthetic merge commit,
+          # while Cloudflare attaches its deployment check to the PR head commit.
+          # Query the exact source commit that Cloudflare deployed.
+          PREVIEW_COMMIT_SHA="${{ github.event.pull_request.head.sha || github.sha }}"
+          echo "Resolving Cloudflare deployment check for source commit: $PREVIEW_COMMIT_SHA"
           for attempt in $(seq 1 60); do
-            CHECKS="$(curl --silent --show-error --fail --max-time 10 -H "Authorization: Bearer $GITHUB_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/check-runs?per_page=100")"
+            CHECKS="$(curl --silent --show-error --fail --max-time 10 -H "Authorization: Bearer $GITHUB_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/$GITHUB_REPOSITORY/commits/$PREVIEW_COMMIT_SHA/check-runs?per_page=100")"
             PREVIEW_URL="$(printf '%s' "$CHECKS" | node --input-type=module -e '
               let s=""; for await (const c of process.stdin) s+=c;
               const data=JSON.parse(s);
@@ -260,7 +265,7 @@ jobs:
             exit 1
           fi
           echo "preview_url=$PREVIEW_URL" >> "$GITHUB_OUTPUT"
-          echo "Testing immutable Git-integrated Preview for $GITHUB_SHA: $PREVIEW_URL"
+          echo "Testing immutable Git-integrated Preview for $PREVIEW_COMMIT_SHA: $PREVIEW_URL"
           READY=false
           for attempt in $(seq 1 30); do
             HEADERS="$(curl --silent --show-error --max-time 5 -D - -o /dev/null "$PREVIEW_URL/api/chat?fsg_worker_probe=$GITHUB_SHA-$attempt" || true)"
