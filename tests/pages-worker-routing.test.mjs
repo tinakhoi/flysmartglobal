@@ -5,6 +5,7 @@ import { readFile } from "node:fs/promises";
 const workerSource = await readFile(new URL("../_worker.js", import.meta.url), "utf8");
 const homepage = await readFile(new URL("../index.html", import.meta.url), "utf8");
 const routes = JSON.parse(await readFile(new URL("../_routes.json", import.meta.url), "utf8"));
+const wrangler = JSON.parse(await readFile(new URL("../wrangler.jsonc", import.meta.url), "utf8"));
 const { default: worker } = await import("data:text/javascript;base64," + Buffer.from(workerSource).toString("base64"));
 
 test("Advanced Worker owns Gemini chat and retries the existing fallback model", async () => {
