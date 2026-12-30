@@ -414,23 +414,29 @@ else:
         if token not in migration_text:
             errors.append(f"Safe Trip ride-details migration is missing field: {token}")
 
-# Cloudflare Pages uses its standard root-level Functions router.
-# Keep exactly one API catch-all outside the public static output; do not mix
-# it with Advanced Mode _worker.js because that disables file-based routing.
-pages_functions_dir = ROOT / "functions"
-pages_api_handler = pages_functions_dir / "api" / "[[path]].js"
-pages_chat_handler = pages_functions_dir / "api" / "chat.js"
-if not pages_functions_dir.is_dir():
-    errors.append("Cloudflare Pages Functions directory is missing")
-if not pages_api_handler.exists():
-    errors.append("Cloudflare Pages API catch-all handler is missing")
-if not pages_chat_handler.exists():
-    errors.append("Cloudflare Pages explicit Gemini chat handler is missing")
-pages_locale_middleware = pages_functions_dir / "_middleware.js"
-if not pages_locale_middleware.exists():
-    errors.append("Cloudflare Pages 15-locale middleware is missing")
-if (ROOT / "_worker.js").exists():
-    errors.append("Duplicate Advanced Mode _worker.js must be removed when using standard Pages Functions")
+# Cloudflare Pages Advanced Mode uses one _worker.js inside the static build output.
+# Do not mix the Advanced Mode router with a root-level Functions directory.
+pages_worker = ROOT / "_worker.js"
+if not pages_worker.exists():
+    errors.append("Cloudflare Pages Advanced Mode _worker.js is missing")
+else:
+    worker_text = pages_worker.read_text(encoding="utf-8")
+    for token in (
+        'const PRODUCTION_API_ORIGIN = "https://flysmartglobal-api.tinakhoi0303.workers.dev"',
+        'requestUrl.pathname === "/api/chat"',
+        'GEMINI_API_KEY',
+        'gemini-3.8-flash',
+        'gemini-3.5-flash-lite',
+        'pages-advanced-worker',
+        'X-FSG-API-BRIDGE',
+        'upstreamRequest.headers.delete("Host")',
+        'upstreamRequest.headers.set("Origin", "https://" + PRODUCTION_HOST)',
+        'env.ASSETS.fetch',
+    ):
+        if token not in worker_text:
+            errors.append(f"Cloudflare Pages Advanced Mode router is missing: {token}")
+if (ROOT / "functions").exists():
+    errors.append("Duplicate Pages Functions directory must be removed when using Advanced Mode")
 
 pages_build_script = ROOT / "scripts" / "build-pages.mjs"
 if not pages_build_script.exists():
@@ -439,38 +445,11 @@ else:
     pages_build_text = pages_build_script.read_text(encoding="utf-8")
     for token in (
         'const requiredFiles = ["index.html"]',
-        'await rm(resolve(output, "_worker.js"), { force: true })',
+        'await cp(resolve(root, "_worker.js"), resolve(output, "_worker.js"))',
         'writeFile(resolve(output, "_routes.json")',
-        'functions/api/[[path]].js',
-        'functions/api/chat.js',
     ):
         if token not in pages_build_text:
             errors.append(f"Cloudflare Pages static build script is missing: {token}")
-
-if pages_locale_middleware.exists():
-    locale_text = pages_locale_middleware.read_text(encoding="utf-8")
-    for token in ("export const LOCALES", "context.next(rewrittenRequest(request, route.assetPath))", "x-fsg-route-locale", "x-fsg-locale-fallback", "universal-website-language-bridge.js"):
-        if token not in locale_text:
-            errors.append(f"Cloudflare Pages locale middleware is missing: {token}")
-
-if pages_chat_handler.exists():
-    chat_text = pages_chat_handler.read_text(encoding="utf-8")
-    for token in ('const languages = { en: "English", es: "Spanish", vi: "Vietnamese" }', 'GEMINI_API_KEY', 'gemini-3.8-flash', 'gemini-3.5-flash-lite', 'provider: "Gemini"', 'aiStatus: "generated"', 'X-FSG-GEMINI-HANDLER'):
-        if token not in chat_text:
-            errors.append(f"Cloudflare Pages Gemini chat handler is missing: {token}")
-
-if pages_api_handler.exists():
-    pages_api_text = pages_api_handler.read_text(encoding="utf-8")
-    for token in (
-        'const PRODUCTION_API_ORIGIN = "https://flysmartglobal-api.tinakhoi0303.workers.dev"',
-        'upstreamRequest.headers.delete("Host")',
-        'upstreamRequest.headers.set("Origin", "https://" + PRODUCTION_HOST)',
-        'fetch(upstreamRequest, { redirect: "manual" })',
-        'API_UPSTREAM_HTML',
-        'X-FSG-API-BRIDGE',
-    ):
-        if token not in pages_api_text:
-            errors.append(f"Cloudflare Pages API Functions handler is missing: {token}")
 
 worker_config = ROOT / "worker" / "wrangler.toml"
 if not worker_config.exists():
