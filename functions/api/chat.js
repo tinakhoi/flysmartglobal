@@ -90,7 +90,25 @@ Users must book directly with travel providers.
           }
         );
 
-        const result = await response.json();
+        // Read once as text: upstream gateways can occasionally return an empty
+        // or non-JSON body. Never let that parsing failure escape as an empty Pages response.
+        const rawResponse = await response.text();
+        let result = null;
+        try {
+          result = rawResponse ? JSON.parse(rawResponse) : null;
+        } catch {
+          console.error("Gemini returned a non-JSON response:", model, response.status,
+            response.headers.get("content-type") || "unknown content type",
+            rawResponse.slice(0, 240));
+          lastError = response.status || 502;
+          continue;
+        }
+
+        if (!result || typeof result !== "object") {
+          console.error("Gemini returned an empty response body:", model, response.status);
+          lastError = response.status || 502;
+          continue;
+        }
 
         if (!response.ok) {
           console.error(
