@@ -2191,23 +2191,12 @@ if(SpeechRecognitionAPI){
   messages.scrollTop=messages.scrollHeight;
 
     try {
-    // Use the same-origin Pages API bridge. _worker.js routes /api/* to
-    // the configured production or staging API Worker for this deployment.
-    // This keeps chat on the established backend and avoids browser CORS drift.
     const chatRequest = {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ message: question, language: lang.value })
     };
-    let response = await fetch('/api/chat', chatRequest);
-
-    // Cloudflare Pages may return an empty 405 before the advanced Worker
-    // bridge is reached. Fall back to the existing first-party API Worker.
-    // Its CORS allowlist already includes the Pages and custom production domains.
-    if (response.status === 405) {
-      console.warn('Pages chat route returned HTTP 405; retrying through the first-party API Worker.');
-      response = await fetch('https://flysmartglobal-api.tinakhoi0303.workers.dev/api/chat', chatRequest);
-    }
+    const response = await fetch('/api/chat', chatRequest);
 
     // Do not call response.json() blindly: an empty Pages/Worker response
     // otherwise surfaces as "Unexpected end of JSON input" to the traveler.

@@ -38,8 +38,7 @@ on:
       - "ai-translator/**"
       - "traveler-navigation.js"
       - "tests/step-5-2-translator-smoke.mjs"
-      - "functions/api/**"
-      - "_worker.js"
+      - "functions/**"
       - "_routes.json"
       - "worker/src/**"
       - "worker/migrations/**"
@@ -111,7 +110,7 @@ jobs:
           node -e 'const d=JSON.parse(require("fs").readFileSync("/tmp/fsg-a4-weather.json","utf8"));if(!d.current||!Number.isFinite(d.current.temperature_2m)||!d.daily||!Array.isArray(d.daily.time)||d.daily.time.length<5||!String(d.timezone||"").includes("/"))process.exit(1);console.log("Live A4 destination:",d.timezone,"; current temperature:",d.current.temperature_2m,"°C; forecast days:",d.daily.time.length)'
           echo "Published A4 destination picker, live city geocoding, IANA time zone and five-day weather forecast verified using a public city name; no personal location was requested."
 
-      - name: Verify restored AI chat through the Pages bridge and direct API fallback
+      - name: Verify restored Gemini AI chat through Pages Advanced Worker
         shell: bash
         run: |
           set -euo pipefail
@@ -120,17 +119,9 @@ jobs:
           AI_STATUS=$(curl -sS --max-time 35 -X POST "$BASE/api/chat" \
             -H 'Content-Type: application/json' -H 'Accept: application/json' \
             --data "$PAYLOAD" -o /tmp/fsg-ai-chat.json -w '%{http_code}')
-          echo "Pages AI chat HTTP status: $AI_STATUS"
-          if [[ "$AI_STATUS" == "405" ]]; then
-            echo "Pages returned 405; testing the first-party API Worker fallback used by the chat UI."
-            AI_STATUS=$(curl -sS --max-time 35 -X POST "https://flysmartglobal-api.tinakhoi0303.workers.dev/api/chat" \
-              -H 'Content-Type: application/json' -H 'Accept: application/json' \
-              -H 'Origin: https://main.flysmartglobal.pages.dev' \
-              --data "$PAYLOAD" -o /tmp/fsg-ai-chat.json -w '%{http_code}')
-            echo "Direct API Worker AI chat HTTP status: $AI_STATUS"
-          fi
-          if [[ "$AI_STATUS" == "429" ]] && { grep -qi 'error code: 1027\|workers_daily_limit\|daily request limit' /tmp/fsg-ai-chat.json || node --input-type=module -e 'import fs from "node:fs";let d;try{d=JSON.parse(fs.readFileSync("/tmp/fsg-ai-chat.json","utf8"))}catch{};process.exit(d?.error_code===1027 || d?.error_name==="workers_daily_limit" || /daily request limit/i.test(d?.detail||"") ? 0 : 1)'; }; then
-            echo "::warning::AI route reached the configured Cloudflare API Worker, but Cloudflare Free daily request cap (Error 1027) is exhausted. A real generated answer has NOT been verified."
+          echo "Pages Gemini AI chat HTTP status: $AI_STATUS"
+          if [[ "$AI_STATUS" == "429" ]] && node --input-type=module -e 'import fs from "node:fs";let d;try{d=JSON.parse(fs.readFileSync("/tmp/fsg-ai-chat.json","utf8"))}catch{};process.exit(d?.error_code===1027 || d?.error_name==="workers_daily_limit" || /daily request limit/i.test(d?.detail||"") ? 0 : 1)'; then
+            echo "::warning::Cloudflare Error 1027 prevented live API verification. A real Gemini response has NOT been verified."
             echo "FSG_AI_QUOTA_EXHAUSTED=true" >> "$GITHUB_ENV"
             exit 0
           fi
@@ -138,11 +129,11 @@ jobs:
           import fs from "node:fs";
           const raw=fs.readFileSync("/tmp/fsg-ai-chat.json","utf8");
           let data;
-          try { data=JSON.parse(raw); } catch { throw new Error("AI chat returned an empty or invalid JSON body: "+raw.slice(0,300)); }
-          if(data?.ok!==true || data?.aiStatus!=="generated" || typeof data?.reply!=="string" || data.reply.trim().length<20) {
-            throw new Error("AI chat did not return a generated answer: "+JSON.stringify(data).slice(0,1200));
+          try { data=JSON.parse(raw); } catch { throw new Error("Pages Gemini chat returned an empty or invalid JSON body: "+raw.slice(0,300)); }
+          if(data?.ok!==true || data?.aiStatus!=="generated" || data?.provider!=="Gemini" || typeof data?.reply!=="string" || data.reply.trim().length<20) {
+            throw new Error("Pages AI chat did not return a real Gemini-generated answer: "+JSON.stringify(data).slice(0,1200));
           }
-          console.log("AI chat passed using",data.provider||data.aiModel||"configured provider","; reply characters:",data.reply.length);
+          console.log("Pages Gemini chat passed using",data.aiModel,"; reply characters:",data.reply.length);
           NODE
 
       - name: Verify same-origin partner application API and admin protection
@@ -232,13 +223,11 @@ jobs:
             exit 1
           fi
           if [[ "$AI_AVAILABLE" == "1" ]]; then
-            echo "Production Global Travel Intelligence returned a generated answer and source evidence."
-            CHAT_STATUS=$(curl -sS --max-time 45 -o /tmp/fsg-travel-chat.json -w '%{http_code}' -X POST "$BASE/api/chat" -H 'Content-Type: application/json' -H "Origin: $BASE" --data '{"message":"What are two distinctive places to visit in Kyoto, Japan?","language":"en"}')
-            [[ "$CHAT_STATUS" == "200" ]] || { echo "::error::Production /api/chat route did not respond successfully."; cat /tmp/fsg-travel-chat.json; exit 1; }
-            node --input-type=module -e 'import fs from "node:fs";const d=JSON.parse(fs.readFileSync("/tmp/fsg-travel-chat.json","utf8"));if(d?.ok!==true||d?.aiStatus!=="generated"||!Array.isArray(d.sources)||!d.sources.length||typeof d.reply!=="string")throw new Error("AI chat response is missing its answer or evidence links");console.log("Production AI chat and source-grounded destination research verified.")'
+            SOURCE_COUNT=$(node --input-type=module -e 'import fs from "node:fs";const d=JSON.parse(fs.readFileSync("/tmp/fsg-travel-intelligence.json","utf8"));process.stdout.write(String(d.sources.length))')
+            echo "Production Global Travel Intelligence returned a generated answer with $SOURCE_COUNT source links. Gemini chat is verified independently through the Pages Advanced Worker."
           else
             if node --input-type=module -e 'import fs from "node:fs";const d=JSON.parse(fs.readFileSync("/tmp/fsg-travel-intelligence.json","utf8"));process.exit(d?.aiErrorCode==="AI_RATE_LIMIT"?0:1)' 2>/dev/null; then
-              echo "::warning::Production travel sources are available, but Workers AI generation is rate-limited by the Cloudflare account allowance. AI inference acceptance is deferred; other production smoke tests will continue."
+              echo "::warning::Production travel sources are available, but Workers AI generation is rate-limited by the Cloudflare account allowance. The separate Gemini chat smoke test remains authoritative."
             else
               echo "::error::Production travel AI returned no generated answer for a reason other than a recognized quota limit."
               cat /tmp/fsg-travel-intelligence.json || true
