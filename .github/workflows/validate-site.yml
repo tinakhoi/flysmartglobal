@@ -318,7 +318,7 @@ jobs:
           }
           NODE
       - name: Verify Production Gemini using the existing Pages secret
-        if: always() && github.event_name == 'pull_request'
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         timeout-minutes: 2
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
