@@ -460,9 +460,9 @@ else:
         "handleGeminiChat",
         "gemini-3.8-flash",
         "gemini-3.5-flash-lite",
-        "new Request(upstreamUrl, request)",
+        "new Request(upstreamUrl",
         'upstreamRequest.headers.delete("Host")',
-        'upstreamRequest.headers.set("Origin", "https://" + PRODUCTION_HOST)',
+        'upstreamRequest.headers.set("Origin"',
         "return await fetch(upstreamRequest)",
     ):
         if token not in api_text:
