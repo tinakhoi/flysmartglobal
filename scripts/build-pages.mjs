@@ -4,14 +4,14 @@
  * Route every request through the single _worker.js router; it delegates
  * ordinary static assets to env.ASSETS and owns API/locale handling itself.
  */
-import { access, cp, mkdir, readdir, rm, writeFile } from "node:fs/promises";
+import { access, cp, mkdir, readdir, rm } from "node:fs/promises";
 import { constants } from "node:fs";
 import { resolve } from "node:path";
 
 const root = resolve(import.meta.dirname, "..");
 const output = resolve(root, "dist");
 const excluded = new Set([
-  ".git", ".github", "android", "docs", "functions", "netlify",
+  ".git", ".github", "_routes.json", "android", "docs", "functions", "netlify",
   "node_modules", "dist", "scripts", "tests", "worker"
 ]);
 const requiredFiles = ["index.html"];
@@ -37,10 +37,7 @@ for (const entry of await readdir(root, { withFileTypes: true })) {
 }
 
 await cp(resolve(root, "_worker.js"), resolve(output, "_worker.js"));
-await writeFile(resolve(output, "_routes.json"),
-  JSON.stringify({ version: 1, include: ["/*"], exclude: [] }, null, 2) + "\n");
-
-for (const relativePath of [...requiredFiles, "_worker.js", "_routes.json"]) {
+for (const relativePath of [...requiredFiles, "_worker.js"]) {
   await access(resolve(output, relativePath), constants.R_OK);
 }
 try {
