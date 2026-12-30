@@ -2,15 +2,20 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { onRequest as apiBridge } from "../functions/api/[[path]].js";
+import { onRequest as pagesMiddleware } from "../functions/_middleware.js";
 import { handleLocaleRequest, handleDefaultPageRequest } from "../functions/_shared/locale-middleware.js";
 
 const originalFetch = globalThis.fetch;
 
-test("Pages Standard Mode has one root router and one API catch-all", async () => {
+test("Pages Standard Mode uses root middleware for API dispatch and locale router for pages", async () => {
+  const middleware = await readFile(new URL("../functions/_middleware.js", import.meta.url), "utf8");
   const router = await readFile(new URL("../functions/[[path]].js", import.meta.url), "utf8");
   const api = await readFile(new URL("../functions/api/[[path]].js", import.meta.url), "utf8");
   const locale = await readFile(new URL("../functions/_shared/locale-middleware.js", import.meta.url), "utf8");
-  assert.ok(router.includes('url.pathname === "/api" || url.pathname.startsWith("/api/")'));
+  assert.ok(middleware.includes('pathname === "/api" || pathname.startsWith("/api/")'));
+  assert.match(middleware, /handleApiRequest/);
+  assert.match(middleware, /context\.next\(\)/);
+  assert.doesNotMatch(router, /handleApiRequest|pathname\.startsWith\("\/api/);
   assert.match(router, /handleLocaleRequest/);
   assert.match(api, /PRODUCTION_API_ORIGIN/);
   assert.match(api, /STAGING_API_ORIGIN/);
@@ -26,6 +31,28 @@ test("Pages Standard Mode has one root router and one API catch-all", async () =
   assert.ok(routes.include.includes("/*"), "HTML and API requests must explicitly invoke Pages Functions.");
   assert.ok(routes.exclude.includes("/*.js") && routes.exclude.includes("/*.css") && routes.exclude.includes("/*.png"),
     "Static assets should bypass Functions to limit invocation usage.");
+});
+
+test("Pages middleware dispatches API requests before page/static routing", async () => {
+  let captured;
+  globalThis.fetch = async request => { captured = request; return Response.json({ok:true}); };
+  try {
+    const response = await pagesMiddleware({
+      request: new Request("https://preview.flysmartglobal.pages.dev/api/legal/coverage"),
+      next: async () => { throw new Error("API request must not fall through to page/static routing"); }
+    });
+    assert.equal(captured.url, "https://flysmartglobal-api-staging.tinakhoi0303.workers.dev/api/legal/coverage");
+    assert.equal(response.headers.get("x-fsg-api-bridge"), "staging-pages-function");
+  } finally { globalThis.fetch = originalFetch; }
+});
+
+test("Pages middleware passes non-API requests to locale/page routing", async () => {
+  const expected = new Response("page");
+  const response = await pagesMiddleware({
+    request: new Request("https://preview.flysmartglobal.pages.dev/visa-immigration/"),
+    next: async () => expected
+  });
+  assert.equal(response, expected);
 });
 
 test("Preview API bridge forwards to staging and marks the executed Pages Function", async () => {
