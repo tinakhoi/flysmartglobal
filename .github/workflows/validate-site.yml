@@ -280,6 +280,10 @@ jobs:
           DEPLOYMENT_ID="$(printf '%s' "$DEPLOYMENT" | jq -r '.result.id')"
           IMMUTABLE_URL="$(printf '%s' "$DEPLOYMENT" | jq -r '.result.url // empty')"
           ALIAS_URL="$(printf '%s' "$DEPLOYMENT" | jq -r '.result.aliases[0] // empty')"
+          if [ -z "$ALIAS_URL" ]; then
+            PREVIEW_SLUG="$(printf '%s' "$SOURCE_BRANCH" | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z0-9-]/-/g; s/--*/-/g; s/^-//; s/-$//' | cut -c1-28 | sed 's/-$//')"
+            ALIAS_URL="https://$PREVIEW_SLUG.flysmartglobal.pages.dev"
+          fi
           if [ -z "$IMMUTABLE_URL" ]; then
             echo "::error::Cloudflare created a deployment but returned no immutable Preview URL."
             printf '%s' "$DEPLOYMENT" | jq '{result:{id:.result.id,aliases:.result.aliases,url:.result.url,latest_stage:.result.latest_stage}}'
@@ -311,6 +315,13 @@ jobs:
             echo "::error::Timed out waiting for Git-integrated Pages Preview deployment."
             exit 1
           fi
+          USES_FUNCTIONS="$(printf '%s' "$STATUS" | jq -r '.result.uses_functions // false')"
+          if [ "$USES_FUNCTIONS" != "true" ]; then
+            printf '%s' "$STATUS" | jq '{uses_functions:.result.uses_functions,build_config:.result.build_config,latest_stage:.result.latest_stage}'
+            echo "::error::Cloudflare completed the Git Preview without activating its Pages Worker/Functions runtime."
+            exit 1
+          fi
+          echo "Cloudflare confirms the Git Preview includes Pages Worker/Functions runtime."
           echo "Probing Pages Advanced Mode on the Git-integrated deployment."
           PREVIEW_URL=""
           for candidate in "$ALIAS_URL" "$IMMUTABLE_URL"; do
