@@ -14,8 +14,8 @@ if (routes.version !== 1 || !Array.isArray(routes.include) || !Array.isArray(rou
   throw new Error("_routes.json must define Pages routes version 1 with include/exclude arrays.");
 }
 
-// Advanced Mode router must be copied into the Pages build output. Pages ignores
-// Functions when _worker.js is present; the Worker owns API, Gemini and locale routing.
+// Pages Functions remain at repository root for Wrangler to compile; never copy
+// the functions source directory into the public static asset bundle.
 const excluded = new Set([
   ".git", ".github", "android", "docs", "dist", "functions",
   "node_modules", "scripts", "tests", "worker", "wrangler.jsonc"
