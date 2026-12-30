@@ -2136,19 +2136,41 @@ if(SpeechRecognitionAPI){
 }
 
 // ===== END AI VOICE =====
- // Keep the floating AI launcher out of the Visa Requirements card while it is visible.
+ // Compact the mobile AI launcher and hide it only when it would physically cover
+ // the dynamically-created Visa Requirements section. Watch late insertions too.
  (function(){
-   function watchVisaSection(){
+   function install(){
      const button=document.getElementById('fsg-ai-button');
-     const visaSection=document.getElementById('fsg-prebook-visa');
-     if(!button||!visaSection||!('IntersectionObserver' in window))return;
-     const observer=new IntersectionObserver(entries=>{
-       button.style.visibility=entries.some(entry=>entry.isIntersecting)?'hidden':'';
-     },{threshold:0.08});
-     observer.observe(visaSection);
+     if(!button)return;
+     button.setAttribute('aria-label','Open FLYSMARTGLOBAL AI Travel Assistant');
+     button.setAttribute('title','Open FLYSMARTGLOBAL AI');
+     if(!document.getElementById('fsg-ai-compact-style')){
+       const style=document.createElement('style');
+       style.id='fsg-ai-compact-style';
+       style.textContent='@media(max-width:760px){#fsg-ai-button{width:52px!important;height:52px!important;min-width:52px!important;padding:0!important;border-radius:50%!important;font-size:0!important;display:flex!important;align-items:center!important;justify-content:center!important}#fsg-ai-button::before{content:"✈";font-size:22px;line-height:1}}';
+       document.head.appendChild(style);
+     }
+     let observed=null;
+     const update=()=>{
+       const section=document.getElementById('fsg-prebook-visa');
+       if(section!==observed){
+         observed=section;
+         if(observer&&section)observer.observe(section);
+       }
+       if(!section){button.style.visibility='';return;}
+       const a=button.getBoundingClientRect(),b=section.getBoundingClientRect();
+       const overlaps=a.width>0&&a.height>0&&a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top;
+       button.style.visibility=overlaps?'hidden':'';
+     };
+     const observer=('IntersectionObserver' in window)?new IntersectionObserver(update,{threshold:0}):null;
+     const mutations=new MutationObserver(update);
+     mutations.observe(document.documentElement,{childList:true,subtree:true});
+     window.addEventListener('scroll',update,{passive:true});
+     window.addEventListener('resize',update);
+     update();
    }
-   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',watchVisaSection,{once:true});
-   else watchVisaSection();
+   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',install,{once:true});
+   else install();
  })();
  document.getElementById('fsg-ai-form').onsubmit=async function(e){
   
