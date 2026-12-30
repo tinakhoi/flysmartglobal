@@ -18,6 +18,8 @@ jobs:
     steps:
       - name: Check out source
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
@@ -191,8 +193,8 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          FSG_EXPECTED_COMMIT: ${{ github.event.pull_request.head.sha }}
         run: |
+          FSG_EXPECTED_COMMIT="$(git log -1 --format=%H -- index.html _routes.json 404.html functions scripts/build-pages.mjs)"
           if [[ -z "$CLOUDFLARE_API_TOKEN" || -z "$CLOUDFLARE_ACCOUNT_ID" || -z "$FSG_EXPECTED_COMMIT" ]]; then
             echo "::error::Cloudflare Pages read credentials are unavailable; cannot verify the exact Preview deployment."
             exit 1
