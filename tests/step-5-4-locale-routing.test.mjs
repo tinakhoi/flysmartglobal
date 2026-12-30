@@ -2,6 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { onRequest, localeRoute, pageLanguage, injectLocaleRuntime } from "../functions/_middleware.js";
+import { onRequest as chatRoute } from "../functions/api/chat.js";
+import { onRequest as apiCatchallRoute } from "../functions/api/[[path]].js";
 
 const manifest = JSON.parse(readFileSync(new URL("../locales/manifest.json", import.meta.url), "utf8"));
 const common = JSON.parse(readFileSync(new URL("../locales/common.json", import.meta.url), "utf8"));
@@ -106,7 +108,7 @@ test("non-HTML static assets are returned without HTML runtime injection", async
 
 test("Pages Functions middleware chat route returns controlled JSON for unsupported methods", async () => {
   const { context } = pageContext(new Request("https://flysmartglobal.pages.dev/api/chat"), {});
-  const response = await onRequest(context);
+  const response = await chatRoute(context);
   const data = await response.json();
   assert.equal(response.status, 405);
   assert.equal(response.headers.get("x-fsg-gemini-handler"), "pages-functions-middleware");
@@ -114,11 +116,18 @@ test("Pages Functions middleware chat route returns controlled JSON for unsuppor
   assert.equal(data.code, "CHAT_METHOD_NOT_ALLOWED");
 });
 
+test("Pages API catch-all route delegates to the shared API middleware", async () => {
+  const { context } = pageContext(new Request("https://flysmartglobal.pages.dev/api/chat"), {});
+  const response = await apiCatchallRoute(context);
+  assert.equal(response.status, 405);
+  assert.equal(response.headers.get("x-fsg-gemini-handler"), "pages-functions-middleware");
+});
+
 test("Pages Functions middleware reports a missing Gemini binding as JSON", async () => {
   const { context } = pageContext(new Request("https://flysmartglobal.pages.dev/api/chat", {
     method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ message: "hello" })
   }), {});
-  const response = await onRequest(context);
+  const response = await chatRoute(context);
   const data = await response.json();
   assert.equal(response.status, 503);
   assert.equal(response.headers.get("x-fsg-gemini-handler"), "pages-functions-middleware");
