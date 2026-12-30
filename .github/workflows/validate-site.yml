@@ -299,6 +299,22 @@ jobs:
               routeSettings
             }));
             console.log("Preview Gemini secret configured:",previewHasGeminiKey);
+            const now = new Date();
+            const dayStart = new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate())).toISOString();
+            const dayEnd = new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate()+1)).toISOString();
+            const analyticsQuery = `query { viewer { accounts(filter: { accountTag: "${account}" }) { workersInvocationsAdaptive(limit: 100, filter: { datetime_geq: "${dayStart}", datetime_lt: "${dayEnd}" }) { sum { requests errors } dimensions { scriptName } } } } }`;
+            const analyticsResponse = await fetch("https://api.cloudflare.com/client/v4/graphql",{
+              method:"POST",
+              headers:{authorization:"Bearer "+token,"content-type":"application/json"},
+              body:JSON.stringify({query:analyticsQuery})
+            });
+            const analyticsPayload = await analyticsResponse.json().catch(()=>null);
+            const analyticsRows = analyticsPayload?.data?.viewer?.accounts?.[0]?.workersInvocationsAdaptive || [];
+            console.log("Cloudflare daily Workers usage diagnostic:",JSON.stringify({
+              http:analyticsResponse.status,
+              rows:analyticsRows.map(row=>({script:row.dimensions?.scriptName,requests:row.sum?.requests,errors:row.sum?.errors})),
+              errors:analyticsPayload?.errors||null
+            }));
           }
 
           const methodProbe = await fetch(base + "/api/chat", {method:"GET",redirect:"manual",headers:{accept:"application/json"}});
