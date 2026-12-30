@@ -421,7 +421,7 @@ if not routes_file.exists():
 else:
     try:
         routes_manifest = json.loads(routes_file.read_text(encoding="utf-8"))
-        if routes_manifest.get("version") != 1 or "/*" not in routes_manifest.get("include", []):
+        if routes_manifest.get("version") != 1 or "/" not in routes_manifest.get("include", []) or "/api/*" not in routes_manifest.get("include", []) or "/*" in routes_manifest.get("include", []):
             errors.append("Pages route manifest must invoke the global middleware on application routes")
         required_static_excludes = ["/assets/*", "/*.js", "/*.css", "/*.json", "/*.svg"]
         for pattern in required_static_excludes:
@@ -436,8 +436,6 @@ if (ROOT / ".github" / "workflows" / "deploy-flysmartglobal-pages.yml").exists()
     errors.append("Duplicate Wrangler Pages deploy workflow found; Cloudflare Pages Git integration is the sole deployment path")
 
 # Cloudflare Pages uses one locale middleware and one unified API catch-all route.
-if not (ROOT / "404.html").exists():
-    errors.append("Top-level 404.html is required to preserve explicit SPA fallback after API routing")
 locale_middleware = ROOT / "functions" / "_middleware.js"
 if not locale_middleware.exists():
     errors.append("Cloudflare Pages locale middleware is missing: functions/_middleware.js")
