@@ -4,12 +4,13 @@ on:
   push:
     branches: [main]
     paths:
-      - "_worker.js"
-      - "_routes.json"
+      - "functions/**"
       - "index.html"
       - "*.js"
       - "*.css"
       - "scripts/build-pages.mjs"
+      - "scripts/validate_site.py"
+      - "tests/step-5-4-locale-routing.test.mjs"
       - "locales/**"
       - "en/**"
       - "es/**"
@@ -41,28 +42,25 @@ jobs:
         with:
           node-version: 22
 
-      - name: Build the single Cloudflare Pages Advanced Mode artifact
+      - name: Build Cloudflare Pages Functions static artifact
         run: |
-          node --check _worker.js
+          node --check functions/_middleware.js
           node scripts/build-pages.mjs
-          node --check dist/_worker.js
           node --input-type=module <<'NODE'
           import { access, readFile } from "node:fs/promises";
-          for (const file of ["dist/index.html", "dist/_routes.json", "dist/_worker.js"]) {
-            await access(file);
+          for (const file of ["dist/index.html", "functions/_middleware.js"]) await access(file);
+          for (const file of ["dist/functions", "dist/_worker.js", "dist/_routes.json", "_worker.js"]) {
+            try { await access(file); throw new Error("Unexpected Advanced Mode artifact: " + file); }
+            catch (error) { if (error?.code !== "ENOENT") throw error; }
           }
-          const routes = JSON.parse(await readFile("dist/_routes.json", "utf8"));
-          if (routes.version !== 1 || routes.include?.length !== 1 ||
-              routes.include[0] !== "/*" || routes.exclude?.length !== 0) {
-            throw new Error("Cloudflare Pages must route every request through the single Advanced Mode worker.");
+          const middleware = await readFile("functions/_middleware.js", "utf8");
+          if (!middleware.includes('requestUrl.pathname === "/api/chat"') ||
+              !middleware.includes('requestUrl.pathname.startsWith("/api/")') ||
+              !middleware.includes("context.next") ||
+              !middleware.includes("pages-functions-middleware")) {
+            throw new Error("Pages Functions middleware is missing API or static routing.");
           }
-          try {
-            await access("dist/functions");
-            throw new Error("Duplicate Pages Functions were found in the deployment artifact.");
-          } catch (error) {
-            if (error?.code !== "ENOENT") throw error;
-          }
-          console.log("Validated the exact dist artifact that will be deployed.");
+          console.log("Validated the exact static dist artifact and root Pages Functions middleware.");
           NODE
 
       - name: Verify Git-integrated Cloudflare Pages production deployment
@@ -74,16 +72,16 @@ jobs:
           READY=false
           for attempt in $(seq 1 90); do
             HEADERS="$(curl --silent --show-error --max-time 5 -D - -o /dev/null "$PRODUCTION_URL/api/chat?fsg_worker_probe=$GITHUB_SHA-$attempt" || true)"
-            if printf '%s' "$HEADERS" | tr '[:upper:]' '[:lower:]' | grep -qi 'x-fsg-gemini-handler: pages-advanced-worker'; then
+            if printf '%s' "$HEADERS" | tr '[:upper:]' '[:lower:]' | grep -qi 'x-fsg-gemini-handler: pages-functions-middleware'; then
               READY=true
               break
             fi
             sleep 2
           done
           if [ "$READY" != "true" ]; then
-            echo "::error::Production Git-integrated deployment did not invoke the Pages Advanced Mode worker."
+            echo "::error::Production Git-integrated deployment did not invoke the Pages Functions middleware."
             curl --silent --show-error --max-time 10 -D - "$PRODUCTION_URL/api/chat?fsg_final_probe=$GITHUB_SHA" -o /tmp/fsg-production-probe.txt || true
             head -c 600 /tmp/fsg-production-probe.txt || true
             exit 1
           fi
-          echo "Production Pages Advanced Mode router is active."
+          echo "Production Pages Functions middleware is active."
