@@ -3,11 +3,11 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const helperSource=await readFile(new URL("../functions/lib/locale-routing.js",import.meta.url),"utf8");
-const routeSource=await readFile(new URL("../functions/[locale]/[[path]].js",import.meta.url),"utf8");
+const routeSource=await readFile(new URL("../functions/zh-cn/[[path]].js",import.meta.url),"utf8");
 const helperUrl="data:text/javascript;base64,"+Buffer.from(helperSource).toString("base64");
 const routeModuleSource=routeSource.replace('"../lib/locale-routing.js"',JSON.stringify(helperUrl));
 const {localeRoute,pageLanguage,injectLocaleRuntime,servePage}=await import("data:text/javascript;base64,"+Buffer.from(helperSource).toString("base64"));
-const {onRequest:localeRequest}=await import("data:text/javascript;base64,"+Buffer.from(routeModuleSource).toString("base64"));
+const {onRequest:zhCnRequest}=await import("data:text/javascript;base64,"+Buffer.from(routeModuleSource).toString("base64"));
 const manifest=JSON.parse(await readFile(new URL("../locales/manifest.json",import.meta.url),"utf8"));
 const common=JSON.parse(await readFile(new URL("../locales/common.json",import.meta.url),"utf8"));
 
@@ -36,15 +36,26 @@ test("canonical locale registry contains 15 languages and complete core labels",
   assert.equal(manifest.languages.find(item=>item.code==="ar").dir,"rtl");
 });
 
-test("locale-prefix Pages Function recognizes Chinese variants and passes unknown prefixes through",async()=>{
+test("explicit Chinese Pages route handles its locale and unknown prefixes do not collide",async()=>{
   assert.deepEqual(localeRoute("/zh-cn/visa-immigration/"),{locale:"zh-cn",assetPath:"/visa-immigration/"});
   assert.deepEqual(localeRoute("/zh-tw/visa-immigration/"),{locale:"zh-tw",assetPath:"/visa-immigration/"});
   assert.equal(localeRoute("/xx/visa-immigration/"),null);
-  const request=new Request("https://flysmartglobal.pages.dev/xx/visa-immigration/");
-  let nextCalled=false;
-  const response=await localeRequest({request,env:{},next:async()=>{nextCalled=true;return new Response("next");}});
-  assert.equal(nextCalled,true);
-  assert.equal(await response.text(),"next");
+  const html='<!doctype html><html lang="en"><head></head><body>English source</body></html>';
+  const request=new Request("https://flysmartglobal.pages.dev/zh-cn/visa-immigration/",{headers:{accept:"text/html"}});
+  const fixture=assetContext({"/visa-immigration/":html});
+  const response=await zhCnRequest({request,env:fixture.env});
+  assert.equal(response.status,200);
+  assert.equal(response.headers.get("x-fsg-route-locale"),"zh-cn");
+  assert.equal(response.headers.get("x-fsg-locale-fallback"),"true");
+  assert.deepEqual(fixture.requested,["/zh-cn/visa-immigration/","/visa-immigration/"]);
+});
+
+test("all 15 locale prefixes have explicit Pages route adapters",async()=>{
+  const locales=["en","vi","de","fr","es","zh-cn","zh-tw","ja","ko","it","pt","ru","ar","th","id"];
+  for(const locale of locales){
+    const source=await readFile(new URL("../functions/"+locale+"/[[path]].js",import.meta.url),"utf8");
+    assert.match(source,new RegExp('servePage\\(context.request,context.env,"'+locale+'"\\)'));
+  }
 });
 
 test("missing translated content falls back to English and is explicitly labelled",async()=>{
