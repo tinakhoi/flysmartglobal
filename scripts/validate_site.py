@@ -471,7 +471,7 @@ else:
     if "flysmartglobal-api-staging.tinakhoi0303.workers.dev" in api_text:
         errors.append("Pages API router must not route previews to an unverified staging Worker")
 
-chat_router = ROOT / "functions" / "api" / "chat" / "index.js"
+chat_router = ROOT / "functions" / "api" / "chat.js"
 if not chat_router.exists():
     errors.append("Exact Gemini Pages route is missing: functions/api/chat.js")
 else:
@@ -513,7 +513,7 @@ if (ROOT / "functions" / "_middleware.js").exists():
 if (ROOT / "functions" / "[locale]").exists():
     errors.append("Do not use an ambiguous dynamic [locale] route alongside /api/*; use explicit locale prefixes")
 api_function_files = sorted(path.name for path in (ROOT / "functions" / "api").glob("*.js")) if (ROOT / "functions" / "api").exists() else []
-if api_function_files != ["[[path]].js"]:
+if api_function_files != ["[[path]].js", "chat.js"]:
     errors.append(f"Expected one exact Gemini route and one general API catch-all; found api={api_function_files}")
 
 worker_config = ROOT / "worker" / "wrangler.toml"
