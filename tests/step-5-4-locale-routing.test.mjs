@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { onRequest as localeMiddleware, localeRoute, pageLanguage, injectLocaleRuntime } from "../functions/_middleware.js";
+import worker, { localeRoute, pageLanguage, injectLocaleRuntime } from "../_worker.js";
 
 const manifest = JSON.parse(readFileSync(new URL("../locales/manifest.json", import.meta.url), "utf8"));
 const common = JSON.parse(readFileSync(new URL("../locales/common.json", import.meta.url), "utf8"));
@@ -21,13 +21,6 @@ function assetEnv(files) {
       }
     }
   };
-}
-
-async function routeRequest(request, env) {
-  return localeMiddleware({
-    request,
-    next: async nextRequest => env.ASSETS.fetch(nextRequest || request)
-  });
 }
 
 test("canonical locale registry contains the requested 15 languages and complete core labels", () => {
@@ -52,7 +45,7 @@ test("locale route parser supports regional Chinese route prefixes", () => {
 test("missing locale content falls back to the same English page and is explicitly labelled", async () => {
   const html = '<!doctype html><html lang="en"><head><title>Visa</title></head><body>English source</body></html>';
   const env = assetEnv({ "/visa-immigration/": html });
-  const response = await routeRequest(new Request("https://flysmartglobal.pages.dev/de/visa-immigration/"), env);
+  const response = await worker.fetch(new Request("https://flysmartglobal.pages.dev/de/visa-immigration/"), env);
   const body = await response.text();
   assert.equal(response.status, 200);
   assert.deepEqual(env.requested, ["/de/visa-immigration/", "/visa-immigration/"]);
@@ -67,7 +60,7 @@ test("missing locale content falls back to the same English page and is explicit
 test("existing Spanish pages remain native Spanish assets without fallback", async () => {
   const html = '<!doctype html><html lang="es"><head><title>Herramientas</title></head><body>Contenido español</body></html>';
   const env = assetEnv({ "/es/travel-tools/": html });
-  const response = await routeRequest(new Request("https://flysmartglobal.pages.dev/es/travel-tools/"), env);
+  const response = await worker.fetch(new Request("https://flysmartglobal.pages.dev/es/travel-tools/"), env);
   const body = await response.text();
   assert.equal(response.status, 200);
   assert.deepEqual(env.requested, ["/es/travel-tools/"]);
@@ -78,7 +71,7 @@ test("existing Spanish pages remain native Spanish assets without fallback", asy
 
 test("Arabic fallback keeps the requested locale distinct from English content", async () => {
   const env = assetEnv({ "/travel-tools/": '<html lang="en"><head></head><body>English</body></html>' });
-  const response = await routeRequest(new Request("https://flysmartglobal.pages.dev/ar/travel-tools/"), env);
+  const response = await worker.fetch(new Request("https://flysmartglobal.pages.dev/ar/travel-tools/"), env);
   const body = await response.text();
   assert.equal(response.headers.get("x-fsg-route-locale"), "ar");
   assert.equal(response.headers.get("content-language"), "en");
@@ -96,7 +89,27 @@ test("locale runtime injection avoids duplicate shared scripts", () => {
 
 test("non-HTML static assets are returned without HTML runtime injection", async () => {
   const env = assetEnv({ "/fsg-language-switcher.js": { body: "window.FSG=true;", headers: { "content-type": "application/javascript" } } });
-  const response = await routeRequest(new Request("https://flysmartglobal.pages.dev/fsg-language-switcher.js"), env);
+  const response = await worker.fetch(new Request("https://flysmartglobal.pages.dev/fsg-language-switcher.js"), env);
   assert.equal(await response.text(), "window.FSG=true;");
   assert.equal(response.headers.get("x-fsg-route-locale"), null);
+});
+
+test("Advanced Mode chat route returns controlled JSON for unsupported methods", async () => {
+  const env = assetEnv({});
+  const response = await worker.fetch(new Request("https://flysmartglobal.pages.dev/api/chat"), env);
+  const data = await response.json();
+  assert.equal(response.status, 405);
+  assert.equal(response.headers.get("x-fsg-gemini-handler"), "pages-advanced-worker");
+  assert.equal(data.code, "CHAT_METHOD_NOT_ALLOWED");
+});
+
+test("Advanced Mode chat route reports a missing Gemini binding as JSON", async () => {
+  const env = assetEnv({});
+  const response = await worker.fetch(new Request("https://flysmartglobal.pages.dev/api/chat", {
+    method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ message: "hello" })
+  }), env);
+  const data = await response.json();
+  assert.equal(response.status, 503);
+  assert.equal(response.headers.get("x-fsg-gemini-handler"), "pages-advanced-worker");
+  assert.equal(data.code, "GEMINI_KEY_NOT_BOUND");
 });
