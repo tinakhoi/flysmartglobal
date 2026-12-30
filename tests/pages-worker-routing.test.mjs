@@ -3,12 +3,14 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const apiSource=await readFile(new URL("../functions/api/[[path]].js",import.meta.url),"utf8");
+const chatSource=await readFile(new URL("../functions/api/chat.js",import.meta.url),"utf8");
 const geminiSource=await readFile(new URL("../functions/lib/gemini-chat.js",import.meta.url),"utf8");
 const helperUrl="data:text/javascript;base64,"+Buffer.from(geminiSource).toString("base64");
-const apiModuleSource=apiSource.replace('"../lib/gemini-chat.js"',JSON.stringify(helperUrl));
+const chatModuleSource=chatSource.replace('"../lib/gemini-chat.js"',JSON.stringify(helperUrl));
 const homepage=await readFile(new URL("../index.html",import.meta.url),"utf8");
 const routes=JSON.parse(await readFile(new URL("../_routes.json",import.meta.url),"utf8"));
-const {onRequest:apiRequest}=await import("data:text/javascript;base64,"+Buffer.from(apiModuleSource).toString("base64"));
+const {onRequest:apiRequest}=await import("data:text/javascript;base64,"+Buffer.from(apiSource).toString("base64"));
+const {onRequestPost:chatRequest,onRequestGet:chatGetRequest}=await import("data:text/javascript;base64,"+Buffer.from(chatModuleSource).toString("base64"));
 
 test("Pages API catch-all proxies non-chat paths once to the canonical API Worker",async()=>{
   const originalFetch=globalThis.fetch;
@@ -18,7 +20,7 @@ test("Pages API catch-all proxies non-chat paths once to the canonical API Worke
     const request=new Request("https://preview-123.flysmartglobal.pages.dev/api/legal/coverage?fresh=1",{
       headers:{origin:"https://preview-123.flysmartglobal.pages.dev","x-fsg-test":"preserved"}
     });
-    const response=await apiRequest({request,env:{}});
+    const response=await chatRequest({request,env:{}});
     assert.equal(response.status,200);
     assert.deepEqual(await response.json(),{ok:true,coverage:{monitoredSources:12}});
     assert.equal(new URL(forwarded.url).origin,"https://flysmartglobal-api.tinakhoi0303.workers.dev");
@@ -30,7 +32,7 @@ test("Pages API catch-all proxies non-chat paths once to the canonical API Worke
   }finally{globalThis.fetch=originalFetch;}
 });
 
-test("The single Pages API catch-all calls Gemini and retries the configured fallback model",async()=>{
+test("The exact Pages chat route calls Gemini and retries the configured fallback model",async()=>{
   const originalFetch=globalThis.fetch;
   const calls=[];
   globalThis.fetch=async(url,options)=>{
@@ -43,7 +45,7 @@ test("The single Pages API catch-all calls Gemini and retries the configured fal
       method:"POST",headers:{"content-type":"application/json"},
       body:JSON.stringify({message:"Ayúdame a planear un viaje.",language:"es"})
     });
-    const response=await apiRequest({request,env:{GEMINI_API_KEY:"test-only"}});
+    const response=await chatRequest({request,env:{GEMINI_API_KEY:"test-only"}});
     const body=await response.json();
     assert.equal(response.status,200);
     assert.equal(body.ok,true);
@@ -114,9 +116,9 @@ test("Gemini returns controlled JSON when the Preview secret is absent",async()=
   assert.match(body.error,/Gemini is not configured/);
 });
 
-test("The single Pages API catch-all returns JSON 405 for unsupported chat methods",async()=>{
+test("The exact Pages chat route returns JSON 405 for unsupported methods",async()=>{
   const request=new Request("https://preview.pages.dev/api/chat",{method:"GET"});
-  const response=await apiRequest({request,env:{}});
+  const response=await chatGetRequest({request,env:{}});
   assert.equal(response.status,405);
   assert.ok((response.headers.get("content-type")||"").startsWith("application/json"));
   assert.deepEqual(await response.json(),{ok:false,error:"Method not allowed."});
