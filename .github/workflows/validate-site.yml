@@ -229,9 +229,11 @@ jobs:
           RESPONSIVE_BASE_URL="$PREVIEW_URL/" node tests/destination-search-smoke.mjs
       - name: Diagnose Pages Worker API routing and Gemini binding
         if: github.ref == 'refs/heads/main' || github.event_name == 'pull_request'
-        env:
-          PREVIEW_URL: https://5e79b43b.flysmartglobal.pages.dev
         run: |
+          SOURCE_BRANCH="${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}"
+          if [ "$SOURCE_BRANCH" = "main" ]; then PREVIEW_URL="https://main.flysmartglobal.pages.dev"; else PREVIEW_SLUG="$(printf '%s' "$SOURCE_BRANCH" | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z0-9-]/-/g; s/--*/-/g; s/^-//; s/-$//' | cut -c1-28 | sed 's/-$//')"; PREVIEW_URL="https://$PREVIEW_SLUG.flysmartglobal.pages.dev"; fi
+          export PREVIEW_URL
+          echo "Testing Pages Functions/Gemini on matching deployment: $PREVIEW_URL"
           node --input-type=module <<'NODE'
           const base = process.env.PREVIEW_URL;
           const cacheBust = "?fsg_probe=" + Date.now();
@@ -240,7 +242,7 @@ jobs:
             { name: "branch-preview-health", url: base + "/api/health" + cacheBust, method: "GET" },
             { name: "branch-preview-chat-get", url: base + "/api/chat" + cacheBust, method: "GET" },
             { name: "branch-preview-chat-post", url: base + "/api/chat" + cacheBust, method: "POST", body: JSON.stringify({ message: "Reply with exactly FSG_GEMINI_SMOKE_OK.", language: "en" }) },
-            { name: "branch-alias-homepage", url: "https://5e79b43b.flysmartglobal.pages.dev/" + cacheBust, method: "GET" },
+            { name: "branch-alias-homepage", url: "base + "/" + cacheBust, method: "GET" },
             { name: "upstream-health", url: "https://flysmartglobal-api.tinakhoi0303.workers.dev/api/health" + cacheBust, method: "GET" }
           ];          for (const item of requests) {
             try {
@@ -266,9 +268,11 @@ jobs:
           NODE
       - name: Verify real Gemini chat through the Pages Functions handler
         if: github.ref == 'refs/heads/main' || github.event_name == 'pull_request'
-        env:
-          PREVIEW_URL: https://5e79b43b.flysmartglobal.pages.dev
         run: |
+          SOURCE_BRANCH="${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}"
+          if [ "$SOURCE_BRANCH" = "main" ]; then PREVIEW_URL="https://main.flysmartglobal.pages.dev"; else PREVIEW_SLUG="$(printf '%s' "$SOURCE_BRANCH" | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z0-9-]/-/g; s/--*/-/g; s/^-//; s/-$//' | cut -c1-28 | sed 's/-$//')"; PREVIEW_URL="https://$PREVIEW_SLUG.flysmartglobal.pages.dev"; fi
+          export PREVIEW_URL
+          echo "Testing Pages Functions/Gemini on matching deployment: $PREVIEW_URL"
           node --input-type=module <<'NODE'
           const base = process.env.PREVIEW_URL;
           const response = await fetch(base + "/api/chat", {
@@ -301,13 +305,15 @@ jobs:
           NODE
       - name: Diagnose Preview and upstream API routing
         if: github.ref == 'refs/heads/main' || github.event_name == 'pull_request'
-        env:
-          PREVIEW_URL: https://5e79b43b.flysmartglobal.pages.dev
         run: |
+          SOURCE_BRANCH="${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}"
+          if [ "$SOURCE_BRANCH" = "main" ]; then PREVIEW_URL="https://main.flysmartglobal.pages.dev"; else PREVIEW_SLUG="$(printf '%s' "$SOURCE_BRANCH" | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z0-9-]/-/g; s/--*/-/g; s/^-//; s/-$//' | cut -c1-28 | sed 's/-$//')"; PREVIEW_URL="https://$PREVIEW_SLUG.flysmartglobal.pages.dev"; fi
+          export PREVIEW_URL
+          echo "Testing Pages Functions/Gemini on matching deployment: $PREVIEW_URL"
           node --input-type=module <<'NODE'
           const targets = [
             process.env.PREVIEW_URL + "/api/legal/coverage",
-            "https://5e79b43b.flysmartglobal.pages.dev/api/legal/coverage",
+            base + "/api/legal/coverage",
             process.env.PREVIEW_URL + "/api/chat",
             "https://flysmartglobal-api.tinakhoi0303.workers.dev/api/legal/coverage"
           ];
