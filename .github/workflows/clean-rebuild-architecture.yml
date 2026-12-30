@@ -1,0 +1,30 @@
+name: Clean rebuild architecture guard
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches:
+      - rebuild/steps-51-55-clean-architecture
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pages-advanced-mode:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate canonical Pages router
+        run: node --check _worker.js
+      - name: Test API bridge and locale routing
+        run: |
+          node --test tests/pages-advanced-mode-api-bridge.test.mjs
+          node --test tests/step-5-4-locale-routing.test.mjs
+          node --test tests/universal-website-language-bridge.test.cjs
+      - name: Test Worker API package
+        run: npm test --prefix worker
