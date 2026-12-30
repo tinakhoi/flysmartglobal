@@ -1,51 +1,7 @@
 {
   "version": 1,
   "include": [
-    "/api/*",
-    "/en/*",
-    "/vi/*",
-    "/de/*",
-    "/fr/*",
-    "/es/*",
-    "/zh-cn/*",
-    "/zh-tw/*",
-    "/ja/*",
-    "/ko/*",
-    "/it/*",
-    "/pt/*",
-    "/ru/*",
-    "/ar/*",
-    "/th/*",
-    "/id/*"
+    "/*"
   ],
-  "exclude": [
-    "/assets/*",
-    "/icons/*",
-    "/images/*",
-    "/fonts/*",
-    "/data/*",
-    "/locales/*",
-    "/*.js",
-    "/*.css",
-    "/*.map",
-    "/*.json",
-    "/*.xml",
-    "/*.txt",
-    "/*.webmanifest",
-    "/*.png",
-    "/*.jpg",
-    "/*.jpeg",
-    "/*.webp",
-    "/*.gif",
-    "/*.svg",
-    "/*.ico",
-    "/*.woff",
-    "/*.woff2",
-    "/*.ttf",
-    "/*.eot",
-    "/*.mp4",
-    "/*.webm",
-    "/*.pdf",
-    "/*.zip"
-  ]
+  "exclude": []
 }
