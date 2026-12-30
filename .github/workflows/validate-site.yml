@@ -335,6 +335,18 @@ jobs:
             exit 1
           fi
           echo "Verified: Cloudflare Git build executed scripts/build-pages.mjs and generated the Advanced Mode artifact."
+          for candidate in "$ALIAS_URL" "$IMMUTABLE_URL"; do
+            [ -n "$candidate" ] || continue
+            echo "Inspecting deployed routing artifacts at $candidate"
+            for asset in "_worker.js" "_routes.json"; do
+              META="$(curl --silent --show-error --max-time 8 -D - -o "/tmp/fsg-$asset" "$candidate/$asset?fsg_asset_probe=$SOURCE_COMMIT" || true)"
+              printf '%s\\n' "$META" | grep -Ei 'HTTP/|content-type:' | tail -n 2 || true
+              if grep -q 'Cloudflare Pages advanced-mode API and locale router' "/tmp/fsg-$asset" 2>/dev/null; then
+                echo "DIAGNOSTIC: _worker.js is publicly served as a static asset, not consumed as the Pages Worker."
+              fi
+              if [ "$asset" = "_routes.json" ]; then head -c 300 "/tmp/fsg-$asset" 2>/dev/null || true; fi
+            done
+          done
           echo "Probing Pages Advanced Mode on the Git-integrated deployment."
           PREVIEW_URL=""
           for candidate in "$ALIAS_URL" "$IMMUTABLE_URL"; do
