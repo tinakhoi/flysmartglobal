@@ -331,7 +331,7 @@ try {
   // Visa intake contains traveler and document data. Keep ordinary planning
   // fields across locale navigation in this tab, then consume the one-use state.
   console.log("[5.4 browser] checking visa form state survives locale navigation");
-  await page.goto(base + "/visa-immigration/", { waitUntil: "domcontentloaded", timeout: 30000 });
+  await page.goto(base + "/de/visa-immigration/", { waitUntil: "domcontentloaded", timeout: 30000 });
   await page.waitForSelector('input[name="departureDate"]');
   await page.locator('input[name="departureDate"]').fill("2027-02-01");
   await page.locator('input[name="stayDays"]').fill("14");
