@@ -61,7 +61,7 @@ Users must book directly with travel providers.
             body: JSON.stringify({
               systemInstruction: { parts: [{ text: systemPrompt }] },
               contents: [{ role: "user", parts: [{ text: message }] }],
-              generationConfig: { maxOutputTokens: 1800 }
+              generationConfig: { temperature: 0.5, maxOutputTokens: 1800 }
             })
           }
         );
@@ -83,11 +83,10 @@ Users must book directly with travel providers.
         }
 
         if (!response.ok) {
-          // A provider failure on the primary model must not prevent the
-          // configured fallback model from being attempted.
           console.error("Gemini API error:", model, response.status, result.error?.message);
           lastError = response.status;
-          continue;
+          if ([429, 500, 502, 503, 504].includes(response.status)) continue;
+          return json({ error: "AI provider request failed." }, 502);
         }
 
         const reply = result.candidates?.[0]?.content?.parts
