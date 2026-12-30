@@ -31,6 +31,7 @@ jobs:
           python scripts/validate_site.py
           python scripts/validate_emergency.py
           node --check 'functions/api/[[path]].js'
+          node --check functions/api/chat.js
           node --check functions/_middleware.js
           node scripts/build-pages.mjs
           node --input-type=module <<'NODE'
