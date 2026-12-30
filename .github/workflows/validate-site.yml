@@ -284,8 +284,16 @@ jobs:
             const configResponse = await fetch(endpoint, { headers: { authorization: "Bearer " + token, accept: "application/json" } });
             const configPayload = await configResponse.json().catch(() => null);
             if (!configResponse.ok || !configPayload?.success) throw new Error("Unable to inspect Cloudflare Pages environment configuration: HTTP " + configResponse.status);
-            const previewVars = configPayload.result?.deployment_configs?.preview?.env_vars || {};
+            const project = configPayload.result || {};
+            const previewConfig = project.deployment_configs?.preview || {};
+            const previewVars = previewConfig.env_vars || {};
             previewHasGeminiKey = Object.hasOwn(previewVars,"GEMINI_API_KEY");
+            const routeSettings = Object.fromEntries(Object.entries({...project,...previewConfig}).filter(([key])=>/route|function|worker/i.test(key)));
+            console.log("Pages Functions invocation configuration:",JSON.stringify({
+              projectKeys:Object.keys(project).sort(),
+              previewConfigKeys:Object.keys(previewConfig).sort(),
+              routeSettings
+            }));
             console.log("Preview Gemini secret configured:",previewHasGeminiKey);
           }
 
