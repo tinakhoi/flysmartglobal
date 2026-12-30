@@ -30,7 +30,7 @@ function localeKeys(block) {
 const dictionaries = [
   ["visa-immigration.js", 277],
   ["pre-booking-visa-check.js", 138],
-  ["global-country-law-search.js", 43],
+  ["global-country-law-search.js", 45],
   ["admin-source-manager.js", 99],
   ["legal-monitor-ui.js", 19],
   ["flight-search.js", 18]
