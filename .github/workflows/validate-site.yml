@@ -210,6 +210,15 @@ jobs:
             if (match) {
               fs.appendFileSync(process.env.GITHUB_ENV, "FSG_PREVIEW_URL=" + match.url + "\n");
               console.log("Resolved latest successful Preview deployment for branch:", branch, "URL:", match.url, "deployment:", match.id, "deployed commit:", match.deployment_trigger?.metadata?.commit_hash);
+              const detailResponse = await fetch(endpoint.replace("?env=preview&per_page=25", "/" + match.id), { headers: { authorization: "Bearer " + process.env.CLOUDFLARE_API_TOKEN, accept: "application/json" } });
+              const detailPayload = await detailResponse.json().catch(() => null);
+              const detail = detailPayload?.result || {};
+              console.log("Preview build configuration:", JSON.stringify({ uses_functions: detail.uses_functions, build_config: detail.build_config, latest_stage: detail.latest_stage }));
+              const logsUrl = endpoint.replace("?env=preview&per_page=25", "/" + match.id + "/history/logs");
+              const logsResponse = await fetch(logsUrl, { headers: { authorization: "Bearer " + process.env.CLOUDFLARE_API_TOKEN, accept: "application/json" } });
+              const logsPayload = await logsResponse.json().catch(() => null);
+              const relevantLogs = (logsPayload?.result?.data || []).map(item => item.line || "").filter(line => /build command|wrangler|_worker|functions|dist|output|compiled|success|error|fail/i.test(line)).slice(-35);
+              console.log("Preview build log diagnostics:", JSON.stringify(relevantLogs));
               process.exit(0);
             }
             const recent = deployments.slice(0, 5).map(item => ({ branch: item.deployment_trigger?.metadata?.branch, commit: item.deployment_trigger?.metadata?.commit_hash, stage: item.latest_stage?.status, url: item.url }));
