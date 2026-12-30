@@ -21,6 +21,8 @@ import { dateKeyInZone, zonedDateStartUtc, reportPeriodBuckets } from "./report-
 const SESSION_SECONDS = 60 *  60 * 24 * 14;
 const COOKIE = "__Host-fsg_session";
 const JSON_HEADERS = {"content-type":"application/json; charset=utf-8","cache-control":"no-store"};
+// D1-backed rate limiting remains primary; this bounded isolate-local guard keeps public AI chat available during temporary D1 quota exhaustion.
+const travelIntelligenceLocalRate = new Map();
 const json = (data, status=200, headers={}) => new Response(JSON.stringify(data), {status,headers:{...JSON_HEADERS,...headers}});
 const fail = (message,status=400) => json({ok:false,error:message},status);
 const b64 = bytes => btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
@@ -928,10 +930,20 @@ async function handle(request,env,executionCtx){
     const language=["en","es","vi"].includes(payload.language)?payload.language:"en";
     if(path==="/api/chat"&&String(payload.message||"").trim().length>4000)return fail("Message is too long.",413);
     const rateKey=await sign("travel-intelligence|"+(request.headers.get("CF-Connecting-IP")||"unknown"),env.SESSION_SECRET);
-    await env.DB.prepare("DELETE FROM auth_attempts WHERE attempt_key=? AND julianday(attempted_at)<julianday('now','-1 day')").bind(rateKey).run();
-    const recent=await env.DB.prepare("SELECT COUNT(*) AS n FROM auth_attempts WHERE attempt_key=? AND julianday(attempted_at)>julianday('now','-1 minute')").bind(rateKey).first();
-    if(Number(recent?.n||0)>=8)return fail("Travel intelligence rate limit reached. Please wait before trying again.",429);
-    await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) VALUES(?,?)").bind(randomId(),rateKey).run();
+    try{
+      await env.DB.prepare("DELETE FROM auth_attempts WHERE attempt_key=? AND julianday(attempted_at)<julianday('now','-1 day')").bind(rateKey).run();
+      const recent=await env.DB.prepare("SELECT COUNT(*) AS n FROM auth_attempts WHERE attempt_key=? AND julianday(attempted_at)>julianday('now','-1 minute')").bind(rateKey).first();
+      if(Number(recent?.n||0)>=8)return fail("Travel intelligence rate limit reached. Please wait before trying again.",429);
+      await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) VALUES(?,?)").bind(randomId(),rateKey).run();
+    }catch(error){
+      const reason=String(error?.message||error);
+      if(!/daily row read limit|exceeded.*row read|D1.*(?:quota|limit)/i.test(reason))throw error;
+      const now=Date.now(),entry=travelIntelligenceLocalRate.get(rateKey);
+      if(entry&&entry.resetAt>now&&entry.count>=8)return fail("Travel intelligence rate limit reached. Please wait before trying again.",429);
+      travelIntelligenceLocalRate.set(rateKey,entry&&entry.resetAt>now?{count:entry.count+1,resetAt:entry.resetAt}:{count:1,resetAt:now+60000});
+      if(travelIntelligenceLocalRate.size>5000)for(const [key,value] of travelIntelligenceLocalRate)if(value.resetAt<=now)travelIntelligenceLocalRate.delete(key);
+      console.warn("D1 daily row-read quota exhausted; using bounded isolate-local rate limiting for AI chat.");
+    }
     const result=await runTravelIntelligence(env,payload,language);
     if(!result.ok)return fail(result.error,result.status||400);
     return json(result,200,{...headers,"Cache-Control":"no-store"});
