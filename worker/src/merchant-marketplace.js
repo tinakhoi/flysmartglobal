@@ -1,0 +1,237 @@
+const json = (data, status = 200, headers = {}) =>
+  new Response(JSON.stringify(data), {
+    status,
+    headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...headers }
+  });
+const fail = (message, status = 400, headers = {}) => json({ ok: false, error: message }, status, headers);
+const id = () => crypto.randomUUID();
+const text = (value, max = 160) => typeof value === "string" ? value.trim().slice(0, max) : "";
+const validCountry = value => /^[A-Z]{2}$/.test(value);
+const validEmail = value => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+const validUrl = value => {
+  if (!value) return true;
+  try { const url = new URL(value); return url.protocol === "https:" && !url.username && !url.password; }
+  catch { return false; }
+};
+const roles = new Set(["owner", "authorized_representative", "manager", "staff", "finance"]);
+async function membership(env, businessId, userId) {
+  return env.DB.prepare(
+    "SELECT member_role,status FROM business_members WHERE business_id=? AND user_id=?"
+  ).bind(businessId, userId).first();
+}
+async function audit(env, user, action, type, targetId, details = {}) {
+  await env.DB.prepare(
+    "INSERT INTO audit_logs(id,actor_user_id,action,target_type,target_id,details_json) VALUES(?,?,?,?,?,?)"
+  ).bind(id(), user.id, action, type, targetId, JSON.stringify(details)).run();
+}
+async function event(env, applicationId, user, eventType, previousStatus, newStatus, reason) {
+  await env.DB.prepare(
+    "INSERT INTO business_application_events(id,application_id,actor_user_id,event_type,previous_status,new_status,reason) VALUES(?,?,?,?,?,?,?)"
+  ).bind(id(), applicationId, user.id, eventType, previousStatus || null, newStatus || null, reason || null).run();
+}
+
+export async function handleMerchantRoutes({ request, env, path, method, user, headers }) {
+  if (path === "/api/merchant/categories" && method === "GET") {
+    try {
+      const rows = await env.DB.prepare(
+        "SELECT id,category_key,display_name FROM business_categories WHERE is_active=1 ORDER BY sort_order,display_name"
+      ).all();
+      return json({ ok: true, categories: rows.results || [] }, 200, headers);
+    } catch { return fail("Merchant registration is not initialized.", 503, headers); }
+  }
+
+  if (path === "/api/merchant/businesses" && method === "GET") {
+    const rows = await env.DB.prepare(
+      "SELECT b.id,b.legal_name,b.display_name,b.country_code,b.business_type,b.lifecycle_status,b.verification_status,b.created_at,b.updated_at,m.member_role " +
+      "FROM business_members m JOIN businesses b ON b.id=m.business_id WHERE m.user_id=? AND m.status='active' ORDER BY b.updated_at DESC LIMIT 100"
+    ).bind(user.id).all();
+    return json({ ok: true, businesses: rows.results || [] }, 200, headers);
+  }
+
+  if (path === "/api/merchant/businesses" && method === "POST") {
+    const b = await request.json().catch(() => null);
+    if (!b || typeof b !== "object" || Array.isArray(b)) return fail("Invalid merchant registration.", 400, headers);
+    const legalName = text(b.legalName, 180), displayName = text(b.displayName, 120);
+    const countryCode = text(b.countryCode, 2).toUpperCase();
+    const businessType = text(b.businessType, 40);
+    const categoryId = text(b.categoryId, 80);
+    const email = text(b.email, 254).toLowerCase(), phone = text(b.phone, 40);
+    const ownerFullName = text(b.ownerFullName, 160);
+    const branchName = text(b.branchName || displayName, 120);
+    const website = text(b.website, 300);
+    const allowedTypes = ["company", "sole_proprietor", "partnership", "nonprofit", "independent_provider"];
+    if (!legalName || !displayName || !validCountry(countryCode) || !allowedTypes.includes(businessType) ||
+        !categoryId || !validEmail(email) || phone.length < 5 || !ownerFullName || !branchName || !validUrl(website)) {
+      return fail("Complete the required legal name, display name, country, business type, category, contact, owner and branch fields.", 400, headers);
+    }
+    const category = await env.DB.prepare("SELECT id FROM business_categories WHERE id=? AND is_active=1").bind(categoryId).first();
+    if (!category) return fail("Select an active business category.", 400, headers);
+    const address = b.address && typeof b.address === "object" && !Array.isArray(b.address) ? b.address : {};
+    const addressJson = JSON.stringify({
+      line1: text(address.line1, 160), line2: text(address.line2, 160),
+      city: text(address.city, 100), region: text(address.region, 100),
+      postalCode: text(address.postalCode, 24), countryCode
+    });
+    const latitude = b.latitude == null || b.latitude === "" ? null : Number(b.latitude);
+    const longitude = b.longitude == null || b.longitude === "" ? null : Number(b.longitude);
+    if ((latitude == null) !== (longitude == null) ||
+        (latitude != null && (!Number.isFinite(latitude) || latitude < -90 || latitude > 90)) ||
+        (longitude != null && (!Number.isFinite(longitude) || longitude < -180 || longitude > 180))) {
+      return fail("Provide both valid latitude and longitude, or leave both blank.", 400, headers);
+    }
+    const businessId = id(), applicationId = id(), branchId = id();
+    try {
+      await env.DB.batch([
+        env.DB.prepare("INSERT INTO businesses(id,legal_name,display_name,country_code,business_type,category_id,primary_email,primary_phone,website_url,legal_address_json,owner_user_id) VALUES(?,?,?,?,?,?,?,?,?,?,?)")
+          .bind(businessId, legalName, displayName, countryCode, businessType, categoryId, email, phone, website || null, addressJson, user.id),
+        env.DB.prepare("INSERT INTO business_members(id,business_id,user_id,member_role,status) VALUES(?,?,?,'owner','active')")
+          .bind(id(), businessId, user.id),
+        env.DB.prepare("INSERT INTO business_applications(id,business_id,submitted_by,status,owner_full_name,branch_count) VALUES(?,?,?,'draft',?,1)")
+          .bind(applicationId, businessId, user.id, ownerFullName),
+        env.DB.prepare("INSERT INTO business_branches(id,business_id,branch_name,address_json,latitude,longitude,phone,email) VALUES(?,?,?,?,?,?,?,?)")
+          .bind(branchId, businessId, branchName, addressJson, latitude, longitude, phone, email),
+        env.DB.prepare("INSERT INTO store_profiles(business_id,publication_status) VALUES(?,'hidden')")
+          .bind(businessId)
+      ]);
+    } catch (error) {
+      const message = String(error?.message || error);
+      if (/UNIQUE|constraint/i.test(message)) return fail("A matching registration or branch record already exists. Review your existing business applications.", 409, headers);
+      console.error("Merchant draft creation failed:", message.slice(0, 240));
+      return fail("The merchant draft could not be saved.", 500, headers);
+    }
+    await audit(env, user, "merchant.business.draft_created", "business", businessId, { countryCode, categoryId });
+    return json({ ok: true, business: { id: businessId, lifecycleStatus: "draft", verificationStatus: "not_submitted" },
+      application: { id: applicationId, status: "draft" }, branch: { id: branchId, name: branchName } }, 201, headers);
+  }
+
+  const businessMatch = path.match(/^\/api\/merchant\/businesses\/([0-9a-fA-F-]{36})$/);
+  if (businessMatch && method === "GET") {
+    const row = await env.DB.prepare(
+      "SELECT b.*,m.member_role FROM businesses b JOIN business_members m ON m.business_id=b.id " +
+      "WHERE b.id=? AND m.user_id=? AND m.status='active'"
+    ).bind(businessMatch[1], user.id).first();
+    if (!row) return fail("Business not found.", 404, headers);
+    const [branches, applications] = await Promise.all([
+      env.DB.prepare("SELECT id,branch_name,branch_code,address_json,latitude,longitude,phone,email,operating_hours_json,delivery_area_json,status,verification_status FROM business_branches WHERE business_id=? ORDER BY created_at")
+        .bind(row.id).all(),
+      env.DB.prepare("SELECT id,status,owner_full_name,branch_count,submitted_at,reviewed_at,decision_reason,created_at,updated_at FROM business_applications WHERE business_id=? ORDER BY created_at DESC LIMIT 10")
+        .bind(row.id).all()
+    ]);
+    return json({ ok: true, business: row, branches: branches.results || [], applications: applications.results || [] }, 200, headers);
+  }
+
+  const branchesMatch = path.match(/^\/api\/merchant\/businesses\/([0-9a-fA-F-]{36})\/branches$/);
+  if (branchesMatch && method === "GET") {
+    const member = await membership(env, branchesMatch[1], user.id);
+    if (!member || member.status !== "active") return fail("Business access denied.", 403, headers);
+    const rows = await env.DB.prepare(
+      "SELECT id,branch_name,branch_code,address_json,latitude,longitude,phone,email,operating_hours_json,delivery_area_json,status,verification_status FROM business_branches WHERE business_id=? ORDER BY created_at"
+    ).bind(branchesMatch[1]).all();
+    return json({ ok: true, branches: rows.results || [] }, 200, headers);
+  }
+
+  if (branchesMatch && method === "POST") {
+    const member = await membership(env, branchesMatch[1], user.id);
+    if (!member || member.status !== "active" || !["owner", "authorized_representative", "manager"].includes(member.member_role))
+      return fail("You do not have permission to add branches.", 403, headers);
+    const b = await request.json().catch(() => null);
+    const name = text(b?.branchName, 120), phone = text(b?.phone, 40), email = text(b?.email, 254).toLowerCase();
+    if (!name) return fail("Branch name is required.", 400, headers);
+    const lat = b?.latitude == null || b.latitude === "" ? null : Number(b.latitude);
+    const lon = b?.longitude == null || b.longitude === "" ? null : Number(b.longitude);
+    if ((lat == null) !== (lon == null) || (lat != null && (!Number.isFinite(lat) || lat < -90 || lat > 90)) ||
+        (lon != null && (!Number.isFinite(lon) || lon < -180 || lon > 180))) return fail("Invalid branch coordinates.", 400, headers);
+    const address = b?.address && typeof b.address === "object" && !Array.isArray(b.address) ? b.address : {};
+    const addressJson = JSON.stringify({ line1: text(address.line1,160), line2: text(address.line2,160),
+      city: text(address.city,100), region: text(address.region,100), postalCode: text(address.postalCode,24),
+      countryCode: text(address.countryCode,2).toUpperCase() });
+    const branchId = id();
+    try {
+      await env.DB.prepare("INSERT INTO business_branches(id,business_id,branch_name,branch_code,address_json,latitude,longitude,phone,email) VALUES(?,?,?,?,?,?,?,?,?)")
+        .bind(branchId, branchesMatch[1], name, text(b?.branchCode,40) || null, addressJson, lat, lon, phone, validEmail(email) ? email : null).run();
+    } catch { return fail("Branch could not be created. Check the branch code is unique.", 409, headers); }
+    await audit(env, user, "merchant.branch.created", "business_branch", branchId, { businessId: branchesMatch[1] });
+    return json({ ok: true, branch: { id: branchId, branchName: name, status: "pending_verification" } }, 201, headers);
+  }
+
+  const submitMatch = path.match(/^\/api\/merchant\/businesses\/([0-9a-fA-F-]{36})\/submit$/);
+  if (submitMatch && method === "POST") {
+    const member = await membership(env, submitMatch[1], user.id);
+    if (!member || member.status !== "active" || !["owner", "authorized_representative"].includes(member.member_role))
+      return fail("Only the business owner or authorized representative can submit an application.", 403, headers);
+    const app = await env.DB.prepare(
+      "SELECT id,status FROM business_applications WHERE business_id=? AND status IN ('draft','documents_required','additional_information_required') ORDER BY created_at DESC LIMIT 1"
+    ).bind(submitMatch[1]).first();
+    if (!app) return fail("No editable business application was found.", 404, headers);
+    const docs = await env.DB.prepare(
+      "SELECT COUNT(DISTINCT document_type) AS n FROM business_documents WHERE business_id=? AND document_status='clean' AND document_type IN ('business_registration','owner_identity','representative_authorization')"
+    ).bind(submitMatch[1]).first();
+    const ready = Number(docs?.n || 0) >= 2;
+    const nextStatus = ready ? "submitted" : "documents_required";
+    const verificationStatus = ready ? "human_review_pending" : "additional_information_required";
+    await env.DB.batch([
+      env.DB.prepare("UPDATE business_applications SET status=?,submitted_by=?,submitted_at=strftime('%Y-%m-%dT%H:%M:%fZ','now'),updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=?")
+        .bind(nextStatus, user.id, app.id),
+      env.DB.prepare("UPDATE businesses SET lifecycle_status=?,verification_status=?,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=?")
+        .bind(ready ? "submitted" : "documents_required", verificationStatus, submitMatch[1])
+    ]);
+    await event(env, app.id, user, "application_submitted", app.status, nextStatus,
+      ready ? "Required clean documents were present; queued for human review." : "Required clean registration and owner/representative documents are not yet present.");
+    await audit(env, user, "merchant.application.submitted", "business_application", app.id, { status: nextStatus, requiredDocumentsPresent: ready });
+    return json({ ok: true, application: { id: app.id, status: nextStatus }, verificationStatus,
+      message: ready ? "Application submitted for human review." : "Application saved; upload clean business registration and owner/representative documents before review." }, 200, headers);
+  }
+
+  const adminQueue = path === "/api/admin/merchant-applications" && method === "GET";
+  if (adminQueue) {
+    if (!["admin", "super_admin"].includes(user.role)) return fail("Administrator access required.", 403, headers);
+    const status = text(new URL(request.url).searchParams.get("status"), 40);
+    const allowed = ["submitted", "documents_required", "under_review", "additional_information_required", "approved", "rejected", "suspended"];
+    const query = status && allowed.includes(status)
+      ? "WHERE a.status=?" : "";
+    const stmt = env.DB.prepare(
+      "SELECT a.id,a.business_id,a.status,a.owner_full_name,a.branch_count,a.submitted_at,a.created_at,a.updated_at," +
+      "b.legal_name,b.display_name,b.country_code,b.business_type,b.registration_number,b.primary_email,b.primary_phone,b.verification_status " +
+      "FROM business_applications a JOIN businesses b ON b.id=a.business_id " + query + " ORDER BY a.updated_at DESC LIMIT 100"
+    );
+    const rows = status && allowed.includes(status) ? await stmt.bind(status).all() : await stmt.all();
+    return json({ ok: true, applications: rows.results || [] }, 200, headers);
+  }
+
+  const reviewMatch = path.match(/^\/api\/admin\/merchant-applications\/([0-9a-fA-F-]{36})\/review$/);
+  if (reviewMatch && method === "POST") {
+    if (!["admin", "super_admin"].includes(user.role)) return fail("Administrator access required.", 403, headers);
+    const b = await request.json().catch(() => null);
+    const next = text(b?.status, 40), reason = text(b?.reason, 1200);
+    const allowed = ["under_review", "documents_required", "additional_information_required", "approved", "rejected", "suspended"];
+    if (!allowed.includes(next) || !reason) return fail("Choose a valid review status and provide a decision reason.", 400, headers);
+    if (user.role !== "super_admin" && ["approved", "rejected", "suspended"].includes(next))
+      return fail("Only the platform Owner/Super Admin can make a final verification decision.", 403, headers);
+    const app = await env.DB.prepare("SELECT id,business_id,status FROM business_applications WHERE id=?")
+      .bind(reviewMatch[1]).first();
+    if (!app) return fail("Merchant application not found.", 404, headers);
+    if (next === "approved") {
+      const docs = await env.DB.prepare(
+        "SELECT COUNT(DISTINCT document_type) AS n FROM business_documents WHERE business_id=? AND document_status='clean' AND document_type IN ('business_registration','owner_identity','representative_authorization')"
+      ).bind(app.business_id).first();
+      if (Number(docs?.n || 0) < 2) return fail("Approval blocked: clean business registration and owner/representative evidence are required.", 409, headers);
+    }
+    const businessStatus = next === "approved" ? "approved" : next;
+    const verificationStatus = next === "approved" ? "approved" :
+      next === "rejected" ? "rejected" : next === "suspended" ? "suspended" :
+      next === "documents_required" ? "additional_information_required" :
+      next === "additional_information_required" ? "additional_information_required" : "human_review_pending";
+    await env.DB.batch([
+      env.DB.prepare("UPDATE business_applications SET status=?,reviewed_at=CASE WHEN ? IN ('approved','rejected','suspended') THEN strftime('%Y-%m-%dT%H:%M:%fZ','now') ELSE NULL END,reviewed_by=?,decision_reason=?,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=?")
+        .bind(next, next, user.id, reason, app.id),
+      env.DB.prepare("UPDATE businesses SET lifecycle_status=?,verification_status=?,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=?")
+        .bind(businessStatus, verificationStatus, app.business_id)
+    ]);
+    await event(env, app.id, user, "application_reviewed", app.status, next, reason);
+    await audit(env, user, "merchant.application.reviewed", "business_application", app.id, { status: next, businessId: app.business_id });
+    return json({ ok: true, application: { id: app.id, status: next }, verificationStatus,
+      publicationStatus: "hidden" }, 200, headers);
+  }
+
+  return null;
+}
