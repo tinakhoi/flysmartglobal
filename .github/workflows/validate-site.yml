@@ -273,11 +273,22 @@ jobs:
           const raw = await response.text();
           let data = null;
           try { data = raw ? JSON.parse(raw) : null; } catch {}
-          if (!response.ok || !contentType.includes("application/json") || data?.ok !== true ||
-              data?.provider !== "Gemini" || data?.aiStatus !== "generated" ||
+          const handler = response.headers.get("x-fsg-gemini-handler") || "";
+          const diagnostic = {
+            status: response.status,
+            contentType,
+            handler,
+            code: data?.code || null,
+            provider: data?.provider || null,
+            aiStatus: data?.aiStatus || null,
+            error: data?.error || null,
+            bodyPrefix: raw.slice(0, 700)
+          };
+          if (!response.ok || !contentType.includes("application/json") || handler !== "pages-advanced-worker" ||
+              data?.ok !== true || data?.provider !== "Gemini" || data?.aiStatus !== "generated" ||
               typeof data?.reply !== "string" || !data.reply.trim()) {
-            throw new Error("Real Gemini Pages chat smoke failed: HTTP " + response.status +
-              " content-type=" + contentType + " body=" + raw.slice(0, 700));
+            console.error("Real Gemini Pages chat diagnostic:", JSON.stringify(diagnostic));
+            throw new Error("Real Gemini Pages chat smoke failed: " + JSON.stringify(diagnostic));
           }
           console.log("Real Gemini Pages chat passed:", data.aiModel, "reply characters:", data.reply.length);
           NODE
