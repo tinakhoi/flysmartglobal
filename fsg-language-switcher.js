@@ -6,6 +6,8 @@
   const FALLBACK = "en";
   const PRIMARY = new Set(["en", "es", "vi"]);
   const STORAGE = "fsg_language";
+  const FORM_STATE_STORAGE = "fsg_locale_form_state_v1";
+  const FORM_STATE_TTL_MS = 5 * 60 * 1000;
   const FALLBACK_MESSAGE = "This page is not yet fully translated. The original English content is shown while localization is being completed.";
   let manifest = null;
   let lastNativeLocaleApplied = null;
@@ -36,6 +38,75 @@
     if (select && select.value) return normalize(select.value);
     try { return normalize(window.localStorage.getItem(STORAGE) || window.FSG_ROUTE_LOCALE || FALLBACK); }
     catch (_) { return normalize(window.FSG_ROUTE_LOCALE || FALLBACK); }
+  }
+  function routeIdentity(pathname) {
+    const parts = String(pathname || "/").split("/").filter(Boolean);
+    const supported = manifest ? manifest.languages.map(x => x.code) : ["en","vi","de","fr","es","zh-cn","zh-tw","ja","ko","it","pt","ru","ar","th","id"];
+    if (parts.length && supported.includes(parts[0].toLowerCase())) parts.shift();
+    return "/" + parts.join("/") + (parts.length ? "/" : "");
+  }
+  function captureFormState() {
+    try {
+      const fields = Array.from(document.querySelectorAll("input,select,textarea"));
+      const entries = fields.map((field, index) => {
+        const type = String(field.type || field.tagName).toLowerCase();
+        if (field.disabled || field.hasAttribute("data-fsg-no-locale-persist") ||
+            ["password","file","hidden","submit","button","reset","image"].includes(type)) return null;
+        const identity = {
+          id: field.id || "",
+          name: field.name || "",
+          type,
+          occurrence: fields.slice(0,index).filter(item =>
+            (field.id ? item.id === field.id : item.name === field.name) &&
+            String(item.type || item.tagName).toLowerCase() === type
+          ).length
+        };
+        if (!identity.id && !identity.name) return null;
+        if (field instanceof HTMLInputElement && (type === "checkbox" || type === "radio")) {
+          return { ...identity, checked: field.checked, value: field.value };
+        }
+        if (field instanceof HTMLSelectElement && field.multiple) {
+          return { ...identity, values: Array.from(field.selectedOptions).map(option => option.value) };
+        }
+        return { ...identity, value: field.value };
+      }).filter(Boolean).slice(0,100);
+      if (!entries.length) return;
+      const state = { route: routeIdentity(window.location.pathname), savedAt: Date.now(), entries };
+      sessionStorage.setItem(FORM_STATE_STORAGE, JSON.stringify(state));
+    } catch (_) {
+      // Private browsing or storage restrictions must never block language navigation.
+    }
+  }
+  function restoreFormState() {
+    try {
+      const raw = sessionStorage.getItem(FORM_STATE_STORAGE);
+      if (!raw) return;
+      sessionStorage.removeItem(FORM_STATE_STORAGE);
+      const state = JSON.parse(raw);
+      if (!state || Date.now() - Number(state.savedAt || 0) > FORM_STATE_TTL_MS ||
+          state.route !== routeIdentity(window.location.pathname) || !Array.isArray(state.entries)) return;
+      const fields = Array.from(document.querySelectorAll("input,select,textarea"));
+      for (const entry of state.entries) {
+        const matches = fields.filter(field =>
+          (entry.id ? field.id === entry.id : field.name === entry.name) &&
+          String(field.type || field.tagName).toLowerCase() === entry.type
+        );
+        const field = matches[Number(entry.occurrence) || 0];
+        if (!field || field.disabled) continue;
+        if (field instanceof HTMLInputElement && (entry.type === "checkbox" || entry.type === "radio")) {
+          field.checked = Boolean(entry.checked);
+        } else if (field instanceof HTMLSelectElement && field.multiple) {
+          const selected = new Set(Array.isArray(entry.values) ? entry.values : []);
+          Array.from(field.options).forEach(option => { option.selected = selected.has(option.value); });
+        } else if (typeof entry.value === "string") {
+          field.value = entry.value;
+        }
+        field.dispatchEvent(new Event("input", { bubbles: true }));
+        field.dispatchEvent(new Event("change", { bubbles: true }));
+      }
+    } catch (_) {
+      try { sessionStorage.removeItem(FORM_STATE_STORAGE); } catch (_) {}
+    }
   }
   function routePath(locale) {
     const url = new URL(window.location.href);
@@ -125,6 +196,7 @@
         if (!explicitRouteLocale() && PRIMARY.has(locale) && applyInPageLocale(locale, select)) return;
         lastNativeLocaleApplied = null;
         event.stopImmediatePropagation();
+        captureFormState();
         window.location.assign(routePath(locale));
       }, true);
     }
@@ -182,6 +254,7 @@
       if (window.FSGI18N && typeof window.FSGI18N.apply === "function") window.FSGI18N.apply(document);
       return true;
     }
+    captureFormState();
     window.location.assign(routePath(locale));
     return true;
   }
@@ -214,6 +287,7 @@
     if (window.FSGI18N && typeof window.FSGI18N.register === "function") {
       window.FSGI18N.register("common", window.FSG_COMMON_TRANSLATIONS);
     }
+    restoreFormState();
     ensureSelector();
     maintainLocaleLinks();
     if (window.FSGI18N && typeof window.FSGI18N.subscribe === "function") window.FSGI18N.subscribe(ensureSelector);
