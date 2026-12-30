@@ -41,7 +41,7 @@ export async function syncGlobalVisaSources(env, options = {}) {
   if (!response.ok) throw new Error("Global visa reference index returned HTTP " + response.status);
   const index = await response.json();
   const destinations = Array.isArray(index?.destinations) ? index.destinations : [];
-  if (destinations.length < 120) throw new Error("Global visa reference index does not contain 120+ destinations.");
+  if (destinations.length < 185) throw new Error("Global visa reference index does not contain 185+ destinations.");
   const state = await env.DB.prepare("SELECT next_index,total_destinations,last_sync_at,cycle_failed_count FROM visa_reference_sync_state WHERE sync_key=?").bind("travelrequirements-primary-sources").first();
   // Reconcile the full country inventory before applying the weekly source-sync
   // freshness shortcut. This also backfills the new inventory table after a
@@ -150,7 +150,7 @@ export async function syncGlobalVisaSources(env, options = {}) {
     }
     if (acceptedCountry) portalCountriesProcessed++;
   }
-  // Always advance the cursor so one broken country/source cannot block the remaining 120+ destinations.
+  // Always advance the cursor so one broken country/source cannot block the remaining 185+ destinations.
   // Persist failures across the entire rotation; otherwise a later successful batch could hide an earlier
   // failed batch and incorrectly mark an incomplete country catalogue as fresh for seven days.
   const nextIndex = (start + batch.length) % destinations.length;
@@ -234,7 +234,7 @@ export async function getVisaIntelligenceBundle({ destination, passportNationali
   try {
     const index = await fetchCachedJson(INDEX_URL);
     const destinations = Array.isArray(index?.destinations) ? index.destinations : [];
-    if (destinations.length < 120) throw new Error("Global reference coverage is below 120 destinations.");
+    if (destinations.length < 185) throw new Error("Global reference coverage is below 185 destinations.");
     const jurisdictions = await Promise.all(codes.map(async countryCode => {
       const item = destinations.find(row => String(row?.iso2 || "").toUpperCase() === countryCode);
       if (!item) return { countryCode, status: "NO_DESTINATION_RECORD", assessment: null, visaTypes: [], primarySources: [] };

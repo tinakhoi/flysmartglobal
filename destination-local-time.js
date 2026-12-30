@@ -13,7 +13,9 @@ const words={
  es:{title:"Hora local en tu destino",intro:"Consulta la hora local antes de coordinar traslados, llamadas o actividades.",searching:"Buscando el destino y su zona horaria…",unknown:"No pudimos identificar ese destino. Prueba con una ciudad y un país, por ejemplo «Kioto, Japón».",error:"El servicio horario no está disponible temporalmente. Inténtalo de nuevo.",time:"Fecha y hora local",zone:"Zona horaria",source:"La zona horaria se determina mediante las coordenadas del destino. Los cambios estacionales se aplican automáticamente.",updated:"El reloj se actualiza automáticamente."},
  vi:{title:"Giờ địa phương tại điểm đến",intro:"Kiểm tra giờ địa phương trước khi hẹn xe sân bay, gọi điện hoặc đặt hoạt động.",searching:"Đang tìm điểm đến và xác định múi giờ…",unknown:"Không tìm thấy địa điểm. Hãy nhập thành phố kèm quốc gia, ví dụ “Kyoto, Nhật Bản”.",error:"Dịch vụ múi giờ tạm thời không khả dụng. Vui lòng thử lại sau.",time:"Ngày và giờ địa phương",zone:"Múi giờ",source:"Múi giờ được xác định từ tọa độ bản đồ của điểm đến. Quy tắc giờ mùa hè được tự động áp dụng.",updated:"Đồng hồ tự động cập nhật."}
 };
-const getText=()=>words[lang&&words[lang.value]?lang.value:"en"];
+const FORMAT_LOCALES={en:"en-US",es:"es-MX",vi:"vi-VN",de:"de-DE",fr:"fr-FR","zh-cn":"zh-CN","zh-tw":"zh-TW",ja:"ja-JP",ko:"ko-KR",it:"it-IT",pt:"pt-PT",ru:"ru-RU",ar:"ar",th:"th-TH",id:"id-ID"};
+const selectedLanguage=()=>{const code=String(lang&&lang.value||window.FSG_ROUTE_LOCALE||"en").toLowerCase();return Object.prototype.hasOwnProperty.call(FORMAT_LOCALES,code)?code:"en";};
+const getText=()=>words[selectedLanguage()]||words.en;
 const panel=document.createElement("section");
 panel.id="fsg-destination-local-time";
 panel.setAttribute("aria-live","polite");
@@ -30,7 +32,7 @@ function renderMessage(message){
 }
 function renderClock(){
  if(!zoneId)return;
- const t=getText(),locale=lang&&lang.value==="vi"?"vi-VN":lang&&lang.value==="es"?"es-MX":"en-US";
+ const t=getText(),locale=FORMAT_LOCALES[selectedLanguage()]||"en-US";
  const now=new Date();
  try{
   const time=new Intl.DateTimeFormat(locale,{timeZone:zoneId,hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:locale==="en-US"}).format(now);

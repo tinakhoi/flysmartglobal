@@ -5,8 +5,8 @@ function env({ai=true,rate=0}={}) {
   const calls=[];
   return {
     SESSION_SECRET:"website-reader-test-secret-with-at-least-32-characters",
-    AI:ai?{async run(model,input){calls.push({model,input});return {translated_text:"Contenido traducido"};}}:undefined,
-    DB:{prepare(sql){return {sql,bind(){return this},async first(){return {n:rate}},async run(){return {success:true,meta:{changes:1}}}}}},
+    AI:ai?{async run(model,input){calls.push({model,input});return {translated_text:input.target_lang==="zh"?"简体中文":"Contenido traducido"};}}:undefined,
+    DB:{prepare(sql){return {sql,bind(){return this},async first(){return {n:rate}},async run(){return {success:true,meta:{changes:rate>=3?0:1}}}}}},
     calls
   };
 }
@@ -24,6 +24,19 @@ test("reader extracts readable text only and excludes scripts and form controls"
   assert.equal(result.blocks.some(x=>/secret|private/.test(x.text)),false);
 });
 test("reader detects Spanish page language from the HTML lang attribute",()=>{const result=extractReadableBlocks('<html lang="es"><h1>Hola</h1></html>');assert.equal(result.sourceLanguage,"es");assert.equal(result.sourceLanguageDetected,true);});
+
+test("reader normalizes regional and script-tagged HTML language values",()=>{
+  const regional=extractReadableBlocks('<html lang="es-MX"><h1>Hola</h1></html>');
+  assert.equal(regional.sourceLanguage,"es");
+  assert.equal(regional.sourceLanguageDetected,true);
+  const traditional=extractReadableBlocks('<html lang="zh-Hant-TW"><h1>歡迎</h1></html>');
+  assert.equal(traditional.sourceLanguage,"zh-tw");
+  assert.equal(traditional.sourceLanguageDetected,true);
+  const unsupported=extractReadableBlocks('<html lang="xx-YY"><h1>Hello</h1></html>');
+  assert.equal(unsupported.sourceLanguage,"en");
+  assert.equal(unsupported.sourceLanguageDetected,false);
+});
+
 
 test("website reader translates public HTML using ISO language codes and returns extracted text",async()=>{
   const original=globalThis.fetch,bindings=env();
@@ -64,5 +77,55 @@ test("website reader recognizes Chinese locale tags and maps both variants to M2
     assert.equal(data.language,"zh-tw");
     assert.equal(bindings.calls[0].input.source_lang,"zh");
     assert.equal(bindings.calls[0].input.target_lang,"zh");
+    assert.equal(data.title,"簡體中文","zh-TW page title must be converted to Traditional Chinese.");
+    assert.ok(data.blocks.every(item=>item.text==="簡體中文"),"zh-TW readable blocks must be converted to Traditional Chinese.");
   }finally{globalThis.fetch=original;}
+});
+
+test("website reader reuses a cached public page before rate limiting or invoking Workers AI",async()=>{
+  const original=globalThis.fetch,bindings=env(),entries=new Map();
+  const previous=Object.getOwnPropertyDescriptor(globalThis,"caches");
+  Object.defineProperty(globalThis,"caches",{configurable:true,writable:true,value:{default:{
+    async match(key){const value=entries.get(key.url);return value?new Response(value):undefined;},
+    async put(key,response){entries.set(key.url,await response.text());}
+  }}});
+  let sourceFetches=0;
+  globalThis.fetch=async()=>{sourceFetches++;return new Response('<html lang="en"><title>Travel tips</title><h1>Welcome</h1><p>Plan your trip.</p></html>',{status:200,headers:{"content-type":"text/html"}});};
+  try{
+    const first=await translateWebsitePage(req("https://example.org/public-article","es"),bindings);
+    const firstData=await first.json();
+    assert.equal(first.status,200);
+    assert.equal(firstData.cacheHit,false);
+    assert.equal(bindings.calls.length,3,"title and two readable blocks are translated once on cache miss");
+    assert.equal(sourceFetches,1);
+    const second=await translateWebsitePage(req("https://example.org/public-article","es"),bindings);
+    const secondData=await second.json();
+    assert.equal(second.status,200);
+    assert.equal(secondData.cacheHit,true);
+    assert.equal(bindings.calls.length,3,"cache hit must not invoke Workers AI again");
+    assert.equal(sourceFetches,1,"cache hit must not refetch the public source page");
+  }finally{
+    globalThis.fetch=original;
+    if(previous)Object.defineProperty(globalThis,"caches",previous);else delete globalThis.caches;
+  }
+});
+
+test("website reader does not cache query-string URLs that may carry private or affiliate state",async()=>{
+  const original=globalThis.fetch,bindings=env(),entries=new Map();
+  const previous=Object.getOwnPropertyDescriptor(globalThis,"caches");
+  Object.defineProperty(globalThis,"caches",{configurable:true,writable:true,value:{default:{
+    async match(key){const value=entries.get(key.url);return value?new Response(value):undefined;},
+    async put(key,response){entries.set(key.url,await response.text());}
+  }}});
+  globalThis.fetch=async()=>new Response('<html lang="en"><title>Travel tips</title><h1>Welcome</h1></html>',{status:200,headers:{"content-type":"text/html"}});
+  try{
+    const response=await translateWebsitePage(req("https://example.org/article?affiliate_id=abc","es"),bindings);
+    const data=await response.json();
+    assert.equal(response.status,200);
+    assert.equal(data.cacheHit,false);
+    assert.equal(entries.size,0,"query-string URLs must not enter the shared page cache");
+  }finally{
+    globalThis.fetch=original;
+    if(previous)Object.defineProperty(globalThis,"caches",previous);else delete globalThis.caches;
+  }
 });

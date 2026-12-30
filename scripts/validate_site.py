@@ -414,26 +414,43 @@ else:
         if token not in migration_text:
             errors.append(f"Safe Trip ride-details migration is missing field: {token}")
 
-# All Pages API paths must proxy to the correct Worker environment.
-pages_api_files = (
-    ROOT / "functions" / "api" / "[[path]].js",
-    ROOT / "functions" / "api" / "legal" / "[[path]].js",
-    ROOT / "functions" / "api" / "visa" / "[[path]].js",
-)
-for pages_api in pages_api_files:
-    if not pages_api.exists():
-        errors.append(f"Cloudflare Pages API bridge route is missing: {pages_api.relative_to(ROOT)}")
-        continue
+# Cloudflare Pages Standard Mode uses Pages Functions as the single frontend router.
+pages_api = ROOT / "functions/api/[[path]].js"
+page_router = ROOT / "functions/[[path]].js"
+locale_middleware = ROOT / "functions/_shared/locale-middleware.js"
+if not page_router.exists():
+    errors.append("Cloudflare Pages default/locale catch-all is missing: functions/[[path]].js")
+else:
+    router_text = page_router.read_text(encoding="utf-8")
+    for token in ("handleDefaultPageRequest", "handleLocaleRequest", "localeRoute"):
+        if token not in router_text:
+            errors.append(f"Cloudflare Pages default/locale router is missing: {token}")
+if not pages_api.exists():
+    errors.append("Cloudflare Pages API bridge is missing: functions/api/[[path]].js")
+else:
     pages_api_text = pages_api.read_text(encoding="utf-8")
     for token in (
-        "flysmartglobal.pages.dev",
-        "https://flysmartglobal-api.tinakhoi0303.workers.dev",
-        "https://flysmartglobal-api-staging.tinakhoi0303.workers.dev",
-        "new Request(upstreamUrl, context.request)",
-        "return fetch(upstreamRequest)",
+        "PRODUCTION_API_ORIGIN",
+        "STAGING_API_ORIGIN",
+        'headers.set("x-fsg-api-bridge"',
+        'environment + "-pages-function"',
     ):
         if token not in pages_api_text:
-            errors.append(f"Cloudflare Pages API bridge route {pages_api.relative_to(ROOT)} is missing: {token}")
+            errors.append(f"Cloudflare Pages Functions API bridge is missing: {token}")
+if not locale_middleware.exists():
+    errors.append("Shared 15-locale Pages Functions middleware is missing.")
+else:
+    locale_text = locale_middleware.read_text(encoding="utf-8")
+    for token in (
+        "handleLocaleRequest",
+        "handleDefaultPageRequest",
+        "fsg-global-dom-localizer.js",
+        "hreflang",
+        'locale === "ar" ? "rtl" : "ltr"',
+    ):
+        if token not in locale_text:
+            errors.append(f"Shared locale middleware is missing: {token}")
+
 worker_config = ROOT / "worker" / "wrangler.toml"
 if not worker_config.exists():
     errors.append("Safe Trip Worker configuration is missing")
@@ -474,7 +491,16 @@ if sitemap.exists():
             if path is not None:
                 target = path / "index.html" if path.is_dir() else path
                 if not target.exists():
-                    errors.append(f"Sitemap URL has no matching file: {url}")
+                    # Locale prefixes are virtual routes handled by the single
+                    # Cloudflare Pages Functions catch-all, not duplicated static files.
+                    locale_prefixes = {"en","vi","de","fr","es","zh-cn","zh-tw","ja","ko","it","pt","ru","ar","th","id"}
+                    parts = path.relative_to(ROOT).parts if path.is_relative_to(ROOT) else ()
+                    if parts and parts[0] in locale_prefixes:
+                        source_path = ROOT.joinpath(*parts[1:])
+                        source_target = source_path / "index.html" if source_path.is_dir() else source_path
+                        if source_target.exists():
+                            continue
+                    errors.append(f"Sitemap URL has no matching file or locale source: {url}")
     except ET.ParseError as exc:
         errors.append(f"Invalid sitemap.xml: {exc}")
 else:
@@ -505,7 +531,9 @@ if destination_copy_file.exists():
     for token in (
         'vi:{eyebrow:"KHÁM PHÁ ĐIỂM ĐẾN"',
         'toursText:"Tìm hoạt động địa phương, tour có hướng dẫn và vé tham quan."',
-        'window.addEventListener("fsg:language-changed",()=>{render();'
+        'function refreshForLanguage(){',
+        'window.addEventListener("fsg:language-changed",refreshForLanguage)',
+        'loadDestinationIntelligence(destination,detail)'
     ):
         if token not in destination_copy:
             errors.append(f"Destination Discovery Vietnamese partner copy is missing: {token}")

@@ -15,7 +15,7 @@
       "name": "Vietnamese",
       "nativeName": "Tiếng Việt",
       "dir": "ltr",
-      "status": "partial"
+      "status": "active"
     },
     {
       "code": "de",
@@ -36,7 +36,7 @@
       "name": "Spanish",
       "nativeName": "Español",
       "dir": "ltr",
-      "status": "partial"
+      "status": "active"
     },
     {
       "code": "zh-cn",

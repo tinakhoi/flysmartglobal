@@ -9,7 +9,7 @@
     "account": "Account",
     "bookings": "Bookings",
     "settings": "Settings",
-    "translationPending": "This page is not yet fully translated. The original English content is shown while localization is being completed."
+    "translationPending": "Some content may be machine-translated. If translation is unavailable, the original wording remains."
   },
   "vi": {
     "language": "Ngôn ngữ",
@@ -21,7 +21,7 @@
     "account": "Tài khoản",
     "bookings": "Đặt chỗ",
     "settings": "Cài đặt",
-    "translationPending": "Trang này chưa được dịch hoàn chỉnh. Nội dung tiếng Anh gốc đang được hiển thị trong khi bản địa hóa được hoàn thiện."
+    "translationPending": "Một số nội dung có thể được dịch tự động. Nếu dịch vụ không khả dụng, nội dung gốc sẽ được giữ nguyên."
   },
   "de": {
     "language": "Sprache",
@@ -33,7 +33,7 @@
     "account": "Konto",
     "bookings": "Buchungen",
     "settings": "Einstellungen",
-    "translationPending": "Diese Seite ist noch nicht vollständig übersetzt. Bis zum Abschluss der Lokalisierung wird der englische Originalinhalt angezeigt."
+    "translationPending": "Einige Inhalte können maschinell übersetzt werden. Ist der Übersetzungsdienst nicht verfügbar, bleibt der Originaltext erhalten."
   },
   "fr": {
     "language": "Langue",
@@ -45,7 +45,7 @@
     "account": "Compte",
     "bookings": "Réservations",
     "settings": "Paramètres",
-    "translationPending": "Cette page n'est pas encore entièrement traduite. Le contenu anglais d'origine est affiché pendant la finalisation de la localisation."
+    "translationPending": "Certains contenus peuvent être traduits automatiquement. Si le service est indisponible, le texte original est conservé."
   },
   "es": {
     "language": "Idioma",
@@ -57,7 +57,7 @@
     "account": "Cuenta",
     "bookings": "Reservas",
     "settings": "Configuración",
-    "translationPending": "Esta página aún no está completamente traducida. Se muestra el contenido original en inglés mientras se completa la localización."
+    "translationPending": "Parte del contenido puede traducirse automáticamente. Si el servicio no está disponible, se conservará el texto original."
   },
   "zh-cn": {
     "language": "语言",
@@ -69,7 +69,7 @@
     "account": "账户",
     "bookings": "预订",
     "settings": "设置",
-    "translationPending": "此页面尚未完成全面翻译。完成本地化期间将显示英文原文。"
+    "translationPending": "部分内容可能由机器翻译。如果翻译服务不可用，将保留原文。"
   },
   "zh-tw": {
     "language": "語言",
@@ -81,7 +81,7 @@
     "account": "帳戶",
     "bookings": "預訂",
     "settings": "設定",
-    "translationPending": "此頁面尚未完成全面翻譯。完成在地化期間將顯示英文原文。"
+    "translationPending": "部分內容可能由機器翻譯。如果翻譯服務無法使用，將保留原文。"
   },
   "ja": {
     "language": "言語",
@@ -93,7 +93,7 @@
     "account": "アカウント",
     "bookings": "予約",
     "settings": "設定",
-    "translationPending": "このページはまだ完全に翻訳されていません。ローカライズ完了まで英語の原文を表示します。"
+    "translationPending": "一部のコンテンツは機械翻訳される場合があります。翻訳サービスを利用できない場合は原文が保持されます。"
   },
   "ko": {
     "language": "언어",
@@ -105,7 +105,7 @@
     "account": "계정",
     "bookings": "예약",
     "settings": "설정",
-    "translationPending": "이 페이지는 아직 완전히 번역되지 않았습니다. 현지화가 완료될 때까지 영어 원문이 표시됩니다."
+    "translationPending": "일부 콘텐츠는 기계 번역될 수 있습니다. 번역 서비스를 사용할 수 없으면 원문이 유지됩니다."
   },
   "it": {
     "language": "Lingua",
@@ -117,7 +117,7 @@
     "account": "Account",
     "bookings": "Prenotazioni",
     "settings": "Impostazioni",
-    "translationPending": "Questa pagina non è ancora completamente tradotta. Verrà mostrato il contenuto originale in inglese durante il completamento della localizzazione."
+    "translationPending": "Alcuni contenuti potrebbero essere tradotti automaticamente. Se il servizio non è disponibile, il testo originale verrà mantenuto."
   },
   "pt": {
     "language": "Idioma",
@@ -129,7 +129,7 @@
     "account": "Conta",
     "bookings": "Reservas",
     "settings": "Configurações",
-    "translationPending": "Esta página ainda não está totalmente traduzida. O conteúdo original em inglês será exibido enquanto a localização é concluída."
+    "translationPending": "Parte do conteúdo pode ser traduzida automaticamente. Se o serviço não estiver disponível, o texto original será mantido."
   },
   "ru": {
     "language": "Язык",
@@ -141,7 +141,7 @@
     "account": "Аккаунт",
     "bookings": "Бронирования",
     "settings": "Настройки",
-    "translationPending": "Эта страница ещё не переведена полностью. До завершения локализации отображается исходный текст на английском языке."
+    "translationPending": "Некоторые материалы могут переводиться автоматически. Если сервис перевода недоступен, исходный текст сохраняется."
   },
   "ar": {
     "language": "اللغة",
@@ -153,7 +153,7 @@
     "account": "الحساب",
     "bookings": "الحجوزات",
     "settings": "الإعدادات",
-    "translationPending": "لم تكتمل ترجمة هذه الصفحة بعد. يتم عرض المحتوى الإنجليزي الأصلي حتى اكتمال التوطين."
+    "translationPending": "قد تتم ترجمة بعض المحتويات آليًا. إذا لم تتوفر خدمة الترجمة، فسيتم الاحتفاظ بالنص الأصلي."
   },
   "th": {
     "language": "ภาษา",
@@ -165,7 +165,7 @@
     "account": "บัญชี",
     "bookings": "การจอง",
     "settings": "การตั้งค่า",
-    "translationPending": "หน้านี้ยังแปลไม่สมบูรณ์ โดยจะแสดงเนื้อหาภาษาอังกฤษต้นฉบับระหว่างดำเนินการแปล"
+    "translationPending": "เนื้อหาบางส่วนอาจแปลด้วยเครื่อง หากบริการแปลไม่พร้อมใช้งาน ระบบจะแสดงข้อความต้นฉบับ"
   },
   "id": {
     "language": "Bahasa",
@@ -177,6 +177,6 @@
     "account": "Akun",
     "bookings": "Pemesanan",
     "settings": "Pengaturan",
-    "translationPending": "Halaman ini belum sepenuhnya diterjemahkan. Konten asli berbahasa Inggris ditampilkan selama proses pelokalan diselesaikan."
+    "translationPending": "Beberapa konten dapat diterjemahkan secara otomatis. Jika layanan terjemahan tidak tersedia, teks asli akan tetap ditampilkan."
   }
 }

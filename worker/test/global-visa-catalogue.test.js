@@ -14,7 +14,7 @@ test("global visa source import accepts only HTTPS government and IGO source can
 
 test("global visa source sync processes a bounded country batch and never verifies imported links",async()=>{
   const originalFetch=globalThis.fetch;
-  const destinations=Array.from({length:120},(_,i)=>({iso2:i===0?"US":i===1?"CA":"AA",name:i===0?"United States":i===1?"Canada":"Country "+i,url:"https://travelrequirements.info/data/destinations/"+i+".json"}));
+  const destinations=Array.from({length:185},(_,i)=>({iso2:i===0?"US":i===1?"CA":"AA",name:i===0?"United States":i===1?"Canada":"Country "+i,url:"https://travelrequirements.info/data/destinations/"+i+".json"}));
   const inserts=[];
   const countryInventory=[];
   const updates=[];
@@ -32,7 +32,7 @@ test("global visa source sync processes a bounded country batch and never verifi
   };
   try{
     const result=await syncGlobalVisaSources({DB},{batchSize:2});
-    assert.equal(result.totalDestinations,120);
+    assert.equal(result.totalDestinations,185);
     assert.equal(result.countriesProcessed,2);
     assert.equal(result.sourceLinksRegistered,4);
     assert.equal(result.nextIndex,2);
@@ -49,7 +49,7 @@ test("global visa source sync processes a bounded country batch and never verifi
 
 test("global visa source sync pauses after a complete weekly pass",async()=>{
   const originalFetch=globalThis.fetch;let requested=0;
-  globalThis.fetch=async()=>{requested++;return new Response(JSON.stringify({destinations:Array.from({length:120},(_,i)=>({iso2:"US",name:"United States",url:"https://travelrequirements.info/data/destinations/"+i+".json"}))}),{status:200,headers:{"content-type":"application/json"}});};
+  globalThis.fetch=async()=>{requested++;return new Response(JSON.stringify({destinations:Array.from({length:185},(_,i)=>({iso2:"US",name:"United States",url:"https://travelrequirements.info/data/destinations/"+i+".json"}))}),{status:200,headers:{"content-type":"application/json"}});};
   const DB={prepare(sql){return {bind(){return this;},async all(){return {results:sql.includes("visa_reference_countries")?[{country_code:"US"}]:[]};},async first(){return {next_index:0,last_sync_at:new Date().toISOString()};},async run(){throw new Error("fresh catalogue should not write");}};}};
   try{
     const result=await syncGlobalVisaSources({DB});
@@ -59,9 +59,9 @@ test("global visa source sync pauses after a complete weekly pass",async()=>{
   }finally{globalThis.fetch=originalFetch;}
 });
 
-test("global visa source sync advances past a failed country instead of blocking 120+ coverage",async()=>{
+test("global visa source sync advances past a failed country instead of blocking 185+ coverage",async()=>{
   const originalFetch=globalThis.fetch;
-  const destinations=Array.from({length:120},(_,i)=>({iso2:i===0?"US":i===1?"CA":"MX",name:"Country "+i,url:"https://travelrequirements.info/data/destinations/"+i+".json"}));
+  const destinations=Array.from({length:185},(_,i)=>({iso2:i===0?"US":i===1?"CA":"MX",name:"Country "+i,url:"https://travelrequirements.info/data/destinations/"+i+".json"}));
   const updates=[];
   let failedCountryAttempts=0;
   const DB={prepare(sql){const statement={values:[],bind(...values){this.values=values;return this;},async all(){return {results:[]};},async first(){return {next_index:0};},async run(){if(sql.startsWith("UPDATE visa_reference_sync_state"))updates.push(this.values);return {meta:{changes:1}};}};return statement;}};
@@ -87,8 +87,8 @@ test("global visa source sync advances past a failed country instead of blocking
 
 test("global visa source sync does not mark a rotation fresh when an earlier batch failed",async()=>{
   const originalFetch=globalThis.fetch;
-  const destinations=Array.from({length:120},(_,i)=>({iso2:"US",name:"Country "+i,url:"https://travelrequirements.info/data/destinations/"+i+".json"}));
-  let state={next_index:0,total_destinations:120,last_sync_at:null,cycle_failed_count:0};
+  const destinations=Array.from({length:185},(_,i)=>({iso2:"US",name:"Country "+i,url:"https://travelrequirements.info/data/destinations/"+i+".json"}));
+  let state={next_index:0,total_destinations:185,last_sync_at:null,cycle_failed_count:0};
   const DB={prepare(sql){const statement={values:[],bind(...values){this.values=values;return this;},async all(){return {results:[]};},async first(){return {...state};},async run(){if(sql.startsWith("UPDATE visa_reference_sync_state")){state={next_index:this.values[0],total_destinations:this.values[1],last_sync_at:this.values[2],cycle_failed_count:this.values[4]};}return {meta:{changes:1}};}};return statement;}};
   globalThis.fetch=async url=>{
     const value=String(url);
@@ -98,7 +98,7 @@ test("global visa source sync does not mark a rotation fresh when an earlier bat
   };
   try{
     let result;
-    for(let batch=0;batch<4;batch++)result=await syncGlobalVisaSources({DB},{batchSize:30});
+    for(let batch=0;batch<7;batch++)result=await syncGlobalVisaSources({DB},{batchSize:30});
     assert.equal(result.cycleComplete,true);
     assert.equal(result.cycleFailedCount,1);
     assert.equal(state.next_index,0);
@@ -109,7 +109,7 @@ test("global visa source sync does not mark a rotation fresh when an earlier bat
 
 test("global source sync imports only government-labelled eVisa portal candidates",async()=>{
   const originalFetch=globalThis.fetch;
-  const destinations=Array.from({length:120},(_,i)=>({iso2:i===0?"US":"CA",name:i===0?"United States":"Canada",url:"https://travelrequirements.info/data/destinations/"+i+".json"}));
+  const destinations=Array.from({length:185},(_,i)=>({iso2:i===0?"US":"CA",name:i===0?"United States":"Canada",url:"https://travelrequirements.info/data/destinations/"+i+".json"}));
   const portalDestinations=[
     {iso2:"US",name:"United States",programmes:[
       {site_type:"government",site_label:"Official ESTA",official_url:"https://esta.cbp.dhs.gov/",status:"active"},
@@ -176,7 +176,7 @@ test("country-specific visa document type API rejects untrusted destination URLs
 
 test("fresh source sync still backfills every missing country in the global inventory",async()=>{
   const originalFetch=globalThis.fetch;
-  const destinations=Array.from({length:120},(_,i)=>({
+  const destinations=Array.from({length:185},(_,i)=>({
     iso2:String.fromCharCode(65+Math.floor(i/26))+String.fromCharCode(65+i%26),
     name:"Country "+i,
     url:"https://travelrequirements.info/data/destinations/"+i+".json"
@@ -195,9 +195,9 @@ test("fresh source sync still backfills every missing country in the global inve
   try{
     const result=await syncGlobalVisaSources({DB});
     assert.equal(result.skipped,true);
-    assert.equal(result.countryInventoryCount,120);
-    assert.equal(result.countriesAdded,120);
-    assert.equal(inserted.length,120);
+    assert.equal(result.countryInventoryCount,185);
+    assert.equal(result.countriesAdded,185);
+    assert.equal(inserted.length,185);
     assert.equal(inserted[0][0],"AA");
     assert.equal(inserted[119][0],"EP");
   }finally{globalThis.fetch=originalFetch;}

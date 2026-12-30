@@ -47,9 +47,18 @@ await page.route("**/api/legal/sources",route=>route.fulfill({status:200,content
 ]})}));
 await page.route("**/api/legal/updates",route=>route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,updates:[{id:"u1",country_code:"MX",jurisdiction:"MX-FEDERAL",title_en:"Mexico official immigration update",title_es:"Actualización migratoria de México",title_vi:"Cập nhật di trú Mexico",summary_en:"Reviewed summary.",summary_es:"Resumen revisado.",summary_vi:"Tóm tắt đã rà soát.",source_url:"https://www.gob.mx/inm/",published_at:"2026-12-24"}]})}));
 await page.route("**/api/aviation/airlines**",route=>route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,status:"LIVE_AIRLINE_RESULTS",checkedAt:"2026-12-25T00:00:00Z",airlines:[{name:"Example Air",iataCode:"AB",icaoCode:"EXA",country:"Exampleland"}]})}));
-await page.route("**/api/aviation/airport-arrivals**",route=>route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,status:"LIVE_SCHEDULE_RESULTS",checkedAt:"2026-12-25T00:00:00Z",flights:[{flightNumber:"AB123",departureAirport:"JFK",arrivalAirport:"LHR",departureTime:"09:00"}]})}));
+await page.route("**/api/aviation/oag-flights**",route=>route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,status:"OAG_SCHEDULE_RESULTS",provider:"OAG Flight Info v2",checkedAt:"2026-12-25T00:00:00Z",flights:[{flightNumber:"AB123",departureAirport:"JFK",arrivalAirport:"LHR",departureTime:"09:00"}]})}));
 await page.route("**/api/visa/check",route=>{checkPayload=route.request().postDataJSON();return route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,stored:false,visaEligibility:{status:"VERIFIED_RULE_REFERENCE_FOUND",entryOutcome:"visa_required",message:"Verified visa-required rule.",matches:[]},transitReadiness:{status:"NOT_PROVIDED",legs:[]},airlineBoardingReadiness:{status:"NOT_CHECKED",message:"No carrier code.",matches:[]},borderEntryReadiness:{status:"NOT_YET_VERIFIED",message:"No border rule.",matches:[]},additionalNationalityAssessment:{passportNationality:"CA",visaEligibility:{status:"NOT_YET_VERIFIED",message:"No verified alternative-passport entry rule.",matches:[]},transitReadiness:{status:"NOT_YET_VERIFIED",legs:[{countryCode:"US",airportCode:"JFK",status:"NOT_YET_VERIFIED",message:"No verified transit rule."}]},airlineBoardingReadiness:{status:"NOT_CHECKED",message:"No carrier rule."},borderEntryReadiness:{status:"NOT_YET_VERIFIED",message:"No border rule."},notice:"Separate assessment for the alternative passport."}})});});
-await page.route("**/api/visa/assistant",route=>route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,status:"ADVISORY_SOURCE_GROUNDED",answer:"Use the current official government source.",sources:[{title:"Official source",sourceUrl:"https://www.gov.uk/"}]})}));
+const assistantPayloads=[];
+await page.route("**/api/visa/assistant",route=>{assistantPayloads.push(route.request().postDataJSON());return route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,status:"ADVISORY_SOURCE_GROUNDED",answer:"Use the current official government source.",sources:[{title:"Official source",sourceUrl:"https://www.gov.uk/"}]})});});
+let savedTravelerProfile=null,travelerProfileDeleteCalled=false;
+await page.route("**/api/traveler-profile",async route=>{
+ const method=route.request().method();
+ if(method==="PUT"){const payload=route.request().postDataJSON();assert.equal(payload.consent,true);savedTravelerProfile=payload.profile;return route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,saved:true,profile:savedTravelerProfile})});}
+ if(method==="GET")return route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,profile:savedTravelerProfile})});
+ assert.equal(method,"DELETE","Traveler Profile removal must use the authenticated DELETE endpoint");
+ travelerProfileDeleteCalled=true;savedTravelerProfile=null;return route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,deleted:true})});
+});
 await page.route("**/api/visa/coverage",route=>route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,verifiedRuleCount:0,coverageStatus:"NO_VERIFIED_VISA_RULES_YET"})}));
 let includeVerifiedApplicationRoute=true;
 await page.route("**/api/visa/applications**",async route=>{
@@ -98,6 +107,10 @@ assert.ok((await page.locator("#directoryCards").textContent()).includes("Instit
 await page.locator('select[name="additionalNationality"]').selectOption("CA");
 await page.locator('select[name="residenceCountry"]').selectOption("MX");
 await page.locator('select[name="destinationCountry"]').selectOption("GB");
+await page.locator('select[name="originAirportCountry"]').selectOption("US");
+await page.waitForFunction(()=>Array.from(document.querySelector('select[name="originAirportCode"]').options).some(option=>option.value==="JFK"));
+await page.locator('input[name="originAirportSearch"]').fill("New York");
+await page.locator('select[name="originAirportCode"]').selectOption("JFK",{timeout:15000});
 await page.locator('select[name="destinationAirportCode"]').selectOption("LHR",{timeout:15000});
 await page.locator('input[name="departureDate"]').fill("2027-04-10");
 await page.locator('input[name="stayDays"]').fill("14");
@@ -148,6 +161,7 @@ await page.locator("#visaForm button[type=submit]").click();
 await page.waitForSelector("#visaResults .result-card");
 await page.waitForFunction(()=>document.querySelector("#visaResults")?.textContent.includes("Unified global reference · Passport VN")&&document.querySelector("#visaResults")?.textContent.includes("Unified global reference · Passport CA"));
 assert.equal(checkPayload.additionalNationality,"CA");
+assert.equal(checkPayload.originAirportCode,"JFK");
 assert.equal(checkPayload.destinationAirportCode,"LHR");
 assert.match(await page.locator('select[name="destinationAirportCode"] option:checked').textContent(),/IATA LHR · ICAO EGLL/);
 assert.equal(checkPayload.documents[0].issuedOn,"2025-01-01");
@@ -169,7 +183,7 @@ assert.equal(checkPayload.routeLegs.find(leg=>leg.countryCode==="US"&&leg.airpor
 assert.equal(checkPayload.routeLegs.find(leg=>leg.countryCode==="CA"&&leg.airportCode==="YYZ").transitMode,"landside");
 assert.equal(checkPayload.airlineCode,"AB");
 assert.equal(checkPayload.flightNumber,"AB123");
-assert.match(await page.locator("#scheduledFlightStatus").textContent(),/verified flight schedule provider/);
+assert.match(await page.locator("#scheduledFlightStatus").textContent(),/OAG Flight Info v2/);
 assert.ok(await page.locator("#visaResults .result-card").count()>=5,"verified FSG result cards and separate external reference cards must both render");
 assert.ok((await page.locator("#visaResults").textContent()).includes("CA"),"alternative passport readiness must be visible");
 assert.ok((await page.locator("#visaResults").textContent()).includes("JFK"),"alternative passport transit legs must be visible");
@@ -209,6 +223,22 @@ assert.equal("passportExpiry" in savedReportPayload,false,"Passport expiry must 
 await page.locator("#assistantQuestion").fill("What does the official update say?");
 await page.locator("#assistantAsk").click();
 await page.waitForFunction(()=>document.querySelector("#assistantAnswer")?.textContent.includes("current official government source"));
+await page.locator("#saveTravelerProfileButton").click();
+await page.waitForFunction(()=>document.querySelector("#travelerProfileStatus")?.textContent.includes("saved to your account"));
+assert.equal(savedTravelerProfile?.passportNationality,"VN");
+assert.equal("passportNumber" in savedTravelerProfile,false);
+await page.locator("#assistantUseSavedProfile").check();
+await page.locator("#assistantQuestion").fill("Use my saved profile and explain the entry conditions.");
+await page.locator("#assistantAsk").click();
+await page.waitForFunction(()=>document.querySelector("#assistantAnswer")?.textContent.includes("current official government source"));
+assert.equal(assistantPayloads.at(-1)?.useSavedTravelerProfile,true);
+assert.equal(assistantPayloads.at(-1)?.profileContextConsent,true);
+assert.equal("travelerProfile" in assistantPayloads.at(-1),false,"Saved profile must be retrieved server-side, not resent by the browser.");
+await page.locator("#deleteTravelerProfileButton").click();
+await page.waitForFunction(()=>document.querySelector("#travelerProfileStatus")?.textContent.includes("deleted from your account"));
+assert.equal(travelerProfileDeleteCalled,true,"Delete action must call the account-owned API route");
+assert.equal(savedTravelerProfile,null);
+assert.equal(await page.locator("#assistantUseSavedProfile").isChecked(),false);
 await page.setViewportSize({width:1365,height:900});
 await page.locator("#visaForm button[type=submit]").click();
 await page.waitForSelector("#visaResults .result-card");
