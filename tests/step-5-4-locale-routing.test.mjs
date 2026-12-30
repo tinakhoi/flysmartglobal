@@ -389,7 +389,7 @@ test("single Pages catch-all routes locale pages through shared middleware and l
   const originalFetch = globalThis.fetch;
   try {
     globalThis.fetch = async request => {
-      assert.match(String(request), /^https:\/\/flysmartglobal-api\.tinakhoi0303\.workers\.dev\/api\/legal\/coverage$/);
+      assert.match(request.url, /^https:\/\/flysmartglobal-api\.tinakhoi0303\.workers\.dev\/api\/legal\/coverage$/);
       return Response.json({ ok: true, source: "api-worker" });
     };
     const apiResponse = await pagesRoute(apiContext);
