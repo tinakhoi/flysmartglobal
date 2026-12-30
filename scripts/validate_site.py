@@ -432,6 +432,9 @@ else:
     except (OSError, json.JSONDecodeError, AttributeError) as error:
         errors.append(f"Pages route manifest is invalid: {error}")
 
+if (ROOT / ".github" / "workflows" / "deploy-flysmartglobal-pages.yml").exists():
+    errors.append("Duplicate Wrangler Pages deploy workflow found; Cloudflare Pages Git integration is the sole deployment path")
+
 # Cloudflare Pages uses one locale middleware, one explicit Gemini route and one API catch-all.
 if not (ROOT / "404.html").exists():
     errors.append("Top-level 404.html is required to preserve explicit SPA fallback after API routing")
