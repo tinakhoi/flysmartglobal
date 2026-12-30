@@ -256,6 +256,7 @@ jobs:
             printf '%s\n' "$CURRENT" | jq '{success,errors,messages}' || true
             exit 1
           fi
+          printf '%s' "$CURRENT" | jq '{name:.result.name,subdomain:.result.subdomain,source_type:.result.source.type,production_branch:.result.production_branch,preview_script_name:.result.preview_script_name,production_script_name:.result.production_script_name,uses_functions:.result.uses_functions,build_config:.result.build_config,preview_build_config:.result.deployment_configs.preview.build_config}'
           echo "Configuring Git-integrated Advanced Mode build: node scripts/build-pages.mjs -> dist."
           UPDATED="$(curl --fail-with-body --silent --show-error -X PATCH "$API" \
             -H "$AUTH" -H 'Content-Type: application/json' \
