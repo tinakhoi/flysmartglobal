@@ -65,7 +65,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          BASE="https://main.flysmartglobal.pages.dev"
+          BASE="https://49c72b20.flysmartglobal.pages.dev"
           EXPECTED='meta name="fsg-release" content="global-travel-intelligence-20261226"'
           READY=0
           for attempt in $(seq 1 30); do
@@ -115,14 +115,16 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          BASE="https://flysmartglobal.pages.dev"
-          AI_STATUS=$(curl -sS --max-time 35 -X POST "$BASE/api/chat" \
+          BASE="https://49c72b20.flysmartglobal.pages.dev"
+          AI_STATUS=$(curl -sS --max-time 35 -D /tmp/fsg-ai-headers.txt -X POST "$BASE/api/chat" \
             -H 'Content-Type: application/json' \
             -H 'Accept: application/json' \
             -H 'Cache-Control: no-cache' \
             --data '{"message":"Name two distinctive places to visit in Kyoto, Japan.","language":"en"}' \
             -o /tmp/fsg-ai-chat.json -w '%{http_code}')
           echo "AI chat HTTP status: $AI_STATUS"
+          echo "AI bridge response headers:"
+          cat /tmp/fsg-ai-headers.txt || true
           if [[ "$AI_STATUS" != "200" ]]; then
             echo "AI chat response body:"
             cat /tmp/fsg-ai-chat.json || true
