@@ -266,6 +266,13 @@ jobs:
               echo "Worker script settings endpoint is not authorized or unavailable; Pages deployment metadata remains the source of truth."
               printf '%s' "$SCRIPT_SETTINGS" | jq '{success,errors,messages}' || true
             fi
+            SCRIPT_CONTENT="$(curl --silent --show-error --max-time 15 "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts/$PREVIEW_SCRIPT_NAME" -H "$AUTH" || true)"
+            if printf '%s' "$SCRIPT_CONTENT" | grep -Fq 'X-FSG-GEMINI-HANDLER'; then
+              echo "Preview script content contains the current FLYSMARTGLOBAL Gemini handler marker."
+            else
+              echo "::warning::Preview script content does not expose the expected Gemini handler marker; inspect the Pages script version binding."
+              printf '%s' "$SCRIPT_CONTENT" | head -c 300 || true
+            fi
           else
             echo "::warning::Pages project does not report a preview_script_name."
           fi
