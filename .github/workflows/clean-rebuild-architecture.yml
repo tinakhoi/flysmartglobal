@@ -28,3 +28,6 @@ jobs:
           node --test tests/universal-website-language-bridge.test.cjs
       - name: Test Worker API package
         run: npm test --prefix worker
+      - name: Dry-run Cloudflare Pages Advanced Mode build
+        run: |
+          npx --yes wrangler@4 pages deploy . --project-name flysmartglobal --branch rebuild-steps-51-55-clean-ar --dry-run
