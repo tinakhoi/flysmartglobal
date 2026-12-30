@@ -233,6 +233,7 @@ jobs:
           fi
           RESPONSIVE_BASE_URL="$PREVIEW_URL/" node tests/destination-search-smoke.mjs
       - name: Wait for Git-integrated Pages Advanced Mode preview
+        id: pages_preview
         if: github.event_name == 'pull_request'
         env:
           GITHUB_TOKEN: ${{ github.token }}
@@ -257,6 +258,7 @@ jobs:
             echo "::error::Cloudflare did not publish an immutable Preview URL for this commit."
             exit 1
           fi
+          echo "preview_url=$PREVIEW_URL" >> "$GITHUB_OUTPUT"
           echo "Testing immutable Git-integrated Preview for $GITHUB_SHA: $PREVIEW_URL"
           READY=false
           for attempt in $(seq 1 30); do
@@ -275,15 +277,10 @@ jobs:
           fi
           echo "Pages Advanced Mode handler is active on immutable Git-integrated Preview."
       - name: Diagnose Pages Advanced Mode routing and Gemini binding
-        if: github.ref == 'refs/heads/main' || github.event_name == 'pull_request'
+        if: always() && (github.ref == 'refs/heads/main' || github.event_name == 'pull_request')
         run: |
-          SOURCE_BRANCH="${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}"
-          if [ "$SOURCE_BRANCH" = "main" ]; then
-            PREVIEW_URL="https://main.flysmartglobal.pages.dev"
-          else
-            PREVIEW_SLUG="$(printf '%s' "$SOURCE_BRANCH" | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z0-9-]/-/g; s/--*/-/g; s/^-//; s/-$//' | cut -c1-28 | sed 's/-$//')"
-            PREVIEW_URL="https://$PREVIEW_SLUG.flysmartglobal.pages.dev"
-          fi
+          PREVIEW_URL="${{ steps.pages_preview.outputs.preview_url }}"
+          if [ -z "$PREVIEW_URL" ]; then echo "::error::Immutable Pages Preview URL missing"; exit 1; fi
           export PREVIEW_URL
           echo "Testing current branch deployment: $PREVIEW_URL"
           node --input-type=module <<'NODE'
@@ -321,13 +318,8 @@ jobs:
       - name: Verify real Gemini chat through the Pages Advanced Mode handler
         if: github.ref == 'refs/heads/main' || github.event_name == 'pull_request'
         run: |
-          SOURCE_BRANCH="${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}"
-          if [ "$SOURCE_BRANCH" = "main" ]; then
-            PREVIEW_URL="https://main.flysmartglobal.pages.dev"
-          else
-            PREVIEW_SLUG="$(printf '%s' "$SOURCE_BRANCH" | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z0-9-]/-/g; s/--*/-/g; s/^-//; s/-$//' | cut -c1-28 | sed 's/-$//')"
-            PREVIEW_URL="https://$PREVIEW_SLUG.flysmartglobal.pages.dev"
-          fi
+          PREVIEW_URL="${{ steps.pages_preview.outputs.preview_url }}"
+          if [ -z "$PREVIEW_URL" ]; then echo "::error::Immutable Pages Preview URL missing"; exit 1; fi
           export PREVIEW_URL
           echo "Testing real Gemini on current deployment: $PREVIEW_URL"
           node --input-type=module <<'NODE'
@@ -359,13 +351,8 @@ jobs:
       - name: Diagnose Preview and upstream API routing
         if: github.ref == 'refs/heads/main' || github.event_name == 'pull_request'
         run: |
-          SOURCE_BRANCH="${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}"
-          if [ "$SOURCE_BRANCH" = "main" ]; then
-            PREVIEW_URL="https://main.flysmartglobal.pages.dev"
-          else
-            PREVIEW_SLUG="$(printf '%s' "$SOURCE_BRANCH" | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z0-9-]/-/g; s/--*/-/g; s/^-//; s/-$//' | cut -c1-28 | sed 's/-$//')"
-            PREVIEW_URL="https://$PREVIEW_SLUG.flysmartglobal.pages.dev"
-          fi
+          PREVIEW_URL="${{ steps.pages_preview.outputs.preview_url }}"
+          if [ -z "$PREVIEW_URL" ]; then echo "::error::Immutable Pages Preview URL missing"; exit 1; fi
           export PREVIEW_URL
           node --input-type=module <<'NODE'
           const base = process.env.PREVIEW_URL;
@@ -393,13 +380,8 @@ jobs:
       - name: Verify Global Visa Intelligence through the matching Pages preview API bridge
         if: github.ref == 'refs/heads/main' || github.event_name == 'pull_request'
         run: |
-          SOURCE_BRANCH="${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}"
-          if [ "$SOURCE_BRANCH" = "main" ]; then
-            PREVIEW_URL="https://main.flysmartglobal.pages.dev"
-          else
-            PREVIEW_SLUG="$(printf '%s' "$SOURCE_BRANCH" | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z0-9-]/-/g; s/--*/-/g; s/^-//; s/-$//' | cut -c1-28 | sed 's/-$//')"
-            PREVIEW_URL="https://$PREVIEW_SLUG.flysmartglobal.pages.dev"
-          fi
+          PREVIEW_URL="${{ steps.pages_preview.outputs.preview_url }}"
+          if [ -z "$PREVIEW_URL" ]; then echo "::error::Immutable Pages Preview URL missing"; exit 1; fi
           export PREVIEW_URL
           node --input-type=module <<'NODE'
           const base = process.env.PREVIEW_URL;
@@ -435,13 +417,8 @@ jobs:
       - name: Verify Cloudflare Workers AI language catalogue through Pages preview API bridge
         if: github.ref == 'refs/heads/main' || github.event_name == 'pull_request'
         run: |
-          SOURCE_BRANCH="${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}"
-          if [ "$SOURCE_BRANCH" = "main" ]; then
-            PREVIEW_URL="https://main.flysmartglobal.pages.dev"
-          else
-            PREVIEW_SLUG="$(printf '%s' "$SOURCE_BRANCH" | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z0-9-]/-/g; s/--*/-/g; s/^-//; s/-$//' | cut -c1-28 | sed 's/-$//')"
-            PREVIEW_URL="https://$PREVIEW_SLUG.flysmartglobal.pages.dev"
-          fi
+          PREVIEW_URL="${{ steps.pages_preview.outputs.preview_url }}"
+          if [ -z "$PREVIEW_URL" ]; then echo "::error::Immutable Pages Preview URL missing"; exit 1; fi
           PREVIEW_URL="$PREVIEW_URL" node --input-type=module <<'NODE'
           const base = process.env.PREVIEW_URL;
           let response, data;
