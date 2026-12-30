@@ -323,7 +323,7 @@ jobs:
           fi
           echo "Cloudflare confirms the Git Preview includes Pages Worker/Functions runtime."
           echo "Retrieving the actual Cloudflare Pages build log for this deployment."
-          BUILD_LOGS="$(curl --fail-with-body --silent --show-error "$API/deployments/$DEPLOYMENT_ID/history/logs" -H "$AUTH")"
+          BUILD_LOGS="$(curl --fail-with-body --silent --show-error --max-time 45 --retry 2 --retry-delay 2 "$API/deployments/$DEPLOYMENT_ID/history/logs" -H "$AUTH")"
           if ! printf '%s' "$BUILD_LOGS" | jq -e '.success == true' >/dev/null; then
             echo "::error::Could not retrieve Cloudflare Pages build logs for root-cause verification."
             printf '%s' "$BUILD_LOGS" | jq '{success,errors,messages}' || true
