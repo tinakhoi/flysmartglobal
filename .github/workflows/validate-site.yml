@@ -242,8 +242,8 @@ jobs:
           PREVIEW_URL="https://$PREVIEW_SLUG.flysmartglobal.pages.dev"
           echo "Waiting for Cloudflare Git integration Preview (not a Wrangler CLI deployment): $PREVIEW_URL"
           READY=false
-          for attempt in $(seq 1 90); do
-            HEADERS="$(curl --silent --show-error --max-time 15 -D - -o /dev/null "$PREVIEW_URL/api/chat?fsg_worker_probe=$GITHUB_SHA-$attempt" || true)"
+          for attempt in $(seq 1 30); do
+            HEADERS="$(curl --silent --show-error --max-time 5 -D - -o /dev/null "$PREVIEW_URL/api/chat?fsg_worker_probe=$GITHUB_SHA-$attempt" || true)"
             if printf '%s' "$HEADERS" | tr '[:upper:]' '[:lower:]' | grep -qi 'x-fsg-gemini-handler: pages-advanced-worker'; then
               READY=true
               break
@@ -252,7 +252,7 @@ jobs:
           done
           if [ "$READY" != "true" ]; then
             echo "::error::Git-integrated Preview did not invoke the Pages Advanced Mode worker."
-            curl --silent --show-error --max-time 15 -D - "$PREVIEW_URL/api/chat?fsg_final_probe=$GITHUB_SHA" -o /tmp/fsg-chat-probe.txt || true
+            curl --silent --show-error --max-time 5 -D - "$PREVIEW_URL/api/chat?fsg_final_probe=$GITHUB_SHA" -o /tmp/fsg-chat-probe.txt || true
             head -c 600 /tmp/fsg-chat-probe.txt || true
             exit 1
           fi
