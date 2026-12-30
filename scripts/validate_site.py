@@ -469,7 +469,7 @@ if not chat_router.exists():
     errors.append("Explicit Gemini Pages chat route is missing: functions/api/chat.js")
 else:
     chat_text = chat_router.read_text(encoding="utf-8")
-    if 'import { handleGeminiChat } from "../lib/gemini-chat.js"' not in chat_text or "export async function onRequest(context)" not in chat_text:
+    if 'import { handleGeminiChat } from "../lib/gemini-chat.js"' not in chat_text or "export async function onRequestPost(context)" not in chat_text:
         errors.append("Explicit Gemini Pages chat route must call the shared Gemini handler")
 
 gemini_handler = ROOT / "functions" / "lib" / "gemini-chat.js"
