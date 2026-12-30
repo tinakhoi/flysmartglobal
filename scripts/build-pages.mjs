@@ -13,6 +13,9 @@ const routes = JSON.parse(await readFile(resolve(root, "_routes.json"), "utf8"))
 if (routes.version !== 1 || !Array.isArray(routes.include) || !Array.isArray(routes.exclude)) {
   throw new Error("_routes.json must define Pages routes version 1 with include/exclude arrays.");
 }
+if (routes.include.length !== 1 || routes.include[0] !== "/*") {
+  throw new Error("Cloudflare Pages route manifest must use only /*; overlapping include rules prevent deployment.");
+}
 
 // Pages Function sources remain at repository-root /functions/_middleware.js and /functions/api/[[path]].js.
 // It is compiled by Pages and must not be copied into the static asset bundle.
