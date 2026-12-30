@@ -115,7 +115,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          BASE="https://flysmartglobal.pages.dev"
+          BASE="https://bb452def.flysmartglobal.pages.dev"
           AI_STATUS=$(curl -sS --max-time 35 -X POST "$BASE/api/chat" \
             -H 'Content-Type: application/json' \
             -H 'Accept: application/json' \
