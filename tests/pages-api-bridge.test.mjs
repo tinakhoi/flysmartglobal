@@ -18,7 +18,11 @@ test("Pages Standard Mode has one root router and one API catch-all", async () =
   assert.match(locale, /export async function handleLocaleRequest/);
   assert.match(locale, /export async function handleDefaultPageRequest/);
   await assert.rejects(readFile(new URL("../_worker.js", import.meta.url)), { code: "ENOENT" });
-  await assert.rejects(readFile(new URL("../_routes.json", import.meta.url)), { code: "ENOENT" });
+  const routes = JSON.parse(await readFile(new URL("../_routes.json", import.meta.url), "utf8"));
+  assert.equal(routes.version, 1);
+  assert.ok(routes.include.includes("/*"), "HTML and API requests must explicitly invoke Pages Functions.");
+  assert.ok(routes.exclude.includes("/*.js") && routes.exclude.includes("/*.css") && routes.exclude.includes("/*.png"),
+    "Static assets should bypass Functions to limit invocation usage.");
 });
 
 test("Preview API bridge forwards to staging and marks the executed Pages Function", async () => {
