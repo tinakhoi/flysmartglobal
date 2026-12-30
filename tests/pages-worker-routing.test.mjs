@@ -2,12 +2,12 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-const source = await readFile(new URL("../_worker.js", import.meta.url), "utf8");
-const { default: pagesWorker } = await import(
+const source = await readFile(new URL("../functions/_middleware.js", import.meta.url), "utf8");
+const { onRequest } = await import(
   "data:text/javascript;base64," + Buffer.from(source).toString("base64")
 );
 
-test("Pages Advanced Mode proxies API paths once to the canonical API Worker", async () => {
+test("Pages global middleware proxies API paths once to the canonical API Worker", async () => {
   const originalFetch = globalThis.fetch;
   let forwarded;
   globalThis.fetch = async request => {
@@ -18,7 +18,7 @@ test("Pages Advanced Mode proxies API paths once to the canonical API Worker", a
     const request = new Request("https://preview-123.flysmartglobal.pages.dev/api/legal/coverage?fresh=1", {
       headers: { origin: "https://preview-123.flysmartglobal.pages.dev", "x-fsg-test": "preserved" }
     });
-    const response = await pagesWorker.fetch(request, { ASSETS: { fetch: () => { throw new Error("Assets must not handle API paths"); } } });
+    const response = await onRequest({ request, env: {}, next: () => { throw new Error("API must not reach static assets"); } });
     assert.equal(response.status, 200);
     assert.deepEqual(await response.json(), { ok: true, coverage: { monitoredSources: 12 } });
     assert.equal(new URL(forwarded.url).origin, "https://flysmartglobal-api.tinakhoi0303.workers.dev");
@@ -46,7 +46,7 @@ test("Pages /api/chat uses Gemini with the original model order and generation s
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ message: "Ayúdame a planear un viaje.", language: "es" })
     });
-    const response = await pagesWorker.fetch(request, { GEMINI_API_KEY: "test-only" });
+    const response = await onRequest({ request, env: { GEMINI_API_KEY: "test-only" }, next: () => { throw new Error("Chat must not reach static assets"); } });
     const body = await response.json();
     assert.equal(response.status, 200);
     assert.equal(body.ok, true);
@@ -64,22 +64,16 @@ test("Pages /api/chat uses Gemini with the original model order and generation s
 });
 
 test("Pages /api/chat fails explicitly when the Gemini secret is missing", async () => {
-  const originalFetch = globalThis.fetch;
-  globalThis.fetch = async () => { throw new Error("Chat must not fall through to another AI provider"); };
-  try {
-    const request = new Request("https://flysmartglobal.pages.dev/api/chat", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ message: "Hello", language: "en" })
-    });
-    const response = await pagesWorker.fetch(request, {});
-    const body = await response.json();
-    assert.equal(response.status, 503);
-    assert.equal(body.ok, false);
-    assert.match(body.error, /Gemini is not configured/);
-  } finally {
-    globalThis.fetch = originalFetch;
-  }
+  const request = new Request("https://flysmartglobal.pages.dev/api/chat", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ message: "Hello", language: "en" })
+  });
+  const response = await onRequest({ request, env: {}, next: () => { throw new Error("Chat must not fall through to another AI provider"); } });
+  const body = await response.json();
+  assert.equal(response.status, 503);
+  assert.equal(body.ok, false);
+  assert.match(body.error, /Gemini is not configured/);
 });
 
 test("Pages AI chat language mapping preserves EN, ES and VI without a second provider", async () => {
@@ -96,7 +90,7 @@ test("Pages AI chat language mapping preserves EN, ES and VI without a second pr
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ message: "Help me plan a trip.", language })
       });
-      const response = await pagesWorker.fetch(request, { GEMINI_API_KEY: "test-only" });
+      const response = await onRequest({ request, env: { GEMINI_API_KEY: "test-only" }, next: () => { throw new Error("Chat must not reach assets"); } });
       const body = await response.json();
       assert.equal(response.status, 200);
       assert.equal(body.provider, "Gemini");
@@ -115,50 +109,59 @@ test("Homepage chat client does not retry through the duplicate API Worker chat 
   assert.doesNotMatch(html, /retrying through the existing API Worker/i);
 });
 
-test("Pages API method checks are not swallowed by the SPA asset fallback", async () => {
+test("Global middleware intercepts API GET requests before static assets", async () => {
   const request = new Request("https://preview.pages.dev/api/chat", {
     method: "GET",
     headers: { accept: "application/json" }
   });
-  const response = await pagesWorker.fetch(request, {
-    ASSETS: { fetch: () => { throw new Error("API routes must not fall through to static assets"); } }
-  });
+  const response = await onRequest({ request, env: {}, next: () => { throw new Error("API route must be intercepted before static assets"); } });
   assert.equal(response.status, 405);
   assert.equal(response.headers.get("content-type"), "application/json");
   assert.deepEqual(await response.json(), { ok: false, error: "Method not allowed." });
 });
 
-test("SPA page navigation still falls back to index.html after adding a top-level 404 page", async () => {
-  const originalFetch = globalThis.fetch;
+test("Locale routing tries translated assets then English assets before SPA fallback", async () => {
   const requestedPaths = [];
-  const assets = {
-    async fetch(request) {
-      const pathname = new URL(request.url).pathname;
-      requestedPaths.push(pathname);
-      if (pathname === "/index.html") {
-        return new Response('<!doctype html><html lang="en"><head><title>FLYSMARTGLOBAL</title></head><body>SPA shell</body></html>', {
-          status: 200,
-          headers: { "content-type": "text/html; charset=utf-8" }
-        });
-      }
-      return new Response('<!doctype html><html lang="en"><body>Not found</body></html>', {
-        status: 404,
-        headers: { "content-type": "text/html; charset=utf-8" }
-      });
+  const request = new Request("https://preview.pages.dev/es/flight", { headers: { accept: "text/html" } });
+  const context = {
+    request,
+    env: {},
+    async next(nextRequest) {
+      const path = nextRequest ? new URL(nextRequest.url).pathname : new URL(request.url).pathname;
+      requestedPaths.push(path);
+      if (path === "/es/flight") return new Response("not found", { status: 404 });
+      if (path === "/flight") return new Response('<html lang="en"><head><title>FLYSMARTGLOBAL</title></head><body>English page</body></html>', { headers: { "content-type": "text/html" } });
+      throw new Error("Unexpected static path: " + path);
     }
   };
-  try {
-    const request = new Request("https://preview.pages.dev/visa/entry-requirements", {
-      headers: { accept: "text/html" }
-    });
-    const response = await pagesWorker.fetch(request, { ASSETS: assets });
-    const html = await response.text();
-    assert.equal(response.status, 200);
-    assert.match(html, /SPA shell/);
-    assert.equal(response.headers.get("x-fsg-locale-fallback"), "false");
-    assert.ok(requestedPaths.includes("/visa/entry-requirements"));
-    assert.ok(requestedPaths.includes("/index.html"));
-  } finally {
-    globalThis.fetch = originalFetch;
-  }
+  const response = await onRequest(context);
+  const html = await response.text();
+  assert.equal(response.status, 200);
+  assert.ok(requestedPaths.includes("/es/flight"));
+  assert.ok(requestedPaths.includes("/flight"));
+  assert.match(html, /FSG_ROUTE_LOCALE="es"/);
+  assert.equal(response.headers.get("x-fsg-route-locale"), "es");
+  assert.equal(response.headers.get("x-fsg-locale-fallback"), "true");
+});
+
+test("SPA page navigation falls back to index.html while API routes remain middleware-owned", async () => {
+  const requestedPaths = [];
+  const request = new Request("https://preview.pages.dev/visa/entry-requirements", { headers: { accept: "text/html" } });
+  const context = {
+    request,
+    env: {},
+    async next(nextRequest) {
+      const path = nextRequest ? new URL(nextRequest.url).pathname : new URL(request.url).pathname;
+      requestedPaths.push(path);
+      if (path === "/index.html") return new Response('<!doctype html><html lang="en"><head><title>FLYSMARTGLOBAL</title></head><body>SPA shell</body></html>', { headers: { "content-type": "text/html" } });
+      return new Response("not found", { status: 404 });
+    }
+  };
+  const response = await onRequest(context);
+  const html = await response.text();
+  assert.equal(response.status, 200);
+  assert.match(html, /SPA shell/);
+  assert.ok(requestedPaths.includes("/visa/entry-requirements"));
+  assert.ok(requestedPaths.includes("/index.html"));
+  assert.equal(response.headers.get("x-fsg-locale-fallback"), "false");
 });
