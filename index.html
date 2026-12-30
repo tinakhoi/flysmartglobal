@@ -2138,13 +2138,17 @@ if(SpeechRecognitionAPI){
 // ===== END AI VOICE =====
  // Keep the floating AI launcher out of the Visa Requirements card while it is visible.
  (function(){
-   const button=document.getElementById('fsg-ai-button');
-   const visaSection=document.getElementById('fsg-prebook-visa');
-   if(!button||!visaSection||!('IntersectionObserver' in window))return;
-   const observer=new IntersectionObserver(entries=>{
-     button.style.visibility=entries.some(entry=>entry.isIntersecting)?'hidden':'';
-   },{threshold:0.08});
-   observer.observe(visaSection);
+   function watchVisaSection(){
+     const button=document.getElementById('fsg-ai-button');
+     const visaSection=document.getElementById('fsg-prebook-visa');
+     if(!button||!visaSection||!('IntersectionObserver' in window))return;
+     const observer=new IntersectionObserver(entries=>{
+       button.style.visibility=entries.some(entry=>entry.isIntersecting)?'hidden':'';
+     },{threshold:0.08});
+     observer.observe(visaSection);
+   }
+   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',watchVisaSection,{once:true});
+   else watchVisaSection();
  })();
  document.getElementById('fsg-ai-form').onsubmit=async function(e){
   
