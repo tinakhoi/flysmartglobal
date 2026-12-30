@@ -2191,13 +2191,10 @@ if(SpeechRecognitionAPI){
   messages.scrollTop=messages.scrollHeight;
 
     try {
-    // Call the existing Cloudflare API Worker directly. Pages may serve its
-    // static fallback for /api/* when the advanced Worker bridge is not active.
-    const apiHost = location.hostname.endsWith('.flysmartglobal.pages.dev') &&
-      location.hostname !== 'flysmartglobal.pages.dev'
-      ? 'https://flysmartglobal-api-staging.tinakhoi0303.workers.dev'
-      : 'https://flysmartglobal-api.tinakhoi0303.workers.dev';
-    const response = await fetch(apiHost + '/api/chat', {
+    // Use the same-origin Pages API bridge. _worker.js routes /api/* to
+    // the configured production or staging API Worker for this deployment.
+    // This keeps chat on the established backend and avoids browser CORS drift.
+    const response = await fetch('/api/chat', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json'
