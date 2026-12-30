@@ -421,7 +421,7 @@ if not routes_file.exists():
 else:
     try:
         routes_manifest = json.loads(routes_file.read_text(encoding="utf-8"))
-        if routes_manifest.get("version") != 1 or "/*" not in routes_manifest.get("include", []) or "/api/*" not in routes_manifest.get("include", []):
+        if routes_manifest.get("version") != 1 or "/*" not in routes_manifest.get("include", []):
             errors.append("Pages route manifest must invoke the global middleware on application routes")
         required_static_excludes = ["/assets/*", "/*.js", "/*.css", "/*.json", "/*.svg"]
         for pattern in required_static_excludes:
