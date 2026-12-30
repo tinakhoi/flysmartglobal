@@ -431,12 +431,12 @@ else:
     except (OSError, json.JSONDecodeError, AttributeError) as error:
         errors.append(f"Pages route manifest is invalid: {error}")
 
-# Cloudflare Pages uses one global middleware before static assets.
+# Cloudflare Pages uses one catch-all Function route before static assets.
 if not (ROOT / "404.html").exists():
     errors.append("Top-level 404.html is required to preserve explicit SPA fallback after API routing")
 pages_router = ROOT / "functions" / "[[path]].js"
 if not pages_router.exists():
-    errors.append("Cloudflare Pages global middleware is missing: functions/[[path]].js")
+    errors.append("Cloudflare Pages catch-all Function is missing: functions/[[path]].js")
 else:
     pages_router_text = pages_router.read_text(encoding="utf-8")
     for token in (
@@ -450,11 +450,11 @@ else:
         "context.next(",
     ):
         if token not in pages_router_text:
-            errors.append(f"Cloudflare Pages global middleware is missing: {token}")
+            errors.append(f"Cloudflare Pages catch-all Function is missing: {token}")
     if "flysmartglobal-api-staging.tinakhoi0303.workers.dev" in pages_router_text:
-        errors.append("Cloudflare Pages middleware must not route immutable previews to an unverified staging Worker")
+        errors.append("Cloudflare Pages catch-all Function must not route immutable previews to an unverified staging Worker")
 if (ROOT / "_worker.js").exists():
-    errors.append("Do not deploy both _worker.js and Pages Functions; the global Pages middleware is the sole router")
+    errors.append("Do not deploy both _worker.js and Pages Functions; the catch-all Pages Function is the sole router")
 function_files = sorted(path.name for path in (ROOT / "functions").glob("*.js")) if (ROOT / "functions").exists() else []
 if function_files != ["[[path]].js"]:
     errors.append(f"Expected exactly one Pages Function router functions/[[path]].js; found {function_files}")
