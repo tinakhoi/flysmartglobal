@@ -266,62 +266,67 @@ jobs:
             exit 1
           fi
           printf '%s' "$UPDATED" | jq -r '"Pages build config: command=" + (.result.build_config.build_command // "null") + ", output=" + (.result.build_config.destination_dir // "null")'
-          echo "Requesting a Git-backed Preview for $SOURCE_BRANCH at $SOURCE_COMMIT."
-          DEPLOYMENT="$(curl --fail-with-body --silent --show-error -X POST "$API/deployments" \
-            -H "$AUTH" \
-            -F "branch=$SOURCE_BRANCH" \
-            -F "commit_hash=$SOURCE_COMMIT" \
-            -F "commit_message=FLYSMARTGLOBAL B1 Advanced Mode Preview verification")"
-          if ! printf '%s' "$DEPLOYMENT" | jq -e '.success == true and (.result.id | type == "string")' >/dev/null; then
-            echo "::error::Cloudflare could not create the Git-backed Pages Preview deployment."
-            printf '%s\n' "$DEPLOYMENT" | jq '{success,errors,messages}' || true
+          echo "Waiting for the GitHub-push Pages Preview for $SOURCE_BRANCH at $SOURCE_COMMIT."
+          DEPLOYMENT=""
+          for attempt in $(seq 1 60); do
+            DEPLOYMENTS="$(curl --fail-with-body --silent --show-error --max-time 15 "$API/deployments?per_page=25" -H "$AUTH")"
+            if ! printf '%s' "$DEPLOYMENTS" | jq -e '.success == true' >/dev/null; then
+              echo "::error::Cloudflare Pages deployment list could not be read."
+              printf '%s' "$DEPLOYMENTS" | jq '{success,errors,messages}' || true
+              exit 1
+            fi
+            DEPLOYMENT="$(printf '%s' "$DEPLOYMENTS" | jq -c --arg sha "$SOURCE_COMMIT" --arg branch "$SOURCE_BRANCH" '[.result[] | select(.deployment_trigger.type == "github:push" and .deployment_trigger.metadata.commit_hash == $sha and .deployment_trigger.metadata.branch == $branch)] | sort_by(.created_on) | last // empty')"
+            if [ -n "$DEPLOYMENT" ]; then break; fi
+            sleep 5
+          done
+          if [ -z "$DEPLOYMENT" ]; then
+            echo "::error::Cloudflare Git integration did not create a deployment for the exact PR branch commit."
+            printf '%s' "$DEPLOYMENTS" | jq -r '.result[]? | [.deployment_trigger.type,.deployment_trigger.metadata.branch,.deployment_trigger.metadata.commit_hash,.latest_stage.status,.url] | @tsv' | head -n 15 || true
             exit 1
           fi
-          DEPLOYMENT_ID="$(printf '%s' "$DEPLOYMENT" | jq -r '.result.id')"
-          IMMUTABLE_URL="$(printf '%s' "$DEPLOYMENT" | jq -r '.result.url // empty')"
-          ALIAS_URL="$(printf '%s' "$DEPLOYMENT" | jq -r '.result.aliases[0] // empty')"
+          DEPLOYMENT_ID="$(printf '%s' "$DEPLOYMENT" | jq -r '.id')"
+          IMMUTABLE_URL="$(printf '%s' "$DEPLOYMENT" | jq -r '.url // empty')"
+          ALIAS_URL="$(printf '%s' "$DEPLOYMENT" | jq -r '.aliases[0] // empty')"
           if [ -z "$ALIAS_URL" ]; then
             PREVIEW_SLUG="$(printf '%s' "$SOURCE_BRANCH" | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z0-9-]/-/g; s/--*/-/g; s/^-//; s/-$//' | cut -c1-28 | sed 's/-$//')"
             ALIAS_URL="https://$PREVIEW_SLUG.flysmartglobal.pages.dev"
           fi
           if [ -z "$IMMUTABLE_URL" ]; then
-            echo "::error::Cloudflare created a deployment but returned no immutable Preview URL."
-            printf '%s' "$DEPLOYMENT" | jq '{result:{id:.result.id,aliases:.result.aliases,url:.result.url,latest_stage:.result.latest_stage}}'
+            echo "::error::GitHub-push Pages deployment returned no immutable Preview URL."
+            printf '%s' "$DEPLOYMENT" | jq '{id,aliases,url,deployment_trigger,latest_stage}'
             exit 1
           fi
           echo "deployment_id=$DEPLOYMENT_ID" >> "$GITHUB_OUTPUT"
           echo "immutable_preview_url=$IMMUTABLE_URL" >> "$GITHUB_OUTPUT"
           echo "preview_alias_url=$ALIAS_URL" >> "$GITHUB_OUTPUT"
-          echo "Waiting for Git-integrated Pages deployment to finish: $DEPLOYMENT_ID"
+          echo "Matched GitHub-push deployment $DEPLOYMENT_ID: $IMMUTABLE_URL"
           DEPLOYED=false
           for attempt in $(seq 1 60); do
-            STATUS="$(curl --fail-with-body --silent --show-error "$API/deployments/$DEPLOYMENT_ID" -H "$AUTH")"
+            STATUS="$(curl --fail-with-body --silent --show-error --max-time 15 "$API/deployments/$DEPLOYMENT_ID" -H "$AUTH")"
             STAGE_STATUS="$(printf '%s' "$STATUS" | jq -r '.result.latest_stage.status // empty')"
             STAGE_NAME="$(printf '%s' "$STATUS" | jq -r '.result.latest_stage.name // empty')"
             SKIPPED="$(printf '%s' "$STATUS" | jq -r '.result.is_skipped // false')"
-            echo "Pages deployment stage: $STAGE_NAME / $STAGE_STATUS"
-            if [ "$STAGE_STATUS" = "success" ] && [ "$STAGE_NAME" = "deploy" ]; then
-              printf '%s' "$STATUS" | jq '{uses_functions:.result.uses_functions,build_config:.result.build_config,latest_stage:.result.latest_stage}'
-            fi
+            echo "Pages Git deployment stage: $STAGE_NAME / $STAGE_STATUS"
             if [ "$SKIPPED" = "true" ] || [ "$STAGE_STATUS" = "failure" ] || [ "$STAGE_STATUS" = "canceled" ]; then
               printf '%s' "$STATUS" | jq '{result:{id:.result.id,is_skipped:.result.is_skipped,skip_reason:.result.skip_reason,latest_stage:.result.latest_stage,stages:.result.stages}}'
-              echo "::error::Git-integrated Pages Preview deployment did not complete successfully."
+              echo "::error::GitHub-push Pages Preview deployment did not complete successfully."
               exit 1
             fi
             if [ "$STAGE_STATUS" = "success" ] && [ "$STAGE_NAME" = "deploy" ]; then DEPLOYED=true; break; fi
             sleep 5
           done
           if [ "$DEPLOYED" != "true" ]; then
-            echo "::error::Timed out waiting for Git-integrated Pages Preview deployment."
+            echo "::error::Timed out waiting for the GitHub-push Pages Preview deployment."
             exit 1
           fi
           USES_FUNCTIONS="$(printf '%s' "$STATUS" | jq -r '.result.uses_functions // false')"
           if [ "$USES_FUNCTIONS" != "true" ]; then
             printf '%s' "$STATUS" | jq '{uses_functions:.result.uses_functions,build_config:.result.build_config,latest_stage:.result.latest_stage}'
-            echo "::error::Cloudflare completed the Git Preview without activating its Pages Worker/Functions runtime."
+            echo "::error::Cloudflare completed the GitHub-push Preview without activating its Pages Worker/Functions runtime."
             exit 1
           fi
-          echo "Cloudflare confirms the Git Preview includes Pages Worker/Functions runtime."
+          printf '%s' "$STATUS" | jq '{uses_functions:.result.uses_functions,environment:.result.environment,deployment_trigger:.result.deployment_trigger,build_config:.result.build_config,latest_stage:.result.latest_stage}'
+          echo "Cloudflare confirms the GitHub-push Preview includes Pages Worker/Functions runtime."
           echo "Retrieving the actual Cloudflare Pages build log for this deployment."
           BUILD_LOGS="$(curl --fail-with-body --silent --show-error --max-time 45 --retry 2 --retry-delay 2 "$API/deployments/$DEPLOYMENT_ID/history/logs" -H "$AUTH")"
           if ! printf '%s' "$BUILD_LOGS" | jq -e '.success == true' >/dev/null; then
@@ -335,22 +340,6 @@ jobs:
             exit 1
           fi
           echo "Verified: Cloudflare Git build executed scripts/build-pages.mjs and generated the Advanced Mode artifact."
-          for candidate in "$ALIAS_URL" "$IMMUTABLE_URL"; do
-            [ -n "$candidate" ] || continue
-            echo "Inspecting deployed routing artifacts at $candidate"
-            PAGE_HEADERS="$(curl --silent --show-error --max-time 8 -D - -o /dev/null "$candidate/?fsg_page_probe=$SOURCE_COMMIT" || true)"
-            printf '%s\\n' "$PAGE_HEADERS" | grep -Ei 'HTTP/|content-type:|x-fsg-route-locale:|x-fsg-locale-fallback:|x-fsg-gemini-handler:' | tail -n 8 || true
-            API_HEADERS="$(curl --silent --show-error --max-time 8 -H 'Accept: application/json' -D - -o /dev/null "$candidate/api/chat?fsg_api_probe=$SOURCE_COMMIT" || true)"
-            printf '%s\\n' "$API_HEADERS" | grep -Ei 'HTTP/|content-type:|x-fsg-route-locale:|x-fsg-locale-fallback:|x-fsg-gemini-handler:' | tail -n 8 || true
-            for asset in "_worker.js" "_routes.json"; do
-              META="$(curl --silent --show-error --max-time 8 -D - -o "/tmp/fsg-$asset" "$candidate/$asset?fsg_asset_probe=$SOURCE_COMMIT" || true)"
-              printf '%s\\n' "$META" | grep -Ei 'HTTP/|content-type:' | tail -n 2 || true
-              if grep -q 'Cloudflare Pages advanced-mode API and locale router' "/tmp/fsg-$asset" 2>/dev/null; then
-                echo "DIAGNOSTIC: _worker.js is publicly served as a static asset, not consumed as the Pages Worker."
-              fi
-              if [ "$asset" = "_routes.json" ]; then head -c 300 "/tmp/fsg-$asset" 2>/dev/null || true; fi
-            done
-          done
           echo "Probing Pages Advanced Mode on the Git-integrated deployment."
           PREVIEW_URL=""
           for candidate in "$ALIAS_URL" "$IMMUTABLE_URL"; do
