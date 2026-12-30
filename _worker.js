@@ -146,14 +146,38 @@ export default {
         // forwarded Origin so the API Worker applies its production allowlist;
         // the browser still talks only to its own Pages hostname.
         // Never forward the incoming Pages Host header to the API Worker.
-  // It can cause the fetch to be routed back to Pages and return index.html.
-  upstreamRequest.headers.delete("Host");
-  upstreamRequest.headers.set("Origin", "https://" + PRODUCTION_HOST);
-        return await fetch(upstreamRequest);
-      } catch {
+        upstreamRequest.headers.delete("Host");
+        upstreamRequest.headers.set("Origin", "https://" + PRODUCTION_HOST);
+        upstreamRequest.headers.set("Accept", "application/json");
+        // Do not follow redirects: a misrouted API request can otherwise land
+        // on the Pages homepage and look like a successful HTTP 200 response.
+        const upstreamResponse = await fetch(upstreamRequest, { redirect: "manual" });
+        const responseType = upstreamResponse.headers.get("content-type") || "";
+        if (upstreamResponse.status >= 300 && upstreamResponse.status < 400) {
+          return Response.json(
+            { ok: false, error: "The API bridge received an unexpected upstream redirect.", code: "API_UPSTREAM_REDIRECT" },
+            { status: 502, headers: { "Cache-Control": "no-store", "X-FSG-API-BRIDGE": "redirect-blocked" } }
+          );
+        }
+        if (/text\\/html/i.test(responseType)) {
+          return Response.json(
+            { ok: false, error: "The API upstream returned HTML instead of JSON.", code: "API_UPSTREAM_HTML" },
+            { status: 502, headers: { "Cache-Control": "no-store", "X-FSG-API-BRIDGE": "invalid-upstream-content" } }
+          );
+        }
+        const headers = new Headers(upstreamResponse.headers);
+        headers.set("Cache-Control", "no-store");
+        headers.set("X-FSG-API-BRIDGE", "proxied");
+        return new Response(upstreamResponse.body, {
+          status: upstreamResponse.status,
+          statusText: upstreamResponse.statusText,
+          headers
+        });
+      } catch (error) {
+        console.error("FLYSMARTGLOBAL API bridge failed:", String(error?.message || error).slice(0, 180));
         return Response.json(
-          { ok: false, error: "The FLYSMARTGLOBAL API is temporarily unavailable." },
-          { status: 502, headers: { "Cache-Control": "no-store" } }
+          { ok: false, error: "The FLYSMARTGLOBAL API is temporarily unavailable.", code: "API_BRIDGE_FETCH_FAILED" },
+          { status: 502, headers: { "Cache-Control": "no-store", "X-FSG-API-BRIDGE": "fetch-failed" } }
         );
       }
     }
