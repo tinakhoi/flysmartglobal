@@ -36,16 +36,11 @@ jobs:
           node --check dist/_worker.js
           node --input-type=module <<'NODE'
           import { access } from "node:fs/promises";
-          const required = ["dist/index.html", "dist/_routes.json", "dist/_worker.js", "_worker.js"];
+          const required = ["dist/index.html", "dist/_worker.js", "_worker.js"];
           for (const path of required) await access(path);
-          for (const forbidden of ["dist/functions"]) {
-            try { await access(forbidden); throw new Error("Unexpected server-side artifact in public Pages output: " + forbidden); }
+          for (const forbidden of ["dist/functions", "dist/_routes.json"]) {
+            try { await access(forbidden); throw new Error("Unexpected Pages Functions artifact in Advanced Mode output: " + forbidden); }
             catch (error) { if (error?.code !== "ENOENT") throw error; }
-          }
-          const routes = JSON.parse(await (await import("node:fs/promises")).readFile("dist/_routes.json", "utf8"));
-          if (routes.version !== 1 || routes.include.length !== 1 || routes.include[0] !== "/*" ||
-              routes.exclude.length !== 0) {
-            throw new Error("Pages Advanced Mode must invoke the single router for every path.");
           }
           const worker = await (await import("node:fs/promises")).readFile("dist/_worker.js", "utf8");
           if (!worker.includes('requestUrl.pathname === "/api/chat"') ||
