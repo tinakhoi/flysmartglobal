@@ -209,6 +209,33 @@ jobs:
             exit 1
           fi
           RESPONSIVE_BASE_URL="$PREVIEW_URL/" node tests/destination-search-smoke.mjs
+      - name: Diagnose Preview and upstream API routing
+        if: github.ref == 'refs/heads/main' || github.event_name == 'pull_request'
+        env:
+          PREVIEW_URL: https://fix-cloudflare-preview-api-b.flysmartglobal.pages.dev
+        run: |
+          node --input-type=module <<'NODE'
+          const targets = [
+            process.env.PREVIEW_URL + "/api/legal/coverage",
+            "https://flysmartglobal-api.tinakhoi0303.workers.dev/api/legal/coverage"
+          ];
+          for (const url of targets) {
+            try {
+              const response = await fetch(url, { headers: { accept: "application/json", "cache-control": "no-cache", origin: "https://flysmartglobal.pages.dev" }, redirect: "manual" });
+              const body = await response.text();
+              console.log(JSON.stringify({
+                url,
+                status: response.status,
+                contentType: response.headers.get("content-type"),
+                location: response.headers.get("location"),
+                bridge: response.headers.get("x-fsg-api-bridge"),
+                bodyPrefix: body.slice(0, 240)
+              }));
+            } catch (error) {
+              console.log(JSON.stringify({ url, error: String(error?.message || error) }));
+            }
+          }
+          NODE
       - name: Verify Global Visa Intelligence through the matching Pages preview API bridge
         if: github.ref == 'refs/heads/main' || github.event_name == 'pull_request'
         run: |
