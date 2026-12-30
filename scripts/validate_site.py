@@ -448,6 +448,19 @@ else:
         if token not in worker_text:
             errors.append(f"Advanced Worker router is missing: {token}")
 
+wrangler_config = ROOT / "wrangler.jsonc"
+if not wrangler_config.exists():
+    errors.append("Wrangler Pages configuration is missing: wrangler.jsonc")
+else:
+    try:
+        wrangler_data = json.loads(wrangler_config.read_text(encoding="utf-8"))
+        if wrangler_data.get("pages_build_output_dir") != "./dist":
+            errors.append("Wrangler Pages output directory must match the Cloudflare Pages dist directory")
+        if wrangler_data.get("assets", {}).get("run_worker_first") is not True:
+            errors.append("Advanced Worker must run before static assets to own /api/* routes")
+    except (OSError, json.JSONDecodeError, AttributeError) as error:
+        errors.append(f"Wrangler Pages configuration is invalid: {error}")
+
 if (ROOT / "functions").exists():
     errors.append("Remove Pages Functions: Advanced Worker _worker.js must be the sole Pages router")
 if (ROOT / ".github" / "workflows" / "deploy-flysmartglobal-pages.yml").exists():
