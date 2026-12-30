@@ -5,7 +5,7 @@
  * Worker. Keep web assets and locale directories intact while excluding source,
  * CI, mobile, and legacy Pages Functions metadata from the public asset bundle.
  */
-import { access, cp, mkdir, readdir, readFile, rm } from "node:fs/promises";
+import { access, cp, mkdir, readdir, rm } from "node:fs/promises";
 import { constants } from "node:fs";
 import { resolve } from "node:path";
 
