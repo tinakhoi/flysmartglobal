@@ -3,7 +3,7 @@ import { join, resolve } from "node:path";
 
 const root = process.cwd();
 const output = resolve(root, "dist");
-const requiredFiles = ["index.html", "_routes.json"];
+const requiredFiles = ["index.html", "_routes.json", "_worker.js"];
 
 for (const file of requiredFiles) {
   await access(resolve(root, file));
@@ -42,4 +42,4 @@ for (const file of requiredFiles) {
 
 console.log("FLYSMARTGLOBAL Pages build passed.");
 console.log("Static output directory: dist/");
-console.log("Pages routing: non-overlapping locale page and API invocation routes.");
+console.log("Pages routing: Advanced Worker _worker.js is included in dist/ and owns API, Gemini and locale routing.");
