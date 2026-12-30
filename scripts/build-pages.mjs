@@ -42,7 +42,7 @@ for (const entry of await readdir(root, { withFileTypes: true })) {
 await rm(resolve(output, "_worker.js"), { force: true });
 const locales = ["en","vi","de","fr","es","zh-cn","zh-tw","ja","ko","it","pt","ru","ar","th","id"];
 const include = ["/api", "/api/*", ...locales.flatMap(locale => ["/" + locale, "/" + locale + "/*"])];
-await writeFile(resolve(output, "_routes.json"), JSON.stringify({ version: 1, include, exclude: [] }, null, 2) + "\\n");
+await writeFile(resolve(output, "_routes.json"), JSON.stringify({ version: 1, include, exclude: [] }, null, 2) + "\n");
 
 for (const relativePath of requiredFiles) {
   await access(resolve(output, relativePath), constants.R_OK);
