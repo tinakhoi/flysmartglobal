@@ -20,7 +20,7 @@ test("Pages API catch-all proxies non-chat paths once to the canonical API Worke
     const request=new Request("https://preview-123.flysmartglobal.pages.dev/api/legal/coverage?fresh=1",{
       headers:{origin:"https://preview-123.flysmartglobal.pages.dev","x-fsg-test":"preserved"}
     });
-    const response=await chatRequest({request,env:{}});
+    const response=await apiRequest({request,env:{}});
     assert.equal(response.status,200);
     assert.deepEqual(await response.json(),{ok:true,coverage:{monitoredSources:12}});
     assert.equal(new URL(forwarded.url).origin,"https://flysmartglobal-api.tinakhoi0303.workers.dev");
@@ -94,7 +94,7 @@ test("Gemini EN, ES and VI language mapping is preserved",async()=>{
         method:"POST",headers:{"content-type":"application/json"},
         body:JSON.stringify({message:"Help me plan a trip.",language})
       });
-      const response=await apiRequest({request,env:{GEMINI_API_KEY:"test-only"}});
+      const response=await chatRequest({request,env:{GEMINI_API_KEY:"test-only"}});
       const body=await response.json();
       assert.equal(response.status,200);
       assert.equal(body.provider,"Gemini");
@@ -109,7 +109,7 @@ test("Gemini returns controlled JSON when the Preview secret is absent",async()=
     method:"POST",headers:{"content-type":"application/json"},
     body:JSON.stringify({message:"Hello",language:"en"})
   });
-  const response=await apiRequest({request,env:{}});
+  const response=await chatRequest({request,env:{}});
   const body=await response.json();
   assert.equal(response.status,503);
   assert.equal(body.ok,false);
