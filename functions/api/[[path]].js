@@ -1,18 +1,9 @@
-import { handleGeminiChat } from "../lib/gemini-chat.js";
-
 const PRODUCTION_HOST = "flysmartglobal.pages.dev";
 const PRODUCTION_API_ORIGIN = "https://flysmartglobal-api.tinakhoi0303.workers.dev";
 
 export async function onRequest(context) {
   const request = context.request;
   const requestUrl = new URL(request.url);
-  if (requestUrl.pathname === "/api/chat") {
-    try { return await handleGeminiChat(request,context.env); }
-    catch (error) {
-      console.error("FLYSMARTGLOBAL Gemini chat bridge failed:",String(error?.message||error).slice(0,180));
-      return Response.json({ok:false,error:"AI is temporarily unavailable. Please try again."},{status:502,headers:{"Cache-Control":"no-store"}});
-    }
-  }
   const upstreamUrl = new URL(requestUrl.pathname + requestUrl.search,PRODUCTION_API_ORIGIN);
   try {
     const upstreamRequest = new Request(upstreamUrl,request);
