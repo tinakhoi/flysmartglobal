@@ -209,10 +209,44 @@ jobs:
             exit 1
           fi
           RESPONSIVE_BASE_URL="$PREVIEW_URL/" node tests/destination-search-smoke.mjs
+      - name: Diagnose Pages Worker API routing and Gemini binding
+        if: github.ref == 'refs/heads/main' || github.event_name == 'pull_request'
+        env:
+          PREVIEW_URL: https://fix-cloudflare-preview-api-b.flysmartglobal.pages.dev
+        run: |
+          node --input-type=module <<'NODE'
+          const base = process.env.PREVIEW_URL;
+          const requests = [
+            { name: "health", url: base + "/api/health", method: "GET" },
+            { name: "chat", url: base + "/api/chat", method: "POST", body: JSON.stringify({ message: "Reply with exactly FSG_GEMINI_SMOKE_OK.", language: "en" }) },
+            { name: "upstream-health", url: "https://flysmartglobal-api.tinakhoi0303.workers.dev/api/health", method: "GET" }
+          ];
+          for (const item of requests) {
+            try {
+              const response = await fetch(item.url, {
+                method: item.method,
+                headers: { accept: "application/json", ...(item.body ? { "content-type": "application/json" } : {}), origin: base },
+                ...(item.body ? { body: item.body } : {}),
+                redirect: "manual"
+              });
+              const raw = await response.text();
+              console.log(JSON.stringify({
+                name: item.name, status: response.status,
+                contentType: response.headers.get("content-type"),
+                geminiHandler: response.headers.get("x-fsg-gemini-handler"),
+                apiBridge: response.headers.get("x-fsg-api-bridge"),
+                location: response.headers.get("location"),
+                bodyPrefix: raw.slice(0, 500)
+              }));
+            } catch (error) {
+              console.log(JSON.stringify({ name: item.name, error: String(error?.message || error) }));
+            }
+          }
+          NODE
       - name: Verify real Gemini chat through the Pages Advanced Worker
         if: github.ref == 'refs/heads/main' || github.event_name == 'pull_request'
         env:
-          PREVIEW_URL: https://78363e7c.flysmartglobal.pages.dev
+          PREVIEW_URL: https://fix-cloudflare-preview-api-b.flysmartglobal.pages.dev
         run: |
           node --input-type=module <<'NODE'
           const base = process.env.PREVIEW_URL;
@@ -236,7 +270,7 @@ jobs:
       - name: Diagnose Preview and upstream API routing
         if: github.ref == 'refs/heads/main' || github.event_name == 'pull_request'
         env:
-          PREVIEW_URL: https://78363e7c.flysmartglobal.pages.dev
+          PREVIEW_URL: https://fix-cloudflare-preview-api-b.flysmartglobal.pages.dev
         run: |
           node --input-type=module <<'NODE'
           const targets = [
