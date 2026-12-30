@@ -65,7 +65,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          BASE="https://flysmartglobal.pages.dev"
+          BASE="https://main.flysmartglobal.pages.dev"
           EXPECTED='meta name="fsg-release" content="global-travel-intelligence-20261226"'
           READY=0
           for attempt in $(seq 1 30); do
