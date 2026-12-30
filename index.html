@@ -2166,7 +2166,27 @@ if(SpeechRecognitionAPI){
       })
     });
 
-    const data = await response.json();
+    // Do not call response.json() blindly: an empty Pages/Worker response
+    // otherwise surfaces as "Unexpected end of JSON input" to the traveler.
+    const rawResponse = await response.text();
+    let data = null;
+    try {
+      data = rawResponse ? JSON.parse(rawResponse) : null;
+    } catch {
+      console.error('FLYSMARTGLOBAL AI returned a non-JSON response', response.status,
+        response.headers.get('content-type'), rawResponse.slice(0, 240));
+      reply.textContent = 'AI service returned an unreadable response (HTTP ' +
+        response.status + '). Please try again shortly.';
+      messages.scrollTop=messages.scrollHeight;
+      return;
+    }
+
+    if (!data || typeof data !== 'object') {
+      reply.textContent = 'AI service returned an empty response (HTTP ' +
+        response.status + '). Please try again shortly.';
+      messages.scrollTop=messages.scrollHeight;
+      return;
+    }
 
     if (!response.ok) {
       reply.textContent =
