@@ -139,9 +139,10 @@ test("Homepage AI chat uses the same-origin Advanced Worker API", () => {
   assert.doesNotMatch(homepage,/flysmartglobal-api\.tinakhoi0303\.workers\.dev\/api\/chat/);
 });
 
-test("Advanced Worker is the sole router and the legacy route manifest is non-overlapping", () => {
+test("Advanced Worker runs before static assets and is the sole Pages router", () => {
   assert.match(workerSource,/export default\s*\{/);
+  assert.equal(wrangler.pages_build_output_dir,"./dist");
+  assert.equal(wrangler.assets.run_worker_first,true);
   assert.ok(routes.include.includes("/*"));
-  assert.equal(routes.include.includes("/api/*"),false);
   assert.equal(routes.exclude.length,0);
 });
