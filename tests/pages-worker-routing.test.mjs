@@ -4,10 +4,14 @@ import { readFile } from "node:fs/promises";
 
 const apiSource = await readFile(new URL("../functions/api/[[path]].js", import.meta.url), "utf8");
 const chatSource = await readFile(new URL("../functions/api/chat.js", import.meta.url), "utf8");
+const geminiSource = await readFile(new URL("../functions/lib/gemini-chat.js", import.meta.url), "utf8");
+const helperUrl = "data:text/javascript;base64," + Buffer.from(geminiSource).toString("base64");
+const chatModuleSource = chatSource.replace('"../lib/gemini-chat.js"', JSON.stringify(helperUrl));
+const apiModuleSource = apiSource.replace('"../lib/gemini-chat.js"', JSON.stringify(helperUrl));
 const homepage = await readFile(new URL("../index.html", import.meta.url), "utf8");
 const routes = JSON.parse(await readFile(new URL("../_routes.json", import.meta.url), "utf8"));
-const { onRequest: apiRequest } = await import("data:text/javascript;base64," + Buffer.from(apiSource).toString("base64"));
-const { onRequest: chatRequest } = await import("data:text/javascript;base64," + Buffer.from(chatSource).toString("base64"));
+const { onRequest: apiRequest } = await import("data:text/javascript;base64," + Buffer.from(apiModuleSource).toString("base64"));
+const { onRequest: chatRequest } = await import("data:text/javascript;base64," + Buffer.from(chatModuleSource).toString("base64"));
 
 test("Pages API catch-all proxies non-chat paths once to the canonical API Worker", async () => {
   const originalFetch = globalThis.fetch;
