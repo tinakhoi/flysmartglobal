@@ -116,12 +116,17 @@ jobs:
         run: |
           set -euo pipefail
           BASE="https://flysmartglobal.pages.dev"
-          curl -sS --max-time 35 -X POST "$BASE/api/chat" \
+          AI_STATUS=$(curl -sS --max-time 35 -X POST "$BASE/api/chat" \
             -H 'Content-Type: application/json' \
             -H 'Accept: application/json' \
             -H 'Cache-Control: no-cache' \
             --data '{"message":"Name two distinctive places to visit in Kyoto, Japan.","language":"en"}' \
-            -o /tmp/fsg-ai-chat.json -w 'AI chat HTTP status: %{http_code}\n'
+            -o /tmp/fsg-ai-chat.json -w '%{http_code}')
+          echo "AI chat HTTP status: $AI_STATUS"
+          if [[ "$AI_STATUS" != "200" ]]; then
+            echo "AI chat response body:"
+            cat /tmp/fsg-ai-chat.json || true
+          fi
           node --input-type=module <<'NODE'
           import fs from "node:fs";
           const raw=fs.readFileSync("/tmp/fsg-ai-chat.json","utf8");
