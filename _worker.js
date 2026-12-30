@@ -168,7 +168,6 @@ async function servePage(request, env) {
     response = await fetchPageAsset(request, env, url.pathname);
   }
 
-  if (response.headers.get("x-fsg-spa-fallback") === "true") fallback = true;
   if (response.headers.has("x-fsg-spa-fallback")) {
     const cleanHeaders = new Headers(response.headers);
     cleanHeaders.delete("x-fsg-spa-fallback");
