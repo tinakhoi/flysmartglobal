@@ -280,7 +280,17 @@ jobs:
               const bridge = response.headers.get("x-fsg-api-bridge");
               const contentType = response.headers.get("content-type") || "";
               if (bridge !== "staging-pages-function") {
-                throw new Error(path + " did not execute the staging Pages API bridge (x-fsg-api-bridge=" + bridge + "). Refusing to treat a static HTML fallback as API success.");
+                const diagnostic = {
+                  status: response.status,
+                  contentType,
+                  bridge,
+                  location: response.headers.get("location"),
+                  server: response.headers.get("server"),
+                  cfRay: response.headers.get("cf-ray"),
+                  body: rawBody.slice(0, 500)
+                };
+                console.error("Pages API bridge routing diagnostic:", JSON.stringify(diagnostic));
+                throw new Error(path + " did not execute the staging Pages API bridge. Refusing to treat a static fallback as API success.");
               }
               if (!/application\/(?:[\w.+-]+\+)?json/i.test(contentType)) {
                 throw new Error(path + " returned non-JSON content through the Pages API bridge: " + contentType + " " + rawBody.slice(0, 240));
