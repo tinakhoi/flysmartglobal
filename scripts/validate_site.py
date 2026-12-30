@@ -434,9 +434,9 @@ else:
 # Cloudflare Pages uses one global middleware before static assets.
 if not (ROOT / "404.html").exists():
     errors.append("Top-level 404.html is required to preserve explicit SPA fallback after API routing")
-pages_router = ROOT / "functions" / "_middleware.js"
+pages_router = ROOT / "functions" / "[[path]].js"
 if not pages_router.exists():
-    errors.append("Cloudflare Pages global middleware is missing: functions/_middleware.js")
+    errors.append("Cloudflare Pages global middleware is missing: functions/[[path]].js")
 else:
     pages_router_text = pages_router.read_text(encoding="utf-8")
     for token in (
@@ -456,8 +456,8 @@ else:
 if (ROOT / "_worker.js").exists():
     errors.append("Do not deploy both _worker.js and Pages Functions; the global Pages middleware is the sole router")
 function_files = sorted(path.name for path in (ROOT / "functions").glob("*.js")) if (ROOT / "functions").exists() else []
-if function_files != ["_middleware.js"]:
-    errors.append(f"Expected exactly one Pages Function router functions/_middleware.js; found {function_files}")
+if function_files != ["[[path]].js"]:
+    errors.append(f"Expected exactly one Pages Function router functions/[[path]].js; found {function_files}")
 worker_config = ROOT / "worker" / "wrangler.toml"
 if not worker_config.exists():
     errors.append("Safe Trip Worker configuration is missing")
