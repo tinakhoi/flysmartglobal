@@ -4,7 +4,7 @@
  * The /functions directory is compiled by Pages separately and is never copied
  * into the public dist directory.
  */
-import { access, cp, mkdir, readdir, rm } from "node:fs/promises";
+import { access, cp, mkdir, readdir, rm, writeFile } from "node:fs/promises";
 import { constants } from "node:fs";
 import { resolve } from "node:path";
 
@@ -39,7 +39,10 @@ for (const entry of await readdir(root, { withFileTypes: true })) {
 for (const relativePath of requiredFiles) {
   await access(resolve(output, relativePath), constants.R_OK);
 }
-for (const forbidden of ["functions", "_worker.js", "_routes.json"]) {
+await writeFile(resolve(output, "_routes.json"),
+  JSON.stringify({ version: 1, include: ["/api", "/api/*"], exclude: [] }, null, 2) + "\\n");
+
+for (const forbidden of ["functions", "_worker.js"]) {
   try {
     await access(resolve(output, forbidden), constants.R_OK);
     throw new Error(`Server-side Pages artifact must not be copied into public dist: ${forbidden}`);
