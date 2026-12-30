@@ -63,6 +63,21 @@ try {
     assert.equal(await items.nth(2).getAttribute("data-nav-action"),"trips");
     assert.equal(await items.nth(3).getAttribute("data-nav-action"),"safeTrip");
     assert.equal(await items.nth(4).getAttribute("data-nav-action"),"account");
+    const assistantButton=page.locator("#fsg-ai-button");
+    const assistantPanel=page.locator("#fsg-ai-panel");
+    assert.equal(await assistantButton.getAttribute("aria-controls"),"fsg-ai-panel");
+    assert.equal(await assistantButton.getAttribute("aria-expanded"),"false");
+    await assistantButton.focus();
+    await page.keyboard.press("Enter");
+    assert.equal(await assistantPanel.isVisible(),true,"Live AI assistant must open from keyboard");
+    assert.equal(await assistantButton.getAttribute("aria-expanded"),"true");
+    assert.equal(await page.evaluate(()=>document.activeElement?.id),"fsg-ai-input",
+      "Opening the live AI assistant must move focus to its input");
+    await page.keyboard.press("Escape");
+    assert.equal(await assistantPanel.isVisible(),false,"Escape must close the live AI assistant");
+    assert.equal(await assistantButton.getAttribute("aria-expanded"),"false");
+    assert.equal(await page.evaluate(()=>document.activeElement?.id),"fsg-ai-button",
+      "Closing the live AI assistant must restore focus to its trigger");
     const layout=await page.evaluate(()=>({width:document.documentElement.scrollWidth,viewport:innerWidth}));
     assert.ok(layout.width<=layout.viewport+1,viewport.name+" live homepage must not have horizontal overflow");
     assert.deepEqual(pageErrors,[],viewport.name+" live homepage must not emit uncaught page errors");
