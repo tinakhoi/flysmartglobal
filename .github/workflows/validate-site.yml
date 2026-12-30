@@ -212,7 +212,7 @@ jobs:
       - name: Verify real Gemini chat through the Pages Advanced Worker
         if: github.ref == 'refs/heads/main' || github.event_name == 'pull_request'
         env:
-          PREVIEW_URL: https://fix-cloudflare-preview-api-b.flysmartglobal.pages.dev
+          PREVIEW_URL: https://78363e7c.flysmartglobal.pages.dev
         run: |
           node --input-type=module <<'NODE'
           const base = process.env.PREVIEW_URL;
@@ -236,11 +236,13 @@ jobs:
       - name: Diagnose Preview and upstream API routing
         if: github.ref == 'refs/heads/main' || github.event_name == 'pull_request'
         env:
-          PREVIEW_URL: https://fix-cloudflare-preview-api-b.flysmartglobal.pages.dev
+          PREVIEW_URL: https://78363e7c.flysmartglobal.pages.dev
         run: |
           node --input-type=module <<'NODE'
           const targets = [
             process.env.PREVIEW_URL + "/api/legal/coverage",
+            "https://fix-cloudflare-preview-api-b.flysmartglobal.pages.dev/api/legal/coverage",
+            process.env.PREVIEW_URL + "/api/chat",
             "https://flysmartglobal-api.tinakhoi0303.workers.dev/api/legal/coverage"
           ];
           for (const url of targets) {
