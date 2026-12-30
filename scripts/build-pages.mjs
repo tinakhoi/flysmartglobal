@@ -5,7 +5,7 @@
  * Pages Functions. Keep the Functions directory at the repository root (not
  * inside dist); dist contains only public static assets.
  */
-import { access, cp, mkdir, readdir, rm } from "node:fs/promises";
+import { access, cp, mkdir, readdir, rm, writeFile } from "node:fs/promises";
 import { constants } from "node:fs";
 import { resolve } from "node:path";
 
@@ -39,8 +39,10 @@ for (const entry of await readdir(root, { withFileTypes: true })) {
 
 // The standard Pages Functions router is discovered from the repository root.
 // Never copy server-side handlers into the public static asset directory.
-await rm(resolve(output, "_routes.json"), { force: true });
 await rm(resolve(output, "_worker.js"), { force: true });
+const locales = ["en","vi","de","fr","es","zh-cn","zh-tw","ja","ko","it","pt","ru","ar","th","id"];
+const include = ["/api", "/api/*", ...locales.flatMap(locale => ["/" + locale, "/" + locale + "/*"])];
+await writeFile(resolve(output, "_routes.json"), JSON.stringify({ version: 1, include, exclude: [] }, null, 2) + "\\n");
 
 for (const relativePath of requiredFiles) {
   await access(resolve(output, relativePath), constants.R_OK);
@@ -52,6 +54,6 @@ try {
   if (error?.code !== "ENOENT") throw error;
 }
 
-await access(resolve(root, "functions/api/[[path]].js"), constants.R_OK);
+await access(resolve(root, "functions/api/[[path]].js"), constants.R_OK);\nawait access(resolve(root, "functions/_middleware.js"), constants.R_OK);
 console.log(`Cloudflare Pages static assets copied to ${output}; standard Functions remain at repository root.`);
-console.log("API routing is owned by functions/api/[[path]].js; no Advanced Mode worker is published.");
+console.log("API routing is owned by functions/api/[[path]].js; locale routing is handled by root middleware.");
