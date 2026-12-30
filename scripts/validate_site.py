@@ -473,10 +473,10 @@ else:
 
 chat_router = ROOT / "functions" / "api" / "chat" / "index.js"
 if not chat_router.exists():
-    errors.append("Exact Gemini Pages route is missing: functions/api/chat/index.js")
+    errors.append("Exact Gemini Pages route is missing: functions/api/chat.js")
 else:
     chat_text = chat_router.read_text(encoding="utf-8")
-    for token in ('import { handleGeminiChat } from "../../lib/gemini-chat.js"', "export async function onRequest(context)", "handleGeminiChat(context.request,context.env)"):
+    for token in ('import { handleGeminiChat } from "../lib/gemini-chat.js"', "export async function onRequest(context)", "handleGeminiChat(context.request,context.env)"):
         if token not in chat_text:
             errors.append(f"Exact Gemini Pages route is missing: {token}")
 
