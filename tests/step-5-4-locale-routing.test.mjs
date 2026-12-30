@@ -110,6 +110,7 @@ test("Pages Functions middleware chat route returns controlled JSON for unsuppor
   const data = await response.json();
   assert.equal(response.status, 405);
   assert.equal(response.headers.get("x-fsg-gemini-handler"), "pages-functions-middleware");
+  assert.equal(response.headers.get("x-fsg-pages-functions"), "pages-middleware");
   assert.equal(data.code, "CHAT_METHOD_NOT_ALLOWED");
 });
 
@@ -121,5 +122,6 @@ test("Pages Functions middleware reports a missing Gemini binding as JSON", asyn
   const data = await response.json();
   assert.equal(response.status, 503);
   assert.equal(response.headers.get("x-fsg-gemini-handler"), "pages-functions-middleware");
+  assert.equal(response.headers.get("x-fsg-pages-functions"), "pages-middleware");
   assert.equal(data.code, "GEMINI_KEY_NOT_BOUND");
 });
