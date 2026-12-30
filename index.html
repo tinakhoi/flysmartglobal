@@ -2205,8 +2205,8 @@ if(SpeechRecognitionAPI){
       console.warn('Pages chat bridge failed; retrying through the existing API Worker.', networkError);
       response = await fetch('https://flysmartglobal-api.tinakhoi0303.workers.dev/api/chat', chatRequest);
     }
-    if (response.status === 405) {
-      console.warn('Pages chat route returned HTTP 405; retrying through the existing API Worker.');
+    if ([404, 405, 502, 503, 504].includes(response.status)) {
+      console.warn('Pages chat bridge returned HTTP ' + response.status + '; retrying through the existing API Worker.');
       response = await fetch('https://flysmartglobal-api.tinakhoi0303.workers.dev/api/chat', chatRequest);
     }
 
