@@ -61,7 +61,7 @@ Users must book directly with travel providers.
             body: JSON.stringify({
               systemInstruction: { parts: [{ text: systemPrompt }] },
               contents: [{ role: "user", parts: [{ text: message }] }],
-              generationConfig: { temperature: 0.5, maxOutputTokens: 1800 }
+              generationConfig: { maxOutputTokens: 1800 }
             })
           }
         );
