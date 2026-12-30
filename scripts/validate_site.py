@@ -458,10 +458,7 @@ if not api_router.exists():
 else:
     api_text = api_router.read_text(encoding="utf-8")
     for token in (
-        'import { handleGeminiChat } from "../lib/gemini-chat.js"',
         'export async function onRequest(context)',
-        'requestUrl.pathname==="/api/chat"',
-        'await handleGeminiChat(request,context.env)',
         'const PRODUCTION_API_ORIGIN = "https://flysmartglobal-api.tinakhoi0303.workers.dev"',
         'new Request(upstreamUrl,request)',
         'upstreamRequest.headers.delete("Host")',
@@ -469,11 +466,20 @@ else:
         "return await fetch(upstreamRequest)",
     ):
         if token not in api_text:
-            errors.append(f"Single Pages API catch-all is missing: {token}")
+            errors.append(f"Pages API catch-all route is missing: {token}")
+    if "handleGeminiChat" in api_text or 'requestUrl.pathname==="/api/chat"' in api_text:
+        errors.append("Gemini chat must be owned only by its exact Pages route, not duplicated in the API catch-all")
     if "flysmartglobal-api-staging.tinakhoi0303.workers.dev" in api_text:
         errors.append("Pages API router must not route previews to an unverified staging Worker")
-    if (ROOT / "functions" / "api" / "chat.js").exists():
-        errors.append("Duplicate /api/chat route found; Gemini must be handled only by the API catch-all")
+
+chat_router = ROOT / "functions" / "api" / "chat.js"
+if not chat_router.exists():
+    errors.append("Exact Gemini Pages route is missing: functions/api/chat.js")
+else:
+    chat_text = chat_router.read_text(encoding="utf-8")
+    for token in ('import { handleGeminiChat } from "../lib/gemini-chat.js"', "export async function onRequestPost(context)", "export async function onRequestGet()"):
+        if token not in chat_text:
+            errors.append(f"Exact Gemini Pages route is missing: {token}")
 
 gemini_handler = ROOT / "functions" / "lib" / "gemini-chat.js"
 if not gemini_handler.exists():
@@ -508,8 +514,8 @@ if (ROOT / "functions" / "_middleware.js").exists():
 if (ROOT / "functions" / "[locale]").exists():
     errors.append("Do not use an ambiguous dynamic [locale] route alongside /api/*; use explicit locale prefixes")
 api_function_files = sorted(path.name for path in (ROOT / "functions" / "api").glob("*.js")) if (ROOT / "functions" / "api").exists() else []
-if api_function_files != ["[[path]].js"]:
-    errors.append(f"Expected exactly one Pages API catch-all owning Gemini and API proxying; found api={api_function_files}")
+if api_function_files != ["[[path]].js", "chat.js"]:
+    errors.append(f"Expected one exact Gemini route and one general API catch-all; found api={api_function_files}")
 
 worker_config = ROOT / "worker" / "wrangler.toml"
 if not worker_config.exists():
