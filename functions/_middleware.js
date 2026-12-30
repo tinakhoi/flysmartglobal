@@ -29,11 +29,27 @@ function injectLocaleRuntime(html, locale, contentLanguage, fallback) {
   return /<\/head>/i.test(html) ? html.replace(/<\/head>/i, runtime + "</head>") : runtime + html;
 }
 
-
 async function nextAsset(context, pathname) {
   const url = new URL(context.request.url);
   url.pathname = pathname;
   return context.next(new Request(url.toString(), context.request));
+}
+
+async function nextPageAsset(context, pathname) {
+  const response = await nextAsset(context, pathname);
+  const accept = context.request.headers.get("accept") || "";
+  if (response.status !== 404 || context.request.method !== "GET" || !/text\/html/i.test(accept)) {
+    return response;
+  }
+  const indexResponse = await nextAsset(context, "/index.html");
+  if (!indexResponse.ok) return response;
+  const headers = new Headers(indexResponse.headers);
+  headers.set("x-fsg-spa-fallback", "true");
+  return new Response(indexResponse.body, {
+    status: indexResponse.status,
+    statusText: indexResponse.statusText,
+    headers
+  });
 }
 
 async function handleGeminiChat(request, apiKey) {
@@ -79,7 +95,6 @@ Users must book directly with travel providers.
           })
         }
       );
-
       const raw = await response.text();
       let data = null;
       try { data = raw ? JSON.parse(raw) : null; }
@@ -99,7 +114,6 @@ Users must book directly with travel providers.
         if ([429,500,502,503,504].includes(response.status)) continue;
         return json({ok:false,error:"AI provider request failed."},502);
       }
-
       const reply = data.candidates?.[0]?.content?.parts
         ?.map(part=>part.text||"").join("").trim();
       if (reply) return json({ok:true,reply,sources:[],aiStatus:"generated",aiModel:model,provider:"Gemini"});
@@ -110,7 +124,6 @@ Users must book directly with travel providers.
       lastError = 500;
     }
   }
-
   return json({
     ok:false,
     error:lastError===503||lastError===429
@@ -119,29 +132,33 @@ Users must book directly with travel providers.
   },502);
 }
 
-
 async function servePage(context) {
   const request = context.request;
   const url = new URL(request.url);
   const route = localeRoute(url.pathname);
-  let response;
   const locale = route?.locale || "en";
+  let response;
   let fallback = false;
 
   if (route) {
     if (locale === "en") {
-      response = await nextAsset(context, route.assetPath);
+      response = await nextPageAsset(context, route.assetPath);
     } else {
       response = await nextAsset(context, url.pathname);
       if (response.status === 404) {
-        response = await nextAsset(context, route.assetPath);
+        response = await nextPageAsset(context, route.assetPath);
         fallback = response.status !== 404;
       }
     }
   } else {
-    response = await context.next();
+    response = await nextPageAsset(context, url.pathname);
   }
 
+  if (response.headers.has("x-fsg-spa-fallback")) {
+    const headers = new Headers(response.headers);
+    headers.delete("x-fsg-spa-fallback");
+    response = new Response(response.body, {status:response.status,statusText:response.statusText,headers});
+  }
   const type = response.headers.get("content-type") || "";
   if (!/text\/html/i.test(type) || !response.ok) return response;
   const original = await response.text();
