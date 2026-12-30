@@ -32,8 +32,7 @@ jobs:
         run: |
           python scripts/validate_site.py
           python scripts/validate_emergency.py
-          node --check 'functions/api/[[path]].js'
-          node --check 'functions/[locale]/[[path]].js'
+          node --check _worker.js
           node --test tests/pages-worker-routing.test.mjs
           node --check worker/src/index.js
           node --check worker/src/report-timezone.js
