@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-const middlewareSource = readFileSync(new URL("../functions/_middleware.js", import.meta.url), "utf8");
+const middlewareSource = readFileSync(new URL("../functions/[[path]].js", import.meta.url), "utf8");
 const { onRequest } = await import("data:text/javascript;base64," + Buffer.from(middlewareSource).toString("base64"));
 
 const manifest = JSON.parse(readFileSync(new URL("../locales/manifest.json", import.meta.url), "utf8"));
