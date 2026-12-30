@@ -2196,19 +2196,7 @@ if(SpeechRecognitionAPI){
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ message: question, language: lang.value })
     };
-    let response;
-    try {
-      response = await fetch('/api/chat', chatRequest);
-    } catch (networkError) {
-      // A Pages bridge/network failure must not end the chat when the
-      // existing first-party API Worker is still reachable.
-      console.warn('Pages chat bridge failed; retrying through the existing API Worker.', networkError);
-      response = await fetch('https://flysmartglobal-api.tinakhoi0303.workers.dev/api/chat', chatRequest);
-    }
-    if ([404, 405, 502, 503, 504].includes(response.status)) {
-      console.warn('Pages chat bridge returned HTTP ' + response.status + '; retrying through the existing API Worker.');
-      response = await fetch('https://flysmartglobal-api.tinakhoi0303.workers.dev/api/chat', chatRequest);
-    }
+    const response = await fetch('/api/chat', chatRequest);
 
     // Do not call response.json() blindly: an empty Pages/Worker response
     // otherwise surfaces as "Unexpected end of JSON input" to the traveler.
