@@ -79,6 +79,58 @@ def main():
     if checked_sql < 10:
         raise AssertionError(f"Expected at least 10 visa review SQL statements, checked {checked_sql}")
 
+    # Step 5.6.1 merchant schema: required domains, category seeds and publication guard.
+    marketplace_tables = {
+        "business_categories", "businesses", "business_members",
+        "business_applications", "business_branches", "business_documents",
+        "business_application_events", "store_profiles",
+    }
+    existing_tables = {row[0] for row in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+    missing_tables = marketplace_tables - existing_tables
+    if missing_tables:
+        raise AssertionError(f"Marketplace migration is missing tables: {sorted(missing_tables)}")
+
+    seeded_categories = db.execute("SELECT COUNT(*) FROM business_categories").fetchone()[0]
+    if seeded_categories < 12:
+        raise AssertionError(f"Expected at least 12 default business categories, found {seeded_categories}")
+
+    db.execute(
+        "INSERT INTO users(id,email,password_hash,password_salt,role) VALUES(?,?,?,?,?)",
+        ("marketplace-test-owner", "marketplace-test@example.invalid", "hash", "salt", "user"),
+    )
+    db.execute(
+        """INSERT INTO businesses(id,legal_name,display_name,country_code,business_type,
+           primary_email,primary_phone,owner_user_id,lifecycle_status)
+           VALUES(?,?,?,?,?,?,?,?,?)""",
+        ("marketplace-test-business", "Example Legal Ltd", "Example Store", "MX",
+         "company", "store@example.invalid", "+520000000000",
+         "marketplace-test-owner", "submitted"),
+    )
+    try:
+        db.execute(
+            "INSERT INTO store_profiles(business_id,publication_status) VALUES(?,?)",
+            ("marketplace-test-business", "published"),
+        )
+    except sqlite3.IntegrityError as exc:
+        if "only an approved business" not in str(exc):
+            raise
+    else:
+        raise AssertionError("An unapproved business was able to publish a store profile")
+
+    db.execute(
+        "INSERT INTO business_branches(id,business_id,branch_name,latitude,longitude) VALUES(?,?,?,?,?)",
+        ("marketplace-test-branch", "marketplace-test-business", "Branch 1", 19.4326, -99.1332),
+    )
+    try:
+        db.execute(
+            "INSERT INTO business_branches(id,business_id,branch_name,latitude,longitude) VALUES(?,?,?,?,?)",
+            ("marketplace-test-invalid-branch", "marketplace-test-business", "Invalid", 120, -99),
+        )
+    except sqlite3.IntegrityError:
+        pass
+    else:
+        raise AssertionError("Branch GPS coordinates outside valid bounds were accepted")
+
     print(f"SQLite D1 migration smoke passed: {len(applied)} migrations applied.")
     print(f"Latest migration: {applied[-1]}")
     db.close()
