@@ -65,13 +65,25 @@ jobs:
           console.log("Validated the exact dist artifact that will be deployed.");
           NODE
 
-      - name: Deploy the validated Advanced Mode artifact to Cloudflare Pages
+      - name: Verify Git-integrated Cloudflare Pages production deployment
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          PRODUCTION_URL: https://flysmartglobal.pages.dev
         run: |
-          if [[ -z "$CLOUDFLARE_API_TOKEN" || -z "$CLOUDFLARE_ACCOUNT_ID" ]]; then
-            echo "::error::Cloudflare deployment credentials are unavailable."
+          set -euo pipefail
+          echo "Cloudflare Git integration owns production deployment; do not overwrite it with Wrangler Pages Direct Upload."
+          READY=false
+          for attempt in $(seq 1 90); do
+            HEADERS="$(curl --silent --show-error --max-time 5 -D - -o /dev/null "$PRODUCTION_URL/api/chat?fsg_worker_probe=$GITHUB_SHA-$attempt" || true)"
+            if printf '%s' "$HEADERS" | tr '[:upper:]' '[:lower:]' | grep -qi 'x-fsg-gemini-handler: pages-advanced-worker'; then
+              READY=true
+              break
+            fi
+            sleep 2
+          done
+          if [ "$READY" != "true" ]; then
+            echo "::error::Production Git-integrated deployment did not invoke the Pages Advanced Mode worker."
+            curl --silent --show-error --max-time 10 -D - "$PRODUCTION_URL/api/chat?fsg_final_probe=$GITHUB_SHA" -o /tmp/fsg-production-probe.txt || true
+            head -c 600 /tmp/fsg-production-probe.txt || true
             exit 1
           fi
-          npx --yes wrangler@4 pages deploy dist --project-name flysmartglobal --branch main
+          echo "Production Pages Advanced Mode router is active."
