@@ -19,9 +19,8 @@ if (!worker.includes("export default") || !worker.includes("async fetch(request,
   throw new Error("_worker.js does not contain the expected Pages advanced Worker entry point.");
 }
 
-// Cloudflare Pages is configured to publish "dist". Build that directory from
-// the repository's existing static root while keeping Functions source at the
-// repository root, where Pages discovers it independently.
+// Cloudflare Pages Advanced Mode uses the _worker.js entry point. Cloudflare
+// ignores the /functions directory in this mode, so only one router is shipped.
 const excluded = new Set([
   ".git", ".github", "android", "docs", "dist", "functions",
   "node_modules", "scripts", "tests", "worker"
@@ -45,4 +44,4 @@ for (const file of requiredFiles) {
 console.log("FLYSMARTGLOBAL Pages build passed.");
 console.log("Static output directory: dist/");
 console.log("Advanced Worker: dist/_worker.js");
-console.log("Pages Functions source remains at repository-root /functions.");
+console.log("Pages Functions are intentionally not used; Advanced Mode _worker.js is the sole Pages router.");
