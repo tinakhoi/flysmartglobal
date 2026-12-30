@@ -37,7 +37,7 @@ test("canonical locale registry contains the requested 15 languages and complete
   assert.equal(manifest.languages.find(item => item.code === "ar").dir, "rtl");
 });
 
-test("locale middleware recognizes regional Chinese prefixes and ignores unknown prefixes", async () => {
+test("locale-prefix route recognizes regional Chinese prefixes and passes unknown prefixes through", async () => {
   const html = '<html lang="en"><head></head><body>English</body></html>';
   const zh = assetContext(new Request("https://flysmartglobal.pages.dev/zh-cn/visa-immigration/", { headers: { accept: "text/html" } }), {
     "/visa-immigration/": html
@@ -50,7 +50,7 @@ test("locale middleware recognizes regional Chinese prefixes and ignores unknown
     "/xx/visa-immigration/": html
   });
   const unknownResponse = await onRequest(unknown.context);
-  assert.equal(unknownResponse.headers.get("x-fsg-route-locale"), "en");
+  assert.equal(unknownResponse.headers.get("x-fsg-route-locale"), null);
   assert.deepEqual(unknown.requested, ["/xx/visa-immigration/"]);
 });
 
@@ -99,7 +99,7 @@ test("Arabic fallback keeps the requested locale distinct from English content",
 
 test("locale runtime injection avoids duplicate shared scripts", async () => {
   const html = '<html lang="en"><head><script src="/fsg-i18n.js?v=1" defer></script></head><body></body></html>';
-  const fixture = assetContext(new Request("https://flysmartglobal.pages.dev/", { headers: { accept: "text/html" } }), { "/": html });
+  const fixture = assetContext(new Request("https://flysmartglobal.pages.dev/en/", { headers: { accept: "text/html" } }), { "/": html });
   const response = await onRequest(fixture.context);
   const result = await response.text();
   assert.equal((result.match(/fsg-i18n\.js/g) || []).length, 1);
