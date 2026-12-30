@@ -33,7 +33,7 @@ jobs:
           python scripts/validate_site.py
           python scripts/validate_emergency.py
           node --check 'functions/api/[[path]].js'
-          node --check functions/api/chat.js
+          node --check functions/api/chat/index.js
           node --check functions/lib/gemini-chat.js
           node --check functions/lib/locale-routing.js
           for locale in en vi de fr es zh-cn zh-tw ja ko it pt ru ar th id; do node --check "functions/$locale/[[path]].js"; done
