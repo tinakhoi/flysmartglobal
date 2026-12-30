@@ -438,12 +438,15 @@ else:
 if (ROOT / "_worker.js").exists():
     errors.append("Stale Advanced Mode _worker.js must be removed when using Pages Functions middleware")
 
-for route_path in ("functions/api/chat.js", "functions/api/[[path]].js", "functions/api/runtime-probe.js"):
+for route_path in ("functions/api/chat.js", "functions/api/[[path]].js"):
     route_file = ROOT / route_path
     if not route_file.exists():
         errors.append(f"Explicit Pages API route is missing: {route_path}")
     elif 'handlePagesRequest(context)' not in route_file.read_text(encoding="utf-8"):
         errors.append(f"Pages API route must delegate to the shared middleware: {route_path}")
+runtime_probe = ROOT / "functions" / "api" / "runtime-probe.js"
+if not runtime_probe.exists() or "pages-runtime-probe" not in runtime_probe.read_text(encoding="utf-8"):
+    errors.append("Isolated Pages Functions runtime probe route is missing")
 
 pages_build_script = ROOT / "scripts" / "build-pages.mjs"
 if not pages_build_script.exists():
