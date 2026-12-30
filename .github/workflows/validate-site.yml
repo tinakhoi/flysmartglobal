@@ -338,6 +338,10 @@ jobs:
           for candidate in "$ALIAS_URL" "$IMMUTABLE_URL"; do
             [ -n "$candidate" ] || continue
             echo "Inspecting deployed routing artifacts at $candidate"
+            PAGE_HEADERS="$(curl --silent --show-error --max-time 8 -D - -o /dev/null "$candidate/?fsg_page_probe=$SOURCE_COMMIT" || true)"
+            printf '%s\\n' "$PAGE_HEADERS" | grep -Ei 'HTTP/|content-type:|x-fsg-route-locale:|x-fsg-locale-fallback:|x-fsg-gemini-handler:' | tail -n 8 || true
+            API_HEADERS="$(curl --silent --show-error --max-time 8 -H 'Accept: application/json' -D - -o /dev/null "$candidate/api/chat?fsg_api_probe=$SOURCE_COMMIT" || true)"
+            printf '%s\\n' "$API_HEADERS" | grep -Ei 'HTTP/|content-type:|x-fsg-route-locale:|x-fsg-locale-fallback:|x-fsg-gemini-handler:' | tail -n 8 || true
             for asset in "_worker.js" "_routes.json"; do
               META="$(curl --silent --show-error --max-time 8 -D - -o "/tmp/fsg-$asset" "$candidate/$asset?fsg_asset_probe=$SOURCE_COMMIT" || true)"
               printf '%s\\n' "$META" | grep -Ei 'HTTP/|content-type:' | tail -n 2 || true
