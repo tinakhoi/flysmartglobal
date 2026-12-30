@@ -38,7 +38,6 @@ on:
       - "ai-translator/**"
       - "traveler-navigation.js"
       - "tests/step-5-2-translator-smoke.mjs"
-      - "functions/api/**"
       - "_worker.js"
       - "_routes.json"
       - "worker/src/**"
