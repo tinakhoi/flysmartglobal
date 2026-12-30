@@ -35,6 +35,40 @@ try {
     console.log(JSON.stringify({viewport:viewport.name,layout,navVisible,navCount,pageErrors}));
     await page.close();
   }
+
+  // Also exercise the actual homepage; a prototype-only PASS is not sufficient.
+  const siteOrigin = new URL(baseURL).origin;
+  for (const viewport of [
+    {name:"live-small-phone",width:320,height:740},
+    {name:"live-phone",width:390,height:844},
+    {name:"live-tablet",width:768,height:1024},
+    {name:"live-desktop",width:1365,height:900}
+  ]) {
+    const page = await browser.newPage({viewport:{width:viewport.width,height:viewport.height}});
+    const pageErrors = [];
+    page.on("pageerror", error => pageErrors.push(error.message));
+    const response = await page.goto(siteOrigin + "/", {waitUntil:"domcontentloaded",timeout:60000});
+    assert.ok(response && response.ok(),"Live homepage must return HTTP 200");
+    await page.waitForSelector("#fsg-traveler-nav .fsg-traveler-nav__mobile-dock",{timeout:30000});
+    const dock = page.locator("#fsg-traveler-nav .fsg-traveler-nav__mobile-dock");
+    const items = dock.locator(":scope > .fsg-traveler-nav__item");
+    assert.equal(await items.count(),5,"Live mobile dock must expose exactly five core destinations");
+    assert.equal(await dock.isVisible(),viewport.width<=760,
+      viewport.name+" mobile dock visibility must match the responsive breakpoint");
+    const labels = await items.locator("span:last-child").allTextContents();
+    assert.deepEqual(labels.map(value=>value.trim()),["Explore","Flights","My Trips","Safe Trip","Account"],
+      "Live mobile dock order and labels must match the five approved destinations");
+    assert.equal(await items.nth(0).getAttribute("href"),"#fsg-destination-discovery");
+    assert.equal(await items.nth(1).getAttribute("href"),"#flights");
+    assert.equal(await items.nth(2).getAttribute("data-nav-action"),"trips");
+    assert.equal(await items.nth(3).getAttribute("data-nav-action"),"safeTrip");
+    assert.equal(await items.nth(4).getAttribute("data-nav-action"),"account");
+    const layout=await page.evaluate(()=>({width:document.documentElement.scrollWidth,viewport:innerWidth}));
+    assert.ok(layout.width<=layout.viewport+1,viewport.name+" live homepage must not have horizontal overflow");
+    assert.deepEqual(pageErrors,[],viewport.name+" live homepage must not emit uncaught page errors");
+    console.log(JSON.stringify({viewport:viewport.name,liveHomepage:true,layout,navItems:labels,pageErrors}));
+    await page.close();
+  }
 } finally {
   await browser.close();
 }
