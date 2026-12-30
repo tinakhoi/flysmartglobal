@@ -99,7 +99,7 @@ export async function onRequest(context) {
   const route = localeRoute(new URL(request.url).pathname);
   if (!route) return context.next();
   const accept = request.headers.get("accept") || "";
-  if (request.method !== "GET" || !/text\\/html/i.test(accept)) return context.next();
+  if (request.method !== "GET" || !/text\/html/i.test(accept)) return context.next();
   try {
     return await servePage(context);
   } catch (error) {
