@@ -232,6 +232,92 @@ jobs:
             exit 1
           fi
           RESPONSIVE_BASE_URL="$PREVIEW_URL/" node tests/destination-search-smoke.mjs
+      - name: Resolve immutable Cloudflare Pages deployment URL
+        if: github.event_name == 'pull_request'
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHORT: ${GITHUB_SHA:0:7}
+        run: |
+          set -euo pipefail
+          PREVIEW_URL=""
+          for attempt in $(seq 1 60); do
+            PREVIEW_URL="$(curl --silent --show-error --fail \
+              "https://api.github.com/repos/tinakhoi/flysmartglobal/issues/$PR_NUMBER/comments?per_page=100" \
+              -H "Accept: application/vnd.github+json" |
+              node -e '
+                let raw = "";
+                process.stdin.on("data", chunk => raw += chunk);
+                process.stdin.on("end", () => {
+                  const comments = JSON.parse(raw);
+                  const match = [...comments].reverse().find(item =>
+                    String(item.body || "").includes(process.env.HEAD_SHORT) &&
+                    /https:\/\/[a-f0-9]+\.flysmartglobal\.pages\.dev/.test(item.body || "")
+                  );
+                  const url = match?.body?.match(/https:\/\/[a-f0-9]+\.flysmartglobal\.pages\.dev/)?.[0];
+                  if (url) process.stdout.write(url);
+                });
+              ' || true)"
+            if [ -n "$PREVIEW_URL" ]; then break; fi
+            sleep 2
+          done
+          if [ -z "$PREVIEW_URL" ]; then
+            echo "::error::No immutable Cloudflare Pages deployment URL was found for commit $HEAD_SHORT."
+            exit 1
+          fi
+          echo "Testing immutable Cloudflare deployment: $PREVIEW_URL"
+          echo "FSG_IMMUTABLE_PREVIEW_URL=$PREVIEW_URL" >> "$GITHUB_ENV"
+      - name: Verify API and real Gemini on immutable Cloudflare deployment
+        if: github.event_name == 'pull_request'
+        run: |
+          node --input-type=module <<'NODE'
+          const base = process.env.FSG_IMMUTABLE_PREVIEW_URL;
+          if (!base) throw new Error("Immutable Cloudflare deployment URL was not resolved.");
+          const checks = [
+            { name: "homepage", url: base + "/", method: "GET" },
+            { name: "api-health", url: base + "/api/health", method: "GET" },
+            { name: "chat-get", url: base + "/api/chat", method: "GET" },
+            { name: "chat-post", url: base + "/api/chat", method: "POST",
+              body: JSON.stringify({ message: "Reply with exactly FSG_GEMINI_SMOKE_OK.", language: "en" }) }
+          ];
+          const results = [];
+          for (const check of checks) {
+            const response = await fetch(check.url, {
+              method: check.method,
+              headers: { accept: "application/json", ...(check.body ? { "content-type": "application/json" } : {}) },
+              ...(check.body ? { body: check.body } : {}),
+              redirect: "manual"
+            });
+            const raw = await response.text();
+            let data = null;
+            try { data = raw ? JSON.parse(raw) : null; } catch {}
+            const result = {
+              name: check.name, status: response.status,
+              contentType: response.headers.get("content-type"),
+              geminiHandler: response.headers.get("x-fsg-gemini-handler"),
+              apiBridge: response.headers.get("x-fsg-api-bridge"),
+              code: data?.code || null, provider: data?.provider || null,
+              aiStatus: data?.aiStatus || null, bodyPrefix: raw.slice(0, 260)
+            };
+            console.log(JSON.stringify(result));
+            results.push(result);
+          }
+          const home = results.find(item => item.name === "homepage");
+          const health = results.find(item => item.name === "api-health");
+          const chatGet = results.find(item => item.name === "chat-get");
+          const chatPost = results.find(item => item.name === "chat-post");
+          if (home.status !== 200 || !String(home.contentType).includes("text/html"))
+            throw new Error("Immutable deployment homepage failed.");
+          if (health.apiBridge !== "proxied" && health.apiBridge !== "upstream-non-json")
+            throw new Error("Immutable deployment API bridge handler was not invoked.");
+          if (chatGet.geminiHandler !== "pages-advanced-worker")
+            throw new Error("Immutable deployment did not invoke the Pages Advanced Mode chat handler.");
+          if (chatPost.geminiHandler !== "pages-advanced-worker" ||
+              !String(chatPost.contentType).includes("application/json") ||
+              chatPost.status !== 200 || chatPost.provider !== "Gemini" ||
+              chatPost.aiStatus !== "generated")
+            throw new Error("Real Gemini failed on immutable deployment: " + JSON.stringify(chatPost));
+          console.log("Immutable Cloudflare deployment passed: Pages router, API bridge, and real Gemini.");
+          NODE
       - name: Diagnose Pages Advanced Mode routing and Gemini binding
         if: github.ref == 'refs/heads/main' || github.event_name == 'pull_request'
         run: |
