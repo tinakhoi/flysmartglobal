@@ -17,4 +17,4 @@ binding = "AI"
 
 [vars]
 SITE_ORIGIN = "https://flysmartglobal.pages.dev"
-SITE_ORIGINS = "https://flysmartglobal.pages.dev,https://smartglobal.pages.dev"
+SITE_ORIGINS = "https://flysmartglobal.pages.dev,https://smartglobal.pages.dev,https://flysmartglobalworld.com,https://www.flysmartglobalworld.com"
