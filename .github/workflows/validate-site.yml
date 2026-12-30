@@ -250,7 +250,7 @@ jobs:
           # Pages dashboard build-output drift while keeping the deployment on a
           # PR-only branch; it cannot replace the production main deployment.
           npx --yes wrangler@4 pages deploy dist --project-name flysmartglobal --branch "$PREVIEW_BRANCH" 2>&1 | tee /tmp/fsg-pages-preview.log
-          IMMUTABLE_URL="$(grep -Eo 'https://[a-z0-9-]+\\.flysmartglobal\\.pages\\.dev' /tmp/fsg-pages-preview.log | head -n 1 || true)"
+          IMMUTABLE_URL="$(grep -Eo 'https://[a-z0-9-]+\.flysmartglobal\.pages\.dev' /tmp/fsg-pages-preview.log | head -n 1 || true)"
           ALIAS_URL="$(sed -nE 's/^.*Deployment alias URL: (https:\/\/[^[:space:]]+).*$/\\1/p' /tmp/fsg-pages-preview.log | tail -n 1)"
           if [ -z "$IMMUTABLE_URL" ] || [ -z "$ALIAS_URL" ]; then
             echo "::error::Wrangler did not return both immutable and branch-alias Pages Preview URLs."
