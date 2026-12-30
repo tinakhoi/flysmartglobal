@@ -42,11 +42,17 @@ jobs:
             catch (error) { if (error?.code !== "ENOENT") throw error; }
           }
           const routes = JSON.parse(await (await import("node:fs/promises")).readFile("dist/_routes.json", "utf8"));
-          if (routes.version !== 1 || !routes.include.includes("/api") || !routes.include.includes("/api/*") ||
-              !routes.include.includes("/ar/*") || !routes.include.includes("/es/*") || !routes.include.includes("/vi/*")) {
-            throw new Error("Pages route manifest is missing API or locale paths.");
+          if (routes.version !== 1 || routes.include.length !== 1 || routes.include[0] !== "/*" ||
+              routes.exclude.length !== 0) {
+            throw new Error("Pages Advanced Mode must invoke the single router for every path.");
           }
-          console.log("Pages Advanced Mode verified: one _worker.js router, API and 15-locale invocation manifest.");
+          const worker = await (await import("node:fs/promises")).readFile("dist/_worker.js", "utf8");
+          if (!worker.includes('requestUrl.pathname === "/api/chat"') ||
+              !worker.includes('requestUrl.pathname.startsWith("/api/")') ||
+              !worker.includes("env.ASSETS.fetch")) {
+            throw new Error("The deployed Advanced Mode router is missing chat, API proxy, or static asset dispatch.");
+          }
+          console.log("Pages Advanced Mode verified: all paths invoke one _worker.js router."); 
           NODE
           node --check worker/src/index.js
           node --check worker/src/report-timezone.js
