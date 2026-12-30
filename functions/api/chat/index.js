@@ -1,4 +1,4 @@
-import { handleGeminiChat } from "../lib/gemini-chat.js";
+import { handleGeminiChat } from "../../lib/gemini-chat.js";
 
 export async function onRequest(context) {
   if(context.request.method!=="POST") {
