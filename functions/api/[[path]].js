@@ -6,7 +6,6 @@
  */
 const PRODUCTION_HOST = "flysmartglobal.pages.dev";
 const PRODUCTION_API_ORIGIN = "https://flysmartglobal-api.tinakhoi0303.workers.dev";
-const STAGING_API_ORIGIN = "https://flysmartglobal-api-staging.tinakhoi0303.workers.dev";
 
 export async function onRequest(context) {
   const requestUrl = new URL(context.request.url);
