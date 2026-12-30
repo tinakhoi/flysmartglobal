@@ -28,6 +28,7 @@ jobs:
           node --test tests/universal-website-language-bridge.test.cjs
       - name: Test Worker API package
         run: npm test --prefix worker
-      - name: Dry-run Cloudflare Pages Advanced Mode build
+      - name: Bundle-check the Advanced Mode router without deploying
         run: |
-          npx --yes wrangler@4 pages deploy . --project-name flysmartglobal --branch rebuild-steps-51-55-clean-ar --dry-run
+          npx --yes esbuild@0.25 _worker.js --bundle --format=esm --platform=browser --outfile=/tmp/fsg-pages-worker.js
+          test -s /tmp/fsg-pages-worker.js
