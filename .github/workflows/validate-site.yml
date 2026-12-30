@@ -35,7 +35,7 @@ jobs:
           node scripts/build-pages.mjs
           node --input-type=module <<'NODE'
           import { access } from "node:fs/promises";
-          const required = ["dist/index.html", "dist/_routes.json", "functions/api/[[path]].js", "functions/_middleware.js"];
+          const required = ["dist/index.html", "dist/_routes.json", "functions/api/[[path]].js", "functions/api/chat.js", "functions/_middleware.js"];
           for (const path of required) await access(path);
           for (const forbidden of ["dist/functions", "dist/_worker.js"]) {
             try { await access(forbidden); throw new Error("Unexpected server-side artifact in public Pages output: " + forbidden); }
@@ -290,7 +290,7 @@ jobs:
             error: data?.error || null,
             bodyPrefix: raw.slice(0, 700)
           };
-          if (!response.ok || !contentType.includes("application/json") || handler !== "pages-functions" ||
+          if (!response.ok || !contentType.includes("application/json") || handler !== "pages-functions-chat" ||
               data?.ok !== true || data?.provider !== "Gemini" || data?.aiStatus !== "generated" ||
               typeof data?.reply !== "string" || !data.reply.trim()) {
             console.error("Real Gemini Pages chat diagnostic:", JSON.stringify(diagnostic));
