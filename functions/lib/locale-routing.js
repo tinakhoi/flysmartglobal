@@ -33,12 +33,17 @@ async function fetchAsset(request,env,pathname) {
   return env.ASSETS.fetch(new Request(url.toString(),request));
 }
 
-export async function servePage(request,env) {
+export async function servePage(request,env,requestedLocale=null) {
   if(!env?.ASSETS||typeof env.ASSETS.fetch!=="function") {
     return Response.json({ok:false,error:"Static asset binding is unavailable."},{status:503});
   }
   const url=new URL(request.url);
-  const route=localeRoute(url.pathname);
+  let route=localeRoute(url.pathname);
+  if(requestedLocale) {
+    const prefix="/"+requestedLocale;
+    const assetPath=url.pathname===prefix?"/":url.pathname.startsWith(prefix+"/")?url.pathname.slice(prefix.length):"/";
+    route={locale:requestedLocale,assetPath};
+  }
   let response;
   const locale=route?.locale||"en";
   let fallback=false;
