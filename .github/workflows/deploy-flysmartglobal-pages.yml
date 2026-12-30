@@ -40,7 +40,8 @@ jobs:
           node-version: 22
 
       - name: Validate Pages advanced Worker
-        run: node --check 'functions/[[path]].js'
+        run: node --check functions/_middleware.js
+          node --check 'functions/api/[[path]].js'
 
       - name: Deploy static site and advanced Worker to Cloudflare Pages
         env:
