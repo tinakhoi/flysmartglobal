@@ -417,9 +417,13 @@ else:
 # All Pages API paths must proxy to the authoritative production Worker.
 pages_api_files = (
     ROOT / "functions" / "api" / "[[path]].js",
+)
+for duplicate_route in (
     ROOT / "functions" / "api" / "legal" / "[[path]].js",
     ROOT / "functions" / "api" / "visa" / "[[path]].js",
-)
+):
+    if duplicate_route.exists():
+        errors.append(f"Duplicate Pages API catch-all route must be removed: {duplicate_route.relative_to(ROOT)}")
 for pages_api in pages_api_files:
     if not pages_api.exists():
         errors.append(f"Cloudflare Pages API bridge route is missing: {pages_api.relative_to(ROOT)}")
