@@ -17,7 +17,7 @@ if (!routes.include.includes("/") || !routes.include.includes("/api/*") || route
   throw new Error("Cloudflare Pages routes must include the root and API paths without a global /* rule that overlaps /api/*.");
 }
 
-// Pages Function sources remain at repository-root /functions/_middleware.js and /functions/api/[[path]].js.
+// Pages Function sources remain at repository-root /functions/api/[[path]].js and /functions/[locale]/[[path]].js.
 // It is compiled by Pages and must not be copied into the static asset bundle.
 const excluded = new Set([
   ".git", ".github", "android", "docs", "dist", "functions",
