@@ -88,6 +88,15 @@ test("locale runtime injection avoids duplicate shared scripts", () => {
   assert.match(result, /fsg-language-switcher\.js/);
 });
 
+test("Pages Functions middleware runs before the SPA asset fallback on homepage requests", async () => {
+  const html = '<!doctype html><html lang="en"><head><title>Home</title></head><body>Home</body></html>';
+  const { context } = pageContext(new Request("https://flysmartglobal.pages.dev/"), { "/": html });
+  const response = await onRequest(context);
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("x-fsg-pages-functions"), "pages-middleware");
+  assert.equal(response.headers.get("x-fsg-route-locale"), "en");
+});
+
 test("non-HTML static assets are returned without HTML runtime injection", async () => {
   const { context } = pageContext(new Request("https://flysmartglobal.pages.dev/fsg-language-switcher.js"), { "/fsg-language-switcher.js": { body: "window.FSG=true;", headers: { "content-type": "application/javascript" } } });
   const response = await onRequest(context);
@@ -111,6 +120,6 @@ test("Pages Functions middleware reports a missing Gemini binding as JSON", asyn
   const response = await onRequest(context);
   const data = await response.json();
   assert.equal(response.status, 503);
-  assert.equal(response.headers.get("x-fsg-gemini-handler"), "pages-advanced-worker");
+  assert.equal(response.headers.get("x-fsg-gemini-handler"), "pages-functions-middleware");
   assert.equal(data.code, "GEMINI_KEY_NOT_BOUND");
 });
