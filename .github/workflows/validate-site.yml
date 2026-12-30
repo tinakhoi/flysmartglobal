@@ -243,7 +243,7 @@ jobs:
           try { directBody = directRaw ? JSON.parse(directRaw) : null; } catch {}
           if (directResponse.status === 429 && directBody?.error_code === 1027 && directBody?.error_name === "workers_daily_limit") {
             console.warn("::warning::Live Pages/API bridge smoke tests are deferred because Cloudflare has exhausted the account's daily Workers request allowance (Error 1027). Mocked bridge routing and Gemini provider tests still run in CI; repeat live verification after the UTC quota reset.");
-            await import("node:fs/promises").then(fs => fs.appendFile(process.env.GITHUB_ENV, "FSG_LIVE_API_QUOTA_LIMITED=true\\n"));
+            await import("node:fs/promises").then(fs => fs.appendFile(process.env.GITHUB_ENV, "FSG_LIVE_API_QUOTA_LIMITED=true\n"));
             process.exit(0);
           }
           if (!directResponse.ok || !directBody?.ok || !Number.isFinite(directBody.coverage?.monitoredSources)) {
