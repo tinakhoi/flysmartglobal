@@ -5,10 +5,11 @@ on:
     branches: [main]
     paths:
       - "_worker.js"
+      - "_routes.json"
       - "index.html"
       - "*.js"
       - "*.css"
-      - "functions/**"
+      - "scripts/build-pages.mjs"
       - "locales/**"
       - "en/**"
       - "es/**"
@@ -40,10 +41,31 @@ jobs:
         with:
           node-version: 22
 
-      - name: Validate Pages advanced Worker
-        run: node --check _worker.js
+      - name: Build the single Cloudflare Pages Advanced Mode artifact
+        run: |
+          node --check _worker.js
+          node scripts/build-pages.mjs
+          node --check dist/_worker.js
+          node --input-type=module <<'NODE'
+          import { access, readFile } from "node:fs/promises";
+          for (const file of ["dist/index.html", "dist/_routes.json", "dist/_worker.js"]) {
+            await access(file);
+          }
+          const routes = JSON.parse(await readFile("dist/_routes.json", "utf8"));
+          if (routes.version !== 1 || routes.include?.length !== 1 ||
+              routes.include[0] !== "/*" || routes.exclude?.length !== 0) {
+            throw new Error("Cloudflare Pages must route every request through the single Advanced Mode worker.");
+          }
+          try {
+            await access("dist/functions");
+            throw new Error("Duplicate Pages Functions were found in the deployment artifact.");
+          } catch (error) {
+            if (error?.code !== "ENOENT") throw error;
+          }
+          console.log("Validated the exact dist artifact that will be deployed.");
+          NODE
 
-      - name: Deploy static site and advanced Worker to Cloudflare Pages
+      - name: Deploy the validated Advanced Mode artifact to Cloudflare Pages
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -52,4 +74,4 @@ jobs:
             echo "::error::Cloudflare deployment credentials are unavailable."
             exit 1
           fi
-          npx --yes wrangler@4 pages deploy . --project-name flysmartglobal --branch main
+          npx --yes wrangler@4 pages deploy dist --project-name flysmartglobal --branch main
