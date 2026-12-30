@@ -61,6 +61,35 @@ flowchart TB
 
 Do not create a second destination, airport, business, branch, provider or user table if an equivalent canonical entity already exists. Before each migration, inventory the current schema and map legacy records. Step 5.6 migration 0039 creates merchant organizations and branches; reconcile it with the existing business/profile model before introducing another public business registry.
 
+### Logical entity relationship sketch
+
+This is a domain-level ERD, not a claim that all listed tables already exist. Step 5.7.1 must map these concepts to the repository's actual schema before creating or renaming tables.
+
+```mermaid
+erDiagram
+  USER ||--o| TRAVELER_PROFILE : owns
+  USER ||--o{ BUSINESS_MEMBER : joins
+  BUSINESS ||--o{ BUSINESS_MEMBER : has
+  BUSINESS ||--o{ BUSINESS_BRANCH : operates
+  BUSINESS ||--o{ BUSINESS_SERVICE : offers
+  PROVIDER ||--o{ PROVIDER_OFFER : publishes
+  CANONICAL_PLACE ||--o{ PLACE_SOURCE_REFERENCE : sourced_by
+  CANONICAL_PLACE ||--o{ BUSINESS_BRANCH : locates
+  CANONICAL_PLACE ||--o{ DESTINATION_CONTENT : describes
+  TRAVELER_PROFILE ||--o{ TRIP : plans
+  TRIP ||--o{ TRIP_DESTINATION : includes
+  TRIP ||--o{ ITINERARY_ITEM : schedules
+  TRIP ||--o{ BOOKING : organizes
+  BOOKING ||--o{ BOOKING_DOCUMENT : attaches
+  USER ||--o{ REVIEW : writes
+  BUSINESS ||--o{ REVIEW : receives
+  PROVIDER ||--o{ INTEGRATION_HEALTH : reports
+  BUSINESS ||--o{ COMMISSION_STATEMENT : billed
+  COMMISSION_STATEMENT ||--o{ INVOICE : produces
+  INVOICE ||--o{ LEDGER_ENTRY : posts
+  TRIP ||--o{ NOTIFICATION : triggers
+```
+
 ## 3. API and integration architecture
 
 - Keep existing /api routes backward compatible. Add /api/v1 incrementally as a versioned facade; no flag-day rewrite.
