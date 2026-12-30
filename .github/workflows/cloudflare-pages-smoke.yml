@@ -65,7 +65,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          BASE="https://83d1df48.flysmartglobal.pages.dev"
+          BASE="https://flysmartglobal.pages.dev"
           EXPECTED='meta name="fsg-release" content="global-travel-intelligence-20261226"'
           READY=0
           for attempt in $(seq 1 30); do
@@ -115,7 +115,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          BASE="https://83d1df48.flysmartglobal.pages.dev"
+          BASE="https://flysmartglobal.pages.dev"
           PAYLOAD='{"message":"Name two distinctive places to visit in Kyoto, Japan.","language":"en"}'
           AI_STATUS=$(curl -sS --max-time 35 -X POST "$BASE/api/chat" \
             -H 'Content-Type: application/json' -H 'Accept: application/json' \
@@ -130,7 +130,8 @@ jobs:
             echo "Direct API Worker AI chat HTTP status: $AI_STATUS"
           fi
           if [[ "$AI_STATUS" == "429" ]] && { grep -qi 'error code: 1027\|workers_daily_limit\|daily request limit' /tmp/fsg-ai-chat.json || node --input-type=module -e 'import fs from "node:fs";let d;try{d=JSON.parse(fs.readFileSync("/tmp/fsg-ai-chat.json","utf8"))}catch{};process.exit(d?.error_code===1027 || d?.error_name==="workers_daily_limit" || /daily request limit/i.test(d?.detail||"") ? 0 : 1)'; }; then
-            echo "::warning::AI route fallback reached the configured Cloudflare API Worker, but the Free-tier daily request cap (Error 1027) is exhausted. Runtime generation will be retested after Cloudflare resets the quota."
+            echo "::warning::AI route reached the configured Cloudflare API Worker, but Cloudflare Free daily request cap (Error 1027) is exhausted. A real generated answer has NOT been verified."
+            echo "FSG_AI_QUOTA_EXHAUSTED=true" >> "$GITHUB_ENV"
             exit 0
           fi
           node --input-type=module <<'NODE'
@@ -562,3 +563,12 @@ jobs:
           grep -Fq 'url.pathname.startsWith("/api/")' /tmp/fsg-sw.js
           grep -Fq 'request.mode === "navigate"' /tmp/fsg-sw.js
           echo "Published PWA service worker cache, asset matcher and private API bypass verified."
+
+      - name: Enforce real AI generation acceptance
+        if: always()
+        shell: bash
+        run: |
+          if [[ "${FSG_AI_QUOTA_EXHAUSTED:-false}" == "true" ]]; then
+            echo "::error::AI runtime acceptance is deferred: Cloudflare Error 1027 prevented a real generated-answer test. Do not mark AI restoration complete."
+            exit 1
+          fi

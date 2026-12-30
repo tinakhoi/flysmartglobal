@@ -6,7 +6,6 @@
  */
 const PRODUCTION_HOST = "flysmartglobal.pages.dev";
 const PRODUCTION_API_ORIGIN = "https://flysmartglobal-api.tinakhoi0303.workers.dev";
-const STAGING_API_ORIGIN = "https://flysmartglobal-api-staging.tinakhoi0303.workers.dev";
 const LOCALES = Object.freeze(["en","vi","de","fr","es","zh-cn","zh-tw","ja","ko","it","pt","ru","ar","th","id"]);
 
 function localeRoute(pathname) {
@@ -136,13 +135,17 @@ export default {
       }
     }
     if (requestUrl.pathname.startsWith("/api/")) {
-      const isPagesPreview =
-        requestUrl.hostname !== PRODUCTION_HOST &&
-        requestUrl.hostname.endsWith("." + PRODUCTION_HOST);
-      const upstreamOrigin = isPagesPreview ? STAGING_API_ORIGIN : PRODUCTION_API_ORIGIN;
-      const upstreamUrl = new URL(requestUrl.pathname + requestUrl.search, upstreamOrigin);
+      // All Pages deployments (production and immutable preview URLs) use the
+      // same production API/D1 authority. Preview hostnames are not a reliable
+      // signal that a matching staging Worker exists; routing them to a missing
+      // staging deployment caused HTML fallbacks instead of API JSON.
+      const upstreamUrl = new URL(requestUrl.pathname + requestUrl.search, PRODUCTION_API_ORIGIN);
       try {
         const upstreamRequest = new Request(upstreamUrl, request);
+        // The Pages bridge is the trusted same-origin boundary. Normalize the
+        // forwarded Origin so the API Worker applies its production allowlist;
+        // the browser still talks only to its own Pages hostname.
+        upstreamRequest.headers.set("Origin", "https://" + PRODUCTION_HOST);
         return await fetch(upstreamRequest);
       } catch {
         return Response.json(
