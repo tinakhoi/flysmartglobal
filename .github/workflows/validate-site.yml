@@ -1,4 +1,8 @@
 name: Validate FLYSMARTGLOBAL site
+
+concurrency:
+  group: validate-site-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 # Feature branch push validation covers the latest complete site snapshot (including Safe Trip live refresh, cleanup, and unique element IDs).
 
 on:
