@@ -3,7 +3,7 @@ import { join, resolve } from "node:path";
 
 const root = process.cwd();
 const output = resolve(root, "dist");
-const requiredFiles = ["index.html", "404.html", "_routes.json"];
+const requiredFiles = ["index.html", "_routes.json"];
 
 for (const file of requiredFiles) {
   await access(resolve(root, file));
