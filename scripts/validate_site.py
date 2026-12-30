@@ -414,26 +414,26 @@ else:
         if token not in migration_text:
             errors.append(f"Safe Trip ride-details migration is missing field: {token}")
 
-# All Pages API paths must proxy to the correct Worker environment.
-pages_api_files = (
-    ROOT / "functions" / "api" / "[[path]].js",
-    ROOT / "functions" / "api" / "legal" / "[[path]].js",
-    ROOT / "functions" / "api" / "visa" / "[[path]].js",
-)
-for pages_api in pages_api_files:
-    if not pages_api.exists():
-        errors.append(f"Cloudflare Pages API bridge route is missing: {pages_api.relative_to(ROOT)}")
-        continue
-    pages_api_text = pages_api.read_text(encoding="utf-8")
+# Cloudflare Pages uses one Advanced Mode router. Pages Functions must not
+# duplicate the API/locale routing contract implemented by the root _worker.js.
+pages_router = ROOT / "_worker.js"
+if not pages_router.exists():
+    errors.append("Canonical Cloudflare Pages Advanced Mode router _worker.js is missing")
+else:
+    pages_router_text = pages_router.read_text(encoding="utf-8")
     for token in (
-        "flysmartglobal.pages.dev",
+        'requestUrl.pathname.startsWith("/api/")',
         "https://flysmartglobal-api.tinakhoi0303.workers.dev",
         "https://flysmartglobal-api-staging.tinakhoi0303.workers.dev",
-        "new Request(upstreamUrl, context.request)",
-        "return fetch(upstreamRequest)",
+        "new Request(upstreamUrl, request)",
+        "return await fetch(upstreamRequest)",
+        "env.ASSETS.fetch",
     ):
-        if token not in pages_api_text:
-            errors.append(f"Cloudflare Pages API bridge route {pages_api.relative_to(ROOT)} is missing: {token}")
+        if token not in pages_router_text:
+            errors.append(f"Canonical Pages Advanced Mode router is missing: {token}")
+pages_functions_api = ROOT / "functions" / "api"
+if pages_functions_api.exists() and any(pages_functions_api.rglob("*.js")):
+    errors.append("Pages Functions API handlers must be removed when Advanced Mode _worker.js owns /api/*")
 worker_config = ROOT / "worker" / "wrangler.toml"
 if not worker_config.exists():
     errors.append("Safe Trip Worker configuration is missing")
