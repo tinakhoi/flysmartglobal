@@ -57,3 +57,39 @@ test("Visa assistant returns explicit D1 quota response instead of leaking an in
   assert.equal(body.code,"D1_DAILY_ROW_READ_LIMIT");
   assert.match(body.error,/No entry decision was made/);
 });
+
+test("public Legal Sources reports D1 quota exhaustion instead of the old not-configured message",async()=>{
+  const env={
+    SITE_ORIGIN:"https://flysmartglobal.pages.dev",
+    SESSION_SECRET:"legal-sources-test-session-secret",
+    DB:{
+      prepare(){
+        return {async all(){throw new Error("Your account has exceeded D1's free tier daily row read limit. [code: 7500]");}};
+      }
+    }
+  };
+  const response=await worker.fetch(new Request("https://flysmartglobal.pages.dev/api/legal/sources",{headers:{origin:"https://flysmartglobal.pages.dev"}}),env);
+  const body=await response.json();
+  assert.equal(response.status,503);
+  assert.equal(body.ok,false);
+  assert.equal(body.code,"D1_DAILY_ROW_READ_LIMIT");
+  assert.doesNotMatch(body.error,/not configured/i);
+});
+
+test("public Legal Sources distinguishes database/schema errors from D1 quota exhaustion",async()=>{
+  const env={
+    SITE_ORIGIN:"https://flysmartglobal.pages.dev",
+    SESSION_SECRET:"legal-sources-test-session-secret",
+    DB:{
+      prepare(){
+        return {async all(){throw new Error("no such table: legal_sources");}};
+      }
+    }
+  };
+  const response=await worker.fetch(new Request("https://flysmartglobal.pages.dev/api/legal/sources",{headers:{origin:"https://flysmartglobal.pages.dev"}}),env);
+  const body=await response.json();
+  assert.equal(response.status,503);
+  assert.equal(body.ok,false);
+  assert.notEqual(body.code,"D1_DAILY_ROW_READ_LIMIT");
+  assert.match(body.error,/database query failed/i);
+});
