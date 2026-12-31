@@ -148,3 +148,37 @@ test("authentication rejects unapproved origins and unauthenticated sessions sta
   assert.equal(me.status,200);
   assert.equal((await json(me)).user,null);
 });
+
+
+test("administrator APIs return 401 without a session and 403 for an ordinary user", async () => {
+  const {env}=makeEnv();
+  const adminPaths=[
+    "/api/admin/overview",
+    "/api/admin/reports",
+    "/api/admin/users",
+    "/api/admin/audit-logs",
+    "/api/admin/notifications",
+    "/api/admin/settings",
+    "/api/admin/metric-details?metric=users"
+  ];
+  for (const path of adminPaths) {
+    const response=await worker.fetch(req(path),env);
+    assert.equal(response.status,401,path+" must reject missing sessions with HTTP 401");
+    const data=await json(response);
+    assert.equal(data.ok,false,path+" must return a JSON error");
+    assert.match(data.error,/authentication required/i);
+  }
+
+  const registration=await worker.fetch(req("/api/auth/register","POST",{
+    email:"ordinary-user@example.com",
+    password:"correct-horse-123"
+  }),env);
+  const cookie=cookieFrom(registration);
+  for (const path of adminPaths) {
+    const forbidden=await worker.fetch(req(path,"GET",undefined,cookie),env);
+    assert.equal(forbidden.status,403,path+" must reject an ordinary signed-in traveler with HTTP 403");
+    const data=await json(forbidden);
+    assert.equal(data.ok,false,path+" must return a JSON authorization error");
+    assert.match(data.error,/administrator access required/i);
+  }
+});
