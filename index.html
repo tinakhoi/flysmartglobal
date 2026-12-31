@@ -1691,14 +1691,14 @@ async function loadRouteWidgets(origin){
   const map=document.querySelector("#fsg-map-widget");
   if(map)map.textContent="Loading flight price map for "+selectedFlightOrigin+"…";
   try{
-    const response=await fetch("https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q="+encodeURIComponent(selectedFlightOrigin+" airport"),{headers:{Accept:"application/json"}});
+    const response=await fetch("/api/emergency/geocode",{method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify({q:selectedFlightOrigin+" airport"})});
     if(!response.ok)throw new Error("Airport lookup unavailable");
-    const places=await response.json();
-    if(!Array.isArray(places)||!places.length)throw new Error("Airport not found");
+    const data=await response.json(),place=data.results?.[0];
+    if(!place)throw new Error("Airport not found");
     const mapUrl=new URL(widgetSources.map);
     mapUrl.searchParams.set("origin",selectedFlightOrigin);
-    mapUrl.searchParams.set("lat",places[0].lat);
-    mapUrl.searchParams.set("lng",places[0].lon);
+    mapUrl.searchParams.set("lat",place.lat);
+    mapUrl.searchParams.set("lng",place.lon);
     reloadWidget("#fsg-map-widget",mapUrl.toString(),lang,currency);
   }catch(_){
     if(map)map.textContent="The price map could not locate this departure airport. Use the flight search above to continue.";
