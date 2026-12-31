@@ -51,11 +51,11 @@ try{
  await page.route("**/api/translate",async route=>{const body=route.request().postDataJSON();await route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,translations:body.texts.map(text=>({text:"VI: "+text,detectedSourceLanguage:"en"}))})});});
  const translated=await page.evaluate(async()=>{const node=document.createElement("p");node.textContent="Visa application source summary";document.body.append(node);const result=await window.FSGTextTranslation.translateElements([node],"vi");return {text:node.textContent,original:node.dataset.fsgOriginalText,status:node.dataset.fsgTranslationStatus,result};});
  assert.ok(translated.text.startsWith("VI: Visa application source summary"));assert.equal(translated.original,"Visa application source summary");assert.equal(translated.status,"machine-translated");assert.equal(translated.result.status,"TRANSLATED");
- await page.route("**/vi/visa-immigration.html",route=>route.fulfill({status:200,contentType:"text/html",body:'<!doctype html><html lang="vi"><head></head><body>Visa page</body></html>'}));
+ await page.route("**/es/visa-immigration.html",route=>route.fulfill({status:200,contentType:"text/html",body:'<!doctype html><html lang="vi"><head></head><body>Visa page</body></html>'}));
  await page.evaluate(()=>{const link=document.createElement("a");link.id="fsg-locale-html-navigation";link.href="/visa-immigration.html";link.textContent="Open visa guide";document.body.append(link);});
  await page.locator("#fsg-locale-html-navigation").click();
- await page.waitForURL(url=>url.pathname==="/vi/visa-immigration.html");
- assert.equal(new URL(page.url()).pathname,"/vi/visa-immigration.html","Internal HTML links must keep the .html filename without a trailing slash.");
+ await page.waitForURL(url=>url.pathname==="/es/visa-immigration.html");
+ assert.equal(new URL(page.url()).pathname,"/es/visa-immigration.html","Internal HTML links must keep the .html filename without a trailing slash.");
  assert.deepEqual(errors,[],"Browser JavaScript errors detected");
  console.log("Universal Website Language Bridge passed: native locale paths, affiliate tracking preservation, no prompts, and no translation API calls from link handoff.");
  await context.close();
