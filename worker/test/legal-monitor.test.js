@@ -144,7 +144,7 @@ test("scheduled source query prioritizes visa, immigration, consular, fee and pr
   const due=statements.find(sql=>sql.includes("FROM legal_sources WHERE active=1"));
   assert.ok(due);
   for(const topic of ["immigration","visa%","border%","consular%","fees%","processing_times%","travel_safety_%"]){assert.ok(due.includes(topic),`missing priority topic ${topic}`);}
-  assert.match(due,/LIMIT 60$/);
+  assert.match(due,/LIMIT 12$/);
 });
 
 test("admin source verification requires independent evidence and atomically revokes dependent records", async () => {
