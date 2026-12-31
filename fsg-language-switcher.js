@@ -35,12 +35,13 @@
     const select = document.getElementById("language");
     return select && select.value ? normalize(select.value) : route;
   }
-  function routeSuffix(parts) {
+  function routeSuffix(parts, hadTrailingSlash) {
     if (!parts.length) return "/";
     const path = "/" + parts.join("/");
-    // HTML documents must retain their exact filename; appending "/" turns
-    // /visa.html into /visa.html/, which Pages cannot resolve as the asset.
-    return /\.(?:html?|php|aspx?)$/i.test(parts[parts.length - 1]) ? path : path + "/";
+    // Document filenames are exact. Directory URLs retain the caller's
+    // trailing-slash choice instead of being silently rewritten.
+    if (/\.(?:html?|php|aspx?)$/i.test(parts[parts.length - 1])) return path;
+    return hadTrailingSlash ? path + "/" : path;
   }
 
   function routePath(locale) {
@@ -48,7 +49,7 @@
     const parts = url.pathname.split("/").filter(Boolean);
     const supported = manifest ? manifest.languages.map(x => x.code) : ["en","vi","de","fr","es","zh-cn","zh-tw","ja","ko","it","pt","ru","ar","th","id"];
     if (parts.length && supported.includes(parts[0].toLowerCase())) parts.shift();
-    const suffix = routeSuffix(parts);
+    const suffix = routeSuffix(parts, url.pathname.endsWith("/"));
     url.pathname = "/" + locale + suffix;
     return url.pathname + url.search + url.hash;
   }
@@ -153,7 +154,7 @@
       if (supported.includes(first.toLowerCase())) return;
       event.preventDefault();
       const parts = target.pathname.split("/").filter(Boolean);
-      const suffix = routeSuffix(parts);
+      const suffix = routeSuffix(parts, url.pathname.endsWith("/"));
       target.pathname = "/" + selected + suffix;
       window.location.assign(target.href);
     }, true);
