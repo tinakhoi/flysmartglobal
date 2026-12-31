@@ -25,6 +25,7 @@ const JSON_HEADERS = {"content-type":"application/json; charset=utf-8","cache-co
 const travelIntelligenceLocalRate = new Map();
 const json = (data, status=200, headers={}) => new Response(JSON.stringify(data), {status,headers:{...JSON_HEADERS,...headers}});
 const fail = (message,status=400) => json({ok:false,error:message},status);
+const isUniqueConstraintError = error => /unique constraint failed|constraint failed:.*unique/i.test(String(error?.message||error));
 const b64 = bytes => btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
 const unb64 = value => Uint8Array.from(atob(value.replace(/-/g,"+").replace(/_/g,"/")+"===".slice((value.length+3)%4)),c=>c.charCodeAt(0));
 const randomId = () => crypto.randomUUID();
@@ -333,7 +334,7 @@ async function handle(request,env,executionCtx){
     await env.DB.prepare("DELETE FROM auth_attempts WHERE attempted_at<datetime('now','-1 day')").run();
     await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) VALUES(?,?)").bind(randomId(),rateKey).run();
     try{await env.DB.prepare("INSERT INTO affiliate_clicks(click_id,provider,category,language,source_path) VALUES(?,?,?,?,?)").bind(b.clickId,b.provider,b.category,b.language,b.sourcePath).run();}
-    catch{return json({ok:true,accepted:false,duplicate:true},200,headers);}
+    catch(error){if(isUniqueConstraintError(error))return json({ok:true,accepted:false,duplicate:true},200,headers);console.error("Affiliate click could not be persisted",String(error?.message||error).slice(0,180));return fail("Affiliate click tracking is temporarily unavailable.",503);}
     return json({ok:true,accepted:true},202,headers);
   }
 
@@ -1741,7 +1742,7 @@ async function handle(request,env,executionCtx){
     try{
       await env.DB.prepare("INSERT INTO affiliate_events(id,provider,event_type,provider_event_id,click_id,sub_id,currency,amount_minor,status,occurred_at,raw_json) VALUES(?,?,?,?,?,?,?,?,?,?,?)")
         .bind(id,event.provider,event.eventType,event.eventId,event.clickId,event.subId,event.currency,event.amountMinor,event.status,event.occurredAt,JSON.stringify(event)).run();
-    }catch{return json({ok:true,accepted:false,duplicate:true},200,headers);}
+    }catch(error){if(isUniqueConstraintError(error))return json({ok:true,accepted:false,duplicate:true},200,headers);console.error("Affiliate partner event could not be persisted",String(error?.message||error).slice(0,180));return fail("Partner event could not be persisted. Retry delivery safely.",503);}
     return json({ok:true,accepted:true},201,headers);
   }
   return fail("Not found.",404);
