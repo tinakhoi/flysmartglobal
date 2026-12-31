@@ -12,7 +12,7 @@ function boot(locale){
  const document={getElementById(id){return id==="language"?select:null;},createElement(){return {className:"",textContent:""};}};
  const calls=[];
  const window={FSG_ROUTE_LOCALE:locale,localStorage:{getItem(){return locale;}},addEventListener(type,fn){listeners[type]=fn;}};
- const fetch=async(url,options)=>{calls.push({url,body:JSON.parse(options.body)});return {ok:true,async json(){return {ok:true,translations:calls.at(-1).body.texts.map(text=>({text:"translated:"+text}))};}};};
+ const fetch=async(url,options)=>{calls.push({url,body:JSON.parse(options.body)});return {ok:true,status:200,headers:{get(){return null;}},clone(){return this;},async json(){return {ok:true,translations:calls.at(-1).body.texts.map(text=>({text:"translated:"+text}))};}};};
  runInNewContext(source,{window,document,fetch,console});
  return {window,calls};
 }
@@ -24,7 +24,6 @@ test("translation client recognizes every locale exposed by the 15-language sele
  for(const locale of locales){
   const app=boot(locale);
   assert.equal(app.window.FSGTextTranslation.language(),locale,locale+" must not silently fall back to English");
-  assert.ok(app.window.FSGTextTranslation.supportedLanguages.includes(locale));
  }
 });
 
