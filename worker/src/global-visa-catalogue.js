@@ -49,6 +49,38 @@ async function resolveGlobalVisaSyncFailure(env, countryCode) {
   ).bind(now(), "travelrequirements-primary-sources", countryCode).run();
 }
 
+/**
+ * Admin-only diagnostic view. Failure rows are ingestion telemetry, never verified visa rules.
+ */
+export async function listGlobalVisaSyncFailures(env, options = {}) {
+  if (!env?.DB) throw new Error("D1 binding DB is required for global visa sync diagnostics.");
+  const page = Math.max(1, Math.min(100000, Number(options.page) || 1));
+  const pageSize = Math.max(1, Math.min(100, Number(options.pageSize) || 25));
+  const status = ["open", "resolved", "all"].includes(options.status) ? options.status : "open";
+  const countryCode = /^[A-Z]{2}$/.test(String(options.countryCode || "").toUpperCase())
+    ? String(options.countryCode).toUpperCase()
+    : "";
+  const clauses = ["sync_key=?"];
+  const values = ["travelrequirements-primary-sources"];
+  if (status === "open") clauses.push("resolved_at IS NULL");
+  if (status === "resolved") clauses.push("resolved_at IS NOT NULL");
+  if (countryCode) { clauses.push("country_code=?"); values.push(countryCode); }
+  const where = clauses.join(" AND ");
+  const [summary, count, rows] = await Promise.all([
+    env.DB.prepare("SELECT COUNT(*) AS total,SUM(CASE WHEN resolved_at IS NULL THEN 1 ELSE 0 END) AS open FROM visa_reference_sync_failures WHERE sync_key=?").bind("travelrequirements-primary-sources").first(),
+    env.DB.prepare("SELECT COUNT(*) AS total FROM visa_reference_sync_failures WHERE " + where).bind(...values).first(),
+    env.DB.prepare("SELECT id,country_code,source_url,http_status,error_code,attempts,first_seen_at,last_seen_at,resolved_at FROM visa_reference_sync_failures WHERE " + where + " ORDER BY CASE WHEN resolved_at IS NULL THEN 0 ELSE 1 END,last_seen_at DESC LIMIT ? OFFSET ?").bind(...values, pageSize, (page - 1) * pageSize).all()
+  ]);
+  return {
+    ok: true,
+    page,
+    pageSize,
+    total: Number(count?.total || 0),
+    summary: { recorded: Number(summary?.total || 0), open: Number(summary?.open || 0) },
+    failures: rows.results || []
+  };
+}
+
 export async function syncGlobalVisaSources(env, options = {}) {
   if (!env?.DB) throw new Error("D1 binding DB is required for global visa source sync.");
   const batchSize = Math.max(1, Math.min(60, Number(options.batchSize) || 60));
