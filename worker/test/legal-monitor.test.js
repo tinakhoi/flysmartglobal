@@ -321,3 +321,17 @@ test("legal update publication fails closed when the atomic D1 batch fails", asy
   await assert.rejects(()=>reviewLegalChange({DB},{id:"admin-1"},{changeId:"change-1",decision:"publish",title:{en:"Visa update",es:"Actualización de visa",vi:"Cập nhật visa"},summary:{en:"Reviewed update",es:"Actualización revisada",vi:"Cập nhật đã rà soát"}}),/D1 transaction failed/);
   assert.equal(batches,1);
 });
+
+test("legal monitor returns actionable per-source HTTP failure details without failing the whole sweep", async () => {
+  const originalFetch=globalThis.fetch;
+  const dueSources=[403,503].map((status,index)=>({id:"blocked-"+status,url:"https://example.gov.mx/source-"+status,last_content_hash:null,etag:null,last_modified:null,country_code:"MX",jurisdiction:"MX",topic:"visa",agency:"INM",title:"Source "+status}));
+  const DB={prepare(sql){return {bind(){return {async all(){return {results:sql.includes("FROM legal_sources WHERE active=1")?dueSources:[]};},async first(){return null;},async run(){return {meta:{changes:1}};}};}};}};
+  globalThis.fetch=async url=>new Response("blocked",{status:Number(String(url).split("-").pop())});
+  try{
+    const result=await runLegalMonitor({DB},{skipAi:true});
+    assert.equal(result.checked,2);
+    assert.equal(result.errors,2);
+    assert.deepEqual(result.failures.map(item=>item.error).sort(),["HTTP_403","HTTP_503"]);
+    assert.deepEqual(result.failures.map(item=>item.id).sort(),["blocked-403","blocked-503"]);
+  }finally{globalThis.fetch=originalFetch;}
+});
