@@ -7,14 +7,14 @@ const source = readFileSync(new URL("../fsg-language-switcher.js", import.meta.u
 const languages = ["en","vi","de","fr","es","zh-cn","zh-tw","ja","ko","it","pt","ru","ar","th","id"]
   .map(code => ({ code, nativeName: code.toUpperCase() }));
 
-async function bootSwitcher({ href = "https://flysmartglobal.pages.dev/", saved = "en" } = {}) {
+async function bootSwitcher({ href = "https://flysmartglobal.pages.dev/", saved = "en", selectorValue = saved } = {}) {
   const url = new URL(href);
   const navigations = [];
   const storage = new Map([["fsg_language", saved]]);
   const documentListeners = {};
   const selectListeners = [];
   const select = {
-    id: "language", value: saved, dataset: {}, options: [],
+    id: "language", value: selectorValue, dataset: {}, options: [],
     replaceChildren() { this.options = []; },
     appendChild(option) { this.options.push(option); },
     addEventListener(type, callback, options) {
@@ -141,4 +141,10 @@ test("switching locale on an .html page preserves its filename exactly", async (
     stopImmediatePropagation() { this.immediateStopped = true; }
   })());
   assert.deepEqual(app.navigations, ["/de/visa-guide.html"]);
+});
+
+test("unprefixed pages restore the saved locale ahead of the static English selector default", async () => {
+  const app = await bootSwitcher({ saved: "vi", selectorValue: "en" });
+  assert.equal(app.select.value, "vi", "The saved Vietnamese preference must override the HTML selector default.");
+  assert.deepEqual(app.navigations, [], "Restoring a preference must not trigger an unnecessary navigation.");
 });
