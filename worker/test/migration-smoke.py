@@ -9,15 +9,31 @@ ROOT = Path(__file__).resolve().parents[1]
 MIGRATIONS = ROOT / "migrations"
 pattern = re.compile(r"^\d{4}_[a-z0-9_]+\.sql$")
 
+
+def validate_migration_versions(versions):
+    if len(versions) != len(set(versions)):
+        raise AssertionError("D1 migration version prefixes must be unique")
+    if versions != sorted(versions):
+        raise AssertionError("D1 migrations must be applied in ascending version order")
+    return True
+
+
 def main():
     files = sorted(p for p in MIGRATIONS.iterdir() if pattern.match(p.name))
     if not files:
         raise AssertionError("No numbered D1 migrations were found")
 
+    # Wrangler tracks named migrations; gaps are valid, duplicate/out-of-order versions are not.
     versions = [path.name[:4] for path in files]
-    duplicates = sorted({version for version in versions if versions.count(version) > 1})
-    if duplicates:
-        raise AssertionError(f"Duplicate D1 migration version(s): {duplicates}")
+    validate_migration_versions(versions)
+    assert validate_migration_versions(["0001", "0002", "0044"]) is True
+    for invalid in (["0001", "0001"], ["0002", "0001"]):
+        try:
+            validate_migration_versions(invalid)
+        except AssertionError:
+            pass
+        else:
+            raise AssertionError(f"Invalid D1 migration sequence was accepted: {invalid}")
 
     db = sqlite3.connect(":memory:")
     db.execute("PRAGMA foreign_keys = ON")
