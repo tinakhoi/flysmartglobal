@@ -263,7 +263,7 @@ export async function handleMarketplaceOrderRoutes({ request, env, path, method,
     const businessId=merchantOrdersMatch[1],member=await membership(env,businessId,user.id);
     if(!member||member.status!=="active")return fail("Business access denied.",403,headers);
     const rows=await env.DB.prepare(
-      "SELECT o.id,o.customer_user_id,o.branch_id,o.currency,o.subtotal_minor,o.total_minor,o.status,o.payment_status,o.created_at,o.updated_at " +
+      "SELECT o.id,o.branch_id,o.currency,o.subtotal_minor,o.total_minor,o.status,o.payment_status,o.created_at,o.updated_at " +
       "FROM orders o WHERE o.business_id=? ORDER BY o.created_at DESC LIMIT 200"
     ).bind(businessId).all();
     return json({ok:true,orders:rows.results || []},200,headers);
