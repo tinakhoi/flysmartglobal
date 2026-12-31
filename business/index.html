@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,follow">
+<meta name="theme-color" content="#071a35">
+<title>Business profile | FLYSMARTGLOBAL</title>
+<meta name="description" content="Explore source-backed travel business profiles, public services and contact information on FLYSMARTGLOBAL.">
+<meta property="og:title" content="Business profile | FLYSMARTGLOBAL">
+<meta property="og:description" content="Explore source-backed travel business profiles, public services and contact information.">
+<meta property="og:url" content="https://flysmartglobal.pages.dev/business/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:description" content="Explore source-backed travel business profiles and services.">
+<link rel="canonical" href="https://flysmartglobal.pages.dev/business/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--navy:#071a35;--blue:#1264d8;--muted:#607086;--line:#dce5ef;--surface:#f4f7fb}
+*{box-sizing:border-box}body{margin:0;background:var(--surface);color:var(--navy);font-family:Inter,system-ui,sans-serif;line-height:1.6}
+header{background:var(--navy);color:#fff;padding:18px max(20px,calc((100% - 1120px)/2));display:flex;align-items:center;justify-content:space-between;gap:16px}
+.brand{font-weight:800;letter-spacing:.04em;color:#fff;text-decoration:none}.brand span{color:#42c8e8}
+select{padding:9px 12px;border-radius:9px;border:1px solid #52647d;background:#102b4d;color:#fff}
+main{max-width:1120px;margin:30px auto;padding:0 20px}.back{color:var(--blue);font-weight:700;text-decoration:none}
+.panel{background:#fff;border:1px solid var(--line);border-radius:18px;padding:clamp(20px,4vw,38px);margin-top:18px;box-shadow:0 12px 34px #071a350a}
+h1{font-size:clamp(28px,5vw,42px);line-height:1.15;margin:12px 0}.muted{color:var(--muted)}.status{display:inline-block;border:1px solid #b7d9c6;background:#effaf3;color:#17643a;padding:5px 10px;border-radius:999px;font-size:12px;font-weight:700}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px;margin-top:22px}.section{border-top:1px solid var(--line);padding-top:18px;margin-top:20px}.section h2{font-size:19px;margin:0 0 10px}
+.media{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-top:18px}.media img{width:100%;height:190px;object-fit:cover;border-radius:12px;background:var(--surface)}
+.item{padding:12px 0;border-bottom:1px solid var(--line)}.item:last-child{border:0}
+a{color:var(--blue)}.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}.actions a{display:inline-block;padding:10px 14px;border-radius:10px;background:#eaf2ff;text-decoration:none;font-weight:700}
+.notice{padding:14px;border-radius:10px;background:#fff7e8;color:#78521a}.error{color:#9c2f2f}.small{font-size:13px;color:var(--muted);overflow-wrap:anywhere}
+footer{max-width:1120px;margin:25px auto;padding:0 20px 30px;color:var(--muted);font-size:13px}
+@media(max-width:560px){header{padding:14px 16px}main{margin:18px auto;padding:0 14px}.panel{padding:18px}}
+</style>
+</head>
+<body>
+<header><a class="brand" href="/">FLYSMART<span>GLOBAL</span></a><label><span id="language-label">Language</span> <select id="profile-language" aria-label="Language"><option value="en">English</option><option value="es">Español</option><option value="vi">Tiếng Việt</option></select></label></header>
+<main>
+<a class="back" href="/#destination-marketplace" id="back-link">← Back to destination search</a>
+<div id="profile-status" class="panel" role="status" aria-live="polite"><h1>Business profile</h1>Loading business profile…</div>
+<article id="profile" class="panel" hidden></article>
+</main>
+<footer>FLYSMARTGLOBAL is an independent travel discovery and affiliate platform. Business information is supplied by listed sources or partners and should be confirmed directly with the provider. Booking, payment, cancellation and refunds are handled by the provider.</footer>
+<script src="/business-profile.js" defer></script>
+</body>
+</html>
