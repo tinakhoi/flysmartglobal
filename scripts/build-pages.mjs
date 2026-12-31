@@ -40,7 +40,7 @@ for (const relativePath of requiredFiles) {
   await access(resolve(output, relativePath), constants.R_OK);
 }
 await writeFile(resolve(output, "_routes.json"),
-  JSON.stringify({ version: 1, include: ["/api", "/api/*"], exclude: [] }, null, 2) + "\n");
+  JSON.stringify({ version: 1, include: ["/*"], exclude: [] }, null, 2) + "\n");
 
 await access(resolve(root, "_worker.js"), constants.R_OK);
 await cp(resolve(root, "_worker.js"), resolve(output, "_worker.js"), { force: true });
