@@ -146,14 +146,16 @@
       "frontend": [
         "safe-trip.js",
         "emergency-help.js",
-        "emergency-resources.js"
+        "emergency-resources.js",
+        "safety-guidance.js"
       ],
       "worker": [
         "worker/src/index.js"
       ],
       "clientApi": [
         "/api/emergency/geocode",
-        "/api/emergency/nearby"
+        "/api/emergency/nearby",
+        "/api/travel-safety/sources"
       ],
       "workerApi": [
         "/api/emergency/geocode",
@@ -169,7 +171,7 @@
         "location-permission"
       ],
       "status": "source_present",
-      "notes": "Safe Trip is opt-in, time-limited and revocable; never present it as emergency dispatch."
+      "notes": "Safety guidance renders the public monitored-source registry. Safe Trip is opt-in, time-limited and revocable; never present it as emergency dispatch."
     },
     {
       "id": "visa-immigration",
@@ -390,12 +392,12 @@
         "worker/src/source-discovery.js"
       ],
       "clientApi": [
-        "/api/global-search"
+        "/api/global-search",
+        "/api/global-news"
       ],
       "workerApi": [
         "/api/global-search",
-        "/api/global-news",
-        "/api/travel-safety/sources"
+        "/api/global-news"
       ],
       "providers": [
         "Brave Search when configured",
@@ -407,7 +409,7 @@
         "admin-review"
       ],
       "status": "source_present",
-      "notes": "Global search and legal sources have client callers. /api/global-news and /api/travel-safety/sources currently have Worker routes but no caller in the registered frontend entry points; both are explicit frontend integration gaps to close during module completion."
+      "notes": "Global search is live when Brave is configured; the UI falls back to previously collected unverified news when the live news query is unavailable. News and third-party references are never promoted to verified legal rules."
     }
   ],
   "globalAcceptanceGates": [
