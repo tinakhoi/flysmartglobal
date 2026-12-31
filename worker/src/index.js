@@ -379,7 +379,7 @@ async function handle(request,env,executionCtx){
   // Coverage dashboard: source monitoring is deliberately separate from verified legal records.
   if(path==="/api/legal/coverage"&&method==="GET"){
     // Edge-cache expensive aggregate scans to prevent every dashboard refresh consuming D1 row reads.
-    const coverageCacheKey=new Request(new URL("/api/legal/coverage",request.url).toString(),{method:"GET"});
+    const coverageCacheKey=new Request(request.url,{method:"GET",headers:request.headers.get("Origin")?{Origin:request.headers.get("Origin")}:{}});
     let coverageCache=null;
     try{
       coverageCache=globalThis.caches?.default||null;
