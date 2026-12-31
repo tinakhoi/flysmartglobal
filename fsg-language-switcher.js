@@ -103,8 +103,10 @@
     }
     const fallback = window.FSG_LOCALE_FALLBACK === true;
     const contentLanguage = normalize(window.FSG_CONTENT_LANGUAGE || document.documentElement.lang || "en");
-    document.documentElement.lang = contentLanguage;
-    document.documentElement.dir = (selected === "ar" && !fallback) ? "rtl" : "ltr";
+    const translationStatus = document.documentElement.getAttribute("data-fsg-translation-status") || "";
+    const pageHasTranslatedText = translationStatus === "translated" || translationStatus === "partial";
+    document.documentElement.lang = pageHasTranslatedText ? selected : contentLanguage;
+    document.documentElement.dir = (selected === "ar" && (pageHasTranslatedText || !fallback)) ? "rtl" : "ltr";
     if (fallback && selected !== "en" && !document.getElementById("fsg-language-fallback")) {
       const note = document.createElement("div");
       note.id = "fsg-language-fallback";
