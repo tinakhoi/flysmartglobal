@@ -40,6 +40,14 @@ test("every declared Worker API path is registered by the shared Worker entry po
   }
 });
 
+test("every registered same-origin client API contract also has a Worker route", () => {
+  for (const module of registry.modules) {
+    for (const endpoint of module.clientApi) {
+      if (endpoint.startsWith("/api/")) assert.ok(module.workerApi.includes(endpoint), module.id + " client API has no matching Worker contract: " + endpoint);
+    }
+  }
+});
+
 test("the registry records explicit platform-wide acceptance gates", () => {
   assert.ok(registry.globalAcceptanceGates.length >= 6);
   assert.ok(registry.sharedFoundation.api.includes("worker/src/index.js"));
