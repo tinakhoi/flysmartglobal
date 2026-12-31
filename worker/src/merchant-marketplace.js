@@ -170,12 +170,16 @@ export async function handleMerchantRoutes({ request, env, path, method, user, h
     const ready = Number(docs?.registration_count || 0) === 1 && Number(docs?.identity_count || 0) >= 1;
     const nextStatus = ready ? "submitted" : "documents_required";
     const verificationStatus = ready ? "human_review_pending" : "additional_information_required";
-    await env.DB.batch([
-      env.DB.prepare("UPDATE business_applications SET status=?,submitted_by=?,submitted_at=strftime('%Y-%m-%dT%H:%M:%fZ','now'),updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=?")
-        .bind(nextStatus, user.id, app.id),
-      env.DB.prepare("UPDATE businesses SET lifecycle_status=?,verification_status=?,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=?")
-        .bind(ready ? "submitted" : "documents_required", verificationStatus, submitMatch[1])
+    const submitResults = await env.DB.batch([
+      env.DB.prepare("UPDATE business_applications SET status=?,submitted_by=?,submitted_at=strftime('%Y-%m-%dT%H:%M:%fZ','now'),updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=? AND status=?")
+        .bind(nextStatus, user.id, app.id, app.status),
+      env.DB.prepare("UPDATE businesses SET lifecycle_status=?,verification_status=?,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=? AND EXISTS (SELECT 1 FROM business_applications WHERE id=? AND status=?)")
+        .bind(ready ? "submitted" : "documents_required", verificationStatus, submitMatch[1], app.id, nextStatus)
     ]);
+    if (Number(submitResults?.[0]?.meta?.changes || 0) !== 1)
+      return fail("This application changed while it was being submitted. Reload and try again.", 409, headers);
+    if (Number(submitResults?.[1]?.meta?.changes || 0) !== 1)
+      return fail("The business record could not be synchronized with its application.", 409, headers);
     await event(env, app.id, user, "application_submitted", app.status, nextStatus,
       ready ? "Required clean documents were present; queued for human review." : "Required clean registration and owner/representative documents are not yet present.");
     await audit(env, user, "merchant.application.submitted", "business_application", app.id, { status: nextStatus, requiredDocumentsPresent: ready });
@@ -233,12 +237,16 @@ export async function handleMerchantRoutes({ request, env, path, method, user, h
       next === "rejected" ? "rejected" : next === "suspended" ? "suspended" :
       next === "documents_required" ? "additional_information_required" :
       next === "additional_information_required" ? "additional_information_required" : "human_review_pending";
-    await env.DB.batch([
-      env.DB.prepare("UPDATE business_applications SET status=?,reviewed_at=CASE WHEN ? IN ('approved','rejected','suspended') THEN strftime('%Y-%m-%dT%H:%M:%fZ','now') ELSE NULL END,reviewed_by=?,decision_reason=?,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=?")
-        .bind(next, next, user.id, reason, app.id),
-      env.DB.prepare("UPDATE businesses SET lifecycle_status=?,verification_status=?,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=?")
-        .bind(businessStatus, verificationStatus, app.business_id)
+    const reviewResults = await env.DB.batch([
+      env.DB.prepare("UPDATE business_applications SET status=?,reviewed_at=CASE WHEN ? IN ('approved','rejected','suspended') THEN strftime('%Y-%m-%dT%H:%M:%fZ','now') ELSE NULL END,reviewed_by=?,decision_reason=?,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=? AND status=?")
+        .bind(next, next, user.id, reason, app.id, app.status),
+      env.DB.prepare("UPDATE businesses SET lifecycle_status=?,verification_status=?,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=? AND EXISTS (SELECT 1 FROM business_applications WHERE id=? AND status=?)")
+        .bind(businessStatus, verificationStatus, app.business_id, app.id, next)
     ]);
+    if (Number(reviewResults?.[0]?.meta?.changes || 0) !== 1)
+      return fail("This application changed during review. Reload the queue before making another decision.", 409, headers);
+    if (Number(reviewResults?.[1]?.meta?.changes || 0) !== 1)
+      return fail("The business record could not be synchronized with its application.", 409, headers);
     await event(env, app.id, user, "application_reviewed", app.status, next, reason);
     await audit(env, user, "merchant.application.reviewed", "business_application", app.id, { status: next, businessId: app.business_id });
     return json({ ok: true, application: { id: app.id, status: next }, verificationStatus,
