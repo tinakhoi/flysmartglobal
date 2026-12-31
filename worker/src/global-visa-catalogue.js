@@ -265,10 +265,18 @@ export async function syncGlobalVisaSources(env, options = {}) {
   const cycleFailedCount = Number(state?.cycle_failed_count || 0) + failed;
   const cycleComplete = nextIndex === 0;
   const attemptAt = now();
-  const syncAt = cycleComplete ? (cycleFailedCount > 0 ? null : attemptAt) : (state?.last_sync_at || null);
+  // A country can fail earlier in the rotation and later recover through the
+  // priority retry queue. At cycle completion, use the authoritative open
+  // failure ledger rather than the cumulative failure-attempt counter; otherwise
+  // a recovered country would keep the whole catalogue permanently stale.
+  const openFailuresAtCycleEnd = cycleComplete
+    ? await env.DB.prepare("SELECT COUNT(*) AS total FROM visa_reference_sync_failures WHERE sync_key=? AND resolved_at IS NULL").bind("travelrequirements-primary-sources").first()
+    : null;
+  const completedCycleFailedCount = cycleComplete ? Number(openFailuresAtCycleEnd?.total || 0) : cycleFailedCount;
+  const syncAt = cycleComplete ? (completedCycleFailedCount > 0 ? null : attemptAt) : (state?.last_sync_at || null);
   const nextCycleFailedCount = cycleComplete ? 0 : cycleFailedCount;
   const lastCycleCompletedAt = cycleComplete ? attemptAt : (state?.last_cycle_completed_at || null);
-  const lastCycleFailedCount = cycleComplete ? cycleFailedCount : Number(state?.last_cycle_failed_count || 0);
+  const lastCycleFailedCount = cycleComplete ? completedCycleFailedCount : Number(state?.last_cycle_failed_count || 0);
   await env.DB.prepare(
     "UPDATE visa_reference_sync_state SET next_index=?,total_destinations=?,last_sync_at=?,updated_at=?,cycle_failed_count=?,last_attempt_at=?,last_cycle_completed_at=?,last_cycle_failed_count=? WHERE sync_key=?"
   ).bind(nextIndex, destinations.length, syncAt, attemptAt, nextCycleFailedCount, attemptAt, lastCycleCompletedAt, lastCycleFailedCount, "travelrequirements-primary-sources").run();
