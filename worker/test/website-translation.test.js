@@ -66,3 +66,22 @@ test("website reader recognizes Chinese locale tags and maps both variants to M2
     assert.equal(bindings.calls[0].input.target_lang,"zh");
   }finally{globalThis.fetch=original;}
 });
+
+test("reader detects quoted, unquoted, regional and Chinese script locale tags",()=>{
+  assert.equal(extractReadableBlocks("<html lang='fr-FR'><p>Bonjour</p></html>").sourceLanguage,"fr");
+  assert.equal(extractReadableBlocks("<html lang=pt-BR><p>Olá</p></html>").sourceLanguage,"pt");
+  assert.equal(extractReadableBlocks("<html lang='zh-Hant'><p>繁體</p></html>").sourceLanguage,"zh-tw");
+  assert.equal(extractReadableBlocks("<html lang='zh-Hans'><p>简体</p></html>").sourceLanguage,"zh-cn");
+});
+test("reader uses Content-Language response header when HTML has no lang attribute",async()=>{
+  const original=globalThis.fetch,bindings=env();
+  globalThis.fetch=async()=>new Response("<html><h1>Bonjour le monde</h1></html>",{status:200,headers:{"content-type":"text/html","content-language":"fr-FR"}});
+  try{
+    const response=await translateWebsitePage(req("https://example.org/fr","es"));
+    assert.equal(response.status,200);
+    assert.equal(bindings.calls[0].input.source_lang,"fr");
+  }finally{globalThis.fetch=original;}
+});
+test("reader uses supported meta language declarations when HTML and HTTP headers omit language",()=>{
+  assert.equal(extractReadableBlocks("<html><head><meta http-equiv='content-language' content='ja-JP'></head><body><p>こんにちは</p></body></html>").sourceLanguage,"ja");
+});
