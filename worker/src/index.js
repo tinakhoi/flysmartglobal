@@ -1191,7 +1191,7 @@ async function handle(request,env,executionCtx){
     const businessType=typeof b.type==="string"?b.type:"";
     const website=typeof b.website==="string"?b.website.trim():"";
     const message=typeof b.message==="string"?b.message.trim():"";
-    const language=["en","es","vi"].includes(b.language)?b.language:"en";
+    const requestedLanguage=String(b.language||"en").toLowerCase(),language=FSG_LOCALES.has(requestedLanguage)?requestedLanguage:"en";
     const allowedTypes=["Hotel","Airline","Tours","Car Rental","Airport Transfer","Travel Agency","Other"];
     if(!company||company.length>120||!contact||contact.length>100||!validEmail(email)||!country||country.length>100||!allowedTypes.includes(businessType)||message.length>2000||b.consent!==true){
       return fail("Complete the required business details and consent before submitting.",400);
