@@ -121,7 +121,7 @@ async function searchTravelEvidence(env,query,language,destination,coordinates){
       }
     }catch{}
   }
-  const wikiLang=language==="es"?"es":language==="vi"?"vi":"en";
+  const wikiLang=language==="zh-cn"||language==="zh-tw"?"zh":language;
   const wikiQueries=await Promise.all([
     wikiTravelEvidence(wikiLang+".wikipedia.org",destination||query),
     wikiTravelEvidence("en.wikivoyage.org",destination||query)
@@ -158,7 +158,7 @@ async function runTravelIntelligence(env,input,language){
   try{evidence=await searchTravelEvidence(env,searchQuery,language,destination||question,{latitude:input.latitude,longitude:input.longitude,country:input.country,countryCode:input.countryCode,region:input.region,timezone:input.timezone});}
   catch{return {ok:false,error:"Global travel search is temporarily unavailable. Please try again.",status:502};}
   const sources=evidence.results;
-  const languageName=({en:"English",es:"Spanish",vi:"Vietnamese"})[language]||"English";
+  const languageName=LANGUAGES.find(item=>item.code===language)?.name||"English";
   const details={mode,destination,origin,start,end,days,travelers,interests,budget,currency,question};
   let reply="",aiGenerated=false,generatedModel=null,aiErrorCode=null;
   if(env.AI&&typeof env.AI.run==="function"){
@@ -1027,7 +1027,7 @@ async function handle(request,env,executionCtx){
     const keyword=String(payload.query||"").trim().replace(/\s+/g," ").slice(0,240);
     if(keyword.length<2)return fail("Enter at least two characters to search.",400);
     const country=String(payload.countryCode||"").toUpperCase(),passport=String(payload.passportCountryCode||"").toUpperCase(),countryName=String(payload.countryName||"").trim().slice(0,100),passportName=String(payload.passportName||"").trim().slice(0,100);
-    const profile=String(payload.profile||"visitor"),topic=String(payload.topic||"all"),language=["en","es","vi"].includes(payload.language)?payload.language:"en";
+    const profile=String(payload.profile||"visitor"),topic=String(payload.topic||"all"),requestedLanguage=String(payload.language||"en").toLowerCase(),language=FSG_LOCALES.has(requestedLanguage)?requestedLanguage:"en";
     if((country&&!/^[A-Z]{2}$/.test(country))||(passport&&!/^[A-Z]{2}$/.test(passport))||!["visitor","student","worker","resident"].includes(profile)||!["all","immigration","driving","license","vehicle","rights","news"].includes(topic))return fail("Invalid country, traveler profile or search topic.",400);
     const rateKey=await sign("global-search|"+(request.headers.get("CF-Connecting-IP")||"unknown"),env.SESSION_SECRET);
     await env.DB.prepare("DELETE FROM auth_attempts WHERE attempt_key=? AND julianday(attempted_at)<julianday('now','-1 day')").bind(rateKey).run();
@@ -1039,7 +1039,8 @@ async function handle(request,env,executionCtx){
     await env.DB.prepare("INSERT INTO global_search_queries(id,query_text,country_code,passport_country_code,traveler_profile,topic,language,provider,status,requester_hash) VALUES(?,?,?,?,?,?,?,?,?,?)").bind(queryId,searchQuery,country||null,passport||null,profile,topic,language,"Brave Search",env.BRAVE_SEARCH_API_KEY?"pending":"not_configured",requesterHash).run();
     if(!env.BRAVE_SEARCH_API_KEY)return json({ok:false,error:"Live web search is not configured. The Google Search links remain available; configure BRAVE_SEARCH_API_KEY in Cloudflare to enable server-side results.",queryId,results:[]},503,headers);
     const endpoint=new URL(topic==="news"?"https://api.search.brave.com/res/v1/news/search":"https://api.search.brave.com/res/v1/web/search");
-    endpoint.searchParams.set("q",searchQuery);endpoint.searchParams.set("country","ALL");endpoint.searchParams.set("search_lang",language==="vi"?"en":language);endpoint.searchParams.set("count","10");if(topic==="news")endpoint.searchParams.set("freshness","pw");endpoint.searchParams.set("extra_snippets","true");endpoint.searchParams.set("text_decorations","false");
+    const braveSearchLanguage=language==="zh-cn"?"zh-hans":language==="zh-tw"?"zh-hant":language==="vi"?"en":language;
+    endpoint.searchParams.set("q",searchQuery);endpoint.searchParams.set("country","ALL");endpoint.searchParams.set("search_lang",braveSearchLanguage);endpoint.searchParams.set("count","10");if(topic==="news")endpoint.searchParams.set("freshness","pw");endpoint.searchParams.set("extra_snippets","true");endpoint.searchParams.set("text_decorations","false");
     let upstream=null;
     for(let attempt=1;attempt<=3;attempt++){
       try{upstream=await fetch(endpoint.toString(),{headers:{Accept:"application/json","X-Subscription-Token":env.BRAVE_SEARCH_API_KEY},signal:AbortSignal.timeout(12000)});}
@@ -1050,7 +1051,7 @@ async function handle(request,env,executionCtx){
     let searchProvider=topic==="news"?"Brave News":"Brave Search";
     if(topic==="news"&&upstream&&!upstream.ok&&[400,403].includes(upstream.status)){
       const fallback=new URL("https://api.search.brave.com/res/v1/web/search");
-      fallback.searchParams.set("q",searchQuery);fallback.searchParams.set("country","ALL");fallback.searchParams.set("search_lang",language==="vi"?"en":language);fallback.searchParams.set("count","10");fallback.searchParams.set("freshness","pw");fallback.searchParams.set("text_decorations","false");
+      fallback.searchParams.set("q",searchQuery);fallback.searchParams.set("country","ALL");fallback.searchParams.set("search_lang",braveSearchLanguage);fallback.searchParams.set("count","10");fallback.searchParams.set("freshness","pw");fallback.searchParams.set("text_decorations","false");
       try{const fallbackResponse=await fetch(fallback.toString(),{headers:{Accept:"application/json","X-Subscription-Token":env.BRAVE_SEARCH_API_KEY},signal:AbortSignal.timeout(12000)});if(fallbackResponse.ok){upstream=fallbackResponse;searchProvider="Brave Web Search (news fallback)";await env.DB.prepare("UPDATE global_search_queries SET provider=? WHERE id=?").bind(searchProvider,queryId).run();}}catch{}
     }
     if(!upstream){await env.DB.prepare("UPDATE global_search_queries SET status='provider_error' WHERE id=?").bind(queryId).run();return json({ok:false,error:"The web search provider is temporarily unavailable after three attempts.",queryId,results:[]},502,headers);}
@@ -1078,7 +1079,7 @@ async function handle(request,env,executionCtx){
   if((path==="/api/chat"||path==="/api/destination/intelligence")&&method==="POST"){
     const payload=await body(request);
     if(!payload||typeof payload!=="object"||Array.isArray(payload))return fail("Invalid travel intelligence request.",400);
-    const language=["en","es","vi"].includes(payload.language)?payload.language:"en";
+    const requestedLanguage=String(payload.language||"en").toLowerCase(),language=FSG_LOCALES.has(requestedLanguage)?requestedLanguage:"en";
     if(path==="/api/chat"&&String(payload.message||"").trim().length>4000)return fail("Message is too long.",413);
     const rateKey=await sign("travel-intelligence|"+(request.headers.get("CF-Connecting-IP")||"unknown"),env.SESSION_SECRET);
     try{
