@@ -141,7 +141,7 @@ jobs:
             echo "::error::Pages Advanced Mode worker rejected POST /api/chat."
             exit 1
           fi
-          if [[ "$DIRECT_GEMINI" == "true" ]]; then echo "DIRECT_GEMINI=true" >> "$GITHUB_ENV"; else echo "DIRECT_GEMINI=false" >> "$GITHUB_ENV"; fi
+          export DIRECT_GEMINI
           if [[ "$AI_STATUS" == "429" ]] && { grep -qi 'error code: 1027\|workers_daily_limit\|daily request limit' /tmp/fsg-ai-chat.json || node --input-type=module -e 'import fs from "node:fs";let d;try{d=JSON.parse(fs.readFileSync("/tmp/fsg-ai-chat.json","utf8"))}catch{};process.exit(d?.error_code===1027 || d?.error_name==="workers_daily_limit" || /daily request limit/i.test(d?.detail||"") ? 0 : 1)'; }; then
             echo "::warning::AI route reached the configured Cloudflare API Worker, but Cloudflare Free daily request cap (Error 1027) is exhausted. A real generated answer has NOT been verified."
             echo "FSG_AI_QUOTA_EXHAUSTED=true" >> "$GITHUB_ENV"
