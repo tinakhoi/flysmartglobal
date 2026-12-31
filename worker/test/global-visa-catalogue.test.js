@@ -65,7 +65,7 @@ test("scheduled global visa source sync defaults to a 12-country fetch batch",as
     if(value==="https://travelrequirements.info/data/index.json")return new Response(JSON.stringify({destinations}),{status:200,headers:{"content-type":"application/json"}});
     if(value==="https://passportprivilege.co/data/official-visa-sites.json")return new Response(JSON.stringify({destinations:[]}),{status:200,headers:{"content-type":"application/json"}});
     recordFetches++;
-    const index=Number(value.match(/(\\d+)\\.json$/)?.[1]||0);
+    const index=Number(value.match(/(\d+)\.json$/)?.[1]||0);
     const destination=destinations[index];
     return new Response(JSON.stringify({iso2:destination.iso2,meta:{primarySources:[]}}),{status:200,headers:{"content-type":"application/json"}});
   };
