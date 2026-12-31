@@ -36,8 +36,10 @@ Use the existing `docs/MASTER_PRODUCT_ROADMAP_IMPLEMENTATION.md` as the source f
 ## Current integration snapshot — 2026-12-31
 
 - Saved baseline: `54db512c8cca3baeae4fdd898260a430d8cffcc5`.
-- Integration head at this snapshot: `30ba1d70c0a2520941e9a164ad317fbe455f0dbf`.
-- Integration PR: #247, draft and open; 33 files changed relative to `main`.
+- Integration head before the system-blueprint additions: `fc29cb12331dd65e5f5f146170945f3a8de9f2cf` (refresh this line after subsequent commits).
+- Integration PR: #247, draft and open; 36 files changed relative to `main` at the latest verified PR metadata check.
+- PR #239 is merged into this integration branch only. PR #246 is closed as superseded and not merged; its reconciled locale changes are included in the integration branch.
+- Added `config/platform-module-registry.json`, `docs/PLATFORM_SYSTEM_BLUEPRINT.md`, and `tests/platform-integration-contract.test.mjs`; CI now checks declared frontend files, Worker files and client/Worker API path references.
 - Cloudflare Pages Preview tested: `https://e7a14571.flysmartglobal.pages.dev`.
 - Site validation workflow: success. Visa Engine test workflow: success.
 - Browser smoke checks passed for responsive layout, translation handoff, translator, Admin, destination search, My Trips, flight price alerts, pre-booking visa check, and Visa & Immigration.
