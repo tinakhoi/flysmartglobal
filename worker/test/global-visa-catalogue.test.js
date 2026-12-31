@@ -18,7 +18,7 @@ test("global visa source sync processes a bounded country batch and never verifi
   const inserts=[];
   const countryInventory=[];
   const updates=[];
-  const DB={prepare(sql){const statement={values:[],bind(...values){this.values=values;return this;},async all(){return {results:[]};},async first(){return {next_index:0};},async run(){if(sql.startsWith("INSERT OR IGNORE"))inserts.push({sql,values:this.values});else if(sql.includes("visa_reference_countries"))countryInventory.push({sql,values:this.values});else updates.push({sql,values:this.values});return {meta:{changes:1}};}};return statement;}};
+  const DB={prepare(sql){const statement={values:[],bind(...values){this.values=values;return this;},async all(){return {results:[]};},async first(){return {next_index:0};},async run(){if(sql.startsWith("INSERT OR IGNORE"))inserts.push({sql,values:this.values});else if(sql.includes("visa_reference_countries"))countryInventory.push({sql,values:this.values});else if(sql.startsWith("UPDATE visa_reference_sync_state"))updates.push({sql,values:this.values});return {meta:{changes:1}};}};return statement;}};
   globalThis.fetch=async url=>{
     const value=String(url);
     if(value==="https://travelrequirements.info/data/index.json")return new Response(JSON.stringify({destinations}),{status:200,headers:{"content-type":"application/json"}});
@@ -63,8 +63,9 @@ test("global visa source sync advances past a failed country instead of blocking
   const originalFetch=globalThis.fetch;
   const destinations=Array.from({length:120},(_,i)=>({iso2:i===0?"US":i===1?"CA":"MX",name:"Country "+i,url:"https://travelrequirements.info/data/destinations/"+i+".json"}));
   const updates=[];
+  const failureWrites=[];
   let failedCountryAttempts=0;
-  const DB={prepare(sql){const statement={values:[],bind(...values){this.values=values;return this;},async all(){return {results:[]};},async first(){return {next_index:0};},async run(){if(sql.startsWith("UPDATE visa_reference_sync_state"))updates.push(this.values);return {meta:{changes:1}};}};return statement;}};
+  const DB={prepare(sql){const statement={values:[],bind(...values){this.values=values;return this;},async all(){return {results:[]};},async first(){return {next_index:0};},async run(){if(sql.startsWith("UPDATE visa_reference_sync_state"))updates.push(this.values);if(sql.startsWith("INSERT INTO visa_reference_sync_failures"))failureWrites.push({sql,values:this.values});return {meta:{changes:1}};}};return statement;}};
   globalThis.fetch=async url=>{
     const value=String(url);
     if(value==="https://travelrequirements.info/data/index.json")return new Response(JSON.stringify({destinations}),{status:200,headers:{"content-type":"application/json"}});
@@ -74,6 +75,10 @@ test("global visa source sync advances past a failed country instead of blocking
   try{
     const result=await syncGlobalVisaSources({DB},{batchSize:2});
     assert.equal(result.failed,1);
+    assert.equal(failureWrites.length,1,"each failed country must be persisted for durable diagnosis");
+    assert.match(failureWrites[0].sql,/ON CONFLICT\\(sync_key,country_code,source_url\\) DO UPDATE/);
+    assert.equal(failureWrites[0].values[4],"HTTP_503");
+    assert.equal(failureWrites[0].values[6],3,"the persisted attempt count must include all retries");
     assert.equal(failedCountryAttempts,3,"transient HTTP 503 failures must be retried twice before being recorded");
     assert.deepEqual(result.failedCountries.map(item=>({countryCode:item.countryCode,httpStatus:item.httpStatus})),[{countryCode:"US",httpStatus:503}]);
     assert.equal(result.countriesProcessed,2);
