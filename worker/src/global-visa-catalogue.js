@@ -116,8 +116,24 @@ export async function syncGlobalVisaSources(env, options = {}) {
     countriesAdded++;
   }
   const currentIndex = Math.max(0, Math.min(destinations.length - 1, Number(state?.next_index) || 0));
+  // Retry a small number of previously failed countries on every scheduled
+  // pass. Without this priority queue, failures near the end of a batch could
+  // remain open for an entire 199-country rotation (over four hours).
+  const openFailureRows = await env.DB.prepare(
+    "SELECT country_code FROM visa_reference_sync_failures WHERE sync_key=? AND resolved_at IS NULL ORDER BY last_seen_at ASC LIMIT 24"
+  ).bind("travelrequirements-primary-sources").all();
+  const destinationByCode = new Map(destinations.map(item => [String(item?.iso2 || "").trim().toUpperCase(), item]));
+  const retryDestinations = [];
+  const retryCodes = new Set();
+  for (const row of openFailureRows.results || []) {
+    const code = String(row?.country_code || "").trim().toUpperCase();
+    const destination = destinationByCode.get(code);
+    if (!destination || retryCodes.has(code) || retryDestinations.length >= Math.min(4, batchSize)) continue;
+    retryCodes.add(code);
+    retryDestinations.push(destination);
+  }
   const lastFullSync = state?.last_sync_at ? Date.parse(state.last_sync_at) : 0;
-  if(currentIndex===0&&lastFullSync&&Date.now()-lastFullSync<7*24*60*60*1000){
+  if(currentIndex===0&&retryDestinations.length===0&&lastFullSync&&Date.now()-lastFullSync<7*24*60*60*1000){
     return {ok:true,skipped:true,reason:"GLOBAL_REFERENCE_SYNC_FRESH",totalDestinations:destinations.length,lastSyncAt:state.last_sync_at,countryInventoryCount:countryInventory.size,countriesAdded};
   }
   let portalDestinations = [];
@@ -129,7 +145,15 @@ export async function syncGlobalVisaSources(env, options = {}) {
     }
   } catch { /* The TravelRequirements source rotation continues even if the portal catalogue is offline. */ }
   const start=currentIndex;
-  const batch = destinations.slice(start, start + batchSize);
+  const roundRobinDestinations = [];
+  const roundRobinLimit = Math.max(0, batchSize - retryDestinations.length);
+  for (let offset = 0; offset < destinations.length && roundRobinDestinations.length < roundRobinLimit; offset++) {
+    const destination = destinations[(start + offset) % destinations.length];
+    const code = String(destination?.iso2 || "").trim().toUpperCase();
+    if (retryCodes.has(code)) continue;
+    roundRobinDestinations.push(destination);
+  }
+  const batch = [...retryDestinations, ...roundRobinDestinations];
   let countriesProcessed = 0, sourceLinksRegistered = 0, portalLinksRegistered = 0, portalCountriesProcessed = 0, portalSkipped = 0, portalFailed = 0, skipped = 0, failed = 0;
   const failedCountries = [];
   for (const [batchOffset, destination] of batch.entries()) {
@@ -235,7 +259,9 @@ export async function syncGlobalVisaSources(env, options = {}) {
   // Always advance the cursor so one broken country/source cannot block the remaining 120+ destinations.
   // Persist failures across the entire rotation; otherwise a later successful batch could hide an earlier
   // failed batch and incorrectly mark an incomplete country catalogue as fresh for seven days.
-  const nextIndex = (start + batch.length) % destinations.length;
+  // Only round-robin items advance the main cursor; retry work must not
+  // skip countries in the regular catalogue rotation.
+  const nextIndex = (start + roundRobinDestinations.length) % destinations.length;
   const cycleFailedCount = Number(state?.cycle_failed_count || 0) + failed;
   const cycleComplete = nextIndex === 0;
   const attemptAt = now();
