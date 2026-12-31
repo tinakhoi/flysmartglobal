@@ -263,7 +263,8 @@
         "fsg-i18n.js",
         "fsg-language-switcher.js",
         "fsg-text-translation.js",
-        "universal-website-language-bridge.js"
+        "universal-website-language-bridge.js",
+        "ai-translator/translator.js"
       ],
       "worker": [
         "worker/src/index.js",
