@@ -13,17 +13,16 @@ test("production source snapshots and visa sync are scheduled while staging stay
   assert.ok(config.includes('"0 */6 * * *"'), "production global visa source sync must run every six hours");
   assert.doesNotMatch(stagingConfig, /^\s*crons\s*=/m, "staging must not run scheduled ingestion jobs against the limited staging D1 quota");
   assert.ok(worker.includes('if(controller.cron==="0 */6 * * *"){\n    ctx.waitUntil(syncGlobalVisaSources(env)'), "global visa sync must run in its own six-hour invocation");
-  assert.ok(config.includes('"15 */6 * * *"'), "global source discovery and news collection must run on a six-hour schedule");
-  const discoveryStart = worker.indexOf('if(controller.cron==="15 */6 * * *"){');
+  assert.ok(config.includes('"*/15 * * * *"'), "FlightByte webhook retries must remain responsive");
+  assert.doesNotMatch(config, /"15 \\*\\/6 \\* \\* \\*"/, "do not add another account-level cron trigger");
   const fifteenMinuteStart = worker.indexOf('if(controller.cron==="*/15 * * * *"){');
-  const sixHourStart = worker.indexOf('ctx.waitUntil(Promise.allSettled([runLegalMonitor(env)');
-  assert.ok(discoveryStart >= 0 && fifteenMinuteStart > discoveryStart && sixHourStart > fifteenMinuteStart);
-  const discoveryBranch = worker.slice(discoveryStart, fifteenMinuteStart);
-  assert.match(discoveryBranch, /runGlobalSourceDiscovery\(env\)/);
-  assert.match(discoveryBranch, /runGlobalNewsCollection\(env\)/);
+  const sixHourStart = worker.indexOf('if(controller.cron==="30 */6 * * *"){');
+  assert.ok(fifteenMinuteStart >= 0 && sixHourStart > fifteenMinuteStart);
   const fifteenMinuteBranch = worker.slice(fifteenMinuteStart, sixHourStart);
   assert.match(fifteenMinuteBranch, /retryPendingFlightByteEvents\(env\)/);
-  assert.doesNotMatch(fifteenMinuteBranch, /runGlobalSourceDiscovery\(|runGlobalNewsCollection\(|runLegalMonitor\(|syncGlobalVisaSources\(/, "15-minute cron must only retry FlightByte webhooks");
+  assert.match(fifteenMinuteBranch, /getUTCMinutes\(\)===15&&scheduledAt\.getUTCHours\(\)%6===0/);
+  assert.match(fifteenMinuteBranch, /tasks\.push\(runGlobalSourceDiscovery\(env\),runGlobalNewsCollection\(env\)\)/);
+  assert.doesNotMatch(fifteenMinuteBranch, /syncGlobalVisaSources\(|runLegalMonitor\(/, "15-minute cron must not duplicate visa sync or legal monitor");
 });
 
 
