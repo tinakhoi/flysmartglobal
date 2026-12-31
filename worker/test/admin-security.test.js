@@ -76,7 +76,7 @@ test("ordinary administrators cannot mutate global settings, user roles or accou
     ["/api/admin/users/role",{userId:"target-user",role:"admin"}],
     ["/api/admin/users/status",{userId:"target-user",status:"suspended"}]
   ]) {
-    const response=await worker.fetch(request(path,"PUT"===path.split("/").pop()?"PUT":"POST",body,cookie),env);
+    const response=await worker.fetch(request(path,path==="/api/admin/settings"?"PUT":"POST",body,cookie),env);
     assert.equal(response.status,403,path+" must be protected by server-side Super Admin authorization");
   }
   assert.equal(writes.length,0,"unauthorized requests must not write settings, roles, status or audit records");
