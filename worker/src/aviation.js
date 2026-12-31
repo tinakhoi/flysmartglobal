@@ -61,7 +61,7 @@ export function isOagSubscriptionConfigured(env){
 function oagLocalDateTime(direction){
   const date=String(direction?.date?.local||direction?.date?.utc||"").trim();
   const time=String(direction?.time?.local||direction?.time?.utc||"").trim();
-  return /^\\d{4}-\\d{2}-\\d{2}$/.test(date)&&/^\\d{2}:\\d{2}/.test(time)?date+"T"+time.slice(0,8):null;
+  return /^\d{4}-\d{2}-\d{2}$/.test(date)&&/^\d{2}:\d{2}/.test(time)?date+"T"+time.slice(0,8):null;
 }
 
 export function normalizeOagFlightInfo(row,expectedArrival){
@@ -75,7 +75,7 @@ export function normalizeOagFlightInfo(row,expectedArrival){
   const departure=row.departure||{},arrival=row.arrival||{};
   const origin=String(departure.airport?.iata||departure.airport?.icao||"").trim().toUpperCase();
   const destination=String(arrival.airport?.iata||arrival.airport?.icao||"").trim().toUpperCase();
-  if(!/^([A-Z0-9]{2}|[A-Z]{3})\\d{1,4}[A-Z]?$/.test(designator)||!origin||!destination)return null;
+  if(!/^([A-Z0-9]{2}|[A-Z]{3})\d{1,4}[A-Z]?$/.test(designator)||!origin||!destination)return null;
   if(expectedArrival&&destination!==String(expectedArrival).trim().toUpperCase()&&String(arrival.airport?.icao||"").trim().toUpperCase()!==String(expectedArrival).trim().toUpperCase())return null;
   const departureTime=oagLocalDateTime(departure),arrivalTime=oagLocalDateTime(arrival);
   if(!departureTime||!arrivalTime)return null;
