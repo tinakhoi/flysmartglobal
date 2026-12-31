@@ -48,6 +48,10 @@
     if(pathname===""||pathname==="/")return "/"+locale+"/";
     return null;
   }
+  function shouldOpenOriginal(url) {
+    if (!url || isShortLink(url.hostname)) return true;
+    return ["login","signin","sign-in","checkout","payment","payments","booking","bookings","reservation","reservations","cart","account","register"].some(part=>url.pathname.toLowerCase().split("/").includes(part));
+  }
   function resolvePartnerUrl(input,requestedLanguage) {
     const language=normalizeLanguage(requestedLanguage);
     let url;
@@ -101,9 +105,6 @@
       const original=new URL(String(input),win.location.href);
       return "/website-translation/?url="+encodeURIComponent(original.href)+"&lang="+encodeURIComponent(currentLanguage());
     }
-    function shouldOpenOriginal(url){
-      return ["login","signin","sign-in","checkout","payment","payments","booking","bookings","reservation","reservations","cart","account","register"].some(part=>url.pathname.toLowerCase().split("/").includes(part));
-    }
     function handleExternalClick(event){
       if(event.defaultPrevented||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
       const link=event.target&&event.target.closest?event.target.closest("a[href]"):null;
@@ -116,7 +117,7 @@
       win.location.assign(reader);
     }
     function refresh(){scan(doc);return currentLanguage();}
-    const api=Object.freeze({version:VERSION,supportedLanguages:SUPPORTED,language:currentLanguage,resolve:resolvePartnerUrl,readerUrl,providerForHost,scan,refresh,adapters:PROVIDERS});
+    const api=Object.freeze({version:VERSION,supportedLanguages:SUPPORTED,language:currentLanguage,resolve:resolvePartnerUrl,readerUrl,providerForHost,shouldOpenOriginal,scan,refresh,adapters:PROVIDERS});
     win.__FSG_UNIVERSAL_WEBSITE_LANGUAGE_BRIDGE__=true;
     win.FSGUniversalWebsiteLanguageBridge=api;
     // Backward-compatible API name; public readable pages open in the FSG translation reader.
@@ -132,5 +133,5 @@
     }
     return api;
   }
-  return Object.freeze({version:VERSION,supportedLanguages:SUPPORTED,normalizeLanguage,providerForHost,resolvePartnerUrl,install,adapters:PROVIDERS});
+  return Object.freeze({version:VERSION,supportedLanguages:SUPPORTED,normalizeLanguage,providerForHost,resolvePartnerUrl,shouldOpenOriginal,install,adapters:PROVIDERS});
 });
