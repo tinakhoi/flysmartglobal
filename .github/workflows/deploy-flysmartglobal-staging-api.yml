@@ -13,6 +13,7 @@ on:
       - feat/official-source-website-translation
       - feat/global-travel-intelligence-search
       - feat/step54-global-15-language-platform
+      - fix/cloudflare-preview-api-bridge-json
     paths:
       - "worker/**"
       - ".github/workflows/deploy-flysmartglobal-staging-api.yml"
@@ -187,6 +188,24 @@ jobs:
           if (!assistantResponse.ok || assistant?.status !== "NO_VERIFIED_EVIDENCE" || !Array.isArray(assistant.sources) || assistant.sources.length !== 0) throw new Error("AI assistant must fail closed when no explicitly reviewed evidence exists: HTTP " + assistantResponse.status + " " + JSON.stringify(assistant));
           console.log("Global Visa Intelligence staging APIs passed:", coverage.coverage, portals.destination.programmes.length + " portal programmes", reference.datasetVersion, "AI fail-closed");
 
+          NODE
+
+
+      - name: Verify visa sync diagnostics route on isolated staging API
+        env:
+          STAGING_API_URL: https://flysmartglobal-api-staging.tinakhoi0303.workers.dev
+        run: |
+          node --input-type=module <<'NODE'
+          const base = process.env.STAGING_API_URL;
+          const response = await fetch(base + "/api/admin/legal/source-sync-failures?status=open&page=1&pageSize=100", {
+            headers: { accept: "application/json", "cache-control": "no-cache", origin: "https://flysmartglobal.pages.dev" }
+          });
+          const body = await response.json().catch(() => null);
+          if (response.status !== 401 || body?.ok !== false || body?.error !== "Authentication required.") {
+            console.error("Staging visa sync diagnostics route must exist and reject anonymous access with JSON 401; got:", response.status, body);
+            process.exit(1);
+          }
+          console.log("Staging visa sync diagnostics route exists and rejects anonymous requests before reading D1.");
           NODE
 
       - name: Smoke test staging API
