@@ -81,7 +81,7 @@ test("checkout returns an existing order for a repeated idempotency key",async()
 
 test("merchant fulfillment uses compare-and-set and rejects invalid transitions",async()=>{
   const path="/api/merchant/businesses/"+BUSINESS+"/orders/"+ORDER+"/status";
-  const {env,statements}=makeEnv({member:{member_role:"manager",status:"active"},order:{id:ORDER,status:"pending_merchant_acceptance}});
+  const {env,statements}=makeEnv({member:{member_role:"manager",status:"active"},order:{id:ORDER,status:"pending_merchant_acceptance"}});
   const response=await handleMarketplaceOrderRoutes({request:req(path,"POST",{status:"accepted",reason:"Merchant accepted."}),env,path,method:"POST",user:{...user,id:"merchant-1"},headers:{}});
   const data=await response.json();
   assert.equal(response.status,200);
@@ -90,7 +90,7 @@ test("merchant fulfillment uses compare-and-set and rejects invalid transitions"
   assert.match(batch.items[0].sql,/WHERE id=\? AND business_id=\? AND status=\?/);
   assert.match(batch.items[1].sql,/WHERE changes\(\)=1/);
 
-  const invalid=makeEnv({member:{member_role:"manager",status:"active"},order:{id:ORDER,status:"pending_merchant_acceptance}});
+  const invalid=makeEnv({member:{member_role:"manager",status:"active"},order:{id:ORDER,status:"pending_merchant_acceptance"}});
   const bad=await handleMarketplaceOrderRoutes({request:req(path,"POST",{status:"completed"}),env:invalid.env,path,method:"POST",user:{...user,id:"merchant-1"},headers:{}});
   assert.equal(bad.status,409);
   assert.equal(invalid.statements.some(item=>item.kind==="batch"),false);
@@ -98,7 +98,7 @@ test("merchant fulfillment uses compare-and-set and rejects invalid transitions"
 
 test("customer can cancel only their own pending order",async()=>{
   const path="/api/orders/"+ORDER+"/cancel";
-  const pending=makeEnv({order:{id:ORDER,status:"pending_merchant_acceptance}});
+  const pending=makeEnv({order:{id:ORDER,status:"pending_merchant_acceptance"}});
   const response=await handleMarketplaceOrderRoutes({request:req(path,"POST",{}),env:pending.env,path,method:"POST",user,headers:{}});
   assert.equal(response.status,200);
   const batch=pending.statements.find(item=>item.kind==="batch");
