@@ -12,7 +12,7 @@ Build one coherent, deployment-ready FLYSMARTGLOBAL platform on the existing rep
 ## Integration principles
 
 1. Keep `main` and the saved baseline unchanged while integration is in progress.
-2. Consolidate overlapping work before adding new implementations. In particular, review PR #239 (D1/backend/partner validation) and PR #246 (15-locale translation) for overlapping worker, workflow, and browser-runtime changes.
+2. Consolidate overlapping work before adding new implementations. PR #239 (D1/backend/partner validation) has been merged into this integration branch only. PR #246 (15-locale translation) was reconciled file-by-file into this branch and closed as superseded; it was not merged over the newer D1/backend work.
 3. Maintain one shared backend, database contract, authentication/authorization model, API conventions, localization runtime, telemetry, and test strategy.
 4. Implement against the current stack and existing provider bindings. No paid provider, subscription, plan upgrade, or spend without the owner's explicit approval after exact cost, limits, and reason are disclosed.
 5. Never fabricate visa rules, official sources, flight schedules, airport/airline data, partner availability, bookings, commissions, or payment results.
@@ -30,7 +30,22 @@ Follow the owner's execution order exactly:
 
 Step 5.8 is Final MVP & Global Launch and may begin only after 5.7B is accepted. The saved Step 5.8 scope includes revenue/affiliate reconciliation, membership foundations, security/privacy, end-to-end QA, deployment/operations, documentation, and ownership handover.
 
-Do not invent the detailed contents of Steps 6–23. Retrieve their approved specifications from the owner's existing project records before implementing them.
+Use the existing `docs/MASTER_PRODUCT_ROADMAP_IMPLEMENTATION.md` as the source for documented post-Step-5 phases: Phase 6 social sharing/community; Phase 7 partner marketplace/supplier quality; Phase 7A transfer and currency-conversion referrals; Phase 8 affiliate revenue/analytics; Phase 9 AI Travel Assistant; Phase 10 currency tools and the non-custodial future-wallet boundary; Phase 11 trust/legal/privacy/support; Phase 12 SEO/destination growth; Phase 13 operations/resilience/app readiness; plus its Phase 14 growth playbook and Phase 15 free-first API policy. These phase labels are not assumed to be identical to the owner's separate Step 6–23 numbering. Detailed approved specifications for Steps 16–23 are not present in the currently inspected roadmap files; retrieve those before implementing them rather than inventing scope.
+
+
+## Current integration snapshot — 2026-12-31
+
+- Saved baseline: `54db512c8cca3baeae4fdd898260a430d8cffcc5`.
+- Integration head at this snapshot: `30ba1d70c0a2520941e9a164ad317fbe455f0dbf`.
+- Integration PR: #247, draft and open; 33 files changed relative to `main`.
+- Cloudflare Pages Preview tested: `https://e7a14571.flysmartglobal.pages.dev`.
+- Site validation workflow: success. Visa Engine test workflow: success.
+- Browser smoke checks passed for responsive layout, translation handoff, translator, Admin, destination search, My Trips, flight price alerts, pre-booking visa check, and Visa & Immigration.
+- Step 5.4 Preview smoke passed: 15 locale routes, explicit English fallback behavior, and existing ES/VI pages. Workers AI language catalogue reported 102 supported model-language codes.
+- Preview API visa coverage is **BLOCKED, NOT PASSED**: `/api/legal/coverage` returned HTTP 503 `D1_DAILY_ROW_READ_LIMIT`; the visa assistant correctly failed closed and did not make an eligibility decision.
+- Staging D1 remote migrations 0041–0043 remain unconfirmed because the earlier mandatory migration job stopped on Cloudflare's daily row-read quota. Do not deploy the staging Worker that depends on those migrations until remote migration verification passes.
+- The A2 Preview authentication integration test was skipped by its branch-specific workflow condition (`fix/a2-account-preview-integration`); it is not counted as passed.
+- No Production deployment or merge to `main` has been performed.
 
 ## Consolidation work packages
 
@@ -40,9 +55,10 @@ Do not invent the detailed contents of Steps 6–23. Retrieve their approved spe
 - Map each roadmap acceptance criterion to existing code, missing work, tests, and dependencies.
 
 ### B. Existing PR consolidation
-- Audit PR #239 and PR #246 against the same base and inspect file-level overlap.
-- Resolve conflicts by preserving the stronger tested behavior and adding regression tests.
-- Do not merge either PR into `main` as a shortcut; integrate on this branch and validate as one change set.
+- PR #239 is merged into `build/global-integrated-platform` only; `main` is unchanged.
+- PR #246's 15-locale runtime, page-wide Workers AI client, browser/unit tests, quota guard, and Preview config-preservation changes were ported and reconciled on this branch; PR #246 is closed as superseded.
+- Preserve the stronger bounded D1 reads and existing cache behavior from PR #239; the legal coverage cache key now varies by request Origin.
+- Keep this integrated branch separate from `main` and validate it as one change set.
 - Respect D1 daily quota limits. Do not blind-retry remote migrations before reset or bypass mandatory migrations.
 
 ### C. Shared platform foundation
