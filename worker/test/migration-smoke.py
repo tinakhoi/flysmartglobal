@@ -50,6 +50,24 @@ def main():
     if "idx_legal_sources_public_registry" not in registry_indexes:
         raise AssertionError("Public legal-source registry index was not created")
 
+    expected_indexes = {
+        "legal_sources": {
+            "idx_legal_sources_coverage_active_topic_country",
+            "idx_legal_sources_coverage_pending",
+            "idx_legal_sources_global_reference",
+        },
+        "legal_updates": {"idx_legal_updates_coverage_published"},
+        "visa_rules": {"idx_visa_rules_coverage_verified"},
+        "visa_application_routes": {"idx_visa_application_routes_coverage_verified"},
+        "visa_application_offices": {"idx_visa_application_offices_coverage_verified"},
+        "legal_source_snapshots": {"idx_legal_source_snapshots_source"},
+    }
+    for table, required_indexes in expected_indexes.items():
+        actual_indexes = {row[1] for row in db.execute(f"PRAGMA index_list({table})").fetchall()}
+        missing_indexes = required_indexes - actual_indexes
+        if missing_indexes:
+            raise AssertionError(f"{table} is missing D1 coverage indexes: {sorted(missing_indexes)}")
+
     seeded_sources = db.execute("SELECT COUNT(*) FROM legal_sources").fetchone()[0]
     if seeded_sources < 50:
         raise AssertionError(f"Expected at least 50 curated legal source seed rows, found {seeded_sources}")
