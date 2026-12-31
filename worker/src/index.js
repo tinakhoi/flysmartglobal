@@ -767,7 +767,8 @@ async function handle(request,env,executionCtx){
         if(response.status===429)return json({ok:true,status:"SCHEDULE_RATE_LIMITED",provider:"OAG Flight Info API",flights:[],message:"The OAG API quota or rate limit has been reached."},200,headers);
         if(!response.ok||!Array.isArray(payload?.data)){
           const providerErrorType=String(payload?.title||payload?.type||payload?.statusCode||"unexpected_response").slice(0,80);
-          const providerErrorDetail=String(payload?.detail||payload?.message||(Array.isArray(payload?.errors)?payload.errors.map(item=>item?.message||item?.detail||item?.code||"").filter(Boolean).join("; "):"")||"")
+          const providerErrorDetailSource=payload?.detail||payload?.message||(payload?.errors!==undefined?JSON.stringify(payload.errors):"");
+          const providerErrorDetail=String(providerErrorDetailSource||"")
             .replace(/(subscription[-_ ]?key|api[-_ ]?key|authorization|token)\s*[:=]\s*[^\s,;]+/gi,"$1=[redacted]")
             .replace(/[A-Za-z0-9_-]{32,}/g,"[redacted]").replace(/\s+/g," ").slice(0,240);
           console.error("OAG Flight Info v2 schedule request failed",{httpStatus:response.status,providerErrorType,providerErrorDetail,responseHasData:Array.isArray(payload?.data),responseKeys:payload&&typeof payload==="object"?Object.keys(payload).slice(0,12):[]});
