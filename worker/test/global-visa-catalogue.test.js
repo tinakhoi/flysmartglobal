@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { getVisaDocumentTypes, normalizeGlobalVisaSource, syncGlobalVisaSources } from "../src/global-visa-catalogue.js";
+import { getVisaDocumentTypes, normalizeGlobalVisaSource, syncGlobalVisaSources, listGlobalVisaSyncFailures } from "../src/global-visa-catalogue.js";
 
 test("global visa source import accepts only HTTPS government and IGO source candidates",()=>{
   const destination={iso2:"MX",name:"Mexico"};
@@ -258,4 +258,19 @@ test("unified visa intelligence rejects incomplete passport and destination prof
   const result=await getVisaIntelligenceBundle({destination:"MEX",passportNationality:"VN"});
   assert.equal(result.ok,false);
   assert.equal(result.status,"INVALID_TRAVEL_PROFILE");
+});
+
+test("admin visa sync diagnostics paginate and filter failure history without treating it as verified rules",async()=>{
+  const calls=[];
+  const DB={prepare(sql){const statement={sql,values:[],bind(...values){this.values=values;return this;},async first(){calls.push({sql:this.sql,values:this.values});if(this.sql.includes("SUM(CASE"))return {total:4,open:2};return {total:1};},async all(){calls.push({sql:this.sql,values:this.values});return {results:[{country_code:"MX",http_status:503,error_code:"HTTP_503",attempts:3,resolved_at:null}]};}};return statement;}};
+  const result=await listGlobalVisaSyncFailures({DB},{page:2,pageSize:10,status:"open",countryCode:"mx"});
+  assert.equal(result.ok,true);
+  assert.equal(result.summary.recorded,4);
+  assert.equal(result.summary.open,2);
+  assert.equal(result.total,1);
+  assert.equal(result.failures[0].country_code,"MX");
+  assert.equal(result.failures[0].http_status,503);
+  assert.match(calls[2].sql,/resolved_at IS NULL/);
+  assert.match(calls[2].sql,/country_code=\?/);
+  assert.deepEqual(calls[2].values,["travelrequirements-primary-sources","MX",10,10]);
 });
