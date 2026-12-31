@@ -106,6 +106,7 @@ test("scheduled visa sync retries open failed countries without stalling the reg
   };
   try{
     const result=await syncGlobalVisaSources({DB});
+    console.log("retry-priority-test-diagnostic", JSON.stringify({fetched,result}));
     assert.ok(fetched.includes(2),"the previously failed country should be retried immediately");
     assert.deepEqual(fetched.filter(index=>index>=60&&index<120),[60,61,62,63,64,65,66,67]);
     assert.equal(result.countriesProcessed,9);
