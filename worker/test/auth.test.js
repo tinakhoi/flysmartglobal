@@ -198,3 +198,18 @@ test("only super_admin can change system settings and successful changes create 
   assert.equal(superAdmin.statements.some(x=>x.sql.includes("INSERT INTO admin_system_settings")),true);
   assert.equal(superAdmin.statements.some(x=>x.sql.includes("INSERT INTO audit_logs")&&x.params[2]==="admin.setting.updated"),true);
 });
+
+
+test("admin affiliate finance sync records an auditable outcome without exposing provider credentials", async () => {
+  const admin=await registeredAs("admin");
+  const response=await worker.fetch(req("/api/admin/affiliate/sync","POST",{},admin.cookie),admin.env);
+  assert.equal(response.status,200);
+  const data=await json(response);
+  assert.deepEqual(data.result,{skipped:"travelpayouts_token_not_configured"});
+  const auditStatement=admin.statements.find(x=>x.sql.includes("INSERT INTO audit_logs")&&x.params[2]==="affiliate.finance.sync");
+  assert.ok(auditStatement,"affiliate finance sync must create an audit event");
+  const details=JSON.parse(auditStatement.params[5]);
+  assert.equal(details.status,"skipped");
+  assert.equal(details.skipped,"travelpayouts_token_not_configured");
+  assert.equal(Object.keys(details).some(key=>/token|secret|password|key/i.test(key)&&key!=="skipped"),false);
+});
