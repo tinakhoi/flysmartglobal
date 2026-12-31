@@ -249,12 +249,22 @@ jobs:
             const key = (row.error_code || "UNKNOWN") + "/HTTP_" + (row.http_status ?? "NETWORK");
             groups[key] = (groups[key] || 0) + 1;
           }
+          const coverageResponse = await fetch(base + "/api/legal/coverage", { headers: { accept: "application/json", "cache-control": "no-cache", origin: "https://flysmartglobal.pages.dev" } });
+          const coverage = await coverageResponse.json().catch(() => null);
+          if (!coverageResponse.ok || coverage?.ok !== true || !coverage.globalReferenceSync || !coverage.sourceCapture) {
+            console.error("Staging legal coverage/sync state could not be read:", coverageResponse.status, coverage?.error || coverage);
+            process.exit(1);
+          }
           console.log("Authenticated staging D1 diagnostics passed:", JSON.stringify({
             recorded: body.summary.recorded,
             open: body.summary.open,
             openRowsReturned: body.failures.length,
             totalOpenMatchingFilter: body.total,
-            errorGroups: groups
+            errorGroups: groups,
+            sourceCoverage: coverage.coverage,
+            globalReferenceSources: coverage.globalReferenceSources,
+            globalReferenceSync: coverage.globalReferenceSync,
+            sourceCapture: coverage.sourceCapture
           }));
           NODE
 
