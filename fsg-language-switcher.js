@@ -154,7 +154,7 @@
       if (supported.includes(first.toLowerCase())) return;
       event.preventDefault();
       const parts = target.pathname.split("/").filter(Boolean);
-      const suffix = routeSuffix(parts, url.pathname.endsWith("/"));
+      const suffix = routeSuffix(parts, target.pathname.endsWith("/"));
       target.pathname = "/" + selected + suffix;
       window.location.assign(target.href);
     }, true);
