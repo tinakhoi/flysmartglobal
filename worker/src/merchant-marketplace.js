@@ -31,6 +31,33 @@ async function event(env, applicationId, user, eventType, previousStatus, newSta
 }
 
 export async function handleMerchantRoutes({ request, env, path, method, user, headers }) {
+  if (path === "/api/marketplace/products" && method === "GET") {
+    const params = new URL(request.url).searchParams;
+    const countryCode = text(params.get("country"), 2).toUpperCase();
+    const categoryKey = text(params.get("category"), 80);
+    const query = text(params.get("q"), 80);
+    if (countryCode && !validCountry(countryCode)) return fail("Country filter must be an ISO 3166-1 alpha-2 code.", 400, headers);
+    const filters = ["p.status='active'", "b.lifecycle_status='approved'", "sp.publication_status='published'",
+      "br.status='active'", "br.verification_status='approved'"];
+    const values = [];
+    if (countryCode) { filters.push("b.country_code=?"); values.push(countryCode); }
+    if (categoryKey) { filters.push("p.category_key=?"); values.push(categoryKey); }
+    if (query) { filters.push("(p.name LIKE ? OR p.description LIKE ? OR b.display_name LIKE ?)"); values.push("%"+query+"%", "%"+query+"%", "%"+query+"%"); }
+    const rows = await env.DB.prepare(
+      "SELECT p.id,p.item_type,p.name,p.description,p.category_key,p.currency,p.price_minor," +
+      "b.id AS business_id,b.display_name AS store_name,b.country_code," +
+      "br.id AS branch_id,br.branch_name,br.latitude,br.longitude," +
+      "CASE WHEN p.item_type='service' THEN NULL ELSE inv.availability_status END AS inventory_status " +
+      "FROM products p JOIN businesses b ON b.id=p.business_id " +
+      "JOIN store_profiles sp ON sp.business_id=b.id " +
+      "JOIN business_branches br ON br.business_id=b.id " +
+      "LEFT JOIN branch_inventory inv ON inv.branch_id=br.id AND inv.product_id=p.id AND inv.variant_id IS NULL " +
+      "WHERE " + filters.join(" AND ") + " ORDER BY p.updated_at DESC LIMIT 100"
+    ).bind(...values).all();
+    return json({ ok: true, products: rows.results || [], limit: 100,
+      notice: "Only human-approved businesses, published stores, approved active branches and explicitly published catalog items are shown. Availability is not a booking or stock reservation." }, 200,
+      { ...headers, "Cache-Control": "public, max-age=60, s-maxage=300" });
+  }
   if (path === "/api/merchant/categories" && method === "GET") {
     try {
       const rows = await env.DB.prepare(
@@ -375,6 +402,50 @@ export async function handleMerchantRoutes({ request, env, path, method, user, h
     await audit(env, user, "merchant.application.reviewed", "business_application", app.id, { status: next, businessId: app.business_id });
     return json({ ok: true, application: { id: app.id, status: next }, verificationStatus,
       publicationStatus: "hidden" }, 200, headers);
+  }
+
+  const publishStoreMatch = path.match(/^\/api\/admin\/merchant-businesses\/([0-9a-fA-F-]{36})\/publish-store$/);
+  if (publishStoreMatch && method === "POST") {
+    if (user?.role !== "super_admin") return fail("Only the platform Owner/Super Admin can publish a merchant store.", 403, headers);
+    const reason = text((await request.json().catch(() => null))?.reason, 1200);
+    if (!reason) return fail("A publication decision reason is required.", 400, headers);
+    const business = await env.DB.prepare("SELECT id,lifecycle_status FROM businesses WHERE id=?")
+      .bind(publishStoreMatch[1]).first();
+    if (!business) return fail("Business not found.", 404, headers);
+    if (business.lifecycle_status !== "approved") return fail("Only a human-approved business can publish a store.", 409, headers);
+    const branch = await env.DB.prepare("SELECT id FROM business_branches WHERE business_id=? AND status='active' AND verification_status='approved' LIMIT 1")
+      .bind(business.id).first();
+    if (!branch) return fail("At least one approved, active branch is required before publication.", 409, headers);
+    const result = await env.DB.prepare(
+      "UPDATE store_profiles SET publication_status='published',published_at=strftime('%Y-%m-%dT%H:%M:%fZ','now'),updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE business_id=? AND publication_status IN ('hidden','unpublished')"
+    ).bind(business.id).run();
+    if (Number(result?.meta?.changes || 0) !== 1) return fail("Store profile is missing or already published. Reload before retrying.", 409, headers);
+    await audit(env, user, "merchant.store.published", "business", business.id, { reason });
+    return json({ ok: true, businessId: business.id, publicationStatus: "published" }, 200, headers);
+  }
+
+  const publishProductMatch = path.match(/^\/api\/admin\/merchant-products\/([0-9a-fA-F-]{36})\/publish$/);
+  if (publishProductMatch && method === "POST") {
+    if (user?.role !== "super_admin") return fail("Only the platform Owner/Super Admin can publish merchant catalog items.", 403, headers);
+    const reason = text((await request.json().catch(() => null))?.reason, 1200);
+    if (!reason) return fail("A publication decision reason is required.", 400, headers);
+    const product = await env.DB.prepare(
+      "SELECT p.id,p.business_id,p.status,b.lifecycle_status,sp.publication_status " +
+      "FROM products p JOIN businesses b ON b.id=p.business_id " +
+      "JOIN store_profiles sp ON sp.business_id=b.id WHERE p.id=?"
+    ).bind(publishProductMatch[1]).first();
+    if (!product) return fail("Catalog item not found.", 404, headers);
+    if (product.lifecycle_status !== "approved" || product.publication_status !== "published")
+      return fail("The business and store must be human-approved and published before a catalog item can be published.", 409, headers);
+    const branch = await env.DB.prepare("SELECT id FROM business_branches WHERE business_id=? AND status='active' AND verification_status='approved' LIMIT 1")
+      .bind(product.business_id).first();
+    if (!branch) return fail("At least one approved, active branch is required before catalog publication.", 409, headers);
+    const result = await env.DB.prepare(
+      "UPDATE products SET status='active',updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=? AND business_id=? AND status='draft'"
+    ).bind(product.id, product.business_id).run();
+    if (Number(result?.meta?.changes || 0) !== 1) return fail("Only a draft catalog item can be published. Reload before retrying.", 409, headers);
+    await audit(env, user, "merchant.catalog_item.published", "product", product.id, { businessId: product.business_id, reason });
+    return json({ ok: true, productId: product.id, status: "active" }, 200, headers);
   }
 
   return null;
