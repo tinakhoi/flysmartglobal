@@ -258,7 +258,7 @@ test("OAG 400 diagnostics are safely returned without leaking credentials",async
   const date=new Date(Date.now()+86400000).toISOString().slice(0,10);
   globalThis.fetch=async()=>new Response(JSON.stringify({
     title:"Bad Request",
-    detail:"Invalid subscription-key: oag-secret-value and request token=private-token-value"
+    errors:{query:["Invalid arrival filter"],subscription:["Invalid subscription-key: oag-secret-value and request token=private-token-value"]}
   }),{status:400,headers:{"content-type":"application/json"}});
   try{
     const response=await worker.fetch(req("airport=JFK&airline=AM&date="+date),envWithDb({OAG_SUBSCRIPTION_KEY:"oag-server-side-test-subscription"}));
