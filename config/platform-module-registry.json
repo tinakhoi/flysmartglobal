@@ -390,8 +390,7 @@
         "worker/src/source-discovery.js"
       ],
       "clientApi": [
-        "/api/global-search",
-        "/api/travel-safety/sources"
+        "/api/global-search"
       ],
       "workerApi": [
         "/api/global-search",
@@ -408,7 +407,7 @@
         "admin-review"
       ],
       "status": "source_present",
-      "notes": "Global search and legal sources have client callers; /api/global-news currently has a Worker route but no caller in the registered frontend entry points, so frontend integration is an explicit gap to close during module completion."
+      "notes": "Global search and legal sources have client callers. /api/global-news and /api/travel-safety/sources currently have Worker routes but no caller in the registered frontend entry points; both are explicit frontend integration gaps to close during module completion."
     }
   ],
   "globalAcceptanceGates": [
