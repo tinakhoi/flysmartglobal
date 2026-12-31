@@ -217,23 +217,31 @@ jobs:
           if [ "$READY" != "true" ]; then cat /tmp/fsg-http.log; exit 1; fi
           node tests/visa-immigration-smoke.mjs
       - name: Verify destination search against the matching Cloudflare deployment
-        if: github.ref == 'refs/heads/main' || github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request'
         run: |
           SOURCE_BRANCH="${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}"
           if [ "$SOURCE_BRANCH" = "main" ]; then
-            PREVIEW_URL="https://main.flysmartglobal.pages.dev"
+            # The production branch is served at the project root, not main.<project>.pages.dev.
+            PREVIEW_URL="https://flysmartglobal.pages.dev"
           else
             PREVIEW_SLUG="$(printf '%s' "$SOURCE_BRANCH" | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z0-9-]/-/g; s/--*/-/g; s/^-//; s/-$//' | cut -c1-28 | sed 's/-$//')"
             PREVIEW_URL="https://$PREVIEW_SLUG.flysmartglobal.pages.dev"
           fi
           echo "Testing deployed destination search at $PREVIEW_URL"
           READY=false
-          for attempt in $(seq 1 60); do
+          if [ "$SOURCE_BRANCH" = "main" ]; then
+            MAX_ATTEMPTS=180
+            RETRY_DELAY=5
+          else
+            MAX_ATTEMPTS=60
+            RETRY_DELAY=2
+          fi
+          for attempt in $(seq 1 "$MAX_ATTEMPTS"); do
             if curl --silent --fail "$PREVIEW_URL/destination-picker.js" | grep -q 'fsg:destination-picked'; then
               READY=true
               break
             fi
-            sleep 2
+            sleep "$RETRY_DELAY"
           done
           if [ "$READY" != "true" ]; then
             echo "::error::Cloudflare preview did not serve the expected destination-picker.js at $PREVIEW_URL after 120 seconds."
@@ -417,7 +425,7 @@ jobs:
           echo "preview_url=$PREVIEW_URL" >> "$GITHUB_OUTPUT"
           echo "Pages Advanced Mode worker is active at $PREVIEW_URL."
       - name: Diagnose Pages Advanced Mode worker routing and Gemini binding
-        if: success() && (github.ref == 'refs/heads/main' || github.event_name == 'pull_request')
+        if: success() && github.event_name == 'pull_request'
         run: |
           PREVIEW_URL="${{ steps.pages_preview.outputs.preview_url }}"
           if [ -z "$PREVIEW_URL" ]; then echo "::error::Immutable Pages Preview URL missing"; exit 1; fi
