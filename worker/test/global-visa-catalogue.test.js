@@ -76,7 +76,7 @@ test("global visa source sync advances past a failed country instead of blocking
     const result=await syncGlobalVisaSources({DB},{batchSize:2});
     assert.equal(result.failed,1);
     assert.equal(failureWrites.length,1,"each failed country must be persisted for durable diagnosis");
-    assert.match(failureWrites[0].sql,/ON CONFLICT\\(sync_key,country_code,source_url\\) DO UPDATE/);
+    assert.match(failureWrites[0].sql,/ON CONFLICT\(sync_key,country_code,source_url\) DO UPDATE/);
     assert.equal(failureWrites[0].values[4],"HTTP_503");
     assert.equal(failureWrites[0].values[6],3,"the persisted attempt count must include all retries");
     assert.equal(failedCountryAttempts,3,"transient HTTP 503 failures must be retried twice before being recorded");
