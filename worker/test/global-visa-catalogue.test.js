@@ -180,6 +180,31 @@ test("global visa source sync does not mark a rotation fresh when an earlier bat
   }finally{globalThis.fetch=originalFetch;}
 });
 
+test("completed visa sync cycle clears stale failure count when every failed country recovered on retry",async()=>{
+  const originalFetch=globalThis.fetch;
+  const destinations=Array.from({length:120},(_,index)=>({iso2:String.fromCharCode(65+Math.floor(index/26))+String.fromCharCode(65+index%26),name:"Country "+index,url:"https://travelrequirements.info/data/destinations/"+index+".json"}));
+  const writes=[];
+  const DB={prepare(sql){const statement={values:[],bind(...values){this.values=values;return this;},async all(){if(sql.includes("FROM visa_reference_sync_failures WHERE sync_key=? AND resolved_at IS NULL ORDER BY"))return {results:[{country_code:destinations[2].iso2}]};if(sql.includes("FROM visa_reference_countries"))return {results:destinations.map(item=>({country_code:item.iso2,country_name:item.name}))};return {results:[]};},async first(){if(sql.includes("SELECT next_index,total_destinations"))return {next_index:109,total_destinations:120,last_sync_at:null,cycle_failed_count:1,last_cycle_completed_at:null,last_cycle_failed_count:1};if(sql.includes("SELECT COUNT(*) AS total FROM visa_reference_sync_failures"))return {total:0};return null;},async run(){if(sql.startsWith("UPDATE visa_reference_sync_state"))writes.push({sql,values:this.values});return {meta:{changes:1}};}};return statement;}};
+  globalThis.fetch=async url=>{
+    const value=String(url);
+    if(value==="https://travelrequirements.info/data/index.json")return new Response(JSON.stringify({destinations}),{status:200,headers:{"content-type":"application/json"}});
+    if(value==="https://passportprivilege.co/data/official-visa-sites.json")return new Response(JSON.stringify({destinations:[]}),{status:200,headers:{"content-type":"application/json"}});
+    const index=Number(value.slice(value.lastIndexOf("/")+1).replace(".json",""));
+    return new Response(JSON.stringify({iso2:destinations[index].iso2,meta:{primarySources:[]}}),{status:200,headers:{"content-type":"application/json"}});
+  };
+  try{
+    const result=await syncGlobalVisaSources({DB});
+    assert.equal(result.cycleComplete,true);
+    assert.equal(result.failed,0);
+    assert.equal(result.cycleFailedCount,0,"a recovered failure must not poison the completed cycle");
+    assert.equal(result.lastCycleFailedCount,0);
+    assert.ok(result.lastSyncAt,"a complete rotation with no open failures can be marked fresh");
+    assert.equal(writes.length,1);
+    assert.equal(writes[0].values[2],result.lastAttemptAt);
+    assert.equal(writes[0].values[7],0);
+  }finally{globalThis.fetch=originalFetch;}
+});
+
 test("global source sync imports only government-labelled eVisa portal candidates",async()=>{
   const originalFetch=globalThis.fetch;
   const destinations=Array.from({length:120},(_,i)=>({iso2:i===0?"US":"CA",name:i===0?"United States":"Canada",url:"https://travelrequirements.info/data/destinations/"+i+".json"}));
