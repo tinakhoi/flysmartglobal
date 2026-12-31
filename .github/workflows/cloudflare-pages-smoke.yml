@@ -120,8 +120,13 @@ jobs:
           PAYLOAD='{"message":"Name two distinctive places to visit in Kyoto, Japan.","language":"en"}'
           AI_STATUS=$(curl -sS --max-time 35 -X POST "$BASE/api/chat" \
             -H 'Content-Type: application/json' -H 'Accept: application/json' \
-            --data "$PAYLOAD" -o /tmp/fsg-ai-chat.json -w '%{http_code}')
+            --data "$PAYLOAD" -D /tmp/fsg-ai-chat.headers -o /tmp/fsg-ai-chat.json -w '%{http_code}')
           echo "Pages AI chat HTTP status: $AI_STATUS"
+          if ! tr '[:upper:]' '[:lower:]' < /tmp/fsg-ai-chat.headers | grep -qi 'x-fsg-gemini-handler: pages-advanced-worker'; then
+            echo "::error::POST /api/chat did not return from the Pages Advanced Mode Gemini handler."
+            cat /tmp/fsg-ai-chat.headers || true
+            exit 1
+          fi
           if [[ "$AI_STATUS" == "405" ]]; then
             echo "::error::Pages Advanced Mode worker did not handle POST /api/chat; refusing to mask the routing failure with a direct Worker fallback."
             exit 1
