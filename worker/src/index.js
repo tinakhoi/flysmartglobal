@@ -1164,7 +1164,8 @@ async function handle(request,env,executionCtx){
     return json({ok:true,wallet:{id:walletId,asset_code:assetCode},created:true,moneyMovementEnabled:false},201,headers);
   }
   const publicVisaReferenceRead=method==="GET"&&new Set(["/api/legal/coverage","/api/visa/global-catalogue","/api/visa/document-types","/api/visa/crosscheck","/api/visa/reference-data","/api/visa/official-portals","/api/aviation/airports","/api/aviation/airlines","/api/aviation/flight-status","/api/aviation/providers","/api/aviation/schedule-provider-status"]).has(path);
-  if(path.startsWith("/api/")&&!user&&!publicVisaReferenceRead&&!(path==="/api/partner/postback"&&method==="POST")&&!(path==="/api/partner/applications"&&method==="POST"))return fail("Authentication required.",401);
+  const publicMarketplaceRead=path==="/api/marketplace/products"&&method==="GET";
+  if(path.startsWith("/api/")&&!user&&!publicVisaReferenceRead&&!publicMarketplaceRead&&!(path==="/api/partner/postback"&&method==="POST")&&!(path==="/api/partner/applications"&&method==="POST"))return fail("Authentication required.",401);
 
   const merchantResponse = await handleMerchantRoutes({ request, env, path, method, user, headers });
   if (merchantResponse) return merchantResponse;
