@@ -337,3 +337,15 @@ test("legal monitor returns actionable per-source HTTP failure details without f
     assert.deepEqual(result.failures.map(item=>item.id).sort(),["blocked-403","blocked-503"]);
   }finally{globalThis.fetch=originalFetch;}
 });
+
+
+test("public legal-source registry avoids per-source change-table scans",async()=>{
+  let queried="";
+  const rows=[{id:"mx-inm",country_code:"MX",monitor_status:"pending"}];
+  const DB={prepare(sql){queried=sql;return {all:async()=>({results:rows})};}};
+  const result=await publicLegalSources({DB});
+  assert.equal(result.ok,true);
+  assert.deepEqual(result.sources,rows);
+  assert.doesNotMatch(queried,/EXISTS\s*\(\s*SELECT.*legal_source_changes/is);
+  assert.match(queried,/LIMIT 500$/);
+});
