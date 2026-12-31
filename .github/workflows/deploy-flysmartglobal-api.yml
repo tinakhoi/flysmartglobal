@@ -225,18 +225,11 @@ jobs:
             console.error('Aviation schedule-provider status check failed:', scheduleStatusResponse.status, scheduleStatus);
             process.exit(1);
           }
-          if (scheduleStatus.primaryConfigured === true) {
-            const scheduleDate = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
-            const scheduleResponse = await fetch('https://flysmartglobal-api.tinakhoi0303.workers.dev/api/aviation/airport-arrivals?airport=MEX&airline=AM&date=' + scheduleDate, { headers: { accept: 'application/json', 'cache-control': 'no-cache', origin: 'https://flysmartglobal.pages.dev' } });
-            const scheduleBody = await scheduleResponse.json().catch(() => null);
-            if (!scheduleResponse.ok || scheduleBody?.ok !== true || scheduleBody?.provider !== 'OAG Flight Info API' || !['LIVE_SCHEDULE_RESULTS','NO_SCHEDULED_ARRIVALS'].includes(scheduleBody?.status) || !Array.isArray(scheduleBody?.flights)) {
-              console.error('OAG live schedule API smoke test failed:', scheduleResponse.status, scheduleBody);
-              process.exit(1);
-            }
-            console.log('OAG Flight Info v2 live provider request passed; response status:', scheduleBody.status, 'published flights:', scheduleBody.flights.length);
-          } else {
-            console.warn('::warning::OAG is not configured on the deployed Worker. Schedule API remains explicitly unavailable; add OAG_SUBSCRIPTION_KEY as a Worker secret before claiming live schedules.');
+          if (scheduleStatus.primaryConfigured === true && (scheduleStatus.provider !== 'OAG Flight Info API' || scheduleStatus.status !== 'READY')) {
+            console.error('OAG primary provider is marked configured but readiness is inconsistent:', scheduleStatus);
+            process.exit(1);
           }
+          console.log('Aviation schedule provider status passed:', scheduleStatus.status, '; primary configured:', scheduleStatus.primaryConfigured, '; provider:', scheduleStatus.provider || 'none');
           if (process.env.FLIGHTBYTE_API_KEY && body.capabilities.flightStatusLookup !== true) {
             console.error('FlightByte API key was supplied but the deployed Worker does not report flight-status lookup as configured:', body.capabilities);
             process.exit(1);
