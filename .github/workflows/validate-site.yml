@@ -532,6 +532,12 @@ jobs:
           }
           const coverage = await get("/api/legal/coverage");
           if (!Number.isFinite(coverage.coverage?.monitoredSources)) throw new Error("Pages preview did not return Global Visa Intelligence coverage.");
+          const syncDiagnostics = await fetch(base + "/api/admin/legal/source-sync-failures", { headers: { accept: "application/json", "cache-control": "no-cache" } });
+          const syncDiagnosticsBody = await syncDiagnostics.json().catch(() => null);
+          if (syncDiagnostics.status !== 401 || syncDiagnosticsBody?.ok !== false || !/Authentication required/i.test(syncDiagnosticsBody?.error || "")) {
+            throw new Error("Admin-only visa sync diagnostics must reject unauthenticated Preview requests with JSON 401; got " + syncDiagnostics.status + " " + JSON.stringify(syncDiagnosticsBody));
+          }
+          console.log("Admin-only visa sync diagnostics route correctly rejects unauthenticated requests.");
           const portals = await get("/api/visa/official-portals?country=MX");
           if (portals.classification !== "PORTAL_LINK_CANDIDATE_NOT_FSG_VERIFIED" || !portals.destination?.programmes?.length) throw new Error("Pages preview portal catalogue response is invalid.");
           const reference = await get("/api/visa/reference-data?destination=MX");
