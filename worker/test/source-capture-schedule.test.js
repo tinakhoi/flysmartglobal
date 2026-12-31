@@ -14,7 +14,7 @@ test("production source snapshots and visa sync are scheduled while staging stay
   assert.doesNotMatch(stagingConfig, /^\s*crons\s*=/m, "staging must not run scheduled ingestion jobs against the limited staging D1 quota");
   assert.ok(worker.includes('if(controller.cron==="0 */6 * * *"){\n    ctx.waitUntil(syncGlobalVisaSources(env)'), "global visa sync must run in its own six-hour invocation");
   assert.ok(config.includes('"*/15 * * * *"'), "FlightByte webhook retries must remain responsive");
-  assert.doesNotMatch(config, /"15 \\*\\/6 \\* \\* \\*"/, "do not add another account-level cron trigger");
+  assert.ok(!config.includes('"15 */6 * * *"'), "do not add another account-level cron trigger");
   const fifteenMinuteStart = worker.indexOf('if(controller.cron==="*/15 * * * *"){');
   const sixHourStart = worker.indexOf('if(controller.cron==="30 */6 * * *"){');
   assert.ok(fifteenMinuteStart >= 0 && sixHourStart > fifteenMinuteStart);
