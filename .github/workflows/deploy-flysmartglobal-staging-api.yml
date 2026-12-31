@@ -265,6 +265,27 @@ jobs:
             console.error("Staging legal coverage/sync state could not be read:", coverageResponse.status, coverage?.error || coverage);
             process.exit(1);
           }
+          const sourcesResponse = await fetch(base + "/api/admin/legal/sources", {
+            headers: { accept: "application/json", cookie, "cache-control": "no-cache", origin: "https://flysmartglobal.pages.dev" }
+          });
+          const sourcesBody = await sourcesResponse.json().catch(() => null);
+          if (!sourcesResponse.ok || sourcesBody?.ok !== true || !Array.isArray(sourcesBody.sources)) {
+            console.error("Authenticated legal source diagnostics query failed:", sourcesResponse.status, sourcesBody?.error || sourcesBody);
+            process.exit(1);
+          }
+          const sourceErrorGroups = {};
+          const sourceErrorSamples = [];
+          for (const source of sourcesBody.sources.filter(item => item.last_error)) {
+            let host = "invalid-url";
+            try { host = new URL(source.url).hostname; } catch {}
+            const key = (source.last_http_status ?? "NETWORK") + "/" + String(source.last_error).slice(0, 100);
+            sourceErrorGroups[key] = (sourceErrorGroups[key] || 0) + 1;
+            if (sourceErrorSamples.length < 25) sourceErrorSamples.push({
+              country: source.country_code, topic: source.topic, host,
+              httpStatus: source.last_http_status ?? null,
+              error: String(source.last_error).slice(0, 180)
+            });
+          }
           console.log("Authenticated staging D1 diagnostics passed:", JSON.stringify({
             recorded: body.summary.recorded,
             open: body.summary.open,
@@ -275,6 +296,10 @@ jobs:
             globalReferenceSources: coverage.globalReferenceSources,
             globalReferenceSync: coverage.globalReferenceSync,
             sourceCapture: coverage.sourceCapture,
+            legalSourceErrorGroups: sourceErrorGroups,
+            legalSourceErrorSamples: sourceErrorSamples,
+            legalSourcesWithErrors: sourcesBody.sources.filter(item => item.last_error).length,
+            legalSourcesChecked: sourcesBody.sources.filter(item => item.last_checked_at).length,
             officialSourceCaptureRun: {
               checked: capture.checked ?? null,
               changed: capture.changed ?? null,
