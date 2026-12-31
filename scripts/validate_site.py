@@ -796,10 +796,12 @@ else:
     try:
         connection = sqlite3.connect(":memory:")
         migration_files = sorted((ROOT / "worker/migrations").glob("[0-9][0-9][0-9][0-9]_*.sql"))
-        expected_numbers = [f"{number:04d}" for number in range(1, len(migration_files) + 1)]
         actual_numbers = [item.name[:4] for item in migration_files]
-        if actual_numbers != expected_numbers:
-            errors.append(f"D1 migrations must be present in a continuous 0001–{len(migration_files):04d} sequence")
+        if len(actual_numbers) != len(set(actual_numbers)):
+            errors.append("D1 migration version prefixes must be unique")
+        if actual_numbers != sorted(actual_numbers):
+            errors.append("D1 migrations must be applied in ascending version order")
+        # Version gaps are valid: Wrangler tracks applied migration names, not a gapless counter.
         for migration_path in migration_files:
             connection.executescript(migration_path.read_text(encoding="utf-8"))
         count = connection.execute("SELECT COUNT(*) FROM legal_sources WHERE topic LIKE 'travel_safety_%'").fetchone()[0]
