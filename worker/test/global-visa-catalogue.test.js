@@ -144,6 +144,7 @@ test("global visa source sync advances past a failed country instead of blocking
     assert.equal(result.failed,1);
     assert.equal(failureWrites.length,1,"each failed country must be persisted for durable diagnosis");
     assert.ok(failureWrites[0].sql.includes("ON CONFLICT(sync_key,country_code,source_url) DO UPDATE"));
+    assert.ok(failureWrites[0].sql.includes("attempts=visa_reference_sync_failures.attempts+excluded.attempts"));
     assert.equal(failureWrites[0].values[4],503,"the persisted HTTP status must remain numeric");
     assert.equal(failureWrites[0].values[5],"HTTP_503","the normalized error code is stored after the HTTP status");
     assert.equal(failureWrites[0].values[6],3,"the persisted attempt count must include all retries");
@@ -155,6 +156,37 @@ test("global visa source sync advances past a failed country instead of blocking
     assert.equal(updates[0][0],2);
     assert.equal(updates[0][2],null,"a failed partial pass must not be marked as a completed weekly sync");
     assert.equal(updates[0][4],1,"the failure count must persist across the full source rotation");
+  }finally{globalThis.fetch=originalFetch;}
+});
+
+test("visa sync retries retain cumulative attempts and actionable network error details",async()=>{
+  const originalFetch=globalThis.fetch;
+  const destinations=Array.from({length:120},(_,index)=>({
+    iso2:String.fromCharCode(65+Math.floor(index/26))+String.fromCharCode(65+index%26),
+    name:"Country "+index,
+    url:"https://travelrequirements.info/data/destinations/"+index+".json"
+  }));
+  const failureWrites=[];
+  const DB={prepare(sql){const statement={values:[],bind(...values){this.values=values;return this;},
+    async all(){if(sql.includes("visa_reference_sync_failures"))return {results:[{country_code:destinations[2].iso2}]};return {results:[]};},
+    async first(){return {next_index:40,cycle_failed_count:0};},
+    async run(){if(sql.startsWith("INSERT INTO visa_reference_sync_failures"))failureWrites.push({sql,values:this.values});return {meta:{changes:1}};}
+  };return statement;}};
+  globalThis.fetch=async url=>{
+    const value=String(url);
+    if(value==="https://travelrequirements.info/data/index.json")return new Response(JSON.stringify({destinations}),{status:200,headers:{"content-type":"application/json"}});
+    if(value==="https://passportprivilege.co/data/official-visa-sites.json")return new Response(JSON.stringify({destinations:[]}),{status:200,headers:{"content-type":"application/json"}});
+    throw new TypeError("fetch failed",{cause:{code:"ECONNRESET"}});
+  };
+  try{
+    const result=await syncGlobalVisaSources({DB},{batchSize:1});
+    assert.equal(result.failed,1);
+    assert.equal(failureWrites.length,1);
+    assert.ok(failureWrites[0].sql.includes("attempts=visa_reference_sync_failures.attempts+excluded.attempts"),"retries must accumulate, not reset, historical attempt counts");
+    assert.equal(failureWrites[0].values[6],3,"three network attempts in this invocation must be added to the historical count");
+    assert.match(failureWrites[0].values[5],/NETWORK_TYPERROR_ECONNRESET|NETWORK_TYPEERROR_ECONNRESET/,"the failure code must preserve a useful network cause");
+    assert.ok(result.failedCountries[0].error.includes("ECONNRESET"));
+    assert.equal(result.nextIndex,40,"retry-only work must not advance the regular cursor");
   }finally{globalThis.fetch=originalFetch;}
 });
 
