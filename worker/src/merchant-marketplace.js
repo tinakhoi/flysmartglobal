@@ -155,6 +155,130 @@ export async function handleMerchantRoutes({ request, env, path, method, user, h
     return json({ ok: true, branch: { id: branchId, branchName: name, status: "pending_verification" } }, 201, headers);
   }
 
+  const productsMatch = path.match(/^\/api\/merchant\/businesses\/([0-9a-fA-F-]{36})\/products$/);
+  const productItemMatch = path.match(/^\/api\/merchant\/businesses\/([0-9a-fA-F-]{36})\/products\/([0-9a-fA-F-]{36})$/);
+  if (productsMatch && (method === "GET" || method === "POST")) {
+    const businessId = productsMatch[1];
+    const member = await membership(env, businessId, user.id);
+    if (!member || member.status !== "active") return fail("Business access denied.", 403, headers);
+    if (method === "GET") {
+      const rows = await env.DB.prepare(
+        "SELECT id,item_type,sku,name,description,category_key,currency,price_minor,status,created_at,updated_at FROM products WHERE business_id=? ORDER BY updated_at DESC LIMIT 200"
+      ).bind(businessId).all();
+      return json({ ok: true, products: rows.results || [] }, 200, headers);
+    }
+    if (!["owner", "authorized_representative", "manager", "staff"].includes(member.member_role))
+      return fail("You do not have permission to manage the catalog.", 403, headers);
+    const b = await request.json().catch(() => null);
+    if (!b || typeof b !== "object" || Array.isArray(b)) return fail("Invalid catalog item.", 400, headers);
+    const itemType = text(b.itemType, 16), sku = text(b.sku, 80) || null;
+    const name = text(b.name, 180), description = text(b.description, 5000);
+    const categoryKey = text(b.categoryKey, 80) || null;
+    const currency = text(b.currency, 3).toUpperCase();
+    const priceMinor = Number(b.priceMinor);
+    if (!["product", "service"].includes(itemType) || !name ||
+        !/^[A-Z]{3}$/.test(currency) || !Number.isSafeInteger(priceMinor) || priceMinor < 0) {
+      return fail("Provide a valid product/service type, name, ISO currency and non-negative integer minor-unit price.", 400, headers);
+    }
+    const productId = id();
+    try {
+      await env.DB.prepare(
+        "INSERT INTO products(id,business_id,item_type,sku,name,description,category_key,currency,price_minor,status,created_by) VALUES(?,?,?,?,?,?,?,?,?,'draft',?)"
+      ).bind(productId, businessId, itemType, sku, name, description, categoryKey, currency, priceMinor, user.id).run();
+    } catch (error) {
+      if (/UNIQUE|constraint/i.test(String(error?.message || error))) return fail("This SKU is already used by this business.", 409, headers);
+      return fail("Catalog item could not be saved.", 500, headers);
+    }
+    await audit(env, user, "merchant.catalog_item.created", "product", productId, { businessId, itemType, status: "draft" });
+    return json({ ok: true, product: { id: productId, itemType, sku, name, currency, priceMinor, status: "draft" } }, 201, headers);
+  }
+
+  if (productItemMatch && method === "PATCH") {
+    const businessId = productItemMatch[1], productId = productItemMatch[2];
+    const member = await membership(env, businessId, user.id);
+    if (!member || member.status !== "active" || !["owner", "authorized_representative", "manager", "staff"].includes(member.member_role))
+      return fail("You do not have permission to manage this catalog item.", 403, headers);
+    const existing = await env.DB.prepare("SELECT id,status FROM products WHERE id=? AND business_id=?")
+      .bind(productId, businessId).first();
+    if (!existing) return fail("Catalog item not found.", 404, headers);
+    if (existing.status === "archived") return fail("Archived catalog items cannot be edited.", 409, headers);
+    const b = await request.json().catch(() => null);
+    if (!b || typeof b !== "object" || Array.isArray(b)) return fail("Invalid catalog item.", 400, headers);
+    const itemType = text(b.itemType, 16), sku = text(b.sku, 80) || null;
+    const name = text(b.name, 180), description = text(b.description, 5000);
+    const categoryKey = text(b.categoryKey, 80) || null;
+    const currency = text(b.currency, 3).toUpperCase(), priceMinor = Number(b.priceMinor);
+    if (!["product", "service"].includes(itemType) || !name ||
+        !/^[A-Z]{3}$/.test(currency) || !Number.isSafeInteger(priceMinor) || priceMinor < 0)
+      return fail("Provide a valid product/service type, name, ISO currency and non-negative integer minor-unit price.", 400, headers);
+    try {
+      const result = await env.DB.prepare(
+        "UPDATE products SET item_type=?,sku=?,name=?,description=?,category_key=?,currency=?,price_minor=?,status='draft',updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=? AND business_id=? AND status!='archived'"
+      ).bind(itemType, sku, name, description, categoryKey, currency, priceMinor, productId, businessId).run();
+      if (Number(result?.meta?.changes || 0) !== 1) return fail("Catalog item changed while being edited. Reload and try again.", 409, headers);
+    } catch (error) {
+      if (/UNIQUE|constraint/i.test(String(error?.message || error))) return fail("This SKU is already used by this business.", 409, headers);
+      return fail("Catalog item could not be updated.", 500, headers);
+    }
+    await audit(env, user, "merchant.catalog_item.updated", "product", productId, { businessId, status: "draft" });
+    return json({ ok: true, product: { id: productId, itemType, sku, name, currency, priceMinor, status: "draft" } }, 200, headers);
+  }
+
+  const inventoryMatch = path.match(/^\/api\/merchant\/businesses\/([0-9a-fA-F-]{36})\/branches\/([0-9a-fA-F-]{36})\/inventory$/);
+  if (inventoryMatch && (method === "GET" || method === "PUT")) {
+    const businessId = inventoryMatch[1], branchId = inventoryMatch[2];
+    const member = await membership(env, businessId, user.id);
+    if (!member || member.status !== "active") return fail("Business access denied.", 403, headers);
+    const branch = await env.DB.prepare("SELECT id FROM business_branches WHERE id=? AND business_id=?")
+      .bind(branchId, businessId).first();
+    if (!branch) return fail("Branch not found.", 404, headers);
+    if (method === "GET") {
+      const rows = await env.DB.prepare(
+        "SELECT i.id,i.product_id,i.variant_id,i.quantity_on_hand,i.quantity_reserved,i.availability_status,i.updated_at,p.name,p.sku,p.currency,p.price_minor FROM branch_inventory i JOIN products p ON p.id=i.product_id WHERE i.branch_id=? AND p.business_id=? ORDER BY p.name LIMIT 500"
+      ).bind(branchId, businessId).all();
+      return json({ ok: true, inventory: rows.results || [] }, 200, headers);
+    }
+    if (!["owner", "authorized_representative", "manager", "staff"].includes(member.member_role))
+      return fail("You do not have permission to update branch inventory.", 403, headers);
+    const b = await request.json().catch(() => null);
+    const productId = text(b?.productId, 36), variantId = text(b?.variantId, 36) || null;
+    const quantityOnHand = Number(b?.quantityOnHand), quantityReserved = Number(b?.quantityReserved ?? 0);
+    if (!/^[0-9a-fA-F-]{36}$/.test(productId) ||
+        !Number.isSafeInteger(quantityOnHand) || quantityOnHand < 0 ||
+        !Number.isSafeInteger(quantityReserved) || quantityReserved < 0 || quantityReserved > quantityOnHand ||
+        (variantId && !/^[0-9a-fA-F-]{36}$/.test(variantId)))
+      return fail("Provide a product and valid non-negative integer inventory quantities.", 400, headers);
+    const product = await env.DB.prepare("SELECT id,item_type FROM products WHERE id=? AND business_id=?")
+      .bind(productId, businessId).first();
+    if (!product) return fail("Product not found in this business.", 404, headers);
+    if (product.item_type !== "product") return fail("Service catalog items do not use stock inventory.", 400, headers);
+    if (variantId) {
+      const variant = await env.DB.prepare("SELECT id FROM product_variants WHERE id=? AND product_id=?")
+        .bind(variantId, productId).first();
+      if (!variant) return fail("Variant does not belong to this product.", 400, headers);
+    }
+    const existing = await env.DB.prepare("SELECT id FROM branch_inventory WHERE branch_id=? AND product_id=? AND variant_id IS ?")
+      .bind(branchId, productId, variantId).first();
+    const availability = quantityOnHand === 0 ? "out_of_stock" : "available";
+    if (existing) {
+      const result = await env.DB.prepare(
+        "UPDATE branch_inventory SET quantity_on_hand=?,quantity_reserved=?,availability_status=?,updated_by=?,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=?"
+      ).bind(quantityOnHand, quantityReserved, availability, user.id, existing.id).run();
+      if (Number(result?.meta?.changes || 0) !== 1) return fail("Inventory changed while being updated. Reload and try again.", 409, headers);
+    } else {
+      try {
+        await env.DB.prepare(
+          "INSERT INTO branch_inventory(id,branch_id,product_id,variant_id,quantity_on_hand,quantity_reserved,availability_status,updated_by) VALUES(?,?,?,?,?,?,?,?)"
+        ).bind(id(), branchId, productId, variantId, quantityOnHand, quantityReserved, availability, user.id).run();
+      } catch (error) {
+        if (/UNIQUE|constraint/i.test(String(error?.message || error))) return fail("Inventory was updated concurrently. Reload and try again.", 409, headers);
+        return fail("Branch inventory could not be saved.", 500, headers);
+      }
+    }
+    await audit(env, user, "merchant.branch_inventory.updated", "branch_inventory", branchId, { businessId, productId, variantId, quantityOnHand, quantityReserved });
+    return json({ ok: true, inventory: { branchId, productId, variantId, quantityOnHand, quantityReserved, availabilityStatus: availability } }, 200, headers);
+  }
+
   const submitMatch = path.match(/^\/api\/merchant\/businesses\/([0-9a-fA-F-]{36})\/submit$/);
   if (submitMatch && method === "POST") {
     const member = await membership(env, submitMatch[1], user.id);
