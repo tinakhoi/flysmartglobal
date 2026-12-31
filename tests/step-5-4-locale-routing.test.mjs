@@ -1,4 +1,5 @@
 import test from "node:test";
+import vm from "node:vm";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import worker, { localeRoute, pageLanguage, injectLocaleRuntime, apiOriginForHost, CHAT_LANGUAGE_NAMES } from "../_worker.js";
@@ -263,4 +264,25 @@ test("Partner Hub and Trust navigation buttons always have working destinations"
   assert.ok(travelerNavigationSource.includes('if(key==="trust")'));
   assert.ok(travelerNavigationSource.includes('getElementById("fsg-trust-links")'));
   assert.ok(travelerNavigationSource.includes('/#fsg-trust-links'));
+});
+
+
+test("traveler navigation has complete labels for all 15 locales", () => {
+  const start = travelerNavigationSource.indexOf("const copy=");
+  const end = travelerNavigationSource.indexOf(";\\n  const icon=", start);
+  assert.ok(start >= 0 && end > start, "traveler navigation dictionary must be present");
+  const expression = travelerNavigationSource.slice(start + "const copy=".length, end);
+  const dictionaries = vm.runInNewContext("(" + expression + ")");
+  const expected = manifest.languages.map(item => item.code).sort();
+  assert.deepEqual(Object.keys(dictionaries).sort(), expected);
+  const englishKeys = Object.keys(dictionaries.en).sort();
+  for (const locale of expected) {
+    assert.deepEqual(Object.keys(dictionaries[locale]).sort(), englishKeys, locale + " navigation labels must be complete");
+    for (const key of englishKeys) {
+      assert.equal(typeof dictionaries[locale][key], "string", locale + "." + key);
+      assert.ok(dictionaries[locale][key].trim(), locale + "." + key + " must not be empty");
+    }
+  }
+  assert.match(travelerNavigationSource, /window\\.FSGI18N\\?\\.language\\?\\.\\(\\)/);
+  assert.match(travelerNavigationSource, /window\\.FSG_ROUTE_LOCALE/);
 });
