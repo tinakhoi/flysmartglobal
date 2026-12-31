@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - "android/**"
+      - "tests/step-5-2-translator-smoke.mjs"
       - ".github/workflows/android-translator.yml"
   push:
     branches:
@@ -18,6 +19,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run Step 5.2 translator acceptance checks
+        run: node tests/step-5-2-translator-smoke.mjs
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
