@@ -11,7 +11,7 @@ import { checkVisaReadiness, getVisaRuleCoverage, answerVisaQuestion, SUPPORTED_
 import { runFlightPriceAlerts, validateAlertInput } from "./price-alerts.js";
 import { validateAffiliateEvent } from "./affiliate-events.js";
 import { syncTravelpayoutsFinance } from "./travelpayouts-finance.js";
-import { normalizeAirport, normalizeAirline, normalizeFlightAwareSchedule, isFlightAwareCommercialScheduleEnabled, validateFlightLookup } from "./aviation.js";
+import { normalizeAirport, normalizeAirline, normalizeFlightAwareSchedule, normalizeOagSchedule, isFlightAwareCommercialScheduleEnabled, validateFlightLookup } from "./aviation.js";
 import { getVisaDocumentTypes, getVisaIntelligenceBundle, syncGlobalVisaSources, listGlobalVisaSyncFailures } from "./global-visa-catalogue.js";
 import { receiveFlightByteWebhook, retryPendingFlightByteEvents } from "./flightbyte-webhook.js";
 import { createFlightWatch, listFlightWatches, cancelFlightWatch, listFlightNotifications, markFlightNotificationRead } from "./flightbyte-trip-watches.js";
@@ -711,29 +711,34 @@ async function handle(request,env,executionCtx){
     let flightByteWebhookReceiverReady=false,flightByteTripWatchNotificationsReady=false;
     try{await env.DB.prepare("SELECT COUNT(*) AS n FROM flightbyte_webhook_events").first();flightByteWebhookReceiverReady=Boolean(env.FLIGHTBYTE_WEBHOOK_SECRET);}catch{}
     try{await env.DB.prepare("SELECT COUNT(*) AS n FROM flightbyte_trip_watches").first();await env.DB.prepare("SELECT COUNT(*) AS n FROM flightbyte_notifications").first();flightByteTripWatchNotificationsReady=true;}catch{}
-    return json({ok:true,checkedAt:new Date().toISOString(),providers:{flightStatus:{name:"FlightByte",configured:!!env.FLIGHTBYTE_API_KEY,freePlan:{lookupsPerMonth:120,watchedFlightsPerMonth:3,commercialUse:true},supportsKnownFlightLookup:true,providerSupportsChangeWebhooks:true,fsgWebhookReceiverReady:flightByteWebhookReceiverReady,fsgTripWatchNotificationsReady:flightByteTripWatchNotificationsReady,fsgWebhookIntegration:flightByteWebhookReceiverReady&&flightByteTripWatchNotificationsReady,airportBoards:false,seatInventory:false,refreshSupported:true,setupSecret:"FLIGHTBYTE_API_KEY",webhookSecret:"FLIGHTBYTE_WEBHOOK_SECRET"},scheduledArrivals:{name:"FlightAware AeroAPI",configured:flightAwareConfigured,commercialLicenseRequired:true,setupSecret:"FLIGHTAWARE_API_KEY"},cachedFares:{name:"Travelpayouts Aviasales Data API",configured:!!env.TRAVELPAYOUTS_API_TOKEN,cachedOnly:true,liveOffersApiRequiresProviderApproval:true}},notice:"Flight status, published schedules, cached fares and bookable seat inventory are different data products. No provider status here confirms seats remain available."},200,{...headers,"Cache-Control":"no-store"});
+    return json({ok:true,checkedAt:new Date().toISOString(),providers:{flightStatus:{name:"FlightByte",configured:!!env.FLIGHTBYTE_API_KEY,freePlan:{lookupsPerMonth:120,watchedFlightsPerMonth:3,commercialUse:true},supportsKnownFlightLookup:true,providerSupportsChangeWebhooks:true,fsgWebhookReceiverReady:flightByteWebhookReceiverReady,fsgTripWatchNotificationsReady:flightByteTripWatchNotificationsReady,fsgWebhookIntegration:flightByteWebhookReceiverReady&&flightByteTripWatchNotificationsReady,airportBoards:false,seatInventory:false,refreshSupported:true,setupSecret:"FLIGHTBYTE_API_KEY",webhookSecret:"FLIGHTBYTE_WEBHOOK_SECRET"},scheduledArrivals:{name:env.OAG_SUBSCRIPTION_KEY?"OAG Schedules API":"FlightAware AeroAPI",provider:env.OAG_SUBSCRIPTION_KEY?"OAG":"FlightAware",configured:!!env.OAG_SUBSCRIPTION_KEY||flightAwareConfigured,commercialLicenseRequired:false,setupSecret:env.OAG_SUBSCRIPTION_KEY?"OAG_SUBSCRIPTION_KEY":"FLIGHTAWARE_API_KEY",providers:{oag:{configured:!!env.OAG_SUBSCRIPTION_KEY,api:"Schedules v1",setupSecret:"OAG_SUBSCRIPTION_KEY"},flightAware:{configured:flightAwareConfigured,commercialLicenseRequired:true,setupSecret:"FLIGHTAWARE_API_KEY"}}},cachedFares:{name:"Travelpayouts Aviasales Data API",configured:!!env.TRAVELPAYOUTS_API_TOKEN,cachedOnly:true,liveOffersApiRequiresProviderApproval:true}},notice:"Flight status, published schedules, cached fares and bookable seat inventory are different data products. No provider status here confirms seats remain available."},200,{...headers,"Cache-Control":"no-store"});
   }
 
   if(path==="/api/aviation/schedule-provider-status"&&method==="GET"){
-    const configured=isFlightAwareCommercialScheduleEnabled(env);
-    return json({ok:true,provider:"FlightAware AeroAPI",configured,status:configured?"READY":"SCHEDULE_PROVIDER_NOT_CONFIGURED",commercialLicenseRequired:true,notice:"No live schedule query is made by this status endpoint."},200,{...headers,"Cache-Control":"no-store"});
+    const oagConfigured=typeof env.OAG_SUBSCRIPTION_KEY==="string"&&env.OAG_SUBSCRIPTION_KEY.trim().length>=12;
+    const flightAwareConfigured=isFlightAwareCommercialScheduleEnabled(env);
+    const provider=oagConfigured?"OAG Schedules API":flightAwareConfigured?"FlightAware AeroAPI":null;
+    return json({ok:true,provider,configured:!!provider,status:provider?"READY":"SCHEDULE_PROVIDER_NOT_CONFIGURED",providers:{oag:{configured:oagConfigured,api:"Schedules v1",setupSecret:"OAG_SUBSCRIPTION_KEY"},flightAware:{configured:flightAwareConfigured,commercialLicenseRequired:true,setupSecret:"FLIGHTAWARE_API_KEY"}},notice:"A configured key is not proof of live schedule access. Only a successful provider response is classified as live."},200,{...headers,"Cache-Control":"no-store"});
   }
 
-  // FlightAware AeroAPI scheduled arrivals. API key is optional at deploy time and must
-  // be stored only as the Worker secret FLIGHTAWARE_API_KEY. One result page maximum.
+  // OAG is the preferred published-schedule source. FlightAware remains an explicitly
+  // licensed fallback. Provider keys are Worker secrets and never leave this runtime.
   if(path==="/api/aviation/airport-arrivals"&&method==="GET"){
     const airport=String(url.searchParams.get("airport")||"").trim().toUpperCase();
     const airline=String(url.searchParams.get("airline")||"").trim().toUpperCase();
     const airlineIcao=String(url.searchParams.get("airlineIcao")||"").trim().toUpperCase();
     const date=String(url.searchParams.get("date")||"").trim();
     if(!/^[A-Z]{3}$/.test(airport)||(!/^[A-Z0-9]{2}$/.test(airline)&&!(/^[A-Z]{3}$/.test(airlineIcao)&&!airline))||(airline&&!/^[A-Z0-9]{2}$/.test(airline))||(airlineIcao&&!/^[A-Z]{3}$/.test(airlineIcao))||!/^\d{4}-\d{2}-\d{2}$/.test(date)||!validDate(date))return fail("Choose a valid destination airport, IATA or ICAO airline code and travel date.");
-    if(!isFlightAwareCommercialScheduleEnabled(env))return json({ok:true,status:"SCHEDULE_PROVIDER_NOT_CONFIGURED",provider:"FlightAware AeroAPI",flights:[],message:"Live schedules require both a FlightAware business-to-consumer commercial license and the FLIGHTAWARE_API_KEY Worker secret. Personal or evaluation keys are not permitted. No flight numbers are guessed."},200,headers);
+    const oagConfigured=typeof env.OAG_SUBSCRIPTION_KEY==="string"&&env.OAG_SUBSCRIPTION_KEY.trim().length>=12;
+    const flightAwareConfigured=isFlightAwareCommercialScheduleEnabled(env);
+    if(!oagConfigured&&!flightAwareConfigured)return json({ok:true,status:"SCHEDULE_PROVIDER_NOT_CONFIGURED",provider:null,flights:[],message:"No live schedule provider is configured. Add OAG_SUBSCRIPTION_KEY for OAG Schedules API, or a commercially licensed FlightAware AeroAPI key. No flight numbers or times are guessed."},200,headers);
     const today=new Date().toISOString().slice(0,10),maxDate=new Date(Date.now()+86400000).toISOString().slice(0,10);
-    if(date<today)return json({ok:true,status:"HISTORICAL_SCHEDULE_NOT_AVAILABLE",provider:"FlightAware AeroAPI",flights:[],message:"This endpoint provides upcoming scheduled arrivals only."},200,headers);
-    if(date>maxDate)return json({ok:true,status:"SCHEDULE_LOOKAHEAD_LIMIT",provider:"FlightAware AeroAPI",flights:[],maxDaysAhead:2,message:"FlightAware scheduled-arrivals lookup currently supports dates through tomorrow in this one-day query window."},200,headers);
+    if(date<today)return json({ok:true,status:"HISTORICAL_SCHEDULE_NOT_AVAILABLE",provider:oagConfigured?"OAG Schedules API":"FlightAware AeroAPI",flights:[],message:"This endpoint provides upcoming scheduled arrivals only."},200,headers);
+    if(!oagConfigured&&date>maxDate)return json({ok:true,status:"SCHEDULE_LOOKAHEAD_LIMIT",provider:"FlightAware AeroAPI",flights:[],maxDaysAhead:2,message:"FlightAware scheduled-arrivals lookup currently supports dates through tomorrow in this one-day query window."},200,headers);
     const operator=airlineIcao||airline;
-    const cache=globalThis.caches?.default,cacheKey=new URL("https://flysmartglobal-api.tinakhoi0303.workers.dev/__cache/flightaware-arrivals");
-    cacheKey.searchParams.set("airport",airport);cacheKey.searchParams.set("airline",operator);cacheKey.searchParams.set("date",date);
+    const provider=oagConfigured?"OAG Schedules API":"FlightAware AeroAPI";
+    const cache=globalThis.caches?.default,cacheKey=new URL("https://flysmartglobal-api.tinakhoi0303.workers.dev/__cache/aviation-arrivals");
+    cacheKey.searchParams.set("provider",provider);cacheKey.searchParams.set("airport",airport);cacheKey.searchParams.set("airline",operator);cacheKey.searchParams.set("date",date);
     if(cache){const cached=await cache.match(new Request(cacheKey.toString()));if(cached)return new Response(cached.body,cached);}
     const rateKey=await sign("flightaware-schedule|"+(request.headers.get("CF-Connecting-IP")||"unknown"),env.SESSION_SECRET);
     const recent=await env.DB.prepare("SELECT COUNT(*) AS n FROM auth_attempts WHERE attempt_key=? AND attempted_at>datetime('now','-10 seconds')").bind(rateKey).first();
@@ -741,18 +746,43 @@ async function handle(request,env,executionCtx){
     const daily=await env.DB.prepare("SELECT COUNT(*) AS n FROM auth_attempts WHERE attempt_key=? AND attempted_at>datetime('now','-1 day')").bind(rateKey).first();
     if(Number(daily?.n||0)>=50)return json({ok:true,status:"SCHEDULE_RATE_LIMITED",provider:"FlightAware AeroAPI",flights:[],message:"Daily live schedule lookup limit reached."},200,headers);
     await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) VALUES(?,?)").bind(randomId(),rateKey).run();
-    const upstream=new URL("https://aeroapi.flightaware.com/aeroapi/airports/"+encodeURIComponent(airport)+"/flights/scheduled_arrivals");
-    upstream.searchParams.set("airline",operator);upstream.searchParams.set("start",date);upstream.searchParams.set("end",new Date(Date.parse(date+"T00:00:00Z")+86400000).toISOString().slice(0,10));upstream.searchParams.set("max_pages","1");
-    let payload;
+    let flights=[],payload=null,upstream,providerStatus;
     try{
-      const response=await fetch(upstream.toString(),{headers:{Accept:"application/json","x-apikey":env.FLIGHTAWARE_API_KEY},signal:AbortSignal.timeout(12000)});
-      payload=await response.json().catch(()=>null);
-      if(response.status===401||response.status===403)return json({ok:true,status:"SCHEDULE_PROVIDER_ERROR",provider:"FlightAware AeroAPI",flights:[],message:"FlightAware rejected the API key or this subscription does not include scheduled arrivals."},200,headers);
-      if(response.status===429)return json({ok:true,status:"SCHEDULE_RATE_LIMITED",provider:"FlightAware AeroAPI",flights:[],message:"The FlightAware API quota or rate limit has been reached."},200,headers);
-      if(!response.ok||!Array.isArray(payload?.flights))return json({ok:true,status:"SCHEDULE_PROVIDER_UNAVAILABLE",provider:"FlightAware AeroAPI",flights:[],message:"The flight schedule provider is temporarily unavailable."},200,headers);
-    }catch{return json({ok:true,status:"SCHEDULE_PROVIDER_UNAVAILABLE",provider:"FlightAware AeroAPI",flights:[],message:"The flight schedule provider could not be reached."},200,headers);}
-    const flights=payload.flights.map(row=>normalizeFlightAwareSchedule(row,airport,operator)).filter(Boolean);
-    const result=json({ok:true,status:flights.length?"LIVE_SCHEDULE_RESULTS":"NO_SCHEDULED_ARRIVALS",provider:"FlightAware AeroAPI",source:"FlightAware AeroAPI",attribution:"FlightAware AeroAPI",checkedAt:new Date().toISOString(),airport,airline:operator,date,flights,totalReturned:flights.length,resultsPageLimit:1,notice:"Schedule availability depends on provider coverage and subscription. Confirm final times with the airline."},200,{...headers,"Cache-Control":"public, max-age=300"});
+      if(oagConfigured){
+        const departureStart=new Date(Date.parse(date+"T00:00:00Z")-86400000).toISOString().slice(0,10);
+        upstream=new URL("https://api.oag.com/flights");
+        upstream.searchParams.set("ArrivalAirport",airport);
+        upstream.searchParams.set("DepartureDate",departureStart+"/"+date);
+        if(airline)upstream.searchParams.set("IataCarrierCode",airline);
+        if(airlineIcao)upstream.searchParams.set("IcaoCarrierCode",airlineIcao);
+        upstream.searchParams.set("Limit","1000");
+        const response=await fetch(upstream.toString(),{headers:{Accept:"application/json","Subscription-Key":env.OAG_SUBSCRIPTION_KEY},signal:AbortSignal.timeout(12000)});
+        payload=await response.json().catch(()=>null);
+        if(response.status===401||response.status===403)return json({ok:true,status:"SCHEDULE_PROVIDER_ERROR",provider,flights:[],message:"OAG rejected the subscription key or the Schedules API is not enabled for this subscription."},200,headers);
+        if(response.status===429)return json({ok:true,status:"SCHEDULE_RATE_LIMITED",provider,flights:[],message:"The OAG API quota or rate limit has been reached."},200,headers);
+        if(!response.ok||!Array.isArray(payload?.data))return json({ok:true,status:"SCHEDULE_PROVIDER_UNAVAILABLE",provider,flights:[],message:"OAG Schedules API is temporarily unavailable or returned an unexpected response."},200,headers);
+        const candidates=[];
+        for(const row of payload.data){
+          for(const depDate of [departureStart,date]){
+            const item=normalizeOagSchedule(row,{airport,airline,airlineIcao,departureDate:depDate,arrivalDate:date});
+            if(item)candidates.push(item);
+          }
+        }
+        flights=[...new Map(candidates.map(item=>[item.flightNumber+"|"+item.departureAirport+"|"+item.departureTime,item])).values()];
+        providerStatus=flights.length?"LIVE_SCHEDULE_RESULTS":"NO_SCHEDULED_ARRIVALS";
+      }else{
+        upstream=new URL("https://aeroapi.flightaware.com/aeroapi/airports/"+encodeURIComponent(airport)+"/flights/scheduled_arrivals");
+        upstream.searchParams.set("airline",operator);upstream.searchParams.set("start",date);upstream.searchParams.set("end",new Date(Date.parse(date+"T00:00:00Z")+86400000).toISOString().slice(0,10));upstream.searchParams.set("max_pages","1");
+        const response=await fetch(upstream.toString(),{headers:{Accept:"application/json","x-apikey":env.FLIGHTAWARE_API_KEY},signal:AbortSignal.timeout(12000)});
+        payload=await response.json().catch(()=>null);
+        if(response.status===401||response.status===403)return json({ok:true,status:"SCHEDULE_PROVIDER_ERROR",provider,flights:[],message:"FlightAware rejected the API key or this subscription does not include scheduled arrivals."},200,headers);
+        if(response.status===429)return json({ok:true,status:"SCHEDULE_RATE_LIMITED",provider,flights:[],message:"The FlightAware API quota or rate limit has been reached."},200,headers);
+        if(!response.ok||!Array.isArray(payload?.flights))return json({ok:true,status:"SCHEDULE_PROVIDER_UNAVAILABLE",provider,flights:[],message:"The flight schedule provider is temporarily unavailable."},200,headers);
+        flights=payload.flights.map(row=>normalizeFlightAwareSchedule(row,airport,operator)).filter(Boolean);
+        providerStatus=flights.length?"LIVE_SCHEDULE_RESULTS":"NO_SCHEDULED_ARRIVALS";
+      }
+    }catch{return json({ok:true,status:"SCHEDULE_PROVIDER_UNAVAILABLE",provider,flights:[],message:"The flight schedule provider could not be reached."},200,headers);}
+    const result=json({ok:true,status:providerStatus,provider,source:provider,attribution:provider,checkedAt:new Date().toISOString(),airport,airline:operator,date,flights,totalReturned:flights.length,resultsPageLimit:1,notice:"These are published schedule records, not live position or seat inventory. Local times are shown as supplied by the schedule provider; confirm changes with the airline."},200,{...headers,"Cache-Control":"public, max-age=300"});
     if(cache){const copy=result.clone();await cache.put(new Request(cacheKey.toString()),copy);}
     return result;
   }
