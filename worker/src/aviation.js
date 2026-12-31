@@ -51,3 +51,38 @@ export function isFlightAwareCommercialScheduleEnabled(env){
   );
 }
 
+
+function shiftIsoDate(value,days){
+  const date=new Date(value+"T00:00:00Z");
+  if(!Number.isFinite(date.getTime()))return null;
+  date.setUTCDate(date.getUTCDate()+days);
+  return date.toISOString().slice(0,10);
+}
+
+export function normalizeOagSchedule(row,{airport,airline,airlineIcao,departureDate,arrivalDate}={}){
+  if(!row||typeof row!=="object"||!/^\\d{4}-\\d{2}-\\d{2}$/.test(String(departureDate||"")))return null;
+  const iata=String(row.carrierCode?.iata||"").trim().toUpperCase();
+  const icao=String(row.carrierCode?.icao||"").trim().toUpperCase();
+  const expectedIata=String(airline||"").trim().toUpperCase();
+  const expectedIcao=String(airlineIcao||"").trim().toUpperCase();
+  if((expectedIata&&iata!==expectedIata)||(expectedIcao&&icao!==expectedIcao)||(!expectedIata&&!expectedIcao))return null;
+  const arrivalAirport=String(row.arrival?.airport?.iata||"").trim().toUpperCase();
+  const departureAirport=String(row.departure?.airport?.iata||"").trim().toUpperCase();
+  if(!/^[A-Z]{3}$/.test(arrivalAirport)||arrivalAirport!==String(airport||"").trim().toUpperCase()||! /^[A-Z]{3}$/.test(departureAirport))return null;
+  const start=String(row.effectivePeriod?.startDate||"");
+  const end=String(row.effectivePeriod?.endDate||"");
+  if((start&&departureDate<start)||(end&&departureDate>end))return null;
+  const dayNames=["sunday","monday","tuesday","wednesday","thursday","friday","saturday"];
+  const weekday=dayNames[new Date(departureDate+"T00:00:00Z").getUTCDay()];
+  if(Array.isArray(row.legDaysOfOperation)&&row.legDaysOfOperation.length&&!row.legDaysOfOperation.map(x=>String(x).toLowerCase()).includes(weekday))return null;
+  const interval=Number.isInteger(row.arrivalIntervalDays)?row.arrivalIntervalDays:0;
+  const actualArrivalDate=shiftIsoDate(departureDate,interval);
+  if(!actualArrivalDate||actualArrivalDate!==arrivalDate)return null;
+  const number=String(row.flightNumber??"").trim();
+  if(!/^\\d{1,4}$/.test(number)||!/^([A-Z0-9]{2,3})$/.test(iata||icao))return null;
+  const flightNumber=(iata||icao)+number+String(row.serviceSuffix||"").trim().toUpperCase();
+  const departureLocalTime=String(row.departure?.passengerLocalTime||"").trim();
+  const arrivalLocalTime=String(row.arrival?.passengerLocalTime||"").trim();
+  if(!/^\\d{2}:\\d{2}$/.test(departureLocalTime)||!/^\\d{2}:\\d{2}$/.test(arrivalLocalTime))return null;
+  return {flightNumber,departureAirport,arrivalAirport,departureTime:departureDate+"T"+departureLocalTime,arrivalTime:actualArrivalDate+"T"+arrivalLocalTime,departureLocalTime,arrivalLocalTime,airline:String(row.carrierName||iata||icao).trim(),source:"OAG Schedules API",scheduleFingerprint:String(row.oagFingerprint||"")||null,scheduleType:"published_schedule",timesAreLocal:true};
+}
