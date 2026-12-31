@@ -213,3 +213,29 @@ test("admin affiliate finance sync records an auditable outcome without exposing
   assert.equal(details.skipped,"travelpayouts_token_not_configured");
   assert.equal(Object.keys(details).some(key=>/token|secret|password|key/i.test(key)&&key!=="skipped"),false);
 });
+
+
+test("creating a consular office draft writes an audit record with source and jurisdiction metadata", async () => {
+  const admin=await registeredAs("admin");
+  const response=await worker.fetch(req("/api/admin/visa/application-offices","POST",{
+    destinationCountry:"JP",
+    officeName:"Embassy of Japan",
+    officeType:"embassy",
+    jurisdictionDescription:"Handles applications from residents in the defined consular district.",
+    acceptedResidenceCountries:["MX"],
+    submissionModes:["in_person"],
+    hostCountry:"MX",
+    sourceUrl:"https://www.mofa.go.jp/",
+    effectiveFrom:"2026-01-01"
+  },admin.cookie),admin.env);
+  assert.equal(response.status,201);
+  const data=await json(response);
+  const auditStatement=admin.statements.find(x=>x.sql.includes("INSERT INTO audit_logs")&&x.params[2]==="visa.application_office.created");
+  assert.ok(auditStatement,"consular office draft creation must create an audit event");
+  const details=JSON.parse(auditStatement.params[5]);
+  assert.equal(details.destinationCountry,"JP");
+  assert.equal(details.officeType,"embassy");
+  assert.equal(details.hostCountry,"MX");
+  assert.equal(details.sourceUrl,"https://www.mofa.go.jp/");
+  assert.equal(typeof data.id,"string");
+});
