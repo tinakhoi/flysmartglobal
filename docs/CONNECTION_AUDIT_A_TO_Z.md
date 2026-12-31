@@ -74,7 +74,7 @@ The health endpoint reports whether credentials/bindings are configured. A confi
 ## 5. Known blockers and incomplete requirements
 
 - `/api/legal/coverage` previously returned HTTP 503 `D1_DAILY_ROW_READ_LIMIT`. Visa checks must continue to fail closed; do not bypass source verification or invent rules.
-- D1 staging application of migrations 0041–0043 was not confirmed due the Cloudflare daily row-read quota. Migration 0044 has only been validated in isolated SQLite so far; remote staging application is still pending.
+- The integrated staging deployment was attempted on 2026-12-31. Local tests and migration smoke passed, but the remote staging D1 migration step failed with Cloudflare D1 free-tier daily row-read limit code 7500. The workflow stopped before secret sync, staging Worker deploy and live OAG smoke. Migrations 0041–0044 are therefore not confirmed remotely. Retry after the UTC quota reset; do not upgrade the Cloudflare plan without explicit approval.
 - The credentialed A2 Preview authentication test is skipped when test credentials are unavailable. Anonymous auth-boundary checks are being added, but they do not replace a credentialed end-to-end account/admin test.
 - Some feature-specific UI dictionaries (including Safe Trip and parts of Visa/Global Law) still contain only EN/ES/VI copy. The 15-locale route and selected API paths do not prove every dynamic string, form, date, currency, RTL and SEO path is fully localized.
 - If a source website has no usable HTML language attribute, Content-Language header or language metadata, the Reader still uses its documented English fallback; it does not claim reliable automatic language detection.
