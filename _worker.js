@@ -4,7 +4,8 @@
  * is not yet translated, the English asset is served with an explicit fallback
  * marker; no missing translation is silently presented as complete.
  */
-const PRODUCTION_HOSTS = new Set(["flysmartglobal.pages.dev", "flysmartglobalworld.com", "www.flysmartglobalworld.com"]);
+const PRODUCTION_HOST = "flysmartglobal.pages.dev";
+const PRODUCTION_HOSTS = new Set([PRODUCTION_HOST, "flysmartglobalworld.com", "www.flysmartglobalworld.com"]);
 const PRODUCTION_API_ORIGIN = "https://flysmartglobal-api.tinakhoi0303.workers.dev";
 const STAGING_API_ORIGIN = "https://flysmartglobal-api-staging.tinakhoi0303.workers.dev";
 function apiOriginForHost(hostname) {
