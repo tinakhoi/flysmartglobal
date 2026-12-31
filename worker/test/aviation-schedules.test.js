@@ -95,7 +95,7 @@ test("scheduled-arrival lookup accepts an ICAO-only carrier reference",async()=>
     const body=await response.json();
     assert.equal(response.status,200);
     assert.equal(body.status,"SCHEDULE_PROVIDER_NOT_CONFIGURED");
-    assert.equal(body.provider,"FlightAware AeroAPI");
+    assert.equal(body.provider,null);
     assert.deepEqual(body.flights,[]);
     assert.equal(called,false);
   }finally{globalThis.fetch=originalFetch;}
@@ -198,5 +198,68 @@ test("FlightByte lookup uses the Worker secret and returns the provider flight s
     assert.equal(body.flight.flightKey,"AA123:2027-01-15@MEX-JFK");
     assert.ok(requestedUrl.startsWith("https://api.flightbyte.dev/v1/flights/"));
     assert.equal(requestedKey,"server-only-test-key");
+  }finally{globalThis.fetch=originalFetch;}
+});
+
+
+test("OAG Flight Info v2 schedule status is ready when the server-side subscription key exists",async()=>{
+  const response=await worker.fetch(new Request("https://api.example.test/api/aviation/schedule-provider-status"),envWithDb({OAG_SUBSCRIPTION_KEY:"oag-server-side-test-subscription"}));
+  const body=await response.json();
+  assert.equal(response.status,200);
+  assert.equal(body.status,"READY");
+  assert.equal(body.provider,"OAG Flight Info API");
+  assert.equal(body.primaryConfigured,true);
+  assert.equal(body.secondaryConfigured,false);
+});
+
+test("OAG Flight Info v2 returns verified scheduled arrivals and keeps its key server-side",async()=>{
+  const originalFetch=globalThis.fetch;let requestedUrl="",requestedKey="";
+  const date=new Date(Date.now()+86400000).toISOString().slice(0,10);
+  globalThis.fetch=async(url,options)=>{
+    requestedUrl=String(url);requestedKey=options.headers["Subscription-Key"];
+    return new Response(JSON.stringify({data:[{
+      carrier:{iata:"AM",icao:"AMX",name:"Aeromexico"},flightNumber:123,serviceSuffix:"",
+      departure:{airport:{iata:"MEX",icao:"MMMX"},date:{local:date},time:{local:"08:10"}},
+      arrival:{airport:{iata:"JFK",icao:"KJFK"},date:{local:date},time:{local:"13:25"}},
+      scheduleInstanceKey:"oag-schedule-instance-123"
+    }],paging:{limit:100,totalCount:1,totalPages:1,next:null}}),{status:200,headers:{"content-type":"application/json"}});
+  };
+  try{
+    const response=await worker.fetch(req("airport=JFK&airline=AM&date="+date),envWithDb({OAG_SUBSCRIPTION_KEY:"oag-server-side-test-subscription"}));
+    const body=await response.json();
+    const parsed=new URL(requestedUrl);
+    assert.equal(response.status,200);
+    assert.equal(body.status,"LIVE_SCHEDULE_RESULTS");
+    assert.equal(body.provider,"OAG Flight Info API");
+    assert.equal(body.totalReturned,1);
+    assert.equal(body.flights[0].flightNumber,"AM123");
+    assert.equal(body.flights[0].departureAirport,"MEX");
+    assert.equal(body.flights[0].arrivalAirport,"JFK");
+    assert.equal(body.flights[0].departureTime,date+"T08:10");
+    assert.equal(body.flights[0].arrivalTime,date+"T13:25");
+    assert.equal(body.flights[0].source,"OAG Flight Info API");
+    assert.equal(parsed.origin,"https://api.oag.com");
+    assert.equal(parsed.pathname,"/flight-instances");
+    assert.equal(parsed.searchParams.get("version"),"v2");
+    assert.equal(parsed.searchParams.get("ArrivalDateTime"),date);
+    assert.equal(parsed.searchParams.get("ArrivalAirport"),"JFK");
+    assert.equal(parsed.searchParams.get("CarrierCode"),"AM");
+    assert.equal(parsed.searchParams.get("FlightType"),"Scheduled");
+    assert.equal(requestedKey,"oag-server-side-test-subscription");
+    assert.equal(JSON.stringify(body).includes(requestedKey),false);
+  }finally{globalThis.fetch=originalFetch;}
+});
+
+test("OAG authentication failures are surfaced as provider errors without fabricated flights",async()=>{
+  const originalFetch=globalThis.fetch;
+  const date=new Date(Date.now()+86400000).toISOString().slice(0,10);
+  globalThis.fetch=async()=>new Response(JSON.stringify({message:"Unauthorized"}),{status:401,headers:{"content-type":"application/json"}});
+  try{
+    const response=await worker.fetch(req("airport=JFK&airline=AM&date="+date),envWithDb({OAG_SUBSCRIPTION_KEY:"oag-server-side-test-subscription"}));
+    const body=await response.json();
+    assert.equal(response.status,200);
+    assert.equal(body.status,"SCHEDULE_PROVIDER_ERROR");
+    assert.equal(body.provider,"OAG Flight Info API");
+    assert.deepEqual(body.flights,[]);
   }finally{globalThis.fetch=originalFetch;}
 });
