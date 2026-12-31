@@ -14,6 +14,11 @@ def main():
     if not files:
         raise AssertionError("No numbered D1 migrations were found")
 
+    versions = [path.name[:4] for path in files]
+    duplicates = sorted({version for version in versions if versions.count(version) > 1})
+    if duplicates:
+        raise AssertionError(f"Duplicate D1 migration version(s): {duplicates}")
+
     db = sqlite3.connect(":memory:")
     db.execute("PRAGMA foreign_keys = ON")
     applied = []
