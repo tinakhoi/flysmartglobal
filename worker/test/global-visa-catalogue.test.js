@@ -47,6 +47,38 @@ test("global visa source sync processes a bounded country batch and never verifi
   }finally{globalThis.fetch=originalFetch;}
 });
 
+test("scheduled global visa source sync defaults to a 12-country fetch batch",async()=>{
+  const originalFetch=globalThis.fetch;
+  const destinations=Array.from({length:20},(_,index)=>({
+    iso2:String.fromCharCode(65+Math.floor(index/26))+String.fromCharCode(65+index%26),
+    name:"Country "+index,
+    url:"https://travelrequirements.info/data/destinations/"+index+".json"
+  }));
+  let recordFetches=0;
+  const DB={prepare(sql){return {bind(){return this;},
+    async all(){return {results:[]};},
+    async first(){return {next_index:0,cycle_failed_count:0};},
+    async run(){return {meta:{changes:1}};}
+  };}};
+  globalThis.fetch=async url=>{
+    const value=String(url);
+    if(value==="https://travelrequirements.info/data/index.json")return new Response(JSON.stringify({destinations}),{status:200,headers:{"content-type":"application/json"}});
+    if(value==="https://passportprivilege.co/data/official-visa-sites.json")return new Response(JSON.stringify({destinations:[]}),{status:200,headers:{"content-type":"application/json"}});
+    recordFetches++;
+    const index=Number(value.match(/(\\d+)\\.json$/)?.[1]||0);
+    const destination=destinations[index];
+    return new Response(JSON.stringify({iso2:destination.iso2,meta:{primarySources:[]}}),{status:200,headers:{"content-type":"application/json"}});
+  };
+  try{
+    const result=await syncGlobalVisaSources({DB});
+    assert.equal(result.totalDestinations,20);
+    assert.equal(result.countriesProcessed,12);
+    assert.equal(result.nextIndex,12);
+    assert.equal(recordFetches,12);
+    assert.equal(result.failed,0);
+  }finally{globalThis.fetch=originalFetch;}
+});
+
 test("global visa source sync pauses after a complete weekly pass",async()=>{
   const originalFetch=globalThis.fetch;let requested=0;
   globalThis.fetch=async()=>{requested++;return new Response(JSON.stringify({destinations:Array.from({length:120},(_,i)=>({iso2:"US",name:"United States",url:"https://travelrequirements.info/data/destinations/"+i+".json"}))}),{status:200,headers:{"content-type":"application/json"}});};
