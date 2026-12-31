@@ -62,6 +62,11 @@ def main():
         "branch_inventory": {"branch_id", "product_id", "variant_id", "quantity_on_hand", "quantity_reserved", "availability_status", "updated_by"},
         "store_hours": {"branch_id", "day_of_week", "opens_at", "closes_at", "is_closed", "timezone"},
         "service_areas": {"business_id", "branch_id", "area_type", "country_code", "area_data_json", "is_active"},
+        "carts": {"user_id", "status"},
+        "cart_items": {"cart_id", "business_id", "branch_id", "product_id", "variant_id", "quantity"},
+        "orders": {"customer_user_id", "business_id", "branch_id", "idempotency_key", "currency", "subtotal_minor", "total_minor", "payment_status", "status"},
+        "order_items": {"order_id", "product_id", "product_name_snapshot", "quantity", "unit_price_minor", "line_total_minor", "currency"},
+        "order_events": {"order_id", "actor_user_id", "event_type", "previous_status", "new_status"},
     }
     for table, required_columns in expected.items():
         rows = db.execute(f"PRAGMA table_info({table})").fetchall()
@@ -112,6 +117,7 @@ def main():
         "business_applications", "business_branches", "business_documents",
         "business_application_events", "store_profiles", "products",
         "product_variants", "branch_inventory", "store_hours", "service_areas",
+        "carts", "cart_items", "orders", "order_items", "order_events",
     }
     existing_tables = {row[0] for row in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
     missing_tables = marketplace_tables - existing_tables
@@ -309,6 +315,73 @@ def main():
             raise
     else:
         raise AssertionError("A variant referenced by inventory was reassigned to another product")
+
+    # Step 5.6.4: single-store checkout intent, idempotency and append-only order events.
+    db.execute(
+        "INSERT INTO carts(id,user_id,status) VALUES(?,?,?)",
+        ("marketplace-test-cart", "marketplace-test-owner", "open"),
+    )
+    db.execute(
+        "INSERT INTO cart_items(id,cart_id,business_id,branch_id,product_id,quantity) VALUES(?,?,?,?,?,?)",
+        ("marketplace-test-cart-line", "marketplace-test-cart", "marketplace-test-business", "marketplace-test-branch", "marketplace-test-product", 1),
+    )
+    db.execute(
+        """INSERT INTO orders(id,customer_user_id,business_id,branch_id,idempotency_key,currency,
+           subtotal_minor,delivery_fee_minor,total_minor,merchant_payment_option)
+           VALUES(?,?,?,?,?,?,?,?,?,?)""",
+        ("marketplace-test-order", "marketplace-test-owner", "marketplace-test-business",
+         "marketplace-test-branch", "checkout-test-key", "MXN", 125000, 0, 125000, "cash_at_store"),
+    )
+    db.execute(
+        """INSERT INTO order_items(id,order_id,product_id,item_type,product_name_snapshot,sku_snapshot,
+           variant_options_json,quantity,unit_price_minor,line_total_minor,currency)
+           VALUES(?,?,?,?,?,?,?,?,?,?,?)""",
+        ("marketplace-test-order-line", "marketplace-test-order", "marketplace-test-product",
+         "product", "Travel Adapter", "SKU-1", "{}", 1, 125000, 125000, "MXN"),
+    )
+    db.execute(
+        "INSERT INTO order_events(id,order_id,actor_user_id,event_type,new_status) VALUES(?,?,?,?,?)",
+        ("marketplace-test-order-event", "marketplace-test-order", "marketplace-test-owner", "order_created", "pending_merchant_acceptance"),
+    )
+    try:
+        db.execute(
+            """INSERT INTO orders(id,customer_user_id,business_id,branch_id,idempotency_key,currency,
+               subtotal_minor,delivery_fee_minor,total_minor,merchant_payment_option)
+               VALUES(?,?,?,?,?,?,?,?,?,?)""",
+            ("marketplace-test-order-duplicate", "marketplace-test-owner", "marketplace-test-business",
+             "marketplace-test-branch", "checkout-test-key", "MXN", 125000, 0, 125000, "cash_at_store"),
+        )
+    except sqlite3.IntegrityError:
+        pass
+    else:
+        raise AssertionError("Duplicate customer idempotency key created a second order")
+    try:
+        db.execute("UPDATE order_events SET reason='edited' WHERE id='marketplace-test-order-event'")
+    except sqlite3.IntegrityError as exc:
+        if "append-only" not in str(exc):
+            raise
+    else:
+        raise AssertionError("Order audit events were mutable")
+    try:
+        db.execute("DELETE FROM order_events WHERE id='marketplace-test-order-event'")
+    except sqlite3.IntegrityError as exc:
+        if "append-only" not in str(exc):
+            raise
+    else:
+        raise AssertionError("Order audit events were deletable")
+    try:
+        db.execute(
+            """INSERT INTO orders(id,customer_user_id,business_id,branch_id,idempotency_key,currency,
+               subtotal_minor,delivery_fee_minor,total_minor,merchant_payment_option,payment_status)
+               VALUES(?,?,?,?,?,?,?,?,?,?,?)""",
+            ("marketplace-test-order-invalid-payment", "marketplace-test-owner", "marketplace-test-business",
+             "marketplace-test-branch", "checkout-invalid-payment", "MXN", 125000, 0, 125000,
+             "cash_at_store", "paid"),
+        )
+    except sqlite3.IntegrityError:
+        pass
+    else:
+        raise AssertionError("Order schema allowed FLYSMARTGLOBAL to claim payment was processed")
 
     print(f"SQLite D1 migration smoke passed: {len(applied)} migrations applied.")
     print(f"Latest migration: {applied[-1]}")
