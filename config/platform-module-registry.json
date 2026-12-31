@@ -1,0 +1,423 @@
+{
+  "schemaVersion": 1,
+  "platform": "FLYSMARTGLOBAL",
+  "purpose": "Shared integration map for the existing web application, Cloudflare Worker, D1, provider adapters, and operational workflows.",
+  "statusSemantics": {
+    "source_present": "Source entry points exist; not evidence of successful live operation.",
+    "contract_tested": "Static client-to-Worker path contract is covered by CI; not evidence of auth, D1, provider, or live-data success.",
+    "runtime_verified": "Requires successful Preview/Staging execution with safe real data and recorded evidence.",
+    "accepted": "Requires all module-specific acceptance criteria and owner sign-off."
+  },
+  "sharedFoundation": {
+    "frontend": "Existing static web application and Cloudflare Pages Advanced Mode Worker (_worker.js).",
+    "api": "Single Cloudflare Worker entry point at worker/src/index.js.",
+    "database": "Cloudflare D1 binding DB; migrations are versioned under worker/migrations.",
+    "identity": "Worker session cookie __Host-fsg_session; role checks are enforced server-side and must be verified per route.",
+    "localization": "fsg-i18n.js, fsg-language-switcher.js, fsg-text-translation.js, universal-website-language-bridge.js and Worker translation services.",
+    "telemetry": "Affiliate click/event records, Worker audit logs and operational workflow evidence.",
+    "deploymentBoundary": "Integration branch and isolated Preview/Staging only until acceptance and explicit Production approval."
+  },
+  "modules": [
+    {
+      "id": "flight-discovery",
+      "name": "Flight Search & Discovery",
+      "frontend": [
+        "flight-search.js"
+      ],
+      "worker": [
+        "worker/src/index.js",
+        "worker/src/aviation.js"
+      ],
+      "clientApi": [],
+      "workerApi": [],
+      "providers": [
+        "Aviasales/Travelpayouts",
+        "OurAirports"
+      ],
+      "shared": [
+        "language-currency-context",
+        "affiliate-attribution"
+      ],
+      "status": "source_present",
+      "notes": "Aviasales search is cross-origin; do not claim that FSG reads private search results or controls provider inventory."
+    },
+    {
+      "id": "flight-intelligence",
+      "name": "Flight Status, Price Alerts & Watches",
+      "frontend": [
+        "flight-price-alerts.js",
+        "my-trips.js",
+        "visa-immigration.js"
+      ],
+      "worker": [
+        "worker/src/index.js",
+        "worker/src/aviation.js",
+        "worker/src/price-alerts.js",
+        "worker/src/flightbyte-webhook.js",
+        "worker/src/flightbyte-trip-watches.js"
+      ],
+      "clientApi": [
+        "/api/flight-price-alerts",
+        "/api/aviation/flight-status",
+        "/api/aviation/airlines",
+        "/api/aviation/airports"
+      ],
+      "workerApi": [
+        "/api/flight-price-alerts",
+        "/api/aviation/flight-status",
+        "/api/aviation/airlines",
+        "/api/aviation/airports"
+      ],
+      "providers": [
+        "FlightByte",
+        "OAG",
+        "FlightAware (only if configured)"
+      ],
+      "shared": [
+        "traveler-profile",
+        "my-trips",
+        "notifications"
+      ],
+      "status": "source_present",
+      "notes": "Live schedules/status, quota, credentials and notifications require provider-backed staging verification; never synthesize flight numbers or schedules."
+    },
+    {
+      "id": "destination-intelligence",
+      "name": "Destination Discovery & Dashboard",
+      "frontend": [
+        "destination-discovery.js",
+        "destination-dashboard.js",
+        "destination-picker.js"
+      ],
+      "worker": [
+        "worker/src/index.js"
+      ],
+      "clientApi": [
+        "/api/destination/intelligence"
+      ],
+      "workerApi": [
+        "/api/destination/intelligence"
+      ],
+      "providers": [
+        "Open-Meteo",
+        "Frankfurter",
+        "official destination sources"
+      ],
+      "shared": [
+        "flight-discovery",
+        "local-time-currency",
+        "affiliate-marketplace"
+      ],
+      "status": "source_present",
+      "notes": "Only source-returned weather, FX, local time and availability may be labelled live."
+    },
+    {
+      "id": "accounts-trips",
+      "name": "Accounts, Traveler Profile & My Trips",
+      "frontend": [
+        "my-trips.js",
+        "account-wallet.js",
+        "trip-planning.js"
+      ],
+      "worker": [
+        "worker/src/index.js"
+      ],
+      "clientApi": [
+        "/api/auth/me",
+        "/api/trips"
+      ],
+      "workerApi": [
+        "/api/auth/me",
+        "/api/trips"
+      ],
+      "providers": [],
+      "shared": [
+        "identity",
+        "D1",
+        "notifications",
+        "privacy-consent"
+      ],
+      "status": "source_present",
+      "notes": "Cross-account isolation, lifecycle flows, profile persistence, export/deletion and all route authorization remain acceptance gates."
+    },
+    {
+      "id": "safety-emergency",
+      "name": "Safe Trip & Emergency Assistance",
+      "frontend": [
+        "safe-trip.js",
+        "emergency-help.js",
+        "emergency-resources.js"
+      ],
+      "worker": [
+        "worker/src/index.js"
+      ],
+      "clientApi": [
+        "/api/emergency/geocode",
+        "/api/emergency/nearby"
+      ],
+      "workerApi": [
+        "/api/emergency/geocode",
+        "/api/emergency/nearby"
+      ],
+      "providers": [
+        "official emergency-service directories",
+        "geocoding provider when configured"
+      ],
+      "shared": [
+        "identity",
+        "privacy-consent",
+        "location-permission"
+      ],
+      "status": "source_present",
+      "notes": "Safe Trip is opt-in, time-limited and revocable; never present it as emergency dispatch."
+    },
+    {
+      "id": "visa-immigration",
+      "name": "Visa, Immigration & Pre-booking Readiness",
+      "frontend": [
+        "visa-immigration.js",
+        "pre-booking-visa-check.js",
+        "visa-application-guide.js"
+      ],
+      "worker": [
+        "worker/src/index.js",
+        "worker/src/visa-engine.js",
+        "worker/src/legal-monitor.js",
+        "worker/src/legal-source-evidence.js",
+        "worker/src/global-visa-catalogue.js"
+      ],
+      "clientApi": [
+        "/api/visa/check",
+        "/api/visa/assistant",
+        "/api/visa/intelligence",
+        "/api/visa/document-types",
+        "/api/visa/application-offices",
+        "/api/legal/sources",
+        "/api/legal/coverage"
+      ],
+      "workerApi": [
+        "/api/visa/check",
+        "/api/visa/assistant",
+        "/api/visa/intelligence",
+        "/api/visa/document-types",
+        "/api/visa/application-offices",
+        "/api/legal/sources",
+        "/api/legal/coverage"
+      ],
+      "providers": [
+        "official government immigration and consular sources",
+        "DoINeedVisa (reference only; subject to validation)"
+      ],
+      "shared": [
+        "traveler-profile",
+        "D1-evidence-provenance",
+        "admin-review",
+        "my-trips"
+      ],
+      "status": "source_present",
+      "notes": "Discovered sources are not verified rules. Unverified, stale, missing or conflicting evidence must fail closed; authorized human approval is required."
+    },
+    {
+      "id": "affiliate-partners",
+      "name": "Affiliate Tracking, Partner Applications & Revenue",
+      "frontend": [
+        "affiliate-tracking.js",
+        "affiliate-click-tracking.js",
+        "affiliate-journey.js",
+        "affiliate-center.js"
+      ],
+      "worker": [
+        "worker/src/index.js",
+        "worker/src/affiliate-events.js",
+        "worker/src/travelpayouts-finance.js"
+      ],
+      "clientApi": [
+        "/api/affiliate/click"
+      ],
+      "workerApi": [
+        "/api/affiliate/click",
+        "/api/partner/applications",
+        "/api/partner/postback"
+      ],
+      "providers": [
+        "Travelpayouts/Aviasales",
+        "Klook",
+        "KKday",
+        "Tiqets",
+        "Kiwitaxi",
+        "Localrent",
+        "Airalo"
+      ],
+      "shared": [
+        "language-bridge",
+        "partner-catalogue",
+        "admin-audit"
+      ],
+      "status": "source_present",
+      "notes": "A click is not a conversion; a booking amount is not FSG revenue. Count only approved/confirmed/paid commissions and preserve provider attribution."
+    },
+    {
+      "id": "localization-translation",
+      "name": "Localization & Universal Website Language Bridge",
+      "frontend": [
+        "fsg-i18n.js",
+        "fsg-language-switcher.js",
+        "fsg-text-translation.js",
+        "universal-website-language-bridge.js"
+      ],
+      "worker": [
+        "worker/src/index.js",
+        "worker/src/translation-languages.js",
+        "worker/src/website-translation.js"
+      ],
+      "clientApi": [
+        "/api/translate",
+        "/api/translate/languages"
+      ],
+      "workerApi": [
+        "/api/translate",
+        "/api/translate/languages",
+        "/api/website-translation"
+      ],
+      "providers": [
+        "Cloudflare Workers AI @cf/meta/m2m100-1.2b"
+      ],
+      "shared": [
+        "all-user-facing-modules",
+        "affiliate-attribution"
+      ],
+      "status": "source_present",
+      "notes": "15-locale route smoke is not full translation acceptance. Preserve EN/ES/VI, RTL Arabic, URL tracking and free-first provider policy."
+    },
+    {
+      "id": "ai-assistant-visual",
+      "name": "AI Travel Assistant & Visual Translator",
+      "frontend": [
+        "ai-translator/translator.js"
+      ],
+      "worker": [
+        "worker/src/index.js",
+        "worker/src/website-translation.js"
+      ],
+      "clientApi": [
+        "/api/vision/assistant"
+      ],
+      "workerApi": [
+        "/api/chat",
+        "/api/vision/assistant"
+      ],
+      "providers": [
+        "Cloudflare Workers AI"
+      ],
+      "shared": [
+        "traveler-profile",
+        "localization",
+        "visa-evidence",
+        "destination-intelligence"
+      ],
+      "status": "source_present",
+      "notes": "AI answers must be grounded in current evidence and must not self-approve legal eligibility, bookings or partner availability."
+    },
+    {
+      "id": "admin-operations",
+      "name": "Admin, Governance & Operations",
+      "frontend": [
+        "admin/dashboard.js",
+        "admin-source-manager.js",
+        "admin-visa-rules.js",
+        "admin-partner-applications.js"
+      ],
+      "worker": [
+        "worker/src/index.js",
+        "worker/src/legal-monitor.js",
+        "worker/src/source-discovery.js"
+      ],
+      "clientApi": [
+        "/api/admin/overview",
+        "/api/admin/users",
+        "/api/admin/audit-logs"
+      ],
+      "workerApi": [
+        "/api/admin/overview",
+        "/api/admin/users",
+        "/api/admin/audit-logs"
+      ],
+      "providers": [],
+      "shared": [
+        "identity-rbac",
+        "audit-log",
+        "D1",
+        "provider-health"
+      ],
+      "status": "source_present",
+      "notes": "A2 Preview auth integration was skipped in prior CI; admin API authorization needs dedicated positive and negative tests."
+    },
+    {
+      "id": "wallet-budget",
+      "name": "Wallet & Travel Budget",
+      "frontend": [
+        "account-wallet.js",
+        "wallet-budget.js"
+      ],
+      "worker": [
+        "worker/src/index.js"
+      ],
+      "clientApi": [
+        "/api/wallet"
+      ],
+      "workerApi": [
+        "/api/wallet"
+      ],
+      "providers": [],
+      "shared": [
+        "identity",
+        "D1"
+      ],
+      "status": "source_present",
+      "notes": "Budget/organizer foundation only. No customer-money custody, settlement, crypto custody, transfers or active token functionality."
+    },
+    {
+      "id": "global-content-search",
+      "name": "Global Search, News & Safety Sources",
+      "frontend": [
+        "global-country-law-search.js",
+        "destination-discovery.js"
+      ],
+      "worker": [
+        "worker/src/index.js",
+        "worker/src/global-news.js",
+        "worker/src/source-discovery.js"
+      ],
+      "clientApi": [
+        "/api/global-search",
+        "/api/global-news",
+        "/api/travel-safety/sources"
+      ],
+      "workerApi": [
+        "/api/global-search",
+        "/api/global-news",
+        "/api/travel-safety/sources"
+      ],
+      "providers": [
+        "Brave Search when configured",
+        "official sources"
+      ],
+      "shared": [
+        "localization",
+        "source-provenance",
+        "admin-review"
+      ],
+      "status": "source_present",
+      "notes": "Third-party news and discovery candidates must remain visibly distinct from verified official rules."
+    }
+  ],
+  "globalAcceptanceGates": [
+    "One consistent API response and error contract across modules.",
+    "Route-by-route method, authentication, authorization, CSRF/CORS, input-schema and rate-limit verification.",
+    "D1 schema/migration parity between local, staging and production; no migration inferred from file presence.",
+    "Provider secret presence checked without revealing values; provider calls validated with safe health/data requests.",
+    "End-to-end user journeys cross module boundaries using persisted state and ownership controls.",
+    "Browser smoke, regression, security and responsive tests pass on the exact Preview build.",
+    "Operational evidence and unresolved blockers documented; owner approves before main merge or Production deployment."
+  ]
+}
