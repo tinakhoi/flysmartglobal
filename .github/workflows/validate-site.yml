@@ -86,6 +86,7 @@ jobs:
           node --check fsg-language-switcher.js
           node --test tests/step-5-4-locale-routing.test.mjs
           node --test tests/fsg-language-switcher.test.mjs
+          node --test tests/preview-quota-gate.test.mjs
           node --test tests/universal-website-language-bridge.test.cjs
           node --check fsg-text-translation.js
           node --check ai-translator/translator.js
