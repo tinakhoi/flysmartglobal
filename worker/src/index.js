@@ -1573,4 +1573,30 @@ async function handle(request,env,executionCtx){
   return fail("Not found.",404);
 }
 async function createSession(userId,email,role,env,headers){const sid=randomId(),token=sid+"."+await sign(sid,env.SESSION_SECRET),expires=new Date(Date.now()+SESSION_SECONDS*1000).toISOString();await env.DB.prepare("INSERT INTO sessions(id,user_id,token_hash,expires_at) VALUES(?,?,?,?)").bind(sid,userId,await sha(token),expires).run();return json({ok:true,user:{id:userId,email,role}},200,{...headers,"Set-Cookie":setCookie(token,SESSION_SECONDS)});}
-export default {async fetch(request,env,executionCtx){try{return await handle(request,env,executionCtx);}catch(e){console.error("FLYSMARTGLOBAL API request failed",e?.message||String(e));return json({ok:false,error:"Internal server error."},500,JSON_HEADERS);}},async scheduled(controller,env,ctx){if(controller.cron==="*/5 * * * *"){ctx.waitUntil(runLegalMonitor(env,{skipAi:true}).then(result=>{if(result?.errors>0)console.warn("Official source capture sweep incomplete",JSON.stringify(result));else console.log("Official source capture sweep completed",JSON.stringify(result));return result;}).catch(error=>{console.error("Official source capture sweep failed",String(error?.message||error));throw error;}));return;}if(controller.cron==="*/15 * * * *"){ctx.waitUntil(Promise.allSettled([syncGlobalVisaSources(env).then(result=>{if(result?.failed>0||result?.portalFailed>0)console.warn("Global visa source sync incomplete",JSON.stringify({failed:result.failed,portalFailed:result.portalFailed,failedCountries:result.failedCountries||[],nextIndex:result.nextIndex,cycleFailedCount:result.cycleFailedCount}));else console.log("Global visa source sync completed",JSON.stringify({countriesProcessed:result?.countriesProcessed,sourceLinksRegistered:result?.sourceLinksRegistered,nextIndex:result?.nextIndex,cycleComplete:result?.cycleComplete}));return result;}).catch(error=>{console.error("Global visa source sync failed",String(error?.message||error));throw error;}),runGlobalSourceDiscovery(env),runGlobalNewsCollection(env),retryPendingFlightByteEvents(env)]));return;}ctx.waitUntil(Promise.allSettled([runLegalMonitor(env),runGlobalSourceDiscovery(env),runGlobalNewsCollection(env),runFlightPriceAlerts(env),syncTravelpayoutsFinance(env),retryPendingFlightByteEvents(env)]));}};
+export default {async fetch(request,env,executionCtx){try{return await handle(request,env,executionCtx);}catch(e){console.error("FLYSMARTGLOBAL API request failed",e?.message||String(e));return json({ok:false,error:"Internal server error."},500,JSON_HEADERS);}},async scheduled(controller,env,ctx){
+  // Run global visa ingestion in its own scheduled invocation. Cloudflare's
+  // subrequest budget is per invocation, so sharing it with discovery/news
+  // workers made the bounded 12-country batch compete with unrelated fetches.
+  if(controller.cron==="7,22,37,52 * * * *"){
+    ctx.waitUntil(syncGlobalVisaSources(env).then(result=>{
+      const summary={countriesProcessed:result?.countriesProcessed,failed:result?.failed,portalFailed:result?.portalFailed,nextIndex:result?.nextIndex,cycleFailedCount:result?.cycleFailedCount};
+      if(result?.failed>0||result?.portalFailed>0)console.warn("Global visa source sync incomplete",JSON.stringify(summary));
+      else console.log("Global visa source sync completed",JSON.stringify(summary));
+      return result;
+    }).catch(error=>{console.error("Global visa source sync failed",String(error?.message||error));throw error;}));
+    return;
+  }
+  if(controller.cron==="*/5 * * * *"){
+    ctx.waitUntil(runLegalMonitor(env,{skipAi:true}).then(result=>{
+      if(result?.errors>0)console.warn("Official source capture sweep incomplete",JSON.stringify(result));
+      else console.log("Official source capture sweep completed",JSON.stringify(result));
+      return result;
+    }).catch(error=>{console.error("Official source capture sweep failed",String(error?.message||error));throw error;}));
+    return;
+  }
+  if(controller.cron==="*/15 * * * *"){
+    ctx.waitUntil(Promise.allSettled([runGlobalSourceDiscovery(env),runGlobalNewsCollection(env),retryPendingFlightByteEvents(env)]));
+    return;
+  }
+  ctx.waitUntil(Promise.allSettled([runLegalMonitor(env),runGlobalSourceDiscovery(env),runGlobalNewsCollection(env),runFlightPriceAlerts(env),syncTravelpayoutsFinance(env),retryPendingFlightByteEvents(env)]));
+}};
