@@ -1071,13 +1071,23 @@ async function handle(request,env,executionCtx){
   }
 
   if(path==="/api/visa/assistant"&&method==="POST"){
-    const rateKey=await sign("visa-assistant|"+(request.headers.get("CF-Connecting-IP")||"unknown"),env.SESSION_SECRET);
-    const recent=await env.DB.prepare("SELECT COUNT(*) AS n FROM auth_attempts WHERE attempt_key=? AND attempted_at>datetime('now','-1 minute')").bind(rateKey).first();
-    if(Number(recent?.n||0)>=10)return fail("Immigration assistant rate limit reached. Please wait before trying again.",429);
-    await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) VALUES(?,?)").bind(randomId(),rateKey).run();
-    const result=await answerVisaQuestion(env,await body(request));
-    if(!result.ok)return fail(result.error,result.status||400);
-    return json(result,200,{...headers,"Cache-Control":"no-store"});
+    try {
+      const rateKey=await sign("visa-assistant|"+(request.headers.get("CF-Connecting-IP")||"unknown"),env.SESSION_SECRET);
+      const recent=await env.DB.prepare("SELECT COUNT(*) AS n FROM auth_attempts WHERE attempt_key=? AND attempted_at>datetime('now','-1 minute')").bind(rateKey).first();
+      if(Number(recent?.n||0)>=10)return fail("Immigration assistant rate limit reached. Please wait before trying again.",429);
+      await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) VALUES(?,?)").bind(randomId(),rateKey).run();
+      const result=await answerVisaQuestion(env,await body(request));
+      if(!result.ok)return fail(result.error,result.status||400);
+      return json(result,200,{...headers,"Cache-Control":"no-store"});
+    } catch(error) {
+      const detail=String(error?.message||error);
+      if(/daily row read limit|row read limit|code:\s*7500|D1.*(?:quota|limit)/i.test(detail)) {
+        console.error("Visa assistant unavailable because D1 daily row-read quota is exhausted.");
+        return json({ok:false,error:"Visa evidence storage is temporarily unavailable because the database daily read allowance is exhausted. No entry decision was made.",code:"D1_DAILY_ROW_READ_LIMIT"},503,headers);
+      }
+      console.error("Visa assistant request failed:",detail.slice(0,300));
+      return fail("Immigration assistant is temporarily unavailable. Please retry shortly.",503);
+    }
   }
 
 
