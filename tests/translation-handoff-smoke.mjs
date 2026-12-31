@@ -21,9 +21,9 @@ try{
  const shortResult=await page.evaluate(url=>window.FSGUniversalWebsiteLanguageBridge.resolve(url,"vi"),shortLink);
  assert.equal(shortResult.url,shortLink);assert.equal(shortResult.reason,"opaque-affiliate-shortlink");
  await page.evaluate(()=>{
-  const external=document.createElement("a");external.id="fsg-bridge-external";external.href="https://example.com/immigration?ref=affiliate-test&country=GB";external.target="_blank";external.textContent="Open official information";document.body.append(external);
-  const partner=document.createElement("a");partner.id="fsg-bridge-partner";partner.href="https://www.kkday.com/?cid=825546&campaign_id=100";partner.rel="sponsored nofollow noopener";partner.textContent="Open KKday";document.body.append(partner);
-  const tracked=document.createElement("a");tracked.id="fsg-bridge-short";tracked.href="https://airalo.tpo.li/FzRR9rih";tracked.rel="sponsored nofollow noopener";tracked.textContent="Open Airalo";document.body.append(tracked);
+  const external=document.createElement("a");external.id="fsg-bridge-external";external.href="https://example.com/immigration?ref=affiliate-test&country=GB";external.target="_blank";external.setAttribute("data-no-translate","true");external.textContent="Open official information";document.body.append(external);
+  const partner=document.createElement("a");partner.id="fsg-bridge-partner";partner.href="https://www.kkday.com/?cid=825546&campaign_id=100";partner.rel="sponsored nofollow noopener";partner.setAttribute("data-no-translate","true");partner.textContent="Open KKday";document.body.append(partner);
+  const tracked=document.createElement("a");tracked.id="fsg-bridge-short";tracked.href="https://airalo.tpo.li/FzRR9rih";tracked.rel="sponsored nofollow noopener";tracked.setAttribute("data-no-translate","true");tracked.textContent="Open Airalo";document.body.append(tracked);
  });
  await page.waitForFunction(()=>document.getElementById("fsg-bridge-partner")?.dataset.fsgBridgeStatus==="native-locale-path");
  assert.equal(await page.locator("#fsg-bridge-external").getAttribute("href"),"https://example.com/immigration?ref=affiliate-test&country=GB");
