@@ -756,7 +756,7 @@ worker_config_text = worker_config_file.read_text(encoding="utf-8") if worker_co
 for token in ('[triggers]', 'crons = ["*/15 * * * *", "0 */6 * * *", "30 */6 * * *"]'):
     if token not in worker_config_text:
         errors.append(f"Automatic legal-source monitoring schedule is missing: {token}")
-for token in ('async scheduled(controller,env,ctx)', 'if(controller.cron==="*/5 * * * *"){\n    // Preserve the former six-hour AI triage cadence without consuming an\n    // additional account-level Cron trigger on the Workers Free plan.', 'if(controller.cron==="*/15 * * * *"){\n    ctx.waitUntil(Promise.allSettled([runGlobalSourceDiscovery(env)', 'if(controller.cron==="7,22,37,52 * * * *"){\n    ctx.waitUntil(syncGlobalVisaSources(env)',
+for token in ('async scheduled(controller,env,ctx)', 'if(controller.cron==="30 */6 * * *"){\n    // Preserve the former six-hour AI triage cadence without consuming an\n    // additional account-level Cron trigger on the Workers Free plan.', 'if(controller.cron==="*/15 * * * *"){\n    ctx.waitUntil(Promise.allSettled([runGlobalSourceDiscovery(env)', 'if(controller.cron==="0 */6 * * *"){\n    ctx.waitUntil(syncGlobalVisaSources(env)',
               'ctx.waitUntil(Promise.allSettled([runLegalMonitor(env),runGlobalSourceDiscovery(env),runGlobalNewsCollection(env),runFlightPriceAlerts(env),syncTravelpayoutsFinance(env),retryPendingFlightByteEvents(env)]))',
               '/api/global-search', '/api/global-news',
               'needs_review', 'Human review is required'):
