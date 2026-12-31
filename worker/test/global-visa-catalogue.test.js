@@ -162,7 +162,7 @@ test("global visa source sync does not mark a rotation fresh when an earlier bat
   const originalFetch=globalThis.fetch;
   const destinations=Array.from({length:120},(_,i)=>({iso2:"US",name:"Country "+i,url:"https://travelrequirements.info/data/destinations/"+i+".json"}));
   let state={next_index:0,total_destinations:120,last_sync_at:null,cycle_failed_count:0};
-  const DB={prepare(sql){const statement={values:[],bind(...values){this.values=values;return this;},async all(){return {results:[]};},async first(){return {...state};},async run(){if(sql.startsWith("UPDATE visa_reference_sync_state")){state={next_index:this.values[0],total_destinations:this.values[1],last_sync_at:this.values[2],cycle_failed_count:this.values[4]};}return {meta:{changes:1}};}};return statement;}};
+  const DB={prepare(sql){const statement={values:[],bind(...values){this.values=values;return this;},async all(){return {results:[]};},async first(){if(sql.includes("SELECT COUNT(*) AS total FROM visa_reference_sync_failures"))return {total:1};return {...state};},async run(){if(sql.startsWith("UPDATE visa_reference_sync_state")){state={next_index:this.values[0],total_destinations:this.values[1],last_sync_at:this.values[2],cycle_failed_count:this.values[4]};}return {meta:{changes:1}};}};return statement;}};
   globalThis.fetch=async url=>{
     const value=String(url);
     if(value==="https://travelrequirements.info/data/index.json")return new Response(JSON.stringify({destinations}),{status:200,headers:{"content-type":"application/json"}});
@@ -409,7 +409,7 @@ test("global visa source sync retains the last completed cycle outcome after res
   const writes=[];
   let state={next_index:0,last_sync_at:null,cycle_failed_count:0,last_cycle_completed_at:"2026-12-01T00:00:00.000Z",last_cycle_failed_count:7};
   const stateSelects=[];
-  const DB={prepare(sql){if(sql.startsWith("SELECT next_index,total_destinations,last_sync_at,cycle_failed_count"))stateSelects.push(sql);const statement={values:[],bind(...values){this.values=values;return this;},async all(){return {results:[]};},async first(){return {...state};},async run(){if(sql.startsWith("UPDATE visa_reference_sync_state")){writes.push({sql,values:this.values});state={next_index:this.values[0],last_sync_at:this.values[2],cycle_failed_count:this.values[4],last_attempt_at:this.values[5],last_cycle_completed_at:this.values[6],last_cycle_failed_count:this.values[7]};}return {meta:{changes:1}};}};return statement;}};
+  const DB={prepare(sql){if(sql.startsWith("SELECT next_index,total_destinations,last_sync_at,cycle_failed_count"))stateSelects.push(sql);const statement={values:[],bind(...values){this.values=values;return this;},async all(){return {results:[]};},async first(){if(sql.includes("SELECT COUNT(*) AS total FROM visa_reference_sync_failures"))return {total:120};return {...state};},async run(){if(sql.startsWith("UPDATE visa_reference_sync_state")){writes.push({sql,values:this.values});state={next_index:this.values[0],last_sync_at:this.values[2],cycle_failed_count:this.values[4],last_attempt_at:this.values[5],last_cycle_completed_at:this.values[6],last_cycle_failed_count:this.values[7]};}return {meta:{changes:1}};}};return statement;}};
   globalThis.fetch=async url=>{
     if(String(url)==="https://travelrequirements.info/data/index.json")return new Response(JSON.stringify({destinations}),{status:200,headers:{"content-type":"application/json"}});
     if(String(url)==="https://passportprivilege.co/data/official-visa-sites.json")throw new Error("optional portal catalogue unavailable");
