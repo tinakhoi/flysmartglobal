@@ -239,7 +239,7 @@ test("OAG Flight Info v2 returns verified scheduled arrivals and keeps its key s
     assert.equal(body.flights[0].arrivalTime,date+"T13:25");
     assert.equal(body.flights[0].source,"OAG Flight Info API");
     assert.equal(parsed.origin,"https://api.oag.com");
-    assert.equal(parsed.pathname,"/flight-instances");
+    assert.equal(parsed.pathname,"/flight-instances/");
     assert.equal(parsed.searchParams.get("version"),"v2");
     assert.equal(parsed.searchParams.get("ArrivalDateTime"),date);
     const previousDate=new Date(Date.parse(date+"T00:00:00Z")-86400000).toISOString().slice(0,10);
@@ -248,11 +248,30 @@ test("OAG Flight Info v2 returns verified scheduled arrivals and keeps its key s
     assert.equal(parsed.searchParams.get("ArrivalAirport"),"JFK");
     assert.equal(parsed.searchParams.get("CarrierCode"),"AM");
     assert.equal(parsed.searchParams.get("FlightType"),"Scheduled");
+    assert.equal(parsed.searchParams.get("Limit"),"10","OAG free-tier page size must not exceed 10");
     assert.equal(requestedKey,"oag-server-side-test-subscription");
     assert.equal(JSON.stringify(body).includes(requestedKey),false);
   }finally{globalThis.fetch=originalFetch;}
 });
 
+test("OAG 400 structured validation details are redacted before returning to callers",async()=>{
+  const originalFetch=globalThis.fetch;
+  const date=new Date(Date.now()+86400000).toISOString().slice(0,10);
+  globalThis.fetch=async()=>new Response(JSON.stringify({
+    title:"Bad Request",
+    errors:{ArrivalDateTime:["Invalid arrival date filter"],SubscriptionKey:["Invalid subscription-key: oag-secret-value token=private-token-value"]}
+  }),{status:400,headers:{"content-type":"application/json"}});
+  try{
+    const response=await worker.fetch(req("airport=JFK&airline=AM&date="+date),envWithDb({OAG_SUBSCRIPTION_KEY:"oag-server-side-test-subscription"}));
+    const body=await response.json();
+    assert.equal(body.status,"SCHEDULE_PROVIDER_UNAVAILABLE");
+    assert.equal(body.providerHttpStatus,400);
+    assert.match(body.providerErrorDetail,/ArrivalDateTime|Invalid arrival date filter/);
+    assert.equal(body.providerErrorDetail.includes("oag-secret-value"),false);
+    assert.equal(body.providerErrorDetail.includes("private-token-value"),false);
+    assert.deepEqual(body.flights,[]);
+  }finally{globalThis.fetch=originalFetch;}
+});
 test("OAG authentication failures are surfaced as provider errors without fabricated flights",async()=>{
   const originalFetch=globalThis.fetch;
   const date=new Date(Date.now()+86400000).toISOString().slice(0,10);
