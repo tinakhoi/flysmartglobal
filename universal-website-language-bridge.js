@@ -109,7 +109,7 @@
       const link=event.target&&event.target.closest?event.target.closest("a[href]"):null;
       if(!link||link.dataset.fsgBridgeSkip==="true"||link.hasAttribute("download")||link.closest('[translate="no"],.notranslate'))return;
       let destination;try{destination=new URL(link.dataset.fsgBridgeOriginal||link.href,win.location.href)}catch(_){return}
-      if((destination.protocol!=="https:"&&destination.protocol!=="http:")||destination.origin===win.location.origin||shouldOpenOriginal(destination))return;
+      if((destination.protocol!=="https:"&&destination.protocol!=="http:")||destination.origin===win.location.origin||providerForHost(destination.hostname)==="affiliate-shortlink"||shouldOpenOriginal(destination))return;
       event.preventDefault();
       const reader=readerUrl(destination.href);
       if(link.target==="_blank"){win.open(reader,"_blank","noopener,noreferrer");return;}
