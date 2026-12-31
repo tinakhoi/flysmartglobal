@@ -2,6 +2,24 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { getVisaDocumentTypes, normalizeGlobalVisaSource, syncGlobalVisaSources } from "../src/global-visa-catalogue.js";
 
+function uniqueCountryCodes(count, preferred = ["US","CA"]) {
+  const codes = [...new Set(preferred)];
+  for (let first = 65; first <= 90 && codes.length < count; first++) {
+    for (let second = 65; second <= 90 && codes.length < count; second++) {
+      const code = String.fromCharCode(first) + String.fromCharCode(second);
+      if (!codes.includes(code)) codes.push(code);
+    }
+  }
+  return codes.slice(0,count);
+}
+function makeDestinations(count, preferred = ["US","CA"]) {
+  return uniqueCountryCodes(count,preferred).map((iso2,index)=>({
+    iso2,
+    name:index===0?"United States":index===1?"Canada":"Country "+index,
+    url:"https://travelrequirements.info/data/destinations/"+index+".json"
+  }));
+}
+
 test("global visa source import accepts only HTTPS government and IGO source candidates",()=>{
   const destination={iso2:"MX",name:"Mexico"};
   assert.deepEqual(normalizeGlobalVisaSource(destination,{type:"government",name:"National Immigration Authority",url:"https://example.gov/immigration"}),{
@@ -14,7 +32,7 @@ test("global visa source import accepts only HTTPS government and IGO source can
 
 test("global visa source sync processes a bounded country batch and never verifies imported links",async()=>{
   const originalFetch=globalThis.fetch;
-  const destinations=Array.from({length:185},(_,i)=>({iso2:i===0?"US":i===1?"CA":"AA",name:i===0?"United States":i===1?"Canada":"Country "+i,url:"https://travelrequirements.info/data/destinations/"+i+".json"}));
+  const destinations=makeDestinations(185);
   const inserts=[];
   const countryInventory=[];
   const updates=[];
@@ -37,8 +55,9 @@ test("global visa source sync processes a bounded country batch and never verifi
     assert.equal(result.sourceLinksRegistered,4);
     assert.equal(result.nextIndex,2);
     assert.equal(inserts.length,4);
-    assert.equal(countryInventory.length,3,"the full deduplicated country inventory must be recorded in the first sync cycle, not only the source batch");
-    assert.deepEqual(countryInventory.map(item=>item.values[0]),["US","CA","AA"]);
+    assert.equal(countryInventory.length,185,"all unique countries must be recorded in the inventory, not only the source batch");
+    assert.deepEqual(countryInventory.map(item=>item.values[0]),uniqueCountryCodes(185));
+    assert.equal(result.countryInventoryCount,185);
     assert.ok(countryInventory.every(item=>item.sql.includes("ON CONFLICT(country_code) DO UPDATE")));
     assert.ok(inserts.every(item=>item.sql.includes("INSERT OR IGNORE")));
     assert.ok(inserts.every(item=>item.values[3]==="visa"));
@@ -49,8 +68,9 @@ test("global visa source sync processes a bounded country batch and never verifi
 
 test("global visa source sync pauses after a complete weekly pass",async()=>{
   const originalFetch=globalThis.fetch;let requested=0;
-  globalThis.fetch=async()=>{requested++;return new Response(JSON.stringify({destinations:Array.from({length:185},(_,i)=>({iso2:"US",name:"United States",url:"https://travelrequirements.info/data/destinations/"+i+".json"}))}),{status:200,headers:{"content-type":"application/json"}});};
-  const DB={prepare(sql){return {bind(){return this;},async all(){return {results:sql.includes("visa_reference_countries")?[{country_code:"US"}]:[]};},async first(){return {next_index:0,last_sync_at:new Date().toISOString()};},async run(){throw new Error("fresh catalogue should not write");}};}};
+  const destinations=makeDestinations(185);
+  globalThis.fetch=async()=>{requested++;return new Response(JSON.stringify({destinations}),{status:200,headers:{"content-type":"application/json"}});};
+  const DB={prepare(sql){return {bind(){return this;},async all(){return {results:sql.includes("visa_reference_countries")?destinations.map(item=>({country_code:item.iso2})):[]};},async first(){return {next_index:0,last_sync_at:new Date().toISOString()};},async run(){throw new Error("fresh catalogue should not write");}};}};
   try{
     const result=await syncGlobalVisaSources({DB});
     assert.equal(result.skipped,true);
@@ -61,15 +81,16 @@ test("global visa source sync pauses after a complete weekly pass",async()=>{
 
 test("global visa source sync advances past a failed country instead of blocking 185+ coverage",async()=>{
   const originalFetch=globalThis.fetch;
-  const destinations=Array.from({length:185},(_,i)=>({iso2:i===0?"US":i===1?"CA":"MX",name:"Country "+i,url:"https://travelrequirements.info/data/destinations/"+i+".json"}));
+  const destinations=makeDestinations(185);
   const updates=[];
   let failedCountryAttempts=0;
   const DB={prepare(sql){const statement={values:[],bind(...values){this.values=values;return this;},async all(){return {results:[]};},async first(){return {next_index:0};},async run(){if(sql.startsWith("UPDATE visa_reference_sync_state"))updates.push(this.values);return {meta:{changes:1}};}};return statement;}};
   globalThis.fetch=async url=>{
     const value=String(url);
     if(value==="https://travelrequirements.info/data/index.json")return new Response(JSON.stringify({destinations}),{status:200,headers:{"content-type":"application/json"}});
-    if(value.endsWith("/0.json")){failedCountryAttempts++;return new Response("unavailable",{status:503});}
-    return new Response(JSON.stringify({iso2:"CA",meta:{primarySources:[{type:"government",name:"Canada Immigration",url:"https://canada.example/immigration"}]}}),{status:200,headers:{"content-type":"application/json"}});
+    const index=Number(value.match(/(\\d+)\\.json$/)?.[1]||0);
+    if(index===0){failedCountryAttempts++;return new Response("unavailable",{status:503});}
+    return new Response(JSON.stringify({iso2:destinations[index].iso2,meta:{primarySources:[{type:"government",name:"Government Immigration",url:"https://gov.example/"+destinations[index].iso2}]}}),{status:200,headers:{"content-type":"application/json"}});
   };
   try{
     const result=await syncGlobalVisaSources({DB},{batchSize:2});
@@ -87,18 +108,19 @@ test("global visa source sync advances past a failed country instead of blocking
 
 test("global visa source sync does not mark a rotation fresh when an earlier batch failed",async()=>{
   const originalFetch=globalThis.fetch;
-  const destinations=Array.from({length:185},(_,i)=>({iso2:"US",name:"Country "+i,url:"https://travelrequirements.info/data/destinations/"+i+".json"}));
+  const destinations=makeDestinations(185);
   let state={next_index:0,total_destinations:185,last_sync_at:null,cycle_failed_count:0};
   const DB={prepare(sql){const statement={values:[],bind(...values){this.values=values;return this;},async all(){return {results:[]};},async first(){return {...state};},async run(){if(sql.startsWith("UPDATE visa_reference_sync_state")){state={next_index:this.values[0],total_destinations:this.values[1],last_sync_at:this.values[2],cycle_failed_count:this.values[4]};}return {meta:{changes:1}};}};return statement;}};
   globalThis.fetch=async url=>{
     const value=String(url);
     if(value==="https://travelrequirements.info/data/index.json")return new Response(JSON.stringify({destinations}),{status:200,headers:{"content-type":"application/json"}});
-    if(value.endsWith("/0.json"))return new Response("temporary source failure",{status:503});
-    return new Response(JSON.stringify({iso2:"US",meta:{primarySources:[{type:"government",name:"Government Immigration",url:"https://gov.example/immigration"}]}}),{status:200,headers:{"content-type":"application/json"}});
+    const index=Number(value.match(/(\\d+)\\.json$/)?.[1]||0);
+    if(index===0)return new Response("temporary source failure",{status:503});
+    return new Response(JSON.stringify({iso2:destinations[index].iso2,meta:{primarySources:[{type:"government",name:"Government Immigration",url:"https://gov.example/"+destinations[index].iso2}]}}),{status:200,headers:{"content-type":"application/json"}});
   };
   try{
     let result;
-    for(let batch=0;batch<7;batch++)result=await syncGlobalVisaSources({DB},{batchSize:30});
+    for(const batchSize of [30,30,30,30,30,30,5])result=await syncGlobalVisaSources({DB},{batchSize});
     assert.equal(result.cycleComplete,true);
     assert.equal(result.cycleFailedCount,1);
     assert.equal(state.next_index,0);
@@ -109,7 +131,7 @@ test("global visa source sync does not mark a rotation fresh when an earlier bat
 
 test("global source sync imports only government-labelled eVisa portal candidates",async()=>{
   const originalFetch=globalThis.fetch;
-  const destinations=Array.from({length:185},(_,i)=>({iso2:i===0?"US":"CA",name:i===0?"United States":"Canada",url:"https://travelrequirements.info/data/destinations/"+i+".json"}));
+  const destinations=makeDestinations(185);
   const portalDestinations=[
     {iso2:"US",name:"United States",programmes:[
       {site_type:"government",site_label:"Official ESTA",official_url:"https://esta.cbp.dhs.gov/",status:"active"},
@@ -120,7 +142,7 @@ test("global source sync imports only government-labelled eVisa portal candidate
     ]}
   ];
   const inserts=[];
-  const DB={prepare(sql){const statement={values:[],bind(...values){this.values=values;return this;},async all(){return {results:[{country_code:"US"},{country_code:"CA"}]};},async first(){return {next_index:0,cycle_failed_count:0};},async run(){if(sql.startsWith("INSERT OR IGNORE"))inserts.push(this.values);return {meta:{changes:1}};}};return statement;}};
+  const DB={prepare(sql){const statement={values:[],bind(...values){this.values=values;return this;},async all(){return {results:sql.includes("visa_reference_countries")?destinations.map(item=>({country_code:item.iso2})):[]};},async first(){return {next_index:0,cycle_failed_count:0};},async run(){if(sql.startsWith("INSERT OR IGNORE"))inserts.push(this.values);return {meta:{changes:1}};}};return statement;}};
   globalThis.fetch=async url=>{
     const value=String(url);
     if(value==="https://travelrequirements.info/data/index.json")return new Response(JSON.stringify({destinations}),{status:200,headers:{"content-type":"application/json"}});
@@ -206,8 +228,8 @@ test("fresh source sync still backfills every missing country in the global inve
 
 test("unified visa intelligence combines destination, transit, passport matrix, residence-document issuers and portal candidates",async()=>{
   const originalFetch=globalThis.fetch;
-  const destinations=Array.from({length:199},(_,i)=>{
-    const code=i===0?"MX":i===1?"US":i===2?"CA":"A"+String(i).padStart(1,"0");
+  const codes=uniqueCountryCodes(199,["MX","US","CA"]);
+  const destinations=codes.map((code,i)=>{
     const slug=i===0?"mexico":i===1?"united-states":i===2?"canada":"country-"+i;
     return {iso2:code,name:i===0?"Mexico":i===1?"United States":i===2?"Canada":"Country "+i,region:"test",url:"https://travelrequirements.info/data/destinations/"+slug+".json",page:"https://travelrequirements.info/en/destination/"+slug+"/",lastUpdated:"2026-10-22"};
   });
@@ -229,6 +251,7 @@ test("unified visa intelligence combines destination, transit, passport matrix, 
     assert.equal(result.ok,true);
     assert.equal(result.status,"REFERENCE_BUNDLE_READY");
     assert.equal(result.coverage.providerDestinations,199);
+    assert.equal(result.coverage.providerDestinationRecords,199);
     assert.equal(result.coverage.providerVisaMatrixRows,39601);
     assert.equal(result.coverage.providerSourceRecords,19107);
     assert.equal(result.coverage.requestedJurisdictions,2);
@@ -244,6 +267,28 @@ test("unified visa intelligence combines destination, transit, passport matrix, 
     assert.equal(result.portalCandidates.some(item=>item.classification==="THIRD_PARTY_PORTAL_NOT_OFFICIAL"),true);
     assert.equal(result.classification,"EXTERNAL_REFERENCE_NOT_FSG_VERIFIED");
     assert.match(result.attribution,/CC BY 4.0/);
+  }finally{globalThis.fetch=originalFetch;}
+});
+
+test("global source sync rejects duplicate provider rows that do not represent 185 unique countries",async()=>{
+  const originalFetch=globalThis.fetch;
+  const destinations=Array.from({length:185},(_,index)=>({iso2:index===0?"US":index===1?"CA":"AA",name:"Repeated country "+index,url:"https://travelrequirements.info/data/destinations/"+index+".json"}));
+  globalThis.fetch=async()=>new Response(JSON.stringify({destinations}),{status:200,headers:{"content-type":"application/json"}});
+  const DB={prepare(){throw new Error("D1 must not be touched for an invalid duplicate country catalogue");}};
+  try{
+    await assert.rejects(syncGlobalVisaSources({DB}),/185 unique ISO-3166-1 alpha-2 destinations/);
+  }finally{globalThis.fetch=originalFetch;}
+});
+
+test("unified visa intelligence rejects a 185-row manifest with fewer than 185 unique countries",async()=>{
+  const {getVisaIntelligenceBundle}=await import("../src/global-visa-catalogue.js");
+  const originalFetch=globalThis.fetch;
+  const destinations=Array.from({length:185},(_,index)=>({iso2:index===0?"US":index===1?"CA":"AA",name:"Repeated country "+index,url:"https://travelrequirements.info/data/destinations/"+index+".json"}));
+  globalThis.fetch=async()=>new Response(JSON.stringify({destinations}),{status:200,headers:{"content-type":"application/json"}});
+  try{
+    const result=await getVisaIntelligenceBundle({destination:"US",passportNationality:"VN"});
+    assert.equal(result.ok,false);
+    assert.match(result.detail,/185 unique ISO-3166-1 alpha-2 countries/);
   }finally{globalThis.fetch=originalFetch;}
 });
 

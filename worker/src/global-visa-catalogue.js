@@ -6,6 +6,16 @@
 const INDEX_URL = "https://travelrequirements.info/data/index.json";
 const PORTAL_INDEX_URL = "https://passportprivilege.co/data/official-visa-sites.json";
 const SOURCE_HOST = "travelrequirements.info";
+function uniqueDestinationRecords(destinations) {
+  const unique = new Map();
+  for (const destination of Array.isArray(destinations) ? destinations : []) {
+    const iso2 = String(destination?.iso2 || "").trim().toUpperCase();
+    const name = String(destination?.name || "").trim();
+    if (/^[A-Z]{2}$/.test(iso2) && name && !unique.has(iso2)) unique.set(iso2, { ...destination, iso2, name });
+  }
+  return [...unique.values()];
+}
+
 const now = () => new Date().toISOString();
 
 export function normalizeGlobalVisaSource(destination, source) {
@@ -40,18 +50,13 @@ export async function syncGlobalVisaSources(env, options = {}) {
   const response = await fetch(INDEX_URL, { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(12000) });
   if (!response.ok) throw new Error("Global visa reference index returned HTTP " + response.status);
   const index = await response.json();
-  const destinations = Array.isArray(index?.destinations) ? index.destinations : [];
-  if (destinations.length < 185) throw new Error("Global visa reference index does not contain 185+ destinations.");
+  const rawDestinationRecords = Array.isArray(index?.destinations) ? index.destinations : [];
+  const destinations = uniqueDestinationRecords(rawDestinationRecords);
+  if (destinations.length < 185) throw new Error("Global visa reference index does not contain 185 unique ISO-3166-1 alpha-2 destinations; received " + destinations.length + ".");
   const state = await env.DB.prepare("SELECT next_index,total_destinations,last_sync_at,cycle_failed_count FROM visa_reference_sync_state WHERE sync_key=?").bind("travelrequirements-primary-sources").first();
-  // Reconcile the full country inventory before applying the weekly source-sync
-  // freshness shortcut. This also backfills the new inventory table after a
-  // migration even when the source rotation was completed recently.
-  const countryInventory = new Map();
-  for (const destination of destinations) {
-    const code = String(destination?.iso2 || "").trim().toUpperCase();
-    const name = String(destination?.name || "").trim();
-    if (/^[A-Z]{2}$/.test(code) && name) countryInventory.set(code,name);
-  }
+  // Reconcile the full deduplicated country inventory before the weekly freshness shortcut.
+  // Duplicate provider rows must never inflate the country coverage count.
+  const countryInventory = new Map(destinations.map(destination => [destination.iso2, destination.name]));
   const existingCountries = await env.DB.prepare("SELECT country_code FROM visa_reference_countries").all();
   const existingCountryCodes = new Set((existingCountries.results||[]).map(row=>String(row.country_code||"").toUpperCase()));
   let countriesAdded = 0;
@@ -161,7 +166,7 @@ export async function syncGlobalVisaSources(env, options = {}) {
   await env.DB.prepare(
     "UPDATE visa_reference_sync_state SET next_index=?,total_destinations=?,last_sync_at=?,updated_at=?,cycle_failed_count=? WHERE sync_key=?"
   ).bind(nextIndex, destinations.length, syncAt, now(), nextCycleFailedCount, "travelrequirements-primary-sources").run();
-  return { ok: true, sources: ["TravelRequirements.info CC BY 4.0 primary-source references","Passport Privilege CC BY 4.0 government portal candidates"], totalDestinations: destinations.length, batchStart: start, countriesProcessed, sourceLinksRegistered, portalDestinations: portalDestinations.length, portalCountriesProcessed, portalLinksRegistered, portalSkipped, portalFailed, skipped, failed, failedCountries, cycleFailedCount, nextIndex, cycleComplete, classification: "OFFICIAL_SOURCE_CANDIDATES_NEEDS_RECHECK_NOT_FSG_VERIFIED" };
+  return { ok: true, sources: ["TravelRequirements.info CC BY 4.0 primary-source references","Passport Privilege CC BY 4.0 government portal candidates"], totalDestinations: destinations.length, countryInventoryCount: countryInventory.size, batchStart: start, countriesProcessed, sourceLinksRegistered, portalDestinations: portalDestinations.length, portalCountriesProcessed, portalLinksRegistered, portalSkipped, portalFailed, skipped, failed, failedCountries, cycleFailedCount, nextIndex, cycleComplete, classification: "OFFICIAL_SOURCE_CANDIDATES_NEEDS_RECHECK_NOT_FSG_VERIFIED" };
 }
 
 async function fetchCachedJson(url){
@@ -233,8 +238,9 @@ export async function getVisaIntelligenceBundle({ destination, passportNationali
   }
   try {
     const index = await fetchCachedJson(INDEX_URL);
-    const destinations = Array.isArray(index?.destinations) ? index.destinations : [];
-    if (destinations.length < 185) throw new Error("Global reference coverage is below 185 destinations.");
+    const rawDestinationRecords = Array.isArray(index?.destinations) ? index.destinations : [];
+    const destinations = uniqueDestinationRecords(rawDestinationRecords);
+    if (destinations.length < 185) throw new Error("Global reference coverage is below 185 unique ISO-3166-1 alpha-2 countries.");
     const jurisdictions = await Promise.all(codes.map(async countryCode => {
       const item = destinations.find(row => String(row?.iso2 || "").toUpperCase() === countryCode);
       if (!item) return { countryCode, status: "NO_DESTINATION_RECORD", assessment: null, visaTypes: [], primarySources: [] };
@@ -309,7 +315,7 @@ export async function getVisaIntelligenceBundle({ destination, passportNationali
     return {
       ok: true,
       status: "REFERENCE_BUNDLE_READY",
-      coverage: { providerDestinations: destinations.length, providerPassports: index.coverage?.passports || null, providerVisaMatrixRows: index.coverage?.matrixRows || null, providerSourceRecords: index.coverage?.sources || null, providerSourcesArchived: index.coverage?.sourcesArchived || null, providerSourcesUnreadable: index.coverage?.sourcesUnreadable || null, sourceProvenance: index.coverage?.sourcesByProvenance || {}, oldestVerified: index.coverage?.oldestVerified || null, newestVerified: index.coverage?.newestVerified || null, requestedJurisdictions: jurisdictions.length, returnedSourceLinks: sources.length },
+      coverage: { providerDestinations: destinations.length, providerDestinationRecords: rawDestinationRecords.length, providerPassports: index.coverage?.passports || null, providerVisaMatrixRows: index.coverage?.matrixRows || null, providerSourceRecords: index.coverage?.sources || null, providerSourcesArchived: index.coverage?.sourcesArchived || null, providerSourcesUnreadable: index.coverage?.sourcesUnreadable || null, sourceProvenance: index.coverage?.sourcesByProvenance || {}, oldestVerified: index.coverage?.oldestVerified || null, newestVerified: index.coverage?.newestVerified || null, requestedJurisdictions: jurisdictions.length, returnedSourceLinks: sources.length },
       profile: { passportNationality: passport, destinationCountry: String(destination).toUpperCase(), transitCountries: transitCodes, documentIssuers: issuers },
       jurisdictions,
       documentCatalogues,
