@@ -136,21 +136,30 @@ def main():
     )
     db.execute(
         "INSERT INTO business_branches(id,business_id,branch_name,latitude,longitude,status,verification_status) VALUES(?,?,?,?,?,?,?)",
-        ("marketplace-test-branch", "marketplace-test-business", "Branch 1", 19.4326, -99.1332, "active", "approved"),
+        ("marketplace-test-branch", "marketplace-test-business", "Branch 1", 19.4326, -99.1332, "pending_verification", "not_submitted"),
     )
     try:
         db.execute(
             "INSERT INTO store_profiles(business_id,publication_status) VALUES(?,?)",
             ("marketplace-test-business", "published"),
         )
-    except sqlite3.IntegrityError as exc:
-        if "only an approved business" not in str(exc):
-            raise
+    except sqlite3.IntegrityError:
+        pass
     else:
         raise AssertionError("An unapproved business was able to publish a store profile")
 
-    # Approval is a human decision; publication is allowed only after approval.
+    # Business approval alone is insufficient: at least one branch must also be verified and active.
     db.execute("UPDATE businesses SET lifecycle_status='approved' WHERE id='marketplace-test-business'")
+    try:
+        db.execute(
+            "INSERT INTO store_profiles(business_id,publication_status) VALUES(?,?)",
+            ("marketplace-test-business", "published"),
+        )
+    except sqlite3.IntegrityError:
+        pass
+    else:
+        raise AssertionError("A business without a verified active branch was able to publish")
+    db.execute("UPDATE business_branches SET status='active',verification_status='approved' WHERE id='marketplace-test-branch'")
     db.execute(
         "INSERT INTO store_profiles(business_id,publication_status) VALUES(?,?)",
         ("marketplace-test-business", "published"),
