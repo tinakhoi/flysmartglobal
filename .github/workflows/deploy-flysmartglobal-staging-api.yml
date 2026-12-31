@@ -55,17 +55,9 @@ jobs:
           node --check ../flight-price-alerts.js
           node --check test/auth.test.js
           npm test
-      - name: Detect changed D1 migrations
-        id: d1_migrations
-        if: github.event_name == 'push'
-        run: |
-          if git diff --name-only HEAD^ HEAD -- migrations/ | grep -q .; then
-            echo "changed=true" >> "$GITHUB_OUTPUT"
-            echo "D1 migration files changed; staging migration check is required."
-          else
-            echo "changed=false" >> "$GITHUB_OUTPUT"
-            echo "No D1 migration files changed; skip remote staging D1 reads and deploy the Worker without querying migration state."
-          fi
+      # Always reconcile remote staging D1 migration state before deploying.
+      # A previous migration may have been blocked by the daily row-read quota;
+      # checking only files changed in HEAD would silently skip that pending migration.
       - name: Verify staging deployment credentials
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -80,8 +72,7 @@ jobs:
             echo "::error::Set STAGING_SESSION_SECRET or SESSION_SECRET in GitHub Actions secrets."
             exit 1
           fi
-      - name: Apply migrations to isolated staging D1
-        if: ${{ (github.event_name == 'push' && steps.d1_migrations.outputs.changed == 'true') || github.event_name == 'workflow_dispatch' }}
+      - name: Apply all pending migrations to isolated staging D1
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
