@@ -76,6 +76,30 @@ async function runLiveSearch(){
   }
   $("gls-context").textContent=(language==="vi"?"Tìm kiếm lúc ":language==="es"?"Búsqueda realizada: ":"Search completed: ")+new Date(data.searchedAt).toLocaleString(language)+" · "+data.provider+" · "+(data.results?.length||0)+" results";
  }catch(error){
+  if($("gls-topic").value==="news"){
+   try{
+    const cachedResponse=await fetch("/api/global-news?limit=10",{headers:{Accept:"application/json"},cache:"no-store"});
+    const cachedData=await cachedResponse.json().catch(()=>null);
+    if(cachedResponse.ok&&cachedData?.ok&&Array.isArray(cachedData.news)&&cachedData.news.length){
+     render();
+     const results=$("gls-results");
+     const heading=document.createElement("h4");heading.style.gridColumn="1/-1";
+     heading.textContent=language==="vi"?"Tin tức toàn cầu đã thu thập — chưa xác minh":language==="es"?"Noticias globales recopiladas — no verificadas":"Previously collected global news — not verified";
+     results.append(heading);
+     for(const item of cachedData.news){
+      let url;try{url=new URL(item.url);}catch{continue;}if(url.protocol!=="https:")continue;
+      const card=document.createElement("article");card.className="gls-card";
+      const title=document.createElement("h4");title.textContent=item.title||item.domain;card.append(title);
+      const description=document.createElement("p");description.textContent=item.snippet||"";card.append(description);
+      const status=document.createElement("p");status.textContent=(item.provider||"Global news collection")+" · "+(language==="vi"?"Nguồn chưa xác minh":language==="es"?"Fuente no verificada":"Unverified source");card.append(status);
+      const link=document.createElement("a");link.href=url.toString();link.target="_blank";link.rel="noopener noreferrer";link.textContent=language==="vi"?"Mở nguồn gốc ↗":language==="es"?"Abrir fuente original ↗":"Open original source ↗";card.append(link);
+      results.append(card);
+     }
+     $("gls-context").textContent=language==="vi"?"Hiển thị tin đã thu thập trước đó; chưa xác minh và có thể không còn mới.":language==="es"?"Se muestran noticias recopiladas anteriormente; no están verificadas y pueden no ser recientes.":"Showing previously collected items; they are unverified and may not be current.";
+     return;
+    }
+   }catch(_){}
+  }
   render();
   $("gls-context").textContent=String(error?.message||"Live search is unavailable.");
  }
