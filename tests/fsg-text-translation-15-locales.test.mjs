@@ -50,8 +50,8 @@ test("incomplete or blank translation batches are rejected before any node is ch
   assert.equal(second.textContent,"Second original","A partial response must not mutate the second node.");
   assert.equal(first.dataset.fsgTranslatedLanguage,undefined);
   assert.equal(second.dataset.fsgTranslatedLanguage,undefined);
-  assert.equal(first.dataset.fsgTranslationStatus,"not-configured");
-  assert.equal(second.dataset.fsgTranslationStatus,"not-configured");
+  assert.equal(first.dataset.fsgTranslationStatus,"unavailable");
+  assert.equal(second.dataset.fsgTranslationStatus,"unavailable");
   assert.equal(result.status,"UNAVAILABLE");
   assert.equal(result.count,0);
   assert.equal(result.failed,2);
