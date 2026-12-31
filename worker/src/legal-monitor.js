@@ -110,10 +110,15 @@ export async function runLegalMonitor(env, options = {}) {
   const skipAi = options.skipAi === true;
   const aiUsed = skipAi ? 0 : await retryQueuedLegalAi(env);
   const due = await env.DB.prepare(
-    "SELECT id,url,last_content_hash,etag,last_modified,country_code,jurisdiction,topic,agency,title FROM legal_sources WHERE active=1 AND (last_checked_at IS NULL OR julianday('now')-julianday(last_checked_at)>=check_interval_hours/24.0) ORDER BY CASE WHEN topic='immigration' OR topic LIKE 'immigration_%' OR topic LIKE 'visa%' OR topic LIKE 'border%' OR topic LIKE 'consular%' OR topic LIKE 'fees%' OR topic LIKE 'processing_times%' THEN 0 WHEN topic LIKE 'travel_safety_%' THEN 2 ELSE 1 END, COALESCE(last_checked_at,'1970-01-01T00:00:00Z') ASC, country_code,jurisdiction,id LIMIT 60"
+    "SELECT id,url,last_content_hash,etag,last_modified,country_code,jurisdiction,topic,agency,title FROM legal_sources WHERE active=1 AND (last_checked_at IS NULL OR julianday('now')-julianday(last_checked_at)>=check_interval_hours/24.0) ORDER BY CASE WHEN topic='immigration' OR topic LIKE 'immigration_%' OR topic LIKE 'visa%' OR topic LIKE 'border%' OR topic LIKE 'consular%' OR topic LIKE 'fees%' OR topic LIKE 'processing_times%' THEN 0 WHEN topic LIKE 'travel_safety_%' THEN 2 ELSE 1 END, COALESCE(last_checked_at,'1970-01-01T00:00:00Z') ASC, country_code,jurisdiction,id LIMIT 12"
   ).all();
   let aiBudget = skipAi ? 0 : Math.max(0,3-aiUsed); // one queued retry plus at most two fresh analyses per six-hour run; total <= 3
-  const results = await Promise.allSettled(due.results.map(async source => {
+  // A single monitor invocation must stay comfortably below Cloudflare's
+  // outbound subrequest ceiling. Process only 12 sources per run, four at a
+  // time; the five-minute Cron drains the remaining due sources in later runs.
+  const results = [];
+  for (let offset = 0; offset < due.results.length; offset += 4) {
+    const batchResults = await Promise.allSettled(due.results.slice(offset, offset + 4).map(async source => {
     const headers = { "Accept":"text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8", "User-Agent":"FLYSMARTGLOBAL-LegalSourceMonitor/1.0 (+https://flysmartglobal.pages.dev)" };
     if (source.etag) headers["If-None-Match"] = source.etag;
     if (source.last_modified) headers["If-Modified-Since"] = source.last_modified;
@@ -179,7 +184,9 @@ export async function runLegalMonitor(env, options = {}) {
       await env.DB.prepare("UPDATE legal_sources SET last_checked_at=?,last_error=? WHERE id=?").bind(checkedAt,String(error?.message || "Fetch failed").slice(0,240),source.id).run();
       return { id:source.id,error:true };
     }
-  }));
+    }));
+    results.push(...batchResults);
+  }
   const summary = { checked:results.length, captured:0, changed:0, errors:0, aiSkipped:skipAi, at:now() };
   for (const item of results) {
     if (item.status === "fulfilled" && item.value.captured) summary.captured++;

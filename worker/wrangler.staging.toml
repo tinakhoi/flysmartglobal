@@ -9,6 +9,10 @@ database_name = "flysmartglobal-staging"
 database_id = "21f27cc8-cd91-4b93-b1e2-80435735f410"
 migrations_dir = "migrations"
 
+[triggers]
+# Keep staging source capture and 15-minute global reference ingestion active against isolated staging D1.
+crons = ["*/5 * * * *", "7,22,37,52 * * * *"]
+
 [ai]
 binding = "AI"
 

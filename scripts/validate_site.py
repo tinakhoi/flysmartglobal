@@ -414,29 +414,47 @@ else:
         if token not in migration_text:
             errors.append(f"Safe Trip ride-details migration is missing field: {token}")
 
-# All Pages API paths must proxy to the authoritative production Worker.
-pages_api_files = (
-    ROOT / "functions" / "api" / "[[path]].js",
-    ROOT / "functions" / "api" / "legal" / "[[path]].js",
-    ROOT / "functions" / "api" / "visa" / "[[path]].js",
-)
-for pages_api in pages_api_files:
-    if not pages_api.exists():
-        errors.append(f"Cloudflare Pages API bridge route is missing: {pages_api.relative_to(ROOT)}")
-        continue
-    pages_api_text = pages_api.read_text(encoding="utf-8")
+# Cloudflare Pages Advanced Mode uses one root _worker.js router for API and locale routing.
+pages_worker = ROOT / "_worker.js"
+if not pages_worker.exists():
+    errors.append("Cloudflare Pages Advanced Mode _worker.js is missing")
+else:
+    pages_worker_text = pages_worker.read_text(encoding="utf-8")
     for token in (
-        "flysmartglobal.pages.dev",
-        "https://flysmartglobal-api.tinakhoi0303.workers.dev",
-        "new Request(upstreamUrl, context.request)",
+        'const PRODUCTION_API_ORIGIN = "https://flysmartglobal-api.tinakhoi0303.workers.dev"',
+        'requestUrl.pathname === "/api/chat"',
+        'requestUrl.pathname === "/api/runtime-probe"',
+        'GEMINI_API_KEY',
+        'gemini-3.8-flash',
+        'gemini-3.5-flash-lite',
+        'pages-advanced-worker',
+        'X-FSG-API-BRIDGE',
         'upstreamRequest.headers.delete("Host")',
         'upstreamRequest.headers.set("Origin", "https://" + PRODUCTION_HOST)',
-        "return fetch(upstreamRequest)",
+        'env.ASSETS.fetch',
+        'async fetch(request, env)',
     ):
-        if token not in pages_api_text:
-            errors.append(f"Cloudflare Pages API bridge route {pages_api.relative_to(ROOT)} is missing: {token}")
-    if "flysmartglobal-api-staging.tinakhoi0303.workers.dev" in pages_api_text:
-        errors.append(f"Cloudflare Pages API bridge route {pages_api.relative_to(ROOT)} must not route immutable previews to an unverified staging Worker")
+        if token not in pages_worker_text:
+            errors.append(f"Cloudflare Pages Advanced Mode worker is missing: {token}")
+if (ROOT / "functions").exists() and any((ROOT / "functions").rglob("*.js")):
+    errors.append("Duplicate Pages Functions handlers must be removed when using Advanced Mode")
+
+pages_build_script = ROOT / "scripts" / "build-pages.mjs"
+if not pages_build_script.exists():
+    errors.append("Cloudflare Pages build script is missing")
+else:
+    pages_build_text = pages_build_script.read_text(encoding="utf-8")
+    for token in (
+        'const requiredFiles = ["index.html"]',
+        'await access(resolve(root, "_worker.js"), constants.R_OK)',
+        'await cp(resolve(root, "_worker.js"), resolve(output, "_worker.js")',
+        'include: ["/*"]',
+    ):
+        if token not in pages_build_text:
+            errors.append(f"Cloudflare Pages Advanced Mode build script is missing: {token}")
+    if 'for (const forbidden of ["functions"])' not in pages_build_text:
+        errors.append("Pages Advanced Mode build must exclude duplicate Functions artifacts")
+
 worker_config = ROOT / "worker" / "wrangler.toml"
 if not worker_config.exists():
     errors.append("Safe Trip Worker configuration is missing")
@@ -735,10 +753,10 @@ for token in ("SELECT id,client_id,origin,destination", "b.clientId",
 # Legal-source monitoring must run on a schedule and expose freshness/error state transparently.
 worker_config_file = ROOT / "worker/wrangler.toml"
 worker_config_text = worker_config_file.read_text(encoding="utf-8") if worker_config_file.exists() else ""
-for token in ('[triggers]', 'crons = ["0 */6 * * *", "*/15 * * * *", "*/5 * * * *"]'):
+for token in ('[triggers]', 'crons = ["*/15 * * * *", "*/5 * * * *", "7,22,37,52 * * * *"]'):
     if token not in worker_config_text:
         errors.append(f"Automatic legal-source monitoring schedule is missing: {token}")
-for token in ('async scheduled(controller,env,ctx)', 'if(controller.cron==="*/5 * * * *"){ctx.waitUntil(runLegalMonitor(env,{skipAi:true})', 'if(controller.cron==="*/15 * * * *"){ctx.waitUntil(Promise.allSettled([', 'syncGlobalVisaSources(env).then(result=>{if(result?.failed>0||result?.portalFailed>0)console.warn(',
+for token in ('async scheduled(controller,env,ctx)', 'if(controller.cron==="*/5 * * * *"){\n    // Preserve the former six-hour AI triage cadence without consuming an\n    // additional account-level Cron trigger on the Workers Free plan.', 'if(controller.cron==="*/15 * * * *"){\n    ctx.waitUntil(Promise.allSettled([runGlobalSourceDiscovery(env)', 'if(controller.cron==="7,22,37,52 * * * *"){\n    ctx.waitUntil(syncGlobalVisaSources(env)',
               'ctx.waitUntil(Promise.allSettled([runLegalMonitor(env),runGlobalSourceDiscovery(env),runGlobalNewsCollection(env),runFlightPriceAlerts(env),syncTravelpayoutsFinance(env),retryPendingFlightByteEvents(env)]))',
               '/api/global-search', '/api/global-news',
               'needs_review', 'Human review is required'):

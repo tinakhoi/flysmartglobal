@@ -34,15 +34,68 @@ async function stableSourceId(countryCode, url, provider = "tr") {
   return "global-" + provider + "-" + countryCode.toLowerCase() + "-" + hash.slice(0, 20);
 }
 
+async function persistGlobalVisaSyncFailure(env, failure, attempts = 1) {
+  const timestamp = now();
+  const errorCode = failure.httpStatus ? "HTTP_" + failure.httpStatus : String(failure.error || "SOURCE_FETCH_FAILED").toUpperCase().replace(/[^A-Z0-9_]/g, "_").slice(0, 60);
+  await env.DB.prepare(
+    "INSERT INTO visa_reference_sync_failures (id,sync_key,country_code,source_url,http_status,error_code,attempts,first_seen_at,last_seen_at,resolved_at) VALUES (?,?,?,?,?,?,?,?,?,NULL) ON CONFLICT(sync_key,country_code,source_url) DO UPDATE SET http_status=excluded.http_status,error_code=excluded.error_code,attempts=excluded.attempts,last_seen_at=excluded.last_seen_at,resolved_at=NULL"
+  ).bind("visa-sync-" + failure.countryCode + "-" + await stableSourceId(failure.countryCode, failure.url, "failure"), "travelrequirements-primary-sources", failure.countryCode || "ZZ", failure.url, failure.httpStatus || null, errorCode, attempts, timestamp, timestamp).run();
+}
+
+async function resolveGlobalVisaSyncFailure(env, countryCode) {
+  if (!countryCode) return;
+  await env.DB.prepare(
+    "UPDATE visa_reference_sync_failures SET resolved_at=? WHERE sync_key=? AND country_code=? AND resolved_at IS NULL"
+  ).bind(now(), "travelrequirements-primary-sources", countryCode).run();
+}
+
+/**
+ * Admin-only diagnostic view. Failure rows are ingestion telemetry, never verified visa rules.
+ */
+export async function listGlobalVisaSyncFailures(env, options = {}) {
+  if (!env?.DB) throw new Error("D1 binding DB is required for global visa sync diagnostics.");
+  const requestedPage = Number(options.page);
+  const requestedPageSize = Number(options.pageSize);
+  const page = Math.max(1, Math.min(100000, Math.trunc(requestedPage || 1)));
+  const pageSize = Math.max(1, Math.min(100, Math.trunc(requestedPageSize || 25)));
+  const status = ["open", "resolved", "all"].includes(options.status) ? options.status : "open";
+  const countryCode = /^[A-Z]{2}$/.test(String(options.countryCode || "").toUpperCase())
+    ? String(options.countryCode).toUpperCase()
+    : "";
+  const clauses = ["sync_key=?"];
+  const values = ["travelrequirements-primary-sources"];
+  if (status === "open") clauses.push("resolved_at IS NULL");
+  if (status === "resolved") clauses.push("resolved_at IS NOT NULL");
+  if (countryCode) { clauses.push("country_code=?"); values.push(countryCode); }
+  const where = clauses.join(" AND ");
+  const [summary, count, rows] = await Promise.all([
+    env.DB.prepare("SELECT COUNT(*) AS total,SUM(CASE WHEN resolved_at IS NULL THEN 1 ELSE 0 END) AS open FROM visa_reference_sync_failures WHERE sync_key=?").bind("travelrequirements-primary-sources").first(),
+    env.DB.prepare("SELECT COUNT(*) AS total FROM visa_reference_sync_failures WHERE " + where).bind(...values).first(),
+    env.DB.prepare("SELECT id,country_code,source_url,http_status,error_code,attempts,first_seen_at,last_seen_at,resolved_at FROM visa_reference_sync_failures WHERE " + where + " ORDER BY CASE WHEN resolved_at IS NULL THEN 0 ELSE 1 END,last_seen_at DESC LIMIT ? OFFSET ?").bind(...values, pageSize, (page - 1) * pageSize).all()
+  ]);
+  return {
+    ok: true,
+    page,
+    pageSize,
+    total: Number(count?.total || 0),
+    summary: { recorded: Number(summary?.total || 0), open: Number(summary?.open || 0) },
+    failures: rows.results || []
+  };
+}
+
 export async function syncGlobalVisaSources(env, options = {}) {
   if (!env?.DB) throw new Error("D1 binding DB is required for global visa source sync.");
-  const batchSize = Math.max(1, Math.min(60, Number(options.batchSize) || 60));
+  // The scheduled 15-minute ingestion shares a Worker invocation with
+  // discovery/news tasks. Keep its default fetch budget small enough to avoid
+  // Cloudflare's per-invocation subrequest ceiling; explicit test/admin batches
+  // may still request a larger bounded size when run in isolation.
+  const batchSize = Math.max(1, Math.min(60, Number(options.batchSize) || 12));
   const response = await fetch(INDEX_URL, { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(12000) });
   if (!response.ok) throw new Error("Global visa reference index returned HTTP " + response.status);
   const index = await response.json();
   const destinations = Array.isArray(index?.destinations) ? index.destinations : [];
   if (destinations.length < 120) throw new Error("Global visa reference index does not contain 120+ destinations.");
-  const state = await env.DB.prepare("SELECT next_index,total_destinations,last_sync_at,cycle_failed_count FROM visa_reference_sync_state WHERE sync_key=?").bind("travelrequirements-primary-sources").first();
+  const state = await env.DB.prepare("SELECT next_index,total_destinations,last_sync_at,cycle_failed_count,last_cycle_completed_at,last_cycle_failed_count FROM visa_reference_sync_state WHERE sync_key=?").bind("travelrequirements-primary-sources").first();
   // Reconcile the full country inventory before applying the weekly source-sync
   // freshness shortcut. This also backfills the new inventory table after a
   // migration even when the source rotation was completed recently.
@@ -63,8 +116,24 @@ export async function syncGlobalVisaSources(env, options = {}) {
     countriesAdded++;
   }
   const currentIndex = Math.max(0, Math.min(destinations.length - 1, Number(state?.next_index) || 0));
+  // Retry a small number of previously failed countries on every scheduled
+  // pass. Without this priority queue, failures near the end of a batch could
+  // remain open for an entire 199-country rotation (over four hours).
+  const openFailureRows = await env.DB.prepare(
+    "SELECT country_code FROM visa_reference_sync_failures WHERE sync_key=? AND resolved_at IS NULL ORDER BY last_seen_at ASC LIMIT 24"
+  ).bind("travelrequirements-primary-sources").all();
+  const destinationByCode = new Map(destinations.map(item => [String(item?.iso2 || "").trim().toUpperCase(), item]));
+  const retryDestinations = [];
+  const retryCodes = new Set();
+  for (const row of openFailureRows.results || []) {
+    const code = String(row?.country_code || "").trim().toUpperCase();
+    const destination = destinationByCode.get(code);
+    if (!destination || retryCodes.has(code) || retryDestinations.length >= Math.min(4, batchSize)) continue;
+    retryCodes.add(code);
+    retryDestinations.push(destination);
+  }
   const lastFullSync = state?.last_sync_at ? Date.parse(state.last_sync_at) : 0;
-  if(currentIndex===0&&lastFullSync&&Date.now()-lastFullSync<7*24*60*60*1000){
+  if(currentIndex===0&&retryDestinations.length===0&&lastFullSync&&Date.now()-lastFullSync<7*24*60*60*1000){
     return {ok:true,skipped:true,reason:"GLOBAL_REFERENCE_SYNC_FRESH",totalDestinations:destinations.length,lastSyncAt:state.last_sync_at,countryInventoryCount:countryInventory.size,countriesAdded};
   }
   let portalDestinations = [];
@@ -76,20 +145,43 @@ export async function syncGlobalVisaSources(env, options = {}) {
     }
   } catch { /* The TravelRequirements source rotation continues even if the portal catalogue is offline. */ }
   const start=currentIndex;
-  const batch = destinations.slice(start, start + batchSize);
+  const roundRobinDestinations = [];
+  const roundRobinLimit = Math.max(0, batchSize - retryDestinations.length);
+  for (let offset = 0; offset < destinations.length && roundRobinDestinations.length < roundRobinLimit; offset++) {
+    const destination = destinations[(start + offset) % destinations.length];
+    const code = String(destination?.iso2 || "").trim().toUpperCase();
+    if (retryCodes.has(code)) continue;
+    roundRobinDestinations.push(destination);
+  }
+  const batch = [...retryDestinations, ...roundRobinDestinations];
   let countriesProcessed = 0, sourceLinksRegistered = 0, portalLinksRegistered = 0, portalCountriesProcessed = 0, portalSkipped = 0, portalFailed = 0, skipped = 0, failed = 0;
   const failedCountries = [];
-  for (const destination of batch) {
+  for (const [batchOffset, destination] of batch.entries()) {
     const countryCode = String(destination?.iso2 || "").trim().toUpperCase();
+    const diagnosticUrl = INDEX_URL + "#destination=" + encodeURIComponent(countryCode || "unknown") + "&index=" + (start + batchOffset);
     let recordUrl;
-    try { recordUrl = new URL(destination?.url); } catch { skipped++; countriesProcessed++; continue; }
+    try { recordUrl = new URL(destination?.url); } catch {
+      failed++;
+      const failure = { countryCode, url: diagnosticUrl, httpStatus: null, error: "INVALID_DESTINATION_RECORD_URL", attempts: 0 };
+      failedCountries.push(failure);
+      await persistGlobalVisaSyncFailure(env, failure, 0);
+      countriesProcessed++;
+      continue;
+    }
     if (recordUrl.protocol !== "https:" || recordUrl.hostname !== SOURCE_HOST || !recordUrl.pathname.startsWith("/data/destinations/")) {
-      skipped++; countriesProcessed++; continue;
+      failed++;
+      const failure = { countryCode, url: diagnosticUrl, httpStatus: null, error: "UNTRUSTED_DESTINATION_RECORD_URL", attempts: 0 };
+      failedCountries.push(failure);
+      await persistGlobalVisaSyncFailure(env, failure, 0);
+      countriesProcessed++;
+      continue;
     }
     try {
       let recordResponse = null;
       let requestError = null;
+      let requestAttempts = 0;
       for (let attempt = 0; attempt < 3; attempt++) {
+        requestAttempts = attempt + 1;
         try {
           recordResponse = await fetch(recordUrl.toString(), { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(10000) });
           requestError = null;
@@ -102,14 +194,22 @@ export async function syncGlobalVisaSources(env, options = {}) {
       }
       if (requestError || !recordResponse?.ok) {
         failed++;
-        failedCountries.push({ countryCode, url: recordUrl.toString(), httpStatus: recordResponse?.status || null, error: requestError ? String(requestError?.name || "network_error").slice(0, 60) : null });
+        const failure = { countryCode, url: recordUrl.toString(), httpStatus: recordResponse?.status || null, error: requestError ? String(requestError?.name || "network_error").slice(0, 60) : "SOURCE_HTTP_FAILURE", attempts: requestAttempts };
+        failedCountries.push(failure);
+        await persistGlobalVisaSyncFailure(env, failure, requestAttempts);
         countriesProcessed++;
         continue;
       }
       const record = await recordResponse.json();
       if (String(record?.iso2 || "").toUpperCase() !== countryCode || !Array.isArray(record?.meta?.primarySources)) {
-        skipped++; countriesProcessed++; continue;
+        failed++;
+        const failure = { countryCode, url: recordUrl.toString(), httpStatus: null, error: "INVALID_SOURCE_RECORD", attempts: requestAttempts };
+        failedCountries.push(failure);
+        await persistGlobalVisaSyncFailure(env, failure, requestAttempts);
+        countriesProcessed++;
+        continue;
       }
+      await resolveGlobalVisaSyncFailure(env, countryCode);
       for (const source of record.meta.primarySources) {
         const normalized = normalizeGlobalVisaSource(destination, source);
         if (!normalized) continue;
@@ -120,7 +220,13 @@ export async function syncGlobalVisaSources(env, options = {}) {
         if (Number(result?.meta?.changes || 0) > 0) sourceLinksRegistered++;
       }
       countriesProcessed++;
-    } catch (error) { failed++; failedCountries.push({ countryCode, url: recordUrl.toString(), httpStatus: null, error: String(error?.name || "invalid_response").slice(0, 60) }); countriesProcessed++; }
+    } catch (error) {
+      failed++;
+      const failure = { countryCode, url: recordUrl.toString(), httpStatus: null, error: String(error?.name || "invalid_response").slice(0, 60), attempts: 1 };
+      failedCountries.push(failure);
+      await persistGlobalVisaSyncFailure(env, failure, 1);
+      countriesProcessed++;
+    }
   }
   // Passport Privilege's CC BY 4.0 catalogue separately contributes only provider-labelled government portals.
   // These are still candidates needing recheck, never verified government facts or visa rules.
@@ -153,15 +259,20 @@ export async function syncGlobalVisaSources(env, options = {}) {
   // Always advance the cursor so one broken country/source cannot block the remaining 120+ destinations.
   // Persist failures across the entire rotation; otherwise a later successful batch could hide an earlier
   // failed batch and incorrectly mark an incomplete country catalogue as fresh for seven days.
-  const nextIndex = (start + batch.length) % destinations.length;
+  // Only round-robin items advance the main cursor; retry work must not
+  // skip countries in the regular catalogue rotation.
+  const nextIndex = (start + roundRobinDestinations.length) % destinations.length;
   const cycleFailedCount = Number(state?.cycle_failed_count || 0) + failed;
   const cycleComplete = nextIndex === 0;
-  const syncAt = cycleComplete ? (cycleFailedCount > 0 ? null : now()) : (state?.last_sync_at || null);
+  const attemptAt = now();
+  const syncAt = cycleComplete ? (cycleFailedCount > 0 ? null : attemptAt) : (state?.last_sync_at || null);
   const nextCycleFailedCount = cycleComplete ? 0 : cycleFailedCount;
+  const lastCycleCompletedAt = cycleComplete ? attemptAt : (state?.last_cycle_completed_at || null);
+  const lastCycleFailedCount = cycleComplete ? cycleFailedCount : Number(state?.last_cycle_failed_count || 0);
   await env.DB.prepare(
-    "UPDATE visa_reference_sync_state SET next_index=?,total_destinations=?,last_sync_at=?,updated_at=?,cycle_failed_count=? WHERE sync_key=?"
-  ).bind(nextIndex, destinations.length, syncAt, now(), nextCycleFailedCount, "travelrequirements-primary-sources").run();
-  return { ok: true, sources: ["TravelRequirements.info CC BY 4.0 primary-source references","Passport Privilege CC BY 4.0 government portal candidates"], totalDestinations: destinations.length, batchStart: start, countriesProcessed, sourceLinksRegistered, portalDestinations: portalDestinations.length, portalCountriesProcessed, portalLinksRegistered, portalSkipped, portalFailed, skipped, failed, failedCountries, cycleFailedCount, nextIndex, cycleComplete, classification: "OFFICIAL_SOURCE_CANDIDATES_NEEDS_RECHECK_NOT_FSG_VERIFIED" };
+    "UPDATE visa_reference_sync_state SET next_index=?,total_destinations=?,last_sync_at=?,updated_at=?,cycle_failed_count=?,last_attempt_at=?,last_cycle_completed_at=?,last_cycle_failed_count=? WHERE sync_key=?"
+  ).bind(nextIndex, destinations.length, syncAt, attemptAt, nextCycleFailedCount, attemptAt, lastCycleCompletedAt, lastCycleFailedCount, "travelrequirements-primary-sources").run();
+  return { ok: true, sources: ["TravelRequirements.info CC BY 4.0 primary-source references","Passport Privilege CC BY 4.0 government portal candidates"], totalDestinations: destinations.length, batchStart: start, countriesProcessed, sourceLinksRegistered, portalDestinations: portalDestinations.length, portalCountriesProcessed, portalLinksRegistered, portalSkipped, portalFailed, skipped, failed, failedCountries, cycleFailedCount, nextIndex, cycleComplete, lastAttemptAt: attemptAt, lastCycleCompletedAt, lastCycleFailedCount, classification: "OFFICIAL_SOURCE_CANDIDATES_NEEDS_RECHECK_NOT_FSG_VERIFIED" };
 }
 
 async function fetchCachedJson(url){
