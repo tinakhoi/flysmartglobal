@@ -107,7 +107,7 @@ test("non-HTML static assets are returned without HTML runtime injection", async
 
 test("Pages Advanced Mode worker chat route returns controlled JSON for unsupported methods", async () => {
   const { request, env } = pageContext(new Request("https://flysmartglobal.pages.dev/api/chat"), {});
-  const response = await worker.fetch(request, env);
+  const response = await worker.fetch(request, { ...env, GEMINI_API_KEY: "test-key" });
   const data = await response.json();
   assert.equal(response.status, 405);
   assert.equal(response.headers.get("x-fsg-gemini-handler"), "pages-advanced-worker");
@@ -126,19 +126,29 @@ test("Pages Advanced Mode runtime probe returns its own JSON handler marker", as
 
 test("Pages API catch-all route delegates to the shared API middleware", async () => {
   const { request, env } = pageContext(new Request("https://flysmartglobal.pages.dev/api/chat"), {});
-  const response = await worker.fetch(request, env);
+  const response = await worker.fetch(request, { ...env, GEMINI_API_KEY: "test-key" });
   assert.equal(response.status, 405);
   assert.equal(response.headers.get("x-fsg-gemini-handler"), "pages-advanced-worker");
 });
 
-test("Pages Advanced Mode worker reports a missing Gemini binding as JSON", async () => {
-  const { request, env } = pageContext(new Request("https://flysmartglobal.pages.dev/api/chat", {
+test("Pages chat falls back to the API bridge when the Preview Gemini binding is absent", async () => {
+  const { request, env } = pageContext(new Request("https://preview.flysmartglobal.pages.dev/api/chat", {
     method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ message: "hello" })
   }), {});
-  const response = await worker.fetch(request, env);
-  const data = await response.json();
-  assert.equal(response.status, 503);
-  assert.equal(response.headers.get("x-fsg-gemini-handler"), "pages-advanced-worker");
-  assert.equal(response.headers.get("x-fsg-pages-worker"), "pages-advanced-mode");
-  assert.equal(data.code, "GEMINI_KEY_NOT_BOUND");
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async upstreamRequest => {
+    assert.equal(new URL(upstreamRequest.url).origin, "https://flysmartglobal-api.tinakhoi0303.workers.dev");
+    assert.equal(new URL(upstreamRequest.url).pathname, "/api/chat");
+    return Response.json({ ok: true, reply: "Fallback response", aiStatus: "generated", provider: "Workers AI" });
+  };
+  try {
+    const response = await worker.fetch(request, env);
+    const data = await response.json();
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get("x-fsg-api-bridge"), "proxied");
+    assert.equal(response.headers.get("x-fsg-pages-worker"), "pages-advanced-mode");
+    assert.equal(data.reply, "Fallback response");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
 });
