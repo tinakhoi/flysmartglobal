@@ -105,10 +105,10 @@ Do not merge PR #247 to `main` or deploy Production until all are true:
 
 ## 8. Frontend/backend frame completion assessment
 
-The overall frame exists in source form: the homepage loads the established module scripts, the 12-domain registry maps frontend entry points to the shared Worker, and the architecture blueprint describes the shared identity, locale, D1 and provider layers. This is **not yet an accepted complete frame**.
+The overall frame exists in source form: the homepage loads the established module scripts, the 12-domain registry maps frontend entry points to the shared Worker, the architecture blueprint describes the shared identity, locale, D1 and provider layers, and a source-derived inventory lists 84 Worker route matchers. This is **not yet an accepted complete frame**.
 
 Evidence still required before the frame can be called complete:
-- A route inventory with HTTP method, public/authenticated/admin role, CSRF/origin policy, request/response schema and owning module for every Worker API.
+- A source-derived inventory of 84 Worker route matchers has now been added at `docs/WORKER_API_ROUTE_INVENTORY.md` (75 have explicit method checks on the same source line). It is a navigation aid, not a security sign-off. Still required: verify method, public/authenticated/admin role, CSRF/origin policy, request/response schema and owning module for every Worker API.
 - A screen/route inventory for every frontend module, including empty/error/loading states and locale fallback behavior.
 - Cross-module account ownership checks for trips, wallet, Safe Trip, visa reports and notifications.
 - Preview health response from the current staging Worker build; current Preview returns HTTP 200 without the expected `connectionEvidence` object.
