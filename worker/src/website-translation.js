@@ -21,7 +21,7 @@ function normalizePageLanguage(value){
 function metaPageLanguage(html){
   const tags=html.match(/<meta\b[^>]*>/gi)||[];
   for(const tag of tags){
-    const attr=name=>{const match=tag.match(new RegExp("\\b"+name+"\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))","i"));return match?.[1]||match?.[2]||match?.[3]||"";};
+    const attr=name=>{const match=tag.match(new RegExp("\\b"+name+"\\s*=\\s*(['\"])(.*?)\\1","i"));return match?.[2]||"";};
     const key=(attr("http-equiv")||attr("name")||attr("property")).toLowerCase();
     if(["content-language","language","og:locale"].includes(key))return attr("content");
   }
