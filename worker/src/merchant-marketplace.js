@@ -401,18 +401,22 @@ export async function handleMerchantRoutes({ request, env, path, method, user, h
     const hours = body?.hours;
     if (!Array.isArray(hours) || hours.length !== 7) return fail("Provide exactly seven weekly opening-hour entries.", 400, headers);
     const seen = new Set(), normalized = [];
+    let branchTimezone = null;
     for (const item of hours) {
       const day = Number(item?.dayOfWeek), isClosed = item?.isClosed === true;
       const timezone = text(item?.timezone, 80);
       if (!Number.isInteger(day) || day < 0 || day > 6 || seen.has(day) || !timezone)
         return fail("Each weekday must appear once with a valid IANA timezone.", 400, headers);
+      if (branchTimezone && branchTimezone !== timezone)
+        return fail("All seven days for one branch must use the same timezone.", 400, headers);
+      branchTimezone = timezone;
       try { new Intl.DateTimeFormat("en-US", { timeZone: timezone }).format(new Date()); }
       catch { return fail("Store hours contain an invalid IANA timezone.", 400, headers); }
       const opensAt = isClosed ? null : text(item?.opensAt, 5);
       const closesAt = isClosed ? null : text(item?.closesAt, 5);
       const timePattern = /^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/;
-      if (!isClosed && (!timePattern.test(opensAt || "") || !timePattern.test(closesAt || "")))
-        return fail("Open days require valid 24-hour HH:MM opening and closing times.", 400, headers);
+      if (!isClosed && (!timePattern.test(opensAt || "") || !timePattern.test(closesAt || "") || closesAt <= opensAt))
+        return fail("Open days require valid 24-hour HH:MM times with closing later than opening; split overnight hours across days.", 400, headers);
       seen.add(day);
       normalized.push({ day, isClosed, opensAt, closesAt, timezone });
     }
