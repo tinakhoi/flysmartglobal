@@ -30,8 +30,8 @@ function metaPageLanguage(html){
 export function extractReadableBlocks(html,contentLanguage=""){
   const out=[],seen=new Set();let title="";
   const languageMatch=html.match(/<html\b[^>]*\blang\s*=\s*(?:"([^"]+)"|'([^']+)'|([^\s>]+))/i);
-  const declaredLanguage=languageMatch?.[1]||languageMatch?.[2]||languageMatch?.[3]||contentLanguage||metaPageLanguage(html);
-  const detectedLanguage=normalizePageLanguage(declaredLanguage);
+  const htmlLanguage=languageMatch?.[1]||languageMatch?.[2]||languageMatch?.[3]||"";
+  const detectedLanguage=normalizePageLanguage(htmlLanguage)||normalizePageLanguage(contentLanguage)||normalizePageLanguage(metaPageLanguage(html));
   const language=detectedLanguage||"en";
   const push=(type,value,href="")=>{const text=String(value||"").replace(/\s+/g," ").trim();if(!text||text.length<2||text.length>5000)return;const key=type+"|"+text+"|"+href;if(seen.has(key))return;seen.add(key);out.push({type,text,href})};
   const re=/<title[^>]*>([\s\S]*?)<\/title>|<(h1|h2|h3|p|li|blockquote|figcaption|a)[^>]*>([\s\S]*?)<\/\2>/gi;let m;
