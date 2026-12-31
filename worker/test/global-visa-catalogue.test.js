@@ -315,24 +315,26 @@ test("global visa source sync retains the last completed cycle outcome after res
   const originalFetch=globalThis.fetch;
   const destinations=Array.from({length:120},(_,i)=>({iso2:"US",name:"Country "+i,url:"invalid-record-url"}));
   const writes=[];
-  const DB={prepare(sql){const statement={values:[],bind(...values){this.values=values;return this;},async all(){return {results:[]};},async first(){return {next_index:0,last_sync_at:null,cycle_failed_count:0,last_cycle_completed_at:null,last_cycle_failed_count:0};},async run(){if(sql.startsWith("UPDATE visa_reference_sync_state"))writes.push({sql,values:this.values});return {meta:{changes:1}};}};return statement;}};
+  let state={next_index:0,last_sync_at:null,cycle_failed_count:0,last_cycle_completed_at:null,last_cycle_failed_count:0};
+  const DB={prepare(sql){const statement={values:[],bind(...values){this.values=values;return this;},async all(){return {results:[]};},async first(){return {...state};},async run(){if(sql.startsWith("UPDATE visa_reference_sync_state")){writes.push({sql,values:this.values});state={next_index:this.values[0],last_sync_at:this.values[2],cycle_failed_count:this.values[4],last_attempt_at:this.values[5],last_cycle_completed_at:this.values[6],last_cycle_failed_count:this.values[7]};}return {meta:{changes:1}};}};return statement;}};
   globalThis.fetch=async url=>{
     if(String(url)==="https://travelrequirements.info/data/index.json")return new Response(JSON.stringify({destinations}),{status:200,headers:{"content-type":"application/json"}});
     if(String(url)==="https://passportprivilege.co/data/official-visa-sites.json")throw new Error("optional portal catalogue unavailable");
     throw new Error("invalid destination records must never be fetched");
   };
   try{
-    const result=await syncGlobalVisaSources({DB},{batchSize:120});
+    await syncGlobalVisaSources({DB},{batchSize:60});
+    const result=await syncGlobalVisaSources({DB},{batchSize:60});
     assert.equal(result.cycleComplete,true);
     assert.equal(result.cycleFailedCount,120);
     assert.equal(result.nextIndex,0);
     assert.equal(result.lastCycleFailedCount,120);
     assert.ok(result.lastAttemptAt);
     assert.equal(result.lastCycleCompletedAt,result.lastAttemptAt);
-    assert.equal(writes.length,1);
-    assert.equal(writes[0].values[4],0,"the active cycle counter resets for the next rotation");
-    assert.equal(writes[0].values[5],result.lastAttemptAt);
-    assert.equal(writes[0].values[6],result.lastAttemptAt);
-    assert.equal(writes[0].values[7],120,"the completed failed-cycle outcome must remain available after reset");
+    assert.equal(writes.length,2);
+    assert.equal(writes[1].values[4],0,"the active cycle counter resets for the next rotation");
+    assert.equal(writes[1].values[5],result.lastAttemptAt);
+    assert.equal(writes[1].values[6],result.lastAttemptAt);
+    assert.equal(writes[1].values[7],120,"the completed failed-cycle outcome must remain available after reset");
   }finally{globalThis.fetch=originalFetch;}
 });
