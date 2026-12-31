@@ -137,9 +137,9 @@ test("admin source snapshot viewer returns captured excerpts only for a known so
   assert.equal(invalid.ok,false);
 });
 
-test("official source monitor caps each invocation at 12 sources and four concurrent fetches",async()=>{
+test("official source monitor caps each invocation at four sources and two concurrent fetches",async()=>{
   const originalFetch=globalThis.fetch;
-  const dueSources=Array.from({length:12},(_,index)=>({
+  const dueSources=Array.from({length:4},(_,index)=>({
     id:"source-"+index,url:"https://example.gov.mx/source-"+index,last_content_hash:null,
     etag:null,last_modified:null,country_code:"MX",jurisdiction:"Mexico",
     topic:"visa",agency:"Government",title:"Official source "+index
@@ -164,11 +164,11 @@ test("official source monitor caps each invocation at 12 sources and four concur
   try{
     const result=await runLegalMonitor({DB},{skipAi:true});
     const due=statements.find(sql=>sql.includes("FROM legal_sources WHERE active=1"));
-    assert.match(due,/LIMIT 12$/);
-    assert.equal(result.checked,12);
-    assert.equal(result.captured,12);
+    assert.match(due,/LIMIT 4$/);
+    assert.equal(result.checked,4);
+    assert.equal(result.captured,4);
     assert.equal(result.errors,0);
-    assert.equal(maxActive,4);
+    assert.equal(maxActive,2);
   }finally{globalThis.fetch=originalFetch;}
 });
 
@@ -180,9 +180,12 @@ test("scheduled source query prioritizes visa, immigration, consular, fee and pr
   assert.ok(due);
   for(const topic of ["immigration","visa%","border%","consular%","fees%","processing_times%","travel_safety_%"]){assert.ok(due.includes(topic),`missing priority topic ${topic}`);}
   assert.match(due,/last_error IS NOT NULL/,"failed captures must be scheduled independently of their normal check interval");
-  assert.match(due,/last_http_status=403 THEN 1\.0 WHEN last_http_status=404 THEN 7\.0 ELSE 1\.0\/24\.0/,"403 and 404 sources need conservative backoff while network/subrequest failures retry hourly");
+  assert.match(due,/last_http_status IN \(403,404\) THEN 7\.0/,"blocked sources use weekly backoff");
+  assert.match(due,/last_http_status BETWEEN 500 AND 599 THEN 0\.25/,"5xx sources retry after six hours");
+  assert.match(due,/subrequest/,"subrequest failures use a separate retry interval");
+  assert.match(due,/timeout/,"timeouts use a separate retry interval");
   assert.match(due,/ORDER BY CASE WHEN last_error IS NOT NULL THEN 0 ELSE 1 END/,"failed sources must not starve behind the normal catalogue");
-  assert.match(due,/LIMIT 12$/);
+  assert.match(due,/LIMIT 4$/);
 });
 
 test("admin source verification requires independent evidence and atomically revokes dependent records", async () => {
