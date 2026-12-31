@@ -79,6 +79,41 @@ test("scheduled global visa source sync defaults to a 12-country fetch batch",as
   }finally{globalThis.fetch=originalFetch;}
 });
 
+test("scheduled visa sync retries open failed countries without stalling the regular cursor",async()=>{
+  const originalFetch=globalThis.fetch;
+  const destinations=Array.from({length:120},(_,index)=>({
+    iso2:String.fromCharCode(65+Math.floor(index/26))+String.fromCharCode(65+index%26),
+    name:"Country "+index,
+    url:"https://travelrequirements.info/data/destinations/"+index+".json"
+  }));
+  const fetched=[];
+  const DB={prepare(sql){return {values:[],bind(...values){this.values=values;return this;},
+    async all(){
+      if(sql.includes("visa_reference_sync_failures"))return {results:[{country_code:destinations[2].iso2}]};
+      return {results:[]};
+    },
+    async first(){return {next_index:60,cycle_failed_count:0};},
+    async run(){return {meta:{changes:1}};}
+  };}};
+  globalThis.fetch=async url=>{
+    const value=String(url);
+    if(value==="https://travelrequirements.info/data/index.json")return new Response(JSON.stringify({destinations}),{status:200,headers:{"content-type":"application/json"}});
+    if(value==="https://passportprivilege.co/data/official-visa-sites.json")return new Response(JSON.stringify({destinations:[]}),{status:200,headers:{"content-type":"application/json"}});
+    const index=Number(value.match(/(\\d+)\\.json$/)?.[1]||0);
+    fetched.push(index);
+    const destination=destinations[index];
+    return new Response(JSON.stringify({iso2:destination.iso2,meta:{primarySources:[]}}),{status:200,headers:{"content-type":"application/json"}});
+  };
+  try{
+    const result=await syncGlobalVisaSources({DB});
+    assert.ok(fetched.includes(2),"the previously failed country should be retried immediately");
+    assert.deepEqual(fetched.filter(index=>index>=60&&index<120),[60,61,62,63,64,65,66,67]);
+    assert.equal(result.countriesProcessed,9);
+    assert.equal(result.nextIndex,68,"retry work must not advance or skip the regular rotation");
+    assert.equal(result.failed,0);
+  }finally{globalThis.fetch=originalFetch;}
+});
+
 test("global visa source sync pauses after a complete weekly pass",async()=>{
   const originalFetch=globalThis.fetch;let requested=0;
   globalThis.fetch=async()=>{requested++;return new Response(JSON.stringify({destinations:Array.from({length:120},(_,i)=>({iso2:"US",name:"United States",url:"https://travelrequirements.info/data/destinations/"+i+".json"}))}),{status:200,headers:{"content-type":"application/json"}});};
