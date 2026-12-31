@@ -21,6 +21,7 @@ function makeEnv() {
             statements.push({sql, params:this.params});
             if (sql.includes("COUNT(*) AS n FROM auth_attempts")) return {n:0};
             if (sql.includes("FROM users WHERE email=?")) return users.get(this.params[0]) || null;
+            if (sql.includes("FROM users WHERE id=?")) return [...users.values()].find(item=>item.id===this.params[0]) || null;
             if (sql.includes("FROM sessions s JOIN users u")) {
               const [sid, tokenHash, expires] = this.params;
               const session = sessions.get(sid);
@@ -43,7 +44,17 @@ function makeEnv() {
             } else if (sql.includes("INSERT INTO sessions")) {
               const [id,user_id,token_hash,expires_at] = this.params;
               sessions.set(id,{id,user_id,token_hash,expires_at});
-            } else if (sql.includes("DELETE FROM sessions")) {
+            } else if (sql.includes("UPDATE users SET status=")) {
+              const [status,id]=this.params;
+              const target=[...users.values()].find(item=>item.id===id);
+              if(target)target.status=status;
+            } else if (sql.includes("UPDATE users SET role=")) {
+              const [role,id]=this.params;
+              const target=[...users.values()].find(item=>item.id===id);
+              if(target)target.role=role;
+            } else if (sql.includes("DELETE FROM sessions WHERE user_id=?")) {
+              for (const [sid,session] of sessions) if(session.user_id===this.params[0]) sessions.delete(sid);
+            } else if (sql.includes("DELETE FROM sessions WHERE id=?")) {
               sessions.delete(this.params[0]);
             } else if (sql.includes("INSERT INTO auth_attempts")) {
               attempts.push(this.params);
@@ -246,4 +257,50 @@ test("creating a consular office draft writes an audit record with source and ju
   assert.equal(details.hostCountry,"MX");
   assert.equal(details.sourceUrl,"https://www.mofa.go.jp/");
   assert.equal(typeof data.id,"string");
+});
+
+
+test("only super_admin can change user roles and sensitive role changes are audited", async () => {
+  const admin=await registeredAs("admin");
+  const targetRegistration=await worker.fetch(req("/api/auth/register","POST",{email:"role-target@example.com",password:"correct-horse-123"}),admin.env);
+  assert.equal(targetRegistration.status,200);
+  const target=admin.users.get("role-target@example.com");
+  const denied=await worker.fetch(req("/api/admin/users/role","POST",{userId:target.id,role:"admin"},admin.cookie),admin.env);
+  assert.equal(denied.status,403);
+  assert.equal(target.role,"user");
+  assert.equal(admin.statements.some(x=>x.sql.includes("UPDATE users SET role=")),false);
+
+  const superAdmin=await registeredAs("super_admin");
+  const targetRegistration2=await worker.fetch(req("/api/auth/register","POST",{email:"role-target-2@example.com",password:"correct-horse-123"}),superAdmin.env);
+  assert.equal(targetRegistration2.status,200);
+  const target2=superAdmin.users.get("role-target-2@example.com");
+  const allowed=await worker.fetch(req("/api/admin/users/role","POST",{userId:target2.id,role:"admin"},superAdmin.cookie),superAdmin.env);
+  assert.equal(allowed.status,200);
+  assert.equal(target2.role,"admin");
+  assert.equal(superAdmin.statements.some(x=>x.sql.includes("INSERT INTO audit_logs")&&x.params[2]==="user.role.change"),true);
+});
+
+test("only super_admin can suspend another user and suspension revokes that user's active session", async () => {
+  const admin=await registeredAs("admin");
+  const adminTargetResponse=await worker.fetch(req("/api/auth/register","POST",{email:"status-target@example.com",password:"correct-horse-123"}),admin.env);
+  assert.equal(adminTargetResponse.status,200);
+  const adminTarget=admin.users.get("status-target@example.com");
+  const denied=await worker.fetch(req("/api/admin/users/status","POST",{userId:adminTarget.id,status:"suspended"},admin.cookie),admin.env);
+  assert.equal(denied.status,403);
+  assert.equal(adminTarget.status,"active");
+  assert.equal(admin.sessions.size,2);
+
+  const superAdmin=await registeredAs("super_admin");
+  const targetResponse=await worker.fetch(req("/api/auth/register","POST",{email:"suspend-target@example.com",password:"correct-horse-123"}),superAdmin.env);
+  assert.equal(targetResponse.status,200);
+  const targetCookie=cookieFrom(targetResponse);
+  const target=superAdmin.users.get("suspend-target@example.com");
+  assert.equal(superAdmin.sessions.size,2);
+  const suspended=await worker.fetch(req("/api/admin/users/status","POST",{userId:target.id,status:"suspended"},superAdmin.cookie),superAdmin.env);
+  assert.equal(suspended.status,200);
+  assert.equal(target.status,"suspended");
+  assert.equal(superAdmin.sessions.size,1,"all target sessions must be revoked");
+  const me=await worker.fetch(req("/api/auth/me","GET",undefined,targetCookie),superAdmin.env);
+  assert.equal((await json(me)).user,null);
+  assert.equal(superAdmin.statements.some(x=>x.sql.includes("INSERT INTO audit_logs")&&x.params[2]==="user.status.change"),true);
 });
