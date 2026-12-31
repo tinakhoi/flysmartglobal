@@ -1,0 +1,48 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const registry = JSON.parse(await readFile(new URL("../config/platform-module-registry.json", import.meta.url), "utf8"));
+const workerEntry = await readFile(new URL("../worker/src/index.js", import.meta.url), "utf8");
+
+test("platform registry declares unique module IDs and explicit integration status", () => {
+  assert.ok(Array.isArray(registry.modules) && registry.modules.length >= 10);
+  const ids = registry.modules.map((module) => module.id);
+  assert.equal(new Set(ids).size, ids.length, "module IDs must be unique");
+  for (const module of registry.modules) {
+    assert.ok(module.name && module.status, module.id);
+    assert.ok(Array.isArray(module.frontend) && Array.isArray(module.worker), module.id);
+    assert.ok(Array.isArray(module.clientApi) && Array.isArray(module.workerApi), module.id);
+  }
+});
+
+test("every registered frontend and Worker module exists in the integrated repository", async () => {
+  const paths = new Set(registry.modules.flatMap((module) => [...module.frontend, ...module.worker]));
+  for (const path of paths) {
+    await assert.doesNotReject(readFile(new URL("../" + path, import.meta.url)), path);
+  }
+});
+
+test("every declared client API path is represented in a declared client module", async () => {
+  for (const module of registry.modules) {
+    const clientSources = await Promise.all(module.frontend.map((path) => readFile(new URL("../" + path, import.meta.url), "utf8")));
+    for (const endpoint of module.clientApi) {
+      assert.ok(clientSources.some((source) => source.includes(endpoint)), module.id + " client path not found: " + endpoint);
+    }
+  }
+});
+
+test("every declared Worker API path is registered by the shared Worker entry point", () => {
+  for (const module of registry.modules) {
+    for (const endpoint of module.workerApi) {
+      assert.ok(workerEntry.includes(endpoint), module.id + " Worker route not found: " + endpoint);
+    }
+  }
+});
+
+test("the registry records explicit platform-wide acceptance gates", () => {
+  assert.ok(registry.globalAcceptanceGates.length >= 6);
+  assert.ok(registry.sharedFoundation.api.includes("worker/src/index.js"));
+  assert.ok(registry.sharedFoundation.database.includes("D1"));
+  assert.match(registry.sharedFoundation.deploymentBoundary, /explicit Production approval/i);
+});
