@@ -248,6 +248,7 @@ test("OAG Flight Info v2 returns verified scheduled arrivals and keeps its key s
     assert.equal(parsed.searchParams.get("ArrivalAirport"),"JFK");
     assert.equal(parsed.searchParams.get("CarrierCode"),"AM");
     assert.equal(parsed.searchParams.get("FlightType"),"Scheduled");
+    assert.equal(parsed.searchParams.get("Limit"),"10","OAG free-tier page size must not exceed 10");
     assert.equal(requestedKey,"oag-server-side-test-subscription");
     assert.equal(JSON.stringify(body).includes(requestedKey),false);
   }finally{globalThis.fetch=originalFetch;}
