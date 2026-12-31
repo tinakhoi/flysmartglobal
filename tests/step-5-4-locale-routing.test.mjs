@@ -185,6 +185,16 @@ test("non-navigating locale changes notify the universal website language bridge
 });
 
 
+test("internal locale-link click handler uses its resolved target URL without a ReferenceError", () => {
+  const start = languageSwitcherSource.indexOf("  function maintainLocaleLinks() {");
+  const end = languageSwitcherSource.indexOf("\n  function boot(", start);
+  assert.ok(start >= 0 && end > start, "maintainLocaleLinks handler must exist");
+  const handler = languageSwitcherSource.slice(start, end);
+  assert.match(handler, /routeSuffix\(parts, target\.pathname\.endsWith\("\/"\)\)/,
+    "the click handler must read the target URL, not an undefined url variable");
+  assert.doesNotMatch(handler, /routeSuffix\(parts, url\.pathname/);
+});
+
 test("locale URL builders preserve document filenames and directory slash semantics", () => {
   assert.match(languageSwitcherSource, /function routeSuffix\(parts, hadTrailingSlash\)/);
   assert.ok(languageSwitcherSource.includes("if (/\\.(?:html?|php|aspx?)$/i.test(parts[parts.length - 1])) return path;"));
