@@ -182,11 +182,7 @@
         "/api/safe-trip/share/start",
         "/api/safe-trip/share/location",
         "/api/safe-trip/share/stop",
-        "/api/safe-trip/shares",
-        "/api/auth/me",
-        "/api/auth/login",
-        "/api/auth/register",
-        "/api/auth/logout"
+        "/api/safe-trip/shares"
       ],
       "workerApi": [
         "/api/emergency/geocode",
@@ -197,11 +193,7 @@
         "/api/safe-trip/share/start",
         "/api/safe-trip/share/location",
         "/api/safe-trip/share/stop",
-        "/api/safe-trip/shares",
-        "/api/auth/me",
-        "/api/auth/login",
-        "/api/auth/register",
-        "/api/auth/logout"
+        "/api/safe-trip/shares"
       ],
       "providers": [
         "official emergency-service directories",
