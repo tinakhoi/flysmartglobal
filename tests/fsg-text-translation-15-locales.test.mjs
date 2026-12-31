@@ -41,7 +41,24 @@ test("all non-English locales are sent to the Workers AI translation endpoint",a
  }
 });
 
-test("incomplete or blank translation batches are rejected before any node is changed",async()=>{\n for(const translations of [[{text:"translated:first"}],[{text:"translated:first"},{text:"   "} ]]){\n  const app=boot("vi",()=>({ok:true,status:200,headers:{get(){return null;}},clone(){return this;},async json(){return {ok:true,translations};}}));\n  const first=node("First original"),second=node("Second original");\n  const result=await app.window.FSGTextTranslation.translateElements([first,second]);\n  assert.equal(first.textContent,"First original","A partial response must not mutate the first node.");\n  assert.equal(second.textContent,"Second original","A partial response must not mutate the second node.");\n  assert.equal(first.dataset.fsgTranslatedLanguage,undefined);\n  assert.equal(second.dataset.fsgTranslatedLanguage,undefined);\n  assert.equal(first.dataset.fsgTranslationStatus,"not-configured");\n  assert.equal(second.dataset.fsgTranslationStatus,"not-configured");\n  assert.equal(result.status,"UNAVAILABLE");\n  assert.equal(result.count,0);\n  assert.equal(result.failed,2);\n }\n});\n\ntest("English restores the original text without making a translation request",async()=>{
+test("incomplete or blank translation batches are rejected before any node is changed",async()=>{
+ for(const translations of [[{text:"translated:first"}],[{text:"translated:first"},{text:"   "} ]]){
+  const app=boot("vi",()=>({ok:true,status:200,headers:{get(){return null;}},clone(){return this;},async json(){return {ok:true,translations};}}));
+  const first=node("First original"),second=node("Second original");
+  const result=await app.window.FSGTextTranslation.translateElements([first,second]);
+  assert.equal(first.textContent,"First original","A partial response must not mutate the first node.");
+  assert.equal(second.textContent,"Second original","A partial response must not mutate the second node.");
+  assert.equal(first.dataset.fsgTranslatedLanguage,undefined);
+  assert.equal(second.dataset.fsgTranslatedLanguage,undefined);
+  assert.equal(first.dataset.fsgTranslationStatus,"not-configured");
+  assert.equal(second.dataset.fsgTranslationStatus,"not-configured");
+  assert.equal(result.status,"UNAVAILABLE");
+  assert.equal(result.count,0);
+  assert.equal(result.failed,2);
+ }
+});
+
+test("English restores the original text without making a translation request",async()=>{
  const app=boot("en"),item=node("Original text");
  item.dataset.fsgOriginalText="Original text";
  item.dataset.fsgTranslatedLanguage="vi";
