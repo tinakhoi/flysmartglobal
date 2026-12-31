@@ -34,6 +34,21 @@ async function stableSourceId(countryCode, url, provider = "tr") {
   return "global-" + provider + "-" + countryCode.toLowerCase() + "-" + hash.slice(0, 20);
 }
 
+async function persistGlobalVisaSyncFailure(env, failure, attempts = 1) {
+  const timestamp = now();
+  const errorCode = failure.httpStatus ? "HTTP_" + failure.httpStatus : String(failure.error || "SOURCE_FETCH_FAILED").toUpperCase().replace(/[^A-Z0-9_]/g, "_").slice(0, 60);
+  await env.DB.prepare(
+    "INSERT INTO visa_reference_sync_failures (id,sync_key,country_code,source_url,http_status,error_code,attempts,first_seen_at,last_seen_at,resolved_at) VALUES (?,?,?,?,?,?,?,?,?,NULL) ON CONFLICT(sync_key,country_code,source_url) DO UPDATE SET http_status=excluded.http_status,error_code=excluded.error_code,attempts=excluded.attempts,last_seen_at=excluded.last_seen_at,resolved_at=NULL"
+  ).bind("visa-sync-" + failure.countryCode + "-" + await stableSourceId(failure.countryCode, failure.url, "failure"), "travelrequirements-primary-sources", failure.countryCode || "ZZ", failure.url, failure.httpStatus || null, errorCode, attempts, timestamp, timestamp).run();
+}
+
+async function resolveGlobalVisaSyncFailure(env, countryCode) {
+  if (!countryCode) return;
+  await env.DB.prepare(
+    "UPDATE visa_reference_sync_failures SET resolved_at=? WHERE sync_key=? AND country_code=? AND resolved_at IS NULL"
+  ).bind(now(), "travelrequirements-primary-sources", countryCode).run();
+}
+
 export async function syncGlobalVisaSources(env, options = {}) {
   if (!env?.DB) throw new Error("D1 binding DB is required for global visa source sync.");
   const batchSize = Math.max(1, Math.min(60, Number(options.batchSize) || 60));
@@ -89,7 +104,9 @@ export async function syncGlobalVisaSources(env, options = {}) {
     try {
       let recordResponse = null;
       let requestError = null;
+      let requestAttempts = 0;
       for (let attempt = 0; attempt < 3; attempt++) {
+        requestAttempts = attempt + 1;
         try {
           recordResponse = await fetch(recordUrl.toString(), { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(10000) });
           requestError = null;
@@ -102,14 +119,22 @@ export async function syncGlobalVisaSources(env, options = {}) {
       }
       if (requestError || !recordResponse?.ok) {
         failed++;
-        failedCountries.push({ countryCode, url: recordUrl.toString(), httpStatus: recordResponse?.status || null, error: requestError ? String(requestError?.name || "network_error").slice(0, 60) : null });
+        const failure = { countryCode, url: recordUrl.toString(), httpStatus: recordResponse?.status || null, error: requestError ? String(requestError?.name || "network_error").slice(0, 60) : "SOURCE_HTTP_FAILURE", attempts: requestAttempts };
+        failedCountries.push(failure);
+        await persistGlobalVisaSyncFailure(env, failure, requestAttempts);
         countriesProcessed++;
         continue;
       }
       const record = await recordResponse.json();
       if (String(record?.iso2 || "").toUpperCase() !== countryCode || !Array.isArray(record?.meta?.primarySources)) {
-        skipped++; countriesProcessed++; continue;
+        failed++;
+        const failure = { countryCode, url: recordUrl.toString(), httpStatus: null, error: "INVALID_SOURCE_RECORD", attempts: requestAttempts };
+        failedCountries.push(failure);
+        await persistGlobalVisaSyncFailure(env, failure, requestAttempts);
+        countriesProcessed++;
+        continue;
       }
+      await resolveGlobalVisaSyncFailure(env, countryCode);
       for (const source of record.meta.primarySources) {
         const normalized = normalizeGlobalVisaSource(destination, source);
         if (!normalized) continue;
@@ -120,7 +145,13 @@ export async function syncGlobalVisaSources(env, options = {}) {
         if (Number(result?.meta?.changes || 0) > 0) sourceLinksRegistered++;
       }
       countriesProcessed++;
-    } catch (error) { failed++; failedCountries.push({ countryCode, url: recordUrl.toString(), httpStatus: null, error: String(error?.name || "invalid_response").slice(0, 60) }); countriesProcessed++; }
+    } catch (error) {
+      failed++;
+      const failure = { countryCode, url: recordUrl.toString(), httpStatus: null, error: String(error?.name || "invalid_response").slice(0, 60), attempts: 1 };
+      failedCountries.push(failure);
+      await persistGlobalVisaSyncFailure(env, failure, 1);
+      countriesProcessed++;
+    }
   }
   // Passport Privilege's CC BY 4.0 catalogue separately contributes only provider-labelled government portals.
   // These are still candidates needing recheck, never verified government facts or visa rules.
