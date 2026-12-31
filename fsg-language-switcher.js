@@ -30,12 +30,20 @@
     if (route !== FALLBACK || /^\/en(?:\/|$)/i.test(window.location.pathname)) return route;
     try { return normalize(window.localStorage.getItem(STORAGE) || route); } catch (_) { return route; }
   }
+  function routeSuffix(parts) {
+    if (!parts.length) return "/";
+    const path = "/" + parts.join("/");
+    // HTML documents must retain their exact filename; appending "/" turns
+    // /visa.html into /visa.html/, which Pages cannot resolve as the asset.
+    return /\.(?:html?|php|aspx?)$/i.test(parts[parts.length - 1]) ? path : path + "/";
+  }
+
   function routePath(locale) {
     const url = new URL(window.location.href);
     const parts = url.pathname.split("/").filter(Boolean);
     const supported = manifest ? manifest.languages.map(x => x.code) : ["en","vi","de","fr","es","zh-cn","zh-tw","ja","ko","it","pt","ru","ar","th","id"];
     if (parts.length && supported.includes(parts[0].toLowerCase())) parts.shift();
-    const suffix = parts.length ? "/" + parts.join("/") + "/" : "/";
+    const suffix = routeSuffix(parts);
     url.pathname = "/" + locale + suffix;
     return url.pathname + url.search + url.hash;
   }
@@ -138,7 +146,7 @@
       if (supported.includes(first.toLowerCase())) return;
       event.preventDefault();
       const parts = target.pathname.split("/").filter(Boolean);
-      const suffix = parts.length ? "/" + parts.join("/") + "/" : "/";
+      const suffix = routeSuffix(parts);
       target.pathname = "/" + selected + suffix;
       window.location.assign(target.href);
     }, true);
