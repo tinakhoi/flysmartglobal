@@ -61,6 +61,23 @@ flowchart TB
 
 Do not create a second destination, airport, business, branch, provider or user table if an equivalent canonical entity already exists. Before each migration, inventory the current schema and map legacy records. The current Step 5.6.1 candidate adds `businesses`, `business_members`, `business_applications`, `business_branches`, `business_documents` and `store_profiles` in `0045_marketplace_business_foundation.sql`; the Step 5.1–5.4 integration candidate separately adds `traveler_profiles` in `0044_traveler_profiles.sql`. These are branch-local candidates, not proof that either migration is applied to Staging or Production. Reconcile both against the actual target migration history before integration; never reuse a migration version.
 
+### Current main schema inventory (5.7A read-only baseline)
+
+The main-branch migration inventory currently establishes these canonical records:
+
+| Existing domain | Main-branch tables | Integration rule |
+|---|---|---|
+| Identity and sessions | `users`, `sessions`, `auth_attempts` | Reuse the existing account/session identity; do not create a second user or session store. |
+| Trips | `trips` | Extend the existing trip record and its client-sync key; do not introduce a parallel itinerary owner. |
+| Wallet and ledger | `wallet_assets`, `ledger_accounts`, `user_wallets`, `ledger_transactions`, `ledger_entries`, `wallet_notifications`, `reward_rules` | Reconcile marketplace commission and invoices with the existing ledger; do not create a second wallet or mutable balance ledger. |
+| Partner intake | `partner_applications` | This is a partner application queue, not a canonical approved business or merchant account. |
+| Visa/legal intelligence | `visa_rules`, `visa_rule_versions`, `visa_application_offices`, `visa_application_routes`, version tables and legal-source/evidence tables | Reuse the official-evidence and human-review model; do not create parallel visa or source registries. |
+| Admin governance | `admin_system_settings`, `admin_notification_reads`, `audit_logs` | Reuse shared audit and administrator identity. |
+
+The main-branch inventory does **not** yet contain the Traveler Profile or merchant organization tables. The current feature candidates add `traveler_profiles` in migration `0044_traveler_profiles.sql` and merchant/business/branch/document/store metadata in `0045_marketplace_business_foundation.sql`. Before either candidate is merged, run the complete migration chain against a clean SQLite database and compare the resulting schema with the actual target D1 migration history. A branch-local migration file is not evidence that the remote database has applied it.
+
+The marketplace foundation does not yet provide product catalog, order, driver, review, commission statement, invoice, payment adapter or R2 document-upload tables/routes. Those are explicit 5.6 work packages, not implied by the presence of `businesses` and `store_profiles`.
+
 ### Logical entity relationship sketch
 
 This is a domain-level ERD, not a claim that all listed tables already exist. Step 5.7.1 must map these concepts to the repository's actual schema before creating or renaming tables.
