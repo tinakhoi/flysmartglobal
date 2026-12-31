@@ -54,6 +54,8 @@ test("English restores the original text without making a translation request",a
 
 test("page-wide localization is bootstrapped and observes dynamic content",()=>{
  assert.match(source,/function collectTextNodes\(root\)/,"The client must discover real page text, not only caller-supplied widgets");
+ assert.match(source,/function sourceLanguage\(\)/,"Translation requests must use the actual page content language.");
+ assert.doesNotMatch(source,/sourceLanguage:"auto"/,"Do not silently force non-English source content through the English assumption.");
  assert.match(source,/new MutationObserver\(/,"Newly rendered content must enter the translation queue");
  assert.match(source,/document\.documentElement\.dir=lang==="ar"\?"rtl":"ltr"/,"Arabic translation must apply RTL direction");
  assert.match(source,/fsgTranslationStatus=result\.status\.toLowerCase\(\)/,"The page must expose whether real translation completed");
