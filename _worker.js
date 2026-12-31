@@ -92,11 +92,11 @@ async function servePage(request, env) {
 
   if (route) {
     if (locale === "en") {
-      response = await fetchAsset(request, context, route.assetPath);
+      response = await fetchAsset(request, env, route.assetPath);
     } else {
-      response = await fetchAsset(request, context, url.pathname);
+      response = await fetchAsset(request, env, url.pathname);
       if (response.status === 404) {
-        response = await fetchAsset(request, context, route.assetPath);
+        response = await fetchAsset(request, env, route.assetPath);
         fallback = response.status !== 404;
       }
     }
