@@ -59,7 +59,7 @@ flowchart TB
 
 **Canonical-record rule:** one real-world entity has one internal canonical ID. Other modules reference it with foreign keys instead of maintaining copied names/addresses as independent entities. Provider-specific IDs belong in a source-reference table with a unique constraint on provider + external ID + entity type. Possible duplicates enter a review queue; they are never silently merged.
 
-Do not create a second destination, airport, business, branch, provider or user table if an equivalent canonical entity already exists. Before each migration, inventory the current schema and map legacy records. Step 5.6 migration 0039 creates merchant organizations and branches; reconcile it with the existing business/profile model before introducing another public business registry.
+Do not create a second destination, airport, business, branch, provider or user table if an equivalent canonical entity already exists. Before each migration, inventory the current schema and map legacy records. The current Step 5.6.1 candidate adds `businesses`, `business_members`, `business_applications`, `business_branches`, `business_documents` and `store_profiles` in `0045_marketplace_business_foundation.sql`; the Step 5.1–5.4 integration candidate separately adds `traveler_profiles` in `0044_traveler_profiles.sql`. These are branch-local candidates, not proof that either migration is applied to Staging or Production. Reconcile both against the actual target migration history before integration; never reuse a migration version.
 
 ### Logical entity relationship sketch
 
@@ -155,16 +155,20 @@ Payment adapters declare supported countries, currencies, methods, invoice links
 
 ## 8. Implementation phases
 
-| Phase | Scope | Exit evidence |
+The execution order is explicitly split into **5.7A preparation** and **5.7B final integration**. The intermediate product steps must be completed in the user-approved order; this architecture document must not reorder them.
+
+| Execution order | Scope | Exit evidence |
 |---|---|---|
-| 5.7.1 | schema/API inventory, canonical entity map, RBAC matrix, provider register | no duplicate schema introduced; reviewed ERD/API contract |
-| 5.7.2 | shared API envelope, request IDs, validation, idempotency, outbox conventions | unit/integration tests; backward compatibility |
-| 5.7.3 | canonical geography/business/provider references and dedup workflow | unique external IDs; safe merge/redirect tests |
-| 5.7.4 | unified search orchestration and provenance | live/affiliate/partner/community/unavailable labels tested |
-| 5.7.5 | destination hub composition and shared map locations | same canonical IDs across search/map/destination |
-| 5.7.6 | My Trip, itinerary, booking organizer, wallet metadata and expenses | tenant isolation, private-file tests, manual booking journey |
-| 5.7.7 | AI retrieval, notifications, community, CMS and analytics | grounded answers, moderation, preferences and audit |
-| 5.7.8 | integrate Step 5.6 marketplace and cross-module acceptance | end-to-end traveler + merchant journeys in isolated staging |
+| **5.7A** | Read-only architecture/schema/API inventory, canonical entity map, migration reconciliation, RBAC matrix and provider register | reviewed ERD/API contract; no duplicate schema; exact migration collision report |
+| **5.3** | Admin governance, server-side RBAC, approval queues, audit, retries and reporting | API-level 401/403 tests, privileged-action tests, audit evidence |
+| **5.1** | Visa/immigration intelligence, official evidence, Traveler Profile and aviation sources | reviewed official evidence, fail-closed checks, quota-safe API and bounded provider verification |
+| **5.4** | 15-language runtime, EN/ES/VI preservation, RTL, SEO and Universal Website Language Bridge | all-locale routing/content tests, affiliate-preservation tests, no unapproved paid provider |
+| **5.2** | AI Translator, voice, camera/visual assistance and offline mobile capability | browser and Android build tests plus real-device offline/voice/camera acceptance |
+| **5.5** | Mobile-first homepage, Explore, navigation and AI assistant | responsive browser acceptance and a matching successful Cloudflare Pages Preview |
+| **5.6** | Merchant KYB, business/branch, private documents, catalog, orders, delivery, reviews, commissions, invoices, ledger and payment adapters | migration/API/security tests and isolated staging merchant-to-ledger journey |
+| **5.7B** | Final cross-module integration across identity, Traveler Profile, search, geography/maps, My Trip, wallet, AI, community, partners, notifications, CMS and Admin | end-to-end traveler and merchant journeys in matching isolated staging, tenant/security tests, rollback and operational evidence |
+
+5.7A is an audit/preparation gate, not a claim that the platform is integrated. 5.7B is the final integration gate, not a substitute for completing 5.3–5.6.
 
 ## 9. Recommended technology and hosting
 
@@ -206,4 +210,4 @@ A module is not complete because a page renders or a migration file exists. Each
 
 Step 5.6 is the marketplace/business and merchant-finance domain inside this master architecture. It reuses identity, canonical business/location records, search, reviews, notifications, audit and admin; it is not a separate platform.
 
-After requested 5.6 and 5.7 work is completed and accepted, return to the earlier instruction to resume Steps 5.1–5.5 sequentially. This architecture document does not mark those earlier steps complete.
+The controlling execution order is **5.7A → 5.3 → 5.1 → 5.4 → 5.2 → 5.5 → 5.6 → 5.7B**. A step blocked by an expired entitlement, exhausted quota, unavailable provider, missing credential or missing infrastructure is recorded with exact evidence and parked only at that dependency; work proceeds to the next independently actionable step. No previously requested repair is dropped. This document does not authorize merging, production migrations, Production deployment, paid services or live payment processing.
