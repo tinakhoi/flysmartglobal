@@ -51,6 +51,7 @@
   id:{label:"Terjemahan mesin",unavailable:"Layanan terjemahan tidak tersedia; teks asli ditampilkan.",unavailableLabel:"Teks asli · terjemahan tidak tersedia"}
  };
  function language(){const value=document.getElementById("language")?.value||window.FSG_ROUTE_LOCALE;return ["en","es","vi","de","fr","zh-cn","zh-tw","ja","ko","it","pt","ru","ar","th","id"].includes(value)?value:"en";}
+ function sourceLanguage(){const value=String(document.documentElement?.lang||window.FSG_CONTENT_LANGUAGE||"en").toLowerCase();return ["en","es","vi","de","fr","zh-cn","zh-tw","ja","ko","it","pt","ru","ar","th","id"].includes(value)?value:"en";}
  async function translateElements(elements,target){
   const lang=["en","es","vi","de","fr","zh-cn","zh-tw","ja","ko","it","pt","ru","ar","th","id"].includes(target)?target:language();
   const list=Array.from(elements||[]).filter(node=>node&&node.nodeType===1);
@@ -67,7 +68,7 @@
   let translatedCount=0,failedCount=0;
   for(const group of batches){
    try{
-    const response=await requestTranslation({texts:group.map(node=>node.dataset.fsgOriginalText),targetLanguage:lang,sourceLanguage:"auto"});
+    const response=await requestTranslation({texts:group.map(node=>node.dataset.fsgOriginalText),targetLanguage:lang,sourceLanguage:sourceLanguage()});
     const data=await response.json().catch(()=>null);
     if(!response.ok||!data?.ok||!Array.isArray(data.translations)){
      const retrySeconds=response.status===429?Math.max(1,Math.min(300,Number(response.headers.get("Retry-After"))||60)):0;
