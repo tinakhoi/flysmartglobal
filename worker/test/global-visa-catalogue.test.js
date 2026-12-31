@@ -77,7 +77,8 @@ test("global visa source sync advances past a failed country instead of blocking
     assert.equal(result.failed,1);
     assert.equal(failureWrites.length,1,"each failed country must be persisted for durable diagnosis");
     assert.ok(failureWrites[0].sql.includes("ON CONFLICT(sync_key,country_code,source_url) DO UPDATE"));
-    assert.equal(failureWrites[0].values[4],"HTTP_503");
+    assert.equal(failureWrites[0].values[4],503,"the persisted HTTP status must remain numeric");
+    assert.equal(failureWrites[0].values[5],"HTTP_503","the normalized error code is stored after the HTTP status");
     assert.equal(failureWrites[0].values[6],3,"the persisted attempt count must include all retries");
     assert.equal(failedCountryAttempts,3,"transient HTTP 503 failures must be retried twice before being recorded");
     assert.deepEqual(result.failedCountries.map(item=>({countryCode:item.countryCode,httpStatus:item.httpStatus})),[{countryCode:"US",httpStatus:503}]);
