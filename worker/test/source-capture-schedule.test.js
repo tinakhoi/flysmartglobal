@@ -7,12 +7,12 @@ test("production source snapshots and visa sync are scheduled while staging stay
   const config = await readFile(new URL("../wrangler.toml", import.meta.url), "utf8");
   const stagingConfig = await readFile(new URL("../wrangler.staging.toml", import.meta.url), "utf8");
   const worker = await readFile(new URL("../src/index.js", import.meta.url), "utf8");
-  assert.ok(config.includes('"*/5 * * * *"'), "Wrangler must register the five-minute source-capture cron");
-  assert.ok(worker.includes('const runAiTriage=scheduledAt.getUTCMinutes()===0&&scheduledAt.getUTCHours()%6===0;'), "six-hour AI triage must be preserved inside the five-minute trigger");
-  assert.ok(worker.includes('ctx.waitUntil(runLegalMonitor(env,{skipAi:!runAiTriage})'), "five-minute cron must capture source pages and conditionally run AI triage");
-  assert.ok(config.includes('"7,22,37,52 * * * *"'), "production global visa sync must have its own isolated cron");
+  assert.ok(config.includes('"30 */6 * * *"'), "production legal-source capture must run every six hours to control D1 read consumption");
+  assert.ok(worker.includes("const runAiTriage=true;"), "six-hour capture cron must include its bounded AI triage");
+  assert.ok(worker.includes('ctx.waitUntil(runLegalMonitor(env,{skipAi:!runAiTriage})'), "six-hour cron must capture source pages and run bounded AI triage");
+  assert.ok(config.includes('"0 */6 * * *"'), "production global visa source sync must run every six hours");
   assert.doesNotMatch(stagingConfig, /^\s*crons\s*=/m, "staging must not run scheduled ingestion jobs against the limited staging D1 quota");
-  assert.ok(worker.includes('if(controller.cron==="7,22,37,52 * * * *"){\n    ctx.waitUntil(syncGlobalVisaSources(env)'), "global visa sync must run in its own invocation");
+  assert.ok(worker.includes('if(controller.cron==="0 */6 * * *"){\n    ctx.waitUntil(syncGlobalVisaSources(env)'), "global visa sync must run in its own six-hour invocation");
   const fifteenMinuteStart = worker.indexOf('if(controller.cron==="*/15 * * * *"){');
   const sixHourStart = worker.indexOf('ctx.waitUntil(Promise.allSettled([runLegalMonitor(env)');
   assert.ok(fifteenMinuteStart >= 0 && sixHourStart > fifteenMinuteStart);
@@ -59,7 +59,7 @@ test("Cloudflare scheduled visa cron dispatches a bounded sync invocation", asyn
   };
   try {
     const pending = [];
-    await Worker.scheduled({ cron: "7,22,37,52 * * * *" }, { DB }, { waitUntil(promise) { pending.push(promise); } });
+    await Worker.scheduled({ cron: "0 */6 * * *" }, { DB }, { waitUntil(promise) { pending.push(promise); } });
     assert.equal(pending.length, 1, "the dedicated visa cron must enqueue exactly one isolated sync task");
     const result = await pending[0];
     assert.equal(result.ok, true);
