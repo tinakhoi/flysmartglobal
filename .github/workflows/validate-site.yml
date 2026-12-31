@@ -339,6 +339,10 @@ jobs:
             echo "::error::Cloudflare Git build did not execute scripts/build-pages.mjs; inspect the deployment log above before changing Worker code."
             exit 1
           fi
+          if ! printf '%s' "$BUILD_LOGS" | jq -r '.result.data[]?.line // empty' | grep -Eqi 'Found _worker\\.js.*Uploading|_worker\\.js.*upload'; then
+            echo "::error::Cloudflare did not confirm uploading dist/_worker.js as the Advanced Mode runtime."
+            exit 1
+          fi
           echo "Verified: Cloudflare Git build executed scripts/build-pages.mjs and generated the Pages Advanced Mode worker artifact."
           echo "Probing the Pages Advanced Mode worker middleware on the Git-integrated deployment."
           PREVIEW_URL=""
