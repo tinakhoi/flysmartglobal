@@ -60,3 +60,8 @@ test("flight route map geocoding uses the shared Worker endpoint", async () => {
   assert.ok(source.includes('fetch("/api/emergency/geocode"'), "flight map origin lookup must use the shared Worker geocode endpoint");
   assert.ok(!source.includes("nominatim.openstreetmap.org"), "homepage browser code must not call Nominatim directly");
 });
+
+test("global news API has a registered frontend fallback caller", async () => {
+  const source = await readFile(new URL("../global-country-law-search.js", import.meta.url), "utf8");
+  assert.ok(source.includes('fetch("/api/global-news?limit=10"'), "news search must fall back to the cached global news API");
+});
