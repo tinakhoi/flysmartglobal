@@ -203,12 +203,13 @@ async function handle(request,env,executionCtx){
   const headers=cors(request,env);
   if(path==="/api/health"&&method==="GET"){
     let partnerApplications=false,visaRuleEngine=false,visaReadinessReports=false,visaApplicationIntelligence=false,visaApplicationEvidence=false,flightByteWebhookReceiver=false,flightByteTripWatchNotifications=false;
-    try{await env.DB.prepare("SELECT COUNT(*) AS n FROM partner_applications").first();partnerApplications=true;}catch{}
-    try{await env.DB.prepare("SELECT COUNT(*) AS n FROM visa_rules").first();visaRuleEngine=true;}catch{}
-    try{await env.DB.prepare("SELECT COUNT(*) AS n FROM flightbyte_webhook_events").first();flightByteWebhookReceiver=Boolean(env.FLIGHTBYTE_WEBHOOK_SECRET);}catch{}
-    try{await env.DB.prepare("SELECT COUNT(*) AS n FROM flightbyte_trip_watches").first();await env.DB.prepare("SELECT COUNT(*) AS n FROM flightbyte_notifications").first();flightByteTripWatchNotifications=true;}catch{}
-    try{await env.DB.prepare("SELECT COUNT(*) AS n FROM visa_readiness_reports").first();visaReadinessReports=true;}catch{}
-    try{await env.DB.prepare("SELECT COUNT(*) AS n FROM visa_application_routes").first();await env.DB.prepare("SELECT COUNT(*) AS n FROM visa_application_offices").first();visaApplicationIntelligence=true;await env.DB.prepare("SELECT forms_json,fee_items_json,payment_methods_json,originals_copies_json,application_steps_json,appointment_wait_min_days,appointment_wait_max_days FROM visa_application_routes LIMIT 1").first();visaApplicationEvidence=true;}catch{}
+    // Health checks verify table availability with bounded reads; COUNT(*) would scan entire tables and exhaust D1 free-tier row-read allowance.
+    try{await env.DB.prepare("SELECT 1 FROM partner_applications LIMIT 1").first();partnerApplications=true;}catch{}
+    try{await env.DB.prepare("SELECT 1 FROM visa_rules LIMIT 1").first();visaRuleEngine=true;}catch{}
+    try{await env.DB.prepare("SELECT 1 FROM flightbyte_webhook_events LIMIT 1").first();flightByteWebhookReceiver=Boolean(env.FLIGHTBYTE_WEBHOOK_SECRET);}catch{}
+    try{await env.DB.prepare("SELECT 1 FROM flightbyte_trip_watches LIMIT 1").first();await env.DB.prepare("SELECT 1 FROM flightbyte_notifications LIMIT 1").first();flightByteTripWatchNotifications=true;}catch{}
+    try{await env.DB.prepare("SELECT 1 FROM visa_readiness_reports LIMIT 1").first();visaReadinessReports=true;}catch{}
+    try{await env.DB.prepare("SELECT 1 FROM visa_application_routes LIMIT 1").first();await env.DB.prepare("SELECT 1 FROM visa_application_offices LIMIT 1").first();visaApplicationIntelligence=true;await env.DB.prepare("SELECT forms_json,fee_items_json,payment_methods_json,originals_copies_json,application_steps_json,appointment_wait_min_days,appointment_wait_max_days FROM visa_application_routes LIMIT 1").first();visaApplicationEvidence=true;}catch{}
     return json({ok:true,service:"flysmartglobal-api",time:new Date().toISOString(),capabilities:{partnerApplications,flightPriceAlerts:Boolean(env.TRAVELPAYOUTS_API_TOKEN&&env.RESEND_API_KEY&&env.RESEND_FROM),affiliateFinanceSync:Boolean(env.TRAVELPAYOUTS_API_TOKEN),affiliatePostbacks:Boolean(env.AFFILIATE_INGEST_SECRET),airportDirectory:true,flightStatusLookup:Boolean(env.FLIGHTBYTE_API_KEY),flightByteWebhookReceiver,flightByteTripWatchNotifications,legalAiMonitoring:Boolean(env.AI&&typeof env.AI.run==="function"),globalSourceDiscovery:Boolean(env.BRAVE_SEARCH_API_KEY),globalSearch:Boolean(env.BRAVE_SEARCH_API_KEY),globalNewsDiscovery:Boolean(env.BRAVE_SEARCH_API_KEY),cloudflareWorkersAI:Boolean(env.AI&&typeof env.AI.run==="function"),travelIntelligence:Boolean(env.AI&&typeof env.AI.run==="function"),visaRuleEngine,visaReadinessReports,visaApplicationIntelligence,visaApplicationEvidence},...(env.ENVIRONMENT==="staging"?{environment:"staging"}:{})},200,headers);
   }
   
@@ -1078,11 +1079,7 @@ async function handle(request,env,executionCtx){
     let b;
     try{b=JSON.parse(raw);}catch{return fail("Invalid partner application.",400);}
     if(!b||typeof b!=="object"||Array.isArray(b))return fail("Invalid partner application.",400);
-    await env.DB.prepare("DELETE FROM auth_attempts WHERE attempted_at<datetime('now','-7 days')").run();
-    const rateKey=await sign("partner-application|"+(request.headers.get("CF-Connecting-IP")||"unknown"),env.SESSION_SECRET);
-    const attempts=await env.DB.prepare("SELECT COUNT(*) AS n FROM auth_attempts WHERE attempt_key=? AND attempted_at>datetime('now','-1 hour')").bind(rateKey).first();
-    if(Number(attempts?.n||0)>=5)return fail("Too many partner applications from this network. Please try again later.",429);
-    await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) VALUES(?,?)").bind(randomId(),rateKey).run();
+    // Reject honeypot submissions and malformed payloads before touching D1.
     if(typeof b.fax==="string"&&b.fax.trim())return json({ok:true,received:true},202,headers);
     const company=typeof b.company==="string"?b.company.trim():"";
     const contact=typeof b.contact==="string"?b.contact.trim():"";
@@ -1100,8 +1097,12 @@ async function handle(request,env,executionCtx){
       if(website.length>300)return fail("Website URL is too long.",400);
       try{const parsed=new URL(website);if(!["http:","https:"].includes(parsed.protocol))return fail("Enter a valid website URL.",400);}catch{return fail("Enter a valid website URL.",400);}
     }
-    const recent=await env.DB.prepare("SELECT COUNT(*) AS n FROM partner_applications WHERE email=? AND created_at>datetime('now','-1 day')").bind(email).first();
-    if(Number(recent?.n||0)>0)return fail("An application from this email was already received recently.",409);
+    const rateKey=await sign("partner-application|"+(request.headers.get("CF-Connecting-IP")||"unknown"),env.SESSION_SECRET);
+    const attempts=await env.DB.prepare("SELECT id FROM auth_attempts WHERE attempt_key=? AND attempted_at>datetime('now','-1 hour') LIMIT 5").bind(rateKey).all();
+    if((attempts.results||[]).length>=5)return fail("Too many partner applications from this network. Please try again later.",429);
+    await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) VALUES(?,?)").bind(randomId(),rateKey).run();
+    const recent=await env.DB.prepare("SELECT id FROM partner_applications WHERE email=? AND created_at>datetime('now','-1 day') LIMIT 1").bind(email).first();
+    if(recent)return fail("An application from this email was already received recently.",409);
     const id=randomId();
     await env.DB.prepare("INSERT INTO partner_applications(id,company_name,contact_name,email,country,business_type,website_url,message,language,status,consent_at) VALUES(?,?,?,?,?,?,?,?,?,'pending',strftime('%Y-%m-%dT%H:%M:%fZ','now'))")
       .bind(id,company,contact,email,country,businessType,website||null,message,language).run();
