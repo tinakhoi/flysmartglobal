@@ -750,7 +750,7 @@ async function handle(request,env,executionCtx){
       // OAG Flight Info v2 requires both departure and arrival date filters.
       // Include the previous local calendar day for overnight services arriving on `date`.
       const departureDate=new Date(Date.parse(date+"T00:00:00Z")-86400000).toISOString().slice(0,10);
-      const upstream=new URL("https://api.oag.com/flight-instances");
+      const upstream=new URL("https://api.oag.com/flight-instances/");
       upstream.searchParams.set("version","v2");
       upstream.searchParams.set("DepartureDateTime",departureDate+"/"+date);
       upstream.searchParams.set("ArrivalDateTime",date);
@@ -767,11 +767,12 @@ async function handle(request,env,executionCtx){
         if(response.status===429)return json({ok:true,status:"SCHEDULE_RATE_LIMITED",provider:"OAG Flight Info API",flights:[],message:"The OAG API quota or rate limit has been reached."},200,headers);
         if(!response.ok||!Array.isArray(payload?.data)){
           const providerErrorType=String(payload?.title||payload?.type||payload?.statusCode||"unexpected_response").slice(0,80);
-          const providerErrorDetail=String(payload?.detail||payload?.message||(Array.isArray(payload?.errors)?payload.errors.map(item=>item?.message||item?.detail||item?.code||"").filter(Boolean).join("; "):"")||"")
+          const errorItems=payload?.errors&&typeof payload.errors==="object"?Object.entries(payload.errors).flatMap(([field,items])=>(Array.isArray(items)?items:[items]).map(item=>typeof item==="string"?field+": "+item:item&&typeof item==="object"?field+": "+String(item.message||item.detail||item.code||JSON.stringify(item)):"")):[];
+          const providerErrorDetail=String(payload?.detail||payload?.message||errorItems.filter(Boolean).join("; ")||(typeof payload?.errors==="string"?payload.errors:"")||"")
             .replace(/(subscription[-_ ]?key|api[-_ ]?key|authorization|token)\s*[:=]\s*[^\s,;]+/gi,"$1=[redacted]")
             .replace(/[A-Za-z0-9_-]{32,}/g,"[redacted]").replace(/\s+/g," ").slice(0,240);
           console.error("OAG Flight Info v2 schedule request failed",{httpStatus:response.status,providerErrorType,providerErrorDetail,responseHasData:Array.isArray(payload?.data),responseKeys:payload&&typeof payload==="object"?Object.keys(payload).slice(0,12):[]});
-          return json({ok:true,status:"SCHEDULE_PROVIDER_UNAVAILABLE",provider:"OAG Flight Info API",providerHttpStatus:response.status,providerErrorType,flights:[],message:"OAG did not return a usable schedule response."},200,headers);
+          return json({ok:true,status:"SCHEDULE_PROVIDER_UNAVAILABLE",provider:"OAG Flight Info API",providerHttpStatus:response.status,providerErrorType,providerErrorDetail:providerErrorDetail||undefined,flights:[],message:"OAG did not return a usable schedule response."},200,headers);
         }
       }catch(error){
         console.error("OAG Flight Info v2 schedule request could not be completed",{errorName:String(error?.name||"Error").slice(0,40)});
