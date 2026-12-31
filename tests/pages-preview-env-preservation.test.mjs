@@ -19,3 +19,10 @@ test("Pages Preview build config update does not replace or erase existing Previ
   assert.match(step, /deployment_configs\.preview\.env_vars\.GEMINI_API_KEY\.type/, "Re-read Preview config after updating the project build settings");
   assert.match(step, /PREVIEW_GEMINI_TYPE.*secret_text/, "Require the existing Preview Gemini secret to remain present");
 });
+
+test("homepage chat fallback routes Preview hosts to staging and only production hosts to production", () => {
+  const homepage = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  assert.match(homepage, /productionApiHosts\.has\(location\.hostname\.toLowerCase\(\)\)/);
+  assert.match(homepage, /flysmartglobal-api-staging\.tinakhoi0303\.workers\.dev/);
+  assert.match(homepage, /flysmartglobal-api\.tinakhoi0303\.workers\.dev/);
+});
