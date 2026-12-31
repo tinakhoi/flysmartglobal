@@ -1328,6 +1328,22 @@ async function handle(request,env,executionCtx){
     const result=await listGlobalVisaSyncFailures(env,{page:params.searchParams.get("page"),pageSize:params.searchParams.get("pageSize"),status,countryCode});
     return json(result,200,headers);
   }
+  if(path==="/api/admin/legal/source-sync/run"&&method==="POST"){
+    if(!user)return fail("Authentication required.",401);
+    if(user.role!=="super_admin")return fail("Super Admin access required.",403);
+    const result=await syncGlobalVisaSources(env,{batchSize:12});
+    const summary={
+      countriesProcessed:result.countriesProcessed||0,
+      failed:result.failed||0,
+      failedCountries:(result.failedCountries||[]).map(item=>({countryCode:item.countryCode,httpStatus:item.httpStatus,error:item.error})),
+      nextIndex:result.nextIndex??null,
+      cycleComplete:result.cycleComplete===true,
+      cycleFailedCount:result.cycleFailedCount??null,
+      lastSyncAt:result.lastSyncAt??null
+    };
+    await audit(env,user.id,"legal.global_reference_sync.run","visa_reference_sync",null,summary);
+    return json({ok:true,...result},200,headers);
+  }
   const legalSourceSnapshotsMatch=path.match(/^\/api\/admin\/legal\/sources\/([a-z0-9-]+)\/snapshots$/);
   if(legalSourceSnapshotsMatch&&method==="GET"){
     if(!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
