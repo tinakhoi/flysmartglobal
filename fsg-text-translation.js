@@ -33,6 +33,15 @@
   request:requestTranslation,
   get queued(){return inFlight.size;}
  });
+ const SUPPORTED=["en","es","vi","de","fr","zh-cn","zh-tw","ja","ko","it","pt","ru","ar","th","id"];
+ function normalizeLanguage(value){
+  const code=String(value||"").trim().toLowerCase().replace(/_/g,"-");
+  if(["zh","zh-hans","zh-sg"].includes(code))return "zh-cn";
+  if(["zh-hant","zh-hk","zh-mo"].includes(code))return "zh-tw";
+  if(SUPPORTED.includes(code))return code;
+  const base=code.split("-")[0];
+  return SUPPORTED.includes(base)?base:"en";
+ }
  const copy={
   en:{label:"AI machine translation",unavailable:"Translation service unavailable; original text is shown.",unavailableLabel:"Original text · translation unavailable"},
   es:{label:"Traducción automática",unavailable:"Servicio de traducción no disponible; se muestra el texto original.",unavailableLabel:"Texto original · traducción no disponible"},
@@ -50,11 +59,15 @@
   th:{label:"การแปลด้วยเครื่อง",unavailable:"บริการแปลภาษาไม่พร้อมใช้งาน กำลังแสดงข้อความต้นฉบับ",unavailableLabel:"ข้อความต้นฉบับ · ไม่สามารถแปลได้"},
   id:{label:"Terjemahan mesin",unavailable:"Layanan terjemahan tidak tersedia; teks asli ditampilkan.",unavailableLabel:"Teks asli · terjemahan tidak tersedia"}
  };
- function language(){const value=document.getElementById("language")?.value||window.FSG_ROUTE_LOCALE;return ["en","es","vi","de","fr","zh-cn","zh-tw","ja","ko","it","pt","ru","ar","th","id"].includes(value)?value:"en";}
+ function language(){
+  const selected=document.getElementById("language")?.value||window.FSG_ROUTE_LOCALE||"";
+  if(selected)return normalizeLanguage(selected);
+  try{return normalizeLanguage(window.localStorage?.getItem("fsg_language")||"en");}catch(_){return "en";}
+ }
  const INITIAL_SOURCE_LANGUAGE=String(window.FSG_CONTENT_LANGUAGE||document.documentElement?.dataset?.fsgContentLanguage||document.documentElement?.lang||"en").toLowerCase();
  function sourceLanguage(){const value=String(window.FSG_CONTENT_LANGUAGE||document.documentElement?.dataset?.fsgContentLanguage||INITIAL_SOURCE_LANGUAGE||"en").toLowerCase();return ["en","es","vi","de","fr","zh-cn","zh-tw","ja","ko","it","pt","ru","ar","th","id"].includes(value)?value:"en";}
  async function translateElements(elements,target){
-  const lang=["en","es","vi","de","fr","zh-cn","zh-tw","ja","ko","it","pt","ru","ar","th","id"].includes(target)?target:language();
+  const lang=target?normalizeLanguage(target):language();
   const list=Array.from(elements||[]).filter(node=>node&&node.nodeType===1);
   list.forEach(node=>nodes.add(node));
   const active=list.filter(node=>node.isConnected!==false);
@@ -77,7 +90,7 @@
      throw new Error(data?.error||"Translation unavailable");
     }
     group.forEach((node,index)=>{const result=data.translations[index];delete node.dataset.fsgRetryAfter;node.textContent=result.text;if(node.dataset.fsgAutoLocalized!=="true"){const marker=document.createElement("small");marker.className="fsg-machine-translation-label";marker.textContent=" · "+copy[lang].label;node.appendChild(marker);}node.title=copy[lang].label+". Original: "+node.dataset.fsgOriginalText;node.dataset.fsgTranslatedLanguage=lang;node.dataset.fsgTranslationStatus="machine-translated";translatedCount++;});
-   }catch(error){group.forEach(node=>{node.dataset.fsgTranslationStatus="not-configured";node.title=copy[lang].unavailable;if(node.dataset.fsgAutoLocalized!=="true"){const marker=document.createElement("small");marker.className="fsg-machine-translation-label";marker.textContent=" · "+copy[lang].unavailableLabel;node.appendChild(marker);}});failedCount+=group.length;}
+   }catch(error){group.forEach(node=>{node.dataset.fsgTranslationStatus="unavailable";node.title=copy[lang].unavailable;if(node.dataset.fsgAutoLocalized!=="true"){const marker=document.createElement("small");marker.className="fsg-machine-translation-label";marker.textContent=" · "+copy[lang].unavailableLabel;node.appendChild(marker);}});failedCount+=group.length;}
   }
   return {status:failedCount?(translatedCount?"PARTIAL":"UNAVAILABLE"):"TRANSLATED",count:translatedCount,failed:failedCount};
  }
@@ -149,5 +162,5 @@
  document.getElementById("language")?.addEventListener("change",refresh);
  window.addEventListener("fsg:language-changed",refresh);
  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot,{once:true});else boot();
- window.FSGTextTranslation=Object.freeze({language,translateElements,refresh,collectTextNodes});
+ window.FSGTextTranslation=Object.freeze({language,normalizeLanguage,translateElements,refresh,collectTextNodes});
 })(window,document);
