@@ -37,7 +37,7 @@ test("public legal coverage caches successful aggregate response at the edge",as
     const first=await worker.fetch(request(),state.env);
     assert.equal(first.status,200);
     assert.match(first.headers.get("cache-control"),/max-age=60/);
-    assert.match(first.headers.get("vary")||"","Origin");
+    assert.ok((first.headers.get("vary")||"").includes("Origin"),"cached response must vary by request origin");
     const payload=await first.json();
     assert.equal(payload.ok,true);
     assert.equal(state.reads,11,"first request should execute the eleven aggregate reads");
@@ -57,7 +57,7 @@ test("D1 quota failures are never cached as successful coverage",async()=>{
   const cache=makeCache();
   globalThis.caches={default:cache};
   const state=makeEnv({failReads:true});
-  const request=new Request("https://flysmartglobal.pages.dev/api/legal/coverage",{headers:{Origin:"https://flysmartglobal.pages.dev"}});
+  const request=()=>new Request("https://flysmartglobal.pages.dev/api/legal/coverage",{headers:{Origin:"https://flysmartglobal.pages.dev"}});
   try{
     const response=await worker.fetch(request(),state.env);
     assert.equal(response.status,503);
