@@ -71,7 +71,7 @@ async function wikiTravelEvidence(host,query){
     const response=await fetch(endpoint.toString(),{headers:{Accept:"application/json","User-Agent":"FLYSMARTGLOBAL/1.0 (https://flysmartglobal.pages.dev; destination research)"},signal:AbortSignal.timeout(9000)});
     if(!response.ok)return [];
     const data=await response.json(),pages=Object.values(data?.query?.pages||{}).sort((a,b)=>(a.index||0)-(b.index||0));
-    return pages.map(page=>({title:String(page.title||"").slice(0,200),url:safeTravelSource(page.fullurl)||("https://"+host+"/wiki/"+encodeURIComponent(String(page.title||"").replace(/ /g,"_"))),domain:host,description:String(page.extract||"").replace(/\\s+/g," ").slice(0,1800),provider:host.includes("wikivoyage")?"Wikivoyage":"Wikipedia"})).filter(x=>x.title&&x.description);
+    return pages.map(page=>({title:String(page.title||"").slice(0,200),url:safeTravelSource(page.fullurl)||("https://"+host+"/wiki/"+encodeURIComponent(String(page.title||"").replace(/ /g,"_"))),domain:host,description:String(page.extract||"").replace(/\s+/g," ").slice(0,1800),provider:host.includes("wikivoyage")?"Wikivoyage":"Wikipedia"})).filter(x=>x.title&&x.description);
   }catch{return [];}
 }
 async function openDestinationContext(destination,coordinates={}){
@@ -750,7 +750,7 @@ async function handle(request,env,executionCtx){
       // OAG Flight Info v2 requires both departure and arrival date filters.
       // Include the previous local calendar day for overnight services arriving on `date`.
       const departureDate=new Date(Date.parse(date+"T00:00:00Z")-86400000).toISOString().slice(0,10);
-      const upstream=new URL("https://api.oag.com/flight-instances/");
+      const upstream=new URL("https://api.oag.com/flight-instances");
       upstream.searchParams.set("version","v2");
       upstream.searchParams.set("DepartureDateTime",departureDate+"/"+date);
       upstream.searchParams.set("ArrivalDateTime",date);
@@ -767,7 +767,10 @@ async function handle(request,env,executionCtx){
         if(response.status===429)return json({ok:true,status:"SCHEDULE_RATE_LIMITED",provider:"OAG Flight Info API",flights:[],message:"The OAG API quota or rate limit has been reached."},200,headers);
         if(!response.ok||!Array.isArray(payload?.data)){
           const providerErrorType=String(payload?.title||payload?.type||payload?.statusCode||"unexpected_response").slice(0,80);
-          console.error("OAG Flight Info v2 schedule request failed",{httpStatus:response.status,providerErrorType,responseHasData:Array.isArray(payload?.data),responseKeys:payload&&typeof payload==="object"?Object.keys(payload).slice(0,12):[]});
+          const providerErrorDetail=String(payload?.detail||payload?.message||(Array.isArray(payload?.errors)?payload.errors.map(item=>item?.message||item?.detail||item?.code||"").filter(Boolean).join("; "):"")||"")
+            .replace(/(subscription[-_ ]?key|api[-_ ]?key|authorization|token)\s*[:=]\s*[^\s,;]+/gi,"$1=[redacted]")
+            .replace(/[A-Za-z0-9_-]{32,}/g,"[redacted]").replace(/\s+/g," ").slice(0,240);
+          console.error("OAG Flight Info v2 schedule request failed",{httpStatus:response.status,providerErrorType,providerErrorDetail,responseHasData:Array.isArray(payload?.data),responseKeys:payload&&typeof payload==="object"?Object.keys(payload).slice(0,12):[]});
           return json({ok:true,status:"SCHEDULE_PROVIDER_UNAVAILABLE",provider:"OAG Flight Info API",providerHttpStatus:response.status,providerErrorType,flights:[],message:"OAG did not return a usable schedule response."},200,headers);
         }
       }catch(error){
