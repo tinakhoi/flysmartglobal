@@ -1,5 +1,5 @@
 /**
- * Cloudflare Pages Functions API and locale middleware.
+ * Cloudflare Pages Advanced Mode API and locale router.
  * Locale-prefixed URLs reuse translated static assets when present. If a page
  * is not yet translated, the English asset is served with an explicit fallback
  * marker; no missing translation is silently presented as complete.
@@ -42,7 +42,7 @@ async function fetchAsset(request, env, pathname) {
 }
 
 async function handleGeminiChat(request, apiKey) {
-  const headers = {"content-type":"application/json; charset=utf-8","cache-control":"no-store","x-fsg-gemini-handler":"pages-advanced-worker","x-fsg-pages-functions":"pages-advanced-mode"};
+  const headers = {"content-type":"application/json; charset=utf-8","cache-control":"no-store","x-fsg-gemini-handler":"pages-advanced-worker","x-fsg-pages-worker":"pages-advanced-mode"};
   const json = (data,status=200) => new Response(JSON.stringify(data),{status,headers});
   let input;
   try { input = await request.json(); } catch { return json({ok:false,error:"Invalid request body."},400); }
@@ -115,7 +115,7 @@ async function servePage(request, env) {
   headers.set("content-language", contentLanguage);
   headers.set("x-fsg-route-locale", locale);
   headers.set("x-fsg-locale-fallback", fallback ? "true" : "false");
-  headers.set("x-fsg-pages-functions", "pages-advanced-mode");
+  headers.set("x-fsg-pages-worker", "pages-advanced-mode");
   return new Response(html, {status:response.status,statusText:response.statusText,headers});
 }
 
