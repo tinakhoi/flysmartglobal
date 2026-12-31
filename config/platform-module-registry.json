@@ -176,12 +176,32 @@
       "clientApi": [
         "/api/emergency/geocode",
         "/api/emergency/nearby",
-        "/api/travel-safety/sources"
+        "/api/travel-safety/sources",
+        "/api/safe-trip/contacts",
+        "/api/safe-trip/invite",
+        "/api/safe-trip/share/start",
+        "/api/safe-trip/share/location",
+        "/api/safe-trip/share/stop",
+        "/api/safe-trip/shares",
+        "/api/auth/me",
+        "/api/auth/login",
+        "/api/auth/register",
+        "/api/auth/logout"
       ],
       "workerApi": [
         "/api/emergency/geocode",
         "/api/emergency/nearby",
-        "/api/travel-safety/sources"
+        "/api/travel-safety/sources",
+        "/api/safe-trip/contacts",
+        "/api/safe-trip/invite",
+        "/api/safe-trip/share/start",
+        "/api/safe-trip/share/location",
+        "/api/safe-trip/share/stop",
+        "/api/safe-trip/shares",
+        "/api/auth/me",
+        "/api/auth/login",
+        "/api/auth/register",
+        "/api/auth/logout"
       ],
       "providers": [
         "official emergency-service directories",
