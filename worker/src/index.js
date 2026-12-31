@@ -556,6 +556,12 @@ async function handle(request,env,executionCtx){
 
   // Destination-specific visa application routes, consular jurisdiction and official filing channels.
   const safeVisaHttps=value=>{if(!value)return null;try{const parsed=new URL(value);return parsed.protocol==="https:"?parsed.toString():null;}catch{return null;}};
+  // Admin visa-application routes occur before the shared authenticated-route section.
+  // Resolve the session only for this route family so `user` is initialized before use
+  // without adding an extra D1 session read to every public request.
+  let user=null;
+  const adminVisaPath=path.startsWith("/api/admin/visa/application-offices")||path.startsWith("/api/admin/visa/application-routes");
+  if(adminVisaPath)user=await currentUser(request,env);
   if(path==="/api/visa/applications"&&method==="GET"){
     const destination=String(url.searchParams.get("destinationCountry")||"").toUpperCase();
     const nationality=String(url.searchParams.get("passportNationality")||"").toUpperCase();
@@ -1204,7 +1210,7 @@ async function handle(request,env,executionCtx){
     return json({ok:true,application:{status:"pending"},message:"Application received and queued for review. This is not approval or a guarantee of partnership."},201,headers);
   }
 
-  const user=await currentUser(request,env);
+  if(!adminVisaPath)user=await currentUser(request,env);
   // Explicit opt-in: save only a minimal visa-readiness summary against an existing My Trip.
   if(path==="/api/visa/reports"&&method==="GET"){
     if(!user)return fail("Authentication required.",401);
