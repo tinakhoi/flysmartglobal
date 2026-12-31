@@ -75,7 +75,8 @@
         "/api/aviation/airport-arrivals",
         "/api/flights/price-calendar",
         "/api/aviation/providers",
-        "/api/aviation/schedule-provider-status"
+        "/api/aviation/schedule-provider-status",
+        "/api/aviation/oag-flights"
       ],
       "providers": [
         "FlightByte",
@@ -450,7 +451,9 @@
         "/api/admin/visa/application-offices/",
         "/api/admin/visa/application-routes/",
         "/api/admin/legal/source-sync-failures",
-        "/api/admin/legal/source-sync/run"
+        "/api/admin/legal/source-sync/run",
+        "/api/admin/bootstrap",
+        "/api/admin/notifications/"
       ],
       "providers": [],
       "shared": [
@@ -529,5 +532,8 @@
     "End-to-end user journeys cross module boundaries using persisted state and ownership controls.",
     "Browser smoke, regression, security and responsive tests pass on the exact Preview build.",
     "Operational evidence and unresolved blockers documented; owner approves before main merge or Production deployment."
+  ],
+  "sharedApi": [
+    "/api/health"
   ]
 }
