@@ -315,15 +315,19 @@ test("global visa source sync retains the last completed cycle outcome after res
   const originalFetch=globalThis.fetch;
   const destinations=Array.from({length:120},(_,i)=>({iso2:"US",name:"Country "+i,url:"invalid-record-url"}));
   const writes=[];
-  let state={next_index:0,last_sync_at:null,cycle_failed_count:0,last_cycle_completed_at:null,last_cycle_failed_count:0};
-  const DB={prepare(sql){const statement={values:[],bind(...values){this.values=values;return this;},async all(){return {results:[]};},async first(){return {...state};},async run(){if(sql.startsWith("UPDATE visa_reference_sync_state")){writes.push({sql,values:this.values});state={next_index:this.values[0],last_sync_at:this.values[2],cycle_failed_count:this.values[4],last_attempt_at:this.values[5],last_cycle_completed_at:this.values[6],last_cycle_failed_count:this.values[7]};}return {meta:{changes:1}};}};return statement;}};
+  let state={next_index:0,last_sync_at:null,cycle_failed_count:0,last_cycle_completed_at:"2026-12-01T00:00:00.000Z",last_cycle_failed_count:7};
+  const stateSelects=[];
+  const DB={prepare(sql){if(sql.startsWith("SELECT next_index,total_destinations,last_sync_at,cycle_failed_count"))stateSelects.push(sql);const statement={values:[],bind(...values){this.values=values;return this;},async all(){return {results:[]};},async first(){return {...state};},async run(){if(sql.startsWith("UPDATE visa_reference_sync_state")){writes.push({sql,values:this.values});state={next_index:this.values[0],last_sync_at:this.values[2],cycle_failed_count:this.values[4],last_attempt_at:this.values[5],last_cycle_completed_at:this.values[6],last_cycle_failed_count:this.values[7]};}return {meta:{changes:1}};}};return statement;}};
   globalThis.fetch=async url=>{
     if(String(url)==="https://travelrequirements.info/data/index.json")return new Response(JSON.stringify({destinations}),{status:200,headers:{"content-type":"application/json"}});
     if(String(url)==="https://passportprivilege.co/data/official-visa-sites.json")throw new Error("optional portal catalogue unavailable");
     throw new Error("invalid destination records must never be fetched");
   };
   try{
-    await syncGlobalVisaSources({DB},{batchSize:60});
+    const firstBatch=await syncGlobalVisaSources({DB},{batchSize:60});
+    assert.equal(firstBatch.lastCycleCompletedAt,"2026-12-01T00:00:00.000Z","a partial rotation must retain the previous completed-cycle timestamp");
+    assert.equal(firstBatch.lastCycleFailedCount,7,"a partial rotation must retain the previous completed-cycle failure count");
+    assert.ok(stateSelects[0].includes("last_cycle_completed_at,last_cycle_failed_count"),"the state query must load the prior cycle outcome columns");
     const result=await syncGlobalVisaSources({DB},{batchSize:60});
     assert.equal(result.cycleComplete,true);
     assert.equal(result.cycleFailedCount,120);
