@@ -204,10 +204,10 @@ test("unprefixed pages restore the saved locale before the default English selec
   const currentSource = languageSwitcherSource.slice(currentStart, currentEnd);
   assert.ok(currentSource.indexOf("localStorage.getItem(STORAGE)") < currentSource.indexOf('document.getElementById("language")'));
   assert.match(languageSwitcherSource, /previous !== selected.*fsg:language-changed/);
-  assert.match(travelerNavigationSource, /addEventListener\\("fsg:language-changed",translate\\)/);
+  assert.ok(travelerNavigationSource.includes('addEventListener("fsg:language-changed",translate)'));
 });
 
 test("the universal bridge refreshes after a saved locale is restored", () => {
-  assert.match(languageSwitcherSource, /dispatchEvent\\(new CustomEvent\\("fsg:language-changed"/);
-  assert.match(languageSwitcherSource, /window\\.FSGI18N\\.apply\\(document\\)/);
+  assert.ok(languageSwitcherSource.includes('dispatchEvent(new CustomEvent("fsg:language-changed"'));
+  assert.ok(languageSwitcherSource.includes("window.FSGI18N.apply(document)"));
 });
