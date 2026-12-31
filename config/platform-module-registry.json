@@ -313,7 +313,8 @@
         "fsg-language-switcher.js",
         "fsg-text-translation.js",
         "universal-website-language-bridge.js",
-        "ai-translator/translator.js"
+        "ai-translator/translator.js",
+        "website-translation/index.html"
       ],
       "worker": [
         "worker/src/index.js",
