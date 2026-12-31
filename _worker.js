@@ -92,7 +92,8 @@ async function servePage(request, env) {
   const url = new URL(request.url);
   const route = localeRoute(url.pathname);
   let response;
-  const locale = route?.locale || "en";
+  // Unprefixed routes stay locale-neutral so the browser can restore the saved locale.
+  const locale = route?.locale || "";
   let fallback = false;
 
   if (route) {
