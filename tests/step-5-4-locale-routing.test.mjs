@@ -95,7 +95,8 @@ test("Pages Advanced Mode worker runs before the SPA asset fallback on homepage 
   const response = await worker.fetch(request, env);
   assert.equal(response.status, 200);
   assert.equal(response.headers.get("x-fsg-pages-worker"), "pages-advanced-mode");
-  assert.equal(response.headers.get("x-fsg-route-locale"), "en");
+  assert.equal(response.headers.get("x-fsg-route-locale"), "");
+  assert.match(await response.text(), /FSG_ROUTE_LOCALE=""/);
 });
 
 test("non-HTML static assets are returned without HTML runtime injection", async () => {
