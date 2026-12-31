@@ -19,9 +19,9 @@ function normalizePageLanguage(value){
   return LANGUAGE_CODES.has(base)?base:"";
 }
 function metaPageLanguage(html){
-  const tags=html.match(/<meta\\b[^>]*>/gi)||[];
+  const tags=html.match(/<meta\b[^>]*>/gi)||[];
   for(const tag of tags){
-    const attr=name=>{const match=tag.match(new RegExp("\\\\b"+name+"\\\\s*=\\\\s*(?:\\"([^\\"]*)\\"|'([^']*)'|([^\\\\s>]+))","i"));return match?.[1]||match?.[2]||match?.[3]||"";};
+    const attr=name=>{const match=tag.match(new RegExp("\\b"+name+"\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))","i"));return match?.[1]||match?.[2]||match?.[3]||"";};
     const key=(attr("http-equiv")||attr("name")||attr("property")).toLowerCase();
     if(["content-language","language","og:locale"].includes(key))return attr("content");
   }
@@ -29,11 +29,11 @@ function metaPageLanguage(html){
 }
 export function extractReadableBlocks(html,contentLanguage=""){
   const out=[],seen=new Set();let title="";
-  const languageMatch=html.match(/<html\\b[^>]*\\blang\\s*=\\s*(?:"([^"]+)"|'([^']+)'|([^\\s>]+))/i);
+  const languageMatch=html.match(/<html\b[^>]*\blang\s*=\s*(?:"([^"]+)"|'([^']+)'|([^\s>]+))/i);
   const declaredLanguage=languageMatch?.[1]||languageMatch?.[2]||languageMatch?.[3]||contentLanguage||metaPageLanguage(html);
   const detectedLanguage=normalizePageLanguage(declaredLanguage);
   const language=detectedLanguage||"en";
-  const push=(type,value,href="")=>{const text=String(value||"").replace(/\\s+/g," ").trim();if(!text||text.length<2||text.length>5000)return;const key=type+"|"+text+"|"+href;if(seen.has(key))return;seen.add(key);out.push({type,text,href})};
+  const push=(type,value,href="")=>{const text=String(value||"").replace(/\s+/g," ").trim();if(!text||text.length<2||text.length>5000)return;const key=type+"|"+text+"|"+href;if(seen.has(key))return;seen.add(key);out.push({type,text,href})};
   const re=/<title[^>]*>([\s\S]*?)<\/title>|<(h1|h2|h3|p|li|blockquote|figcaption|a)[^>]*>([\s\S]*?)<\/\2>/gi;let m;
   while((m=re.exec(html))&&out.length<20){
     if(m[1]){title=m[1].replace(/<[^>]+>/g," ").replace(/&amp;/g,"&").replace(/&lt;/g,"<").replace(/&gt;/g,">").trim();continue}
