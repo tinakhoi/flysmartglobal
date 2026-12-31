@@ -251,6 +251,81 @@ export async function handleMerchantRoutes({ request, env, path, method, user, h
     return json({ ok: true, product: { id: productId, itemType, sku, name, currency, priceMinor, status: "draft" } }, 200, headers);
   }
 
+  const variantsMatch = path.match(/^\/api\/merchant\/businesses\/([0-9a-fA-F-]{36})\/products\/([0-9a-fA-F-]{36})\/variants$/);
+  const variantItemMatch = path.match(/^\/api\/merchant\/businesses\/([0-9a-fA-F-]{36})\/products\/([0-9a-fA-F-]{36})\/variants\/([0-9a-fA-F-]{36})$/);
+  if (variantsMatch && (method === "GET" || method === "POST")) {
+    const businessId = variantsMatch[1], productId = variantsMatch[2];
+    const member = await membership(env, businessId, user.id);
+    if (!member || member.status !== "active") return fail("Business access denied.", 403, headers);
+    const product = await env.DB.prepare("SELECT id FROM products WHERE id=? AND business_id=?")
+      .bind(productId, businessId).first();
+    if (!product) return fail("Catalog item not found.", 404, headers);
+    if (method === "GET") {
+      const rows = await env.DB.prepare(
+        "SELECT id,sku,options_json,price_minor,status,created_at,updated_at FROM product_variants WHERE product_id=? ORDER BY created_at LIMIT 200"
+      ).bind(productId).all();
+      return json({ ok: true, variants: rows.results || [] }, 200, headers);
+    }
+    if (!["owner", "authorized_representative", "manager", "staff"].includes(member.member_role))
+      return fail("You do not have permission to manage product variants.", 403, headers);
+    const b = await request.json().catch(() => null);
+    const sku = text(b?.sku, 80) || null;
+    const options = b?.options && typeof b.options === "object" && !Array.isArray(b.options) ? b.options : {};
+    const optionsJson = JSON.stringify(options);
+    const priceMinor = b?.priceMinor == null || b.priceMinor === "" ? null : Number(b.priceMinor);
+    if (optionsJson.length > 2000 || (priceMinor !== null && (!Number.isSafeInteger(priceMinor) || priceMinor < 0)))
+      return fail("Variant options must be a small JSON object and any override price must be a non-negative integer.", 400, headers);
+    const variantId = id();
+    try {
+      await env.DB.batch([
+        env.DB.prepare("INSERT INTO product_variants(id,product_id,sku,options_json,price_minor,status) VALUES(?,?,?,?,?,'draft')")
+          .bind(variantId, productId, sku, optionsJson, priceMinor),
+        env.DB.prepare("UPDATE products SET status='draft',updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=? AND status='active'")
+          .bind(productId)
+      ]);
+    } catch (error) {
+      if (/UNIQUE|constraint/i.test(String(error?.message || error))) return fail("This variant SKU is already used by the product.", 409, headers);
+      return fail("Product variant could not be saved.", 500, headers);
+    }
+    await audit(env, user, "merchant.product_variant.created", "product_variant", variantId, { businessId, productId });
+    return json({ ok: true, variant: { id: variantId, sku, options, priceMinor, status: "draft" } }, 201, headers);
+  }
+
+  if (variantItemMatch && method === "PATCH") {
+    const businessId = variantItemMatch[1], productId = variantItemMatch[2], variantId = variantItemMatch[3];
+    const member = await membership(env, businessId, user.id);
+    if (!member || member.status !== "active" || !["owner", "authorized_representative", "manager", "staff"].includes(member.member_role))
+      return fail("You do not have permission to manage product variants.", 403, headers);
+    const product = await env.DB.prepare("SELECT id FROM products WHERE id=? AND business_id=?")
+      .bind(productId, businessId).first();
+    if (!product) return fail("Catalog item not found.", 404, headers);
+    const existing = await env.DB.prepare("SELECT id,status FROM product_variants WHERE id=? AND product_id=?")
+      .bind(variantId, productId).first();
+    if (!existing) return fail("Product variant not found.", 404, headers);
+    if (existing.status === "archived") return fail("Archived variants cannot be edited.", 409, headers);
+    const b = await request.json().catch(() => null);
+    const sku = text(b?.sku, 80) || null;
+    const options = b?.options && typeof b.options === "object" && !Array.isArray(b.options) ? b.options : {};
+    const optionsJson = JSON.stringify(options);
+    const priceMinor = b?.priceMinor == null || b.priceMinor === "" ? null : Number(b.priceMinor);
+    if (optionsJson.length > 2000 || (priceMinor !== null && (!Number.isSafeInteger(priceMinor) || priceMinor < 0)))
+      return fail("Variant options must be a small JSON object and any override price must be a non-negative integer.", 400, headers);
+    try {
+      const results = await env.DB.batch([
+        env.DB.prepare("UPDATE product_variants SET sku=?,options_json=?,price_minor=?,status='draft',updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=? AND product_id=? AND status!='archived'")
+          .bind(sku, optionsJson, priceMinor, variantId, productId),
+        env.DB.prepare("UPDATE products SET status='draft',updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=? AND status='active'")
+          .bind(productId)
+      ]);
+      if (Number(results?.[0]?.meta?.changes || 0) !== 1) return fail("Variant changed while being edited. Reload and try again.", 409, headers);
+    } catch (error) {
+      if (/UNIQUE|constraint/i.test(String(error?.message || error))) return fail("This variant SKU is already used by the product.", 409, headers);
+      return fail("Product variant could not be updated.", 500, headers);
+    }
+    await audit(env, user, "merchant.product_variant.updated", "product_variant", variantId, { businessId, productId });
+    return json({ ok: true, variant: { id: variantId, sku, options, priceMinor, status: "draft" } }, 200, headers);
+  }
+
   const inventoryMatch = path.match(/^\/api\/merchant\/businesses\/([0-9a-fA-F-]{36})\/branches\/([0-9a-fA-F-]{36})\/inventory$/);
   if (inventoryMatch && (method === "GET" || method === "PUT")) {
     const businessId = inventoryMatch[1], branchId = inventoryMatch[2];
