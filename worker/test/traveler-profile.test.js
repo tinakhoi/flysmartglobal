@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const worker=readFileSync(new URL("../src/index.js",import.meta.url),"utf8");
-const migration=readFileSync(new URL("../migrations/0039_traveler_profiles.sql",import.meta.url),"utf8");
+const migration=readFileSync(new URL("../migrations/0044_traveler_profiles.sql",import.meta.url),"utf8");
 
 test("Traveler Profile is account-owned and stored only after explicit save consent",()=>{
   assert.match(worker,/path==="\/api\/traveler-profile"&&\["GET","PUT","DELETE"\]\.includes\(method\)/);
