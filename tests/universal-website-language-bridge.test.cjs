@@ -17,3 +17,19 @@ test("public partner content uses verified locale paths without losing affiliate
 test("unverified partner locales are not guessed",()=>{const source="https://www.airalo.com/esim/united-states";const result=bridge.resolvePartnerUrl(source,"vi");assert.equal(result.changed,false);assert.equal(result.reason,"locale-not-verified");assert.equal(result.url,source);});
 
 test("verified native partner locale routes bypass the reader while public pages still use it",()=>{const source="https://www.tiqets.com/en/paris-attractions-c66746/";const resolved=bridge.resolvePartnerUrl(source,"es");const localized=new URL(resolved.url);assert.equal(resolved.reason,"native-locale-path");assert.equal(bridge.shouldBypassReader(localized,resolved.reason),true,"verified partner locale routes must open directly on the provider");const publicPage=new URL("https://example.com/travel-guide");assert.equal(bridge.shouldBypassReader(publicPage,"not-a-known-partner"),false,"ordinary public pages remain eligible for the FSG Reader");const tracked=new URL("https://www.kkday.com/vi?cid=620597&clickref=fsg");assert.equal(bridge.shouldBypassReader(tracked,"native-locale-path"),true,"affiliate attribution must remain on the provider");});
+
+test("all configured Travelpayouts shortlinks bypass the Reader without mutating affiliate URLs",()=>{
+  const links=[
+    "https://klook.tpo.li/J6j8f2SN",
+    "https://kkday.tpo.li/57Qm6Uso",
+    "https://tiqets.tpo.li/gIrl6alA",
+    "https://kiwitaxi.tpo.li/2Fze38Lu",
+    "https://localrent.tpo.li/5xKPxf9s",
+    "https://airalo.tpo.li/FzRR9rih"
+  ];
+  for(const link of links){
+    const resolved=bridge.resolvePartnerUrl(link,"vi");
+    assert.equal(resolved.url,link,"affiliate shortlink and attribution token must remain byte-for-byte unchanged");
+    assert.equal(bridge.shouldBypassReader(new URL(link),resolved.reason),true,"partner redirect must go directly to the affiliate provider");
+  }
+});
