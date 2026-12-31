@@ -21,6 +21,12 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_products_business_sku
   WHERE sku IS NOT NULL AND trim(sku)!='';
 CREATE INDEX IF NOT EXISTS idx_products_business_status_updated
   ON products(business_id,status,updated_at DESC);
+CREATE INDEX IF NOT EXISTS idx_products_public_catalog
+  ON products(category_key,updated_at DESC)
+  WHERE status='active';
+CREATE INDEX IF NOT EXISTS idx_businesses_public_approved
+  ON businesses(country_code,id)
+  WHERE lifecycle_status='approved';
 
 CREATE TABLE IF NOT EXISTS product_variants (
   id TEXT PRIMARY KEY,
