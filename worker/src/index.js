@@ -1766,16 +1766,17 @@ export default {async fetch(request,env,executionCtx){try{return await handle(re
     }).catch(error=>{console.error("Official source capture sweep failed",String(error?.message||error));throw error;}));
     return;
   }
-  if(controller.cron==="15 */6 * * *"){
-    // Source discovery and news collection already enforce a six-hour cadence.
-    // Invoke them only at that cadence instead of waking every 15 minutes just
-    // to read their D1 cooldown state 96 times per day.
-    ctx.waitUntil(Promise.allSettled([runGlobalSourceDiscovery(env),runGlobalNewsCollection(env)]));
-    return;
-  }
   if(controller.cron==="*/15 * * * *"){
-    // Keep webhook retries responsive; do not run global discovery/news here.
-    ctx.waitUntil(retryPendingFlightByteEvents(env));
+    // Retry FlightByte webhook events every 15 minutes. Global source discovery
+    // and news are due only four times per day, at 00:15/06:15/12:15/18:15 UTC.
+    // This avoids 92 unnecessary D1 cooldown reads per day without adding a
+    // fourth account-level Cron trigger or slowing webhook recovery.
+    const scheduledAt=new Date(Number(controller.scheduledTime)||Date.now());
+    const tasks=[retryPendingFlightByteEvents(env)];
+    if(scheduledAt.getUTCMinutes()===15&&scheduledAt.getUTCHours()%6===0){
+      tasks.push(runGlobalSourceDiscovery(env),runGlobalNewsCollection(env));
+    }
+    ctx.waitUntil(Promise.allSettled(tasks));
     return;
   }
   ctx.waitUntil(Promise.allSettled([runLegalMonitor(env),runGlobalSourceDiscovery(env),runGlobalNewsCollection(env),runFlightPriceAlerts(env),syncTravelpayoutsFinance(env),retryPendingFlightByteEvents(env)]));
