@@ -35,3 +35,25 @@ test("legal coverage keeps non-quota storage failures distinct",async()=>{
   assert.equal(response.status,503);
   assert.equal(body.code,"VISA_COVERAGE_UNAVAILABLE");
 });
+
+test("Visa assistant returns explicit D1 quota response instead of leaking an internal HTTP 500",async()=>{
+  const env={
+    SITE_ORIGIN:"https://flysmartglobal.pages.dev",
+    SESSION_SECRET:"visa-assistant-quota-test-session-secret",
+    DB:{
+      prepare(){
+        return {bind(){return this;},async first(){throw new Error("Your account has exceeded D1's free tier daily row read limit. [code: 7500]");},async run(){throw new Error("Your account has exceeded D1's free tier daily row read limit. [code: 7500]");}};
+      }
+    }
+  };
+  const response=await worker.fetch(new Request("https://flysmartglobal.pages.dev/api/visa/assistant",{
+    method:"POST",
+    headers:{"content-type":"application/json","origin":"https://flysmartglobal.pages.dev"},
+    body:JSON.stringify({question:"Can I enter the UK as a visitor?",countryCode:"GB",nationality:"VN",residenceCountry:"MX",purpose:"tourism",departureDate:"2027-02-01",stayDays:7})
+  }),env);
+  const body=await response.json();
+  assert.equal(response.status,503);
+  assert.equal(body.ok,false);
+  assert.equal(body.code,"D1_DAILY_ROW_READ_LIMIT");
+  assert.match(body.error,/No entry decision was made/);
+});
