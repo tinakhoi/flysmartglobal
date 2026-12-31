@@ -91,7 +91,7 @@ export async function syncGlobalVisaSources(env, options = {}) {
   const index = await response.json();
   const destinations = Array.isArray(index?.destinations) ? index.destinations : [];
   if (destinations.length < 120) throw new Error("Global visa reference index does not contain 120+ destinations.");
-  const state = await env.DB.prepare("SELECT next_index,total_destinations,last_sync_at,cycle_failed_count FROM visa_reference_sync_state WHERE sync_key=?").bind("travelrequirements-primary-sources").first();
+  const state = await env.DB.prepare("SELECT next_index,total_destinations,last_sync_at,cycle_failed_count,last_cycle_completed_at,last_cycle_failed_count FROM visa_reference_sync_state WHERE sync_key=?").bind("travelrequirements-primary-sources").first();
   // Reconcile the full country inventory before applying the weekly source-sync
   // freshness shortcut. This also backfills the new inventory table after a
   // migration even when the source rotation was completed recently.
