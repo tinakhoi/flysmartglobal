@@ -9,7 +9,7 @@ const PRODUCT="00000000-0000-4000-8000-000000000062";
 const ORDER="00000000-0000-4000-8000-000000000063";
 const user={id:USER,email:"customer@example.test",role:"user"};
 
-function makeEnv({cart={id:"cart-1"},existingOrder=null,product=null,variant=null,store=null,lines=[],member={member_role:"owner",status:"active"},order={id:ORDER,status:"pending_merchant_acceptance"},batchChanges=null}={}) {
+function makeEnv({cart={id:"cart-1"},existingOrder=null,product=null,variant=null,store=null,lines=[],member={member_role:"owner",status:"active"},order={id:ORDER,status:"pending_merchant_acceptance"},orderItems=[{id:"order-line-1",product_name_snapshot:"Travel Adapter",quantity:2}],orderEvents=[{event_type:"order_created",new_status:"pending_merchant_acceptance"}],batchChanges=null}={}) {
   const statements=[];
   const env={DB:{
     prepare(sql){const stmt={sql,params:[],bind(...params){this.params=params;return this;},
@@ -18,15 +18,15 @@ function makeEnv({cart={id:"cart-1"},existingOrder=null,product=null,variant=nul
         if(sql.includes("SELECT id FROM carts WHERE user_id=? AND status='open'"))return cart;
         if(sql.includes("SELECT id,status,currency,subtotal_minor,total_minor,payment_status,created_at FROM orders WHERE customer_user_id=?"))return existingOrder;
         if(sql.includes("SELECT b.lifecycle_status,sp.publication_status,sp.payment_options_json"))return store;
-        if(sql.includes("SELECT id,status FROM orders WHERE id=? AND customer_user_id=?"))return order;
-        if(sql.includes("SELECT id,status FROM orders WHERE id=? AND business_id=?"))return order;
+        if(sql.includes("WHERE id=? AND customer_user_id=?"))return order;
+        if(sql.includes("WHERE id=? AND business_id=?"))return order;
         if(sql.includes("SELECT member_role,status FROM business_members"))return member;
         if(sql.includes("SELECT p.id,p.business_id,p.item_type,p.status,p.name"))return product;
         if(sql.includes("SELECT id,status,price_minor,options_json FROM product_variants"))return variant;
         if(sql.includes("SELECT id,quantity FROM cart_items"))return null;
         return null;
       },
-      async all(){statements.push({kind:"all",sql,params:this.params});if(sql.includes("FROM cart_items ci JOIN products"))return {results:lines};return {results:[]};},
+      async all(){statements.push({kind:"all",sql,params:this.params});if(sql.includes("FROM cart_items ci JOIN products"))return {results:lines};if(sql.includes("FROM order_items"))return {results:orderItems};if(sql.includes("FROM order_events"))return {results:orderEvents};return {results:[]};},
       async run(){statements.push({kind:"run",sql,params:this.params});return {success:true,meta:{changes:1}};}
     };return stmt;},
     async batch(items){statements.push({kind:"batch",items:items.map(item=>({sql:item.sql,params:item.params}))});return items.map((_,i)=>({success:true,meta:{changes:batchChanges?.[i]??1}}));}
@@ -107,4 +107,30 @@ test("customer can cancel only their own pending order",async()=>{
   const accepted=makeEnv({order:{id:ORDER,status:"accepted"}});
   const denied=await handleMarketplaceOrderRoutes({request:req(path,"POST",{}),env:accepted.env,path,method:"POST",user,headers:{}});
   assert.equal(denied.status,409);
+});
+
+test("customer and merchant order detail views enforce ownership and omit private account identifiers",async()=>{
+  const customerPath="/api/orders/"+ORDER;
+  const customer=makeEnv({order:{id:ORDER,status:"accepted"}});
+  const own=await handleMarketplaceOrderRoutes({request:req(customerPath,"GET"),env:customer.env,path:customerPath,method:"GET",user,headers:{}});
+  const ownData=await own.json();
+  assert.equal(own.status,200);
+  assert.equal(ownData.items[0].product_name_snapshot,"Travel Adapter");
+  assert.equal("customer_user_id" in ownData.order,false);
+
+  const other=makeEnv({order:null});
+  const denied=await handleMarketplaceOrderRoutes({request:req(customerPath,"GET"),env:other.env,path:customerPath,method:"GET",user,headers:{}});
+  assert.equal(denied.status,404);
+
+  const merchantPath="/api/merchant/businesses/"+BUSINESS+"/orders/"+ORDER;
+  const merchant=makeEnv({member:{member_role:"staff",status:"active"},order:{id:ORDER,status:"accepted"}});
+  const merchantResponse=await handleMarketplaceOrderRoutes({request:req(merchantPath,"GET"),env:merchant.env,path:merchantPath,method:"GET",user:{...user,id:"merchant-1"},headers:{}});
+  const merchantData=await merchantResponse.json();
+  assert.equal(merchantResponse.status,200);
+  assert.equal(merchantData.items.length,1);
+  assert.equal("customer_user_id" in merchantData.order,false);
+
+  const outsider=makeEnv({member:null});
+  const noAccess=await handleMarketplaceOrderRoutes({request:req(merchantPath,"GET"),env:outsider.env,path:merchantPath,method:"GET",user:{...user,id:"outsider"},headers:{}});
+  assert.equal(noAccess.status,403);
 });
