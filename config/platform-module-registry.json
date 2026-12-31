@@ -391,7 +391,6 @@
       ],
       "clientApi": [
         "/api/global-search",
-        "/api/global-news",
         "/api/travel-safety/sources"
       ],
       "workerApi": [
@@ -409,7 +408,7 @@
         "admin-review"
       ],
       "status": "source_present",
-      "notes": "Third-party news and discovery candidates must remain visibly distinct from verified official rules."
+      "notes": "Global search and legal sources have client callers; /api/global-news currently has a Worker route but no caller in the registered frontend entry points, so frontend integration is an explicit gap to close during module completion."
     }
   ],
   "globalAcceptanceGates": [
