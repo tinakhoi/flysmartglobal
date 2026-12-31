@@ -319,9 +319,7 @@ jobs:
             echo "::error::Timed out waiting for the GitHub-push Pages Preview deployment."
             exit 1
           fi
-          USES_FUNCTIONS="$(printf '%s' "$STATUS" | jq -r '.result.uses_functions // false')"
-          if [ "$USES_FUNCTIONS" != "true" ]; then
-            printf '%s' "$STATUS" | jq '{uses_functions:.result.uses_functions,build_config:.result.build_config,latest_stage:.result.latest_stage}'
+          printf '%s' "$STATUS" | jq '{uses_functions:.result.uses_functions,build_config:.result.build_config,latest_stage:.result.latest_stage}'
             echo "::error::Cloudflare completed the GitHub-push Preview without activating its Pages Advanced Mode runtime."
             exit 1
           fi
