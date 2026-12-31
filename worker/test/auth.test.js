@@ -182,3 +182,44 @@ test("administrator APIs return 401 without a session and 403 for an ordinary us
     assert.match(data.error,/administrator access required/i);
   }
 });
+
+
+test("OAG evaluation schedules are Admin-only, not edge-cached, and every provider lookup is audited", async () => {
+  const originalFetch=globalThis.fetch;
+  let fetchCalls=0;
+  globalThis.fetch=async url=>{
+    fetchCalls++;
+    assert.ok(String(url).startsWith("https://api.oag.com/flight-instances"));
+    return new Response(JSON.stringify({data:[],paging:{totalCount:0}}),{status:200,headers:{"content-type":"application/json"}});
+  };
+  try {
+    const anonymous=makeEnv();
+    anonymous.env.OAG_SUBSCRIPTION_KEY="test-oag-subscription-key";
+    const deniedAnonymous=await worker.fetch(req("/api/aviation/oag-flights?date=2027-01-01&origin=MEX"),anonymous.env);
+    assert.equal(deniedAnonymous.status,403);
+    assert.equal(fetchCalls,0,"anonymous callers must never reach the OAG provider");
+
+    const ordinary=makeEnv();
+    const ordinaryRegistration=await worker.fetch(req("/api/auth/register","POST",{email:"oag-traveler@example.com",password:"correct-horse-123"}),ordinary.env);
+    const ordinaryCookie=cookieFrom(ordinaryRegistration);
+    ordinary.users.get("oag-traveler@example.com").role="user";
+    ordinary.env.OAG_SUBSCRIPTION_KEY="test-oag-subscription-key";
+    const deniedUser=await worker.fetch(req("/api/aviation/oag-flights?date=2027-01-01&origin=MEX","GET",undefined,ordinaryCookie),ordinary.env);
+    assert.equal(deniedUser.status,403);
+    assert.equal(fetchCalls,0,"ordinary travelers must not receive restricted OAG evaluation data");
+
+    const admin=makeEnv();
+    const adminRegistration=await worker.fetch(req("/api/auth/register","POST",{email:"oag-admin@example.com",password:"correct-horse-123"}),admin.env);
+    const adminCookie=cookieFrom(adminRegistration);
+    admin.users.get("oag-admin@example.com").role="admin";
+    admin.env.OAG_SUBSCRIPTION_KEY="test-oag-subscription-key";
+    const allowed=await worker.fetch(req("/api/aviation/oag-flights?date=2027-01-01&origin=MEX","GET",undefined,adminCookie),admin.env);
+    assert.equal(allowed.status,200);
+    assert.equal((await json(allowed)).status,"OAG_NO_MATCHING_FLIGHTS");
+    assert.equal(fetchCalls,1);
+    assert.match(allowed.headers.get("cache-control"),/private, no-store/i);
+    assert.equal(admin.statements.some(x=>x.sql.includes("INSERT INTO audit_logs")&&x.params[2]==="aviation.oag_schedule.lookup"),true);
+  } finally {
+    globalThis.fetch=originalFetch;
+  }
+});

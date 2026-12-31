@@ -707,41 +707,42 @@ async function handle(request,env,executionCtx){
   }
 
   // OAG Flight Info v2: schedule instances; subscription key remains server-side only.
+  // OAG evaluation data is restricted to internal Admin review until redistribution rights are explicitly confirmed.
   if(path==="/api/aviation/oag-flights"&&method==="GET"){
+    const oagUser=await currentUser(request,env);
+    if(!oagUser||!["admin","super_admin"].includes(oagUser.role))return fail("Administrator access required.",403);
     const date=String(url.searchParams.get("date")||"").trim(),origin=String(url.searchParams.get("origin")||"").trim().toUpperCase(),destination=String(url.searchParams.get("destination")||"").trim().toUpperCase(),carrier=String(url.searchParams.get("carrier")||"").trim().toUpperCase(),flightNumber=String(url.searchParams.get("flightNumber")||"").trim(),after=String(url.searchParams.get("after")||"").trim();
     if(!isValidOagDate(date))return fail("Provide a valid departure date in YYYY-MM-DD format.");
     if((origin&&!/^[A-Z]{3}$/.test(origin))||(destination&&!/^[A-Z]{3}$/.test(destination)))return fail("Origin and destination must be three-letter IATA airport codes.");
     if(carrier&&!/^[A-Z0-9]{2,3}$/.test(carrier))return fail("Carrier must be a valid IATA or ICAO airline code.");
-    if(flightNumber&&!/^\d{1,4}$/.test(flightNumber))return fail("Flight number must contain 1 to 4 digits.");
+    if(flightNumber&&!/^\\d{1,4}$/.test(flightNumber))return fail("Flight number must contain 1 to 4 digits.");
     if(after&&!/^[A-Za-z0-9_-]{1,256}$/.test(after))return fail("Invalid OAG pagination cursor.");
     if(flightNumber&&!carrier)return fail("A carrier code is required when searching by flight number.");
     if(!origin&&!destination&&!flightNumber)return fail("Provide an origin, destination, or carrier and flight number.");
-    if(typeof env.OAG_SUBSCRIPTION_KEY!=="string"||env.OAG_SUBSCRIPTION_KEY.trim().length<16)return json({ok:true,status:"OAG_PROVIDER_NOT_CONFIGURED",provider:"OAG Flight Info v2",flights:[],message:"Add the OAG_SUBSCRIPTION_KEY Worker secret to enable OAG Flight Info."},200,headers);
-    const cacheUrl=new URL("https://flysmartglobal-api.tinakhoi0303.workers.dev/__cache/oag-flights");
-    for(const [key,value] of Object.entries({date,origin,destination,carrier,flightNumber,after}))if(value)cacheUrl.searchParams.set(key,value);
-    const cache=globalThis.caches?.default,cacheRequest=new Request(cacheUrl.toString());
-    if(cache){const cached=await cache.match(cacheRequest);if(cached)return new Response(cached.body,cached);}
-    const rateKey=await sign("oag-flight-info|"+(request.headers.get("CF-Connecting-IP")||"unknown"),env.SESSION_SECRET);
-    const recent=await env.DB.prepare("SELECT COUNT(*) AS n FROM auth_attempts WHERE attempt_key=? AND attempted_at>datetime('now','-10 seconds')").bind(rateKey).first();
-    if(Number(recent?.n||0)>0)return json({ok:true,status:"OAG_RATE_LIMITED",provider:"OAG Flight Info v2",flights:[],message:"Please wait 10 seconds before another OAG lookup."},200,headers);
-    const daily=await env.DB.prepare("SELECT COUNT(*) AS n FROM auth_attempts WHERE attempt_key=? AND attempted_at>datetime('now','-1 day')").bind(rateKey).first();
-    if(Number(daily?.n||0)>=50)return json({ok:true,status:"OAG_DAILY_LIMIT_REACHED",provider:"OAG Flight Info v2",flights:[],message:"The daily FLYSMARTGLOBAL OAG lookup limit has been reached."},200,headers);
+    const privateHeaders={...headers,"Cache-Control":"private, no-store"};
+    if(typeof env.OAG_SUBSCRIPTION_KEY!=="string"||env.OAG_SUBSCRIPTION_KEY.trim().length<16)return json({ok:true,status:"OAG_PROVIDER_NOT_CONFIGURED",provider:"OAG Flight Info v2",flights:[],message:"Add the OAG_SUBSCRIPTION_KEY Worker secret to enable internal OAG verification."},200,privateHeaders);
+    const rateKey=await sign("oag-flight-info|"+oagUser.id,env.SESSION_SECRET);
+    const limits=await env.DB.prepare("SELECT SUM(CASE WHEN attempted_at>datetime('now','-10 seconds') THEN 1 ELSE 0 END) AS recent,SUM(CASE WHEN attempted_at>datetime('now','-1 day') THEN 1 ELSE 0 END) AS daily FROM auth_attempts WHERE attempt_key=? AND attempted_at>datetime('now','-1 day')").bind(rateKey).first();
+    if(Number(limits?.recent||0)>0)return json({ok:true,status:"OAG_RATE_LIMITED",provider:"OAG Flight Info v2",flights:[],message:"Please wait 10 seconds before another OAG lookup."},200,privateHeaders);
+    if(Number(limits?.daily||0)>=50)return json({ok:true,status:"OAG_DAILY_LIMIT_REACHED",provider:"OAG Flight Info v2",flights:[],message:"The daily FLYSMARTGLOBAL OAG lookup limit has been reached."},200,privateHeaders);
     await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) VALUES(?,?)").bind(randomId(),rateKey).run();
     const upstream=new URL("https://api.oag.com/flight-instances");
     const params={version:"v2",DepartureDateTime:date,CodeType:"IATA,ICAO",FlightType:"Scheduled",Limit:"10"};
     if(origin)params.DepartureAirport=origin;if(destination)params.ArrivalAirport=destination;if(carrier)params.CarrierCode=carrier;if(flightNumber)params.FlightNumber=flightNumber;if(after)params.After=after;
     for(const [key,value] of Object.entries(params))upstream.searchParams.set(key,value);
+    const recordLookup=async(status,resultCount=0)=>audit(env,oagUser.id,"aviation.oag_schedule.lookup","oag_flight_query",null,{date,origin:origin||null,destination:destination||null,carrier:carrier||null,flightNumber:flightNumber||null,status,resultCount});
     let response,payload;
     try{response=await fetch(upstream.toString(),{headers:{Accept:"application/json","Subscription-Key":env.OAG_SUBSCRIPTION_KEY},signal:AbortSignal.timeout(12000)});payload=await response.json().catch(()=>null);}
-    catch{return json({ok:true,status:"OAG_PROVIDER_UNAVAILABLE",provider:"OAG Flight Info v2",flights:[],message:"OAG could not be reached. Try again later."},200,headers);}
-    if(response.status===401||response.status===403)return json({ok:true,status:"OAG_AUTHENTICATION_FAILED",provider:"OAG Flight Info v2",flights:[],message:"OAG rejected the configured key or this subscription does not authorize Flight Info."},200,headers);
-    if(response.status===429)return json({ok:true,status:"OAG_QUOTA_OR_RATE_LIMIT",provider:"OAG Flight Info v2",flights:[],message:"OAG reported a quota or rate limit. Check OAG API usage."},200,headers);
-    if(!response.ok||!Array.isArray(payload?.data))return json({ok:true,status:"OAG_PROVIDER_ERROR",provider:"OAG Flight Info v2",flights:[],message:"OAG returned an unexpected response; no unverified schedule data was presented."},200,headers);
+    catch{await recordLookup("OAG_PROVIDER_UNAVAILABLE");return json({ok:true,status:"OAG_PROVIDER_UNAVAILABLE",provider:"OAG Flight Info v2",flights:[],message:"OAG could not be reached. Try again later."},200,privateHeaders);}
+    if(response.status===401||response.status===403){await recordLookup("OAG_AUTHENTICATION_FAILED");return json({ok:true,status:"OAG_AUTHENTICATION_FAILED",provider:"OAG Flight Info v2",flights:[],message:"OAG rejected the configured key or this subscription does not authorize Flight Info."},200,privateHeaders);}
+    if(response.status===429){await recordLookup("OAG_QUOTA_OR_RATE_LIMIT");return json({ok:true,status:"OAG_QUOTA_OR_RATE_LIMIT",provider:"OAG Flight Info v2",flights:[],message:"OAG reported a quota or rate limit. Check OAG API usage."},200,privateHeaders);}
+    if(!response.ok||!Array.isArray(payload?.data)){await recordLookup("OAG_PROVIDER_ERROR");return json({ok:true,status:"OAG_PROVIDER_ERROR",provider:"OAG Flight Info v2",flights:[],message:"OAG returned an unexpected response; no unverified schedule data was presented."},200,privateHeaders);}
     const flights=payload.data.map(normalizeOagFlight).filter(Boolean);
     let nextCursor=null;
     if(typeof payload.paging?.next==="string"&&payload.paging.next){try{const nextUrl=new URL(payload.paging.next,"https://api.oag.com");if(nextUrl.hostname==="api.oag.com")nextCursor=nextUrl.searchParams.get("After");}catch{}}
-    const result=json({ok:true,status:flights.length?"OAG_SCHEDULE_RESULTS":"OAG_NO_MATCHING_FLIGHTS",provider:"OAG Flight Info v2",source:"OAG",checkedAt:new Date().toISOString(),date,origin:origin||null,destination:destination||null,carrier:carrier||null,flights,totalCount:Number(payload.paging?.totalCount)||flights.length,nextPageAvailable:Boolean(nextCursor),nextCursor,notice:"Published schedule data does not establish seat availability or bookability. Confirm operational changes with the airline."},200,{...headers,"Cache-Control":"private, max-age=300"});
-    if(cache){const copy=result.clone();await cache.put(cacheRequest,copy);}return result;
+    const status=flights.length?"OAG_SCHEDULE_RESULTS":"OAG_NO_MATCHING_FLIGHTS";
+    await recordLookup(status,flights.length);
+    return json({ok:true,status,provider:"OAG Flight Info v2",source:"OAG",checkedAt:new Date().toISOString(),date,origin:origin||null,destination:destination||null,carrier:carrier||null,flights,totalCount:Number(payload.paging?.totalCount)||flights.length,nextPageAvailable:Boolean(nextCursor),nextCursor,notice:"Evaluation schedule data is restricted to internal Admin review and is not redistributed to travelers. Published schedules do not establish seat availability or bookability."},200,privateHeaders);
   }
 
   if(path==="/api/aviation/providers"&&method==="GET"){
