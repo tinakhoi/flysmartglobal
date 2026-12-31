@@ -216,7 +216,15 @@ test("admin affiliate finance sync records an auditable outcome without exposing
 
 
 test("creating a consular office draft writes an audit record with source and jurisdiction metadata", async () => {
+  const anonymous=makeEnv();
+  const anonymousResponse=await worker.fetch(req("/api/admin/visa/application-offices"),anonymous.env);
+  assert.equal(anonymousResponse.status,403,"anonymous office-admin access must be denied, not crash");
+
   const admin=await registeredAs("admin");
+  const offices=await worker.fetch(req("/api/admin/visa/application-offices","GET",undefined,admin.cookie),admin.env);
+  assert.equal(offices.status,200,"admin office list must load after session resolution");
+  const routes=await worker.fetch(req("/api/admin/visa/application-routes","GET",undefined,admin.cookie),admin.env);
+  assert.equal(routes.status,200,"admin route list must load after session resolution");
   const response=await worker.fetch(req("/api/admin/visa/application-offices","POST",{
     destinationCountry:"JP",
     officeName:"Embassy of Japan",
