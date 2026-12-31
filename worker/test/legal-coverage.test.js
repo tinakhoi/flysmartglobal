@@ -1,0 +1,37 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import worker from "../src/index.js";
+
+test("legal coverage reports D1 daily row-read exhaustion separately from missing schema",async()=>{
+  const env={
+    SITE_ORIGIN:"https://flysmartglobal.pages.dev",
+    SESSION_SECRET:"legal-coverage-test-session-secret",
+    DB:{
+      prepare(){
+        return {async first(){throw new Error("Your account has exceeded D1's free tier daily row read limit. [code: 7500]");}};
+      }
+    }
+  };
+  const response=await worker.fetch(new Request("https://flysmartglobal.pages.dev/api/legal/coverage"),env);
+  const body=await response.json();
+  assert.equal(response.status,503);
+  assert.equal(body.ok,false);
+  assert.equal(body.code,"D1_DAILY_ROW_READ_LIMIT");
+  assert.match(body.error,/quota reset/i);
+});
+
+test("legal coverage keeps non-quota storage failures distinct",async()=>{
+  const env={
+    SITE_ORIGIN:"https://flysmartglobal.pages.dev",
+    SESSION_SECRET:"legal-coverage-test-session-secret",
+    DB:{
+      prepare(){
+        return {async first(){throw new Error("no such table: legal_sources");}};
+      }
+    }
+  };
+  const response=await worker.fetch(new Request("https://flysmartglobal.pages.dev/api/legal/coverage"),env);
+  const body=await response.json();
+  assert.equal(response.status,503);
+  assert.equal(body.code,"VISA_COVERAGE_UNAVAILABLE");
+});
