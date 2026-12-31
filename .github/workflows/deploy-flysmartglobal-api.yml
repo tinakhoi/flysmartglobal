@@ -96,6 +96,7 @@ jobs:
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
           RESEND_FROM: ${{ secrets.RESEND_FROM }}
           TRAVELPAYOUTS_API_TOKEN: ${{ secrets.TRAVELPAYOUTS_API_TOKEN }}
+          OAG_SUBSCRIPTION_KEY: ${{ secrets.OAG_SUBSCRIPTION_KEY }}
           FLIGHTAWARE_API_KEY: ${{ secrets.FLIGHTAWARE_API_KEY }}
           FLIGHTAWARE_COMMERCIAL_LICENSE_CONFIRMED: ${{ secrets.FLIGHTAWARE_COMMERCIAL_LICENSE_CONFIRMED }}
           FLIGHTBYTE_API_KEY: ${{ secrets.FLIGHTBYTE_API_KEY }}
@@ -116,6 +117,7 @@ jobs:
           if [[ -n "$RESEND_API_KEY" ]]; then printf '%s' "$RESEND_API_KEY" | npx wrangler secret put RESEND_API_KEY; fi
           if [[ -n "$RESEND_FROM" ]]; then printf '%s' "$RESEND_FROM" | npx wrangler secret put RESEND_FROM; fi
           if [[ -n "$TRAVELPAYOUTS_API_TOKEN" ]]; then printf '%s' "$TRAVELPAYOUTS_API_TOKEN" | npx wrangler secret put TRAVELPAYOUTS_API_TOKEN; fi
+          if [[ -n "$OAG_SUBSCRIPTION_KEY" ]]; then printf '%s' "$OAG_SUBSCRIPTION_KEY" | npx wrangler secret put OAG_SUBSCRIPTION_KEY; echo "OAG Flight Info subscription key synced to Worker."; else echo "::notice::OAG_SUBSCRIPTION_KEY is not in GitHub Actions; any existing Cloudflare Worker secret is preserved."; fi
           if [[ -n "$FLIGHTAWARE_API_KEY" ]]; then printf '%s' "$FLIGHTAWARE_API_KEY" | npx wrangler secret put FLIGHTAWARE_API_KEY; fi
           if [[ -n "$BRAVE_SEARCH_API_KEY" ]]; then printf '%s' "$BRAVE_SEARCH_API_KEY" | npx wrangler secret put BRAVE_SEARCH_API_KEY; fi
           printf '%s' "${FLIGHTAWARE_COMMERCIAL_LICENSE_CONFIRMED:-false}" | npx wrangler secret put FLIGHTAWARE_COMMERCIAL_LICENSE_CONFIRMED
@@ -217,6 +219,24 @@ jobs:
           }
           console.log('Unified global visa reference API passed: destination + transit + document issuer, provider coverage', visaIntelligenceBody.coverage.providerDestinations, 'destinations, returned source links', visaIntelligenceBody.coverage.returnedSourceLinks);
           console.log('Worker API health check passed:', body.service, body.time, body.capabilities);
+          const scheduleStatusResponse = await fetch('https://flysmartglobal-api.tinakhoi0303.workers.dev/api/aviation/schedule-provider-status', { headers: { accept: 'application/json', 'cache-control': 'no-cache' } });
+          const scheduleStatus = await scheduleStatusResponse.json().catch(() => null);
+          if (!scheduleStatusResponse.ok || scheduleStatus?.ok !== true) {
+            console.error('Aviation schedule-provider status check failed:', scheduleStatusResponse.status, scheduleStatus);
+            process.exit(1);
+          }
+          if (scheduleStatus.primaryConfigured === true) {
+            const scheduleDate = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
+            const scheduleResponse = await fetch('https://flysmartglobal-api.tinakhoi0303.workers.dev/api/aviation/airport-arrivals?airport=MEX&airline=AM&date=' + scheduleDate, { headers: { accept: 'application/json', 'cache-control': 'no-cache', origin: 'https://flysmartglobal.pages.dev' } });
+            const scheduleBody = await scheduleResponse.json().catch(() => null);
+            if (!scheduleResponse.ok || scheduleBody?.ok !== true || scheduleBody?.provider !== 'OAG Flight Info API' || !['LIVE_SCHEDULE_RESULTS','NO_SCHEDULED_ARRIVALS'].includes(scheduleBody?.status) || !Array.isArray(scheduleBody?.flights)) {
+              console.error('OAG live schedule API smoke test failed:', scheduleResponse.status, scheduleBody);
+              process.exit(1);
+            }
+            console.log('OAG Flight Info v2 live provider request passed; response status:', scheduleBody.status, 'published flights:', scheduleBody.flights.length);
+          } else {
+            console.warn('::warning::OAG is not configured on the deployed Worker. Schedule API remains explicitly unavailable; add OAG_SUBSCRIPTION_KEY as a Worker secret before claiming live schedules.');
+          }
           if (process.env.FLIGHTBYTE_API_KEY && body.capabilities.flightStatusLookup !== true) {
             console.error('FlightByte API key was supplied but the deployed Worker does not report flight-status lookup as configured:', body.capabilities);
             process.exit(1);
