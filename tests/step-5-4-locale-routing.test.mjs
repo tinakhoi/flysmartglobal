@@ -87,6 +87,8 @@ test("locale runtime injection avoids duplicate shared scripts", () => {
   assert.equal((result.match(/fsg-i18n\.js/g) || []).length, 1);
   assert.match(result, /universal-website-language-bridge\.js/);
   assert.match(result, /fsg-language-switcher\.js/);
+  assert.match(result, /fsg-text-translation\\.js/, "Every localized HTML page must load the real DOM translation client");
+  assert.equal((result.match(/fsg-text-translation\\.js/g) || []).length, 1, "Do not inject the translator twice");
 });
 
 test("Pages Advanced Mode worker runs before the SPA asset fallback on homepage requests", async () => {
