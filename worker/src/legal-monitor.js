@@ -142,7 +142,7 @@ export async function runLegalMonitor(env, options = {}) {
       const html = await response.text();
       if (html.length > 1800000) {
         await env.DB.prepare("UPDATE legal_sources SET last_checked_at=?,last_http_status=?,last_error=? WHERE id=?").bind(checkedAt,response.status,"Source response exceeded the 1.8 MB monitoring limit.",source.id).run();
-        return { id:source.id,status:response.status,changed:false,error:true };
+        return { id:source.id,status:response.status,changed:false,error:"RESPONSE_TOO_LARGE" };
       }
       const pageText = normalizedText(html);
       const hash = await digest(pageText);
