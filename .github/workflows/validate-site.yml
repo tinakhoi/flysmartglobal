@@ -90,6 +90,7 @@ jobs:
           node --check ai-translator/translator.js
           node --check admin/dashboard.js
           node tests/step-5-3-admin-smoke.mjs
+          node --test tests/preview-quota-gate.test.mjs
           node tests/step-5-1-language-smoke.mjs
           node --test tests/step-5-1-source-evidence-smoke.mjs
           node tests/step-5-2-translator-smoke.mjs
