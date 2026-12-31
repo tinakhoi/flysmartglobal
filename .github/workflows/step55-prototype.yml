@@ -24,6 +24,13 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Build Cloudflare Pages Advanced Mode output
+        run: |
+          node scripts/build-pages.mjs
+          test -f dist/index.html
+          test -f dist/_worker.js
+          test -f dist/_routes.json
+          test -f dist/step55-prototype/index.html
       - name: Install Playwright
         run: npm install --no-save --no-package-lock playwright
       - name: Install Chromium
