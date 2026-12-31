@@ -55,6 +55,8 @@ jobs:
           node --check ../flight-price-alerts.js
           node --check test/auth.test.js
           npm test
+      - name: Validate complete D1 migration chain and coverage indexes locally
+        run: python test/migration-smoke.py
       # Always reconcile remote staging D1 migration state before deploying.
       # A previous migration may have been blocked by the daily row-read quota;
       # checking only files changed in HEAD would silently skip that pending migration.
