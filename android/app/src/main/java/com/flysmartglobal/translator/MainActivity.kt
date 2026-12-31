@@ -286,13 +286,36 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     }
 
     private fun deleteOfflinePack() {
-        val model = TranslateRemoteModel.Builder(selectedTarget()).build()
-        updateStatus("Deleting offline model…")
-        RemoteModelManager.getInstance().deleteDownloadedModel(model)
-            .addOnSuccessListener { updateStatus("Offline pack deleted from this device.") }
-            .addOnFailureListener { updateStatus("Could not delete model: ${it.message}") }
+        val targetCode = selectedTarget()
+        val textValue = input.text.toString().trim()
+        if (selectedSource() == "auto" && textValue.isBlank()) {
+            return updateStatus("Enter a sample sentence so the source language can be identified before deleting its offline pack.")
+        }
+        resolveSource(textValue.ifBlank { "Sample translation text" }) { sourceCode ->
+            val modelCodes = listOf(sourceCode, targetCode).distinct()
+            val manager = RemoteModelManager.getInstance()
+            updateStatus("Checking and deleting downloaded source and target language packs…")
+            val deletions = modelCodes.map { code ->
+                val model = TranslateRemoteModel.Builder(code).build()
+                manager.isModelDownloaded(model).continueWithTask { check ->
+                    if (!check.isSuccessful) {
+                        Tasks.forException(check.exception ?: IllegalStateException("Cannot check downloaded language model."))
+                    } else if (check.result == true) {
+                        manager.deleteDownloadedModel(model)
+                    } else {
+                        Tasks.forResult(null)
+                    }
+                }
+            }
+            Tasks.whenAllComplete(deletions)
+                .addOnSuccessListener { completed ->
+                    val failed = completed.count { !it.isSuccessful }
+                    if (failed == 0) updateStatus("Downloaded source and target language packs deleted from this device.")
+                    else updateStatus("$failed language model deletion(s) failed. Check storage and try again.")
+                }
+                .addOnFailureListener { updateStatus("Could not delete offline language packs: ${it.message}") }
+        }
     }
-
     private fun runOfflineTranslation(textValue: String, sourceCode: String, targetCode: String, speakWhenDone: Boolean = false) {
         val options = TranslatorOptions.Builder().setSourceLanguage(sourceCode).setTargetLanguage(targetCode).build()
         val translator: Translator = Translation.getClient(options)
