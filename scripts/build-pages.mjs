@@ -1,8 +1,7 @@
 #!/usr/bin/env node
 /**
- * Build Cloudflare Pages static assets for the root Pages Functions middleware.
- * The /functions directory is compiled by Pages separately and is never copied
- * into the public dist directory.
+ * Build Cloudflare Pages static assets and package the single Advanced Mode worker.
+ * The root _worker.js is copied into dist; duplicate Pages Functions are excluded.
  */
 import { access, cp, mkdir, readdir, rm, writeFile } from "node:fs/promises";
 import { constants } from "node:fs";
@@ -53,7 +52,6 @@ for (const forbidden of ["functions"]) {
     if (error?.code !== "ENOENT") throw error;
   }
 }
-await access(resolve(root, "functions/_middleware.js"), constants.R_OK);
 
 console.log(`Cloudflare Pages Advanced Mode output built at ${output}.`);
 console.log("The single dist/_worker.js router handles API and locale requests before static assets.");
