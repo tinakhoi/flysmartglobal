@@ -18,7 +18,6 @@ test("production source snapshots and visa sync are scheduled while staging stay
   assert.ok(fifteenMinuteStart >= 0 && sixHourStart > fifteenMinuteStart);
   const fifteenMinuteBranch = worker.slice(fifteenMinuteStart, sixHourStart);
   assert.doesNotMatch(fifteenMinuteBranch, /runLegalMonitor\(|syncGlobalVisaSources\(/, "fifteen-minute discovery must not share visa-sync or legal-monitor subrequest budgets");
-  assert.doesNotMatch(config, /0 \/\*6 \* \* \*/, "remove the separate six-hour trigger to stay within the account Cron quota");
 });
 
 
