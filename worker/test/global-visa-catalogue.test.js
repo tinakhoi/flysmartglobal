@@ -99,14 +99,13 @@ test("scheduled visa sync retries open failed countries without stalling the reg
     const value=String(url);
     if(value==="https://travelrequirements.info/data/index.json")return new Response(JSON.stringify({destinations}),{status:200,headers:{"content-type":"application/json"}});
     if(value==="https://passportprivilege.co/data/official-visa-sites.json")return new Response(JSON.stringify({destinations:[]}),{status:200,headers:{"content-type":"application/json"}});
-    const index=Number(value.match(/(\\d+)\\.json$/)?.[1]||0);
+    const index=Number(value.slice(value.lastIndexOf("/")+1).replace(".json",""));
     fetched.push(index);
     const destination=destinations[index];
     return new Response(JSON.stringify({iso2:destination.iso2,meta:{primarySources:[]}}),{status:200,headers:{"content-type":"application/json"}});
   };
   try{
     const result=await syncGlobalVisaSources({DB});
-    console.log("retry-priority-test-diagnostic", JSON.stringify({fetched,result}));
     assert.ok(fetched.includes(2),"the previously failed country should be retried immediately");
     assert.deepEqual(fetched.filter(index=>index>=60&&index<120),[60,61,62,63,64,65,66,67]);
     assert.equal(result.countriesProcessed,9);
