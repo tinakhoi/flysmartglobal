@@ -279,3 +279,33 @@ test("admin visa sync diagnostics paginate and filter failure history without tr
   assert.equal(fractional.pageSize,10,"page sizes must be normalized to whole integers");
   assert.deepEqual(calls[5].values,["travelrequirements-primary-sources","MX",10,10],"fractional query values must never reach SQLite LIMIT/OFFSET");
 });
+
+
+test("global visa source sync records malformed and untrusted destination URLs as failures instead of silently completing a cycle",async()=>{
+  const originalFetch=globalThis.fetch;
+  const destinations=[
+    {iso2:"US",name:"United States",url:"not-a-url"},
+    {iso2:"CA",name:"Canada",url:"https://attacker.example/data/destinations/canada.json"},
+    ...Array.from({length:118},(_,i)=>({iso2:"MX",name:"Mexico",url:"https://travelrequirements.info/data/destinations/"+(i+2)+".json"}))
+  ];
+  const failureWrites=[],stateUpdates=[];
+  globalThis.fetch=async url=>{
+    const value=String(url);
+    if(value==="https://travelrequirements.info/data/index.json")return new Response(JSON.stringify({destinations}),{status:200,headers:{"content-type":"application/json"}});
+    if(value==="https://passportprivilege.co/data/official-visa-sites.json")throw new Error("optional portal catalogue unavailable");
+    if(value.includes("/0.json")||value.includes("/1.json"))throw new Error("untrusted record URL must never be fetched");
+    return new Response(JSON.stringify({iso2:"MX",meta:{primarySources:[]}}),{status:200,headers:{"content-type":"application/json"}});
+  };
+  const DB={prepare(sql){const statement={values:[],bind(...values){this.values=values;return this;},async all(){return {results:[]};},async first(){return {next_index:0,cycle_failed_count:0};},async run(){if(sql.startsWith("INSERT INTO visa_reference_sync_failures"))failureWrites.push({sql,values:this.values});if(sql.startsWith("UPDATE visa_reference_sync_state"))stateUpdates.push(this.values);return {meta:{changes:1}};}};return statement;}};
+  try{
+    const result=await syncGlobalVisaSources({DB},{batchSize:2});
+    assert.equal(result.failed,2);
+    assert.equal(result.skipped,0,"invalid provider records must not be silently counted as successful skips");
+    assert.deepEqual(result.failedCountries.map(item=>item.error),["INVALID_DESTINATION_RECORD_URL","UNTRUSTED_DESTINATION_RECORD_URL"]);
+    assert.equal(failureWrites.length,2,"both malformed and untrusted index entries must be durably diagnosed");
+    assert.ok(failureWrites.every(item=>item.values[4]===null));
+    assert.equal(result.nextIndex,2,"the rotation still advances beyond bad provider entries");
+    assert.equal(stateUpdates[0][2],null,"a batch containing invalid records must not mark the rotation fresh");
+    assert.equal(stateUpdates[0][4],2,"invalid records count toward the incomplete rotation");
+  }finally{globalThis.fetch=originalFetch;}
+});
