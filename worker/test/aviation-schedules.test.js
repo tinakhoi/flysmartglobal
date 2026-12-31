@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import worker from "../src/index.js";
+import { normalizeOagSchedule } from "../src/aviation.js";
 
 function envWithDb(extra={}){
   return {
@@ -198,5 +199,47 @@ test("FlightByte lookup uses the Worker secret and returns the provider flight s
     assert.equal(body.flight.flightKey,"AA123:2027-01-15@MEX-JFK");
     assert.ok(requestedUrl.startsWith("https://api.flightbyte.dev/v1/flights/"));
     assert.equal(requestedKey,"server-only-test-key");
+  }finally{globalThis.fetch=originalFetch;}
+});
+
+
+test("OAG schedule normalizer validates carrier, airport, effective dates and overnight arrival date",()=>{
+  const row={carrierCode:{iata:"AM",icao:"AMX"},flightNumber:123,serviceSuffix:"",departure:{airport:{iata:"JFK"},passengerLocalTime:"22:30"},arrival:{airport:{iata:"MEX"},passengerLocalTime:"01:15"},arrivalIntervalDays:1,effectivePeriod:{startDate:"2027-01-01",endDate:"2027-12-31"},legDaysOfOperation:["friday"],oagFingerprint:"oag-test-fingerprint"};
+  const normalized=normalizeOagSchedule(row,{airport:"MEX",airline:"AM",departureDate:"2027-01-01",arrivalDate:"2027-01-02"});
+  assert.equal(normalized.flightNumber,"AM123");
+  assert.equal(normalized.departureTime,"2027-01-01T22:30");
+  assert.equal(normalized.arrivalTime,"2027-01-02T01:15");
+  assert.equal(normalized.timesAreLocal,true);
+  assert.equal(normalized.source,"OAG Schedules API");
+  assert.equal(normalizeOagSchedule(row,{airport:"JFK",airline:"AM",departureDate:"2027-01-01",arrivalDate:"2027-01-02"}),null);
+  assert.equal(normalizeOagSchedule(row,{airport:"MEX",airline:"AA",departureDate:"2027-01-01",arrivalDate:"2027-01-02"}),null);
+  assert.equal(normalizeOagSchedule(row,{airport:"MEX",airline:"AM",departureDate:"2027-01-02",arrivalDate:"2027-01-02"}),null);
+});
+
+test("OAG published-arrival lookup uses server secret, filters schedule records and never fabricates flights",async()=>{
+  const originalFetch=globalThis.fetch;let requestedUrl="",requestedKey="";
+  const tomorrow=new Date(Date.now()+86400000).toISOString().slice(0,10);
+  const departureDate=new Date(Date.parse(tomorrow+"T00:00:00Z")-86400000).toISOString().slice(0,10);
+  globalThis.fetch=async(url,options)=>{
+    requestedUrl=String(url);requestedKey=options.headers["Subscription-Key"];
+    return new Response(JSON.stringify({data:[
+      {carrierCode:{iata:"AM",icao:"AMX"},flightNumber:123,departure:{airport:{iata:"JFK"},passengerLocalTime:"22:30"},arrival:{airport:{iata:"MEX"},passengerLocalTime:"01:15"},arrivalIntervalDays:1,effectivePeriod:{startDate:departureDate,endDate:tomorrow},oagFingerprint:"live-oag-test"},
+      {carrierCode:{iata:"AM",icao:"AMX"},flightNumber:999,departure:{airport:{iata:"JFK"},passengerLocalTime:"08:00"},arrival:{airport:{iata:"CUN"},passengerLocalTime:"12:00"},arrivalIntervalDays:0,effectivePeriod:{startDate:departureDate,endDate:tomorrow}}
+    ]}),{status:200,headers:{"content-type":"application/json"}});
+  };
+  try{
+    const response=await worker.fetch(req("airport=MEX&airline=AM&date="+tomorrow),envWithDb({OAG_SUBSCRIPTION_KEY:"server-only-oag-subscription-test"}));
+    const body=await response.json();
+    assert.equal(response.status,200);
+    assert.equal(body.status,"LIVE_SCHEDULE_RESULTS");
+    assert.equal(body.provider,"OAG Schedules API");
+    assert.equal(body.flights.length,1);
+    assert.equal(body.flights[0].flightNumber,"AM123");
+    assert.equal(body.flights[0].arrivalTime,tomorrow+"T01:15");
+    assert.ok(requestedUrl.startsWith("https://api.oag.com/flights?"));
+    assert.equal(new URL(requestedUrl).searchParams.get("ArrivalAirport"),"MEX");
+    assert.equal(new URL(requestedUrl).searchParams.get("IataCarrierCode"),"AM");
+    assert.equal(requestedKey,"server-only-oag-subscription-test");
+    assert.equal(JSON.stringify(body).includes("server-only-oag-subscription-test"),false);
   }finally{globalThis.fetch=originalFetch;}
 });
