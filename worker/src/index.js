@@ -771,7 +771,7 @@ async function handle(request,env,executionCtx){
             .replace(/(subscription[-_ ]?key|api[-_ ]?key|authorization|token)\s*[:=]\s*[^\s,;]+/gi,"$1=[redacted]")
             .replace(/[A-Za-z0-9_-]{32,}/g,"[redacted]").replace(/\s+/g," ").slice(0,240);
           console.error("OAG Flight Info v2 schedule request failed",{httpStatus:response.status,providerErrorType,providerErrorDetail,responseHasData:Array.isArray(payload?.data),responseKeys:payload&&typeof payload==="object"?Object.keys(payload).slice(0,12):[]});
-          return json({ok:true,status:"SCHEDULE_PROVIDER_UNAVAILABLE",provider:"OAG Flight Info API",providerHttpStatus:response.status,providerErrorType,flights:[],message:"OAG did not return a usable schedule response."},200,headers);
+          return json({ok:true,status:"SCHEDULE_PROVIDER_UNAVAILABLE",provider:"OAG Flight Info API",providerHttpStatus:response.status,providerErrorType,providerErrorDetail:providerErrorDetail||undefined,flights:[],message:"OAG did not return a usable schedule response."},200,headers);
         }
       }catch(error){
         console.error("OAG Flight Info v2 schedule request could not be completed",{errorName:String(error?.name||"Error").slice(0,40)});
