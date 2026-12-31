@@ -115,3 +115,13 @@ Evidence still required before the frame can be called complete:
 - Full Site Validation rerun after staging Worker deployment; latest run failed at health evidence and skipped subsequent auth/visa/15-locale Preview checks.
 
 Therefore the foundation is **partially built, not fully accepted**. Continue frame completion and API contract hardening before the detailed provider-by-provider integration phase.
+
+
+## 9. Frontend frame inventory and automated contract gate
+
+Added `docs/FRONTEND_PAGE_ASSET_INVENTORY.md` for the primary product pages and their declared local script/style references. Added `tests/frontend-frame-contract.test.mjs` and wired it into Site Validation. The regression checks:
+- Every HTML page's local script and stylesheet references resolve to repository files.
+- The primary frontend module set is represented in the 12-domain registry.
+- Required product pages and HTML document roots exist.
+
+This is a static frame-integrity gate. It does not prove visual completeness, dynamic imports, API runtime behavior, role-based access, D1 ownership, or provider availability. The new test is awaiting CI execution on the latest branch head.
