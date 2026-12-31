@@ -255,7 +255,7 @@ jobs:
             printf '%s\n' "$CURRENT" | jq '{success,errors,messages}' || true
             exit 1
           fi
-          printf '%s' "$CURRENT" | jq '{name:.result.name,subdomain:.result.subdomain,source_type:.result.source.type,production_branch:.result.production_branch,preview_script_name:.result.preview_script_name,production_script_name:.result.production_script_name,uses_functions:.result.uses_functions,build_config:.result.build_config,preview_build_config:.result.deployment_configs.preview.build_config,preview_env_var_names:((.result.deployment_configs.preview.env_vars // {}) | to_entries | map({name:.key,type:.value.type})),production_env_var_names:((.result.deployment_configs.production.env_vars // {}) | to_entries | map({name:.key,type:.value.type}))}'
+          printf '%s' "$CURRENT" | jq '{name:.result.name,subdomain:.result.subdomain,source_type:.result.source.type,production_branch:.result.production_branch,preview_script_name:.result.preview_script_name,production_script_name:.result.production_script_name,build_config:.result.build_config,preview_build_config:.result.deployment_configs.preview.build_config,preview_env_var_names:((.result.deployment_configs.preview.env_vars // {}) | to_entries | map({name:.key,type:.value.type})),production_env_var_names:((.result.deployment_configs.production.env_vars // {}) | to_entries | map({name:.key,type:.value.type}))}'
           echo "Configuring Git-integrated Pages Advanced Mode build: node scripts/build-pages.mjs -> dist."
           UPDATED="$(curl --fail-with-body --silent --show-error -X PATCH "$API" \
             -H "$AUTH" -H 'Content-Type: application/json' \
@@ -319,12 +319,12 @@ jobs:
             echo "::error::Timed out waiting for the GitHub-push Pages Preview deployment."
             exit 1
           fi
-          printf '%s' "$STATUS" | jq '{uses_functions:.result.uses_functions,build_config:.result.build_config,latest_stage:.result.latest_stage}'
+          printf '%s' "$STATUS" | jq '{build_config:.result.build_config,latest_stage:.result.latest_stage}'
             echo "::error::Cloudflare completed the GitHub-push Preview without activating its Pages Advanced Mode runtime."
             exit 1
           fi
-          printf '%s' "$STATUS" | jq '{uses_functions:.result.uses_functions,environment:.result.environment,deployment_trigger:.result.deployment_trigger,build_config:.result.build_config,latest_stage:.result.latest_stage}'
-          echo "Cloudflare confirms the GitHub-push Preview includes the Pages Advanced Mode runtime."
+          printf '%s' "$STATUS" | jq '{environment:.result.environment,deployment_trigger:.result.deployment_trigger,build_config:.result.build_config,latest_stage:.result.latest_stage}'
+          echo "Cloudflare deployment metadata received; runtime acceptance will be based on the live Advanced Mode probe, not the legacy uses_functions flag."
           echo "Retrieving the actual Cloudflare Pages build log for this deployment."
           BUILD_LOGS="$(curl --fail-with-body --silent --show-error --max-time 45 --retry 2 --retry-delay 2 "$API/deployments/$DEPLOYMENT_ID/history/logs" -H "$AUTH")"
           if ! printf '%s' "$BUILD_LOGS" | jq -e '.success == true' >/dev/null; then
