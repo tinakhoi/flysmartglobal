@@ -32,6 +32,7 @@ function injectLocaleRuntime(html, locale, contentLanguage, fallback) {
     ";window.FSG_LOCALE_FALLBACK=" + (fallback ? "true" : "false") + ";</script>";
   const scripts = [
     ["/fsg-i18n.js", "fsg-i18n.js"],
+    ["/fsg-text-translation.js", "fsg-text-translation.js"],
     ["/universal-website-language-bridge.js", "universal-website-language-bridge.js"],
     ["/fsg-language-switcher.js", "fsg-language-switcher.js"]
   ].filter(([src]) => !html.includes('src="' + src) && !html.includes("src='" + src))
