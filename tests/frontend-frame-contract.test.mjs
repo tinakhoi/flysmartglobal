@@ -54,7 +54,7 @@ test("the platform registry covers all primary product domains and declares shar
     assert.ok(allFrontend.has(required), "missing frontend frame registration: " + required);
   }
   assert.ok(registry.sharedFoundation.api.includes("worker/src/index.js"));
-  assert.ok(registry.sharedFoundation.database.some((item) => /D1/i.test(item)));
+  assert.match(registry.sharedFoundation.database, /D1/i);
 });
 
 test("the primary frontend shell and all module pages exist", async () => {
