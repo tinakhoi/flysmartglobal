@@ -104,7 +104,7 @@ test("customer can cancel only their own pending order",async()=>{
   const batch=pending.statements.find(item=>item.kind==="batch");
   assert.ok(batch.items[1].sql.includes("WHERE changes()=1"));
 
-  const accepted=makeEnv({order:{id:ORDER,status:"accepted}});
+  const accepted=makeEnv({order:{id:ORDER,status:"accepted"}});
   const denied=await handleMarketplaceOrderRoutes({request:req(path,"POST",{}),env:accepted.env,path,method:"POST",user,headers:{}});
   assert.equal(denied.status,409);
 });
