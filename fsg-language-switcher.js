@@ -103,7 +103,7 @@
     }
     const fallback = window.FSG_LOCALE_FALLBACK === true;
     const contentLanguage = normalize(window.FSG_CONTENT_LANGUAGE || document.documentElement.lang || "en");
-    const translationStatus = document.documentElement.getAttribute("data-fsg-translation-status") || "";
+    const translationStatus = document.documentElement.dataset?.fsgTranslationStatus || "";
     const pageHasTranslatedText = translationStatus === "translated" || translationStatus === "partial";
     document.documentElement.lang = pageHasTranslatedText ? selected : contentLanguage;
     document.documentElement.dir = (selected === "ar" && (pageHasTranslatedText || !fallback)) ? "rtl" : "ltr";
