@@ -77,7 +77,7 @@ test("reader uses Content-Language response header when HTML has no lang attribu
   const original=globalThis.fetch,bindings=env();
   globalThis.fetch=async()=>new Response("<html><h1>Bonjour le monde</h1></html>",{status:200,headers:{"content-type":"text/html","content-language":"fr-FR"}});
   try{
-    const response=await translateWebsitePage(req("https://example.org/fr","es"));
+    const response=await translateWebsitePage(req("https://example.org/fr","es"),bindings);
     assert.equal(response.status,200);
     assert.equal(bindings.calls[0].input.source_lang,"fr");
   }finally{globalThis.fetch=original;}
