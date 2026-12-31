@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import worker, { localeRoute, pageLanguage, injectLocaleRuntime, apiOriginForHost } from "../_worker.js";
+import worker, { localeRoute, pageLanguage, injectLocaleRuntime, apiOriginForHost, CHAT_LANGUAGE_NAMES } from "../_worker.js";
 
 const manifest = JSON.parse(readFileSync(new URL("../locales/manifest.json", import.meta.url), "utf8"));
 const common = JSON.parse(readFileSync(new URL("../locales/common.json", import.meta.url), "utf8"));
@@ -37,6 +37,34 @@ test("canonical locale registry contains the requested 15 languages and complete
     for (const key of Object.keys(common.en)) assert.ok(common[code][key], code + " missing " + key);
   }
   assert.equal(manifest.languages.find(item => item.code === "ar").dir, "rtl");
+});
+
+test("Pages Gemini chat recognizes all 15 supported locale codes", async () => {
+  assert.deepEqual(Object.keys(CHAT_LANGUAGE_NAMES), manifest.languages.map(item => item.code));
+  const originalFetch = globalThis.fetch;
+  try {
+    for (const [locale, languageName] of Object.entries(CHAT_LANGUAGE_NAMES)) {
+      let capturedPrompt = "";
+      globalThis.fetch = async (_url, options) => {
+        const payload = JSON.parse(options.body);
+        capturedPrompt = payload.systemInstruction.parts[0].text;
+        return Response.json({ candidates: [{ content: { parts: [{ text: "Localized reply" }] } }] });
+      };
+      const request = new Request("https://preview.flysmartglobal.pages.dev/api/chat", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ message: "Hello", language: locale.toUpperCase() })
+      });
+      const { env } = pageContext(request, {});
+      const response = await worker.fetch(request, { ...env, GEMINI_API_KEY: "test-key" });
+      const data = await response.json();
+      assert.equal(response.status, 200, locale);
+      assert.equal(data.reply, "Localized reply", locale);
+      assert.ok(capturedPrompt.includes("Reply in " + languageName + "."), locale + " must instruct Gemini to reply in " + languageName);
+    }
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
 });
 
 test("locale route parser supports regional Chinese route prefixes", () => {
