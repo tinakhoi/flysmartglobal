@@ -12,6 +12,12 @@ function apiOriginForHost(hostname) {
   return PRODUCTION_HOSTS.has(String(hostname || "").toLowerCase()) ? PRODUCTION_API_ORIGIN : STAGING_API_ORIGIN;
 }
 const LOCALES = Object.freeze(["en","vi","de","fr","es","zh-cn","zh-tw","ja","ko","it","pt","ru","ar","th","id"]);
+const CHAT_LANGUAGE_NAMES = Object.freeze({
+  en:"English", vi:"Vietnamese", de:"German", fr:"French", es:"Spanish",
+  "zh-cn":"Simplified Chinese", "zh-tw":"Traditional Chinese", ja:"Japanese",
+  ko:"Korean", it:"Italian", pt:"Portuguese", ru:"Russian", ar:"Arabic",
+  th:"Thai", id:"Indonesian"
+});
 
 function localeRoute(pathname) {
   const match = String(pathname || "/").match(/^\/([^/]+)(\/.*)?$/);
@@ -52,8 +58,8 @@ async function handleGeminiChat(request, apiKey) {
   let input;
   try { input = await request.json(); } catch { return json({ok:false,error:"Invalid request body."},400); }
   const message = String(input?.message || "").trim();
-  const languages = {en:"English",es:"Spanish",vi:"Vietnamese"};
-  const language = languages[input?.language] || "English";
+  const requestedLanguage = String(input?.language || "en").trim().toLowerCase();
+  const language = CHAT_LANGUAGE_NAMES[requestedLanguage] || "English";
   if (!message) return json({ok:false,error:"Please enter a message."},400);
   if (message.length > 4000) return json({ok:false,error:"Message is too long."},413);
   const systemPrompt = "You are FLYSMARTGLOBAL AI Travel Assistant. Reply in " + language +
@@ -92,7 +98,8 @@ async function servePage(request, env) {
   const url = new URL(request.url);
   const route = localeRoute(url.pathname);
   let response;
-  const locale = route?.locale || "en";
+  // Unprefixed routes stay locale-neutral so the browser can restore the saved locale.
+  const locale = route?.locale || "";
   let fallback = false;
 
   if (route) {
@@ -189,7 +196,7 @@ async function handleRequest(request, env) {
     }
 }
 
-export { localeRoute, pageLanguage, injectLocaleRuntime, servePage, apiOriginForHost };
+export { localeRoute, pageLanguage, injectLocaleRuntime, servePage, apiOriginForHost, CHAT_LANGUAGE_NAMES };
 
 
 export default {

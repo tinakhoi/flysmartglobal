@@ -203,12 +203,13 @@ async function handle(request,env,executionCtx){
   const headers=cors(request,env);
   if(path==="/api/health"&&method==="GET"){
     let partnerApplications=false,visaRuleEngine=false,visaReadinessReports=false,visaApplicationIntelligence=false,visaApplicationEvidence=false,flightByteWebhookReceiver=false,flightByteTripWatchNotifications=false;
-    try{await env.DB.prepare("SELECT COUNT(*) AS n FROM partner_applications").first();partnerApplications=true;}catch{}
-    try{await env.DB.prepare("SELECT COUNT(*) AS n FROM visa_rules").first();visaRuleEngine=true;}catch{}
-    try{await env.DB.prepare("SELECT COUNT(*) AS n FROM flightbyte_webhook_events").first();flightByteWebhookReceiver=Boolean(env.FLIGHTBYTE_WEBHOOK_SECRET);}catch{}
-    try{await env.DB.prepare("SELECT COUNT(*) AS n FROM flightbyte_trip_watches").first();await env.DB.prepare("SELECT COUNT(*) AS n FROM flightbyte_notifications").first();flightByteTripWatchNotifications=true;}catch{}
-    try{await env.DB.prepare("SELECT COUNT(*) AS n FROM visa_readiness_reports").first();visaReadinessReports=true;}catch{}
-    try{await env.DB.prepare("SELECT COUNT(*) AS n FROM visa_application_routes").first();await env.DB.prepare("SELECT COUNT(*) AS n FROM visa_application_offices").first();visaApplicationIntelligence=true;await env.DB.prepare("SELECT forms_json,fee_items_json,payment_methods_json,originals_copies_json,application_steps_json,appointment_wait_min_days,appointment_wait_max_days FROM visa_application_routes LIMIT 1").first();visaApplicationEvidence=true;}catch{}
+    // Health checks verify table availability with bounded reads; COUNT(*) would scan entire tables and exhaust D1 free-tier row-read allowance.
+    try{await env.DB.prepare("SELECT 1 FROM partner_applications LIMIT 1").first();partnerApplications=true;}catch{}
+    try{await env.DB.prepare("SELECT 1 FROM visa_rules LIMIT 1").first();visaRuleEngine=true;}catch{}
+    try{await env.DB.prepare("SELECT 1 FROM flightbyte_webhook_events LIMIT 1").first();flightByteWebhookReceiver=Boolean(env.FLIGHTBYTE_WEBHOOK_SECRET);}catch{}
+    try{await env.DB.prepare("SELECT 1 FROM flightbyte_trip_watches LIMIT 1").first();await env.DB.prepare("SELECT 1 FROM flightbyte_notifications LIMIT 1").first();flightByteTripWatchNotifications=true;}catch{}
+    try{await env.DB.prepare("SELECT 1 FROM visa_readiness_reports LIMIT 1").first();visaReadinessReports=true;}catch{}
+    try{await env.DB.prepare("SELECT 1 FROM visa_application_routes LIMIT 1").first();await env.DB.prepare("SELECT 1 FROM visa_application_offices LIMIT 1").first();visaApplicationIntelligence=true;await env.DB.prepare("SELECT forms_json,fee_items_json,payment_methods_json,originals_copies_json,application_steps_json,appointment_wait_min_days,appointment_wait_max_days FROM visa_application_routes LIMIT 1").first();visaApplicationEvidence=true;}catch{}
     return json({ok:true,service:"flysmartglobal-api",time:new Date().toISOString(),capabilities:{partnerApplications,flightPriceAlerts:Boolean(env.TRAVELPAYOUTS_API_TOKEN&&env.RESEND_API_KEY&&env.RESEND_FROM),affiliateFinanceSync:Boolean(env.TRAVELPAYOUTS_API_TOKEN),affiliatePostbacks:Boolean(env.AFFILIATE_INGEST_SECRET),airportDirectory:true,flightStatusLookup:Boolean(env.FLIGHTBYTE_API_KEY),flightByteWebhookReceiver,flightByteTripWatchNotifications,legalAiMonitoring:Boolean(env.AI&&typeof env.AI.run==="function"),globalSourceDiscovery:Boolean(env.BRAVE_SEARCH_API_KEY),globalSearch:Boolean(env.BRAVE_SEARCH_API_KEY),globalNewsDiscovery:Boolean(env.BRAVE_SEARCH_API_KEY),cloudflareWorkersAI:Boolean(env.AI&&typeof env.AI.run==="function"),travelIntelligence:Boolean(env.AI&&typeof env.AI.run==="function"),visaRuleEngine,visaReadinessReports,visaApplicationIntelligence,visaApplicationEvidence},...(env.ENVIRONMENT==="staging"?{environment:"staging"}:{})},200,headers);
   }
   
@@ -347,7 +348,29 @@ async function handle(request,env,executionCtx){
 
   // Public legal source freshness and reviewed official updates.
   if(path==="/api/legal/sources"&&method==="GET"){
-    try{return json(await publicLegalSources(env),200,{...headers,"Cache-Control":"public, max-age=300"});}catch{return fail("Legal source monitoring is not configured yet.",503);}
+    const sourceCacheKey=new Request(new URL("/api/legal/sources",request.url).toString(),{method:"GET"});
+    let sourceCache=null;
+    try{
+      sourceCache=globalThis.caches?.default||null;
+      if(sourceCache){
+        const cachedSources=await sourceCache.match(sourceCacheKey);
+        if(cachedSources)return cachedSources;
+      }
+    }catch{sourceCache=null;}
+    try{
+      const response=json(await publicLegalSources(env),200,{...headers,"Cache-Control":"public, max-age=60, s-maxage=600"});
+      if(sourceCache){
+        try{executionCtx?.waitUntil(sourceCache.put(sourceCacheKey,response.clone()));}catch{}
+      }
+      return response;
+    }catch(error){
+      const reason=String(error?.message||error||"");
+      console.error("Legal source registry query failed:",reason.slice(0,240));
+      if(/D1_DAILY_ROW_READ_LIMIT|7500|daily row.?read|row read limit/i.test(reason)){
+        return json({ok:false,error:"Legal source registry is temporarily blocked by the D1 daily row-read limit.",code:"D1_DAILY_ROW_READ_LIMIT"},503,headers);
+      }
+      return fail("Legal source registry database query failed.",503);
+    }
   }
   if(path==="/api/legal/updates"&&method==="GET"){
     try{return json(await publicLegalUpdates(env),200,{...headers,"Cache-Control":"public, max-age=300"});}catch{return fail("Legal updates are not configured yet.",503);}
@@ -355,6 +378,16 @@ async function handle(request,env,executionCtx){
 
   // Coverage dashboard: source monitoring is deliberately separate from verified legal records.
   if(path==="/api/legal/coverage"&&method==="GET"){
+    // Edge-cache expensive aggregate scans to prevent every dashboard refresh consuming D1 row reads.
+    const coverageCacheKey=new Request(new URL("/api/legal/coverage",request.url).toString(),{method:"GET"});
+    let coverageCache=null;
+    try{
+      coverageCache=globalThis.caches?.default||null;
+      if(coverageCache){
+        const cachedCoverage=await coverageCache.match(coverageCacheKey);
+        if(cachedCoverage)return cachedCoverage;
+      }
+    }catch{coverageCache=null;}
     try{
       const [sources,updates,rules,routes,offices,pendingChanges,pendingSources,globalReferenceSources,globalReferenceSync,sourceCapture,syncFailureStats]=await Promise.all([
         env.DB.prepare("SELECT COUNT(*) AS n,COUNT(DISTINCT country_code) AS countries FROM legal_sources WHERE active=1 AND topic NOT LIKE 'travel_safety_%'").first(),
@@ -369,13 +402,20 @@ async function handle(request,env,executionCtx){
         env.DB.prepare("SELECT COUNT(DISTINCT ss.source_id) AS sourcesWithSnapshots,COUNT(*) AS snapshots FROM legal_source_snapshots ss JOIN legal_sources s ON s.id=ss.source_id WHERE s.active=1").first(),
         env.DB.prepare("SELECT COUNT(*) AS total, SUM(CASE WHEN resolved_at IS NULL THEN 1 ELSE 0 END) AS open, MAX(last_seen_at) AS latest FROM visa_reference_sync_failures WHERE sync_key=?").bind("travelrequirements-primary-sources").first()
       ]);
-      return json({ok:true,asOf:new Date().toISOString(),coverage:{
+      const coverageResponse=json({ok:true,asOf:new Date().toISOString(),coverage:{
         monitoredSources:Number(sources?.n||0),countriesWithSources:Number(sources?.countries||0),
         publishedUpdates:Number(updates?.n||0),verifiedVisaRules:Number(rules?.n||0),
         verifiedApplicationRoutes:Number(routes?.n||0),verifiedConsularOffices:Number(offices?.n||0),
         changesAwaitingReview:Number(pendingChanges?.n||0),sourcesAwaitingVerification:Number(pendingSources?.n||0)
-      },globalReferenceSources:{links:Number(globalReferenceSources?.links||0),countries:Number(globalReferenceSources?.countries||0),travelRequirementsLinks:Number(globalReferenceSources?.travelRequirementsLinks||0),passportPrivilegeLinks:Number(globalReferenceSources?.passportPrivilegeLinks||0),travelRequirementsCountries:Number(globalReferenceSources?.travelRequirementsCountries||0),passportPrivilegeCountries:Number(globalReferenceSources?.passportPrivilegeCountries||0)},globalReferenceSync:{totalDestinations:Number(globalReferenceSync?.total_destinations||0),nextIndex:Number(globalReferenceSync?.next_index||0),cycleFailedCount:Number(globalReferenceSync?.cycle_failed_count||0),lastSyncAt:globalReferenceSync?.last_sync_at||null,lastAttemptAt:globalReferenceSync?.last_attempt_at||null,lastCycleCompletedAt:globalReferenceSync?.last_cycle_completed_at||null,lastCycleFailedCount:Number(globalReferenceSync?.last_cycle_failed_count||0),recordedFailures:Number(syncFailureStats?.total||0),openFailures:Number(syncFailureStats?.open||0),latestFailureAt:syncFailureStats?.latest||null},sourceCapture:{sourcesWithSnapshots:Number(sourceCapture?.sourcesWithSnapshots||0),snapshots:Number(sourceCapture?.snapshots||0),sourcesAwaitingInitialCapture:Math.max(0,Number(sources?.n||0)-Number(sourceCapture?.sourcesWithSnapshots||0))},definitions:{monitoredSources:"Active source links; not proof of verified visa rules.",publishedUpdates:"Human-reviewed and published official-source updates.",verifiedVisaRules:"Only rules with verified status, reviewer and verification timestamp.",verifiedApplicationRoutes:"Only routes with verified status, reviewer and verification timestamp.",verifiedConsularOffices:"Only offices with verified status, reviewer and verification timestamp.",globalReferenceSources:"Imported government / IGO primary-source candidates; not human-verified legal rules."}},200,{...headers,"Cache-Control":"public, max-age=120"});
-    }catch(error){console.error("Legal coverage dashboard query failed:",String(error?.message||error).slice(0,500));return fail("Visa coverage dashboard is not configured yet.",503);}
+      },globalReferenceSources:{links:Number(globalReferenceSources?.links||0),countries:Number(globalReferenceSources?.countries||0),travelRequirementsLinks:Number(globalReferenceSources?.travelRequirementsLinks||0),passportPrivilegeLinks:Number(globalReferenceSources?.passportPrivilegeLinks||0),travelRequirementsCountries:Number(globalReferenceSources?.travelRequirementsCountries||0),passportPrivilegeCountries:Number(globalReferenceSources?.passportPrivilegeCountries||0)},globalReferenceSync:{totalDestinations:Number(globalReferenceSync?.total_destinations||0),nextIndex:Number(globalReferenceSync?.next_index||0),cycleFailedCount:Number(globalReferenceSync?.cycle_failed_count||0),lastSyncAt:globalReferenceSync?.last_sync_at||null,lastAttemptAt:globalReferenceSync?.last_attempt_at||null,lastCycleCompletedAt:globalReferenceSync?.last_cycle_completed_at||null,lastCycleFailedCount:Number(globalReferenceSync?.last_cycle_failed_count||0),recordedFailures:Number(syncFailureStats?.total||0),openFailures:Number(syncFailureStats?.open||0),latestFailureAt:syncFailureStats?.latest||null},sourceCapture:{sourcesWithSnapshots:Number(sourceCapture?.sourcesWithSnapshots||0),snapshots:Number(sourceCapture?.snapshots||0),sourcesAwaitingInitialCapture:Math.max(0,Number(sources?.n||0)-Number(sourceCapture?.sourcesWithSnapshots||0))},definitions:{monitoredSources:"Active source links; not proof of verified visa rules.",publishedUpdates:"Human-reviewed and published official-source updates.",verifiedVisaRules:"Only rules with verified status, reviewer and verification timestamp.",verifiedApplicationRoutes:"Only routes with verified status, reviewer and verification timestamp.",verifiedConsularOffices:"Only offices with verified status, reviewer and verification timestamp.",globalReferenceSources:"Imported government / IGO primary-source candidates; not human-verified legal rules."}},200,{...headers,"Cache-Control":"public, max-age=600, s-maxage=600"});
+      if(coverageCache)try{await coverageCache.put(coverageCacheKey,coverageResponse.clone());}catch{}
+      return coverageResponse;
+    }catch(error){
+      const detail=String(error?.message||error).slice(0,500);
+      const quotaExceeded=/daily row read limit|row read limit|code:\s*7500/i.test(detail);
+      console.error("Legal coverage dashboard query failed:",{code:quotaExceeded?"D1_DAILY_ROW_READ_LIMIT":"VISA_COVERAGE_QUERY_FAILED",detail});
+      return json({ok:false,error:quotaExceeded?"Cloudflare D1 daily row-read allowance is exhausted; retry after the quota reset.":"Visa coverage dashboard is not configured yet.",code:quotaExceeded?"D1_DAILY_ROW_READ_LIMIT":"VISA_COVERAGE_UNAVAILABLE"},503,headers);
+    }
   }
 
   // Global 199 x 199 reference catalogue. Country availability here is third-party
@@ -706,11 +746,56 @@ async function handle(request,env,executionCtx){
     return json({ok:true,status:matches.length?"LIVE_AIRLINE_RESULTS":"NO_AIRLINE_MATCHES",airlines:matches,totalMatches:filtered.length,datasetRecords:filtered.length,resultsLimit:1500,offset,hasMore:offset+matches.length<filtered.length,checkedAt:new Date().toISOString(),source:"OpenFlights-derived global community airline reference via staticdata.dev",license:"ODbL-1.0",attribution:"Airline data derived from OpenFlights and provided by staticdata.dev under the Open Database License (ODbL) 1.0. Database adaptations must comply with ODbL share-alike terms.",notice:"Community-maintained reference; codes and operating status can lag. Confirm current carrier designators with IATA or the airline. This is not a schedule or proof that a carrier operates a route."},200,{...headers,"Cache-Control":"public, max-age=300"});
   }
 
+  if(path==="/api/aviation/oag-flights"&&method==="GET"){
+    const date=String(url.searchParams.get("date")||"").trim();
+    const origin=String(url.searchParams.get("origin")||"").trim().toUpperCase();
+    const destination=String(url.searchParams.get("destination")||"").trim().toUpperCase();
+    const carrier=String(url.searchParams.get("carrier")||"").trim().toUpperCase();
+    const flightNumber=String(url.searchParams.get("flightNumber")||"").trim();
+    const after=String(url.searchParams.get("after")||"").trim();
+    if(!date||!validDate(date))return fail("Provide a valid departure date in YYYY-MM-DD format.");
+    if((origin&&!/^[A-Z]{3}$/.test(origin))||(destination&&!/^[A-Z]{3}$/.test(destination)))return fail("Origin and destination must be three-letter IATA airport codes.");
+    if(carrier&&!/^[A-Z0-9]{2,3}$/.test(carrier))return fail("Carrier must be a valid IATA or ICAO airline code.");
+    if(flightNumber&&!/^\d{1,4}$/.test(flightNumber))return fail("Flight number must contain 1 to 4 digits.");
+    if(after&&!/^[A-Za-z0-9_-]{1,256}$/.test(after))return fail("Invalid OAG pagination cursor.");
+    if(flightNumber&&!carrier)return fail("A carrier code is required when searching by flight number.");
+    if(!origin&&!destination&&!flightNumber)return fail("Provide an origin, destination, or carrier and flight number.");
+    if(!isOagSubscriptionConfigured(env))return json({ok:false,status:"OAG_PROVIDER_NOT_CONFIGURED",provider:"OAG Flight Info v2",flights:[],error:"OAG_SUBSCRIPTION_KEY is not configured."},503,headers);
+    const cacheUrl=new URL("https://flysmartglobal-api.tinakhoi0303.workers.dev/__cache/oag-flights");
+    for(const [key,value] of Object.entries({date,origin,destination,carrier,flightNumber,after}))if(value)cacheUrl.searchParams.set(key,value);
+    const cache=globalThis.caches?.default,cacheRequest=new Request(cacheUrl.toString());
+    if(cache){try{const cached=await cache.match(cacheRequest);if(cached)return cached;}catch{}}
+    const upstream=new URL("https://api.oag.com/flight-instances");
+    const params={version:"v2",DepartureDateTime:date,CodeType:"IATA,ICAO",FlightType:"Scheduled",Limit:"10"};
+    if(origin)params.DepartureAirport=origin;
+    if(destination)params.ArrivalAirport=destination;
+    if(carrier)params.CarrierCode=carrier;
+    if(flightNumber)params.FlightNumber=flightNumber;
+    if(after)params.After=after;
+    for(const [key,value] of Object.entries(params))upstream.searchParams.set(key,value);
+    let response,payload;
+    try{
+      response=await fetch(upstream.toString(),{headers:{Accept:"application/json","Subscription-Key":env.OAG_SUBSCRIPTION_KEY},signal:AbortSignal.timeout(12000)});
+      payload=await response.json().catch(()=>null);
+    }catch{return json({ok:false,status:"OAG_PROVIDER_UNAVAILABLE",provider:"OAG Flight Info v2",flights:[],error:"OAG could not be reached."},502,headers);}
+    if(response.status===401||response.status===403)return json({ok:false,status:"OAG_AUTHENTICATION_FAILED",provider:"OAG Flight Info v2",flights:[],error:"OAG rejected the configured subscription key or Flight Info permission."},502,headers);
+    if(response.status===429)return json({ok:false,status:"OAG_QUOTA_OR_RATE_LIMIT",provider:"OAG Flight Info v2",flights:[],error:"OAG quota or rate limit reached."},429,headers);
+    if(!response.ok||!Array.isArray(payload?.data))return json({ok:false,status:"OAG_PROVIDER_ERROR",provider:"OAG Flight Info v2",flights:[],error:"OAG returned an unexpected response.",upstreamStatus:response.status},502,headers);
+    const flights=payload.data.map(row=>normalizeOagFlightInfo(row,destination)).filter(Boolean);
+    let nextCursor=null;
+    if(typeof payload.paging?.next==="string"&&payload.paging.next){
+      try{const nextUrl=new URL(payload.paging.next,"https://api.oag.com");if(nextUrl.hostname==="api.oag.com")nextCursor=nextUrl.searchParams.get("After");}catch{}
+    }
+    const result=json({ok:true,status:flights.length?"OAG_SCHEDULE_RESULTS":"OAG_NO_MATCHING_FLIGHTS",provider:"OAG Flight Info v2",source:"OAG",checkedAt:new Date().toISOString(),date,origin:origin||null,destination:destination||null,carrier:carrier||null,flights,totalCount:Number(payload.paging?.totalCount)||flights.length,nextPageAvailable:Boolean(nextCursor),nextCursor,notice:"Published schedule data does not establish seat availability or bookability. Confirm operational changes with the airline."},200,{...headers,"Cache-Control":"private, max-age=300"});
+    if(cache){try{await cache.put(cacheRequest,result.clone());}catch{}}
+    return result;
+  }
+
   if(path==="/api/aviation/providers"&&method==="GET"){
     const oagConfigured=isOagSubscriptionConfigured(env),flightAwareConfigured=isFlightAwareCommercialScheduleEnabled(env);
     let flightByteWebhookReceiverReady=false,flightByteTripWatchNotificationsReady=false;
-    try{await env.DB.prepare("SELECT COUNT(*) AS n FROM flightbyte_webhook_events").first();flightByteWebhookReceiverReady=Boolean(env.FLIGHTBYTE_WEBHOOK_SECRET);}catch{}
-    try{await env.DB.prepare("SELECT COUNT(*) AS n FROM flightbyte_trip_watches").first();await env.DB.prepare("SELECT COUNT(*) AS n FROM flightbyte_notifications").first();flightByteTripWatchNotificationsReady=true;}catch{}
+    try{await env.DB.prepare("SELECT 1 FROM flightbyte_webhook_events LIMIT 1").first();flightByteWebhookReceiverReady=Boolean(env.FLIGHTBYTE_WEBHOOK_SECRET);}catch{}
+    try{await env.DB.prepare("SELECT 1 FROM flightbyte_trip_watches LIMIT 1").first();await env.DB.prepare("SELECT 1 FROM flightbyte_notifications LIMIT 1").first();flightByteTripWatchNotificationsReady=true;}catch{}
     return json({ok:true,checkedAt:new Date().toISOString(),providers:{flightStatus:{name:"FlightByte",configured:!!env.FLIGHTBYTE_API_KEY,freePlan:{lookupsPerMonth:120,watchedFlightsPerMonth:3,commercialUse:true},supportsKnownFlightLookup:true,providerSupportsChangeWebhooks:true,fsgWebhookReceiverReady:flightByteWebhookReceiverReady,fsgTripWatchNotificationsReady:flightByteTripWatchNotificationsReady,fsgWebhookIntegration:flightByteWebhookReceiverReady&&flightByteTripWatchNotificationsReady,airportBoards:false,seatInventory:false,refreshSupported:true,setupSecret:"FLIGHTBYTE_API_KEY",webhookSecret:"FLIGHTBYTE_WEBHOOK_SECRET"},scheduledArrivals:{name:"OAG Flight Info API",configured:oagConfigured,setupSecret:"OAG_SUBSCRIPTION_KEY",supportsSchedules:true,supportsFlightStatus:true},secondaryScheduledArrivals:{name:"FlightAware AeroAPI",configured:flightAwareConfigured,commercialLicenseRequired:true,setupSecret:"FLIGHTAWARE_API_KEY"},cachedFares:{name:"Travelpayouts Aviasales Data API",configured:!!env.TRAVELPAYOUTS_API_TOKEN,cachedOnly:true,liveOffersApiRequiresProviderApproval:true}},notice:"OAG is the primary schedule source when configured; FlightAware is a separately licensed fallback. Flight status, published schedules, cached fares and bookable seat inventory are different data products. No provider status here confirms seats remain available."},200,{...headers,"Cache-Control":"no-store"});
   }
 
@@ -1008,13 +1093,23 @@ async function handle(request,env,executionCtx){
   }
 
   if(path==="/api/visa/assistant"&&method==="POST"){
-    const rateKey=await sign("visa-assistant|"+(request.headers.get("CF-Connecting-IP")||"unknown"),env.SESSION_SECRET);
-    const recent=await env.DB.prepare("SELECT COUNT(*) AS n FROM auth_attempts WHERE attempt_key=? AND attempted_at>datetime('now','-1 minute')").bind(rateKey).first();
-    if(Number(recent?.n||0)>=10)return fail("Immigration assistant rate limit reached. Please wait before trying again.",429);
-    await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) VALUES(?,?)").bind(randomId(),rateKey).run();
-    const result=await answerVisaQuestion(env,await body(request));
-    if(!result.ok)return fail(result.error,result.status||400);
-    return json(result,200,{...headers,"Cache-Control":"no-store"});
+    try {
+      const rateKey=await sign("visa-assistant|"+(request.headers.get("CF-Connecting-IP")||"unknown"),env.SESSION_SECRET);
+      const recent=await env.DB.prepare("SELECT COUNT(*) AS n FROM auth_attempts WHERE attempt_key=? AND attempted_at>datetime('now','-1 minute')").bind(rateKey).first();
+      if(Number(recent?.n||0)>=10)return fail("Immigration assistant rate limit reached. Please wait before trying again.",429);
+      await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) VALUES(?,?)").bind(randomId(),rateKey).run();
+      const result=await answerVisaQuestion(env,await body(request));
+      if(!result.ok)return fail(result.error,result.status||400);
+      return json(result,200,{...headers,"Cache-Control":"no-store"});
+    } catch(error) {
+      const detail=String(error?.message||error);
+      if(/daily row read limit|row read limit|code:\s*7500|D1.*(?:quota|limit)/i.test(detail)) {
+        console.error("Visa assistant unavailable because D1 daily row-read quota is exhausted.");
+        return json({ok:false,error:"Visa evidence storage is temporarily unavailable because the database daily read allowance is exhausted. No entry decision was made.",code:"D1_DAILY_ROW_READ_LIMIT"},503,headers);
+      }
+      console.error("Visa assistant request failed:",detail.slice(0,300));
+      return fail("Immigration assistant is temporarily unavailable. Please retry shortly.",503);
+    }
   }
 
 
@@ -1078,11 +1173,7 @@ async function handle(request,env,executionCtx){
     let b;
     try{b=JSON.parse(raw);}catch{return fail("Invalid partner application.",400);}
     if(!b||typeof b!=="object"||Array.isArray(b))return fail("Invalid partner application.",400);
-    await env.DB.prepare("DELETE FROM auth_attempts WHERE attempted_at<datetime('now','-7 days')").run();
-    const rateKey=await sign("partner-application|"+(request.headers.get("CF-Connecting-IP")||"unknown"),env.SESSION_SECRET);
-    const attempts=await env.DB.prepare("SELECT COUNT(*) AS n FROM auth_attempts WHERE attempt_key=? AND attempted_at>datetime('now','-1 hour')").bind(rateKey).first();
-    if(Number(attempts?.n||0)>=5)return fail("Too many partner applications from this network. Please try again later.",429);
-    await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) VALUES(?,?)").bind(randomId(),rateKey).run();
+    // Reject honeypot submissions and malformed payloads before touching D1.
     if(typeof b.fax==="string"&&b.fax.trim())return json({ok:true,received:true},202,headers);
     const company=typeof b.company==="string"?b.company.trim():"";
     const contact=typeof b.contact==="string"?b.contact.trim():"";
@@ -1100,8 +1191,12 @@ async function handle(request,env,executionCtx){
       if(website.length>300)return fail("Website URL is too long.",400);
       try{const parsed=new URL(website);if(!["http:","https:"].includes(parsed.protocol))return fail("Enter a valid website URL.",400);}catch{return fail("Enter a valid website URL.",400);}
     }
-    const recent=await env.DB.prepare("SELECT COUNT(*) AS n FROM partner_applications WHERE email=? AND created_at>datetime('now','-1 day')").bind(email).first();
-    if(Number(recent?.n||0)>0)return fail("An application from this email was already received recently.",409);
+    const rateKey=await sign("partner-application|"+(request.headers.get("CF-Connecting-IP")||"unknown"),env.SESSION_SECRET);
+    const attempts=await env.DB.prepare("SELECT id FROM auth_attempts WHERE attempt_key=? AND attempted_at>datetime('now','-1 hour') LIMIT 5").bind(rateKey).all();
+    if((attempts.results||[]).length>=5)return fail("Too many partner applications from this network. Please try again later.",429);
+    await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) VALUES(?,?)").bind(randomId(),rateKey).run();
+    const recent=await env.DB.prepare("SELECT id FROM partner_applications WHERE email=? AND created_at>datetime('now','-1 day') LIMIT 1").bind(email).first();
+    if(recent)return fail("An application from this email was already received recently.",409);
     const id=randomId();
     await env.DB.prepare("INSERT INTO partner_applications(id,company_name,contact_name,email,country,business_type,website_url,message,language,status,consent_at) VALUES(?,?,?,?,?,?,?,?,?,'pending',strftime('%Y-%m-%dT%H:%M:%fZ','now'))")
       .bind(id,company,contact,email,country,businessType,website||null,message,language).run();
@@ -1650,7 +1745,7 @@ export default {async fetch(request,env,executionCtx){try{return await handle(re
   // Run global visa ingestion in its own scheduled invocation. Cloudflare's
   // subrequest budget is per invocation, so sharing it with discovery/news
   // workers made the bounded 12-country batch compete with unrelated fetches.
-  if(controller.cron==="7,22,37,52 * * * *"){
+  if(controller.cron==="0 */6 * * *"){
     ctx.waitUntil(syncGlobalVisaSources(env).then(result=>{
       const summary={countriesProcessed:result?.countriesProcessed,failed:result?.failed,portalFailed:result?.portalFailed,nextIndex:result?.nextIndex,cycleFailedCount:result?.cycleFailedCount};
       if(result?.failed>0||result?.portalFailed>0)console.warn("Global visa source sync incomplete",JSON.stringify(summary));
@@ -1659,11 +1754,11 @@ export default {async fetch(request,env,executionCtx){try{return await handle(re
     }).catch(error=>{console.error("Global visa source sync failed",String(error?.message||error));throw error;}));
     return;
   }
-  if(controller.cron==="*/5 * * * *"){
+  if(controller.cron==="30 */6 * * *"){
     // Preserve the former six-hour AI triage cadence without consuming an
     // additional account-level Cron trigger on the Workers Free plan.
-    const scheduledAt=new Date(Number(controller.scheduledTime)||Date.now());
-    const runAiTriage=scheduledAt.getUTCMinutes()===0&&scheduledAt.getUTCHours()%6===0;
+    const scheduledAt=new Date(Number(controller.scheduledTime)||0);
+    const runAiTriage=true;
     ctx.waitUntil(runLegalMonitor(env,{skipAi:!runAiTriage}).then(result=>{
       if(result?.errors>0)console.warn("Official source capture sweep incomplete",JSON.stringify(result));
       else console.log("Official source capture sweep completed",JSON.stringify({runAiTriage,...result}));
@@ -1672,7 +1767,16 @@ export default {async fetch(request,env,executionCtx){try{return await handle(re
     return;
   }
   if(controller.cron==="*/15 * * * *"){
-    ctx.waitUntil(Promise.allSettled([runGlobalSourceDiscovery(env),runGlobalNewsCollection(env),retryPendingFlightByteEvents(env)]));
+    // Retry FlightByte webhook events every 15 minutes. Global source discovery
+    // and news are due only four times per day, at 00:15/06:15/12:15/18:15 UTC.
+    // This avoids 92 unnecessary D1 cooldown reads per day without adding a
+    // fourth account-level Cron trigger or slowing webhook recovery.
+    const scheduledAt=new Date(Number(controller.scheduledTime)||Date.now());
+    const tasks=[retryPendingFlightByteEvents(env)];
+    if(scheduledAt.getUTCMinutes()===15&&scheduledAt.getUTCHours()%6===0){
+      tasks.push(runGlobalSourceDiscovery(env),runGlobalNewsCollection(env));
+    }
+    ctx.waitUntil(Promise.allSettled(tasks));
     return;
   }
   ctx.waitUntil(Promise.allSettled([runLegalMonitor(env),runGlobalSourceDiscovery(env),runGlobalNewsCollection(env),runFlightPriceAlerts(env),syncTravelpayoutsFinance(env),retryPendingFlightByteEvents(env)]));

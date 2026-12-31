@@ -35,6 +35,8 @@ jobs:
         working-directory: worker
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
 
       - uses: actions/setup-node@v4
         with:
@@ -134,14 +136,15 @@ jobs:
             echo "::notice::FlightByte webhook/trip-watch activation is deferred; flight lookup does not require a webhook secret."
           fi
 
-      - name: Apply D1 migrations
-        if: ${{ github.event_name == 'push' || inputs.apply_migrations == true }}
+      - name: Reconcile Production D1 migrations before Worker deployment
+        if: ${{ github.event_name == 'push' || inputs.deploy_worker == true || inputs.apply_migrations == true }}
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
-          echo "Auditing and applying any pending Production D1 migrations before Worker deployment."
-          npx wrangler d1 migrations list flysmartglobal --remote
+          echo "Reconciling the complete Production D1 migration chain before Worker deployment."
+          echo "Wrangler applies only pending migrations; it is intentionally run on every production deployment so an earlier quota-blocked migration cannot be silently skipped."
+          echo "If Cloudflare returns D1 daily row-read limit 7500, this step fails closed and the Worker deployment is stopped. Retry after quota reset; do not mark migration reconciliation as passed."
           npx wrangler d1 migrations apply flysmartglobal --remote
 
       - name: Deploy Worker
