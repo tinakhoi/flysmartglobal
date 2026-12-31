@@ -182,6 +182,46 @@ export async function handleMerchantRoutes({ request, env, path, method, user, h
     return json({ ok: true, branch: { id: branchId, branchName: name, status: "pending_verification" } }, 201, headers);
   }
 
+  const storeProfileMatch = path.match(/^\/api\/merchant\/businesses\/([0-9a-fA-F-]{36})\/store-profile$/);
+  if (storeProfileMatch && (method === "GET" || method === "PUT")) {
+    const businessId = storeProfileMatch[1];
+    const member = await membership(env, businessId, user.id);
+    if (!member || member.status !== "active") return fail("Business access denied.", 403, headers);
+    if (method === "GET") {
+      const profile = await env.DB.prepare(
+        "SELECT business_id,description,public_contact_json,payment_options_json,delivery_options_json,publication_status,published_at,updated_at FROM store_profiles WHERE business_id=?"
+      ).bind(businessId).first();
+      return json({ ok: true, storeProfile: profile || null,
+        declarationsNotice: "Payment and delivery options are merchant-declared information. They do not indicate FLYSMARTGLOBAL checkout, payment processing or guaranteed service availability." }, 200, headers);
+    }
+    if (!["owner", "authorized_representative", "manager"].includes(member.member_role))
+      return fail("You do not have permission to edit the store profile.", 403, headers);
+    const b = await request.json().catch(() => null);
+    if (!b || typeof b !== "object" || Array.isArray(b)) return fail("Invalid store profile.", 400, headers);
+    const description = text(b.description, 3000);
+    const contact = b.publicContact && typeof b.publicContact === "object" && !Array.isArray(b.publicContact) ? b.publicContact : {};
+    const website = text(contact.website, 300);
+    const phone = text(contact.phone, 40);
+    const email = text(contact.email, 254).toLowerCase();
+    if (!validUrl(website) || (email && !validEmail(email))) return fail("Public store contact requires a valid HTTPS website and/or valid email address.", 400, headers);
+    const publicContact = { website: website || null, phone: phone || null, email: email || null };
+    const allowedPayments = new Set(["cash_at_store", "bank_transfer_to_merchant", "card_at_merchant", "wallet_at_merchant", "other"]);
+    const allowedDelivery = new Set(["pickup", "merchant_delivery", "third_party_delivery", "no_delivery"]);
+    const payments = Array.isArray(b.paymentOptions) ? [...new Set(b.paymentOptions.filter(value => allowedPayments.has(value)))] : [];
+    const delivery = Array.isArray(b.deliveryOptions) ? [...new Set(b.deliveryOptions.filter(value => allowedDelivery.has(value)))] : [];
+    if ((Array.isArray(b.paymentOptions) && payments.length !== b.paymentOptions.length) ||
+        (Array.isArray(b.deliveryOptions) && delivery.length !== b.deliveryOptions.length) ||
+        payments.length > 5 || delivery.length > 4)
+      return fail("Choose only supported merchant-declared payment and delivery options.", 400, headers);
+    await env.DB.prepare(
+      "INSERT INTO store_profiles(business_id,description,public_contact_json,payment_options_json,delivery_options_json,publication_status) VALUES(?,?,?,?,?,'hidden') " +
+      "ON CONFLICT(business_id) DO UPDATE SET description=excluded.description,public_contact_json=excluded.public_contact_json,payment_options_json=excluded.payment_options_json,delivery_options_json=excluded.delivery_options_json,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now')"
+    ).bind(businessId, description, JSON.stringify(publicContact), JSON.stringify(payments), JSON.stringify(delivery)).run();
+    await audit(env, user, "merchant.store_profile.updated", "business", businessId, { paymentOptions: payments.length, deliveryOptions: delivery.length });
+    return json({ ok: true, storeProfile: { businessId, description, publicContact, paymentOptions: payments, deliveryOptions: delivery, publicationStatus: "hidden" },
+      declarationsNotice: "Payment and delivery options are merchant-declared information. They do not indicate FLYSMARTGLOBAL checkout, payment processing or guaranteed service availability." }, 200, headers);
+  }
+
   const productsMatch = path.match(/^\/api\/merchant\/businesses\/([0-9a-fA-F-]{36})\/products$/);
   const productItemMatch = path.match(/^\/api\/merchant\/businesses\/([0-9a-fA-F-]{36})\/products\/([0-9a-fA-F-]{36})$/);
   if (productsMatch && (method === "GET" || method === "POST")) {
