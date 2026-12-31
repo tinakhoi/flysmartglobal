@@ -1329,7 +1329,8 @@ async function handle(request,env,executionCtx){
     return json(result,200,headers);
   }
   if(path==="/api/admin/legal/source-sync/run"&&method==="POST"){
-    if(user?.role!=="super_admin")return fail("Super Admin access required.",403);
+    if(!user)return fail("Authentication required.",401);
+    if(user.role!=="super_admin")return fail("Super Admin access required.",403);
     const result=await syncGlobalVisaSources(env,{batchSize:12});
     const summary={
       countriesProcessed:result.countriesProcessed||0,
