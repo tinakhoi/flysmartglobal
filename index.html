@@ -2137,7 +2137,8 @@ if(SpeechRecognitionAPI){
 
 // ===== END AI VOICE =====
  // Compact the mobile AI launcher and hide it only when it would physically cover
- // the dynamically-created Visa Requirements section. Watch late insertions too.
+ // Keep the floating AI launcher out of the live Visa Requirements card.
+ // Track DOM insertion, layout changes, normal scroll and mobile visual-viewport movement.
  (function(){
    function install(){
      const button=document.getElementById('fsg-ai-button');
@@ -2147,26 +2148,41 @@ if(SpeechRecognitionAPI){
      if(!document.getElementById('fsg-ai-compact-style')){
        const style=document.createElement('style');
        style.id='fsg-ai-compact-style';
-       style.textContent='@media(max-width:760px){#fsg-ai-button{width:52px!important;height:52px!important;min-width:52px!important;padding:0!important;border-radius:50%!important;font-size:0!important;display:flex!important;align-items:center!important;justify-content:center!important}#fsg-ai-button::before{content:"✈";font-size:22px;line-height:1}}';
+       style.textContent='@media(max-width:760px){#fsg-ai-button{width:52px!important;height:52px!important;min-width:52px!important;padding:0!important;border-radius:50%!important;font-size:0!important;display:flex!important;align-items:center!important;justify-content:center!important}#fsg-ai-button::before{content:"✈";font-size:22px;line-height:1}}#fsg-ai-button.fsg-ai-visa-overlap{visibility:hidden!important;pointer-events:none!important}';
        document.head.appendChild(style);
      }
-     let observed=null;
-     const update=()=>{
-       const section=document.getElementById('fsg-prebook-visa');
-       if(section!==observed){
-         observed=section;
-         if(observer&&section)observer.observe(section);
-       }
-       if(!section){button.style.visibility='';return;}
-       const a=button.getBoundingClientRect(),b=section.getBoundingClientRect();
-       const overlaps=a.width>0&&a.height>0&&a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top;
-       button.style.visibility=overlaps?'hidden':'';
-     };
-     const observer=('IntersectionObserver' in window)?new IntersectionObserver(update,{threshold:0}):null;
+     let observed=null,frame=0;
+     const resizeObserver=('ResizeObserver' in window)?new ResizeObserver(update):null;
+     function update(){
+       if(frame)cancelAnimationFrame(frame);
+       frame=requestAnimationFrame(()=>{
+         const section=document.getElementById('fsg-prebook-visa');
+         if(section!==observed){
+           if(resizeObserver&&observed)resizeObserver.unobserve(observed);
+           observed=section;
+           if(resizeObserver&&observed)resizeObserver.observe(observed);
+         }
+         const a=button.getBoundingClientRect();
+         const b=section?section.getBoundingClientRect():null;
+         const overlaps=Boolean(b&&a.width>0&&a.height>0&&b.width>0&&b.height>0&&
+           a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top);
+         button.classList.toggle('fsg-ai-visa-overlap',overlaps);
+         button.setAttribute('aria-hidden',String(overlaps));
+         if(overlaps)button.setAttribute('tabindex','-1');
+         else button.removeAttribute('tabindex');
+       });
+     }
      const mutations=new MutationObserver(update);
      mutations.observe(document.documentElement,{childList:true,subtree:true});
-     window.addEventListener('scroll',update,{passive:true});
-     window.addEventListener('resize',update);
+     if(resizeObserver)resizeObserver.observe(button);
+     window.addEventListener('scroll',update,{passive:true,capture:true});
+     window.addEventListener('resize',update,{passive:true});
+     window.addEventListener('orientationchange',update,{passive:true});
+     window.addEventListener('pageshow',update);
+     if(window.visualViewport){
+       window.visualViewport.addEventListener('scroll',update,{passive:true});
+       window.visualViewport.addEventListener('resize',update,{passive:true});
+     }
      update();
    }
    if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',install,{once:true});
