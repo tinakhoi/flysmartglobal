@@ -1,12 +1,12 @@
 # Worker API route inventory (source-derived)
 
 Generated from `worker/src/index.js` at branch `build/global-integrated-platform`.
-This inventory records route matchers and explicit method checks found in source. It does **not** infer authentication correctness, payload schemas, D1 ownership isolation, provider success or business acceptance.
+This inventory records route matchers and explicit method checks found in source. API and webhook route ownership is contract-tested against `config/platform-module-registry.json`, including shared infrastructure routes. It does **not** infer authentication correctness, payload schemas, D1 ownership isolation, provider success or business acceptance.
 
 | Route matcher | Match | Method check on same source line | Source line | Owning module(s) |
 |---|---|---|---:|---|
-| `/hooks/flights` | exact | Not explicit on same line | 202 | Unmapped / shared |
-| `/api/health` | exact | GET | 206 | Unmapped / shared |
+| `/hooks/flights` | exact | Not explicit on same line | 202 | Shared infrastructure (`sharedApi`) |
+| `/api/health` | exact | GET | 206 | Shared infrastructure (`sharedApi`) |
 | `/api/emergency/geocode` | exact | Not explicit on same line | 228 | safety-emergency |
 | `/api/emergency/nearby` | exact | POST | 220 | safety-emergency |
 | `/api/affiliate/click` | exact | POST | 326 | affiliate-partners |
