@@ -149,10 +149,7 @@
         "/api/trips",
         "/api/flight-notifications",
         "/api/visa/reports",
-        "/api/visa/alerts",
-        "/api/trips/",
-        "/api/flight-watches/",
-        "/api/flight-notifications/"
+        "/api/visa/alerts"
       ],
       "providers": [],
       "shared": [
@@ -248,9 +245,7 @@
         "/api/visa/alerts",
         "/api/legal/sources",
         "/api/legal/updates",
-        "/api/legal/coverage",
-        "/api/visa/reports/",
-        "/api/visa/alerts/"
+        "/api/legal/coverage"
       ],
       "providers": [
         "official government immigration and consular sources",
