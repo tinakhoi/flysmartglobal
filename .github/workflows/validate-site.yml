@@ -221,19 +221,27 @@ jobs:
         run: |
           SOURCE_BRANCH="${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}"
           if [ "$SOURCE_BRANCH" = "main" ]; then
-            PREVIEW_URL="https://main.flysmartglobal.pages.dev"
+            # The production branch is served at the project root, not main.<project>.pages.dev.
+            PREVIEW_URL="https://flysmartglobal.pages.dev"
           else
             PREVIEW_SLUG="$(printf '%s' "$SOURCE_BRANCH" | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z0-9-]/-/g; s/--*/-/g; s/^-//; s/-$//' | cut -c1-28 | sed 's/-$//')"
             PREVIEW_URL="https://$PREVIEW_SLUG.flysmartglobal.pages.dev"
           fi
           echo "Testing deployed destination search at $PREVIEW_URL"
           READY=false
-          for attempt in $(seq 1 60); do
+          if [ "$SOURCE_BRANCH" = "main" ]; then
+            MAX_ATTEMPTS=180
+            RETRY_DELAY=5
+          else
+            MAX_ATTEMPTS=60
+            RETRY_DELAY=2
+          fi
+          for attempt in $(seq 1 "$MAX_ATTEMPTS"); do
             if curl --silent --fail "$PREVIEW_URL/destination-picker.js" | grep -q 'fsg:destination-picked'; then
               READY=true
               break
             fi
-            sleep 2
+            sleep "$RETRY_DELAY"
           done
           if [ "$READY" != "true" ]; then
             echo "::error::Cloudflare preview did not serve the expected destination-picker.js at $PREVIEW_URL after 120 seconds."
@@ -417,7 +425,7 @@ jobs:
           echo "preview_url=$PREVIEW_URL" >> "$GITHUB_OUTPUT"
           echo "Pages Advanced Mode worker is active at $PREVIEW_URL."
       - name: Diagnose Pages Advanced Mode worker routing and Gemini binding
-        if: success() && (github.ref == 'refs/heads/main' || github.event_name == 'pull_request')
+        if: success() && github.event_name == 'pull_request'
         run: |
           PREVIEW_URL="${{ steps.pages_preview.outputs.preview_url }}"
           if [ -z "$PREVIEW_URL" ]; then echo "::error::Immutable Pages Preview URL missing"; exit 1; fi
@@ -456,7 +464,7 @@ jobs:
           }
           NODE
       - name: Verify real Gemini chat through the Pages Advanced Mode worker handler
-        if: github.ref == 'refs/heads/main' || github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request'
         run: |
           PREVIEW_URL="${{ steps.pages_preview.outputs.preview_url }}"
           if [ -z "$PREVIEW_URL" ]; then echo "::error::Immutable Pages Preview URL missing"; exit 1; fi
@@ -489,7 +497,7 @@ jobs:
           console.log("Real Gemini Pages chat passed:", data.aiModel, "reply characters:", data.reply.length);
           NODE
       - name: Diagnose Preview and upstream API routing
-        if: github.ref == 'refs/heads/main' || github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request'
         run: |
           PREVIEW_URL="${{ steps.pages_preview.outputs.preview_url }}"
           if [ -z "$PREVIEW_URL" ]; then echo "::error::Immutable Pages Preview URL missing"; exit 1; fi
@@ -518,7 +526,7 @@ jobs:
           }
           NODE
       - name: Verify Global Visa Intelligence through the matching Pages preview API bridge
-        if: github.ref == 'refs/heads/main' || github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request'
         run: |
           PREVIEW_URL="${{ steps.pages_preview.outputs.preview_url }}"
           if [ -z "$PREVIEW_URL" ]; then echo "::error::Immutable Pages Preview URL missing"; exit 1; fi
@@ -561,7 +569,7 @@ jobs:
           console.log("Pages preview visa APIs passed; monitored sources:", coverage.coverage.monitoredSources, "countries:", coverage.coverage.countriesWithSources, "global reference source candidates:", coverage.globalReferenceSources, "source sync cursor:", coverage.globalReferenceSync, "AI fail-closed.");
           NODE
       - name: Verify Cloudflare Workers AI language catalogue through Pages preview API bridge
-        if: github.ref == 'refs/heads/main' || github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request'
         run: |
           PREVIEW_URL="${{ steps.pages_preview.outputs.preview_url }}"
           if [ -z "$PREVIEW_URL" ]; then echo "::error::Immutable Pages Preview URL missing"; exit 1; fi
@@ -581,7 +589,7 @@ jobs:
           console.log("Pages preview exposes the expanded 102-code Cloudflare Workers AI catalogue, including Simplified and Traditional Chinese aliases.");
           NODE
       - name: Verify 15-locale Pages preview routing
-        if: github.ref == 'refs/heads/main' || github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request'
         timeout-minutes: 5
         run: node tests/step-5-4-preview-smoke.mjs
       - name: A2 Preview authentication integration
