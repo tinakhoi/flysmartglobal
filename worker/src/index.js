@@ -731,7 +731,7 @@ async function handle(request,env,executionCtx){
     const carrier=String(url.searchParams.get("carrier")||"").trim().toUpperCase();
     const flightNumber=String(url.searchParams.get("flightNumber")||"").trim();
     const after=String(url.searchParams.get("after")||"").trim();
-    if(!validDate(date))return fail("Provide a valid departure date in YYYY-MM-DD format.");
+    if(!date||!validDate(date))return fail("Provide a valid departure date in YYYY-MM-DD format.");
     if((origin&&!/^[A-Z]{3}$/.test(origin))||(destination&&!/^[A-Z]{3}$/.test(destination)))return fail("Origin and destination must be three-letter IATA airport codes.");
     if(carrier&&!/^[A-Z0-9]{2,3}$/.test(carrier))return fail("Carrier must be a valid IATA or ICAO airline code.");
     if(flightNumber&&!/^\d{1,4}$/.test(flightNumber))return fail("Flight number must contain 1 to 4 digits.");
