@@ -348,7 +348,29 @@ async function handle(request,env,executionCtx){
 
   // Public legal source freshness and reviewed official updates.
   if(path==="/api/legal/sources"&&method==="GET"){
-    try{return json(await publicLegalSources(env),200,{...headers,"Cache-Control":"public, max-age=300"});}catch{return fail("Legal source monitoring is not configured yet.",503);}
+    const sourceCacheKey=new Request(new URL("/api/legal/sources",request.url).toString(),{method:"GET"});
+    let sourceCache=null;
+    try{
+      sourceCache=globalThis.caches?.default||null;
+      if(sourceCache){
+        const cachedSources=await sourceCache.match(sourceCacheKey);
+        if(cachedSources)return cachedSources;
+      }
+    }catch{sourceCache=null;}
+    try{
+      const response=json(await publicLegalSources(env),200,{...headers,"Cache-Control":"public, max-age=60, s-maxage=600"});
+      if(sourceCache){
+        try{executionCtx?.waitUntil(sourceCache.put(sourceCacheKey,response.clone()));}catch{}
+      }
+      return response;
+    }catch(error){
+      const reason=String(error?.message||error||"");
+      console.error("Legal source registry query failed:",reason.slice(0,240));
+      if(/D1_DAILY_ROW_READ_LIMIT|7500|daily row.?read|row read limit/i.test(reason)){
+        return json({ok:false,error:"Legal source registry is temporarily blocked by the D1 daily row-read limit.",code:"D1_DAILY_ROW_READ_LIMIT"},503,headers);
+      }
+      return fail("Legal source registry database query failed.",503);
+    }
   }
   if(path==="/api/legal/updates"&&method==="GET"){
     try{return json(await publicLegalUpdates(env),200,{...headers,"Cache-Control":"public, max-age=300"});}catch{return fail("Legal updates are not configured yet.",503);}
