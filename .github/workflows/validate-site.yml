@@ -293,11 +293,11 @@ jobs:
           fi
           printf '%s' "$CURRENT" | jq '{name:.result.name,subdomain:.result.subdomain,source_type:.result.source.type,production_branch:.result.production_branch,preview_script_name:.result.preview_script_name,production_script_name:.result.production_script_name,build_config:.result.build_config,preview_build_config:.result.deployment_configs.preview.build_config,preview_env_var_names:((.result.deployment_configs.preview.env_vars // {}) | to_entries | map({name:.key,type:.value.type})),production_env_var_names:((.result.deployment_configs.production.env_vars // {}) | to_entries | map({name:.key,type:.value.type}))}'
           echo "Configuring Git-integrated Pages Advanced Mode build: node scripts/build-pages.mjs -> dist."
-          if [ -n "$PREVIEW_ENV_PATCH" ]; then
-            CONFIG_PATCH="$(jq -cn --argjson env_vars "$PREVIEW_ENV_PATCH" '{build_config:{build_command:"node scripts/build-pages.mjs",destination_dir:"dist",root_dir:"/"},deployment_configs:{preview:{build_config:{build_command:"node scripts/build-pages.mjs",destination_dir:"dist",root_dir:"/"},env_vars:$env_vars}}}')"
-          else
-            CONFIG_PATCH='{"build_config":{"build_command":"node scripts/build-pages.mjs","destination_dir":"dist","root_dir":"/"},"deployment_configs":{"preview":{"build_config":{"build_command":"node scripts/build-pages.mjs","destination_dir":"dist","root_dir":"/"}}}}'
-          fi
+          # Update only the project-level build config. Cloudflare treats a
+          # deployment_configs.preview object as a replacement, not a merge; sending
+          # preview.build_config without env_vars silently deletes existing Preview secrets.
+          # The Preview build inherits this project-level config when its override is null.
+          CONFIG_PATCH='{"build_config":{"build_command":"node scripts/build-pages.mjs","destination_dir":"dist","root_dir":"/"}}'
           UPDATED="$(curl --fail-with-body --silent --show-error -X PATCH "$API" \
             -H "$AUTH" -H 'Content-Type: application/json' --data "$CONFIG_PATCH")"
           unset PRODUCTION_GEMINI_SECRET PREVIEW_ENV_PATCH CONFIG_PATCH
