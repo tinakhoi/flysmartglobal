@@ -17,23 +17,20 @@
     const supported = manifest ? manifest.languages.map(x => x.code) : ["en","vi","de","fr","es","zh-cn","zh-tw","ja","ko","it","pt","ru","ar","th","id"];
     return supported.includes(value) ? value : (supported.includes(base) ? base : FALLBACK);
   }
-  function routeLocale() {
-    if (window.FSG_ROUTE_LOCALE) return normalize(window.FSG_ROUTE_LOCALE);
+  function explicitRouteLocale() {
     const first = window.location.pathname.split("/").filter(Boolean)[0] || "";
-    return normalize(first);
+    const supported = manifest ? manifest.languages.map(x => x.code) : ["en","vi","de","fr","es","zh-cn","zh-tw","ja","ko","it","pt","ru","ar","th","id"];
+    return supported.includes(first.toLowerCase()) ? normalize(first) : null;
   }
   function current() {
-    if (window.FSG_ROUTE_LOCALE) return normalize(window.FSG_ROUTE_LOCALE);
-    const route = routeLocale();
-    // An explicit /en/ route wins, but an unprefixed page must restore the
-    // user's saved locale before consulting the HTML selector's default EN.
-    if (route !== FALLBACK || /^\/en(?:\/|$)/i.test(window.location.pathname)) return route;
-    try {
-      const saved = window.localStorage.getItem(STORAGE);
-      if (saved) return normalize(saved);
-    } catch (_) {}
+    // An explicit locale URL wins. On an unprefixed homepage, restore the
+    // user's saved choice before the middleware's default EN bootstrap value.
+    const explicit = explicitRouteLocale();
+    if (explicit) return explicit;
     const select = document.getElementById("language");
-    return select && select.value ? normalize(select.value) : route;
+    if (select && select.value) return normalize(select.value);
+    try { return normalize(window.localStorage.getItem(STORAGE) || window.FSG_ROUTE_LOCALE || FALLBACK); }
+    catch (_) { return normalize(window.FSG_ROUTE_LOCALE || FALLBACK); }
   }
   function routeSuffix(parts, hadTrailingSlash) {
     if (!parts.length) return "/";
@@ -95,12 +92,22 @@
     if (previous !== selected) window.dispatchEvent(new CustomEvent("fsg:language-changed", { detail: { language: selected } }));
     if (select.dataset.fsgLocaleBound !== "true") {
       select.dataset.fsgLocaleBound = "true";
-      select.addEventListener("change", function () {
-        if (select.dataset.fsgSkipNavigation === "true") return;
+      select.addEventListener("change", function (event) {
+        if (select.dataset.fsgSkipNavigation === "true" || (event && event.fsgLocaleSync)) return;
         const locale = normalize(select.value);
         try { window.localStorage.setItem(STORAGE, locale); } catch (_) {}
+        // Keep the existing native EN/ES/VI homepage dictionaries active.
+        if (["en", "es", "vi"].includes(locale) && typeof window.setLanguage === "function") {
+          window.FSG_ROUTE_LOCALE = locale;
+          document.documentElement.lang = locale;
+          document.documentElement.dir = "ltr";
+          if (window.FSGI18N && typeof window.FSGI18N.apply === "function") window.FSGI18N.apply(document);
+          window.dispatchEvent(new CustomEvent("fsg:language-changed", { detail: { language: locale } }));
+          return;
+        }
+        if (event && typeof event.stopImmediatePropagation === "function") event.stopImmediatePropagation();
         window.location.assign(routePath(locale));
-      });
+      }, true);
     }
     const fallback = window.FSG_LOCALE_FALLBACK === true;
     const contentLanguage = normalize(window.FSG_CONTENT_LANGUAGE || document.documentElement.lang || "en");
