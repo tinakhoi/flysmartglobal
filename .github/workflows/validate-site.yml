@@ -494,7 +494,7 @@ jobs:
             (geminiHandler === "pages-advanced-worker" || apiBridge === "proxied");
           if (!response.ok || !contentType.includes("application/json") || !validRoute ||
               data?.ok !== true || data?.aiStatus !== "generated" ||
-              typeof data?.reply !== "string" || data.reply.trim().length < 20) {
+              typeof data?.reply !== "string" || data.reply.trim() !== "FSG_AI_SMOKE_OK") {
             console.error("Pages Advanced Mode AI chat diagnostic:", JSON.stringify(diagnostic));
             throw new Error("AI chat smoke failed: " + JSON.stringify(diagnostic));
           }
