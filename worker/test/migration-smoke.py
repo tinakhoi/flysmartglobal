@@ -46,6 +46,14 @@ def main():
     if not any(name.startswith("0033_") for name in applied):
         raise AssertionError("Migration 0033 legal-source evidence migration was not applied")
 
+    registry_indexes = {row[1] for row in db.execute("PRAGMA index_list(legal_sources)").fetchall()}
+    if "idx_legal_sources_public_registry" not in registry_indexes:
+        raise AssertionError("Public legal-source registry index was not created")
+
+    seeded_sources = db.execute("SELECT COUNT(*) FROM legal_sources").fetchone()[0]
+    if seeded_sources < 50:
+        raise AssertionError(f"Expected at least 50 curated legal source seed rows, found {seeded_sources}")
+
     # Parse and EXPLAIN the review SQL used by the Worker. This validates
     # statement syntax and referenced columns against the migrated schema.
     worker_sources = [
