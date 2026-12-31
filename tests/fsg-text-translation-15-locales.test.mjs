@@ -9,12 +9,13 @@ const locales=["en","vi","de","fr","es","zh-cn","zh-tw","ja","ko","it","pt","ru"
 function boot(locale){
  const listeners={};
  const select={value:locale,addEventListener(type,fn){listeners[type]=fn;}};
- const document={getElementById(id){return id==="language"?select:null;},createElement(){return {className:"",textContent:""};}};
+ const document={documentElement:{lang:"en",dataset:{}},getElementById(id){return id==="language"?select:null;},createElement(){return {className:"",textContent:""};}};
  const calls=[];
+ let now=100000;
  const window={FSG_ROUTE_LOCALE:locale,localStorage:{getItem(){return locale;}},addEventListener(type,fn){listeners[type]=fn;}};
  const fetch=async(url,options)=>{calls.push({url,body:JSON.parse(options.body)});return {ok:true,status:200,headers:{get(){return null;}},clone(){return this;},async json(){return {ok:true,translations:calls.at(-1).body.texts.map(text=>({text:"translated:"+text}))};}};};
- runInNewContext(source,{window,document,fetch,console});
- return {window,calls};
+ runInNewContext(source,{window,document,fetch,console,Date:{now(){return now;}}});
+ return {window,document,calls,advance(ms){now+=ms;}};
 }
 function node(text){
  return {nodeType:1,isConnected:true,textContent:text,title:"",dataset:{},appendChild(child){this.marker=child;}};
@@ -50,6 +51,18 @@ test("English restores the original text without making a translation request",a
  assert.equal(item.dataset.fsgTranslationStatus,"original");
  assert.equal(app.calls.length,0);
  assert.equal(result.status,"ORIGINAL");
+});
+
+test("source language remains the original page language after switching between translated locales",async()=>{
+ const app=boot("es"),first=node("Original English text");
+ await app.window.FSGTextTranslation.translateElements([first],"es");
+ app.document.documentElement.lang="es";
+ app.advance(5100);
+ const second=node("Another original English sentence");
+ await app.window.FSGTextTranslation.translateElements([second],"vi");
+ assert.equal(app.calls[0].body.sourceLanguage,"en");
+ assert.equal(app.calls[1].body.sourceLanguage,"en","A previous target locale must never become the source language for original page text.");
+ assert.equal(app.calls[1].body.targetLanguage,"vi");
 });
 
 test("page-wide localization is bootstrapped and observes dynamic content",()=>{
