@@ -292,6 +292,14 @@ jobs:
             openRowsReturned: body.failures.length,
             totalOpenMatchingFilter: body.total,
             errorGroups: groups,
+            syncFailureSamples: body.failures.slice(0, 20).map(row => ({
+              country: row.country_code,
+              sourceUrl: row.source_url,
+              httpStatus: row.http_status ?? null,
+              errorCode: row.error_code,
+              attempts: row.attempts,
+              lastSeenAt: row.last_seen_at
+            })),
             sourceCoverage: coverage.coverage,
             globalReferenceSources: coverage.globalReferenceSources,
             globalReferenceSync: coverage.globalReferenceSync,
