@@ -18,6 +18,9 @@ function createRuntime(selectedLanguage) {
     requests.push({ url, options, payload: JSON.parse(options.body) });
     return {
       ok: true,
+      status: 200,
+      headers: { get() { return null; } },
+      clone() { return this; },
       async json() {
         return { ok: true, translations: options.body ? JSON.parse(options.body).texts.map(() => ({ text: "Translated value" })) : [] };
       }
@@ -53,7 +56,7 @@ test("dynamic metadata translation sends the selected one of all 15 supported lo
     assert.equal(requests.length, 1, locale);
     assert.equal(requests[0].url, "/api/translate");
     assert.equal(requests[0].payload.targetLanguage, locale);
-    assert.equal(requests[0].payload.sourceLanguage, "auto");
+    assert.equal(requests[0].payload.sourceLanguage, "en", "Translation must use the original page language, not assume automatic English detection.");
     assert.equal(node.textContent, "Translated value");
     assert.equal(node.dataset.fsgTranslatedLanguage, locale);
     assert.equal(node.dataset.fsgTranslationStatus, "machine-translated");
@@ -88,7 +91,7 @@ test("translation unavailable status is localized and does not claim Google is c
     };
     vm.runInNewContext(source, {
       window, document, console, Set, Array, String, Object, Promise,
-      fetch: async () => ({ ok: false, async json() { return { ok: false, error: "Workers AI unavailable" }; } })
+      fetch: async () => ({ ok: false, status: 503, headers: { get() { return null; } }, clone() { return this; }, async json() { return { ok: false, error: "Workers AI unavailable" }; } })
     });
     return window.FSGTextTranslation;
   })();
