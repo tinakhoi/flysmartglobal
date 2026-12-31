@@ -6,14 +6,14 @@ import { runInNewContext } from "node:vm";
 const source=readFileSync(new URL("../fsg-text-translation.js",import.meta.url),"utf8");
 const locales=["en","vi","de","fr","es","zh-cn","zh-tw","ja","ko","it","pt","ru","ar","th","id"];
 
-function boot(locale){
+function boot(locale,responseFactory){
  const listeners={};
  const select={value:locale,addEventListener(type,fn){listeners[type]=fn;}};
  const document={documentElement:{lang:"en",dataset:{}},getElementById(id){return id==="language"?select:null;},createElement(){return {className:"",textContent:""};}};
  const calls=[];
  let now=100000;
  const window={FSG_ROUTE_LOCALE:locale,localStorage:{getItem(){return locale;}},addEventListener(type,fn){listeners[type]=fn;}};
- const fetch=async(url,options)=>{calls.push({url,body:JSON.parse(options.body)});return {ok:true,status:200,headers:{get(){return null;}},clone(){return this;},async json(){return {ok:true,translations:calls.at(-1).body.texts.map(text=>({text:"translated:"+text}))};}};};
+ const fetch=async(url,options)=>{const payload=JSON.parse(options.body);calls.push({url,body:payload});if(responseFactory)return responseFactory(payload);return {ok:true,status:200,headers:{get(){return null;}},clone(){return this;},async json(){return {ok:true,translations:payload.texts.map(text=>({text:"translated:"+text}))};}};};
  runInNewContext(source,{window,document,fetch,console,Date:{now(){return now;}}});
  return {window,document,calls,advance(ms){now+=ms;}};
 }
@@ -41,7 +41,7 @@ test("all non-English locales are sent to the Workers AI translation endpoint",a
  }
 });
 
-test("English restores the original text without making a translation request",async()=>{
+test("incomplete or blank translation batches are rejected before any node is changed",async()=>{\n for(const translations of [[{text:"translated:first"}],[{text:"translated:first"},{text:"   "} ]]){\n  const app=boot("vi",()=>({ok:true,status:200,headers:{get(){return null;}},clone(){return this;},async json(){return {ok:true,translations};}}));\n  const first=node("First original"),second=node("Second original");\n  const result=await app.window.FSGTextTranslation.translateElements([first,second]);\n  assert.equal(first.textContent,"First original","A partial response must not mutate the first node.");\n  assert.equal(second.textContent,"Second original","A partial response must not mutate the second node.");\n  assert.equal(first.dataset.fsgTranslatedLanguage,undefined);\n  assert.equal(second.dataset.fsgTranslatedLanguage,undefined);\n  assert.equal(first.dataset.fsgTranslationStatus,"not-configured");\n  assert.equal(second.dataset.fsgTranslationStatus,"not-configured");\n  assert.equal(result.status,"UNAVAILABLE");\n  assert.equal(result.count,0);\n  assert.equal(result.failed,2);\n }\n});\n\ntest("English restores the original text without making a translation request",async()=>{
  const app=boot("en"),item=node("Original text");
  item.dataset.fsgOriginalText="Original text";
  item.dataset.fsgTranslatedLanguage="vi";
