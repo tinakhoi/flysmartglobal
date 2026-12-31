@@ -16,9 +16,9 @@ test("production source snapshots and visa sync are scheduled while staging stay
   assert.ok(config.includes('"*/15 * * * *"'), "FlightByte webhook retries must remain responsive");
   assert.ok(!config.includes('"15 */6 * * *"'), "do not add another account-level cron trigger");
   const fifteenMinuteStart = worker.indexOf('if(controller.cron==="*/15 * * * *"){');
-  const sixHourStart = worker.indexOf('if(controller.cron==="30 */6 * * *"){');
-  assert.ok(fifteenMinuteStart >= 0 && sixHourStart > fifteenMinuteStart);
-  const fifteenMinuteBranch = worker.slice(fifteenMinuteStart, sixHourStart);
+  const branchEnd = worker.indexOf("ctx.waitUntil(Promise.allSettled([runLegalMonitor(env)", fifteenMinuteStart);
+  assert.ok(fifteenMinuteStart >= 0 && branchEnd > fifteenMinuteStart);
+  const fifteenMinuteBranch = worker.slice(fifteenMinuteStart, branchEnd);
   assert.match(fifteenMinuteBranch, /retryPendingFlightByteEvents\(env\)/);
   assert.match(fifteenMinuteBranch, /getUTCMinutes\(\)===15&&scheduledAt\.getUTCHours\(\)%6===0/);
   assert.match(fifteenMinuteBranch, /tasks\.push\(runGlobalSourceDiscovery\(env\),runGlobalNewsCollection\(env\)\)/);
