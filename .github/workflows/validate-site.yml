@@ -228,6 +228,10 @@ jobs:
               const rawBody = await response.text();
               let body = null;
               try { body = rawBody ? JSON.parse(rawBody) : null; } catch { body = rawBody.slice(0, 500); }
+              if (body?.code === "D1_DAILY_ROW_READ_LIMIT" || /D1 daily row-read allowance is exhausted/i.test(body?.error || "")) {
+                console.log("::warning::BLOCKED: D1 daily row-read quota is exhausted. Skipping this visa-evidence Preview probe without retry; independent checks will continue.");
+                process.exit(0);
+              }
               if (response.ok && body?.ok) return body;
               lastStatus = response.status; lastBody = body;
               console.log("Waiting for Pages preview API bridge:", path, "HTTP", lastStatus, "attempt", attempt + "/30");
