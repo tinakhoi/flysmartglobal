@@ -147,3 +147,62 @@ WHEN NEW.product_id!=OLD.product_id
 BEGIN
   SELECT RAISE(ABORT,'cannot reassign a variant already used by branch inventory');
 END;
+
+-- Database-level publication guards mirror the Super Admin API checks.
+CREATE TRIGGER IF NOT EXISTS trg_store_profile_publish_requires_verified_branch
+BEFORE UPDATE OF publication_status ON store_profiles
+WHEN NEW.publication_status='published'
+ AND NOT EXISTS(
+   SELECT 1 FROM business_branches
+    WHERE business_id=NEW.business_id AND status='active' AND verification_status='approved'
+ )
+BEGIN
+  SELECT RAISE(ABORT,'a verified active branch is required to publish a store');
+END;
+
+CREATE TRIGGER IF NOT EXISTS trg_store_profile_insert_requires_verified_branch
+BEFORE INSERT ON store_profiles
+WHEN NEW.publication_status='published'
+ AND NOT EXISTS(
+   SELECT 1 FROM business_branches
+    WHERE business_id=NEW.business_id AND status='active' AND verification_status='approved'
+ )
+BEGIN
+  SELECT RAISE(ABORT,'a verified active branch is required to publish a store');
+END;
+
+CREATE TRIGGER IF NOT EXISTS trg_product_publish_requires_approved_store
+BEFORE UPDATE OF status ON products
+WHEN NEW.status='active'
+ AND (SELECT lifecycle_status FROM businesses WHERE id=NEW.business_id)<>'approved'
+ OR NEW.status='active'
+ AND NOT EXISTS(
+   SELECT 1 FROM store_profiles
+    WHERE business_id=NEW.business_id AND publication_status='published'
+ )
+ OR NEW.status='active'
+ AND NOT EXISTS(
+   SELECT 1 FROM business_branches
+    WHERE business_id=NEW.business_id AND status='active' AND verification_status='approved'
+ )
+BEGIN
+  SELECT RAISE(ABORT,'only an approved business with a published store and verified active branch can publish catalog items');
+END;
+
+CREATE TRIGGER IF NOT EXISTS trg_product_insert_requires_approved_store
+BEFORE INSERT ON products
+WHEN NEW.status='active'
+ AND (SELECT lifecycle_status FROM businesses WHERE id=NEW.business_id)<>'approved'
+ OR NEW.status='active'
+ AND NOT EXISTS(
+   SELECT 1 FROM store_profiles
+    WHERE business_id=NEW.business_id AND publication_status='published'
+ )
+ OR NEW.status='active'
+ AND NOT EXISTS(
+   SELECT 1 FROM business_branches
+    WHERE business_id=NEW.business_id AND status='active' AND verification_status='approved'
+ )
+BEGIN
+  SELECT RAISE(ABORT,'only an approved business with a published store and verified active branch can publish catalog items');
+END;
