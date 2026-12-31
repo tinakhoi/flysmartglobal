@@ -38,7 +38,7 @@ on:
       - "ai-translator/**"
       - "traveler-navigation.js"
       - "tests/step-5-2-translator-smoke.mjs"
-      - "functions/**"
+      - "_worker.js"
       - "scripts/build-pages.mjs"
       - "scripts/validate_site.py"
       - "tests/step-5-4-locale-routing.test.mjs"
@@ -112,7 +112,7 @@ jobs:
           node -e 'const d=JSON.parse(require("fs").readFileSync("/tmp/fsg-a4-weather.json","utf8"));if(!d.current||!Number.isFinite(d.current.temperature_2m)||!d.daily||!Array.isArray(d.daily.time)||d.daily.time.length<5||!String(d.timezone||"").includes("/"))process.exit(1);console.log("Live A4 destination:",d.timezone,"; current temperature:",d.current.temperature_2m,"°C; forecast days:",d.daily.time.length)'
           echo "Published A4 destination picker, live city geocoding, IANA time zone and five-day weather forecast verified using a public city name; no personal location was requested."
 
-      - name: Verify restored AI chat through the Pages bridge and direct API fallback
+      - name: Verify restored AI chat through the Pages Advanced Mode bridge
         shell: bash
         run: |
           set -euo pipefail
@@ -123,12 +123,8 @@ jobs:
             --data "$PAYLOAD" -o /tmp/fsg-ai-chat.json -w '%{http_code}')
           echo "Pages AI chat HTTP status: $AI_STATUS"
           if [[ "$AI_STATUS" == "405" ]]; then
-            echo "Pages returned 405; testing the first-party API Worker fallback used by the chat UI."
-            AI_STATUS=$(curl -sS --max-time 35 -X POST "https://flysmartglobal-api.tinakhoi0303.workers.dev/api/chat" \
-              -H 'Content-Type: application/json' -H 'Accept: application/json' \
-              -H 'Origin: https://main.flysmartglobal.pages.dev' \
-              --data "$PAYLOAD" -o /tmp/fsg-ai-chat.json -w '%{http_code}')
-            echo "Direct API Worker AI chat HTTP status: $AI_STATUS"
+            echo "::error::Pages Advanced Mode worker did not handle POST /api/chat; refusing to mask the routing failure with a direct Worker fallback."
+            exit 1
           fi
           if [[ "$AI_STATUS" == "429" ]] && { grep -qi 'error code: 1027\|workers_daily_limit\|daily request limit' /tmp/fsg-ai-chat.json || node --input-type=module -e 'import fs from "node:fs";let d;try{d=JSON.parse(fs.readFileSync("/tmp/fsg-ai-chat.json","utf8"))}catch{};process.exit(d?.error_code===1027 || d?.error_name==="workers_daily_limit" || /daily request limit/i.test(d?.detail||"") ? 0 : 1)'; }; then
             echo "::warning::AI route reached the configured Cloudflare API Worker, but Cloudflare Free daily request cap (Error 1027) is exhausted. A real generated answer has NOT been verified."
