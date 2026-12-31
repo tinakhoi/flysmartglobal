@@ -87,10 +87,20 @@ if(!airlineDirectoryPage2.response.ok||airlineDirectoryPage2.body?.ok!==true||![
  console.error("Production paginated airline reference directory failed:",airlineDirectoryPage2.response.status,airlineDirectoryPage2.body);process.exit(1);
 }
 console.log("Production airline directory pagination passed:",airlineDirectoryPage2.body.status,"offset:",airlineDirectoryPage2.body.offset);
+const scheduleProvider=await request("/api/aviation/schedule-provider-status");
+if(!scheduleProvider.response.ok||scheduleProvider.body?.ok!==true||typeof scheduleProvider.body?.primaryConfigured!=="boolean"){
+ console.error("Production aviation provider status failed:",scheduleProvider.response.status,scheduleProvider.body);process.exit(1);
+}
 const scheduleDate=new Date(Date.now()+2*86400000).toISOString().slice(0,10);
 const schedule=await request("/api/aviation/airport-arrivals?airport=MEX&airline=AM&date="+scheduleDate);
-if(!schedule.response.ok||schedule.body?.ok!==true||!["SCHEDULE_PROVIDER_NOT_CONFIGURED","SCHEDULE_RATE_LIMITED","LIVE_SCHEDULE_RESULTS","NO_MATCHING_SCHEDULED_FLIGHTS","SCHEDULE_PROVIDER_UNAVAILABLE"].includes(schedule.body.status)||!Array.isArray(schedule.body.flights)){
+const acceptedScheduleStatuses=scheduleProvider.body.primaryConfigured
+ ? ["LIVE_SCHEDULE_RESULTS","NO_SCHEDULED_ARRIVALS"]
+ : ["SCHEDULE_PROVIDER_NOT_CONFIGURED","SCHEDULE_RATE_LIMITED","LIVE_SCHEDULE_RESULTS","NO_MATCHING_SCHEDULED_FLIGHTS","SCHEDULE_PROVIDER_UNAVAILABLE"];
+if(!schedule.response.ok||schedule.body?.ok!==true||!acceptedScheduleStatuses.includes(schedule.body.status)||!Array.isArray(schedule.body.flights)){
  console.error("Production aviation schedule lookup failed:",schedule.response.status,schedule.body);process.exit(1);
+}
+if(scheduleProvider.body.primaryConfigured&&(schedule.body.provider!=="OAG Flight Info API"||schedule.body.status==="SCHEDULE_PROVIDER_UNAVAILABLE"||schedule.body.status==="SCHEDULE_PROVIDER_ERROR")){
+ console.error("OAG is configured but its live schedule request failed:",schedule.response.status,schedule.body);process.exit(1);
 }
 if(schedule.body.flights.some(flight=>!/^([A-Z0-9]{2,3})[0-9]{1,4}[A-Z]?$/.test(flight.flightNumber||"")||flight.arrivalAirport!=="MEX")){
  console.error("Production aviation schedule returned an invalid or mismatched flight number:",schedule.body.flights);process.exit(1);
