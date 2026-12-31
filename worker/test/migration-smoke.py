@@ -134,6 +134,10 @@ def main():
          "company", "store@example.invalid", "+520000000000",
          "marketplace-test-owner", "submitted"),
     )
+    db.execute(
+        "INSERT INTO business_branches(id,business_id,branch_name,latitude,longitude,status,verification_status) VALUES(?,?,?,?,?,?,?)",
+        ("marketplace-test-branch", "marketplace-test-business", "Branch 1", 19.4326, -99.1332, "active", "approved"),
+    )
     try:
         db.execute(
             "INSERT INTO store_profiles(business_id,publication_status) VALUES(?,?)",
@@ -172,10 +176,6 @@ def main():
     else:
         raise AssertionError("A second open application for one business was accepted")
 
-    db.execute(
-        "INSERT INTO business_branches(id,business_id,branch_name,latitude,longitude) VALUES(?,?,?,?,?)",
-        ("marketplace-test-branch", "marketplace-test-business", "Branch 1", 19.4326, -99.1332),
-    )
     try:
         db.execute(
             "INSERT INTO business_branches(id,business_id,branch_name,latitude,longitude) VALUES(?,?,?,?,?)",
@@ -191,6 +191,20 @@ def main():
         "INSERT INTO products(id,business_id,item_type,sku,name,currency,price_minor,created_by) VALUES(?,?,?,?,?,?,?,?)",
         ("marketplace-test-product", "marketplace-test-business", "product", "SKU-1", "Travel Adapter", "MXN", 125000, "marketplace-test-owner"),
     )
+    try:
+        db.execute("UPDATE products SET status='active' WHERE id='marketplace-test-product'")
+    except sqlite3.IntegrityError as exc:
+        if "approved business" not in str(exc):
+            raise
+    else:
+        raise AssertionError("An unapproved or unpublished business exposed an active catalog item")
+    db.execute("UPDATE businesses SET lifecycle_status='approved' WHERE id='marketplace-test-business'")
+    db.execute("UPDATE store_profiles SET publication_status='published' WHERE business_id='marketplace-test-business'")
+    db.execute("UPDATE products SET status='active' WHERE id='marketplace-test-product'")
+    published_product = db.execute("SELECT status FROM products WHERE id='marketplace-test-product'").fetchone()[0]
+    if published_product != "active":
+        raise AssertionError("An approved business with a published store and verified branch could not publish its catalog item")
+
     db.execute(
         "INSERT INTO product_variants(id,product_id,sku,options_json,price_minor) VALUES(?,?,?,?,?)",
         ("marketplace-test-variant", "marketplace-test-product", "SKU-1-BLACK", '{"color":"black"}', 130000),
