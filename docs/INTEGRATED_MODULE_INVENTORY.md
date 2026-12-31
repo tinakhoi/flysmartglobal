@@ -21,6 +21,13 @@ This inventory prevents duplicate rewrites. “Present in source” means code o
 | Admin and operations | `admin-bootstrap.html`, `admin-*.js`, `legal-monitor-ui.js`, Worker audit/admin routes | Present; A2 auth integration test is not covered by this branch's workflow condition |
 | Wallet and budget | `account-wallet.js`, `wallet-budget.js`, related travel-money modules | Organizer/referral foundations only; no customer funds custody, settlement, crypto custody or active token functionality |
 
+## Unified integration foundation added
+
+- `config/platform-module-registry.json` is the machine-readable map for 12 platform domains, their frontend entry points, Worker modules, client API paths, Worker API paths, provider dependencies, cross-module dependencies and known limitations.
+- `docs/PLATFORM_SYSTEM_BLUEPRINT.md` documents the target whole-platform architecture, shared identity/traveler/trip/locale/evidence/consent contexts, five end-to-end journeys, integration boundaries and release gates.
+- `tests/platform-integration-contract.test.mjs` is included in the site CI workflow. It verifies that registered frontend/Worker source files exist and that declared client API paths and Worker route paths are present in the referenced source.
+- This is a structural contract check only. HTTP methods, authentication/authorization, payload schemas, D1 execution and live provider connectivity remain in the detailed connection audit.
+
 ## Shared backend and data
 
 - Cloudflare Worker entry point: `worker/src/index.js`.
