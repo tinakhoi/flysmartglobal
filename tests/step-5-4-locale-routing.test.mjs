@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import worker, { localeRoute, pageLanguage, injectLocaleRuntime } from "../_worker.js";
+import worker, { localeRoute, pageLanguage, injectLocaleRuntime, apiOriginForHost } from "../_worker.js";
 
 const manifest = JSON.parse(readFileSync(new URL("../locales/manifest.json", import.meta.url), "utf8"));
 const common = JSON.parse(readFileSync(new URL("../locales/common.json", import.meta.url), "utf8"));
@@ -131,13 +131,24 @@ test("Pages API catch-all route delegates to the shared API middleware", async (
   assert.equal(response.headers.get("x-fsg-gemini-handler"), "pages-advanced-worker");
 });
 
+test("production domains use production API while immutable Pages previews use isolated staging API", () => {
+  const production = "https://flysmartglobal-api.tinakhoi0303.workers.dev";
+  const staging = "https://flysmartglobal-api-staging.tinakhoi0303.workers.dev";
+  for (const host of ["flysmartglobal.pages.dev", "flysmartglobalworld.com", "www.flysmartglobalworld.com"]) {
+    assert.equal(apiOriginForHost(host), production, host);
+  }
+  for (const host of ["preview.flysmartglobal.pages.dev", "e351d1b8.flysmartglobal.pages.dev"]) {
+    assert.equal(apiOriginForHost(host), staging, host);
+  }
+});
+
 test("Pages chat falls back to the API bridge when the Preview Gemini binding is absent", async () => {
   const { request, env } = pageContext(new Request("https://preview.flysmartglobal.pages.dev/api/chat", {
     method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ message: "hello" })
   }), {});
   const originalFetch = globalThis.fetch;
   globalThis.fetch = async upstreamRequest => {
-    assert.equal(new URL(upstreamRequest.url).origin, "https://flysmartglobal-api.tinakhoi0303.workers.dev");
+    assert.equal(new URL(upstreamRequest.url).origin, "https://flysmartglobal-api-staging.tinakhoi0303.workers.dev");
     assert.equal(new URL(upstreamRequest.url).pathname, "/api/chat");
     return Response.json({ ok: true, reply: "Fallback response", aiStatus: "generated", provider: "Workers AI" });
   };
