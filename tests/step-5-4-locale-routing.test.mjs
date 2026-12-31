@@ -5,6 +5,7 @@ import worker, { localeRoute, pageLanguage, injectLocaleRuntime, apiOriginForHos
 
 const manifest = JSON.parse(readFileSync(new URL("../locales/manifest.json", import.meta.url), "utf8"));
 const common = JSON.parse(readFileSync(new URL("../locales/common.json", import.meta.url), "utf8"));
+const languageSwitcherSource = readFileSync(new URL("../fsg-language-switcher.js", import.meta.url), "utf8");
 
 function pageContext(request, files, bindings = {}) {
   const requested = [];
@@ -163,4 +164,16 @@ test("Pages chat falls back to the API bridge when the Preview Gemini binding is
   } finally {
     globalThis.fetch = originalFetch;
   }
+});
+
+
+test("locale navigation prefixes HTML document links but leaves static assets and new tabs alone", () => {
+  assert.match(languageSwitcherSource, /STATIC_ASSET_PATH\.test\(target\.pathname\)/);
+  assert.doesNotMatch(languageSwitcherSource, /target\.pathname\.includes\("\."\)/);
+  assert.match(languageSwitcherSource, /link\.target === "_blank"/);
+  assert.match(languageSwitcherSource, /target\.pathname\.startsWith\("\/api\/"\)/);
+});
+
+test("non-navigating locale changes notify the universal website language bridge", () => {
+  assert.match(languageSwitcherSource, /dispatchEvent\(new CustomEvent\("fsg:language-changed"/);
 });
