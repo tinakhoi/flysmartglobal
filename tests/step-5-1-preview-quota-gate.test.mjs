@@ -10,9 +10,10 @@ const gate=workflow.slice(start,end);
 
 test("D1 daily row-read exhaustion is recorded as BLOCKED and skipped without retry",()=>{
  const quota=gate.indexOf('body?.code === "D1_DAILY_ROW_READ_LIMIT"');
- const retry=gate.indexOf("for (let attempt = 1; attempt <= 30; attempt++)");
+ const response=gate.indexOf("const response = await fetch(base + path");
+ const retryDelay=gate.indexOf("await new Promise(resolve => setTimeout(resolve, 2000))");
  assert.ok(quota>=0,"The exact D1 quota code must be recognized");
- assert.ok(quota<retry,"Quota detection must happen before the transient retry loop");
+ assert.ok(quota>response&&quota<retryDelay,"Quota detection must run immediately after parsing each response and before any retry delay");
  assert.match(gate,/::warning::BLOCKED: D1 daily row-read quota is exhausted/);
  assert.match(gate,/process\.exit\(0\)/,"Stop this quota-blocked probe and allow later independent workflow steps to continue");
 });
