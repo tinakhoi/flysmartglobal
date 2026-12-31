@@ -238,6 +238,7 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           SOURCE_BRANCH: ${{ github.head_ref }}
           SOURCE_COMMIT: ${{ github.event.pull_request.head.sha }}
         run: |
@@ -259,6 +260,7 @@ jobs:
           # Gemini secret only when Cloudflare's API returns it and Preview has no
           # variables to preserve. Never print or persist the secret in GitHub.
           PRODUCTION_GEMINI_SECRET="$(printf '%s' "$CURRENT" | jq -r '.result.deployment_configs.production.env_vars.GEMINI_API_KEY.value // empty')"
+          if [ -z "$PRODUCTION_GEMINI_SECRET" ]; then PRODUCTION_GEMINI_SECRET="${GEMINI_API_KEY:-}"; fi
           PREVIEW_ENV_COUNT="$(printf '%s' "$CURRENT" | jq '(.result.deployment_configs.preview.env_vars // {}) | length')"
           PREVIEW_ENV_PATCH=""
           if [ -n "$PRODUCTION_GEMINI_SECRET" ] && [ "$PREVIEW_ENV_COUNT" = "0" ]; then
