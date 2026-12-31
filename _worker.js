@@ -132,8 +132,10 @@ async function handleRequest(request, env) {
     // Prefer the Pages Gemini binding when present. If Preview has no Gemini
     // secret, preserve the original API bridge fallback instead of hard-failing
     // every chat request with GEMINI_KEY_NOT_BOUND.
+    if (requestUrl.pathname === "/api/chat" && request.method !== "POST") {
+      return Response.json({ok:false,error:"Method not allowed.",code:"CHAT_METHOD_NOT_ALLOWED"},{status:405,headers:{"Cache-Control":"no-store","X-FSG-GEMINI-HANDLER":"pages-advanced-worker","X-FSG-PAGES-WORKER":"pages-advanced-mode"}});
+    }
     if (requestUrl.pathname === "/api/chat" && env?.GEMINI_API_KEY) {
-      if (request.method !== "POST") return Response.json({ok:false,error:"Method not allowed.",code:"CHAT_METHOD_NOT_ALLOWED"},{status:405,headers:{"Cache-Control":"no-store","X-FSG-GEMINI-HANDLER":"pages-advanced-worker","X-FSG-PAGES-WORKER":"pages-advanced-mode"}});
       try { return await handleGeminiChat(request, env.GEMINI_API_KEY); }
       catch (error) {
         console.error("FLYSMARTGLOBAL Gemini chat bridge failed:",String(error?.message||error).slice(0,180));
