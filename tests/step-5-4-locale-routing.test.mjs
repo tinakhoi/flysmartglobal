@@ -211,3 +211,13 @@ test("the universal bridge refreshes after a saved locale is restored", () => {
   assert.ok(languageSwitcherSource.includes('dispatchEvent(new CustomEvent("fsg:language-changed"'));
   assert.ok(languageSwitcherSource.includes("window.FSGI18N.apply(document)"));
 });
+
+
+test("Partner Hub and Trust navigation buttons always have working destinations", () => {
+  assert.ok(travelerNavigationSource.includes('if(key==="partners")'));
+  assert.ok(travelerNavigationSource.includes('getElementById("fsg-partner-panel")'));
+  assert.ok(travelerNavigationSource.includes('/#fsg-partner-panel'));
+  assert.ok(travelerNavigationSource.includes('if(key==="trust")'));
+  assert.ok(travelerNavigationSource.includes('getElementById("fsg-trust-links")'));
+  assert.ok(travelerNavigationSource.includes('/#fsg-trust-links'));
+});
