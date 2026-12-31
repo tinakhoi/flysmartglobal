@@ -260,26 +260,25 @@ jobs:
           # variables to preserve. Never print or persist the secret in GitHub.
           PRODUCTION_GEMINI_SECRET="$(printf '%s' "$CURRENT" | jq -r '.result.deployment_configs.production.env_vars.GEMINI_API_KEY.value // empty')"
           PREVIEW_ENV_COUNT="$(printf '%s' "$CURRENT" | jq '(.result.deployment_configs.preview.env_vars // {}) | length')"
+          PREVIEW_ENV_PATCH=""
           if [ -n "$PRODUCTION_GEMINI_SECRET" ] && [ "$PREVIEW_ENV_COUNT" = "0" ]; then
-            PREVIEW_ENV_PATCH="$(jq -cn --arg key "$PRODUCTION_GEMINI_SECRET" '{deployment_configs:{preview:{env_vars:{GEMINI_API_KEY:{type:"secret_text",value:$key}}}}}')"
-            PREVIEW_UPDATED="$(curl --fail-with-body --silent --show-error -X PATCH "$API" -H "$AUTH" -H 'Content-Type: application/json' --data "$PREVIEW_ENV_PATCH")"
-            if ! printf '%s' "$PREVIEW_UPDATED" | jq -e '.success == true' >/dev/null; then
-              echo "::error::Could not bind the existing Gemini secret to the empty Pages Preview environment."
-              printf '%s' "$PREVIEW_UPDATED" | jq '{success,errors,messages}' || true
-              exit 1
-            fi
-            echo "Bound the existing production Gemini secret to the empty Preview environment; secret value was not logged."
+            PREVIEW_ENV_PATCH="$(jq -cn --arg key "$PRODUCTION_GEMINI_SECRET" '{GEMINI_API_KEY:{type:"secret_text",value:$key}}')"
+            echo "The existing production Gemini secret will be bound to the empty Preview environment; value will not be logged."
           elif [ -z "$PRODUCTION_GEMINI_SECRET" ]; then
             echo "::warning::Cloudflare did not expose the production secret value to this Pages API token. Preview GEMINI_API_KEY must be added through Pages Settings > Variables and Secrets."
           else
-            echo "::warning::Preview already contains environment variables; left them unchanged rather than risk replacing existing secrets."
+            echo "::warning::Preview already contains environment variables; leaving them unchanged rather than replacing existing secrets."
           fi
-          unset PRODUCTION_GEMINI_SECRET PREVIEW_ENV_PATCH PREVIEW_UPDATED
           printf '%s' "$CURRENT" | jq '{name:.result.name,subdomain:.result.subdomain,source_type:.result.source.type,production_branch:.result.production_branch,preview_script_name:.result.preview_script_name,production_script_name:.result.production_script_name,build_config:.result.build_config,preview_build_config:.result.deployment_configs.preview.build_config,preview_env_var_names:((.result.deployment_configs.preview.env_vars // {}) | to_entries | map({name:.key,type:.value.type})),production_env_var_names:((.result.deployment_configs.production.env_vars // {}) | to_entries | map({name:.key,type:.value.type}))}'
           echo "Configuring Git-integrated Pages Advanced Mode build: node scripts/build-pages.mjs -> dist."
+          if [ -n "$PREVIEW_ENV_PATCH" ]; then
+            CONFIG_PATCH="$(jq -cn --argjson env_vars "$PREVIEW_ENV_PATCH" '{build_config:{build_command:"node scripts/build-pages.mjs",destination_dir:"dist",root_dir:"/"},deployment_configs:{preview:{build_config:{build_command:"node scripts/build-pages.mjs",destination_dir:"dist",root_dir:"/"},env_vars:$env_vars}}}')"
+          else
+            CONFIG_PATCH='{"build_config":{"build_command":"node scripts/build-pages.mjs","destination_dir":"dist","root_dir":"/"},"deployment_configs":{"preview":{"build_config":{"build_command":"node scripts/build-pages.mjs","destination_dir":"dist","root_dir":"/"}}}}'
+          fi
           UPDATED="$(curl --fail-with-body --silent --show-error -X PATCH "$API" \
-            -H "$AUTH" -H 'Content-Type: application/json' \
-            --data '{"build_config":{"build_command":"node scripts/build-pages.mjs","destination_dir":"dist","root_dir":"/"},"deployment_configs":{"preview":{"build_config":{"build_command":"node scripts/build-pages.mjs","destination_dir":"dist","root_dir":"/"}}}}')"
+            -H "$AUTH" -H 'Content-Type: application/json' --data "$CONFIG_PATCH")"
+          unset PRODUCTION_GEMINI_SECRET PREVIEW_ENV_PATCH CONFIG_PATCH
           if ! printf '%s' "$UPDATED" | jq -e '.success == true' >/dev/null; then
             echo "::error::Cloudflare Pages build configuration update failed. Verify the Actions token has Pages Write permission."
             printf '%s\n' "$UPDATED" | jq '{success,errors,messages}' || true
