@@ -5,6 +5,7 @@ import worker from "../src/index.js";
 test("API health separates credential presence from live provider verification",async()=>{
   const env={
     SITE_ORIGIN:"https://flysmartglobal.pages.dev",
+    SESSION_SECRET:"health-test-session-secret-at-least-32-characters",
     FLIGHTBYTE_API_KEY:"configured-flightbyte-test-key",
     FLIGHTBYTE_WEBHOOK_SECRET:"configured-webhook-test-secret",
     OAG_SUBSCRIPTION_KEY:"configured-oag-test-key",
