@@ -12,11 +12,13 @@ try{
  });
  await page.route(baseURL,route=>route.fulfill({status:200,contentType:"text/html",body:'<!doctype html><html lang="en"><body><select id="language"><option value="en">English</option><option value="vi">Tiếng Việt</option><option value="ar">العربية</option></select><main><h1 id="heading">Hello page content</h1></main></body></html>'}));
  await page.goto(baseURL,{waitUntil:"domcontentloaded"});
+ await page.evaluate(()=>document.getElementById("language").addEventListener("change",event=>{document.documentElement.lang=event.target.value;},true));
  await page.addScriptTag({url:new URL("fsg-text-translation.js",baseURL).toString()});
  await page.waitForFunction(()=>Boolean(window.FSGTextTranslation));
  await page.selectOption("#language","vi");
  await page.waitForFunction(()=>document.querySelector("#heading")?.textContent==="translated:Hello page content",{timeout:20000});
  assert.equal(requests[0]?.targetLanguage,"vi","Vietnamese must call the real translation endpoint");
+ assert.equal(requests[0]?.sourceLanguage,"vi","The source language must be declared by the page runtime, not guessed as English.");
  assert.equal(await page.locator("html").getAttribute("lang"),"vi");
  await page.evaluate(()=>{const item=document.createElement("p");item.id="dynamic";item.textContent="Dynamic search result";document.querySelector("main").append(item);});
  await page.waitForFunction(()=>document.querySelector("#dynamic")?.textContent==="translated:Dynamic search result",{timeout:20000});
