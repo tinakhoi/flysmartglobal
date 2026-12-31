@@ -2,7 +2,7 @@
 
 **Audit branch:** `build/global-integrated-platform`  
 **Tracking PR:** #247 (Draft)  
-**Production:** no intentional deployment from the integration branch. A temporary test-file commit was accidentally created and then removed on `main`; the current `main` tree compares to the protected baseline with zero file changes. Cloudflare Pages reported success for the removal commit, but the intermediate commit deployment state could not be confirmed from available deployment metadata.  
+**Production:** no intentional deployment from the integration branch. A temporary test-file commit was accidentally created and then removed on `main`; the current `main` tree compares to the protected baseline with zero file changes. The Production API deploy workflow for the temporary commit failed in its Worker regression test step before the D1 migration or Worker deploy steps. Cloudflare Pages reported success for the removal commit; the intermediate Cloudflare Pages check remained pending at the last inspection, so a transient static Pages deployment cannot be ruled out.  
 **Purpose:** distinguish source-code wiring, automated contract coverage, Preview behavior, and verified live provider connectivity. These are separate evidence levels.
 
 ## 1. Executive status
@@ -98,6 +98,6 @@ Do not merge PR #247 to `main` or deploy Production until all are true:
 ## 7. Environment protection
 
 - Work remains on `build/global-integrated-platform` and PR #247.
-- No intentional Production deployment was initiated from this integration work. Because the temporary main commit triggered a Cloudflare Pages check, verify the Pages deployment history before treating Production as untouched.
+- No intentional Production deployment was initiated from this integration work. The Production API Worker deployment was blocked before any migration/deploy step by the regression suite. The removal commit received a successful Cloudflare Pages check; the intermediate static Pages check was still pending, so do not claim the Pages deployment history is fully verified.
 - No paid translation provider, paid Cloudflare upgrade or new paid provider is introduced by this audit.
 - Never print, commit or include API secrets in test output or health responses.
