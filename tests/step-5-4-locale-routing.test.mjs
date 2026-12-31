@@ -193,7 +193,7 @@ test("localized HTML document routes preserve the filename without a trailing sl
   assert.equal(matcher.test("visa.html"), true);
   assert.equal(matcher.test("index.htm"), true);
   assert.equal(matcher.test("travel-tools"), false);
-  assert.equal((languageSwitcherSource.match(/const suffix = routeSuffix\\(parts\\);/g) || []).length, 2);
+  assert.equal((languageSwitcherSource.match(/const suffix = routeSuffix\(parts\);/g) || []).length, 2);
 });
 
 
