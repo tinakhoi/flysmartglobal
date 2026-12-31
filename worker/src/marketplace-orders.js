@@ -200,6 +200,40 @@ export async function handleMarketplaceOrderRoutes({ request, env, path, method,
       paymentNotice:"No payment is collected, held, split or processed by FLYSMARTGLOBAL. Payment is arranged directly with the merchant."},201,headers);
   }
 
+  const customerOrderMatch=path.match(/^\/api\/orders\/([0-9a-fA-F-]{36})$/);
+  if(customerOrderMatch&&method==="GET"){
+    const order=await env.DB.prepare(
+      "SELECT id,business_id,branch_id,currency,subtotal_minor,total_minor,delivery_method,merchant_payment_option,payment_status,status,customer_note,created_at,updated_at FROM orders WHERE id=? AND customer_user_id=?"
+    ).bind(customerOrderMatch[1],user.id).first();
+    if(!order)return fail("Order not found.",404,headers);
+    const [items,events]=await Promise.all([
+      env.DB.prepare("SELECT id,item_type,product_name_snapshot,sku_snapshot,variant_options_json,quantity,unit_price_minor,line_total_minor,currency FROM order_items WHERE order_id=? ORDER BY created_at")
+        .bind(order.id).all(),
+      env.DB.prepare("SELECT event_type,previous_status,new_status,reason,created_at FROM order_events WHERE order_id=? ORDER BY created_at")
+        .bind(order.id).all()
+    ]);
+    return json({ok:true,order,items:items.results||[],events:events.results||[],
+      paymentNotice:"FLYSMARTGLOBAL does not process payment. Payment is arranged directly with the merchant."},200,headers);
+  }
+
+  const merchantOrderDetailMatch=path.match(/^\/api\/merchant\/businesses\/([0-9a-fA-F-]{36})\/orders\/([0-9a-fA-F-]{36})$/);
+  if(merchantOrderDetailMatch&&method==="GET"){
+    const businessId=merchantOrderDetailMatch[1],orderId=merchantOrderDetailMatch[2];
+    const member=await membership(env,businessId,user.id);
+    if(!member||member.status!=="active")return fail("Business access denied.",403,headers);
+    const order=await env.DB.prepare(
+      "SELECT id,branch_id,currency,subtotal_minor,total_minor,delivery_method,merchant_payment_option,payment_status,status,customer_note,created_at,updated_at FROM orders WHERE id=? AND business_id=?"
+    ).bind(orderId,businessId).first();
+    if(!order)return fail("Order not found.",404,headers);
+    const [items,events]=await Promise.all([
+      env.DB.prepare("SELECT id,item_type,product_name_snapshot,sku_snapshot,variant_options_json,quantity,unit_price_minor,line_total_minor,currency FROM order_items WHERE order_id=? ORDER BY created_at")
+        .bind(order.id).all(),
+      env.DB.prepare("SELECT event_type,previous_status,new_status,reason,created_at FROM order_events WHERE order_id=? ORDER BY created_at")
+        .bind(order.id).all()
+    ]);
+    return json({ok:true,order,items:items.results||[],events:events.results||[]},200,headers);
+  }
+
   if (path === "/api/orders" && method === "GET") {
     const rows=await env.DB.prepare(
       "SELECT id,business_id,branch_id,currency,subtotal_minor,total_minor,status,payment_status,created_at,updated_at FROM orders WHERE customer_user_id=? ORDER BY created_at DESC LIMIT 100"
