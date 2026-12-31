@@ -12,7 +12,7 @@ import { runFlightPriceAlerts, validateAlertInput } from "./price-alerts.js";
 import { validateAffiliateEvent } from "./affiliate-events.js";
 import { syncTravelpayoutsFinance } from "./travelpayouts-finance.js";
 import { normalizeAirport, normalizeAirline, normalizeFlightAwareSchedule, isFlightAwareCommercialScheduleEnabled, validateFlightLookup } from "./aviation.js";
-import { getVisaDocumentTypes, getVisaIntelligenceBundle, syncGlobalVisaSources } from "./global-visa-catalogue.js";
+import { getVisaDocumentTypes, getVisaIntelligenceBundle, syncGlobalVisaSources, listGlobalVisaSyncFailures } from "./global-visa-catalogue.js";
 import { receiveFlightByteWebhook, retryPendingFlightByteEvents } from "./flightbyte-webhook.js";
 import { createFlightWatch, listFlightWatches, cancelFlightWatch, listFlightNotifications, markFlightNotificationRead } from "./flightbyte-trip-watches.js";
 import { translateWebsitePage } from "./website-translation.js";
@@ -1319,6 +1319,14 @@ async function handle(request,env,executionCtx){
   if(path==="/api/admin/legal/sources"&&method==="GET"){
     if(!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
     return json(await adminLegalSources(env),200,headers);
+  }
+  if(path==="/api/admin/legal/source-sync-failures"&&method==="GET"){
+    if(!user||!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
+    const params=new URL(request.url),status=params.searchParams.get("status")||"open",countryCode=(params.searchParams.get("countryCode")||"").toUpperCase();
+    if(!["open","resolved","all"].includes(status))return fail("Choose open, resolved or all sync failures.",400);
+    if(countryCode&&!/^[A-Z]{2}$/.test(countryCode))return fail("Use a two-letter ISO country code.",400);
+    const result=await listGlobalVisaSyncFailures(env,{page:params.searchParams.get("page"),pageSize:params.searchParams.get("pageSize"),status,countryCode});
+    return json(result,200,headers);
   }
   const legalSourceSnapshotsMatch=path.match(/^\/api\/admin\/legal\/sources\/([a-z0-9-]+)\/snapshots$/);
   if(legalSourceSnapshotsMatch&&method==="GET"){
