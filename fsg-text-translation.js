@@ -51,7 +51,8 @@
   id:{label:"Terjemahan mesin",unavailable:"Layanan terjemahan tidak tersedia; teks asli ditampilkan.",unavailableLabel:"Teks asli · terjemahan tidak tersedia"}
  };
  function language(){const value=document.getElementById("language")?.value||window.FSG_ROUTE_LOCALE;return ["en","es","vi","de","fr","zh-cn","zh-tw","ja","ko","it","pt","ru","ar","th","id"].includes(value)?value:"en";}
- function sourceLanguage(){const value=String(document.documentElement?.lang||window.FSG_CONTENT_LANGUAGE||"en").toLowerCase();return ["en","es","vi","de","fr","zh-cn","zh-tw","ja","ko","it","pt","ru","ar","th","id"].includes(value)?value:"en";}
+ const INITIAL_SOURCE_LANGUAGE=String(window.FSG_CONTENT_LANGUAGE||document.documentElement?.dataset?.fsgContentLanguage||document.documentElement?.lang||"en").toLowerCase();
+ function sourceLanguage(){const value=String(window.FSG_CONTENT_LANGUAGE||document.documentElement?.dataset?.fsgContentLanguage||INITIAL_SOURCE_LANGUAGE||"en").toLowerCase();return ["en","es","vi","de","fr","zh-cn","zh-tw","ja","ko","it","pt","ru","ar","th","id"].includes(value)?value:"en";}
  async function translateElements(elements,target){
   const lang=["en","es","vi","de","fr","zh-cn","zh-tw","ja","ko","it","pt","ru","ar","th","id"].includes(target)?target:language();
   const list=Array.from(elements||[]).filter(node=>node&&node.nodeType===1);
