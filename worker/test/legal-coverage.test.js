@@ -8,7 +8,7 @@ test("legal coverage reports D1 daily row-read exhaustion separately from missin
     SESSION_SECRET:"legal-coverage-test-session-secret",
     DB:{
       prepare(){
-        return {async first(){throw new Error("Your account has exceeded D1's free tier daily row read limit. [code: 7500]");}};
+        return {bind(){return this;},async first(){throw new Error("Your account has exceeded D1's free tier daily row read limit. [code: 7500]");}};
       }
     }
   };
@@ -26,7 +26,7 @@ test("legal coverage keeps non-quota storage failures distinct",async()=>{
     SESSION_SECRET:"legal-coverage-test-session-secret",
     DB:{
       prepare(){
-        return {async first(){throw new Error("no such table: legal_sources");}};
+        return {bind(){return this;},async first(){throw new Error("no such table: legal_sources");}};
       }
     }
   };
