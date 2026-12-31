@@ -356,6 +356,16 @@ async function handle(request,env,executionCtx){
 
   // Coverage dashboard: source monitoring is deliberately separate from verified legal records.
   if(path==="/api/legal/coverage"&&method==="GET"){
+    // Edge-cache expensive aggregate scans to prevent every dashboard refresh consuming D1 row reads.
+    const coverageCacheKey=new Request(new URL("/api/legal/coverage",request.url).toString(),{method:"GET"});
+    let coverageCache=null;
+    try{
+      coverageCache=globalThis.caches?.default||null;
+      if(coverageCache){
+        const cachedCoverage=await coverageCache.match(coverageCacheKey);
+        if(cachedCoverage)return cachedCoverage;
+      }
+    }catch{coverageCache=null;}
     try{
       const [sources,updates,rules,routes,offices,pendingChanges,pendingSources,globalReferenceSources,globalReferenceSync,sourceCapture,syncFailureStats]=await Promise.all([
         env.DB.prepare("SELECT COUNT(*) AS n,COUNT(DISTINCT country_code) AS countries FROM legal_sources WHERE active=1 AND topic NOT LIKE 'travel_safety_%'").first(),
@@ -370,12 +380,14 @@ async function handle(request,env,executionCtx){
         env.DB.prepare("SELECT COUNT(DISTINCT ss.source_id) AS sourcesWithSnapshots,COUNT(*) AS snapshots FROM legal_source_snapshots ss JOIN legal_sources s ON s.id=ss.source_id WHERE s.active=1").first(),
         env.DB.prepare("SELECT COUNT(*) AS total, SUM(CASE WHEN resolved_at IS NULL THEN 1 ELSE 0 END) AS open, MAX(last_seen_at) AS latest FROM visa_reference_sync_failures WHERE sync_key=?").bind("travelrequirements-primary-sources").first()
       ]);
-      return json({ok:true,asOf:new Date().toISOString(),coverage:{
+      const coverageResponse=json({ok:true,asOf:new Date().toISOString(),coverage:{
         monitoredSources:Number(sources?.n||0),countriesWithSources:Number(sources?.countries||0),
         publishedUpdates:Number(updates?.n||0),verifiedVisaRules:Number(rules?.n||0),
         verifiedApplicationRoutes:Number(routes?.n||0),verifiedConsularOffices:Number(offices?.n||0),
         changesAwaitingReview:Number(pendingChanges?.n||0),sourcesAwaitingVerification:Number(pendingSources?.n||0)
-      },globalReferenceSources:{links:Number(globalReferenceSources?.links||0),countries:Number(globalReferenceSources?.countries||0),travelRequirementsLinks:Number(globalReferenceSources?.travelRequirementsLinks||0),passportPrivilegeLinks:Number(globalReferenceSources?.passportPrivilegeLinks||0),travelRequirementsCountries:Number(globalReferenceSources?.travelRequirementsCountries||0),passportPrivilegeCountries:Number(globalReferenceSources?.passportPrivilegeCountries||0)},globalReferenceSync:{totalDestinations:Number(globalReferenceSync?.total_destinations||0),nextIndex:Number(globalReferenceSync?.next_index||0),cycleFailedCount:Number(globalReferenceSync?.cycle_failed_count||0),lastSyncAt:globalReferenceSync?.last_sync_at||null,lastAttemptAt:globalReferenceSync?.last_attempt_at||null,lastCycleCompletedAt:globalReferenceSync?.last_cycle_completed_at||null,lastCycleFailedCount:Number(globalReferenceSync?.last_cycle_failed_count||0),recordedFailures:Number(syncFailureStats?.total||0),openFailures:Number(syncFailureStats?.open||0),latestFailureAt:syncFailureStats?.latest||null},sourceCapture:{sourcesWithSnapshots:Number(sourceCapture?.sourcesWithSnapshots||0),snapshots:Number(sourceCapture?.snapshots||0),sourcesAwaitingInitialCapture:Math.max(0,Number(sources?.n||0)-Number(sourceCapture?.sourcesWithSnapshots||0))},definitions:{monitoredSources:"Active source links; not proof of verified visa rules.",publishedUpdates:"Human-reviewed and published official-source updates.",verifiedVisaRules:"Only rules with verified status, reviewer and verification timestamp.",verifiedApplicationRoutes:"Only routes with verified status, reviewer and verification timestamp.",verifiedConsularOffices:"Only offices with verified status, reviewer and verification timestamp.",globalReferenceSources:"Imported government / IGO primary-source candidates; not human-verified legal rules."}},200,{...headers,"Cache-Control":"public, max-age=120"});
+      },globalReferenceSources:{links:Number(globalReferenceSources?.links||0),countries:Number(globalReferenceSources?.countries||0),travelRequirementsLinks:Number(globalReferenceSources?.travelRequirementsLinks||0),passportPrivilegeLinks:Number(globalReferenceSources?.passportPrivilegeLinks||0),travelRequirementsCountries:Number(globalReferenceSources?.travelRequirementsCountries||0),passportPrivilegeCountries:Number(globalReferenceSources?.passportPrivilegeCountries||0)},globalReferenceSync:{totalDestinations:Number(globalReferenceSync?.total_destinations||0),nextIndex:Number(globalReferenceSync?.next_index||0),cycleFailedCount:Number(globalReferenceSync?.cycle_failed_count||0),lastSyncAt:globalReferenceSync?.last_sync_at||null,lastAttemptAt:globalReferenceSync?.last_attempt_at||null,lastCycleCompletedAt:globalReferenceSync?.last_cycle_completed_at||null,lastCycleFailedCount:Number(globalReferenceSync?.last_cycle_failed_count||0),recordedFailures:Number(syncFailureStats?.total||0),openFailures:Number(syncFailureStats?.open||0),latestFailureAt:syncFailureStats?.latest||null},sourceCapture:{sourcesWithSnapshots:Number(sourceCapture?.sourcesWithSnapshots||0),snapshots:Number(sourceCapture?.snapshots||0),sourcesAwaitingInitialCapture:Math.max(0,Number(sources?.n||0)-Number(sourceCapture?.sourcesWithSnapshots||0))},definitions:{monitoredSources:"Active source links; not proof of verified visa rules.",publishedUpdates:"Human-reviewed and published official-source updates.",verifiedVisaRules:"Only rules with verified status, reviewer and verification timestamp.",verifiedApplicationRoutes:"Only routes with verified status, reviewer and verification timestamp.",verifiedConsularOffices:"Only offices with verified status, reviewer and verification timestamp.",globalReferenceSources:"Imported government / IGO primary-source candidates; not human-verified legal rules."}},200,{...headers,"Cache-Control":"public, max-age=600, s-maxage=600"});
+      if(coverageCache)try{await coverageCache.put(coverageCacheKey,coverageResponse.clone());}catch{}
+      return coverageResponse;
     }catch(error){
       const detail=String(error?.message||error).slice(0,500);
       const quotaExceeded=/daily row read limit|row read limit|code:\s*7500/i.test(detail);
