@@ -1723,7 +1723,7 @@ export default {async fetch(request,env,executionCtx){try{return await handle(re
   // Run global visa ingestion in its own scheduled invocation. Cloudflare's
   // subrequest budget is per invocation, so sharing it with discovery/news
   // workers made the bounded 12-country batch compete with unrelated fetches.
-  if(controller.cron==="7,22,37,52 * * * *"){
+  if(controller.cron==="0 */6 * * *"){
     ctx.waitUntil(syncGlobalVisaSources(env).then(result=>{
       const summary={countriesProcessed:result?.countriesProcessed,failed:result?.failed,portalFailed:result?.portalFailed,nextIndex:result?.nextIndex,cycleFailedCount:result?.cycleFailedCount};
       if(result?.failed>0||result?.portalFailed>0)console.warn("Global visa source sync incomplete",JSON.stringify(summary));
@@ -1732,11 +1732,11 @@ export default {async fetch(request,env,executionCtx){try{return await handle(re
     }).catch(error=>{console.error("Global visa source sync failed",String(error?.message||error));throw error;}));
     return;
   }
-  if(controller.cron==="*/5 * * * *"){
+  if(controller.cron==="30 */6 * * *"){
     // Preserve the former six-hour AI triage cadence without consuming an
     // additional account-level Cron trigger on the Workers Free plan.
     const scheduledAt=new Date(Number(controller.scheduledTime)||Date.now());
-    const runAiTriage=scheduledAt.getUTCMinutes()===0&&scheduledAt.getUTCHours()%6===0;
+    const runAiTriage=true;
     ctx.waitUntil(runLegalMonitor(env,{skipAi:!runAiTriage}).then(result=>{
       if(result?.errors>0)console.warn("Official source capture sweep incomplete",JSON.stringify(result));
       else console.log("Official source capture sweep completed",JSON.stringify({runAiTriage,...result}));
