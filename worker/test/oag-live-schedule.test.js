@@ -74,5 +74,10 @@ test("OAG schedule validates date and airport input before calling provider",asy
     });
     assert.equal(response.status,400);
     assert.equal(called,false);
+    const missingDate=await worker.fetch(request({origin:"JFK"}),{
+      SITE_ORIGIN:base,SESSION_SECRET:"oag-route-test-session",OAG_SUBSCRIPTION_KEY:secret
+    });
+    assert.equal(missingDate.status,400);
+    assert.equal(called,false);
   }finally{globalThis.fetch=originalFetch;}
 });
