@@ -6,6 +6,7 @@
   const FALLBACK = "en";
   const STORAGE = "fsg_language";
   const FALLBACK_MESSAGE = "This page is not yet fully translated. The original English content is shown while localization is being completed.";
+  const STATIC_ASSET_PATH = /\\.(?:css|js|mjs|cjs|map|json|xml|txt|png|jpe?g|gif|webp|avif|svg|ico|woff2?|ttf|otf|eot|pdf|zip|webmanifest)$/i;
   let manifest = null;
 
   function normalize(code) {
@@ -116,6 +117,7 @@
       select.dispatchEvent(new Event("change", { bubbles: true }));
       delete select.dataset.fsgSkipNavigation;
       if (window.FSGI18N && typeof window.FSGI18N.apply === "function") window.FSGI18N.apply(document);
+      window.dispatchEvent(new CustomEvent("fsg:language-changed", { detail: { language: locale } }));
       return true;
     }
     window.location.assign(routePath(locale));
@@ -129,7 +131,7 @@
       if (!link || link.target === "_blank" || link.hasAttribute("download") || link.dataset.fsgLocaleSkip === "true") return;
       let target;
       try { target = new URL(link.href, window.location.href); } catch (_) { return; }
-      if (target.origin !== window.location.origin || target.pathname.startsWith("/api/") || target.pathname.includes(".")) return;
+      if (target.origin !== window.location.origin || target.pathname.startsWith("/api/") || STATIC_ASSET_PATH.test(target.pathname)) return;
       const selected = current();
       const first = target.pathname.split("/").filter(Boolean)[0] || "";
       const supported = manifest.languages.map(x => x.code);
