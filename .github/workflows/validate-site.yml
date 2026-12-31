@@ -360,9 +360,9 @@ jobs:
             exit 1
           fi
           echo "Verified: Cloudflare Git build executed scripts/build-pages.mjs and generated the Pages Advanced Mode worker artifact."
-          echo "Probing the Pages Advanced Mode worker middleware on the Git-integrated deployment."
+          echo "Probing the exact immutable Pages deployment URL only; branch aliases are excluded to prevent stale-deployment false positives."
           PREVIEW_URL=""
-          for candidate in "$ALIAS_URL" "$IMMUTABLE_URL"; do
+          for candidate in "$IMMUTABLE_URL"; do
             [ -n "$candidate" ] || continue
             RUNTIME_HEADERS="$(curl --silent --show-error --max-time 8 -H 'Accept: application/json' -D - -o /dev/null "$candidate/api/runtime-probe?fsg_runtime_probe=$SOURCE_COMMIT" || true)"
             if ! printf '%s' "$RUNTIME_HEADERS" | tr '[:upper:]' '[:lower:]' | grep -qi 'x-fsg-pages-worker: advanced-mode'; then
