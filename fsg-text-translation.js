@@ -71,12 +71,12 @@
    try{
     const response=await requestTranslation({texts:group.map(node=>node.dataset.fsgOriginalText),targetLanguage:lang,sourceLanguage:sourceLanguage()});
     const data=await response.json().catch(()=>null);
-    if(!response.ok||!data?.ok||!Array.isArray(data.translations)){
+    if(!response.ok||!data?.ok||!Array.isArray(data.translations)||data.translations.length!==group.length||data.translations.some(result=>typeof result?.text!=="string"||!result.text.trim())){
      const retrySeconds=response.status===429?Math.max(1,Math.min(300,Number(response.headers.get("Retry-After"))||60)):0;
      if(retrySeconds)group.forEach(node=>node.dataset.fsgRetryAfter=String(Date.now()+retrySeconds*1000));
      throw new Error(data?.error||"Translation unavailable");
     }
-    group.forEach((node,index)=>{const result=data.translations[index];if(!result?.text){node.dataset.fsgTranslationStatus="invalid-response";failedCount++;return;}delete node.dataset.fsgRetryAfter;node.textContent=result.text;if(node.dataset.fsgAutoLocalized!=="true"){const marker=document.createElement("small");marker.className="fsg-machine-translation-label";marker.textContent=" · "+copy[lang].label;node.appendChild(marker);}node.title=copy[lang].label+". Original: "+node.dataset.fsgOriginalText;node.dataset.fsgTranslatedLanguage=lang;node.dataset.fsgTranslationStatus="machine-translated";translatedCount++;});
+    group.forEach((node,index)=>{const result=data.translations[index];delete node.dataset.fsgRetryAfter;node.textContent=result.text;if(node.dataset.fsgAutoLocalized!=="true"){const marker=document.createElement("small");marker.className="fsg-machine-translation-label";marker.textContent=" · "+copy[lang].label;node.appendChild(marker);}node.title=copy[lang].label+". Original: "+node.dataset.fsgOriginalText;node.dataset.fsgTranslatedLanguage=lang;node.dataset.fsgTranslationStatus="machine-translated";translatedCount++;});
    }catch(error){group.forEach(node=>{node.dataset.fsgTranslationStatus="not-configured";node.title=copy[lang].unavailable;if(node.dataset.fsgAutoLocalized!=="true"){const marker=document.createElement("small");marker.className="fsg-machine-translation-label";marker.textContent=" · "+copy[lang].unavailableLabel;node.appendChild(marker);}});failedCount+=group.length;}
   }
   return {status:failedCount?(translatedCount?"PARTIAL":"UNAVAILABLE"):"TRANSLATED",count:translatedCount,failed:failedCount};
