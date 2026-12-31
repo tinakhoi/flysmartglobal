@@ -1,0 +1,49 @@
+name: Step 5.5 homepage prototype acceptance
+
+on:
+  pull_request:
+    paths:
+      - "step55-prototype/**"
+      - "tests/step-5-5-prototype-smoke.mjs"
+      - ".github/workflows/step55-prototype.yml"
+  push:
+    branches:
+      - feat/step55-homepage-prototype-v2
+
+permissions:
+  contents: read
+
+jobs:
+  prototype-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build Cloudflare Pages Advanced Mode output
+        run: |
+          node scripts/build-pages.mjs
+          test -f dist/index.html
+          test -f dist/_worker.js
+          test -f dist/_routes.json
+          test -f dist/step55-prototype/index.html
+      - name: Install Playwright
+        run: npm install --no-save --no-package-lock playwright
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Run prototype responsive acceptance
+        run: |
+          python3 -m http.server 4173 --bind 127.0.0.1 > /tmp/step55-http.log 2>&1 &
+          SERVER_PID=$!
+          trap "kill $SERVER_PID 2>/dev/null || true" EXIT
+          READY=false
+          for attempt in $(seq 1 30); do
+            if curl --silent --fail http://127.0.0.1:4173/step55-prototype/ > /dev/null; then READY=true; break; fi
+            sleep 1
+          done
+          if [ "$READY" != "true" ]; then cat /tmp/step55-http.log; exit 1; fi
+          node tests/step-5-5-prototype-smoke.mjs
