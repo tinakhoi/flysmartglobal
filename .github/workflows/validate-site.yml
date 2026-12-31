@@ -65,6 +65,7 @@ jobs:
           NODE
           node --check worker/src/index.js
           node --test tests/platform-integration-contract.test.mjs
+          node --test tests/frontend-frame-contract.test.mjs
           node --check worker/src/report-timezone.js
           node --test tests/admin-report-timezone.test.mjs
           node --test tests/d1-recovery-workflow-smoke.test.mjs
