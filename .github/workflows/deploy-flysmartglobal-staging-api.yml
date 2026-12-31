@@ -237,6 +237,19 @@ jobs:
             console.error("Staging diagnostics test account could not authenticate. Check staging bootstrap configuration; no Production data was accessed.", auth.status, authBody?.error || "invalid session response");
             process.exit(1);
           }
+          const syncResponse = await post("/api/admin/legal/source-sync/run", {}, { cookie, origin: "https://flysmartglobal.pages.dev" });
+          const sync = await syncResponse.json().catch(() => null);
+          if (!syncResponse.ok || sync?.ok !== true || !Number.isFinite(sync.countriesProcessed) || !Number.isFinite(sync.failed)) {
+            console.error("Authenticated global visa source retry failed:", syncResponse.status, sync?.error || sync);
+            process.exit(1);
+          }
+          console.log("Authenticated global visa source retry passed:", JSON.stringify({
+            countriesProcessed: sync.countriesProcessed,
+            failed: sync.failed,
+            failedCountries: sync.failedCountries,
+            nextIndex: sync.nextIndex,
+            cycleFailedCount: sync.cycleFailedCount
+          }));
           const captureResponse = await fetch(base + "/api/admin/legal/check", {
             method: "POST",
             headers: { accept: "application/json", "content-type": "application/json", cookie, origin: "https://flysmartglobal.pages.dev" },
