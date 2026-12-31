@@ -105,20 +105,21 @@ export async function invalidateChangedLegalSource(env, source, checkedAt = now(
 
 export async function runLegalMonitor(env, options = {}) {
   if (!env.DB) throw new Error("D1 binding DB is required for legal-source monitoring.");
-  // Frequent 15-minute runs establish source snapshots without spending Workers AI quota.
+  // Frequent five-minute runs establish source snapshots without spending Workers AI quota.
   // The six-hour run and administrator-triggered check retain AI triage for detected changes.
   const skipAi = options.skipAi === true;
   const aiUsed = skipAi ? 0 : await retryQueuedLegalAi(env);
   const due = await env.DB.prepare(
-    "SELECT id,url,last_content_hash,etag,last_modified,country_code,jurisdiction,topic,agency,title FROM legal_sources WHERE active=1 AND (last_checked_at IS NULL OR (last_error IS NOT NULL AND julianday('now')-julianday(last_checked_at)>=CASE WHEN last_http_status=403 THEN 1.0 WHEN last_http_status=404 THEN 7.0 ELSE 1.0/24.0 END) OR (last_error IS NULL AND julianday('now')-julianday(last_checked_at)>=check_interval_hours/24.0)) ORDER BY CASE WHEN last_error IS NOT NULL THEN 0 ELSE 1 END, CASE WHEN topic='immigration' OR topic LIKE 'immigration_%' OR topic LIKE 'visa%' OR topic LIKE 'border%' OR topic LIKE 'consular%' OR topic LIKE 'fees%' OR topic LIKE 'processing_times%' THEN 0 WHEN topic LIKE 'travel_safety_%' THEN 2 ELSE 1 END, COALESCE(last_checked_at,'1970-01-01T00:00:00Z') ASC, country_code,jurisdiction,id LIMIT 12"
+    "SELECT id,url,last_content_hash,etag,last_modified,country_code,jurisdiction,topic,agency,title FROM legal_sources WHERE active=1 AND (last_checked_at IS NULL OR (last_error IS NOT NULL AND julianday('now')-julianday(last_checked_at)>=CASE WHEN last_http_status IN (403,404) THEN 7.0 WHEN last_http_status BETWEEN 500 AND 599 THEN 0.25 WHEN lower(last_error) LIKE '%subrequest%' THEN 1.0/24.0 WHEN lower(last_error) LIKE '%timeout%' THEN 0.25 ELSE 0.5 END) OR (last_error IS NULL AND julianday('now')-julianday(last_checked_at)>=check_interval_hours/24.0)) ORDER BY CASE WHEN last_error IS NOT NULL THEN 0 ELSE 1 END, CASE WHEN topic='immigration' OR topic LIKE 'immigration_%' OR topic LIKE 'visa%' OR topic LIKE 'border%' OR topic LIKE 'consular%' OR topic LIKE 'fees%' OR topic LIKE 'processing_times%' THEN 0 WHEN topic LIKE 'travel_safety_%' THEN 2 ELSE 1 END, COALESCE(last_checked_at,'1970-01-01T00:00:00Z') ASC, country_code,jurisdiction,id LIMIT 4"
   ).all();
   let aiBudget = skipAi ? 0 : Math.max(0,3-aiUsed); // one queued retry plus at most two fresh analyses per six-hour run; total <= 3
   // A single monitor invocation must stay comfortably below Cloudflare's
-  // outbound subrequest ceiling. Process only 12 sources per run, four at a
-  // time; the five-minute Cron drains the remaining due sources in later runs.
+  // D1 statements also consume Worker subrequest budget. Four sources and two
+  // concurrent origin fetches leave headroom for D1, redirects and runtime work.
+  // The five-minute Cron drains the remaining due sources in later invocations.
   const results = [];
-  for (let offset = 0; offset < due.results.length; offset += 4) {
-    const batchResults = await Promise.allSettled(due.results.slice(offset, offset + 4).map(async source => {
+  for (let offset = 0; offset < due.results.length; offset += 2) {
+    const batchResults = await Promise.allSettled(due.results.slice(offset, offset + 2).map(async source => {
     const headers = { "Accept":"text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8", "User-Agent":"FLYSMARTGLOBAL-LegalSourceMonitor/1.0 (+https://flysmartglobal.pages.dev)" };
     if (source.etag) headers["If-None-Match"] = source.etag;
     if (source.last_modified) headers["If-Modified-Since"] = source.last_modified;
@@ -181,7 +182,7 @@ export async function runLegalMonitor(env, options = {}) {
       return { id:source.id,status:response.status,changed,captured:!previous?.content_text };
     } catch (error) {
       const checkedAt = now();
-      await env.DB.prepare("UPDATE legal_sources SET last_checked_at=?,last_error=? WHERE id=?").bind(checkedAt,String(error?.message || "Fetch failed").slice(0,240),source.id).run();
+      await env.DB.prepare("UPDATE legal_sources SET last_checked_at=?,last_http_status=NULL,last_error=? WHERE id=?").bind(checkedAt,String(error?.message || "Fetch failed").slice(0,240),source.id).run();
       return { id:source.id,error:true };
     }
     }));
