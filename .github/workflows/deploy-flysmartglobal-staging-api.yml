@@ -18,6 +18,7 @@ on:
       - fix/retry-failed-legal-source-captures
       - fix/retry-failed-legal-captures-mainline
       - fix/d1-quota-safe-deploy-and-partner-validation
+      - build/global-integrated-platform
     paths:
       - "worker/**"
       - ".github/workflows/deploy-flysmartglobal-staging-api.yml"
@@ -87,16 +88,55 @@ jobs:
           ADMIN_BOOTSTRAP_SECRET: ${{ secrets.ADMIN_BOOTSTRAP_SECRET }}
           BRAVE_SEARCH_API_KEY: ${{ secrets.BRAVE_SEARCH_API_KEY }}
           OAG_SUBSCRIPTION_KEY: ${{ secrets.OAG_SUBSCRIPTION_KEY }}
+          FLIGHTBYTE_API_KEY: ${{ secrets.FLIGHTBYTE_API_KEY }}
+          FLIGHTBYTE_WEBHOOK_SECRET: ${{ secrets.FLIGHTBYTE_WEBHOOK_SECRET }}
+          AFFILIATE_INGEST_SECRET: ${{ secrets.AFFILIATE_INGEST_SECRET }}
+          TRAVELPAYOUTS_API_TOKEN: ${{ secrets.TRAVELPAYOUTS_API_TOKEN }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          RESEND_FROM: ${{ secrets.RESEND_FROM }}
+          FLIGHTAWARE_API_KEY: ${{ secrets.FLIGHTAWARE_API_KEY }}
+          FLIGHTAWARE_COMMERCIAL_LICENSE_CONFIRMED: ${{ secrets.FLIGHTAWARE_COMMERCIAL_LICENSE_CONFIRMED }}
         run: |
           printf '%s' "$SESSION_SECRET" | npx wrangler secret put SESSION_SECRET --config wrangler.staging.toml
           if [[ -n "$ADMIN_BOOTSTRAP_SECRET" ]]; then printf '%s' "$ADMIN_BOOTSTRAP_SECRET" | npx wrangler secret put ADMIN_BOOTSTRAP_SECRET --config wrangler.staging.toml; fi
           if [[ -n "$BRAVE_SEARCH_API_KEY" ]]; then printf '%s' "$BRAVE_SEARCH_API_KEY" | npx wrangler secret put BRAVE_SEARCH_API_KEY --config wrangler.staging.toml; fi
-          if [[ -n "$OAG_SUBSCRIPTION_KEY" ]]; then printf '%s' "$OAG_SUBSCRIPTION_KEY" | npx wrangler secret put OAG_SUBSCRIPTION_KEY --config wrangler.staging.toml; else echo "::error::OAG_SUBSCRIPTION_KEY is required for live OAG staging smoke."; exit 1; fi
+          if [[ -n "$OAG_SUBSCRIPTION_KEY" ]]; then printf '%s' "$OAG_SUBSCRIPTION_KEY" | npx wrangler secret put OAG_SUBSCRIPTION_KEY --config wrangler.staging.toml; else echo "::warning::OAG_SUBSCRIPTION_KEY is not available as an Actions secret; any existing staging Worker secret is preserved and the live OAG smoke will report its actual configuration."; fi
+          if [[ -n "$FLIGHTBYTE_API_KEY" ]]; then printf '%s' "$FLIGHTBYTE_API_KEY" | npx wrangler secret put FLIGHTBYTE_API_KEY --config wrangler.staging.toml; fi
+          if [[ -n "$FLIGHTBYTE_WEBHOOK_SECRET" ]]; then printf '%s' "$FLIGHTBYTE_WEBHOOK_SECRET" | npx wrangler secret put FLIGHTBYTE_WEBHOOK_SECRET --config wrangler.staging.toml; fi
+          if [[ -n "$AFFILIATE_INGEST_SECRET" ]]; then printf '%s' "$AFFILIATE_INGEST_SECRET" | npx wrangler secret put AFFILIATE_INGEST_SECRET --config wrangler.staging.toml; fi
+          if [[ -n "$TRAVELPAYOUTS_API_TOKEN" ]]; then printf '%s' "$TRAVELPAYOUTS_API_TOKEN" | npx wrangler secret put TRAVELPAYOUTS_API_TOKEN --config wrangler.staging.toml; fi
+          if [[ -n "$RESEND_API_KEY" ]]; then printf '%s' "$RESEND_API_KEY" | npx wrangler secret put RESEND_API_KEY --config wrangler.staging.toml; fi
+          if [[ -n "$RESEND_FROM" ]]; then printf '%s' "$RESEND_FROM" | npx wrangler secret put RESEND_FROM --config wrangler.staging.toml; fi
+          if [[ -n "$FLIGHTAWARE_API_KEY" ]]; then printf '%s' "$FLIGHTAWARE_API_KEY" | npx wrangler secret put FLIGHTAWARE_API_KEY --config wrangler.staging.toml; fi
+          if [[ -n "$FLIGHTAWARE_COMMERCIAL_LICENSE_CONFIRMED" ]]; then printf '%s' "$FLIGHTAWARE_COMMERCIAL_LICENSE_CONFIRMED" | npx wrangler secret put FLIGHTAWARE_COMMERCIAL_LICENSE_CONFIRMED --config wrangler.staging.toml; fi
       - name: Deploy staging Worker
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: npx wrangler deploy --config wrangler.staging.toml
+      - name: Verify live OAG schedule connection in staging
+        env:
+          STAGING_API_URL: https://flysmartglobal-api-staging.tinakhoi0303.workers.dev
+        run: |
+          node --input-type=module <<'NODE'
+          const base = process.env.STAGING_API_URL;
+          const statusResponse = await fetch(base + "/api/aviation/schedule-provider-status", { headers: { accept: "application/json", "cache-control": "no-cache" } });
+          const status = await statusResponse.json().catch(() => null);
+          if (!statusResponse.ok || status?.ok !== true || status?.primaryConfigured !== true) {
+            throw new Error("Staging OAG primary provider is not configured: " + JSON.stringify(status));
+          }
+          const date = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
+          const url = new URL(base + "/api/aviation/airport-arrivals");
+          url.searchParams.set("airport", "JFK");
+          url.searchParams.set("airline", "AA");
+          url.searchParams.set("date", date);
+          const response = await fetch(url, { headers: { accept: "application/json", "cache-control": "no-cache" } });
+          const body = await response.json().catch(() => null);
+          if (!response.ok || body?.ok !== true || body?.provider !== "OAG Flight Info API" || !["LIVE_SCHEDULE_RESULTS", "NO_SCHEDULED_ARRIVALS"].includes(body?.status)) {
+            throw new Error("Live OAG schedule lookup failed: HTTP " + response.status + " " + JSON.stringify(body));
+          }
+          console.log("Live OAG staging schedule connection passed:", JSON.stringify({ provider: body.provider, status: body.status, airport: body.airport, airline: body.airline, date: body.date, returned: body.totalReturned }));
+          NODE
       - name: Smoke test partner application validation without D1
         env:
           STAGING_API_URL: https://flysmartglobal-api-staging.tinakhoi0303.workers.dev
