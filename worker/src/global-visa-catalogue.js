@@ -85,7 +85,11 @@ export async function listGlobalVisaSyncFailures(env, options = {}) {
 
 export async function syncGlobalVisaSources(env, options = {}) {
   if (!env?.DB) throw new Error("D1 binding DB is required for global visa source sync.");
-  const batchSize = Math.max(1, Math.min(60, Number(options.batchSize) || 60));
+  // The scheduled 15-minute ingestion shares a Worker invocation with
+  // discovery/news tasks. Keep its default fetch budget small enough to avoid
+  // Cloudflare's per-invocation subrequest ceiling; explicit test/admin batches
+  // may still request a larger bounded size when run in isolation.
+  const batchSize = Math.max(1, Math.min(60, Number(options.batchSize) || 12));
   const response = await fetch(INDEX_URL, { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(12000) });
   if (!response.ok) throw new Error("Global visa reference index returned HTTP " + response.status);
   const index = await response.json();
