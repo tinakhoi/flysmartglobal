@@ -1587,9 +1587,13 @@ export default {async fetch(request,env,executionCtx){try{return await handle(re
     return;
   }
   if(controller.cron==="*/5 * * * *"){
-    ctx.waitUntil(runLegalMonitor(env,{skipAi:true}).then(result=>{
+    // Preserve the former six-hour AI triage cadence without consuming an
+    // additional account-level Cron trigger on the Workers Free plan.
+    const scheduledAt=new Date(Number(controller.scheduledTime)||Date.now());
+    const runAiTriage=scheduledAt.getUTCMinutes()===0&&scheduledAt.getUTCHours()%6===0;
+    ctx.waitUntil(runLegalMonitor(env,{skipAi:!runAiTriage}).then(result=>{
       if(result?.errors>0)console.warn("Official source capture sweep incomplete",JSON.stringify(result));
-      else console.log("Official source capture sweep completed",JSON.stringify(result));
+      else console.log("Official source capture sweep completed",JSON.stringify({runAiTriage,...result}));
       return result;
     }).catch(error=>{console.error("Official source capture sweep failed",String(error?.message||error));throw error;}));
     return;
