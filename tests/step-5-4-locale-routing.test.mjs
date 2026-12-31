@@ -6,6 +6,7 @@ import worker, { localeRoute, pageLanguage, injectLocaleRuntime, apiOriginForHos
 const manifest = JSON.parse(readFileSync(new URL("../locales/manifest.json", import.meta.url), "utf8"));
 const common = JSON.parse(readFileSync(new URL("../locales/common.json", import.meta.url), "utf8"));
 const languageSwitcherSource = readFileSync(new URL("../fsg-language-switcher.js", import.meta.url), "utf8");
+const travelerNavigationSource = readFileSync(new URL("../traveler-navigation.js", import.meta.url), "utf8");
 
 function pageContext(request, files, bindings = {}) {
   const requested = [];
@@ -193,4 +194,20 @@ test("localized HTML document routes preserve the filename without a trailing sl
   assert.equal(matcher.test("index.htm"), true);
   assert.equal(matcher.test("travel-tools"), false);
   assert.equal((languageSwitcherSource.match(/const suffix = routeSuffix\\(parts\\);/g) || []).length, 2);
+});
+
+
+test("unprefixed pages restore the saved locale before the default English selector", () => {
+  const currentStart = languageSwitcherSource.indexOf("  function current() {");
+  const currentEnd = languageSwitcherSource.indexOf("\n  function routeSuffix", currentStart);
+  assert.ok(currentStart >= 0 && currentEnd > currentStart);
+  const currentSource = languageSwitcherSource.slice(currentStart, currentEnd);
+  assert.ok(currentSource.indexOf("localStorage.getItem(STORAGE)") < currentSource.indexOf('document.getElementById("language")'));
+  assert.match(languageSwitcherSource, /previous !== selected.*fsg:language-changed/);
+  assert.match(travelerNavigationSource, /addEventListener\\("fsg:language-changed",translate\\)/);
+});
+
+test("the universal bridge refreshes after a saved locale is restored", () => {
+  assert.match(languageSwitcherSource, /dispatchEvent\\(new CustomEvent\\("fsg:language-changed"/);
+  assert.match(languageSwitcherSource, /window\\.FSGI18N\\.apply\\(document\\)/);
 });
