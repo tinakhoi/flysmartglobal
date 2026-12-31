@@ -2,7 +2,7 @@
 
 **Audit branch:** `build/global-integrated-platform`  
 **Tracking PR:** #247 (Draft)  
-**Production:** unchanged; no merge or production deployment is authorized by this audit.  
+**Production:** no intentional deployment from the integration branch. A temporary test-file commit was accidentally created and then removed on `main`; the current `main` tree compares to the protected baseline with zero file changes. Cloudflare Pages reported success for the removal commit, but the intermediate commit deployment state could not be confirmed from available deployment metadata.  
 **Purpose:** distinguish source-code wiring, automated contract coverage, Preview behavior, and verified live provider connectivity. These are separate evidence levels.
 
 ## 1. Executive status
@@ -98,6 +98,6 @@ Do not merge PR #247 to `main` or deploy Production until all are true:
 ## 7. Environment protection
 
 - Work remains on `build/global-integrated-platform` and PR #247.
-- Production deployment has not been initiated.
+- No intentional Production deployment was initiated from this integration work. Because the temporary main commit triggered a Cloudflare Pages check, verify the Pages deployment history before treating Production as untouched.
 - No paid translation provider, paid Cloudflare upgrade or new paid provider is introduced by this audit.
 - Never print, commit or include API secrets in test output or health responses.
