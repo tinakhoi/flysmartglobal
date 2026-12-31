@@ -19,12 +19,12 @@ test("API health separates credential presence from live provider verification",
   const data=await response.json();
   assert.equal(response.status,200);
   assert.equal(data.connectionEvidence.flightByte.apiKeyConfigured,true);
-  assert.equal(data.connectionEvidence.flightByte.liveProviderVerified,false);
+  assert.equal(data.connectionEvidence.flightByte.liveProviderVerification,"not_probed");
   assert.equal(data.connectionEvidence.oag.subscriptionKeyConfigured,true);
-  assert.equal(data.connectionEvidence.oag.liveProviderVerified,false);
-  assert.equal(data.connectionEvidence.travelpayouts.liveProviderVerified,false);
-  assert.equal(data.connectionEvidence.resend.liveEmailVerified,false);
-  assert.equal(data.connectionEvidence.braveSearch.liveSearchVerified,false);
-  assert.equal(data.connectionEvidence.workersAI.liveInferenceVerified,false);
+  assert.equal(data.connectionEvidence.oag.liveProviderVerification,"not_probed");
+  assert.equal(data.connectionEvidence.travelpayouts.liveProviderVerification,"not_probed");
+  assert.equal(data.connectionEvidence.resend.liveEmailVerification,"not_probed");
+  assert.equal(data.connectionEvidence.braveSearch.liveSearchVerification,"not_probed");
+  assert.equal(data.connectionEvidence.workersAI.liveInferenceVerification,"not_probed");
   assert.equal(JSON.stringify(data).includes("configured-oag-test-key"),false,"health must never expose provider secrets");
 });
