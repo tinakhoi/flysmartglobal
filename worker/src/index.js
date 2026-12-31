@@ -747,8 +747,12 @@ async function handle(request,env,executionCtx){
       const daily=await env.DB.prepare("SELECT COUNT(*) AS n FROM auth_attempts WHERE attempt_key=? AND attempted_at>datetime('now','-1 day')").bind(rateKey).first();
       if(Number(daily?.n||0)>=50)return json({ok:true,status:"SCHEDULE_RATE_LIMITED",provider:"OAG Flight Info API",flights:[],message:"Daily live schedule lookup limit reached."},200,headers);
       await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) VALUES(?,?)").bind(randomId(),rateKey).run();
-      const upstream=new URL("https://api.oag.com/flight-instances");
+      // OAG Flight Info v2 requires both departure and arrival date filters.
+      // Include the previous local calendar day for overnight services arriving on `date`.
+      const departureDate=new Date(Date.parse(date+"T00:00:00Z")-86400000).toISOString().slice(0,10);
+      const upstream=new URL("https://api.oag.com/flight-instances/");
       upstream.searchParams.set("version","v2");
+      upstream.searchParams.set("DepartureDateTime",departureDate+"/"+date);
       upstream.searchParams.set("ArrivalDateTime",date);
       upstream.searchParams.set("ArrivalAirport",airport);
       upstream.searchParams.set("CarrierCode",operator);
