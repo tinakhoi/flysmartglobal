@@ -2205,8 +2205,12 @@ if(SpeechRecognitionAPI){
     // bridge is reached. Fall back to the existing first-party API Worker.
     // Its CORS allowlist already includes the Pages and custom production domains.
     if (response.status === 405) {
-      console.warn('Pages chat route returned HTTP 405; retrying through the first-party API Worker.');
-      response = await fetch('https://flysmartglobal-api.tinakhoi0303.workers.dev/api/chat', chatRequest);
+      console.warn('Pages chat route returned HTTP 405; retrying through the environment-matched first-party API Worker.');
+      const productionApiHosts = new Set(["flysmartglobal.pages.dev", "flysmartglobalworld.com", "www.flysmartglobalworld.com"]);
+      const fallbackApiOrigin = productionApiHosts.has(location.hostname.toLowerCase())
+        ? "https://flysmartglobal-api.tinakhoi0303.workers.dev"
+        : "https://flysmartglobal-api-staging.tinakhoi0303.workers.dev";
+      response = await fetch(fallbackApiOrigin + "/api/chat", chatRequest);
     }
 
     // Do not call response.json() blindly: an empty Pages/Worker response
