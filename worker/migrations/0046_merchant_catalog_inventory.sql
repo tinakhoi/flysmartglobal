@@ -66,7 +66,7 @@ CREATE TABLE IF NOT EXISTS store_hours (
   created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
   updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
   CHECK((is_closed=1 AND opens_at IS NULL AND closes_at IS NULL) OR
-        (is_closed=0 AND opens_at GLOB '[0-2][0-9]:[0-5][0-9]' AND closes_at GLOB '[0-2][0-9]:[0-5][0-9]'))
+        (is_closed=0 AND (opens_at GLOB '[0-1][0-9]:[0-5][0-9]' OR opens_at GLOB '2[0-3]:[0-5][0-9]') AND (closes_at GLOB '[0-1][0-9]:[0-5][0-9]' OR closes_at GLOB '2[0-3]:[0-5][0-9]')))
 );
 CREATE UNIQUE INDEX IF NOT EXISTS idx_store_hours_branch_day
   ON store_hours(branch_id,day_of_week);
@@ -77,10 +77,57 @@ CREATE TABLE IF NOT EXISTS service_areas (
   branch_id TEXT REFERENCES business_branches(id) ON DELETE CASCADE,
   area_type TEXT NOT NULL CHECK(area_type IN ('radius','postal_codes','polygon','country')),
   country_code TEXT NOT NULL CHECK(length(country_code)=2 AND country_code=upper(country_code)),
-  area_data_json TEXT NOT NULL,
+  area_data_json TEXT NOT NULL CHECK(json_valid(area_data_json)),
   is_active INTEGER NOT NULL DEFAULT 1 CHECK(is_active IN (0,1)),
   created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
   updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
 );
 CREATE INDEX IF NOT EXISTS idx_service_areas_business_active
   ON service_areas(business_id,is_active);
+
+-- Keep branch inventory and service-area ownership inside one merchant tenant.
+CREATE TRIGGER IF NOT EXISTS trg_branch_inventory_tenant_insert
+BEFORE INSERT ON branch_inventory
+BEGIN
+  SELECT CASE WHEN
+    (SELECT business_id FROM business_branches WHERE id=NEW.branch_id) IS NULL OR
+    (SELECT business_id FROM business_branches WHERE id=NEW.branch_id) !=
+    (SELECT business_id FROM products WHERE id=NEW.product_id)
+  THEN RAISE(ABORT,'branch inventory tenant mismatch') END;
+  SELECT CASE WHEN NEW.variant_id IS NOT NULL AND NOT EXISTS(
+    SELECT 1 FROM product_variants WHERE id=NEW.variant_id AND product_id=NEW.product_id
+  ) THEN RAISE(ABORT,'inventory variant does not belong to product') END;
+  SELECT CASE WHEN (SELECT item_type FROM products WHERE id=NEW.product_id)!='product'
+  THEN RAISE(ABORT,'service items cannot have stock inventory') END;
+END;
+
+CREATE TRIGGER IF NOT EXISTS trg_branch_inventory_tenant_update
+BEFORE UPDATE OF branch_id,product_id,variant_id ON branch_inventory
+BEGIN
+  SELECT CASE WHEN
+    (SELECT business_id FROM business_branches WHERE id=NEW.branch_id) IS NULL OR
+    (SELECT business_id FROM business_branches WHERE id=NEW.branch_id) !=
+    (SELECT business_id FROM products WHERE id=NEW.product_id)
+  THEN RAISE(ABORT,'branch inventory tenant mismatch') END;
+  SELECT CASE WHEN NEW.variant_id IS NOT NULL AND NOT EXISTS(
+    SELECT 1 FROM product_variants WHERE id=NEW.variant_id AND product_id=NEW.product_id
+  ) THEN RAISE(ABORT,'inventory variant does not belong to product') END;
+  SELECT CASE WHEN (SELECT item_type FROM products WHERE id=NEW.product_id)!='product'
+  THEN RAISE(ABORT,'service items cannot have stock inventory') END;
+END;
+
+CREATE TRIGGER IF NOT EXISTS trg_service_area_tenant_insert
+BEFORE INSERT ON service_areas
+WHEN NEW.branch_id IS NOT NULL
+BEGIN
+  SELECT CASE WHEN (SELECT business_id FROM business_branches WHERE id=NEW.branch_id) != NEW.business_id
+  THEN RAISE(ABORT,'service area tenant mismatch') END;
+END;
+
+CREATE TRIGGER IF NOT EXISTS trg_service_area_tenant_update
+BEFORE UPDATE OF business_id,branch_id ON service_areas
+WHEN NEW.branch_id IS NOT NULL
+BEGIN
+  SELECT CASE WHEN (SELECT business_id FROM business_branches WHERE id=NEW.branch_id) != NEW.business_id
+  THEN RAISE(ABORT,'service area tenant mismatch') END;
+END;
