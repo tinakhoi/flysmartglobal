@@ -320,9 +320,6 @@ jobs:
             exit 1
           fi
           printf '%s' "$STATUS" | jq '{build_config:.result.build_config,latest_stage:.result.latest_stage}'
-            echo "::error::Cloudflare completed the GitHub-push Preview without activating its Pages Advanced Mode runtime."
-            exit 1
-          fi
           printf '%s' "$STATUS" | jq '{environment:.result.environment,deployment_trigger:.result.deployment_trigger,build_config:.result.build_config,latest_stage:.result.latest_stage}'
           echo "Cloudflare deployment metadata received; runtime acceptance will be based on the live Advanced Mode probe, not the legacy uses_functions flag."
           echo "Retrieving the actual Cloudflare Pages build log for this deployment."
