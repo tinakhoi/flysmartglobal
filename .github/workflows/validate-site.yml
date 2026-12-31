@@ -31,31 +31,28 @@ jobs:
         run: |
           python scripts/validate_site.py
           python scripts/validate_emergency.py
-          node --check functions/_middleware.js
-          node --check functions/api/chat.js
-          node --check functions/api/runtime-probe.js
-          node --check 'functions/api/[[path]].js'
+          node --check _worker.js
           node scripts/build-pages.mjs
           node --input-type=module <<'NODE'
           import { access, readFile } from "node:fs/promises";
-          const required = ["dist/index.html", "dist/_routes.json", "functions/_middleware.js", "functions/api/chat.js", "functions/api/[[path]].js", "functions/api/runtime-probe.js"];
+          const required = ["dist/index.html", "dist/_routes.json", "_worker.js", "dist/_worker.js"];
           for (const path of required) await access(path);
-          for (const forbidden of ["dist/functions", "dist/_worker.js", "_worker.js"]) {
-            try { await access(forbidden); throw new Error("Unexpected Advanced Mode artifact in Pages Functions build: " + forbidden); }
+          for (const forbidden of ["dist/functions", "functions"]) {
+            try { await access(forbidden); throw new Error("Unexpected duplicate Pages Functions artifact in Advanced Mode build: " + forbidden); }
             catch (error) { if (error?.code !== "ENOENT") throw error; }
           }
           const routes = JSON.parse(await readFile("dist/_routes.json", "utf8"));
-          if (routes.version !== 1 || routes.include.join(",") !== "/api,/api/*" || routes.exclude.length !== 0) {
-            throw new Error("Pages Functions route manifest must invoke the shared handler for /api and /api/* only.");
+          if (routes.version !== 1 || routes.include.join(",") !== "/*" || routes.exclude.length !== 0) {
+            throw new Error("Advanced Mode route manifest must send all requests through the single Worker.");
           }
-          const middleware = await readFile("functions/_middleware.js", "utf8");
-          if (!middleware.includes('requestUrl.pathname === "/api/chat"') ||
-              !middleware.includes('requestUrl.pathname.startsWith("/api/")') ||
-              !middleware.includes("context.next") ||
-              !middleware.includes("pages-functions-middleware")) {
-            throw new Error("The single Pages Functions middleware is missing chat, API proxy, or static asset dispatch.");
+          const worker = await readFile("_worker.js", "utf8");
+          if (!worker.includes('requestUrl.pathname === "/api/chat"') ||
+              !worker.includes('requestUrl.pathname.startsWith("/api/")') ||
+              !worker.includes("env.ASSETS.fetch") ||
+              !worker.includes("pages-advanced-worker")) {
+            throw new Error("The single Advanced Mode worker is missing chat, API proxy, or static asset dispatch.");
           }
-          console.log("Pages Functions verified: one root middleware handles API and locale routing before static assets.");
+          console.log("Advanced Mode verified: one root Worker handles API and locale routing before static assets.");
           NODE
           node --check worker/src/index.js
           node --check worker/src/report-timezone.js
@@ -259,7 +256,7 @@ jobs:
             exit 1
           fi
           printf '%s' "$CURRENT" | jq '{name:.result.name,subdomain:.result.subdomain,source_type:.result.source.type,production_branch:.result.production_branch,preview_script_name:.result.preview_script_name,production_script_name:.result.production_script_name,uses_functions:.result.uses_functions,build_config:.result.build_config,preview_build_config:.result.deployment_configs.preview.build_config,preview_env_var_names:((.result.deployment_configs.preview.env_vars // {}) | to_entries | map({name:.key,type:.value.type})),production_env_var_names:((.result.deployment_configs.production.env_vars // {}) | to_entries | map({name:.key,type:.value.type}))}'
-          echo "Configuring Git-integrated Pages Functions build: node scripts/build-pages.mjs -> dist."
+          echo "Configuring Git-integrated Pages Advanced Mode build: node scripts/build-pages.mjs -> dist."
           UPDATED="$(curl --fail-with-body --silent --show-error -X PATCH "$API" \
             -H "$AUTH" -H 'Content-Type: application/json' \
             --data '{"build_config":{"build_command":"node scripts/build-pages.mjs","destination_dir":"dist","root_dir":"/"},"deployment_configs":{"preview":{"build_config":{"build_command":"node scripts/build-pages.mjs","destination_dir":"dist","root_dir":"/"}}}}')"
@@ -325,11 +322,11 @@ jobs:
           USES_FUNCTIONS="$(printf '%s' "$STATUS" | jq -r '.result.uses_functions // false')"
           if [ "$USES_FUNCTIONS" != "true" ]; then
             printf '%s' "$STATUS" | jq '{uses_functions:.result.uses_functions,build_config:.result.build_config,latest_stage:.result.latest_stage}'
-            echo "::error::Cloudflare completed the GitHub-push Preview without activating its Pages Worker/Functions runtime."
+            echo "::error::Cloudflare completed the GitHub-push Preview without activating its Pages Advanced Mode runtime."
             exit 1
           fi
           printf '%s' "$STATUS" | jq '{uses_functions:.result.uses_functions,environment:.result.environment,deployment_trigger:.result.deployment_trigger,build_config:.result.build_config,latest_stage:.result.latest_stage}'
-          echo "Cloudflare confirms the GitHub-push Preview includes Pages Worker/Functions runtime."
+          echo "Cloudflare confirms the GitHub-push Preview includes the Pages Advanced Mode runtime."
           echo "Retrieving the actual Cloudflare Pages build log for this deployment."
           BUILD_LOGS="$(curl --fail-with-body --silent --show-error --max-time 45 --retry 2 --retry-delay 2 "$API/deployments/$DEPLOYMENT_ID/history/logs" -H "$AUTH")"
           if ! printf '%s' "$BUILD_LOGS" | jq -e '.success == true' >/dev/null; then
@@ -338,7 +335,7 @@ jobs:
             exit 1
           fi
           printf '%s' "$BUILD_LOGS" | jq -r '.result.data[]?.line // empty' | grep -Ei 'build command|build output|worker|_worker|advanced mode|dist|error|warning|functions|route' | tail -n 100 || true
-          if ! printf '%s' "$BUILD_LOGS" | jq -r '.result.data[]?.line // empty' | grep -Fq 'Cloudflare Pages Functions static output built'; then
+          if ! printf '%s' "$BUILD_LOGS" | jq -r '.result.data[]?.line // empty' | grep -Fq 'Cloudflare Pages Advanced Mode output built'; then
             echo "::error::Cloudflare Git build did not execute scripts/build-pages.mjs; inspect the deployment log above before changing Worker code."
             exit 1
           fi
@@ -348,7 +345,7 @@ jobs:
           for candidate in "$ALIAS_URL" "$IMMUTABLE_URL"; do
             [ -n "$candidate" ] || continue
             RUNTIME_HEADERS="$(curl --silent --show-error --max-time 8 -H 'Accept: application/json' -D - -o /dev/null "$candidate/api/runtime-probe?fsg_runtime_probe=$SOURCE_COMMIT" || true)"
-            if ! printf '%s' "$RUNTIME_HEADERS" | tr '[:upper:]' '[:lower:]' | grep -qi 'x-fsg-pages-functions: pages-runtime-probe'; then
+            if ! printf '%s' "$RUNTIME_HEADERS" | tr '[:upper:]' '[:lower:]' | grep -qi 'x-fsg-pages-worker: advanced-mode'; then
               echo "Direct Pages Functions route did not execute at $candidate; response:"
               curl --silent --show-error --max-time 8 -H 'Accept: application/json' -D - "$candidate/api/runtime-probe?fsg_runtime_body=$SOURCE_COMMIT" -o /tmp/fsg-runtime-probe.txt || true
               head -c 500 /tmp/fsg-runtime-probe.txt || true
@@ -358,7 +355,7 @@ jobs:
             READY=false
             for attempt in $(seq 1 30); do
               HEADERS="$(curl --silent --show-error --max-time 8 -D - -o /dev/null "$candidate/api/chat?fsg_worker_probe=$SOURCE_COMMIT-$attempt" || true)"
-              if printf '%s' "$HEADERS" | tr '[:upper:]' '[:lower:]' | grep -qi 'x-fsg-gemini-handler: pages-functions-middleware'; then
+              if printf '%s' "$HEADERS" | tr '[:upper:]' '[:lower:]' | grep -qi 'x-fsg-gemini-handler: pages-advanced-worker'; then
                 PREVIEW_URL="$candidate"
                 READY=true
                 break
@@ -371,11 +368,11 @@ jobs:
             head -c 500 /tmp/fsg-chat-probe.txt || true
           done
           if [ -z "$PREVIEW_URL" ]; then
-            echo "::error::Git-integrated Preview still does not invoke the root Pages Functions middleware."
+            echo "::error::Git-integrated Preview still does not invoke the root Pages Advanced Mode worker."
             exit 1
           fi
           echo "preview_url=$PREVIEW_URL" >> "$GITHUB_OUTPUT"
-          echo "Pages Functions handler is active at $PREVIEW_URL."
+          echo "Pages Advanced Mode worker is active at $PREVIEW_URL."
       - name: Diagnose Pages Functions routing and Gemini binding
         if: success() && (github.ref == 'refs/heads/main' || github.event_name == 'pull_request')
         run: |
