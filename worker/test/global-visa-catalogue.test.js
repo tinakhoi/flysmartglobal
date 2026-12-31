@@ -273,4 +273,9 @@ test("admin visa sync diagnostics paginate and filter failure history without tr
   assert.match(calls[2].sql,/resolved_at IS NULL/);
   assert.match(calls[2].sql,/country_code=\?/);
   assert.deepEqual(calls[2].values,["travelrequirements-primary-sources","MX",10,10]);
+
+  const fractional=await listGlobalVisaSyncFailures({DB},{page:"2.9",pageSize:"10.9",status:"open",countryCode:"MX"});
+  assert.equal(fractional.page,2,"page numbers must be normalized to whole integers");
+  assert.equal(fractional.pageSize,10,"page sizes must be normalized to whole integers");
+  assert.deepEqual(calls[5].values,["travelrequirements-primary-sources","MX",10,10],"fractional query values must never reach SQLite LIMIT/OFFSET");
 });
