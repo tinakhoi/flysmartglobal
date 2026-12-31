@@ -140,5 +140,5 @@ test("switching locale on an .html page preserves its filename exactly", async (
     constructor() { this.type = "change"; }
     stopImmediatePropagation() { this.immediateStopped = true; }
   })());
-  assert.deepEqual(app.navigations, ["https://flysmartglobal.pages.dev/de/visa-guide.html"]);
+  assert.deepEqual(app.navigations, ["/de/visa-guide.html"]);
 });
