@@ -260,6 +260,13 @@ jobs:
             console.error("Authenticated official-source capture run failed:", captureResponse.status, capture?.error || capture);
             process.exit(1);
           }
+          console.log("Authenticated official-source capture result:", JSON.stringify({
+            checked: capture.checked,
+            captured: capture.captured,
+            changed: capture.changed,
+            errors: capture.errors,
+            failures: capture.failures
+          }));
           const response = await fetch(base + "/api/admin/legal/source-sync-failures?status=open&page=1&pageSize=100", {
             headers: { accept: "application/json", cookie, "cache-control": "no-cache", origin: "https://flysmartglobal.pages.dev" }
           });
