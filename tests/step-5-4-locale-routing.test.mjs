@@ -269,7 +269,7 @@ test("Partner Hub and Trust navigation buttons always have working destinations"
 
 test("traveler navigation has complete labels for all 15 locales", () => {
   const start = travelerNavigationSource.indexOf("const copy=");
-  const end = travelerNavigationSource.indexOf(";\\n  const icon=", start);
+  const end = travelerNavigationSource.indexOf(";" + String.fromCharCode(10) + "  const icon=", start);
   assert.ok(start >= 0 && end > start, "traveler navigation dictionary must be present");
   const expression = travelerNavigationSource.slice(start + "const copy=".length, end);
   const dictionaries = vm.runInNewContext("(" + expression + ")");
@@ -283,6 +283,6 @@ test("traveler navigation has complete labels for all 15 locales", () => {
       assert.ok(dictionaries[locale][key].trim(), locale + "." + key + " must not be empty");
     }
   }
-  assert.match(travelerNavigationSource, /window\\.FSGI18N\\?\\.language\\?\\.\\(\\)/);
-  assert.match(travelerNavigationSource, /window\\.FSG_ROUTE_LOCALE/);
+  assert.ok(travelerNavigationSource.includes("window.FSGI18N?.language?.()"));
+  assert.ok(travelerNavigationSource.includes("window.FSG_ROUTE_LOCALE"));
 });
