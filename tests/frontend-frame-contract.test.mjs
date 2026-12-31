@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readdir, readFile, stat } from "node:fs/promises";
+import { readdir, readFile } from "node:fs/promises";
 import { join, relative } from "node:path";
 
 const root = new URL("../", import.meta.url);
@@ -35,8 +35,8 @@ test("every HTML page local script and stylesheet reference resolves to a reposi
   for (const pagePath of htmlPages) {
     const html = await readFile(pagePath, "utf8");
     const refs = [
-      ...[...html.matchAll(/<script\\b[^>]*\\bsrc=["']([^"']+)["']/gi)].map((match) => ({ kind: "script", value: match[1] })),
-      ...[...html.matchAll(/<link\\b[^>]*\\bhref=["']([^"']+)["']/gi)].map((match) => ({ kind: "link", value: match[1] }))
+      ...[...html.matchAll(/<script\b[^>]*\bsrc=["']([^"']+)["']/gi)].map((match) => ({ kind: "script", value: match[1] })),
+      ...[...html.matchAll(/<link\b[^>]*\bhref=["']([^"']+)["']/gi)].map((match) => ({ kind: "link", value: match[1] }))
     ];
     for (const ref of refs) {
       const asset = localAssetPath(ref.value, pagePath);
@@ -62,7 +62,7 @@ test("the primary frontend shell and all module pages exist", async () => {
   for (const page of requiredPages) assert.ok(knownFiles.has(page), "missing page: " + page);
   for (const page of htmlPages) {
     const html = await readFile(page, "utf8");
-    assert.match(html, /<html\\b/i, "HTML document root missing: " + relative(rootPath, page));
-    assert.match(html, /<body\\b/i, "body element missing: " + relative(rootPath, page));
+    assert.match(html, /<html\b/i, "HTML document root missing: " + relative(rootPath, page));
+    assert.match(html, /<body\b/i, "body element missing: " + relative(rootPath, page));
   }
 });
