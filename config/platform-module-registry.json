@@ -22,7 +22,8 @@
       "id": "flight-discovery",
       "name": "Flight Search & Discovery",
       "frontend": [
-        "flight-search.js"
+        "flight-search.js",
+        "index.html"
       ],
       "worker": [
         "worker/src/index.js",
@@ -47,7 +48,8 @@
       "frontend": [
         "flight-price-alerts.js",
         "my-trips.js",
-        "visa-immigration.js"
+        "visa-immigration.js",
+        "trip-planning.js"
       ],
       "worker": [
         "worker/src/index.js",
