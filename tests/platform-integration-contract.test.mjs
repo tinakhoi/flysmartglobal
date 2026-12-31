@@ -94,13 +94,13 @@ test("Pages Advanced Mode injects one locale-aware affiliate tracker across serv
 });
 
 
-test("every literal API route matcher is owned by a module or declared as shared infrastructure", () => {
-  const exact = [...workerEntry.matchAll(/\bpath\s*(?:===|==)\s*["'](\/api\/[^"']+)["']/g)].map(match => match[1]);
-  const prefixes = [...workerEntry.matchAll(/\bpath\.startsWith\(\s*["'](\/api\/[^"']+)["']\s*\)/g)].map(match => match[1]);
+test("every literal API and webhook route matcher is owned by a module or declared as shared infrastructure", () => {
+  const exact = [...workerEntry.matchAll(/\bpath\s*(?:===|==)\s*["']((?:\/api|\/hooks)\/[^"']+)["']/g)].map(match => match[1]);
+  const prefixes = [...workerEntry.matchAll(/\bpath\.startsWith\(\s*["']((?:\/api|\/hooks)\/[^"']+)["']\s*\)/g)].map(match => match[1]);
   const declared = new Set([
     ...(registry.sharedApi || []),
     ...registry.modules.flatMap(module => module.workerApi)
   ]);
   const uncovered = [...new Set([...exact, ...prefixes])].filter(route => !declared.has(route));
-  assert.deepEqual(uncovered, [], "Unowned Worker API route matchers: " + uncovered.join(", "));
+  assert.deepEqual(uncovered, [], "Unowned Worker route matchers: " + uncovered.join(", "));
 });
