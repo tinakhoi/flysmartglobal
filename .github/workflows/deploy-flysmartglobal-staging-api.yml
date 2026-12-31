@@ -293,6 +293,16 @@ jobs:
             console.log("SKIP: ADMIN_BOOTSTRAP_SECRET is not configured; authenticated D1 diagnostics were not queried.");
             process.exit(0);
           }
+          const quotaProbe = await fetch(base + "/api/legal/coverage", { headers: { accept: "application/json", "cache-control": "no-cache" } });
+          const quotaBody = await quotaProbe.json().catch(() => null);
+          if (quotaProbe.status === 503 && quotaBody?.code === "D1_DAILY_ROW_READ_LIMIT") {
+            console.warn("BLOCKED, NOT PASSED: staging D1 daily read allowance is exhausted. Authenticated D1 sync diagnostics and source capture are deferred until quota reset; deployment and non-D1 API smoke checks remain valid.");
+            process.exit(0);
+          }
+          if (!quotaProbe.ok || quotaBody?.ok !== true) {
+            console.error("Staging D1 preflight failed for a reason other than a recognized daily quota limit:", quotaProbe.status, quotaBody);
+            process.exit(1);
+          }
           const email = "fsg-staging-diagnostics@flysmartglobal.invalid";
           const password = "FSG-Staging-Diagnostics-" + createHash("sha256").update(secret).digest("hex").slice(0, 40);
           async function post(path, body, headers = {}) {
