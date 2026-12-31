@@ -129,6 +129,7 @@ jobs:
           done
           if [ "$READY" != "true" ]; then cat /tmp/fsg-http.log; exit 1; fi
           node tests/translation-handoff-smoke.mjs
+          node tests/fsg-pagewide-translation-browser-smoke.mjs
       - name: Step 5.2 translator browser smoke
         timeout-minutes: 8
         run: |
