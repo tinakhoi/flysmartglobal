@@ -26,7 +26,7 @@ CREATE TABLE IF NOT EXISTS product_variants (
   id TEXT PRIMARY KEY,
   product_id TEXT NOT NULL REFERENCES products(id) ON DELETE CASCADE,
   sku TEXT,
-  options_json TEXT NOT NULL DEFAULT '{}',
+  options_json TEXT NOT NULL DEFAULT '{}' CHECK(json_valid(options_json)),
   price_minor INTEGER CHECK(price_minor IS NULL OR price_minor >= 0),
   status TEXT NOT NULL DEFAULT 'draft' CHECK(status IN ('draft','active','archived')),
   created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
@@ -130,4 +130,20 @@ WHEN NEW.branch_id IS NOT NULL
 BEGIN
   SELECT CASE WHEN (SELECT business_id FROM business_branches WHERE id=NEW.branch_id) != NEW.business_id
   THEN RAISE(ABORT,'service area tenant mismatch') END;
+END;
+
+CREATE TRIGGER IF NOT EXISTS trg_product_type_change_reject_existing_inventory
+BEFORE UPDATE OF item_type ON products
+WHEN NEW.item_type='service' AND OLD.item_type!='service'
+ AND EXISTS(SELECT 1 FROM branch_inventory WHERE product_id=OLD.id)
+BEGIN
+  SELECT RAISE(ABORT,'remove branch inventory before changing a product into a service');
+END;
+
+CREATE TRIGGER IF NOT EXISTS trg_product_variant_reject_inventory_reparent
+BEFORE UPDATE OF product_id ON product_variants
+WHEN NEW.product_id!=OLD.product_id
+ AND EXISTS(SELECT 1 FROM branch_inventory WHERE variant_id=OLD.id)
+BEGIN
+  SELECT RAISE(ABORT,'cannot reassign a variant already used by branch inventory');
 END;
