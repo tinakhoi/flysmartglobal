@@ -49,7 +49,7 @@ test("global visa source sync processes a bounded country batch and never verifi
 
 test("scheduled global visa source sync defaults to a 12-country fetch batch",async()=>{
   const originalFetch=globalThis.fetch;
-  const destinations=Array.from({length:20},(_,index)=>({
+  const destinations=Array.from({length:120},(_,index)=>({
     iso2:String.fromCharCode(65+Math.floor(index/26))+String.fromCharCode(65+index%26),
     name:"Country "+index,
     url:"https://travelrequirements.info/data/destinations/"+index+".json"
@@ -71,7 +71,7 @@ test("scheduled global visa source sync defaults to a 12-country fetch batch",as
   };
   try{
     const result=await syncGlobalVisaSources({DB});
-    assert.equal(result.totalDestinations,20);
+    assert.equal(result.totalDestinations,120);
     assert.equal(result.countriesProcessed,12);
     assert.equal(result.nextIndex,12);
     assert.equal(recordFetches,12);
