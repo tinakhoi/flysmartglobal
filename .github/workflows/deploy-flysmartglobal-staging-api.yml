@@ -14,6 +14,7 @@ on:
       - feat/global-travel-intelligence-search
       - feat/step54-global-15-language-platform
       - fix/cloudflare-preview-api-bridge-json
+      - fix/retry-failed-legal-source-captures
     paths:
       - "worker/**"
       - ".github/workflows/deploy-flysmartglobal-staging-api.yml"
@@ -236,6 +237,19 @@ jobs:
             console.error("Staging diagnostics test account could not authenticate. Check staging bootstrap configuration; no Production data was accessed.", auth.status, authBody?.error || "invalid session response");
             process.exit(1);
           }
+          const syncResponse = await post("/api/admin/legal/source-sync/run", {}, { cookie, origin: "https://flysmartglobal.pages.dev" });
+          const sync = await syncResponse.json().catch(() => null);
+          if (!syncResponse.ok || sync?.ok !== true || !Number.isFinite(sync.countriesProcessed) || !Number.isFinite(sync.failed)) {
+            console.error("Authenticated global visa source retry failed:", syncResponse.status, sync?.error || sync);
+            process.exit(1);
+          }
+          console.log("Authenticated global visa source retry passed:", JSON.stringify({
+            countriesProcessed: sync.countriesProcessed,
+            failed: sync.failed,
+            failedCountries: sync.failedCountries,
+            nextIndex: sync.nextIndex,
+            cycleFailedCount: sync.cycleFailedCount
+          }));
           const captureResponse = await fetch(base + "/api/admin/legal/check", {
             method: "POST",
             headers: { accept: "application/json", "content-type": "application/json", cookie, origin: "https://flysmartglobal.pages.dev" },
@@ -246,6 +260,13 @@ jobs:
             console.error("Authenticated official-source capture run failed:", captureResponse.status, capture?.error || capture);
             process.exit(1);
           }
+          console.log("Authenticated official-source capture result:", JSON.stringify({
+            checked: capture.checked,
+            captured: capture.captured,
+            changed: capture.changed,
+            errors: capture.errors,
+            failures: capture.failures
+          }));
           const response = await fetch(base + "/api/admin/legal/source-sync-failures?status=open&page=1&pageSize=100", {
             headers: { accept: "application/json", cookie, "cache-control": "no-cache", origin: "https://flysmartglobal.pages.dev" }
           });
