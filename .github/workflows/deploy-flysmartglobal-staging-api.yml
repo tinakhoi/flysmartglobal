@@ -15,6 +15,7 @@ on:
       - feat/step54-global-15-language-platform
       - fix/cloudflare-preview-api-bridge-json
       - fix/retry-failed-legal-source-captures
+      - fix/retry-failed-legal-captures-mainline
     paths:
       - "worker/**"
       - ".github/workflows/deploy-flysmartglobal-staging-api.yml"
