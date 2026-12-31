@@ -1478,9 +1478,17 @@ async function handle(request,env,executionCtx){
     return json({ok:true,status:b.status},200,headers);
   }
 
-    if(path==="/api/admin/affiliate/sync"&&method==="POST"){
+  if(path==="/api/admin/affiliate/sync"&&method==="POST"){
     if(!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
     const result=await syncTravelpayoutsFinance(env);
+    await audit(env,user.id,"affiliate.finance.sync","affiliate_finance",null,{
+      status:result.skipped?"skipped":Number(result.failed||0)>0?"partial_or_failed":"completed",
+      actionsSynced:Number(result.actionsSynced||0),
+      payoutsSynced:Number(result.payoutsSynced||0),
+      snapshotsSynced:Number(result.snapshotsSynced||0),
+      failed:Number(result.failed||0),
+      skipped:result.skipped||null
+    });
     return json({ok:true,result},200,headers);
   }
   if(path==="/api/admin/audit-logs"&&method==="GET"){
