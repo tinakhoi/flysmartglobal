@@ -116,12 +116,11 @@
     embassy.onclick=()=>window.open(mapsUrl("Embassy or consulate of "+passport.options[passport.selectedIndex].text+" in "+destination.options[destination.selectedIndex].text),"_blank","noopener");
   }
   async function geocodeCity(city){
-    const url="https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=1&q="+encodeURIComponent(city);
-    const response=await fetch(url,{headers:{Accept:"application/json"}});
+    const response=await fetch("/api/emergency/geocode",{method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify({q:city})});
     if(!response.ok)throw new Error("geocode");
-    const rows=await response.json(); if(!rows.length)throw new Error("notfound");
-    const item=rows[0], parts=String(item.display_name||"").split(",").map(x=>x.trim());
-    const code=String(item.address?.country_code||"").toUpperCase();
+    const data=await response.json(),item=data.results?.[0];if(!item)throw new Error("notfound");
+    const parts=String(item.display_name||item.name||"").split(",").map(x=>x.trim());
+    const code=String(item.country_code||"").toUpperCase();
     if(code&&countries.some(x=>x[0]===code))destination.value=code;
     current={lat:Number(item.lat),lon:Number(item.lon),countryCode:code,label:parts.slice(0,3).join(", ")||city};
     $("fsg-emg-status").textContent=copy[lang()].locationFound+" "+current.label;
@@ -140,12 +139,13 @@
     navigator.geolocation.getCurrentPosition(async pos=>{
       try{
         const {latitude,longitude}=pos.coords;
-        const response=await fetch("https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat="+encodeURIComponent(latitude)+"&lon="+encodeURIComponent(longitude));
+        const response=await fetch("/api/emergency/geocode",{method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify({lat:latitude,lon:longitude})});
         if(!response.ok)throw new Error("reverse");
-        const data=await response.json(), code=String(data.address?.country_code||"").toUpperCase();
+        const data=await response.json(),place=data.results?.[0];if(!place)throw new Error("reverse-not-found");
+        const code=String(place.country_code||"").toUpperCase();
         if(code&&countries.some(x=>x[0]===code))destination.value=code;
-        const a=data.address||{}, label=[a.city||a.town||a.village||a.county,a.state,a.country].filter(Boolean).join(", ");
-        current={lat:latitude,lon:longitude,countryCode:code,label:label||latitude.toFixed(3)+", "+longitude.toFixed(3)};
+        const label=String(place.display_name||place.name||"");
+        current={lat:latitude,lon:longitude,countryCode:code,label:label.split(",").slice(0,3).join(", ")||latitude.toFixed(3)+", "+longitude.toFixed(3)};
         $("fsg-emg-city").value=current.label;
         $("fsg-emg-status").textContent=t.locationFound+" "+current.label;
         renderResults();
