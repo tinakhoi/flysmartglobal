@@ -15,6 +15,16 @@
 7. External reference data and AI-discovered links are leads, not legal evidence. They must never automatically become verified rules.
 8. Keep translation free-first. Do not add or subscribe to a paid translation provider/API unless the exact provider, price, limits, and reason are disclosed and the owner explicitly approves.
 
+## Blocker handling — keep the roadmap moving
+
+If a step is blocked by an expired provider entitlement, unavailable external service, exhausted free quota, missing owner-controlled credential, or another dependency that cannot reasonably be restored during the current work window:
+
+- Inspect and record the exact evidence and the affected acceptance criteria. Do not label a skipped or blocked check as passed.
+- Do not spend time on blind retries, invent a workaround, upgrade a paid plan, or change provider credentials without owner approval.
+- Mark only the dependent acceptance items as **BLOCKED / WAITING**, preserve the checkpoint, and continue to the next roadmap step that is independently actionable and does not depend on the blocked item.
+- Return to the blocked items when the dependency is available; do not silently drop them from the release gate.
+- A code-related Run Failed is not an external blocker: inspect its job logs and code path, fix the confirmed root cause, add a regression test, and rerun only the relevant checks before moving on.
+
 ## Step 5.1 — Country-by-country visa and immigration intelligence
 
 ### Collection direction
@@ -70,7 +80,7 @@ For each of Steps 5.3, 5.4, 5.5, 5.6, and 5.7:
 4. Implement the smallest safe correction and regression test.
 5. Run targeted tests, then the relevant CI/browser/integration checks; audit failures from their logs before any retry.
 6. Create a checkpoint and update the step's completion record only when evidence supports it.
-7. Do not start the next step while required acceptance items remain blocked.
+7. Do not start the next step while required acceptance items remain blocked, except for the blocker-handling rule above: continue with independent work and keep the blocked acceptance items open.
 
 **Specific known constraint for Step 5.4:** Preserve English, Spanish, and Vietnamese behavior while implementing the specified multilingual scope, including dynamic content and RTL handling. Free translation providers first; paid provider/API requires explicit prior approval with exact cost and limits.
 
