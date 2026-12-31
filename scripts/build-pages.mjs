@@ -11,7 +11,7 @@ import { resolve } from "node:path";
 const root = resolve(import.meta.dirname, "..");
 const output = resolve(root, "dist");
 const excluded = new Set([
-  ".git", ".github", "_routes.json", "_worker.js", "android", "docs", "functions", "netlify",
+  ".git", ".github", "_routes.json", "android", "docs", "functions", "netlify",
   "node_modules", "dist", "scripts", "tests", "worker"
 ]);
 const requiredFiles = ["index.html"];
@@ -42,7 +42,10 @@ for (const relativePath of requiredFiles) {
 await writeFile(resolve(output, "_routes.json"),
   JSON.stringify({ version: 1, include: ["/api", "/api/*"], exclude: [] }, null, 2) + "\n");
 
-for (const forbidden of ["functions", "_worker.js"]) {
+await access(resolve(root, "_worker.js"), constants.R_OK);
+await cp(resolve(root, "_worker.js"), resolve(output, "_worker.js"), { force: true });
+
+for (const forbidden of ["functions"]) {
   try {
     await access(resolve(output, forbidden), constants.R_OK);
     throw new Error(`Server-side Pages artifact must not be copied into public dist: ${forbidden}`);
@@ -52,5 +55,5 @@ for (const forbidden of ["functions", "_worker.js"]) {
 }
 await access(resolve(root, "functions/_middleware.js"), constants.R_OK);
 
-console.log(`Cloudflare Pages Functions static output built at ${output}.`);
-console.log("Root functions/_middleware.js is compiled separately by Cloudflare Pages.");
+console.log(`Cloudflare Pages Advanced Mode output built at ${output}.`);
+console.log("The single dist/_worker.js router handles API and locale requests before static assets.");
