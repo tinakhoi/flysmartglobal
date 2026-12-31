@@ -107,9 +107,9 @@ test("scheduled visa sync retries open failed countries without stalling the reg
   try{
     const result=await syncGlobalVisaSources({DB});
     assert.ok(fetched.includes(2),"the previously failed country should be retried immediately");
-    assert.deepEqual(fetched.filter(index=>index>=60&&index<120),[60,61,62,63,64,65,66,67]);
-    assert.equal(result.countriesProcessed,9);
-    assert.equal(result.nextIndex,68,"retry work must not advance or skip the regular rotation");
+    assert.deepEqual(fetched.filter(index=>index>=60&&index<120),[60,61,62,63,64,65,66,67,68,69,70]);
+    assert.equal(result.countriesProcessed,12);
+    assert.equal(result.nextIndex,71,"retry work must not advance or skip the regular rotation");
     assert.equal(result.failed,0);
   }finally{globalThis.fetch=originalFetch;}
 });
