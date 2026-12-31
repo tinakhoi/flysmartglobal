@@ -74,13 +74,70 @@
      if(retrySeconds)group.forEach(node=>node.dataset.fsgRetryAfter=String(Date.now()+retrySeconds*1000));
      throw new Error(data?.error||"Translation unavailable");
     }
-    group.forEach((node,index)=>{const result=data.translations[index];if(!result?.text)return;delete node.dataset.fsgRetryAfter;node.textContent=result.text;const marker=document.createElement("small");marker.className="fsg-machine-translation-label";marker.textContent=" · "+copy[lang].label;node.appendChild(marker);node.title=copy[lang].label+". Original: "+node.dataset.fsgOriginalText;node.dataset.fsgTranslatedLanguage=lang;node.dataset.fsgTranslationStatus="machine-translated";translatedCount++;});
-   }catch(error){group.forEach(node=>{node.dataset.fsgTranslationStatus="not-configured";node.title=copy[lang].unavailable;const marker=document.createElement("small");marker.className="fsg-machine-translation-label";marker.textContent=" · "+copy[lang].unavailableLabel;node.appendChild(marker);});failedCount+=group.length;}
+    group.forEach((node,index)=>{const result=data.translations[index];if(!result?.text)return;delete node.dataset.fsgRetryAfter;node.textContent=result.text;if(node.dataset.fsgAutoLocalized!=="true"){const marker=document.createElement("small");marker.className="fsg-machine-translation-label";marker.textContent=" · "+copy[lang].label;node.appendChild(marker);}node.title=copy[lang].label+". Original: "+node.dataset.fsgOriginalText;node.dataset.fsgTranslatedLanguage=lang;node.dataset.fsgTranslationStatus="machine-translated";translatedCount++;});
+   }catch(error){group.forEach(node=>{node.dataset.fsgTranslationStatus="not-configured";node.title=copy[lang].unavailable;if(node.dataset.fsgAutoLocalized!=="true"){const marker=document.createElement("small");marker.className="fsg-machine-translation-label";marker.textContent=" · "+copy[lang].unavailableLabel;node.appendChild(marker);}});failedCount+=group.length;}
   }
   return {status:failedCount?(translatedCount?"PARTIAL":"UNAVAILABLE"):"TRANSLATED",count:translatedCount,failed:failedCount};
  }
- async function refresh(){const lang=language();for(const node of nodes){if(node.isConnected===false)nodes.delete(node);}await translateElements(Array.from(nodes),lang);}
+ function collectTextNodes(root){
+  const scope=root||document.body;if(!scope)return [];
+  const walker=document.createTreeWalker(scope,4);const textNodes=[];
+  let current;
+  while((current=walker.nextNode())){
+   const value=current.nodeValue||"",parent=current.parentElement;
+   if(!parent||!value.trim()||value.trim().length<2||value.length>3000)continue;
+   if(parent.closest("script,style,noscript,svg,code,pre,textarea,select,option,template,iframe,canvas,[contenteditable='true'],[data-no-translate],.fsg-language-control,.fsg-machine-translation-label,[data-fsg-auto-localized='true']"))continue;
+   textNodes.push(current);
+  }
+  const created=[];
+  textNodes.forEach(textNode=>{
+   const wrapper=document.createElement("span");
+   wrapper.dataset.fsgAutoLocalized="true";
+   wrapper.dataset.fsgOriginalText=textNode.nodeValue;
+   wrapper.textContent=textNode.nodeValue;
+   textNode.parentNode.replaceChild(wrapper,textNode);
+   nodes.add(wrapper);created.push(wrapper);
+  });
+  return created;
+ }
+ let scanQueued=false;
+ function scanAdded(root){
+  if(scanQueued)return;scanQueued=true;
+  Promise.resolve().then(()=>{
+   scanQueued=false;
+   const added=collectTextNodes(root);
+   if(added.length&&language()!=="en")translateElements(added,language());
+  });
+ }
+ async function refresh(){
+  collectTextNodes(document.body);
+  const lang=language();
+  for(const node of nodes){if(node.isConnected===false)nodes.delete(node);}
+  const result=await translateElements(Array.from(nodes),lang);
+  document.documentElement.lang=lang;
+  document.documentElement.dir=lang==="ar"?"rtl":"ltr";
+  document.documentElement.setAttribute("data-fsg-translation-status",result.status.toLowerCase());
+  return result;
+ }
+ function observeDynamicContent(){
+  if(!document.body||typeof MutationObserver==="undefined")return;
+  const observer=new MutationObserver(records=>{
+   records.forEach(record=>{
+    record.addedNodes.forEach(node=>{
+     if(node.nodeType===1&&node.matches?.(".fsg-machine-translation-label"))return;
+     if(node.nodeType===1||node.nodeType===3)scanAdded(node);
+    });
+   });
+  });
+  observer.observe(document.body,{childList:true,subtree:true});
+ }
+ function boot(){
+  collectTextNodes(document.body);
+  observeDynamicContent();
+  if(language()!=="en")refresh();
+ }
  document.getElementById("language")?.addEventListener("change",refresh);
  window.addEventListener("fsg:language-changed",refresh);
- window.FSGTextTranslation=Object.freeze({language,translateElements,refresh});
+ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot,{once:true});else boot();
+ window.FSGTextTranslation=Object.freeze({language,translateElements,refresh,collectTextNodes});
 })(window,document);
