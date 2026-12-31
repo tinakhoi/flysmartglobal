@@ -17,6 +17,7 @@ import { receiveFlightByteWebhook, retryPendingFlightByteEvents } from "./flight
 import { createFlightWatch, listFlightWatches, cancelFlightWatch, listFlightNotifications, markFlightNotificationRead } from "./flightbyte-trip-watches.js";
 import { translateWebsitePage } from "./website-translation.js";
 import { handleMerchantRoutes } from "./merchant-marketplace.js";
+import { handleMarketplaceOrderRoutes } from "./marketplace-orders.js";
 import { LANGUAGES, LANGUAGE_CODES, modelLanguageCode } from "./translation-languages.js";
 import { dateKeyInZone, zonedDateStartUtc, reportPeriodBuckets } from "./report-timezone.js";
 const SESSION_SECONDS = 60 *  60 * 24 * 14;
@@ -1169,6 +1170,8 @@ async function handle(request,env,executionCtx){
 
   const merchantResponse = await handleMerchantRoutes({ request, env, path, method, user, headers });
   if (merchantResponse) return merchantResponse;
+  const marketplaceOrderResponse = await handleMarketplaceOrderRoutes({ request, env, path, method, user, headers });
+  if (marketplaceOrderResponse) return marketplaceOrderResponse;
 
   const withCors = (response) => new Response(response.body, { status: response.status, statusText: response.statusText, headers: { ...Object.fromEntries(response.headers.entries()), ...headers } });
   if(path==="/api/flight-notifications"&&method==="GET")return withCors(await listFlightNotifications(env,user));
