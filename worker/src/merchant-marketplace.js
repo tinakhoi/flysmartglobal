@@ -429,6 +429,64 @@ export async function handleMerchantRoutes({ request, env, path, method, user, h
     return json({ ok: true, hours: normalized.map(item => ({ dayOfWeek: item.day, opensAt: item.opensAt, closesAt: item.closesAt, isClosed: item.isClosed, timezone: item.timezone })) }, 200, headers);
   }
 
+  const serviceAreasMatch = path.match(/^\/api\/merchant\/businesses\/([0-9a-fA-F-]{36})\/service-areas$/);
+  if (serviceAreasMatch && (method === "GET" || method === "POST")) {
+    const businessId = serviceAreasMatch[1];
+    const member = await membership(env, businessId, user.id);
+    if (!member || member.status !== "active") return fail("Business access denied.", 403, headers);
+    if (method === "GET") {
+      const rows = await env.DB.prepare(
+        "SELECT id,branch_id,area_type,country_code,area_data_json,is_active,created_at,updated_at FROM service_areas WHERE business_id=? ORDER BY created_at DESC LIMIT 200"
+      ).bind(businessId).all();
+      return json({ ok: true, serviceAreas: rows.results || [] }, 200, headers);
+    }
+    if (!["owner", "authorized_representative", "manager"].includes(member.member_role))
+      return fail("You do not have permission to manage service areas.", 403, headers);
+    const b = await request.json().catch(() => null);
+    const areaType = text(b?.areaType, 24), countryCode = text(b?.countryCode, 2).toUpperCase();
+    const branchId = text(b?.branchId, 36) || null;
+    if (!["radius", "postal_codes", "polygon", "country"].includes(areaType) || !validCountry(countryCode))
+      return fail("Choose a supported service-area type and ISO country code.", 400, headers);
+    if (branchId) {
+      if (!/^[0-9a-fA-F-]{36}$/.test(branchId)) return fail("Invalid branch identifier.", 400, headers);
+      const branch = await env.DB.prepare("SELECT id FROM business_branches WHERE id=? AND business_id=?")
+        .bind(branchId, businessId).first();
+      if (!branch) return fail("Branch not found in this business.", 404, headers);
+    }
+    const raw = b?.areaData && typeof b.areaData === "object" && !Array.isArray(b.areaData) ? b.areaData : {};
+    let areaData = {};
+    if (areaType === "radius") {
+      const latitude = Number(raw.center?.latitude), longitude = Number(raw.center?.longitude), radiusKm = Number(raw.radiusKm);
+      if (!Number.isFinite(latitude) || latitude < -90 || latitude > 90 ||
+          !Number.isFinite(longitude) || longitude < -180 || longitude > 180 ||
+          !Number.isFinite(radiusKm) || radiusKm < 0.1 || radiusKm > 100)
+        return fail("Radius areas require valid center coordinates and a radius from 0.1 to 100 km.", 400, headers);
+      areaData = { center: { latitude, longitude }, radiusKm };
+    } else if (areaType === "postal_codes") {
+      const codes = Array.isArray(raw.postalCodes) ? [...new Set(raw.postalCodes.map(value => text(value, 24)).filter(value => value.length >= 2))] : [];
+      if (!codes.length || codes.length > 100) return fail("Postal-code areas require 1 to 100 valid postal codes.", 400, headers);
+      areaData = { postalCodes: codes };
+    } else if (areaType === "polygon") {
+      const coordinates = Array.isArray(raw.coordinates) ? raw.coordinates : [];
+      if (coordinates.length < 3 || coordinates.length > 100 ||
+          coordinates.some(pair => !Array.isArray(pair) || pair.length !== 2 ||
+            !Number.isFinite(Number(pair[0])) || Number(pair[0]) < -180 || Number(pair[0]) > 180 ||
+            !Number.isFinite(Number(pair[1])) || Number(pair[1]) < -90 || Number(pair[1]) > 90))
+        return fail("Polygon areas require 3 to 100 valid [longitude, latitude] points.", 400, headers);
+      areaData = { coordinates: coordinates.map(pair => [Number(pair[0]), Number(pair[1])]) };
+      const first = areaData.coordinates[0], last = areaData.coordinates[areaData.coordinates.length - 1];
+      if (first[0] !== last[0] || first[1] !== last[1]) areaData.coordinates.push([...first]);
+    }
+    const areaJson = JSON.stringify(areaData);
+    if (areaJson.length > 10000) return fail("Service-area geometry is too large.", 400, headers);
+    const areaId = id();
+    await env.DB.prepare(
+      "INSERT INTO service_areas(id,business_id,branch_id,area_type,country_code,area_data_json) VALUES(?,?,?,?,?,?)"
+    ).bind(areaId, businessId, branchId, areaType, countryCode, areaJson).run();
+    await audit(env, user, "merchant.service_area.created", "service_area", areaId, { businessId, branchId, areaType, countryCode });
+    return json({ ok: true, serviceArea: { id: areaId, branchId, areaType, countryCode, areaData } }, 201, headers);
+  }
+
   const submitMatch = path.match(/^\/api\/merchant\/businesses\/([0-9a-fA-F-]{36})\/submit$/);
   if (submitMatch && method === "POST") {
     const member = await membership(env, submitMatch[1], user.id);
