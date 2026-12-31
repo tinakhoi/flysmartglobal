@@ -81,7 +81,9 @@ try {
         intersects,
         hidden: button.classList.contains("fsg-ai-visa-overlap") &&
           getComputedStyle(button).visibility === "hidden" &&
-          button.getAttribute("aria-hidden") === "true",
+          getComputedStyle(button).pointerEvents === "none" &&
+          button.getAttribute("aria-hidden") === "true" &&
+          button.getAttribute("tabindex") === "-1",
         button: {top:buttonRect.top,bottom:buttonRect.bottom},
         section: {top:sectionRect.top,bottom:sectionRect.bottom}
       };
@@ -94,7 +96,14 @@ try {
       const section = document.querySelector("#fsg-prebook-visa");
       window.scrollTo(0, section.offsetTop + section.offsetHeight + window.innerHeight);
     });
-    await page.waitForFunction(() => !document.querySelector("#fsg-ai-button")?.classList.contains("fsg-ai-visa-overlap"));
+    await page.waitForFunction(() => {
+      const button = document.querySelector("#fsg-ai-button");
+      return button &&
+        !button.classList.contains("fsg-ai-visa-overlap") &&
+        button.getAttribute("aria-hidden") === "false" &&
+        !button.hasAttribute("tabindex") &&
+        getComputedStyle(button).pointerEvents !== "none";
+    });
 
 
     const order = await page.evaluate(() => {
