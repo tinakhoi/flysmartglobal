@@ -17,6 +17,7 @@ on:
       - fix/oag-live-400-diagnostics-and-endpoint
       - fix/retry-failed-legal-source-captures
       - fix/retry-failed-legal-captures-mainline
+      - fix/d1-quota-safe-deploy-and-partner-validation
     paths:
       - "worker/**"
       - ".github/workflows/deploy-flysmartglobal-staging-api.yml"
