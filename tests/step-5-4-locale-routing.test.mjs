@@ -182,3 +182,15 @@ test("locale navigation prefixes HTML document links but leaves static assets an
 test("non-navigating locale changes notify the universal website language bridge", () => {
   assert.match(languageSwitcherSource, /dispatchEvent\(new CustomEvent\("fsg:language-changed"/);
 });
+
+
+test("localized HTML document routes preserve the filename without a trailing slash", () => {
+  const documentMatcher = languageSwitcherSource.match(/return (\/.*\/i)\.test\(parts\[parts\.length - 1\]\)/);
+  assert.ok(documentMatcher, "document extension matcher must be present in routeSuffix");
+  const matcherBody = documentMatcher[1].slice(1, documentMatcher[1].lastIndexOf("/"));
+  const matcher = new RegExp(matcherBody, "i");
+  assert.equal(matcher.test("visa.html"), true);
+  assert.equal(matcher.test("index.htm"), true);
+  assert.equal(matcher.test("travel-tools"), false);
+  assert.equal((languageSwitcherSource.match(/const suffix = routeSuffix\\(parts\\);/g) || []).length, 2);
+});
