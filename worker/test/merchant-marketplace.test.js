@@ -13,6 +13,7 @@ function makeEnv({role="super_admin",appStatus="submitted",documents={registrati
         async first() {
           statements.push({kind:"first",sql,params:this.params});
           if(sql.includes("SELECT id,business_id,status FROM business_applications"))return {id:APP_ID,business_id:BUSINESS_ID,status:appStatus};
+          if(sql.includes("SELECT id,status FROM business_applications WHERE business_id=?"))return {id:APP_ID,status:appStatus};
           if(sql.includes("COUNT(DISTINCT CASE"))return documents;
           if(sql.includes("SELECT member_role,status FROM business_members"))return {member_role:"owner",status:"active"};
           return null;
