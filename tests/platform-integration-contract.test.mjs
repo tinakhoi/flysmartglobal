@@ -73,3 +73,11 @@ test("global news API has a registered frontend fallback caller", async () => {
   const source = await readFile(new URL("../global-country-law-search.js", import.meta.url), "utf8");
   assert.ok(source.includes('fetch("/api/global-news?limit=10"'), "news search must fall back to the cached global news API");
 });
+
+test("translated reader resolves relative links and preserves tracked partner destinations", async () => {
+  const source = await readFile(new URL("../website-translation/index.html", import.meta.url), "utf8");
+  assert.ok(source.includes("new URL(b.href,parsed.href)"), "relative links must resolve against the source page");
+  assert.ok(source.includes("encodeURIComponent(linkUrl.href)"), "nested Reader URLs must use absolute source links");
+  assert.ok(source.includes("tpo\\.li"), "Travelpayouts shortlinks must bypass the Reader");
+  assert.ok(source.includes("affiliate_id"), "affiliate attribution query parameters must remain on the original provider URL");
+});
