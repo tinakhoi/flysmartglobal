@@ -758,7 +758,8 @@ async function handle(request,env,executionCtx){
       upstream.searchParams.set("CarrierCode",operator);
       upstream.searchParams.set("CodeType","IATA,ICAO");
       upstream.searchParams.set("FlightType","Scheduled");
-      upstream.searchParams.set("Limit","100");
+      // OAG free-tier subscription enforces a maximum page size of 10.
+      upstream.searchParams.set("Limit","10");
       let payload;
       try{
         const response=await fetch(upstream.toString(),{headers:{Accept:"application/json","Subscription-Key":env.OAG_SUBSCRIPTION_KEY},signal:AbortSignal.timeout(12000)});
@@ -779,7 +780,7 @@ async function handle(request,env,executionCtx){
         return json({ok:true,status:"SCHEDULE_PROVIDER_UNAVAILABLE",provider:"OAG Flight Info API",providerErrorType:"network_or_timeout",flights:[],message:"The OAG schedule service could not be reached."},200,headers);
       }
       const flights=payload.data.map(row=>normalizeOagFlightInfo(row,airport)).filter(Boolean);
-      const result=json({ok:true,status:flights.length?"LIVE_SCHEDULE_RESULTS":"NO_SCHEDULED_ARRIVALS",provider:"OAG Flight Info API",source:"OAG Flight Info v2",attribution:"OAG",checkedAt:new Date().toISOString(),airport,airline:operator,date,flights,totalReturned:flights.length,totalAvailable:Number(payload.paging?.totalCount||flights.length),resultsPageLimit:100,notice:"Schedules are OAG-published flight instances, not a guarantee of seat inventory or ticket availability. Confirm last-minute changes with the operating airline."},200,{...headers,"Cache-Control":"public, max-age=300"});
+      const result=json({ok:true,status:flights.length?"LIVE_SCHEDULE_RESULTS":"NO_SCHEDULED_ARRIVALS",provider:"OAG Flight Info API",source:"OAG Flight Info v2",attribution:"OAG",checkedAt:new Date().toISOString(),airport,airline:operator,date,flights,totalReturned:flights.length,totalAvailable:Number(payload.paging?.totalCount||flights.length),resultsPageLimit:10,notice:"Schedules are OAG-published flight instances, not a guarantee of seat inventory or ticket availability. Confirm last-minute changes with the operating airline."},200,{...headers,"Cache-Control":"public, max-age=300"});
       if(cache){const copy=result.clone();await cache.put(new Request(cacheKey.toString()),copy);}
       return result;
     }
