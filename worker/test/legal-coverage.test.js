@@ -102,7 +102,7 @@ test("aviation provider readiness uses bounded existence probes, never full-tabl
   assert.equal(response.status,200);
   assert.ok(sql.length>=3);
   assert.ok(sql.every(statement=>/SELECT 1 .*LIMIT 1/i.test(statement)));
-  assert.ok(sql.every(statement=>!/COUNT\\s*\\(/i.test(statement)));
+  assert.ok(sql.every(statement=>!statement.toUpperCase().includes("COUNT(")));
 });
 
 test("legal source registry preserves needs-review attention while bounding admin source reads",async()=>{
@@ -111,7 +111,7 @@ test("legal source registry preserves needs-review attention while bounding admi
   const env={DB:{prepare(statement){sql.push(statement);return {async all(){return {results:[]};}};}}};
   await source.publicLegalSources(env);
   await source.adminLegalSources(env);
-  assert.match(sql[0],/EXISTS \\(SELECT 1 FROM legal_source_changes c WHERE c.source_id=legal_sources.id AND c.review_status='needs_review'\\)/);
+  assert.ok(sql[0].includes("EXISTS (SELECT 1 FROM legal_source_changes c WHERE c.source_id=legal_sources.id AND c.review_status='needs_review')"));
   assert.match(sql[0],/LIMIT 500/i);
   assert.match(sql[1],/LIMIT 500/i);
 });
