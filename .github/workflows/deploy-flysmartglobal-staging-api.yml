@@ -14,6 +14,7 @@ on:
       - feat/global-travel-intelligence-search
       - feat/step54-global-15-language-platform
       - fix/cloudflare-preview-api-bridge-json
+      - fix/oag-live-400-diagnostics-and-endpoint
       - fix/retry-failed-legal-source-captures
       - fix/retry-failed-legal-captures-mainline
     paths:
@@ -77,10 +78,12 @@ jobs:
           SESSION_SECRET: ${{ secrets.STAGING_SESSION_SECRET || secrets.SESSION_SECRET }}
           ADMIN_BOOTSTRAP_SECRET: ${{ secrets.ADMIN_BOOTSTRAP_SECRET }}
           BRAVE_SEARCH_API_KEY: ${{ secrets.BRAVE_SEARCH_API_KEY }}
+          OAG_SUBSCRIPTION_KEY: ${{ secrets.OAG_SUBSCRIPTION_KEY }}
         run: |
           printf '%s' "$SESSION_SECRET" | npx wrangler secret put SESSION_SECRET --config wrangler.staging.toml
           if [[ -n "$ADMIN_BOOTSTRAP_SECRET" ]]; then printf '%s' "$ADMIN_BOOTSTRAP_SECRET" | npx wrangler secret put ADMIN_BOOTSTRAP_SECRET --config wrangler.staging.toml; fi
           if [[ -n "$BRAVE_SEARCH_API_KEY" ]]; then printf '%s' "$BRAVE_SEARCH_API_KEY" | npx wrangler secret put BRAVE_SEARCH_API_KEY --config wrangler.staging.toml; fi
+          if [[ -n "$OAG_SUBSCRIPTION_KEY" ]]; then printf '%s' "$OAG_SUBSCRIPTION_KEY" | npx wrangler secret put OAG_SUBSCRIPTION_KEY --config wrangler.staging.toml; else echo "::error::OAG_SUBSCRIPTION_KEY is required for live OAG staging smoke."; exit 1; fi
       - name: Deploy staging Worker
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -340,6 +343,24 @@ jobs:
           }));
           NODE
 
+      - name: Live OAG schedule smoke test (isolated staging)
+        if: github.ref_name == 'fix/oag-live-400-diagnostics-and-endpoint'
+        env:
+          STAGING_API_URL: https://flysmartglobal-api-staging.tinakhoi0303.workers.dev
+        run: |
+          node --input-type=module <<'NODE'
+          const base=process.env.STAGING_API_URL;
+          const date=new Date(Date.now()+86400000).toISOString().slice(0,10);
+          const url=new URL(base+'/api/aviation/schedule-arrivals');
+          url.searchParams.set('airport','JFK');
+          url.searchParams.set('airline','AM');
+          url.searchParams.set('date',date);
+          const response=await fetch(url,{headers:{accept:'application/json','cache-control':'no-cache'}});
+          const body=await response.json().catch(()=>null);
+          const valid=response.ok && body?.ok===true && ['LIVE_SCHEDULE_RESULTS','NO_SCHEDULED_ARRIVALS'].includes(body?.status) && Array.isArray(body?.flights);
+          if(!valid){console.error('Live OAG staging schedule smoke failed:',response.status,JSON.stringify(body));process.exit(1);}
+          console.log('Live OAG staging schedule passed:',JSON.stringify({status:body.status,provider:body.provider,returned:body.flights.length,date}));
+          NODE
       - name: Smoke test staging API
         run: |
           node --input-type=module <<'NODE'
