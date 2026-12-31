@@ -97,7 +97,7 @@ test("public Legal Sources distinguishes database/schema errors from D1 quota ex
 
 test("aviation provider readiness uses bounded existence probes, never full-table COUNT scans",async()=>{
   const sql=[];
-  const env={SITE_ORIGIN:"https://flysmartglobal.pages.dev",DB:{prepare(statement){sql.push(statement);return {async first(){return null;}};}}};
+  const env={SITE_ORIGIN:"https://flysmartglobal.pages.dev",SESSION_SECRET:"aviation-provider-test-session-secret",DB:{prepare(statement){sql.push(statement);return {async first(){return null;}};}}};
   const response=await worker.fetch(new Request("https://flysmartglobal.pages.dev/api/aviation/providers"),env);
   assert.equal(response.status,200);
   assert.ok(sql.length>=3);
