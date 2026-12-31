@@ -9,7 +9,7 @@ const PRODUCT="00000000-0000-4000-8000-000000000062";
 const ORDER="00000000-0000-4000-8000-000000000063";
 const user={id:USER,email:"customer@example.test",role:"user"};
 
-function makeEnv({cart={id:"cart-1"},existingOrder=null,product=null,variant=null,store=null,lines=[],member={member_role:"owner",status:"active"},order={id:ORDER,status:"pending_merchant_acceptance},batchChanges=null}={}) {
+function makeEnv({cart={id:"cart-1"},existingOrder=null,product=null,variant=null,store=null,lines=[],member={member_role:"owner",status:"active"},order={id:ORDER,status:"pending_merchant_acceptance"},batchChanges=null}={}) {
   const statements=[];
   const env={DB:{
     prepare(sql){const stmt={sql,params:[],bind(...params){this.params=params;return this;},
