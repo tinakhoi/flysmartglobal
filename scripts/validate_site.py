@@ -753,10 +753,10 @@ for token in ("SELECT id,client_id,origin,destination", "b.clientId",
 # Legal-source monitoring must run on a schedule and expose freshness/error state transparently.
 worker_config_file = ROOT / "worker/wrangler.toml"
 worker_config_text = worker_config_file.read_text(encoding="utf-8") if worker_config_file.exists() else ""
-for token in ('[triggers]', 'crons = ["0 */6 * * *", "*/15 * * * *", "*/5 * * * *"]'):
+for token in ('[triggers]', 'crons = ["0 */6 * * *", "*/15 * * *", "*/5 * * *", "7,22,37,52 * * * *"]'):
     if token not in worker_config_text:
         errors.append(f"Automatic legal-source monitoring schedule is missing: {token}")
-for token in ('async scheduled(controller,env,ctx)', 'if(controller.cron==="*/5 * * * *"){ctx.waitUntil(runLegalMonitor(env,{skipAi:true})', 'if(controller.cron==="*/15 * * * *"){ctx.waitUntil(Promise.allSettled([', 'syncGlobalVisaSources(env).then(result=>{if(result?.failed>0||result?.portalFailed>0)console.warn(',
+for token in ('async scheduled(controller,env,ctx)', 'if(controller.cron==="*/5 * * * *"){\n    ctx.waitUntil(runLegalMonitor(env,{skipAi:true})', 'if(controller.cron==="*/15 * * * *"){\n    ctx.waitUntil(Promise.allSettled([runGlobalSourceDiscovery(env)', 'if(controller.cron==="7,22,37,52 * * * *"){\n    ctx.waitUntil(syncGlobalVisaSources(env)',
               'ctx.waitUntil(Promise.allSettled([runLegalMonitor(env),runGlobalSourceDiscovery(env),runGlobalNewsCollection(env),runFlightPriceAlerts(env),syncTravelpayoutsFinance(env),retryPendingFlightByteEvents(env)]))',
               '/api/global-search', '/api/global-news',
               'needs_review', 'Human review is required'):
