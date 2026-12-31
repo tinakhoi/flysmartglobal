@@ -27,10 +27,15 @@
     // user's saved choice before the middleware's default EN bootstrap value.
     const explicit = explicitRouteLocale();
     if (explicit) return explicit;
+    // On an unprefixed page, the saved user choice outranks the selector's
+    // static HTML default and the middleware's default EN bootstrap value.
+    try {
+      const saved = window.localStorage.getItem(STORAGE);
+      if (saved) return normalize(saved);
+    } catch (_) {}
     const select = document.getElementById("language");
     if (select && select.value) return normalize(select.value);
-    try { return normalize(window.localStorage.getItem(STORAGE) || window.FSG_ROUTE_LOCALE || FALLBACK); }
-    catch (_) { return normalize(window.FSG_ROUTE_LOCALE || FALLBACK); }
+    return normalize(window.FSG_ROUTE_LOCALE || FALLBACK);
   }
   function routeSuffix(parts, hadTrailingSlash) {
     if (!parts.length) return "/";
