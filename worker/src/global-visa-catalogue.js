@@ -54,8 +54,10 @@ async function resolveGlobalVisaSyncFailure(env, countryCode) {
  */
 export async function listGlobalVisaSyncFailures(env, options = {}) {
   if (!env?.DB) throw new Error("D1 binding DB is required for global visa sync diagnostics.");
-  const page = Math.max(1, Math.min(100000, Number(options.page) || 1));
-  const pageSize = Math.max(1, Math.min(100, Number(options.pageSize) || 25));
+  const requestedPage = Number(options.page);
+  const requestedPageSize = Number(options.pageSize);
+  const page = Math.max(1, Math.min(100000, Math.trunc(requestedPage || 1)));
+  const pageSize = Math.max(1, Math.min(100, Math.trunc(requestedPageSize || 25)));
   const status = ["open", "resolved", "all"].includes(options.status) ? options.status : "open";
   const countryCode = /^[A-Z]{2}$/.test(String(options.countryCode || "").toUpperCase())
     ? String(options.countryCode).toUpperCase()
