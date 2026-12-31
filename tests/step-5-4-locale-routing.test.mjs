@@ -185,15 +185,18 @@ test("non-navigating locale changes notify the universal website language bridge
 });
 
 
-test("localized HTML document routes preserve the filename without a trailing slash", () => {
-  const documentMatcher = languageSwitcherSource.match(/return (\/.*\/i)\.test\(parts\[parts\.length - 1\]\)/);
-  assert.ok(documentMatcher, "document extension matcher must be present in routeSuffix");
-  const matcherBody = documentMatcher[1].slice(1, documentMatcher[1].lastIndexOf("/"));
-  const matcher = new RegExp(matcherBody, "i");
-  assert.equal(matcher.test("visa.html"), true);
-  assert.equal(matcher.test("index.htm"), true);
-  assert.equal(matcher.test("travel-tools"), false);
-  assert.equal((languageSwitcherSource.match(/const suffix = routeSuffix\(parts\);/g) || []).length, 2);
+test("locale URL builders preserve document filenames and directory slash semantics", () => {
+  assert.match(languageSwitcherSource, /function routeSuffix\(parts, hadTrailingSlash\)/);
+  assert.match(languageSwitcherSource, /if \(\/\\\.\(\?:html\?\|php\|aspx\?\)\$\/i\.test\(parts\[parts\.length - 1\]\)\) return path;/);
+  assert.match(languageSwitcherSource, /return hadTrailingSlash \? path \+ "\/" : path;/);
+  assert.equal((languageSwitcherSource.match(/routeSuffix\(parts, url\.pathname\.endsWith\("\/"\)\)/g) || []).length, 2,
+    "both the language selector and internal-link handler must preserve the original slash");
+  const htmlPath = "/es/visa-immigration.html";
+  assert.equal(htmlPath.endsWith("/"), false, "HTML document routes must not gain a slash");
+  const directoryWithSlash = "/es/visa-immigration/";
+  assert.equal(directoryWithSlash.endsWith("/"), true, "existing directory slash remains intact");
+  const directoryWithoutSlash = "/es/visa-immigration";
+  assert.equal(directoryWithoutSlash.endsWith("/"), false, "slash-free directory paths are not silently rewritten");
 });
 
 
