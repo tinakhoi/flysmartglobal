@@ -174,7 +174,11 @@ test("administrator APIs return 401 without a session and 403 for an ordinary us
     password:"correct-horse-123"
   }),env);
   const cookie=cookieFrom(registration);
-  const forbidden=await worker.fetch(req("/api/admin/overview","GET",undefined,cookie),env);
-  assert.equal(forbidden.status,403,"A signed-in traveler must not access administrator data");
-  assert.equal((await json(forbidden)).ok,false);
+  for (const path of adminPaths) {
+    const forbidden=await worker.fetch(req(path,"GET",undefined,cookie),env);
+    assert.equal(forbidden.status,403,path+" must reject an ordinary signed-in traveler with HTTP 403");
+    const data=await json(forbidden);
+    assert.equal(data.ok,false,path+" must return a JSON authorization error");
+    assert.match(data.error,/administrator access required/i);
+  }
 });
