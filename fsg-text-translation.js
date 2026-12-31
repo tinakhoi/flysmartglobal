@@ -74,7 +74,7 @@
      if(retrySeconds)group.forEach(node=>node.dataset.fsgRetryAfter=String(Date.now()+retrySeconds*1000));
      throw new Error(data?.error||"Translation unavailable");
     }
-    group.forEach((node,index)=>{const result=data.translations[index];if(!result?.text)return;delete node.dataset.fsgRetryAfter;node.textContent=result.text;if(node.dataset.fsgAutoLocalized!=="true"){const marker=document.createElement("small");marker.className="fsg-machine-translation-label";marker.textContent=" · "+copy[lang].label;node.appendChild(marker);}node.title=copy[lang].label+". Original: "+node.dataset.fsgOriginalText;node.dataset.fsgTranslatedLanguage=lang;node.dataset.fsgTranslationStatus="machine-translated";translatedCount++;});
+    group.forEach((node,index)=>{const result=data.translations[index];if(!result?.text){node.dataset.fsgTranslationStatus="invalid-response";failedCount++;return;}delete node.dataset.fsgRetryAfter;node.textContent=result.text;if(node.dataset.fsgAutoLocalized!=="true"){const marker=document.createElement("small");marker.className="fsg-machine-translation-label";marker.textContent=" · "+copy[lang].label;node.appendChild(marker);}node.title=copy[lang].label+". Original: "+node.dataset.fsgOriginalText;node.dataset.fsgTranslatedLanguage=lang;node.dataset.fsgTranslationStatus="machine-translated";translatedCount++;});
    }catch(error){group.forEach(node=>{node.dataset.fsgTranslationStatus="not-configured";node.title=copy[lang].unavailable;if(node.dataset.fsgAutoLocalized!=="true"){const marker=document.createElement("small");marker.className="fsg-machine-translation-label";marker.textContent=" · "+copy[lang].unavailableLabel;node.appendChild(marker);}});failedCount+=group.length;}
   }
   return {status:failedCount?(translatedCount?"PARTIAL":"UNAVAILABLE"):"TRANSLATED",count:translatedCount,failed:failedCount};
@@ -101,11 +101,16 @@
   return created;
  }
  let scanQueued=false;
+ const pendingRoots=new Set();
  function scanAdded(root){
-  if(scanQueued)return;scanQueued=true;
+  if(!root)return;
+  pendingRoots.add(root);
+  if(scanQueued)return;
+  scanQueued=true;
   Promise.resolve().then(()=>{
    scanQueued=false;
-   const added=collectTextNodes(root);
+   const roots=Array.from(pendingRoots);pendingRoots.clear();
+   const added=roots.flatMap(root=>collectTextNodes(root));
    if(added.length&&language()!=="en")translateElements(added,language());
   });
  }
