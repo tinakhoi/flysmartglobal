@@ -37,7 +37,7 @@ Use the existing `docs/MASTER_PRODUCT_ROADMAP_IMPLEMENTATION.md` as the source f
 
 - Saved baseline: `54db512c8cca3baeae4fdd898260a430d8cffcc5`.
 - Integration head before the system-blueprint additions: `fc29cb12331dd65e5f5f146170945f3a8de9f2cf` (refresh this line after subsequent commits).
-- Integration PR: #247, draft and open; 36 files changed relative to `main` at the latest verified PR metadata check.
+- Integration PR: #247, draft and open; 39 files changed relative to `main` at the latest verified PR metadata check.
 - PR #239 is merged into this integration branch only. PR #246 is closed as superseded and not merged; its reconciled locale changes are included in the integration branch.
 - Added `config/platform-module-registry.json`, `docs/PLATFORM_SYSTEM_BLUEPRINT.md`, and `tests/platform-integration-contract.test.mjs`; CI now checks declared frontend files, Worker files and client/Worker API path references.
 - Cloudflare Pages Preview tested: `https://e7a14571.flysmartglobal.pages.dev`.
