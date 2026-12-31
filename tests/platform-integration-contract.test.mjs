@@ -81,3 +81,14 @@ test("translated reader resolves relative links and preserves tracked partner de
   assert.ok(source.includes("tpo\\.li"), "Travelpayouts shortlinks must bypass the Reader");
   assert.ok(source.includes("affiliate_id"), "affiliate attribution query parameters must remain on the original provider URL");
 });
+
+test("Pages Advanced Mode injects one locale-aware affiliate tracker across served pages", async () => {
+  const worker = await readFile(new URL("../_worker.js", import.meta.url), "utf8");
+  const modern = await readFile(new URL("../affiliate-click-tracking.js", import.meta.url), "utf8");
+  const legacy = await readFile(new URL("../affiliate-tracking.js", import.meta.url), "utf8");
+  assert.ok(worker.includes('["/affiliate-click-tracking.js", "affiliate-click-tracking.js"]'));
+  assert.ok(modern.includes("window.FSG_ROUTE_LOCALE"));
+  assert.ok(legacy.includes("window.FSG_ROUTE_LOCALE"));
+  assert.ok(modern.includes("window.__fsgAffiliateTrackingReady"));
+  assert.ok(legacy.includes("window.__FSG_AFFILIATE_CLICK_TRACKER__"));
+});
