@@ -1,33 +1,41 @@
 # FLYSMARTGLOBAL Step 5.2 — AI Translator & Visual Travel Assistant
 
-## Foundation delivered in this branch
-- Dedicated /ai-translator/ page linked from global traveler navigation.
-- Online text translation uses same-origin POST /api/translate. API credentials remain server-side. The Worker loads and caches the current Google Cloud Translation language catalogue for one hour, exposes it through GET /api/translate/languages, and validates requested source/target codes against that catalogue. If the Google key is not configured or the catalogue is unavailable, the UI falls back to EN/ES/VI and clearly reports the limitation.
-- Browser speech playback, browser speech recognition where supported, local history/favorites.
-- Camera/photo OCR attempts experimental TextDetector only where implemented; no universal OCR or Vision API claim.
-- Plain-text .txt translation only, maximum 3,000 characters per request. PDF/DOCX extraction and layout preservation are not implemented.
-- Bundled local phrasebook; not general-purpose offline translation.
-- No identity-document upload flow.
+## Implemented foundation
+
+- Dedicated `/ai-translator/` page linked from global traveler navigation.
+- Online text translation uses the same-origin `POST /api/translate` endpoint and the existing Cloudflare Workers AI binding. Primary model: `@cf/meta/m2m100-1.2b`; the Worker has a server-side multilingual fallback. Model selection and API calls remain on the server.
+- The Worker exposes its supported M2M100 language catalogue locally. It currently contains 102 language codes, including Simplified and Traditional Chinese aliases. The browser receives language names only.
+- Per-IP translation throttling, input-size limits and explicit error handling are enforced by the Worker.
+- Browser speech recognition and speech playback are available where supported. The Android companion has native ML Kit translation, on-device language identification, downloadable offline translation packs, speech, speaker selection and OCR integrations.
+- Android offline model cleanup now checks and deletes both source and target language models for a selected translation pair.
+- The online visual assistant uses the existing Cloudflare Workers AI endpoint; image processing is explicitly online. Browser OCR remains experimental and capability-dependent.
+- Web document import is limited to plain-text `.txt` files. PDF/DOCX extraction and layout reconstruction are not claimed as delivered.
+- A local phrasebook and on-device history/favorites are available. Browser phrasebook storage is local to the device.
 
 ## Offline boundary
-The website does not contain Google ML Kit on-device Translation models. ML Kit Translation is a native Android/iOS SDK, not a browser JavaScript library. Real offline translation requires native app integration, language-model download/delete lifecycle, storage checks and airplane-mode tests. The UI explicitly states that this is unavailable in this web release. Speech recognition may use a browser/cloud service and is not offline.
 
-## Not yet delivered
-- Google Cloud Translation dynamic language catalogue is now wired; actual availability depends on the configured server API key and the current Google language catalogue.
-- Native Android/iOS ML Kit and downloaded offline models.
-- Reliable cross-browser OCR or Cloud Vision.
-- Full speech provider integration and two-way conversation UX.
+- Browser JavaScript does not contain Google ML Kit on-device Translation. ML Kit translation is integrated in the native Android companion.
+- Android users must download the source/target language models while online before using that language pair offline. The app checks model availability and does not claim offline translation when a required model is missing.
+- On-device ML Kit speech recognition depends on Android version, device and language availability. The app reports when the offline speech model is unavailable and distinguishes the platform speech-service fallback.
+- Camera/OCR and online visual understanding have different capability boundaries; the app must not label an online model call as offline processing.
+
+## Not yet verified for release
+
+- Physical-device acceptance for Android language-pack download/delete, airplane-mode translation, microphone permission denial, offline speech model availability, camera/OCR and TTS voice availability.
+- Cross-device compatibility for the native ML Kit speech and OCR features.
+- Play Store signing, release packaging and distribution.
 - PDF/DOCX translation and layout reconstruction.
-- AI scene/sign explanation and account-synced history.
-- Admin usage/cost dashboard.
+- Account-synced history and an admin usage/operations dashboard.
 
-## Language catalogue and cost controls
-Google Cloud Translation Basic v2 language names are fetched server-side; the API key never reaches the browser. The Worker caches the language list in memory for one hour per isolate, applies the existing per-IP request throttle, and checks every translation request against the supported code list. The browser receives language names only. Google Cloud pricing is metered by characters; check the current Google pricing page and billing account before enabling production usage.
+## Provider and cost controls
 
-## Release requirements
-Keep GOOGLE_TRANSLATE_API_KEY in Worker secrets only. Test success, missing-key/503, quota/429, offline failure, limits and origin controls. Test camera/microphone permission denial and unsupported browsers. Review Google pricing, quotas, data terms and commercial rights before enabling paid services. Do not imply an official Google product or partnership.
-Last code validation: the phrasebook favorite-save handler is covered by the Step 5.2 JavaScript syntax check in pull-request CI.
+- **No Google Cloud Translation API is used or required by this implementation.** Do not add a Google Translation API key or another paid translation provider.
+- Online website translation uses the existing Cloudflare Workers AI binding and the M2M100 model. Workers AI availability, account allowance, rate limits and any usage charges are governed by the connected Cloudflare account; do not represent it as unlimited or guaranteed free.
+- Native Android ML Kit translation runs on-device after language models have been downloaded. This is distinct from calling the metered Google Cloud Translation API.
+- Any proposal to add a different paid provider/API must first state the exact provider, cost, limits and reason, and requires the user's explicit approval.
 
+## Release checks
 
-## Google Cloud Translation pricing reference
-The online NMT API is billed by characters processed. Google's current public pricing page lists the first 500,000 characters/month as covered by a monthly $10 credit and $20 per million characters above that tier for standard NMT usage; verify the current billing SKU, region, and edition before launch. See [Google Cloud Translation pricing](https://cloud.google.com/products/translate/pricing) and [supported languages](https://docs.cloud.google.com/translate/docs/languages).
+- The Android workflow runs the Step 5.2 acceptance smoke, `gradle assembleDebug` and `testDebugUnitTest`, then uploads a debug APK for device acceptance.
+- Browser smoke checks the supported language catalogue, turn-based speech translation, speaker behavior, camera lifecycle, online image assistant, oversized-image rejection and honest offline-state messaging.
+- CI success and APK generation do not replace physical-device acceptance.
