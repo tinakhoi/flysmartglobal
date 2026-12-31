@@ -201,9 +201,8 @@ export async function runLegalMonitor(env, options = {}) {
 }
 
 export async function publicLegalSources(env) {
-  // Keep this public registry read bounded and index-friendly. The former
-  // correlated EXISTS against legal_source_changes ran once per source row,
-  // multiplying D1 row reads on every uncached page request.
+  // Keep this public registry read bounded and index-friendly. The correlated
+  // review-state lookup is supported by idx_legal_source_changes_source_review.
   const rows = await env.DB.prepare(
     "SELECT id,country_code,jurisdiction,topic,agency,title,url,audience,last_verified_at,verification_status,verification_evidence_url,verification_checked_at,check_interval_hours,last_checked_at,last_http_status,CASE WHEN last_error IS NOT NULL OR verification_status='needs_recheck' OR EXISTS (SELECT 1 FROM legal_source_changes c WHERE c.source_id=legal_sources.id AND c.review_status='needs_review') THEN 'attention' WHEN last_checked_at IS NULL THEN 'pending' ELSE 'checked' END AS monitor_status FROM legal_sources WHERE active=1 ORDER BY country_code,jurisdiction,agency LIMIT 500"
   ).all();
