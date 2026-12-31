@@ -30,6 +30,10 @@ function makeEnv() {
             }
             return null;
           },
+          async all() {
+            statements.push({sql, params:this.params});
+            return {results:[]};
+          },
           async run() {
             statements.push({sql, params:this.params});
             if (sql.includes("INSERT INTO users")) {
@@ -147,4 +151,49 @@ test("authentication rejects unapproved origins and unauthenticated sessions sta
   const me=await worker.fetch(req("/api/auth/me"),env);
   assert.equal(me.status,200);
   assert.equal((await json(me)).user,null);
+});
+
+
+async function registeredAs(role) {
+  const state=makeEnv();
+  const response=await worker.fetch(req("/api/auth/register","POST",{email:"role-test@example.com",password:"correct-horse-123"}),state.env);
+  assert.equal(response.status,200);
+  const cookie=cookieFrom(response);
+  const user=state.users.get("role-test@example.com");
+  user.role=role;
+  return {...state,cookie,user};
+}
+
+test("admin visa-rule API denies anonymous and normal-user access but permits admin roles", async () => {
+  const anonymous=makeEnv();
+  const anonymousResponse=await worker.fetch(req("/api/admin/visa/rules"),anonymous.env);
+  assert.equal(anonymousResponse.status,401);
+
+  const regular=await registeredAs("user");
+  const denied=await worker.fetch(req("/api/admin/visa/rules","GET",undefined,regular.cookie),regular.env);
+  assert.equal(denied.status,403);
+  assert.equal(regular.statements.some(x=>x.sql.includes("FROM visa_rules")),false,"denied user must not reach the protected D1 query");
+
+  for (const role of ["admin","super_admin"]) {
+    const state=await registeredAs(role);
+    const allowed=await worker.fetch(req("/api/admin/visa/rules","GET",undefined,state.cookie),state.env);
+    assert.equal(allowed.status,200,role+" must be allowed to read admin visa rules");
+    assert.deepEqual((await json(allowed)).rules,[]);
+    assert.equal(state.statements.some(x=>x.sql.includes("FROM visa_rules")),true);
+  }
+});
+
+test("only super_admin can change system settings and successful changes create an audit record", async () => {
+  const admin=await registeredAs("admin");
+  const denied=await worker.fetch(req("/api/admin/settings","PUT",{key:"theme",value:"dark"},admin.cookie),admin.env);
+  assert.equal(denied.status,403);
+  assert.equal(admin.statements.some(x=>x.sql.includes("INSERT INTO admin_system_settings")),false);
+  assert.equal(admin.statements.some(x=>x.sql.includes("INSERT INTO audit_logs")),false);
+
+  const superAdmin=await registeredAs("super_admin");
+  const allowed=await worker.fetch(req("/api/admin/settings","PUT",{key:"theme",value:"dark"},superAdmin.cookie),superAdmin.env);
+  assert.equal(allowed.status,200);
+  assert.equal((await json(allowed)).ok,true);
+  assert.equal(superAdmin.statements.some(x=>x.sql.includes("INSERT INTO admin_system_settings")),true);
+  assert.equal(superAdmin.statements.some(x=>x.sql.includes("INSERT INTO audit_logs")&&x.params[2]==="admin.setting.updated"),true);
 });
