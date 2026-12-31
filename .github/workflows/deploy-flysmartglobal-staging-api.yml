@@ -104,6 +104,27 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: npx wrangler deploy --config wrangler.staging.toml
+      - name: Smoke test partner application validation without D1
+        env:
+          STAGING_API_URL: https://flysmartglobal-api-staging.tinakhoi0303.workers.dev
+        run: |
+          node --input-type=module <<'NODE'
+          const base = process.env.STAGING_API_URL;
+          const headers = { "content-type": "application/json", accept: "application/json", origin: "https://flysmartglobal.pages.dev" };
+          const invalid = await fetch(base + "/api/partner/applications", { method: "POST", headers, body: "{}" });
+          const invalidBody = await invalid.json().catch(() => null);
+          if (invalid.status !== 400 || invalidBody?.ok !== false) {
+            console.error("Invalid partner payload must return HTTP 400 before any D1 access:", invalid.status, invalidBody);
+            process.exit(1);
+          }
+          const honeypot = await fetch(base + "/api/partner/applications", { method: "POST", headers, body: JSON.stringify({ fax: "automated-spam" }) });
+          const honeypotBody = await honeypot.json().catch(() => null);
+          if (honeypot.status !== 202 || honeypotBody?.ok !== true) {
+            console.error("Partner honeypot must return HTTP 202 before any D1 access:", honeypot.status, honeypotBody);
+            process.exit(1);
+          }
+          console.log("Partner application invalid-payload (400) and honeypot (202) smoke tests passed without D1 reads.");
+          NODE
       - name: Verify staging Global Travel Intelligence
         if: github.ref_name == 'feat/global-travel-intelligence-search'
         env:
