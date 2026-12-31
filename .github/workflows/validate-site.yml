@@ -85,6 +85,10 @@ jobs:
           node --check universal-website-language-bridge.js
           node --check fsg-language-switcher.js
           node --test tests/step-5-4-locale-routing.test.mjs
+          node --test tests/fsg-language-switcher.test.mjs
+          node --test tests/fsg-text-translation-15-locales.test.mjs
+          node --test tests/preview-quota-gate.test.mjs
+          node --test tests/pages-preview-env-preservation.test.mjs
           node --test tests/universal-website-language-bridge.test.cjs
           node --check fsg-text-translation.js
           node --test tests/fsg-text-translation.test.mjs
@@ -126,6 +130,7 @@ jobs:
           done
           if [ "$READY" != "true" ]; then cat /tmp/fsg-http.log; exit 1; fi
           node tests/translation-handoff-smoke.mjs
+          node tests/fsg-pagewide-translation-browser-smoke.mjs
       - name: Step 5.2 translator browser smoke
         timeout-minutes: 8
         run: |
@@ -274,31 +279,15 @@ jobs:
             printf '%s\n' "$CURRENT" | jq '{success,errors,messages}' || true
             exit 1
           fi
-          # Pages Preview is isolated from Production. Reuse the existing production
-          # Gemini secret only when Cloudflare's API returns it and Preview has no
-          # variables to preserve. Never print or persist the secret in GitHub.
-          PRODUCTION_GEMINI_SECRET="$(printf '%s' "$CURRENT" | jq -r '.result.deployment_configs.production.env_vars.GEMINI_API_KEY.value // empty')"
-          if [ -z "$PRODUCTION_GEMINI_SECRET" ]; then PRODUCTION_GEMINI_SECRET="${GEMINI_API_KEY:-}"; fi
-          PREVIEW_ENV_COUNT="$(printf '%s' "$CURRENT" | jq '(.result.deployment_configs.preview.env_vars // {}) | length')"
-          PREVIEW_ENV_PATCH=""
-          if [ -n "$PRODUCTION_GEMINI_SECRET" ] && [ "$PREVIEW_ENV_COUNT" = "0" ]; then
-            PREVIEW_ENV_PATCH="$(jq -cn --arg key "$PRODUCTION_GEMINI_SECRET" '{GEMINI_API_KEY:{type:"secret_text",value:$key}}')"
-            echo "The existing production Gemini secret will be bound to the empty Preview environment; value will not be logged."
-          elif [ -z "$PRODUCTION_GEMINI_SECRET" ]; then
-            echo "::warning::Cloudflare did not expose the production secret value to this Pages API token. Preview GEMINI_API_KEY must be added through Pages Settings > Variables and Secrets."
-          else
-            echo "::warning::Preview already contains environment variables; leaving them unchanged rather than replacing existing secrets."
-          fi
+          # Only patch project-level build settings. Cloudflare treats a
+          # deployment_configs.preview object as a replacement, not a merge;
+          # sending it can silently erase existing Preview secrets.
           printf '%s' "$CURRENT" | jq '{name:.result.name,subdomain:.result.subdomain,source_type:.result.source.type,production_branch:.result.production_branch,preview_script_name:.result.preview_script_name,production_script_name:.result.production_script_name,build_config:.result.build_config,preview_build_config:.result.deployment_configs.preview.build_config,preview_env_var_names:((.result.deployment_configs.preview.env_vars // {}) | to_entries | map({name:.key,type:.value.type})),production_env_var_names:((.result.deployment_configs.production.env_vars // {}) | to_entries | map({name:.key,type:.value.type}))}'
           echo "Configuring Git-integrated Pages Advanced Mode build: node scripts/build-pages.mjs -> dist."
-          if [ -n "$PREVIEW_ENV_PATCH" ]; then
-            CONFIG_PATCH="$(jq -cn --argjson env_vars "$PREVIEW_ENV_PATCH" '{build_config:{build_command:"node scripts/build-pages.mjs",destination_dir:"dist",root_dir:"/"},deployment_configs:{preview:{build_config:{build_command:"node scripts/build-pages.mjs",destination_dir:"dist",root_dir:"/"},env_vars:$env_vars}}}')"
-          else
-            CONFIG_PATCH='{"build_config":{"build_command":"node scripts/build-pages.mjs","destination_dir":"dist","root_dir":"/"},"deployment_configs":{"preview":{"build_config":{"build_command":"node scripts/build-pages.mjs","destination_dir":"dist","root_dir":"/"}}}}'
-          fi
+          CONFIG_PATCH='{"build_config":{"build_command":"node scripts/build-pages.mjs","destination_dir":"dist","root_dir":"/"}}'
           UPDATED="$(curl --fail-with-body --silent --show-error -X PATCH "$API" \
             -H "$AUTH" -H 'Content-Type: application/json' --data "$CONFIG_PATCH")"
-          unset PRODUCTION_GEMINI_SECRET PREVIEW_ENV_PATCH CONFIG_PATCH
+          unset CONFIG_PATCH
           if ! printf '%s' "$UPDATED" | jq -e '.success == true' >/dev/null; then
             echo "::error::Cloudflare Pages build configuration update failed. Verify the Actions token has Pages Write permission."
             printf '%s\n' "$UPDATED" | jq '{success,errors,messages}' || true
@@ -562,7 +551,7 @@ jobs:
           const base = process.env.PREVIEW_URL;
           async function get(path) {
             let lastStatus = 0, lastBody = null;
-            for (let attempt = 1; attempt <= 120; attempt++) {
+            for (let attempt = 1; attempt <= 3; attempt++) {
               const controller = new AbortController();
               const timeout = setTimeout(() => controller.abort(), 10000);
               let response, rawBody, body;
@@ -585,10 +574,10 @@ jobs:
               if (body?.code === "D1_DAILY_ROW_READ_LIMIT") {
                 throw new Error(path + " blocked by exhausted staging D1 daily row-read quota. Scheduled staging ingestion has been disabled; retry after Cloudflare's quota reset. HTTP " + lastStatus);
               }
-              if (response && response.status < 500 && response.status !== 404 && response.status !== 429) {
+              if (lastStatus === 429 || (response && ![404, 502, 503, 504].includes(lastStatus))) {
                 throw new Error(path + " returned a non-retryable API error: HTTP " + lastStatus + " " + JSON.stringify(lastBody));
               }
-              console.log("Waiting for Pages preview API bridge:", path, "HTTP", lastStatus, "attempt", attempt + "/120");
+              console.log("Waiting for Pages preview API bridge:", path, "HTTP", lastStatus, "attempt", attempt + "/3");
               await new Promise(resolve => setTimeout(resolve, 2000));
             }
             throw new Error(path + " failed through Pages preview: HTTP " + lastStatus + " " + JSON.stringify(lastBody));
