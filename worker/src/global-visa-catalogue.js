@@ -234,12 +234,15 @@ export async function syncGlobalVisaSources(env, options = {}) {
   const nextIndex = (start + batch.length) % destinations.length;
   const cycleFailedCount = Number(state?.cycle_failed_count || 0) + failed;
   const cycleComplete = nextIndex === 0;
-  const syncAt = cycleComplete ? (cycleFailedCount > 0 ? null : now()) : (state?.last_sync_at || null);
+  const attemptAt = now();
+  const syncAt = cycleComplete ? (cycleFailedCount > 0 ? null : attemptAt) : (state?.last_sync_at || null);
   const nextCycleFailedCount = cycleComplete ? 0 : cycleFailedCount;
+  const lastCycleCompletedAt = cycleComplete ? attemptAt : (state?.last_cycle_completed_at || null);
+  const lastCycleFailedCount = cycleComplete ? cycleFailedCount : Number(state?.last_cycle_failed_count || 0);
   await env.DB.prepare(
-    "UPDATE visa_reference_sync_state SET next_index=?,total_destinations=?,last_sync_at=?,updated_at=?,cycle_failed_count=? WHERE sync_key=?"
-  ).bind(nextIndex, destinations.length, syncAt, now(), nextCycleFailedCount, "travelrequirements-primary-sources").run();
-  return { ok: true, sources: ["TravelRequirements.info CC BY 4.0 primary-source references","Passport Privilege CC BY 4.0 government portal candidates"], totalDestinations: destinations.length, batchStart: start, countriesProcessed, sourceLinksRegistered, portalDestinations: portalDestinations.length, portalCountriesProcessed, portalLinksRegistered, portalSkipped, portalFailed, skipped, failed, failedCountries, cycleFailedCount, nextIndex, cycleComplete, classification: "OFFICIAL_SOURCE_CANDIDATES_NEEDS_RECHECK_NOT_FSG_VERIFIED" };
+    "UPDATE visa_reference_sync_state SET next_index=?,total_destinations=?,last_sync_at=?,updated_at=?,cycle_failed_count=?,last_attempt_at=?,last_cycle_completed_at=?,last_cycle_failed_count=? WHERE sync_key=?"
+  ).bind(nextIndex, destinations.length, syncAt, attemptAt, nextCycleFailedCount, attemptAt, lastCycleCompletedAt, lastCycleFailedCount, "travelrequirements-primary-sources").run();
+  return { ok: true, sources: ["TravelRequirements.info CC BY 4.0 primary-source references","Passport Privilege CC BY 4.0 government portal candidates"], totalDestinations: destinations.length, batchStart: start, countriesProcessed, sourceLinksRegistered, portalDestinations: portalDestinations.length, portalCountriesProcessed, portalLinksRegistered, portalSkipped, portalFailed, skipped, failed, failedCountries, cycleFailedCount, nextIndex, cycleComplete, lastAttemptAt: attemptAt, lastCycleCompletedAt, lastCycleFailedCount, classification: "OFFICIAL_SOURCE_CANDIDATES_NEEDS_RECHECK_NOT_FSG_VERIFIED" };
 }
 
 async function fetchCachedJson(url){
