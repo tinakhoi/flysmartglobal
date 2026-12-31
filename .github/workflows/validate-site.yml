@@ -562,13 +562,32 @@ jobs:
           async function get(path) {
             let lastStatus = 0, lastBody = null;
             for (let attempt = 1; attempt <= 120; attempt++) {
-              const response = await fetch(base + path, { headers: { accept: "application/json", "cache-control": "no-cache" } });
-              const rawBody = await response.text();
-              let body = null;
-              try { body = rawBody ? JSON.parse(rawBody) : null; } catch { body = rawBody.slice(0, 500); }
-              if (response.ok && body?.ok) return body;
-              lastStatus = response.status; lastBody = body;
-              console.log("Waiting for Pages preview API bridge:", path, "HTTP", lastStatus, "attempt", attempt + "/30");
+              const controller = new AbortController();
+              const timeout = setTimeout(() => controller.abort(), 10000);
+              let response, rawBody, body;
+              try {
+                response = await fetch(base + path, {
+                  headers: { accept: "application/json", "cache-control": "no-cache" },
+                  signal: controller.signal
+                });
+                rawBody = await response.text();
+                try { body = rawBody ? JSON.parse(rawBody) : null; } catch { body = rawBody.slice(0, 500); }
+              } catch (error) {
+                lastStatus = 0;
+                lastBody = { error: String(error?.message || error) };
+              } finally {
+                clearTimeout(timeout);
+              }
+              if (response?.ok && body?.ok) return body;
+              lastStatus = response?.status || lastStatus;
+              lastBody = body || lastBody;
+              if (body?.code === "D1_DAILY_ROW_READ_LIMIT") {
+                throw new Error(path + " blocked by exhausted staging D1 daily row-read quota. Scheduled staging ingestion has been disabled; retry after Cloudflare's quota reset. HTTP " + lastStatus);
+              }
+              if (response && response.status < 500 && response.status !== 404 && response.status !== 429) {
+                throw new Error(path + " returned a non-retryable API error: HTTP " + lastStatus + " " + JSON.stringify(lastBody));
+              }
+              console.log("Waiting for Pages preview API bridge:", path, "HTTP", lastStatus, "attempt", attempt + "/120");
               await new Promise(resolve => setTimeout(resolve, 2000));
             }
             throw new Error(path + " failed through Pages preview: HTTP " + lastStatus + " " + JSON.stringify(lastBody));
