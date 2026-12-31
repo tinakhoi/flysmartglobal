@@ -569,6 +569,31 @@ jobs:
           };
           console.log("Preview connection evidence:", JSON.stringify(summary));
           NODE
+      - name: Verify Preview anonymous auth boundaries and admin visa route safety
+        if: github.event_name == 'pull_request'
+        run: |
+          PREVIEW_URL="${{ steps.pages_preview.outputs.preview_url }}"
+          if [ -z "$PREVIEW_URL" ]; then echo "::error::Immutable Pages Preview URL missing"; exit 1; fi
+          export PREVIEW_URL
+          node --input-type=module <<'NODE'
+          const base = process.env.PREVIEW_URL;
+          const checks = [
+            ["/api/auth/me", [401]],
+            ["/api/admin/overview", [401, 403]],
+            ["/api/admin/visa/application-offices", [401, 403]],
+            ["/api/admin/visa/application-routes", [401, 403]]
+          ];
+          for (const [path, accepted] of checks) {
+            const response = await fetch(base + path, {
+              headers: { accept: "application/json", "cache-control": "no-cache", origin: base }
+            });
+            const body = await response.text();
+            if (!accepted.includes(response.status)) {
+              throw new Error("Preview auth boundary failed for " + path + ": HTTP " + response.status + " " + body.slice(0, 160));
+            }
+            console.log("Preview auth boundary passed:", path, response.status);
+          }
+          NODE
       - name: Verify Global Visa Intelligence through the matching Pages preview API bridge
         if: github.event_name == 'pull_request'
         run: |
