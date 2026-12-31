@@ -179,6 +179,9 @@ test("scheduled source query prioritizes visa, immigration, consular, fee and pr
   const due=statements.find(sql=>sql.includes("FROM legal_sources WHERE active=1"));
   assert.ok(due);
   for(const topic of ["immigration","visa%","border%","consular%","fees%","processing_times%","travel_safety_%"]){assert.ok(due.includes(topic),`missing priority topic ${topic}`);}
+  assert.match(due,/last_error IS NOT NULL/,"failed captures must be scheduled independently of their normal check interval");
+  assert.match(due,/last_http_status=403 THEN 1\.0 WHEN last_http_status=404 THEN 7\.0 ELSE 1\.0\/24\.0/,"403 and 404 sources need conservative backoff while network/subrequest failures retry hourly");
+  assert.match(due,/ORDER BY CASE WHEN last_error IS NOT NULL THEN 0 ELSE 1 END/,"failed sources must not starve behind the normal catalogue");
   assert.match(due,/LIMIT 12$/);
 });
 
