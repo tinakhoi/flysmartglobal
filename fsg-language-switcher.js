@@ -6,7 +6,7 @@
   const FALLBACK = "en";
   const STORAGE = "fsg_language";
   const FALLBACK_MESSAGE = "This page is not yet fully translated. The original English content is shown while localization is being completed.";
-  const STATIC_ASSET_PATH = /\\.(?:css|js|mjs|cjs|map|json|xml|txt|png|jpe?g|gif|webp|avif|svg|ico|woff2?|ttf|otf|eot|pdf|zip|webmanifest)$/i;
+  const STATIC_ASSET_PATH = /\.(?:css|js|mjs|cjs|map|json|xml|txt|png|jpe?g|gif|webp|avif|svg|ico|woff2?|ttf|otf|eot|pdf|zip|webmanifest)$/i;
   let manifest = null;
 
   function normalize(code) {
