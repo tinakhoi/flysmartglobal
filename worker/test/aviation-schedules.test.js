@@ -253,6 +253,22 @@ test("OAG Flight Info v2 returns verified scheduled arrivals and keeps its key s
   }finally{globalThis.fetch=originalFetch;}
 });
 
+test("OAG 400 diagnostics expose only bounded redacted provider detail",async()=>{
+  const originalFetch=globalThis.fetch;
+  const date=new Date(Date.now()+86400000).toISOString().slice(0,10);
+  globalThis.fetch=async()=>new Response(JSON.stringify({title:"Invalid query",detail:"Invalid CarrierCode; Subscription-Key: secret-oag-key-12345678901234567890123456789012",status:400}),{status:400,headers:{"content-type":"application/json"}});
+  try{
+    const response=await worker.fetch(req("airport=JFK&airline=AM&date="+date),envWithDb({OAG_SUBSCRIPTION_KEY:"oag-server-side-test-subscription"}));
+    const body=await response.json();
+    assert.equal(body.status,"SCHEDULE_PROVIDER_UNAVAILABLE");
+    assert.equal(body.providerHttpStatus,400);
+    assert.match(body.providerErrorDetail,/Invalid CarrierCode/);
+    assert.doesNotMatch(body.providerErrorDetail,/secret-oag-key|oag-server-side-test-subscription/);
+    assert.ok(body.providerErrorDetail.length<=240);
+    assert.deepEqual(body.flights,[]);
+  }finally{globalThis.fetch=originalFetch;}
+});
+
 test("OAG authentication failures are surfaced as provider errors without fabricated flights",async()=>{
   const originalFetch=globalThis.fetch;
   const date=new Date(Date.now()+86400000).toISOString().slice(0,10);
