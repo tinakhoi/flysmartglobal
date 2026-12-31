@@ -119,9 +119,12 @@
   const lang=language();
   for(const node of nodes){if(node.isConnected===false)nodes.delete(node);}
   const result=await translateElements(Array.from(nodes),lang);
-  document.documentElement.lang=lang;
-  document.documentElement.dir=lang==="ar"?"rtl":"ltr";
-  document.documentElement.setAttribute("data-fsg-translation-status",result.status.toLowerCase());
+  if(document.documentElement){
+   document.documentElement.lang=lang;
+   document.documentElement.dir=lang==="ar"?"rtl":"ltr";
+   document.documentElement.setAttribute?.("data-fsg-translation-status",result.status.toLowerCase());
+   if(document.documentElement.dataset)document.documentElement.dataset.fsgTranslationStatus=result.status.toLowerCase();
+  }
   return result;
  }
  function observeDynamicContent(){
