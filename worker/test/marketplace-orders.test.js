@@ -60,7 +60,7 @@ test("checkout creates one merchant pickup intent with idempotency and no FSG pa
   assert.equal(data.order.status,"pending_merchant_acceptance");
   assert.equal(data.order.totalMinor,250000);
   assert.equal(data.order.paymentStatus,"not_processed_by_fsg");
-  assert.match(data.paymentNotice,/not collected, held, split or processed/i);
+  assert.match(data.paymentNotice,/No payment is collected, held, split or processed/i);
   const batch=statements.find(item=>item.kind==="batch");
   assert.ok(batch.items[0].sql.includes("INSERT INTO orders"));
   assert.ok(batch.items.some(item=>item.sql.includes("INSERT INTO order_items")));
