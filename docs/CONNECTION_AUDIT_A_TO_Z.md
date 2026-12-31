@@ -16,7 +16,7 @@ The integration branch now has:
 - Preview browser smoke tests and Pages Advanced Mode routing checks.
 - An API health response that distinguishes configured credentials/bindings from provider checks that have **not been performed**.
 
-The latest completed Worker suite at the time of this audit passed **220/220 tests** and applied all current migrations to an isolated SQLite database. Full Site Validation and the latest Preview health/auth checks must still pass on the exact final PR head before acceptance.
+The latest completed Worker suite at the time of this audit passed **220/220 tests** and applied all current migrations to an isolated SQLite database. The full Site Validation run on commit `624c7e6` passed responsive, translator, admin, destination, My Trips, flight-alert, pre-booking visa and Visa & Immigration browser checks, plus Preview deploy and Gemini chat smoke. It then failed at the new Preview health-evidence assertion: Preview `/api/health` returned HTTP 200 but did not include `connectionEvidence`, indicating the staging Worker currently serving the Preview bridge is older than the branch health-evidence implementation. The later auth/visa/15-locale checks were skipped. This is a real staging-version drift signal, not a passing connection test. The staging deploy workflow is blocked before Worker deploy by D1 quota 7500.
 
 ## 2. Module connection matrix
 
@@ -75,7 +75,7 @@ The health endpoint reports whether credentials/bindings are configured. A confi
 
 - `/api/legal/coverage` previously returned HTTP 503 `D1_DAILY_ROW_READ_LIMIT`. Visa checks must continue to fail closed; do not bypass source verification or invent rules.
 - The integrated staging deployment was attempted on 2026-12-31. Local tests and migration smoke passed, but the remote staging D1 migration step failed with Cloudflare D1 free-tier daily row-read limit code 7500. The workflow stopped before secret sync, staging Worker deploy and live OAG smoke. Migrations 0041–0044 are therefore not confirmed remotely. Retry after the UTC quota reset; do not upgrade the Cloudflare plan without explicit approval.
-- The credentialed A2 Preview authentication test is skipped when test credentials are unavailable. Anonymous auth-boundary checks are being added, but they do not replace a credentialed end-to-end account/admin test.
+- The credentialed A2 Preview authentication test is skipped when test credentials are unavailable. Anonymous auth-boundary checks were skipped in the latest run because Preview health-evidence assertion failed first. They do not replace a credentialed end-to-end account/admin test.
 - Some feature-specific UI dictionaries (including Safe Trip and parts of Visa/Global Law) still contain only EN/ES/VI copy. The 15-locale route and selected API paths do not prove every dynamic string, form, date, currency, RTL and SEO path is fully localized.
 - If a source website has no usable HTML language attribute, Content-Language header or language metadata, the Reader still uses its documented English fallback; it does not claim reliable automatic language detection.
 - Reader translation is for public readable HTML, not interactive forms, login, checkout, payment or booking workflows.
@@ -86,7 +86,7 @@ The health endpoint reports whether credentials/bindings are configured. A confi
 
 Do not merge PR #247 to `main` or deploy Production until all are true:
 
-1. Full Site Validation passes on the exact final PR head, including browser smoke, Preview deployment, API bridge, 15-locale routing, Preview health and anonymous auth boundaries.
+1. Full Site Validation passes on the exact final PR head, including browser smoke, Preview deployment, API bridge, 15-locale routing, a staging Worker health response containing connectionEvidence, and anonymous auth boundaries.
 2. Worker regression suite and all D1 migration smoke tests pass on the exact final PR head.
 3. Remote staging D1 migrations are confirmed applied; legal coverage returns a healthy response after quota reset.
 4. Live Preview checks confirm FlightByte and OAG responses, AI inference, translation and email behavior without exposing credentials.
@@ -101,3 +101,17 @@ Do not merge PR #247 to `main` or deploy Production until all are true:
 - No intentional Production deployment was initiated from this integration work. The Production API Worker deployment was blocked before any migration/deploy step by the regression suite. The removal commit received a successful Cloudflare Pages check; the intermediate static Pages check was still pending, so do not claim the Pages deployment history is fully verified.
 - No paid translation provider, paid Cloudflare upgrade or new paid provider is introduced by this audit.
 - Never print, commit or include API secrets in test output or health responses.
+
+
+## 8. Frontend/backend frame completion assessment
+
+The overall frame exists in source form: the homepage loads the established module scripts, the 12-domain registry maps frontend entry points to the shared Worker, and the architecture blueprint describes the shared identity, locale, D1 and provider layers. This is **not yet an accepted complete frame**.
+
+Evidence still required before the frame can be called complete:
+- A route inventory with HTTP method, public/authenticated/admin role, CSRF/origin policy, request/response schema and owning module for every Worker API.
+- A screen/route inventory for every frontend module, including empty/error/loading states and locale fallback behavior.
+- Cross-module account ownership checks for trips, wallet, Safe Trip, visa reports and notifications.
+- Preview health response from the current staging Worker build; current Preview returns HTTP 200 without the expected `connectionEvidence` object.
+- Full Site Validation rerun after staging Worker deployment; latest run failed at health evidence and skipped subsequent auth/visa/15-locale Preview checks.
+
+Therefore the foundation is **partially built, not fully accepted**. Continue frame completion and API contract hardening before the detailed provider-by-provider integration phase.
