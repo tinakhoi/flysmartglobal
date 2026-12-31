@@ -25,7 +25,7 @@ test("OAG live schedule returns normalized provider data, not a fabricated fallb
   };
   try{
     const response=await worker.fetch(request({date:"2026-12-31",origin:"JFK"}),{
-      SITE_ORIGIN:base,SESSION_SECRET:"oag-route-test-session",OAG_SUBSCRIPTION_KEY:secret
+      SITE_ORIGIN:base,DB:{},SESSION_SECRET:"oag-route-test-session",OAG_SUBSCRIPTION_KEY:secret
     });
     const body=await response.json();
     assert.equal(response.status,200);
@@ -43,7 +43,7 @@ test("OAG live schedule returns normalized provider data, not a fabricated fallb
 
 test("OAG schedule rejects missing subscription configuration",async()=>{
   const response=await worker.fetch(request({date:"2026-12-31",origin:"JFK"}),{
-    SITE_ORIGIN:base,SESSION_SECRET:"oag-route-test-session"
+    SITE_ORIGIN:base,DB:{},SESSION_SECRET:"oag-route-test-session"
   });
   const body=await response.json();
   assert.equal(response.status,503);
@@ -55,7 +55,7 @@ test("OAG upstream failures are surfaced as gateway errors, not empty success",a
   globalThis.fetch=async()=>new Response("upstream unavailable",{status:503});
   try{
     const response=await worker.fetch(request({date:"2026-12-31",origin:"JFK"}),{
-      SITE_ORIGIN:base,SESSION_SECRET:"oag-route-test-session",OAG_SUBSCRIPTION_KEY:secret
+      SITE_ORIGIN:base,DB:{},SESSION_SECRET:"oag-route-test-session",OAG_SUBSCRIPTION_KEY:secret
     });
     const body=await response.json();
     assert.equal(response.status,502);
@@ -70,12 +70,12 @@ test("OAG schedule validates date and airport input before calling provider",asy
   globalThis.fetch=async()=>{called=true;return Response.json({data:[]});};
   try{
     const response=await worker.fetch(request({date:"2026-02-31",origin:"JFK"}),{
-      SITE_ORIGIN:base,SESSION_SECRET:"oag-route-test-session",OAG_SUBSCRIPTION_KEY:secret
+      SITE_ORIGIN:base,DB:{},SESSION_SECRET:"oag-route-test-session",OAG_SUBSCRIPTION_KEY:secret
     });
     assert.equal(response.status,400);
     assert.equal(called,false);
     const missingDate=await worker.fetch(request({origin:"JFK"}),{
-      SITE_ORIGIN:base,SESSION_SECRET:"oag-route-test-session",OAG_SUBSCRIPTION_KEY:secret
+      SITE_ORIGIN:base,DB:{},SESSION_SECRET:"oag-route-test-session",OAG_SUBSCRIPTION_KEY:secret
     });
     assert.equal(missingDate.status,400);
     assert.equal(called,false);
