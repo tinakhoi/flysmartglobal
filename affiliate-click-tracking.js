@@ -3,8 +3,8 @@
    Redirects are never delayed or rewritten. */
 (function(){
 "use strict";
-if(window.__FSG_AFFILIATE_CLICK_TRACKER__)return;window.__FSG_AFFILIATE_CLICK_TRACKER__=true;
-const lang=()=>{const v=document.getElementById("language")?.value||"en";return ["en","es","vi","de","fr","zh-cn","zh-tw","ja","ko","it","pt","ru","ar","th","id"].includes(v)?v:"en";};
+if(window.__FSG_AFFILIATE_CLICK_TRACKER__||window.__fsgAffiliateTrackingReady)return;window.__FSG_AFFILIATE_CLICK_TRACKER__=true;
+const lang=()=>{const firstPathSegment=location.pathname.split("/").filter(Boolean)[0]||"";const v=window.FSG_ROUTE_LOCALE||document.getElementById("language")?.value||firstPathSegment||"en";return ["en","es","vi","de","fr","zh-cn","zh-tw","ja","ko","it","pt","ru","ar","th","id"].includes(v)?v:"en";};
 const shortLinks={"airalo.tpo.li":"Airalo","airalo.com":"Airalo","kkday.tpo.li":"KKday","kkday.com":"KKday","klook.tpo.li":"Klook","klook.com":"Klook","tiqets.tpo.li":"Tiqets","tiqets.com":"Tiqets","localrent.tpo.li":"Localrent","localrent.com":"Localrent","kiwitaxi.tpo.li":"Kiwitaxi","kiwitaxi.com":"Kiwitaxi","aviasales.com":"Aviasales","jetradar.com":"Aviasales","agoda.com":"Agoda","booking.com":"Booking.com","hotels.com":"Hotels.com","trip.com":"Trip.com","visitorscoverage.com":"VisitorsCoverage","safetywing.com":"SafetyWing","insuremytrip.com":"InsureMyTrip"};
 const categoryByProvider={Aviasales:"flights",Airalo:"esim","Airalo eSIM":"esim",KKday:"tours",Klook:"tours",Tiqets:"tours",Localrent:"cars",Kiwitaxi:"transfers",Agoda:"hotels","Booking.com":"hotels","Hotels.com":"hotels","Trip.com":"hotels",VisitorsCoverage:"insurance",SafetyWing:"insurance",InsureMyTrip:"insurance"};
 function track(a){if(!a||a.dataset.fsgClickSent==="1")return;let provider=a.dataset.fsgProvider||"",category=a.dataset.fsgCategory||"";try{const u=new URL(a.href,location.href);if(!provider)provider=shortLinks[u.hostname.toLowerCase().replace("www.","")]||"";if(!provider)return;if(!category)category=categoryByProvider[provider]||"other";if(!categoryByProvider[provider])return;}catch{return;}
