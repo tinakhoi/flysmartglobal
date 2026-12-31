@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
   checks: read
 
 jobs:
@@ -296,18 +296,11 @@ jobs:
             exit 1
           fi
           echo "Verified: Cloudflare Preview now contains GEMINI_API_KEY (secret_text); secret value remains masked."
-          # The GitHub push that opened this workflow may have started a Pages build
-          # before the Preview secret was patched. Push an empty commit AFTER the
-          # binding is verified so Cloudflare creates a fresh immutable deployment
-          # with the updated Preview environment. GITHUB_TOKEN prevents a workflow loop.
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git fetch origin "$SOURCE_BRANCH"
-          git checkout -B "$SOURCE_BRANCH" "$SOURCE_COMMIT"
-          git commit --allow-empty -m "chore: redeploy Pages Preview with Gemini binding"
-          git push origin "$SOURCE_BRANCH"
-          SOURCE_COMMIT="$(git rev-parse HEAD)"
-          echo "Triggered fresh Pages Preview deployment after Gemini secret binding for $SOURCE_COMMIT."
+          # The Preview secret is now persisted by the first successful configuration pass.
+          # Do not create an empty follow-up commit here: GITHUB_TOKEN pushes suppress
+          # pull_request/push workflow events and leave the PR head without a green CI check.
+          # Deploy and test the exact PR commit that triggered this workflow.
+          echo "Preview Gemini binding verified for the exact PR commit $SOURCE_COMMIT."
           echo "Waiting for the GitHub-push Pages Preview for $SOURCE_BRANCH at $SOURCE_COMMIT."
           DEPLOYMENT=""
           for attempt in $(seq 1 60); do
