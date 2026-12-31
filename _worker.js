@@ -189,7 +189,7 @@ async function handleRequest(request, env) {
     }
 }
 
-export { localeRoute, pageLanguage, injectLocaleRuntime, servePage };
+export { localeRoute, pageLanguage, injectLocaleRuntime, servePage, apiOriginForHost };
 
 
 export default {
