@@ -727,7 +727,7 @@ async function handle(request,env,executionCtx){
     const airline=String(url.searchParams.get("airline")||"").trim().toUpperCase();
     const airlineIcao=String(url.searchParams.get("airlineIcao")||"").trim().toUpperCase();
     const date=String(url.searchParams.get("date")||"").trim();
-    if(!/^[A-Z]{3}$/.test(airport)||(!/^[A-Z0-9]{2}$/.test(airline)&&!(/^[A-Z]{3}$/.test(airlineIcao)&&!airline))||(airline&&!/^[A-Z0-9]{2}$/.test(airline))||(airlineIcao&&!/^[A-Z]{3}$/.test(airlineIcao))||!/^\\d{4}-\\d{2}-\\d{2}$/.test(date)||!validDate(date))return fail("Choose a valid destination airport, IATA or ICAO airline code and travel date.");
+    if(!/^[A-Z]{3}$/.test(airport)||(!/^[A-Z0-9]{2}$/.test(airline)&&!(/^[A-Z]{3}$/.test(airlineIcao)&&!airline))||(airline&&!/^[A-Z0-9]{2}$/.test(airline))||(airlineIcao&&!/^[A-Z]{3}$/.test(airlineIcao))||!/^\d{4}-\d{2}-\d{2}$/.test(date)||!validDate(date))return fail("Choose a valid destination airport, IATA or ICAO airline code and travel date.");
     const oagConfigured=isOagSubscriptionConfigured(env);
     const flightAwareConfigured=isFlightAwareCommercialScheduleEnabled(env);
     if(!oagConfigured&&!flightAwareConfigured)return json({ok:true,status:"SCHEDULE_PROVIDER_NOT_CONFIGURED",provider:null,flights:[],message:"Live schedules require the OAG_SUBSCRIPTION_KEY Worker secret. No flight numbers or times are guessed."},200,headers);
