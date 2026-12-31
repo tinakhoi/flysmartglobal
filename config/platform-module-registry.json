@@ -60,13 +60,19 @@
         "/api/flight-price-alerts",
         "/api/aviation/flight-status",
         "/api/aviation/airlines",
-        "/api/aviation/airports"
+        "/api/aviation/airports",
+        "/api/aviation/airport-arrivals",
+        "/api/flights/price-calendar"
       ],
       "workerApi": [
         "/api/flight-price-alerts",
         "/api/aviation/flight-status",
         "/api/aviation/airlines",
-        "/api/aviation/airports"
+        "/api/aviation/airports",
+        "/api/aviation/airport-arrivals",
+        "/api/flights/price-calendar",
+        "/api/aviation/providers",
+        "/api/aviation/schedule-provider-status"
       ],
       "providers": [
         "FlightByte",
@@ -117,18 +123,34 @@
       "frontend": [
         "my-trips.js",
         "account-wallet.js",
-        "trip-planning.js"
+        "trip-planning.js",
+        "index.html"
       ],
       "worker": [
         "worker/src/index.js"
       ],
       "clientApi": [
         "/api/auth/me",
-        "/api/trips"
+        "/api/auth/login",
+        "/api/auth/register",
+        "/api/auth/logout",
+        "/api/trips",
+        "/api/flight-notifications",
+        "/api/visa/reports",
+        "/api/visa/alerts"
       ],
       "workerApi": [
         "/api/auth/me",
-        "/api/trips"
+        "/api/auth/login",
+        "/api/auth/register",
+        "/api/auth/logout",
+        "/api/trips",
+        "/api/flight-notifications",
+        "/api/visa/reports",
+        "/api/visa/alerts",
+        "/api/trips/",
+        "/api/flight-watches/",
+        "/api/flight-notifications/"
       ],
       "providers": [],
       "shared": [
@@ -159,7 +181,8 @@
       ],
       "workerApi": [
         "/api/emergency/geocode",
-        "/api/emergency/nearby"
+        "/api/emergency/nearby",
+        "/api/travel-safety/sources"
       ],
       "providers": [
         "official emergency-service directories",
@@ -179,7 +202,8 @@
       "frontend": [
         "visa-immigration.js",
         "pre-booking-visa-check.js",
-        "visa-application-guide.js"
+        "visa-application-guide.js",
+        "my-trips.js"
       ],
       "worker": [
         "worker/src/index.js",
@@ -193,8 +217,17 @@
         "/api/visa/assistant",
         "/api/visa/intelligence",
         "/api/visa/document-types",
+        "/api/visa/applications",
         "/api/visa/application-offices",
+        "/api/visa/official-portals",
+        "/api/visa/reference-data",
+        "/api/visa/crosscheck",
+        "/api/visa/coverage",
+        "/api/visa/global-catalogue",
+        "/api/visa/reports",
+        "/api/visa/alerts",
         "/api/legal/sources",
+        "/api/legal/updates",
         "/api/legal/coverage"
       ],
       "workerApi": [
@@ -202,9 +235,20 @@
         "/api/visa/assistant",
         "/api/visa/intelligence",
         "/api/visa/document-types",
+        "/api/visa/applications",
         "/api/visa/application-offices",
+        "/api/visa/official-portals",
+        "/api/visa/reference-data",
+        "/api/visa/crosscheck",
+        "/api/visa/coverage",
+        "/api/visa/global-catalogue",
+        "/api/visa/reports",
+        "/api/visa/alerts",
         "/api/legal/sources",
-        "/api/legal/coverage"
+        "/api/legal/updates",
+        "/api/legal/coverage",
+        "/api/visa/reports/",
+        "/api/visa/alerts/"
       ],
       "providers": [
         "official government immigration and consular sources",
@@ -226,7 +270,8 @@
         "affiliate-tracking.js",
         "affiliate-click-tracking.js",
         "affiliate-journey.js",
-        "affiliate-center.js"
+        "affiliate-center.js",
+        "index.html"
       ],
       "worker": [
         "worker/src/index.js",
@@ -234,12 +279,14 @@
         "worker/src/travelpayouts-finance.js"
       ],
       "clientApi": [
-        "/api/affiliate/click"
+        "/api/affiliate/click",
+        "/api/partner/applications"
       ],
       "workerApi": [
         "/api/affiliate/click",
         "/api/partner/applications",
-        "/api/partner/postback"
+        "/api/partner/postback",
+        "/api/admin/affiliate/sync"
       ],
       "providers": [
         "Travelpayouts/Aviasales",
@@ -275,7 +322,8 @@
       ],
       "clientApi": [
         "/api/translate",
-        "/api/translate/languages"
+        "/api/translate/languages",
+        "/api/website-translation"
       ],
       "workerApi": [
         "/api/translate",
@@ -296,13 +344,15 @@
       "id": "ai-assistant-visual",
       "name": "AI Travel Assistant & Visual Translator",
       "frontend": [
-        "ai-translator/translator.js"
+        "ai-translator/translator.js",
+        "index.html"
       ],
       "worker": [
         "worker/src/index.js",
         "worker/src/website-translation.js"
       ],
       "clientApi": [
+        "/api/chat",
         "/api/vision/assistant"
       ],
       "workerApi": [
@@ -328,7 +378,10 @@
         "admin/dashboard.js",
         "admin-source-manager.js",
         "admin-visa-rules.js",
-        "admin-partner-applications.js"
+        "admin-partner-applications.js",
+        "admin-visa-applications.js",
+        "affiliate-center.js",
+        "index.html"
       ],
       "worker": [
         "worker/src/index.js",
@@ -338,12 +391,54 @@
       "clientApi": [
         "/api/admin/overview",
         "/api/admin/users",
-        "/api/admin/audit-logs"
+        "/api/admin/audit-logs",
+        "/api/admin/metric-details",
+        "/api/admin/reports",
+        "/api/admin/users/role",
+        "/api/admin/users/status",
+        "/api/admin/notifications",
+        "/api/admin/settings",
+        "/api/admin/visa/rules",
+        "/api/admin/legal/sources",
+        "/api/admin/legal/source-candidates",
+        "/api/admin/legal/source-candidates/review",
+        "/api/admin/legal/discover",
+        "/api/admin/legal/changes",
+        "/api/admin/legal/changes/review",
+        "/api/admin/legal/check",
+        "/api/admin/partner-applications",
+        "/api/admin/affiliate/sync",
+        "/api/admin/visa/application-offices",
+        "/api/admin/visa/application-routes",
+        "/api/auth/me"
       ],
       "workerApi": [
         "/api/admin/overview",
         "/api/admin/users",
-        "/api/admin/audit-logs"
+        "/api/admin/audit-logs",
+        "/api/admin/metric-details",
+        "/api/admin/reports",
+        "/api/admin/users/role",
+        "/api/admin/users/status",
+        "/api/admin/notifications",
+        "/api/admin/settings",
+        "/api/admin/visa/rules",
+        "/api/admin/legal/sources",
+        "/api/admin/legal/source-candidates",
+        "/api/admin/legal/source-candidates/review",
+        "/api/admin/legal/discover",
+        "/api/admin/legal/changes",
+        "/api/admin/legal/changes/review",
+        "/api/admin/legal/check",
+        "/api/admin/partner-applications",
+        "/api/admin/affiliate/sync",
+        "/api/admin/visa/application-offices",
+        "/api/admin/visa/application-routes",
+        "/api/auth/me",
+        "/api/admin/visa/application-offices/",
+        "/api/admin/visa/application-routes/",
+        "/api/admin/legal/source-sync-failures",
+        "/api/admin/legal/source-sync/run"
       ],
       "providers": [],
       "shared": [
@@ -393,11 +488,13 @@
       ],
       "clientApi": [
         "/api/global-search",
-        "/api/global-news"
+        "/api/global-news",
+        "/api/legal/sources"
       ],
       "workerApi": [
         "/api/global-search",
-        "/api/global-news"
+        "/api/global-news",
+        "/api/legal/sources"
       ],
       "providers": [
         "Brave Search when configured",
