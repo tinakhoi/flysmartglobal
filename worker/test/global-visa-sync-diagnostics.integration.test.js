@@ -72,6 +72,12 @@ function request(cookie, query = "") {
   return new Request(ORIGIN + "/api/admin/legal/source-sync-failures" + query, { headers });
 }
 
+function runSyncRequest(cookie) {
+  const headers = { Origin: ORIGIN, Accept: "application/json", "Content-Type": "application/json" };
+  if (cookie) headers.Cookie = cookie;
+  return new Request(ORIGIN + "/api/admin/legal/source-sync/run", { method: "POST", headers, body: "{}" });
+}
+
 test("visa source-sync diagnostics require an authenticated administrator and return filtered failure history", async () => {
   const anonymous = await makeState();
   const anonymousResponse = await worker.fetch(request(null), anonymous.env);
@@ -112,4 +118,19 @@ test("visa source-sync diagnostics reject invalid filters before reading failure
   assert.equal(response.status, 400);
   assert.equal((await response.json()).error, "Choose open, resolved or all sync failures.");
   assert.equal(administrator.queries.some(query => query.sql.includes("visa_reference_sync_failures")), false);
+});
+
+
+test("manual global visa sync trigger is restricted to an authenticated Super Admin", async () => {
+  const anonymous = await makeState();
+  const anonymousResponse = await worker.fetch(runSyncRequest(null), anonymous.env);
+  assert.equal(anonymousResponse.status, 401);
+  assert.equal((await anonymousResponse.json()).error, "Authentication required.");
+  assert.equal(anonymous.queries.length, 0, "anonymous requests must not query visa sync data");
+
+  const administrator = await makeState("admin");
+  const adminResponse = await worker.fetch(runSyncRequest(administrator.cookie), administrator.env);
+  assert.equal(adminResponse.status, 403);
+  assert.equal((await adminResponse.json()).error, "Super Admin access required.");
+  assert.equal(administrator.queries.length, 1, "ordinary admins must be denied immediately after session validation");
 });
