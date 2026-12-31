@@ -20,6 +20,16 @@ The agreed program sequence is:
 
 The sequence is a priority order, not permission to mark earlier steps complete. Each step requires its own reviewed diff, green CI, relevant staging/browser/API evidence, and explicit release approval.
 
+## 1A. Current feature-branch implementation status (2026-12-31)
+
+This is a branch-level status record, not a release acceptance declaration.
+
+- **5.6.1 registration/review foundation:** merchant business, membership, application, branch, document-metadata and store-profile schema; tenant-scoped registration/list/detail/branch APIs; application submit/review state machine; Super Admin final decisions; compare-and-set protection against concurrent submission/review. Automated Worker tests cover the server-side authorization and transition behavior.
+- **5.6.1 private document upload remains blocked:** the current Worker configuration has no R2 bucket binding, and no malware-scanning/quarantine service is provisioned. The API therefore does not accept document bytes or mark metadata as `clean`. Do not bypass this gate by inserting document metadata manually or treating an uploaded filename as evidence. Approval remains fail-closed until private R2 storage, scanning/quarantine, access logging and retention/deletion controls are provisioned and tested.
+- **5.6.3 catalog foundation:** candidate migration `0046_merchant_catalog_inventory.sql` adds products, variants, branch inventory, store hours and service areas with tenant-boundary constraints. Worker APIs cover draft product/variant management, inventory, store profile, weekly hours and service-area declarations. Public discovery is read-only and requires a Super Admin publication decision plus approved business/store/branch/product states.
+- **Not implemented by this branch yet:** AI/OCR business verification, official registry checks, public store media upload, full cart/orders/fulfilment, drivers/delivery tracking, reviews/complaints, commission calculation, statements/invoices, ledger reconciliation, payment adapters and central marketplace reporting. These remain explicit work packages below.
+- **Preview deployment is not accepted:** Cloudflare Pages has reported Build failed for this branch; the dashboard build log is not exposed through GitHub. Worker tests can pass while the Pages Preview remains blocked. Do not mark the feature branch production-ready or merge it on the strength of Worker tests alone.
+
 ## 2. Core business decisions and non-negotiable boundaries
 
 ### Initial commercial flow
