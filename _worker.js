@@ -42,7 +42,7 @@ async function fetchAsset(request, env, pathname) {
 }
 
 async function handleGeminiChat(request, apiKey) {
-  const headers = {"content-type":"application/json; charset=utf-8","cache-control":"no-store","x-fsg-gemini-handler":"pages-functions-middleware","x-fsg-pages-functions":"pages-middleware"};
+  const headers = {"content-type":"application/json; charset=utf-8","cache-control":"no-store","x-fsg-gemini-handler":"pages-advanced-worker","x-fsg-pages-functions":"pages-advanced-mode"};
   const json = (data,status=200) => new Response(JSON.stringify(data),{status,headers});
   let input;
   try { input = await request.json(); } catch { return json({ok:false,error:"Invalid request body."},400); }
@@ -115,22 +115,27 @@ async function servePage(request, env) {
   headers.set("content-language", contentLanguage);
   headers.set("x-fsg-route-locale", locale);
   headers.set("x-fsg-locale-fallback", fallback ? "true" : "false");
-  headers.set("x-fsg-pages-functions", "pages-middleware");
+  headers.set("x-fsg-pages-functions", "pages-advanced-mode");
   return new Response(html, {status:response.status,statusText:response.statusText,headers});
 }
 
 async function handleRequest(request, env) {
     const requestUrl = new URL(request.url);
+    if (requestUrl.pathname === "/api/runtime-probe" && request.method === "GET") {
+      return Response.json({ ok: true, handler: "pages-advanced-worker", route: "runtime-probe" }, {
+        headers: { "Cache-Control": "no-store", "X-FSG-PAGES-WORKER": "advanced-mode" }
+      });
+    }
     // Restore the existing Gemini chat provider directly on the Pages bridge.
     // This keeps chat independent of the API Worker's daily request cap while
     // reusing the already-configured Pages GEMINI_API_KEY; no new paid service.
     if (requestUrl.pathname === "/api/chat") {
-      if (request.method !== "POST") return Response.json({ok:false,error:"Method not allowed.",code:"CHAT_METHOD_NOT_ALLOWED"},{status:405,headers:{"Cache-Control":"no-store","X-FSG-GEMINI-HANDLER":"pages-functions-middleware","X-FSG-PAGES-FUNCTIONS":"pages-middleware"}});
-      if (!env?.GEMINI_API_KEY) return Response.json({ok:false,error:"Gemini is not configured for this Pages deployment.",code:"GEMINI_KEY_NOT_BOUND"},{status:503,headers:{"Cache-Control":"no-store","X-FSG-GEMINI-HANDLER":"pages-functions-middleware","X-FSG-PAGES-FUNCTIONS":"pages-middleware"}});
+      if (request.method !== "POST") return Response.json({ok:false,error:"Method not allowed.",code:"CHAT_METHOD_NOT_ALLOWED"},{status:405,headers:{"Cache-Control":"no-store","X-FSG-GEMINI-HANDLER":"pages-advanced-worker","X-FSG-PAGES-WORKER":"pages-advanced-mode"}});
+      if (!env?.GEMINI_API_KEY) return Response.json({ok:false,error:"Gemini is not configured for this Pages deployment.",code:"GEMINI_KEY_NOT_BOUND"},{status:503,headers:{"Cache-Control":"no-store","X-FSG-GEMINI-HANDLER":"pages-advanced-worker","X-FSG-PAGES-WORKER":"pages-advanced-mode"}});
       try { return await handleGeminiChat(request, env.GEMINI_API_KEY); }
       catch (error) {
         console.error("FLYSMARTGLOBAL Gemini chat bridge failed:",String(error?.message||error).slice(0,180));
-        return Response.json({ok:false,error:"AI is temporarily unavailable. Please try again."},{status:502,headers:{"Cache-Control":"no-store","X-FSG-GEMINI-HANDLER":"pages-functions-middleware"}});
+        return Response.json({ok:false,error:"AI is temporarily unavailable. Please try again."},{status:502,headers:{"Cache-Control":"no-store","X-FSG-GEMINI-HANDLER":"pages-advanced-worker"}});
       }
     }
     if (requestUrl.pathname === "/api" || requestUrl.pathname.startsWith("/api/")) {
@@ -152,19 +157,19 @@ async function handleRequest(request, env) {
         const headers = new Headers(upstream.headers);
         headers.set("Cache-Control", "no-store");
         headers.set("X-FSG-API-BRIDGE", "proxied");
-        headers.set("X-FSG-PAGES-FUNCTIONS", "pages-middleware");
+        headers.set("X-FSG-PAGES-WORKER", "pages-advanced-mode");
         const contentType = headers.get("content-type") || "";
         if ((upstream.status >= 300 && upstream.status < 400) || /text\/html/i.test(contentType)) {
           return Response.json(
             { ok: false, error: "The upstream API returned a non-JSON response.", code: "API_UPSTREAM_NON_JSON" },
-            { status: upstream.status >= 400 ? upstream.status : 502, headers: { "Cache-Control": "no-store", "X-FSG-API-BRIDGE": "upstream-non-json", "X-FSG-PAGES-FUNCTIONS": "pages-middleware" } }
+            { status: upstream.status >= 400 ? upstream.status : 502, headers: { "Cache-Control": "no-store", "X-FSG-API-BRIDGE": "upstream-non-json", "X-FSG-PAGES-WORKER": "pages-advanced-mode" } }
           );
         }
         return new Response(upstream.body, { status: upstream.status, statusText: upstream.statusText, headers });
       } catch {
         return Response.json(
           { ok: false, error: "The FLYSMARTGLOBAL API is temporarily unavailable.", code: "API_BRIDGE_FETCH_FAILED" },
-          { status: 502, headers: { "Cache-Control": "no-store", "X-FSG-API-BRIDGE": "fetch-failed", "X-FSG-PAGES-FUNCTIONS": "pages-middleware" } }
+          { status: 502, headers: { "Cache-Control": "no-store", "X-FSG-API-BRIDGE": "fetch-failed", "X-FSG-PAGES-WORKER": "pages-advanced-mode" } }
         );
       }
     }
@@ -172,7 +177,7 @@ async function handleRequest(request, env) {
       return await servePage(request, env);
     } catch (error) {
       console.error("FLYSMARTGLOBAL locale routing failed:", String(error?.message || error).slice(0,180));
-      return Response.json({ok:false,error:"The requested page is temporarily unavailable."},{status:502,headers:{"X-FSG-PAGES-FUNCTIONS":"pages-middleware"}});
+      return Response.json({ok:false,error:"The requested page is temporarily unavailable."},{status:502,headers:{"X-FSG-PAGES-WORKER":"pages-advanced-mode"}});
     }
 }
 
