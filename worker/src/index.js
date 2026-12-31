@@ -20,6 +20,7 @@ import { LANGUAGES, LANGUAGE_CODES, modelLanguageCode } from "./translation-lang
 import { dateKeyInZone, zonedDateStartUtc, reportPeriodBuckets } from "./report-timezone.js";
 const SESSION_SECONDS = 60 *  60 * 24 * 14;
 const COOKIE = "__Host-fsg_session";
+const FSG_LOCALES = new Set(["en","es","vi","de","fr","zh-cn","zh-tw","ja","ko","it","pt","ru","ar","th","id"]);
 const JSON_HEADERS = {"content-type":"application/json; charset=utf-8","cache-control":"no-store"};
 // D1-backed rate limiting remains primary; this bounded isolate-local guard keeps public AI chat available during temporary D1 quota exhaustion.
 const travelIntelligenceLocalRate = new Map();
@@ -327,7 +328,7 @@ async function handle(request,env,executionCtx){
     if(!b||typeof b.clickId!=="string"||!/^[0-9a-f-]{36}$/i.test(b.clickId)||typeof b.provider!=="string"||typeof b.category!=="string"||typeof b.language!=="string"||typeof b.sourcePath!=="string")return fail("Invalid affiliate click event.");
     const providers=["Aviasales","Airalo","Airalo eSIM","KKday","Klook","Tiqets","Localrent","Kiwitaxi","Agoda","Booking.com","Hotels.com","Trip.com","VisitorsCoverage","SafetyWing","InsureMyTrip"];
     const categories=["flights","hotels","cars","transfers","tours","esim","insurance","other"];
-    if(!providers.includes(b.provider)||!categories.includes(b.category)||!["en","es","vi"].includes(b.language)||!b.sourcePath.startsWith("/")||b.sourcePath.startsWith("//")||b.sourcePath.length>180)return fail("Unsupported affiliate click event.");
+    if(!providers.includes(b.provider)||!categories.includes(b.category)||!FSG_LOCALES.has(b.language)||!b.sourcePath.startsWith("/")||b.sourcePath.startsWith("//")||b.sourcePath.length>180)return fail("Unsupported affiliate click event.");
     const rateKey=await sha("affiliate-click|"+(request.headers.get("CF-Connecting-IP")||"unknown"));
     const attempts=await env.DB.prepare("SELECT COUNT(*) AS n FROM auth_attempts WHERE attempt_key=? AND attempted_at>datetime('now','-1 minute')").bind(rateKey).first();
     if(Number(attempts?.n||0)>=60)return fail("Click event rate limit reached.",429);
