@@ -368,7 +368,7 @@ jobs:
             process.exit(1);
           }
           const date=new Date(Date.now()+86400000).toISOString().slice(0,10);
-          const url=new URL(base+"/api/aviation/schedule-arrivals");
+          const url=new URL(base+"/api/aviation/airport-arrivals");
           url.searchParams.set("airport","JFK");
           url.searchParams.set("airline","AM");
           url.searchParams.set("date",date);
