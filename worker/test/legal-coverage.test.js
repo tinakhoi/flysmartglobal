@@ -93,3 +93,25 @@ test("public Legal Sources distinguishes database/schema errors from D1 quota ex
   assert.notEqual(body.code,"D1_DAILY_ROW_READ_LIMIT");
   assert.match(body.error,/database query failed/i);
 });
+
+
+test("aviation provider readiness uses bounded existence probes, never full-table COUNT scans",async()=>{
+  const sql=[];
+  const env={SITE_ORIGIN:"https://flysmartglobal.pages.dev",DB:{prepare(statement){sql.push(statement);return {async first(){return null;}};}}};
+  const response=await worker.fetch(new Request("https://flysmartglobal.pages.dev/api/aviation/providers"),env);
+  assert.equal(response.status,200);
+  assert.ok(sql.length>=3);
+  assert.ok(sql.every(statement=>/SELECT 1 .*LIMIT 1/i.test(statement)));
+  assert.ok(sql.every(statement=>!/COUNT\\s*\\(/i.test(statement)));
+});
+
+test("legal source registry preserves needs-review attention while bounding admin source reads",async()=>{
+  const source=await import("../src/legal-monitor.js");
+  const sql=[];
+  const env={DB:{prepare(statement){sql.push(statement);return {async all(){return {results:[]};}};}}};
+  await source.publicLegalSources(env);
+  await source.adminLegalSources(env);
+  assert.match(sql[0],/EXISTS \\(SELECT 1 FROM legal_source_changes c WHERE c.source_id=legal_sources.id AND c.review_status='needs_review'\\)/);
+  assert.match(sql[0],/LIMIT 500/i);
+  assert.match(sql[1],/LIMIT 500/i);
+});
