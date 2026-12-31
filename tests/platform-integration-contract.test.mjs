@@ -54,3 +54,9 @@ test("emergency resource geocoding uses the shared Worker endpoint for city and 
   assert.ok(source.includes("JSON.stringify({lat:latitude,lon:longitude})"), "GPS reverse lookup must use the shared geocode contract");
   assert.ok(!source.includes("nominatim.openstreetmap.org"), "browser code must not bypass the Worker geocoding/rate-limit layer");
 });
+
+test("flight route map geocoding uses the shared Worker endpoint", async () => {
+  const source = await readFile(new URL("../index.html", import.meta.url), "utf8");
+  assert.ok(source.includes('fetch("/api/emergency/geocode"'), "flight map origin lookup must use the shared Worker geocode endpoint");
+  assert.ok(!source.includes("nominatim.openstreetmap.org"), "homepage browser code must not call Nominatim directly");
+});
