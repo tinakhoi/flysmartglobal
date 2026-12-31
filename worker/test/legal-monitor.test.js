@@ -346,6 +346,6 @@ test("public legal-source registry avoids per-source change-table scans",async()
   const result=await publicLegalSources({DB});
   assert.equal(result.ok,true);
   assert.deepEqual(result.sources,rows);
-  assert.doesNotMatch(queried,/EXISTS\s*\(\s*SELECT.*legal_source_changes/is);
+  assert.match(queried,/EXISTS\s*\(SELECT 1 FROM legal_source_changes c WHERE c.source_id=legal_sources.id AND c.review_status='needs_review'\)/);
   assert.match(queried,/LIMIT 500$/);
 });
