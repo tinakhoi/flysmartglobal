@@ -199,8 +199,10 @@ test("locale URL builders preserve document filenames and directory slash semant
   assert.match(languageSwitcherSource, /function routeSuffix\(parts, hadTrailingSlash\)/);
   assert.ok(languageSwitcherSource.includes("if (/\\.(?:html?|php|aspx?)$/i.test(parts[parts.length - 1])) return path;"));
   assert.match(languageSwitcherSource, /return hadTrailingSlash \? path \+ "\/" : path;/);
-  assert.equal((languageSwitcherSource.match(/routeSuffix\(parts, url\.pathname\.endsWith\("\/"\)\)/g) || []).length, 2,
-    "both the language selector and internal-link handler must preserve the original slash");
+  assert.equal((languageSwitcherSource.match(/routeSuffix\(parts, url\.pathname\.endsWith\("\/"\)\)/g) || []).length, 1,
+    "the language selector must preserve the current URL slash");
+  assert.equal((languageSwitcherSource.match(/routeSuffix\(parts, target\.pathname\.endsWith\("\/"\)\)/g) || []).length, 1,
+    "the internal-link handler must preserve the target URL slash");
   const htmlPath = "/es/visa-immigration.html";
   assert.equal(htmlPath.endsWith("/"), false, "HTML document routes must not gain a slash");
   const directoryWithSlash = "/es/visa-immigration/";
