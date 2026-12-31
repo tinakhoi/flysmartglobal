@@ -50,6 +50,8 @@
   }
   function shouldOpenOriginal(url) {
     if (!url || isShortLink(url.hostname)) return true;
+    const affiliateParameters = new Set(["marker","subid","sub_id","aid","cid","clickref","partner","affiliate","affiliate_id","campaign","campaign_id","refid","tag","trs"]);
+    for (const key of url.searchParams.keys()) if (affiliateParameters.has(key.toLowerCase())) return true;
     return ["login","signin","sign-in","checkout","payment","payments","booking","bookings","reservation","reservations","cart","account","register"].some(part=>url.pathname.toLowerCase().split("/").includes(part));
   }
   function resolvePartnerUrl(input,requestedLanguage) {
