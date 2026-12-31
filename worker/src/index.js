@@ -1766,8 +1766,16 @@ export default {async fetch(request,env,executionCtx){try{return await handle(re
     }).catch(error=>{console.error("Official source capture sweep failed",String(error?.message||error));throw error;}));
     return;
   }
+  if(controller.cron==="15 */6 * * *"){
+    // Source discovery and news collection already enforce a six-hour cadence.
+    // Invoke them only at that cadence instead of waking every 15 minutes just
+    // to read their D1 cooldown state 96 times per day.
+    ctx.waitUntil(Promise.allSettled([runGlobalSourceDiscovery(env),runGlobalNewsCollection(env)]));
+    return;
+  }
   if(controller.cron==="*/15 * * * *"){
-    ctx.waitUntil(Promise.allSettled([runGlobalSourceDiscovery(env),runGlobalNewsCollection(env),retryPendingFlightByteEvents(env)]));
+    // Keep webhook retries responsive; do not run global discovery/news here.
+    ctx.waitUntil(retryPendingFlightByteEvents(env));
     return;
   }
   ctx.waitUntil(Promise.allSettled([runLegalMonitor(env),runGlobalSourceDiscovery(env),runGlobalNewsCollection(env),runFlightPriceAlerts(env),syncTravelpayoutsFinance(env),retryPendingFlightByteEvents(env)]));
