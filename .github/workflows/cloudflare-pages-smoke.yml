@@ -122,15 +122,26 @@ jobs:
             -H 'Content-Type: application/json' -H 'Accept: application/json' \
             --data "$PAYLOAD" -D /tmp/fsg-ai-chat.headers -o /tmp/fsg-ai-chat.json -w '%{http_code}')
           echo "Pages AI chat HTTP status: $AI_STATUS"
-          if ! tr '[:upper:]' '[:lower:]' < /tmp/fsg-ai-chat.headers | grep -qi 'x-fsg-gemini-handler: pages-advanced-worker'; then
-            echo "::error::POST /api/chat did not return from the Pages Advanced Mode Gemini handler."
+          HEADERS_LOWER="$(tr '[:upper:]' '[:lower:]' < /tmp/fsg-ai-chat.headers)"
+          if ! printf '%s' "$HEADERS_LOWER" | grep -qi 'x-fsg-pages-worker: pages-advanced-mode'; then
+            echo "::error::POST /api/chat did not pass through the Pages Advanced Mode worker."
+            cat /tmp/fsg-ai-chat.headers || true
+            exit 1
+          fi
+          DIRECT_GEMINI=false
+          API_BRIDGE=false
+          if printf '%s' "$HEADERS_LOWER" | grep -qi 'x-fsg-gemini-handler: pages-advanced-worker'; then DIRECT_GEMINI=true; fi
+          if printf '%s' "$HEADERS_LOWER" | grep -qi 'x-fsg-api-bridge: proxied'; then API_BRIDGE=true; fi
+          if [[ "$DIRECT_GEMINI" != "true" && "$API_BRIDGE" != "true" ]]; then
+            echo "::error::Pages worker returned neither the direct Gemini handler nor the trusted same-origin API bridge."
             cat /tmp/fsg-ai-chat.headers || true
             exit 1
           fi
           if [[ "$AI_STATUS" == "405" ]]; then
-            echo "::error::Pages Advanced Mode worker did not handle POST /api/chat; refusing to mask the routing failure with a direct Worker fallback."
+            echo "::error::Pages Advanced Mode worker rejected POST /api/chat."
             exit 1
           fi
+          export DIRECT_GEMINI
           if [[ "$AI_STATUS" == "429" ]] && { grep -qi 'error code: 1027\|workers_daily_limit\|daily request limit' /tmp/fsg-ai-chat.json || node --input-type=module -e 'import fs from "node:fs";let d;try{d=JSON.parse(fs.readFileSync("/tmp/fsg-ai-chat.json","utf8"))}catch{};process.exit(d?.error_code===1027 || d?.error_name==="workers_daily_limit" || /daily request limit/i.test(d?.detail||"") ? 0 : 1)'; }; then
             echo "::warning::AI route reached the configured Cloudflare API Worker, but Cloudflare Free daily request cap (Error 1027) is exhausted. A real generated answer has NOT been verified."
             echo "FSG_AI_QUOTA_EXHAUSTED=true" >> "$GITHUB_ENV"
@@ -144,7 +155,7 @@ jobs:
           if(data?.ok!==true || data?.aiStatus!=="generated" || typeof data?.reply!=="string" || data.reply.trim().length<20) {
             throw new Error("AI chat did not return a generated answer: "+JSON.stringify(data).slice(0,1200));
           }
-          console.log("AI chat passed using",data.provider||data.aiModel||"configured provider","; reply characters:",data.reply.length);
+          console.log("Pages Advanced Mode chat passed via",process.env.DIRECT_GEMINI==="true"?"direct Gemini":"same-origin API bridge","using",data.provider||data.aiModel||"configured provider","; reply characters:",data.reply.length);
           NODE
 
       - name: Verify same-origin partner application API and admin protection
