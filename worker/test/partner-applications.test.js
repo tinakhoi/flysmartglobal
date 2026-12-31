@@ -187,3 +187,14 @@ test("partner application admin review rejects invalid status and excessive note
   }),env);
   assert.equal(longNotes.status,400);
 });
+
+test("partner application stores all 15 supported interface locales",async()=>{
+  for(const language of ["en","es","vi","de","fr","zh-cn","zh-tw","ja","ko","it","pt","ru","ar","th","id"]){
+    const {env,statements}=makeEnv();
+    const res=await worker.fetch(request("/api/partner/applications",partnerBody({language})),env);
+    assert.equal(res.status,201,language);
+    const insert=statements.find(x=>x.sql.includes("INSERT INTO partner_applications"));
+    assert.ok(insert,language);
+    assert.equal(insert.params[8],language);
+  }
+});
