@@ -381,6 +381,50 @@ export async function handleMerchantRoutes({ request, env, path, method, user, h
     return json({ ok: true, inventory: { branchId, productId, variantId, quantityOnHand, quantityReserved, availabilityStatus: availability } }, 200, headers);
   }
 
+  const hoursMatch = path.match(/^\/api\/merchant\/businesses\/([0-9a-fA-F-]{36})\/branches\/([0-9a-fA-F-]{36})\/hours$/);
+  if (hoursMatch && (method === "GET" || method === "PUT")) {
+    const businessId = hoursMatch[1], branchId = hoursMatch[2];
+    const member = await membership(env, businessId, user.id);
+    if (!member || member.status !== "active") return fail("Business access denied.", 403, headers);
+    const branch = await env.DB.prepare("SELECT id FROM business_branches WHERE id=? AND business_id=?")
+      .bind(branchId, businessId).first();
+    if (!branch) return fail("Branch not found.", 404, headers);
+    if (method === "GET") {
+      const rows = await env.DB.prepare(
+        "SELECT id,day_of_week,opens_at,closes_at,is_closed,timezone,updated_at FROM store_hours WHERE branch_id=? ORDER BY day_of_week"
+      ).bind(branchId).all();
+      return json({ ok: true, hours: rows.results || [], dayConvention: "0=Sunday through 6=Saturday" }, 200, headers);
+    }
+    if (!["owner", "authorized_representative", "manager"].includes(member.member_role))
+      return fail("You do not have permission to manage store hours.", 403, headers);
+    const body = await request.json().catch(() => null);
+    const hours = body?.hours;
+    if (!Array.isArray(hours) || hours.length !== 7) return fail("Provide exactly seven weekly opening-hour entries.", 400, headers);
+    const seen = new Set(), normalized = [];
+    for (const item of hours) {
+      const day = Number(item?.dayOfWeek), isClosed = item?.isClosed === true;
+      const timezone = text(item?.timezone, 80);
+      if (!Number.isInteger(day) || day < 0 || day > 6 || seen.has(day) || !timezone)
+        return fail("Each weekday must appear once with a valid IANA timezone.", 400, headers);
+      try { new Intl.DateTimeFormat("en-US", { timeZone: timezone }).format(new Date()); }
+      catch { return fail("Store hours contain an invalid IANA timezone.", 400, headers); }
+      const opensAt = isClosed ? null : text(item?.opensAt, 5);
+      const closesAt = isClosed ? null : text(item?.closesAt, 5);
+      const timePattern = /^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/;
+      if (!isClosed && (!timePattern.test(opensAt || "") || !timePattern.test(closesAt || "")))
+        return fail("Open days require valid 24-hour HH:MM opening and closing times.", 400, headers);
+      seen.add(day);
+      normalized.push({ day, isClosed, opensAt, closesAt, timezone });
+    }
+    const statements = normalized.map(item => env.DB.prepare(
+      "INSERT INTO store_hours(id,branch_id,day_of_week,opens_at,closes_at,is_closed,timezone) VALUES(?,?,?,?,?,?,?) " +
+      "ON CONFLICT(branch_id,day_of_week) DO UPDATE SET opens_at=excluded.opens_at,closes_at=excluded.closes_at,is_closed=excluded.is_closed,timezone=excluded.timezone,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now')"
+    ).bind(id(), branchId, item.day, item.opensAt, item.closesAt, item.isClosed ? 1 : 0, item.timezone));
+    await env.DB.batch(statements);
+    await audit(env, user, "merchant.store_hours.updated", "business_branch", branchId, { businessId, daysUpdated: 7 });
+    return json({ ok: true, hours: normalized.map(item => ({ dayOfWeek: item.day, opensAt: item.opensAt, closesAt: item.closesAt, isClosed: item.isClosed, timezone: item.timezone })) }, 200, headers);
+  }
+
   const submitMatch = path.match(/^\/api\/merchant\/businesses\/([0-9a-fA-F-]{36})\/submit$/);
   if (submitMatch && method === "POST") {
     const member = await membership(env, submitMatch[1], user.id);
