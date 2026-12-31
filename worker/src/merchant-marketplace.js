@@ -215,7 +215,7 @@ export async function handleMerchantRoutes({ request, env, path, method, user, h
       return fail("Choose only supported merchant-declared payment and delivery options.", 400, headers);
     await env.DB.prepare(
       "INSERT INTO store_profiles(business_id,description,public_contact_json,payment_options_json,delivery_options_json,publication_status) VALUES(?,?,?,?,?,'hidden') " +
-      "ON CONFLICT(business_id) DO UPDATE SET description=excluded.description,public_contact_json=excluded.public_contact_json,payment_options_json=excluded.payment_options_json,delivery_options_json=excluded.delivery_options_json,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now')"
+      "ON CONFLICT(business_id) DO UPDATE SET description=excluded.description,public_contact_json=excluded.public_contact_json,payment_options_json=excluded.payment_options_json,delivery_options_json=excluded.delivery_options_json,publication_status='hidden',published_at=NULL,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now')"
     ).bind(businessId, description, JSON.stringify(publicContact), JSON.stringify(payments), JSON.stringify(delivery)).run();
     await audit(env, user, "merchant.store_profile.updated", "business", businessId, { paymentOptions: payments.length, deliveryOptions: delivery.length });
     return json({ ok: true, storeProfile: { businessId, description, publicContact, paymentOptions: payments, deliveryOptions: delivery, publicationStatus: "hidden" },
