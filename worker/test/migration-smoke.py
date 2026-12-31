@@ -57,6 +57,11 @@ def main():
         "visa_application_routes": {"status", "reviewer_id", "last_verified_at"},
         "visa_application_offices": {"status", "reviewer_id", "last_verified_at"},
         "legal_updates": {"review_status", "reviewed_by", "reviewed_at"},
+        "products": {"business_id", "item_type", "sku", "currency", "price_minor", "status", "created_by"},
+        "product_variants": {"product_id", "sku", "options_json", "price_minor", "status"},
+        "branch_inventory": {"branch_id", "product_id", "variant_id", "quantity_on_hand", "quantity_reserved", "availability_status", "updated_by"},
+        "store_hours": {"branch_id", "day_of_week", "opens_at", "closes_at", "is_closed", "timezone"},
+        "service_areas": {"business_id", "branch_id", "area_type", "country_code", "area_data_json", "is_active"},
     }
     for table, required_columns in expected.items():
         rows = db.execute(f"PRAGMA table_info({table})").fetchall()
@@ -105,7 +110,8 @@ def main():
     marketplace_tables = {
         "business_categories", "businesses", "business_members",
         "business_applications", "business_branches", "business_documents",
-        "business_application_events", "store_profiles",
+        "business_application_events", "store_profiles", "products",
+        "product_variants", "branch_inventory", "store_hours", "service_areas",
     }
     existing_tables = {row[0] for row in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
     missing_tables = marketplace_tables - existing_tables
@@ -179,6 +185,91 @@ def main():
         pass
     else:
         raise AssertionError("Branch GPS coordinates outside valid bounds were accepted")
+
+    # Step 5.6.3 catalog schema and tenant-boundary regression checks.
+    db.execute(
+        "INSERT INTO products(id,business_id,item_type,sku,name,currency,price_minor,created_by) VALUES(?,?,?,?,?,?,?,?)",
+        ("marketplace-test-product", "marketplace-test-business", "product", "SKU-1", "Travel Adapter", "MXN", 125000, "marketplace-test-owner"),
+    )
+    db.execute(
+        "INSERT INTO product_variants(id,product_id,sku,options_json,price_minor) VALUES(?,?,?,?,?)",
+        ("marketplace-test-variant", "marketplace-test-product", "SKU-1-BLACK", '{"color":"black"}', 130000),
+    )
+    db.execute(
+        "INSERT INTO branch_inventory(id,branch_id,product_id,variant_id,quantity_on_hand,quantity_reserved,updated_by) VALUES(?,?,?,?,?,?,?)",
+        ("marketplace-test-inventory", "marketplace-test-branch", "marketplace-test-product", "marketplace-test-variant", 10, 2, "marketplace-test-owner"),
+    )
+    try:
+        db.execute(
+            "INSERT INTO branch_inventory(id,branch_id,product_id,quantity_on_hand,quantity_reserved,updated_by) VALUES(?,?,?,?,?,?)",
+            ("marketplace-test-invalid-stock", "marketplace-test-branch", "marketplace-test-product", 1, 2, "marketplace-test-owner"),
+        )
+    except sqlite3.IntegrityError:
+        pass
+    else:
+        raise AssertionError("Reserved stock greater than on-hand stock was accepted")
+
+    db.execute(
+        "INSERT INTO products(id,business_id,item_type,name,currency,price_minor,created_by) VALUES(?,?,?,?,?,?,?)",
+        ("marketplace-test-service", "marketplace-test-business", "service", "Airport Transfer", "MXN", 50000, "marketplace-test-owner"),
+    )
+    try:
+        db.execute(
+            "INSERT INTO branch_inventory(id,branch_id,product_id,quantity_on_hand,updated_by) VALUES(?,?,?,?,?)",
+            ("marketplace-test-service-stock", "marketplace-test-branch", "marketplace-test-service", 1, "marketplace-test-owner"),
+        )
+    except sqlite3.IntegrityError as exc:
+        if "service items cannot have stock inventory" not in str(exc):
+            raise
+    else:
+        raise AssertionError("A service catalog item was allowed to have stock inventory")
+
+    db.execute(
+        """INSERT INTO businesses(id,legal_name,display_name,country_code,business_type,
+           primary_email,primary_phone,owner_user_id,lifecycle_status)
+           VALUES(?,?,?,?,?,?,?,?,?)""",
+        ("marketplace-test-business-2", "Other Legal Ltd", "Other Store", "MX", "company",
+         "other@example.invalid", "+520000000001", "marketplace-test-owner", "draft"),
+    )
+    db.execute(
+        "INSERT INTO products(id,business_id,item_type,name,currency,price_minor,created_by) VALUES(?,?,?,?,?,?,?)",
+        ("marketplace-test-product-2", "marketplace-test-business-2", "product", "Other Product", "MXN", 100, "marketplace-test-owner"),
+    )
+    try:
+        db.execute(
+            "INSERT INTO branch_inventory(id,branch_id,product_id,quantity_on_hand,updated_by) VALUES(?,?,?,?,?)",
+            ("marketplace-test-cross-tenant", "marketplace-test-branch", "marketplace-test-product-2", 1, "marketplace-test-owner"),
+        )
+    except sqlite3.IntegrityError as exc:
+        if "tenant mismatch" not in str(exc):
+            raise
+    else:
+        raise AssertionError("Branch inventory crossed merchant tenant boundaries")
+
+    try:
+        db.execute(
+            "INSERT INTO store_hours(id,branch_id,day_of_week,opens_at,closes_at,timezone) VALUES(?,?,?,?,?,?)",
+            ("marketplace-test-invalid-hours", "marketplace-test-branch", 1, "24:00", "25:00", "America/Mexico_City"),
+        )
+    except sqlite3.IntegrityError:
+        pass
+    else:
+        raise AssertionError("Invalid store opening hours were accepted")
+
+    db.execute(
+        "INSERT INTO service_areas(id,business_id,branch_id,area_type,country_code,area_data_json) VALUES(?,?,?,?,?,?)",
+        ("marketplace-test-area", "marketplace-test-business", "marketplace-test-branch", "postal_codes", "MX", '{"postalCodes":["06000"]}'),
+    )
+    try:
+        db.execute(
+            "INSERT INTO service_areas(id,business_id,branch_id,area_type,country_code,area_data_json) VALUES(?,?,?,?,?,?)",
+            ("marketplace-test-cross-area", "marketplace-test-business-2", "marketplace-test-branch", "postal_codes", "MX", '{"postalCodes":["06000"]}'),
+        )
+    except sqlite3.IntegrityError as exc:
+        if "tenant mismatch" not in str(exc):
+            raise
+    else:
+        raise AssertionError("Service area crossed merchant tenant boundaries")
 
     print(f"SQLite D1 migration smoke passed: {len(applied)} migrations applied.")
     print(f"Latest migration: {applied[-1]}")
