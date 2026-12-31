@@ -271,6 +271,22 @@ def main():
     else:
         raise AssertionError("Service area crossed merchant tenant boundaries")
 
+    try:
+        db.execute("UPDATE products SET item_type='service' WHERE id='marketplace-test-product'")
+    except sqlite3.IntegrityError as exc:
+        if "remove branch inventory" not in str(exc):
+            raise
+    else:
+        raise AssertionError("A product with inventory was silently converted into a service")
+
+    try:
+        db.execute("UPDATE product_variants SET product_id='marketplace-test-product-2' WHERE id='marketplace-test-variant'")
+    except sqlite3.IntegrityError as exc:
+        if "cannot reassign a variant" not in str(exc):
+            raise
+    else:
+        raise AssertionError("A variant referenced by inventory was reassigned to another product")
+
     print(f"SQLite D1 migration smoke passed: {len(applied)} migrations applied.")
     print(f"Latest migration: {applied[-1]}")
     db.close()
