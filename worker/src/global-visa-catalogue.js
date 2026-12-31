@@ -128,12 +128,25 @@ export async function syncGlobalVisaSources(env, options = {}) {
   const batch = destinations.slice(start, start + batchSize);
   let countriesProcessed = 0, sourceLinksRegistered = 0, portalLinksRegistered = 0, portalCountriesProcessed = 0, portalSkipped = 0, portalFailed = 0, skipped = 0, failed = 0;
   const failedCountries = [];
-  for (const destination of batch) {
+  for (const [batchOffset, destination] of batch.entries()) {
     const countryCode = String(destination?.iso2 || "").trim().toUpperCase();
+    const diagnosticUrl = INDEX_URL + "#destination=" + encodeURIComponent(countryCode || "unknown") + "&index=" + (start + batchOffset);
     let recordUrl;
-    try { recordUrl = new URL(destination?.url); } catch { skipped++; countriesProcessed++; continue; }
+    try { recordUrl = new URL(destination?.url); } catch {
+      failed++;
+      const failure = { countryCode, url: diagnosticUrl, httpStatus: null, error: "INVALID_DESTINATION_RECORD_URL", attempts: 0 };
+      failedCountries.push(failure);
+      await persistGlobalVisaSyncFailure(env, failure, 0);
+      countriesProcessed++;
+      continue;
+    }
     if (recordUrl.protocol !== "https:" || recordUrl.hostname !== SOURCE_HOST || !recordUrl.pathname.startsWith("/data/destinations/")) {
-      skipped++; countriesProcessed++; continue;
+      failed++;
+      const failure = { countryCode, url: diagnosticUrl, httpStatus: null, error: "UNTRUSTED_DESTINATION_RECORD_URL", attempts: 0 };
+      failedCountries.push(failure);
+      await persistGlobalVisaSyncFailure(env, failure, 0);
+      countriesProcessed++;
+      continue;
     }
     try {
       let recordResponse = null;
