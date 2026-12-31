@@ -46,7 +46,7 @@
       clickId,
       provider: item.provider,
       category: item.category,
-      language: ["en", "es", "vi"].includes(language) ? language : "en",
+      language: ["en", "es", "vi", "de", "fr", "zh-cn", "zh-tw", "ja", "ko", "it", "pt", "ru", "ar", "th", "id"].includes(language) ? language : "en",
       sourcePath: location.pathname.slice(0, 180) || "/"
     });
     try {
