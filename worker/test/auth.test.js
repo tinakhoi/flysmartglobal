@@ -167,7 +167,8 @@ async function registeredAs(role) {
 test("admin visa-rule API denies anonymous and normal-user access but permits admin roles", async () => {
   const anonymous=makeEnv();
   const anonymousResponse=await worker.fetch(req("/api/admin/visa/rules"),anonymous.env);
-  assert.equal(anonymousResponse.status,401);
+  // This route performs its explicit admin-role guard before the generic auth gate.
+  assert.equal(anonymousResponse.status,403);
 
   const regular=await registeredAs("user");
   const denied=await worker.fetch(req("/api/admin/visa/rules","GET",undefined,regular.cookie),regular.env);
