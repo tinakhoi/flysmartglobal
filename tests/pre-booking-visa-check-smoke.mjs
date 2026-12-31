@@ -88,7 +88,12 @@ try {
     });
     assert.equal(overlap.intersects, true, "test must place the AI launcher over the Visa Requirements card");
     assert.equal(overlap.hidden, true, "AI launcher must be hidden and non-interactive while it overlaps Visa Requirements: " + JSON.stringify(overlap));
-    await page.evaluate(() => window.scrollTo(0, 0));
+    // Move the entire Visa Requirements card outside the viewport. Returning to page top
+    // is not a valid "clear" state because the card may still intersect the fixed launcher.
+    await page.evaluate(() => {
+      const section = document.querySelector("#fsg-prebook-visa");
+      window.scrollTo(0, section.offsetTop + section.offsetHeight + window.innerHeight);
+    });
     await page.waitForFunction(() => !document.querySelector("#fsg-ai-button")?.classList.contains("fsg-ai-visa-overlap"));
 
 
