@@ -52,7 +52,16 @@ jobs:
               !worker.includes("pages-advanced-worker")) {
             throw new Error("The single Advanced Mode worker is missing chat, API proxy, or static asset dispatch.");
           }
-          console.log("Advanced Mode verified: one root Worker handles API and locale routing before static assets.");
+          const { apiOriginForHost } = await import("./_worker.js");
+          const productionApi = "https://flysmartglobal-api.tinakhoi0303.workers.dev";
+          const stagingApi = "https://flysmartglobal-api-staging.tinakhoi0303.workers.dev";
+          for (const host of ["flysmartglobal.pages.dev", "flysmartglobalworld.com", "www.flysmartglobalworld.com"]) {
+            if (apiOriginForHost(host) !== productionApi) throw new Error("Production hostname must use production API: " + host);
+          }
+          for (const host of ["e351d1b8.flysmartglobal.pages.dev", "preview-branch.flysmartglobal.pages.dev"]) {
+            if (apiOriginForHost(host) !== stagingApi) throw new Error("Pages Preview hostname must use isolated staging API: " + host);
+          }
+          console.log("Advanced Mode verified: production hostnames use production API; immutable previews use isolated staging API.");
           NODE
           node --check worker/src/index.js
           node --check worker/src/report-timezone.js
