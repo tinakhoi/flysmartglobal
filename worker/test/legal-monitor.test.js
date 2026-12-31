@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { analyzeLegalChange, runLegalMonitor, publicLegalUpdates, invalidateChangedLegalSource, reviewLegalChange, adminLegalSourceSnapshots } from "../src/legal-monitor.js";
+import { analyzeLegalChange, runLegalMonitor, publicLegalSources, publicLegalUpdates, invalidateChangedLegalSource, reviewLegalChange, adminLegalSourceSnapshots } from "../src/legal-monitor.js";
 
 const source = {
   country_code:"MX",
