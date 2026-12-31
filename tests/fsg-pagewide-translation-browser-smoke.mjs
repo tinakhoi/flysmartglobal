@@ -10,7 +10,8 @@ try{
   requests.push(payload);
   await route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,translations:(payload.texts||[]).map(text=>({text:"translated:"+text}))})});
  });
- await page.setContent('<!doctype html><html lang="en"><body><select id="language"><option value="en">English</option><option value="vi">Tiếng Việt</option><option value="ar">العربية</option></select><main><h1 id="heading">Hello page content</h1></main></body></html>');
+ await page.route(baseURL,route=>route.fulfill({status:200,contentType:"text/html",body:'<!doctype html><html lang="en"><body><select id="language"><option value="en">English</option><option value="vi">Tiếng Việt</option><option value="ar">العربية</option></select><main><h1 id="heading">Hello page content</h1></main></body></html>'}));
+ await page.goto(baseURL,{waitUntil:"domcontentloaded"});
  await page.addScriptTag({url:new URL("fsg-text-translation.js",baseURL).toString()});
  await page.waitForFunction(()=>Boolean(window.FSGTextTranslation));
  await page.selectOption("#language","vi");
