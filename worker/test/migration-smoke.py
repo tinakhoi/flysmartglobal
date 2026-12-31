@@ -27,7 +27,7 @@ def main():
     # Keep prefixes unique and ordered, and explicitly guard against regressions.
     versions = [path.name[:4] for path in files]
     validate_migration_versions(versions)
-    assert validate_migration_versions(["0001", "0002", "0045"]) is True
+    assert validate_migration_versions(["0001", "0002", "0045", "0046", "0047"]) is True
     for invalid in (["0001", "0001"], ["0002", "0001"]):
         try:
             validate_migration_versions(invalid)
