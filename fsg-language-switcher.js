@@ -24,11 +24,16 @@
   }
   function current() {
     if (window.FSG_ROUTE_LOCALE) return normalize(window.FSG_ROUTE_LOCALE);
-    const select = document.getElementById("language");
-    if (select && select.value) return normalize(select.value);
     const route = routeLocale();
+    // An explicit /en/ route wins, but an unprefixed page must restore the
+    // user's saved locale before consulting the HTML selector's default EN.
     if (route !== FALLBACK || /^\/en(?:\/|$)/i.test(window.location.pathname)) return route;
-    try { return normalize(window.localStorage.getItem(STORAGE) || route); } catch (_) { return route; }
+    try {
+      const saved = window.localStorage.getItem(STORAGE);
+      if (saved) return normalize(saved);
+    } catch (_) {}
+    const select = document.getElementById("language");
+    return select && select.value ? normalize(select.value) : route;
   }
   function routeSuffix(parts) {
     if (!parts.length) return "/";
@@ -75,6 +80,7 @@
         document.body.appendChild(wrap);
       }
     }
+    const previous = normalize(select.value || FALLBACK);
     const selected = current();
     select.replaceChildren();
     manifest.languages.forEach(language => {
@@ -85,6 +91,7 @@
       select.appendChild(option);
     });
     select.value = selected;
+    if (previous !== selected) window.dispatchEvent(new CustomEvent("fsg:language-changed", { detail: { language: selected } }));
     if (select.dataset.fsgLocaleBound !== "true") {
       select.dataset.fsgLocaleBound = "true";
       select.addEventListener("change", function () {
