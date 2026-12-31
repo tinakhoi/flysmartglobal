@@ -236,6 +236,16 @@ jobs:
             console.error("Staging diagnostics test account could not authenticate. Check staging bootstrap configuration; no Production data was accessed.", auth.status, authBody?.error || "invalid session response");
             process.exit(1);
           }
+          const captureResponse = await fetch(base + "/api/admin/legal/check", {
+            method: "POST",
+            headers: { accept: "application/json", "content-type": "application/json", cookie, origin: "https://flysmartglobal.pages.dev" },
+            body: "{}"
+          });
+          const capture = await captureResponse.json().catch(() => null);
+          if (!captureResponse.ok || capture?.ok !== true) {
+            console.error("Authenticated official-source capture run failed:", captureResponse.status, capture?.error || capture);
+            process.exit(1);
+          }
           const response = await fetch(base + "/api/admin/legal/source-sync-failures?status=open&page=1&pageSize=100", {
             headers: { accept: "application/json", cookie, "cache-control": "no-cache", origin: "https://flysmartglobal.pages.dev" }
           });
@@ -264,7 +274,14 @@ jobs:
             sourceCoverage: coverage.coverage,
             globalReferenceSources: coverage.globalReferenceSources,
             globalReferenceSync: coverage.globalReferenceSync,
-            sourceCapture: coverage.sourceCapture
+            sourceCapture: coverage.sourceCapture,
+            officialSourceCaptureRun: {
+              checked: capture.checked ?? null,
+              changed: capture.changed ?? null,
+              errors: capture.errors ?? null,
+              captured: capture.captured ?? null,
+              skipped: capture.skipped ?? null
+            }
           }));
           NODE
 
