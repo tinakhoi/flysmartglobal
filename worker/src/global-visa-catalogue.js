@@ -34,11 +34,18 @@ async function stableSourceId(countryCode, url, provider = "tr") {
   return "global-" + provider + "-" + countryCode.toLowerCase() + "-" + hash.slice(0, 20);
 }
 
+function describeGlobalVisaSyncError(error, fallback = "SOURCE_FETCH_FAILED") {
+  const name = String(error?.name || "Error").toUpperCase().replace(/[^A-Z0-9_]/g, "_");
+  const detail = String(error?.cause?.code || error?.cause?.message || error?.message || fallback)
+    .toUpperCase().replace(/[^A-Z0-9_]/g, "_").replace(/_+/g, "_").slice(0, 36);
+  return ("NETWORK_" + name + "_" + detail).slice(0, 60);
+}
+
 async function persistGlobalVisaSyncFailure(env, failure, attempts = 1) {
   const timestamp = now();
   const errorCode = failure.httpStatus ? "HTTP_" + failure.httpStatus : String(failure.error || "SOURCE_FETCH_FAILED").toUpperCase().replace(/[^A-Z0-9_]/g, "_").slice(0, 60);
   await env.DB.prepare(
-    "INSERT INTO visa_reference_sync_failures (id,sync_key,country_code,source_url,http_status,error_code,attempts,first_seen_at,last_seen_at,resolved_at) VALUES (?,?,?,?,?,?,?,?,?,NULL) ON CONFLICT(sync_key,country_code,source_url) DO UPDATE SET http_status=excluded.http_status,error_code=excluded.error_code,attempts=excluded.attempts,last_seen_at=excluded.last_seen_at,resolved_at=NULL"
+    "INSERT INTO visa_reference_sync_failures (id,sync_key,country_code,source_url,http_status,error_code,attempts,first_seen_at,last_seen_at,resolved_at) VALUES (?,?,?,?,?,?,?,?,?,NULL) ON CONFLICT(sync_key,country_code,source_url) DO UPDATE SET http_status=excluded.http_status,error_code=excluded.error_code,attempts=visa_reference_sync_failures.attempts+excluded.attempts,last_seen_at=excluded.last_seen_at,resolved_at=NULL"
   ).bind("visa-sync-" + failure.countryCode + "-" + await stableSourceId(failure.countryCode, failure.url, "failure"), "travelrequirements-primary-sources", failure.countryCode || "ZZ", failure.url, failure.httpStatus || null, errorCode, attempts, timestamp, timestamp).run();
 }
 
@@ -194,7 +201,7 @@ export async function syncGlobalVisaSources(env, options = {}) {
       }
       if (requestError || !recordResponse?.ok) {
         failed++;
-        const failure = { countryCode, url: recordUrl.toString(), httpStatus: recordResponse?.status || null, error: requestError ? String(requestError?.name || "network_error").slice(0, 60) : "SOURCE_HTTP_FAILURE", attempts: requestAttempts };
+        const failure = { countryCode, url: recordUrl.toString(), httpStatus: recordResponse?.status || null, error: requestError ? describeGlobalVisaSyncError(requestError, "FETCH_FAILED") : "SOURCE_HTTP_FAILURE", attempts: requestAttempts };
         failedCountries.push(failure);
         await persistGlobalVisaSyncFailure(env, failure, requestAttempts);
         countriesProcessed++;
@@ -222,7 +229,7 @@ export async function syncGlobalVisaSources(env, options = {}) {
       countriesProcessed++;
     } catch (error) {
       failed++;
-      const failure = { countryCode, url: recordUrl.toString(), httpStatus: null, error: String(error?.name || "invalid_response").slice(0, 60), attempts: 1 };
+      const failure = { countryCode, url: recordUrl.toString(), httpStatus: null, error: describeGlobalVisaSyncError(error, "INVALID_RESPONSE"), attempts: 1 };
       failedCountries.push(failure);
       await persistGlobalVisaSyncFailure(env, failure, 1);
       countriesProcessed++;
@@ -265,14 +272,22 @@ export async function syncGlobalVisaSources(env, options = {}) {
   const cycleFailedCount = Number(state?.cycle_failed_count || 0) + failed;
   const cycleComplete = nextIndex === 0;
   const attemptAt = now();
-  const syncAt = cycleComplete ? (cycleFailedCount > 0 ? null : attemptAt) : (state?.last_sync_at || null);
+  // A country can fail earlier in the rotation and later recover through the
+  // priority retry queue. At cycle completion, use the authoritative open
+  // failure ledger rather than the cumulative failure-attempt counter; otherwise
+  // a recovered country would keep the whole catalogue permanently stale.
+  const openFailuresAtCycleEnd = cycleComplete
+    ? await env.DB.prepare("SELECT COUNT(*) AS total FROM visa_reference_sync_failures WHERE sync_key=? AND resolved_at IS NULL").bind("travelrequirements-primary-sources").first()
+    : null;
+  const completedCycleFailedCount = cycleComplete ? Number(openFailuresAtCycleEnd?.total || 0) : cycleFailedCount;
+  const syncAt = cycleComplete ? (completedCycleFailedCount > 0 ? null : attemptAt) : (state?.last_sync_at || null);
   const nextCycleFailedCount = cycleComplete ? 0 : cycleFailedCount;
   const lastCycleCompletedAt = cycleComplete ? attemptAt : (state?.last_cycle_completed_at || null);
-  const lastCycleFailedCount = cycleComplete ? cycleFailedCount : Number(state?.last_cycle_failed_count || 0);
+  const lastCycleFailedCount = cycleComplete ? completedCycleFailedCount : Number(state?.last_cycle_failed_count || 0);
   await env.DB.prepare(
     "UPDATE visa_reference_sync_state SET next_index=?,total_destinations=?,last_sync_at=?,updated_at=?,cycle_failed_count=?,last_attempt_at=?,last_cycle_completed_at=?,last_cycle_failed_count=? WHERE sync_key=?"
   ).bind(nextIndex, destinations.length, syncAt, attemptAt, nextCycleFailedCount, attemptAt, lastCycleCompletedAt, lastCycleFailedCount, "travelrequirements-primary-sources").run();
-  return { ok: true, sources: ["TravelRequirements.info CC BY 4.0 primary-source references","Passport Privilege CC BY 4.0 government portal candidates"], totalDestinations: destinations.length, batchStart: start, countriesProcessed, sourceLinksRegistered, portalDestinations: portalDestinations.length, portalCountriesProcessed, portalLinksRegistered, portalSkipped, portalFailed, skipped, failed, failedCountries, cycleFailedCount, nextIndex, cycleComplete, lastAttemptAt: attemptAt, lastCycleCompletedAt, lastCycleFailedCount, classification: "OFFICIAL_SOURCE_CANDIDATES_NEEDS_RECHECK_NOT_FSG_VERIFIED" };
+  return { ok: true, sources: ["TravelRequirements.info CC BY 4.0 primary-source references","Passport Privilege CC BY 4.0 government portal candidates"], totalDestinations: destinations.length, batchStart: start, countriesProcessed, sourceLinksRegistered, portalDestinations: portalDestinations.length, portalCountriesProcessed, portalLinksRegistered, portalSkipped, portalFailed, skipped, failed, failedCountries, cycleFailedCount: cycleComplete ? completedCycleFailedCount : cycleFailedCount, nextIndex, cycleComplete, lastAttemptAt: attemptAt, lastSyncAt: syncAt, lastCycleCompletedAt, lastCycleFailedCount, classification: "OFFICIAL_SOURCE_CANDIDATES_NEEDS_RECHECK_NOT_FSG_VERIFIED" };
 }
 
 async function fetchCachedJson(url){
