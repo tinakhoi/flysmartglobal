@@ -187,7 +187,7 @@ test("non-navigating locale changes notify the universal website language bridge
 
 test("locale URL builders preserve document filenames and directory slash semantics", () => {
   assert.match(languageSwitcherSource, /function routeSuffix\(parts, hadTrailingSlash\)/);
-  assert.ok(languageSwitcherSource.includes("if (/\\\\.(?:html?|php|aspx?)$/i.test(parts[parts.length - 1])) return path;"));
+  assert.ok(languageSwitcherSource.includes("if (/\\.(?:html?|php|aspx?)$/i.test(parts[parts.length - 1])) return path;"));
   assert.match(languageSwitcherSource, /return hadTrailingSlash \? path \+ "\/" : path;/);
   assert.equal((languageSwitcherSource.match(/routeSuffix\(parts, url\.pathname\.endsWith\("\/"\)\)/g) || []).length, 2,
     "both the language selector and internal-link handler must preserve the original slash");
