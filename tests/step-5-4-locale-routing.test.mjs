@@ -168,7 +168,12 @@ test("Pages chat falls back to the API bridge when the Preview Gemini binding is
 
 
 test("locale navigation prefixes HTML document links but leaves static assets and new tabs alone", () => {
-  assert.match(languageSwitcherSource, /STATIC_ASSET_PATH\.test\(target\.pathname\)/);
+  const matcherLiteral = languageSwitcherSource.match(/const STATIC_ASSET_PATH = (\/.*\/i);/);
+  assert.ok(matcherLiteral, "static asset extension matcher must be declared");
+  const matcherBody = matcherLiteral[1].slice(1, matcherLiteral[1].lastIndexOf("/"));
+  const matcher = new RegExp(matcherBody, "i");
+  assert.equal(matcher.test("/visa-immigration.html"), false, "HTML pages must receive locale prefixes");
+  assert.equal(matcher.test("/assets/app.js"), true, "JavaScript assets must not receive locale prefixes");
   assert.doesNotMatch(languageSwitcherSource, /target\.pathname\.includes\("\."\)/);
   assert.match(languageSwitcherSource, /link\.target === "_blank"/);
   assert.match(languageSwitcherSource, /target\.pathname\.startsWith\("\/api\/"\)/);
