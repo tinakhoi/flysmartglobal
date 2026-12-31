@@ -1,20 +1,17 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { onRequest, localeRoute, pageLanguage, injectLocaleRuntime } from "../functions/_middleware.js";
-import { onRequest as chatRoute } from "../functions/api/chat.js";
-import { onRequest as apiCatchallRoute } from "../functions/api/[[path]].js";
-import { onRequest as runtimeProbeRoute } from "../functions/api/runtime-probe.js";
+import worker, { localeRoute, pageLanguage, injectLocaleRuntime } from "../_worker.js";
 
 const manifest = JSON.parse(readFileSync(new URL("../locales/manifest.json", import.meta.url), "utf8"));
 const common = JSON.parse(readFileSync(new URL("../locales/common.json", import.meta.url), "utf8"));
 
-function pageContext(request, files, env = {}) {
+function pageContext(request, files, bindings = {}) {
   const requested = [];
-  const context = {
-    request,
-    env,
-    async next(nextRequest) {
+  const env = {
+    ...bindings,
+    ASSETS: {
+    async fetch(nextRequest) {
       const actual = nextRequest instanceof Request ? nextRequest : request;
       const url = new URL(actual.url);
       requested.push(url.pathname);
@@ -23,8 +20,9 @@ function pageContext(request, files, env = {}) {
       if (typeof value === "string") return new Response(value, { status: 200, headers: { "content-type": "text/html; charset=utf-8" } });
       return new Response(value.body, { status: value.status || 200, headers: value.headers || {} });
     }
+    }
   };
-  return { context, requested };
+  return { request, env, requested };
 }
 
 test("canonical locale registry contains the requested 15 languages and complete core labels", () => {
@@ -48,8 +46,8 @@ test("locale route parser supports regional Chinese route prefixes", () => {
 
 test("missing locale content falls back to the same English page and is explicitly labelled", async () => {
   const html = '<!doctype html><html lang="en"><head><title>Visa</title></head><body>English source</body></html>';
-  const { context, requested } = pageContext(new Request("https://flysmartglobal.pages.dev/de/visa-immigration/"), { "/visa-immigration/": html });
-  const response = await onRequest(context);
+  const { request, env, requested } = pageContext(new Request("https://flysmartglobal.pages.dev/de/visa-immigration/"), { "/visa-immigration/": html });
+  const response = await worker.fetch(request, env);
   const body = await response.text();
   assert.equal(response.status, 200);
   assert.deepEqual(requested, ["/de/visa-immigration/", "/visa-immigration/"]);
@@ -63,8 +61,8 @@ test("missing locale content falls back to the same English page and is explicit
 
 test("existing Spanish pages remain native Spanish assets without fallback", async () => {
   const html = '<!doctype html><html lang="es"><head><title>Herramientas</title></head><body>Contenido español</body></html>';
-  const { context, requested } = pageContext(new Request("https://flysmartglobal.pages.dev/es/travel-tools/"), { "/es/travel-tools/": html });
-  const response = await onRequest(context);
+  const { request, env, requested } = pageContext(new Request("https://flysmartglobal.pages.dev/es/travel-tools/"), { "/es/travel-tools/": html });
+  const response = await worker.fetch(request, env);
   const body = await response.text();
   assert.equal(response.status, 200);
   assert.deepEqual(requested, ["/es/travel-tools/"]);
@@ -74,8 +72,8 @@ test("existing Spanish pages remain native Spanish assets without fallback", asy
 });
 
 test("Arabic fallback keeps the requested locale distinct from English content", async () => {
-  const { context } = pageContext(new Request("https://flysmartglobal.pages.dev/ar/travel-tools/"), { "/travel-tools/": '<html lang="en"><head></head><body>English</body></html>' });
-  const response = await onRequest(context);
+  const { request, env } = pageContext(new Request("https://flysmartglobal.pages.dev/ar/travel-tools/"), { "/travel-tools/": '<html lang="en"><head></head><body>English</body></html>' });
+  const response = await worker.fetch(request, env);
   const body = await response.text();
   assert.equal(response.headers.get("x-fsg-route-locale"), "ar");
   assert.equal(response.headers.get("content-language"), "en");
@@ -91,55 +89,56 @@ test("locale runtime injection avoids duplicate shared scripts", () => {
   assert.match(result, /fsg-language-switcher\.js/);
 });
 
-test("Pages Functions middleware runs before the SPA asset fallback on homepage requests", async () => {
+test("Pages Advanced Mode worker runs before the SPA asset fallback on homepage requests", async () => {
   const html = '<!doctype html><html lang="en"><head><title>Home</title></head><body>Home</body></html>';
-  const { context } = pageContext(new Request("https://flysmartglobal.pages.dev/"), { "/": html });
-  const response = await onRequest(context);
+  const { request, env } = pageContext(new Request("https://flysmartglobal.pages.dev/"), { "/": html });
+  const response = await worker.fetch(request, env);
   assert.equal(response.status, 200);
-  assert.equal(response.headers.get("x-fsg-pages-functions"), "pages-middleware");
+  assert.equal(response.headers.get("x-fsg-pages-worker"), "pages-advanced-mode");
   assert.equal(response.headers.get("x-fsg-route-locale"), "en");
 });
 
 test("non-HTML static assets are returned without HTML runtime injection", async () => {
-  const { context } = pageContext(new Request("https://flysmartglobal.pages.dev/fsg-language-switcher.js"), { "/fsg-language-switcher.js": { body: "window.FSG=true;", headers: { "content-type": "application/javascript" } } });
-  const response = await onRequest(context);
+  const { request, env } = pageContext(new Request("https://flysmartglobal.pages.dev/fsg-language-switcher.js"), { "/fsg-language-switcher.js": { body: "window.FSG=true;", headers: { "content-type": "application/javascript" } } });
+  const response = await worker.fetch(request, env);
   assert.equal(await response.text(), "window.FSG=true;");
   assert.equal(response.headers.get("x-fsg-route-locale"), null);
 });
 
-test("Pages Functions middleware chat route returns controlled JSON for unsupported methods", async () => {
-  const { context } = pageContext(new Request("https://flysmartglobal.pages.dev/api/chat"), {});
-  const response = await chatRoute(context);
+test("Pages Advanced Mode worker chat route returns controlled JSON for unsupported methods", async () => {
+  const { request, env } = pageContext(new Request("https://flysmartglobal.pages.dev/api/chat"), {});
+  const response = await worker.fetch(request, env);
   const data = await response.json();
   assert.equal(response.status, 405);
-  assert.equal(response.headers.get("x-fsg-gemini-handler"), "pages-functions-middleware");
-  assert.equal(response.headers.get("x-fsg-pages-functions"), "pages-middleware");
+  assert.equal(response.headers.get("x-fsg-gemini-handler"), "pages-advanced-worker");
+  assert.equal(response.headers.get("x-fsg-pages-worker"), "pages-advanced-mode");
   assert.equal(data.code, "CHAT_METHOD_NOT_ALLOWED");
 });
 
-test("Direct Pages Functions runtime probe returns its own JSON handler marker", async () => {
-  const response = await runtimeProbeRoute({});
+test("Pages Advanced Mode runtime probe returns its own JSON handler marker", async () => {
+  const { request, env } = pageContext(new Request("https://flysmartglobal.pages.dev/api/runtime-probe"), {});
+  const response = await worker.fetch(request, env);
   const data = await response.json();
   assert.equal(response.status, 200);
-  assert.equal(data.handler, "pages-functions");
-  assert.equal(response.headers.get("x-fsg-pages-functions"), "pages-runtime-probe");
+  assert.equal(data.handler, "pages-advanced-worker");
+  assert.equal(response.headers.get("x-fsg-pages-worker"), "advanced-mode");
 });
 
 test("Pages API catch-all route delegates to the shared API middleware", async () => {
-  const { context } = pageContext(new Request("https://flysmartglobal.pages.dev/api/chat"), {});
-  const response = await apiCatchallRoute(context);
+  const { request, env } = pageContext(new Request("https://flysmartglobal.pages.dev/api/chat"), {});
+  const response = await worker.fetch(request, env);
   assert.equal(response.status, 405);
-  assert.equal(response.headers.get("x-fsg-gemini-handler"), "pages-functions-middleware");
+  assert.equal(response.headers.get("x-fsg-gemini-handler"), "pages-advanced-worker");
 });
 
-test("Pages Functions middleware reports a missing Gemini binding as JSON", async () => {
-  const { context } = pageContext(new Request("https://flysmartglobal.pages.dev/api/chat", {
+test("Pages Advanced Mode worker reports a missing Gemini binding as JSON", async () => {
+  const { request, env } = pageContext(new Request("https://flysmartglobal.pages.dev/api/chat", {
     method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ message: "hello" })
   }), {});
-  const response = await chatRoute(context);
+  const response = await worker.fetch(request, env);
   const data = await response.json();
   assert.equal(response.status, 503);
-  assert.equal(response.headers.get("x-fsg-gemini-handler"), "pages-functions-middleware");
-  assert.equal(response.headers.get("x-fsg-pages-functions"), "pages-middleware");
+  assert.equal(response.headers.get("x-fsg-gemini-handler"), "pages-advanced-worker");
+  assert.equal(response.headers.get("x-fsg-pages-worker"), "pages-advanced-mode");
   assert.equal(data.code, "GEMINI_KEY_NOT_BOUND");
 });
