@@ -46,3 +46,11 @@ test("the registry records explicit platform-wide acceptance gates", () => {
   assert.ok(registry.sharedFoundation.database.includes("D1"));
   assert.match(registry.sharedFoundation.deploymentBoundary, /explicit Production approval/i);
 });
+
+test("emergency resource geocoding uses the shared Worker endpoint for city and GPS lookups", async () => {
+  const source = await readFile(new URL("../emergency-resources.js", import.meta.url), "utf8");
+  assert.ok(source.includes('fetch("/api/emergency/geocode"'), "city and reverse geocoding must use the Worker API");
+  assert.ok(source.includes("JSON.stringify({q:city})"), "city lookup must use the shared geocode contract");
+  assert.ok(source.includes("JSON.stringify({lat:latitude,lon:longitude})"), "GPS reverse lookup must use the shared geocode contract");
+  assert.ok(!source.includes("nominatim.openstreetmap.org"), "browser code must not bypass the Worker geocoding/rate-limit layer");
+});
