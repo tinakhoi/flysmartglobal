@@ -239,7 +239,7 @@ test("OAG Flight Info v2 returns verified scheduled arrivals and keeps its key s
     assert.equal(body.flights[0].arrivalTime,date+"T13:25");
     assert.equal(body.flights[0].source,"OAG Flight Info API");
     assert.equal(parsed.origin,"https://api.oag.com");
-    assert.equal(parsed.pathname,"/flight-instances");
+    assert.equal(parsed.pathname,"/flight-instances/");
     assert.equal(parsed.searchParams.get("version"),"v2");
     assert.equal(parsed.searchParams.get("ArrivalDateTime"),date);
     const previousDate=new Date(Date.parse(date+"T00:00:00Z")-86400000).toISOString().slice(0,10);
