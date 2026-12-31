@@ -11,7 +11,7 @@ migrations_dir = "migrations"
 
 [triggers]
 # Keep staging source capture and 15-minute global reference ingestion active against isolated staging D1.
-crons = ["*/5 * * * *", "*/15 * * * *", "7,22,37,52 * * * *"]
+crons = ["*/5 * * * *", "7,22,37,52 * * * *"]
 
 [ai]
 binding = "AI"
