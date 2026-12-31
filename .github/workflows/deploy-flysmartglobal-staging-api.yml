@@ -252,7 +252,11 @@ jobs:
           if (invalid.status !== 400) throw new Error("Invalid ISO country input should return HTTP 400, got " + invalid.status);
           const assistantResponse = await fetch(base + "/api/visa/assistant", { method: "POST", headers: { accept: "application/json", "content-type": "application/json" }, body: JSON.stringify({ question: "Can I enter the United Kingdom as a visitor?", countryCode: "GB", nationality: "VN", residenceCountry: "MX", purpose: "tourism", departureDate: "2027-02-01", stayDays: 7 }) });
           const assistant = await assistantResponse.json().catch(() => null);
-          if (!assistantResponse.ok || assistant?.status !== "NO_VERIFIED_EVIDENCE" || !Array.isArray(assistant.sources) || assistant.sources.length !== 0) throw new Error("AI assistant must fail closed when no explicitly reviewed evidence exists: HTTP " + assistantResponse.status + " " + JSON.stringify(assistant));
+          if (assistantResponse.status === 503 && assistant?.code === "D1_DAILY_ROW_READ_LIMIT") {
+            console.warn("BLOCKED, NOT PASSED: Visa assistant cannot access reviewed evidence while D1 daily reads are exhausted; endpoint correctly returns 503 and makes no entry decision.");
+          } else if (!assistantResponse.ok || assistant?.status !== "NO_VERIFIED_EVIDENCE" || !Array.isArray(assistant.sources) || assistant.sources.length !== 0) {
+            throw new Error("AI assistant must fail closed when no explicitly reviewed evidence exists: HTTP " + assistantResponse.status + " " + JSON.stringify(assistant));
+          }
           console.log("Global Visa Intelligence non-D1 staging APIs passed:", portals.destination.programmes.length + " portal programmes", reference.datasetVersion, "AI fail-closed");
           if (coverage) console.log("D1-backed legal coverage smoke passed:", coverage.coverage);
 
