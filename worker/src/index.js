@@ -715,7 +715,7 @@ async function handle(request,env,executionCtx){
     if(!isValidOagDate(date))return fail("Provide a valid departure date in YYYY-MM-DD format.");
     if((origin&&!/^[A-Z]{3}$/.test(origin))||(destination&&!/^[A-Z]{3}$/.test(destination)))return fail("Origin and destination must be three-letter IATA airport codes.");
     if(carrier&&!/^[A-Z0-9]{2,3}$/.test(carrier))return fail("Carrier must be a valid IATA or ICAO airline code.");
-    if(flightNumber&&!/^\\d{1,4}$/.test(flightNumber))return fail("Flight number must contain 1 to 4 digits.");
+    if(flightNumber&&!/^\d{1,4}$/.test(flightNumber))return fail("Flight number must contain 1 to 4 digits.");
     if(after&&!/^[A-Za-z0-9_-]{1,256}$/.test(after))return fail("Invalid OAG pagination cursor.");
     if(flightNumber&&!carrier)return fail("A carrier code is required when searching by flight number.");
     if(!origin&&!destination&&!flightNumber)return fail("Provide an origin, destination, or carrier and flight number.");

@@ -213,6 +213,9 @@ test("OAG evaluation schedules are Admin-only, not edge-cached, and every provid
     const adminCookie=cookieFrom(adminRegistration);
     admin.users.get("oag-admin@example.com").role="admin";
     admin.env.OAG_SUBSCRIPTION_KEY="test-oag-subscription-key";
+    const invalidFlightNumber=await worker.fetch(req("/api/aviation/oag-flights?date=2027-01-01&origin=MEX&carrier=AA&flightNumber=AB12","GET",undefined,adminCookie),admin.env);
+    assert.equal(invalidFlightNumber.status,400,"invalid flight numbers must be rejected before the OAG call");
+    assert.equal(fetchCalls,0);
     const allowed=await worker.fetch(req("/api/aviation/oag-flights?date=2027-01-01&origin=MEX","GET",undefined,adminCookie),admin.env);
     assert.equal(allowed.status,200);
     assert.equal((await json(allowed)).status,"OAG_NO_MATCHING_FLIGHTS");
