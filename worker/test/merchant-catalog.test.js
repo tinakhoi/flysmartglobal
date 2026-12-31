@@ -17,6 +17,8 @@ function makeEnv({member={member_role:"owner",status:"active"},branch=true,produ
         if(sql.includes("SELECT id FROM business_branches WHERE id=? AND business_id=?"))return branch?{id:BRANCH}:null;
         if(sql.includes("SELECT id,item_type FROM products WHERE id=? AND business_id=?"))return product;
         if(sql.includes("SELECT id,status FROM products WHERE id=? AND business_id=?"))return product;
+        if(sql.includes("SELECT id FROM products WHERE id=? AND business_id=?"))return product?{id:product.id||PRODUCT}:null;
+        if(sql.includes("SELECT id,status FROM product_variants WHERE id=? AND product_id=?"))return variant?{id:VARIANT,status:"active"}:null;
         if(sql.includes("SELECT id FROM product_variants WHERE id=? AND product_id=?"))return variant?{id:VARIANT}:null;
         if(sql.includes("SELECT id FROM branch_inventory WHERE branch_id=? AND product_id=? AND variant_id IS ?"))return inventory;
         return null;
@@ -25,7 +27,7 @@ function makeEnv({member={member_role:"owner",status:"active"},branch=true,produ
       async run(){statements.push({kind:"run",sql,params:this.params});return {success:true,meta:{changes:1}};}
     };
     return stmt;
-  }}};
+  },async batch(items){statements.push({kind:"batch",items:items.map(item=>({sql:item.sql,params:item.params}))});return items.map(()=>({success:true,meta:{changes:1}}));}}};
   return {env,statements};
 }
 const user={id:"merchant-user",email:"merchant@example.test",role:"user"};
@@ -97,4 +99,34 @@ test("branch inventory enforces business, product and variant ownership",async()
   const crossTenant=makeEnv({product:null});
   const cross=await handleMerchantRoutes({request:request(inventoryPath,"PUT",{productId:PRODUCT,quantityOnHand:10}),env:crossTenant.env,path:inventoryPath,method:"PUT",user,headers:{}});
   assert.equal(cross.status,404);
+});
+
+test("merchant variants are tenant-scoped, validated and keep active products in draft",async()=>{
+  const variantPath=path+"/"+PRODUCT+"/variants";
+  const {env,statements}=makeEnv();
+  const create=await handleMerchantRoutes({request:request(variantPath,"POST",{sku:"SKU-RED",options:{color:"red"},priceMinor:500}),env,path:variantPath,method:"POST",user,headers:{}});
+  const created=await create.json();
+  assert.equal(create.status,201);
+  assert.equal(created.variant.status,"draft");
+  assert.equal(created.variant.options.color,"red");
+  const batch=statements.find(item=>item.kind==="batch");
+  assert.ok(batch);
+  assert.ok(batch.items[0].sql.includes("INSERT INTO product_variants"));
+  assert.ok(batch.items[1].sql.includes("UPDATE products SET status='draft'"));
+
+  const itemPath=variantPath+"/"+VARIANT;
+  const edit=makeEnv();
+  const updated=await handleMerchantRoutes({request:request(itemPath,"PATCH",{sku:"SKU-RED-2",options:{color:"red",size:"M"},priceMinor:600}),env:edit.env,path:itemPath,method:"PATCH",user,headers:{}});
+  assert.equal(updated.status,200);
+  assert.ok(edit.statements.some(item=>item.kind==="batch"&&item.items[0].sql.includes("status='draft'")));
+});
+
+test("merchant variants reject invalid overrides and non-members",async()=>{
+  const variantPath=path+"/"+PRODUCT+"/variants";
+  const invalid=makeEnv();
+  const bad=await handleMerchantRoutes({request:request(variantPath,"POST",{sku:"SKU-BAD",options:{color:"blue"},priceMinor:1.25}),env:invalid.env,path:variantPath,method:"POST",user,headers:{}});
+  assert.equal(bad.status,400);
+  const outsider=makeEnv({member:null});
+  const denied=await handleMerchantRoutes({request:request(variantPath,"POST",{sku:"SKU-OUT",options:{},priceMinor:100}),env:outsider.env,path:variantPath,method:"POST",user,headers:{}});
+  assert.equal(denied.status,403);
 });
