@@ -157,8 +157,8 @@ export async function handleMarketplaceOrderRoutes({ request, env, path, method,
       "FROM cart_items ci JOIN products p ON p.id=ci.product_id " +
       "LEFT JOIN product_variants v ON v.id=ci.variant_id " +
       "LEFT JOIN branch_inventory inv ON inv.branch_id=ci.branch_id AND inv.product_id=ci.product_id AND inv.variant_id IS ci.variant_id " +
-      "WHERE ci.cart_id=? AND ci.business_id=? AND ci.branch_id=? AND p.status='active'"
-    ).bind(cart.id,businessId,branchId).all();
+      "WHERE ci.cart_id=? AND ci.business_id=? AND ci.branch_id=? AND p.business_id=? AND p.status='active' AND (ci.variant_id IS NULL OR v.status='active')"
+    ).bind(cart.id,businessId,branchId,businessId).all();
     const items=lines.results || [];
     if (!items.length) return fail("No eligible items from this merchant branch are in your cart.", 400, headers);
     const currencies = [...new Set(items.map(item=>item.currency))];
