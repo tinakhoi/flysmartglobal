@@ -51,3 +51,42 @@ export function isFlightAwareCommercialScheduleEnabled(env){
   );
 }
 
+
+
+/** OAG Flight Info v2 provider helpers. The subscription key is server-side only. */
+export function isOagSubscriptionConfigured(env){
+  return typeof env?.OAG_SUBSCRIPTION_KEY==="string" && env.OAG_SUBSCRIPTION_KEY.trim().length>=16;
+}
+
+function oagLocalDateTime(direction){
+  const date=String(direction?.date?.local||direction?.date?.utc||"").trim();
+  const time=String(direction?.time?.local||direction?.time?.utc||"").trim();
+  return /^\\d{4}-\\d{2}-\\d{2}$/.test(date)&&/^\\d{2}:\\d{2}/.test(time)?date+"T"+time.slice(0,8):null;
+}
+
+export function normalizeOagFlightInfo(row,expectedArrival){
+  if(!row||typeof row!=="object")return null;
+  const carrier=row.carrier||row.carrierCode||{};
+  const iata=String(carrier.iata||"").trim().toUpperCase();
+  const icao=String(carrier.icao||"").trim().toUpperCase();
+  const flightNumber=String(row.flightNumber??"").trim();
+  const suffix=String(row.serviceSuffix||"").trim().toUpperCase();
+  const designator=(/^[A-Z0-9]{2}$/.test(iata)?iata:/^[A-Z]{3}$/.test(icao)?icao:"")+flightNumber+suffix;
+  const departure=row.departure||{},arrival=row.arrival||{};
+  const origin=String(departure.airport?.iata||departure.airport?.icao||"").trim().toUpperCase();
+  const destination=String(arrival.airport?.iata||arrival.airport?.icao||"").trim().toUpperCase();
+  if(!/^([A-Z0-9]{2}|[A-Z]{3})\\d{1,4}[A-Z]?$/.test(designator)||!origin||!destination)return null;
+  if(expectedArrival&&destination!==String(expectedArrival).trim().toUpperCase()&&String(arrival.airport?.icao||"").trim().toUpperCase()!==String(expectedArrival).trim().toUpperCase())return null;
+  const departureTime=oagLocalDateTime(departure),arrivalTime=oagLocalDateTime(arrival);
+  if(!departureTime||!arrivalTime)return null;
+  return {
+    flightNumber:designator,
+    departureAirport:origin,
+    arrivalAirport:destination,
+    departureTime,
+    arrivalTime,
+    airline:String(carrier.name||row.carrierName||"").trim(),
+    source:"OAG Flight Info API",
+    scheduleInstanceKey:typeof row.scheduleInstanceKey==="string"?row.scheduleInstanceKey:null
+  };
+}
