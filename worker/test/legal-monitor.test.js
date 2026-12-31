@@ -180,7 +180,9 @@ test("scheduled source query prioritizes visa, immigration, consular, fee and pr
   assert.ok(due);
   for(const topic of ["immigration","visa%","border%","consular%","fees%","processing_times%","travel_safety_%"]){assert.ok(due.includes(topic),`missing priority topic ${topic}`);}
   assert.match(due,/last_error IS NOT NULL/,"failed captures must be scheduled independently of their normal check interval");
-  assert.match(due,/last_http_status IN \(403,404\) THEN 7\.0/,"blocked sources use weekly backoff");
+  assert.match(due,/last_http_status=403 THEN 1\\.0/,"HTTP 403 sources retry after 24 hours");
+  assert.match(due,/last_http_status=404 THEN 7\\.0/,"HTTP 404 sources retry after seven days");
+  assert.match(due,/last_http_status IS NULL THEN 1\\.0\\/24\\.0/,"network failures retry after one hour");
   assert.match(due,/last_http_status BETWEEN 500 AND 599 THEN 0\.25/,"5xx sources retry after six hours");
   assert.match(due,/subrequest/,"subrequest failures use a separate retry interval");
   assert.match(due,/timeout/,"timeouts use a separate retry interval");
