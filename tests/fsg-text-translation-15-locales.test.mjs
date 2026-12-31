@@ -1,0 +1,54 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { runInNewContext } from "node:vm";
+
+const source=readFileSync(new URL("../fsg-text-translation.js",import.meta.url),"utf8");
+const locales=["en","vi","de","fr","es","zh-cn","zh-tw","ja","ko","it","pt","ru","ar","th","id"];
+
+function boot(locale){
+ const listeners={};
+ const select={value:locale,addEventListener(type,fn){listeners[type]=fn;}};
+ const document={getElementById(id){return id==="language"?select:null;},createElement(){return {className:"",textContent:""};}};
+ const calls=[];
+ const window={FSG_ROUTE_LOCALE:locale,localStorage:{getItem(){return locale;}},addEventListener(type,fn){listeners[type]=fn;}};
+ const fetch=async(url,options)=>{calls.push({url,body:JSON.parse(options.body)});return {ok:true,async json(){return {ok:true,translations:calls.at(-1).body.texts.map(text=>({text:"translated:"+text}))};}};};
+ runInNewContext(source,{window,document,fetch,console});
+ return {window,calls};
+}
+function node(text){
+ return {nodeType:1,isConnected:true,textContent:text,title:"",dataset:{},appendChild(child){this.marker=child;}};
+}
+
+test("translation client recognizes every locale exposed by the 15-language selector",()=>{
+ for(const locale of locales){
+  const app=boot(locale);
+  assert.equal(app.window.FSGTextTranslation.language(),locale,locale+" must not silently fall back to English");
+  assert.ok(app.window.FSGTextTranslation.supportedLanguages.includes(locale));
+ }
+});
+
+test("all non-English locales are sent to the Workers AI translation endpoint",async()=>{
+ for(const locale of locales.filter(code=>code!=="en")){
+  const app=boot(locale),item=node("Book a flight");
+  const result=await app.window.FSGTextTranslation.translateElements([item]);
+  assert.equal(app.calls.length,1,locale+" should invoke the translation API");
+  assert.equal(app.calls[0].url,"/api/translate");
+  assert.equal(app.calls[0].body.targetLanguage,locale);
+  assert.equal(item.textContent,"translated:Book a flight");
+  assert.equal(item.dataset.fsgTranslatedLanguage,locale);
+  assert.equal(result.status,"TRANSLATED");
+ }
+});
+
+test("English restores the original text without making a translation request",async()=>{
+ const app=boot("en"),item=node("Original text");
+ item.dataset.fsgOriginalText="Original text";
+ item.dataset.fsgTranslatedLanguage="vi";
+ item.textContent="Văn bản đã dịch";
+ const result=await app.window.FSGTextTranslation.translateElements([item]);
+ assert.equal(item.textContent,"Original text");
+ assert.equal(item.dataset.fsgTranslationStatus,"original");
+ assert.equal(app.calls.length,0);
+ assert.equal(result.status,"ORIGINAL");
+});
