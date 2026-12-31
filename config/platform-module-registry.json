@@ -534,6 +534,7 @@
     "Operational evidence and unresolved blockers documented; owner approves before main merge or Production deployment."
   ],
   "sharedApi": [
-    "/api/health"
+    "/api/health",
+    "/hooks/flights"
   ]
 }
