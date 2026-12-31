@@ -4,8 +4,12 @@
  * is not yet translated, the English asset is served with an explicit fallback
  * marker; no missing translation is silently presented as complete.
  */
-const PRODUCTION_HOST = "flysmartglobal.pages.dev";
+const PRODUCTION_HOSTS = new Set(["flysmartglobal.pages.dev", "flysmartglobalworld.com", "www.flysmartglobalworld.com"]);
 const PRODUCTION_API_ORIGIN = "https://flysmartglobal-api.tinakhoi0303.workers.dev";
+const STAGING_API_ORIGIN = "https://flysmartglobal-api-staging.tinakhoi0303.workers.dev";
+function apiOriginForHost(hostname) {
+  return PRODUCTION_HOSTS.has(String(hostname || "").toLowerCase()) ? PRODUCTION_API_ORIGIN : STAGING_API_ORIGIN;
+}
 const LOCALES = Object.freeze(["en","vi","de","fr","es","zh-cn","zh-tw","ja","ko","it","pt","ru","ar","th","id"]);
 
 function localeRoute(pathname) {
@@ -143,11 +147,10 @@ async function handleRequest(request, env) {
       }
     }
     if (requestUrl.pathname === "/api" || requestUrl.pathname.startsWith("/api/")) {
-      // All Pages deployments (production and immutable preview URLs) use the
-      // same production API/D1 authority. Preview hostnames are not a reliable
-      // signal that a matching staging Worker exists; routing them to a missing
-      // staging deployment caused HTML fallbacks instead of API JSON.
-      const upstreamUrl = new URL(requestUrl.pathname + requestUrl.search, PRODUCTION_API_ORIGIN);
+      // Production hostnames use the production API/D1 authority. Immutable
+      // Pages previews use the isolated staging Worker and staging D1 so PR
+      // diagnostics and admin actions cannot read or mutate production data.
+      const upstreamUrl = new URL(requestUrl.pathname + requestUrl.search, apiOriginForHost(requestUrl.hostname));
       try {
         const upstreamRequest = new Request(upstreamUrl, request);
         // The Pages bridge is the trusted same-origin boundary. Normalize the
