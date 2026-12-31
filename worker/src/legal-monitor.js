@@ -132,12 +132,12 @@ export async function runLegalMonitor(env, options = {}) {
       }
       if (!response.ok) {
         await env.DB.prepare("UPDATE legal_sources SET last_checked_at=?,last_http_status=?,last_error=? WHERE id=?").bind(checkedAt,response.status,"Official source returned HTTP "+response.status,source.id).run();
-        return { id:source.id,status:response.status,changed:false,error:true };
+        return { id:source.id,status:response.status,changed:false,error:"HTTP_"+response.status };
       }
       const length = Number(response.headers.get("content-length") || 0);
       if (length > 1800000) {
         await env.DB.prepare("UPDATE legal_sources SET last_checked_at=?,last_http_status=?,last_error=? WHERE id=?").bind(checkedAt,response.status,"Source response exceeded the 1.8 MB monitoring limit.",source.id).run();
-        return { id:source.id,status:response.status,changed:false,error:true };
+        return { id:source.id,status:response.status,changed:false,error:"HTTP_"+response.status };
       }
       const html = await response.text();
       if (html.length > 1800000) {
@@ -183,17 +183,20 @@ export async function runLegalMonitor(env, options = {}) {
     } catch (error) {
       const checkedAt = now();
       await env.DB.prepare("UPDATE legal_sources SET last_checked_at=?,last_http_status=NULL,last_error=? WHERE id=?").bind(checkedAt,String(error?.message || "Fetch failed").slice(0,240),source.id).run();
-      return { id:source.id,error:true };
+      return { id:source.id,error:String(error?.message || "FETCH_FAILED").slice(0,180) };
     }
     }));
     results.push(...batchResults);
   }
-  const summary = { checked:results.length, captured:0, changed:0, errors:0, aiSkipped:skipAi, at:now() };
+  const summary = { checked:results.length, captured:0, changed:0, errors:0, failures:[], aiSkipped:skipAi, at:now() };
   for (const item of results) {
     if (item.status === "fulfilled" && item.value.captured) summary.captured++;
     if (item.status === "fulfilled" && item.value.changed) summary.changed++;
-    if (item.status === "rejected" || item.value?.error) summary.errors++;
+    if (item.status === "rejected") summary.failures.push({ error:String(item.reason?.message || "SOURCE_TASK_FAILED").slice(0,180) });
+    else if (item.value?.error) summary.failures.push({ id:item.value.id, status:item.value.status || null, error:item.value.error });
   }
+  summary.errors = summary.failures.length;
+  summary.failures = summary.failures.slice(0,12);
   return summary;
 }
 
