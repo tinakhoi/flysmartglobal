@@ -54,6 +54,11 @@
     for (const key of url.searchParams.keys()) if (affiliateParameters.has(key.toLowerCase())) return true;
     return ["login","signin","sign-in","checkout","payment","payments","booking","bookings","reservation","reservations","cart","account","register"].some(part=>url.pathname.toLowerCase().split("/").includes(part));
   }
+  function shouldBypassReader(url,bridgeStatus) {
+    // A verified provider-native locale URL must reach the partner directly;
+    // the Reader would otherwise discard the provider locale handoff and cookies.
+    return Boolean(url && (shouldOpenOriginal(url) || bridgeStatus==="native-locale-path"));
+  }
   function resolvePartnerUrl(input,requestedLanguage) {
     const language=normalizeLanguage(requestedLanguage);
     let url;
@@ -112,7 +117,7 @@
       const link=event.target&&event.target.closest?event.target.closest("a[href]"):null;
       if(!link||link.dataset.fsgBridgeSkip==="true"||link.hasAttribute("download")||link.closest('[translate="no"],.notranslate'))return;
       let destination;try{destination=new URL(link.dataset.fsgBridgeOriginal||link.href,win.location.href)}catch(_){return}
-      if((destination.protocol!=="https:"&&destination.protocol!=="http:")||destination.origin===win.location.origin||providerForHost(destination.hostname)==="affiliate-shortlink"||shouldOpenOriginal(destination))return;
+      if((destination.protocol!=="https:"&&destination.protocol!=="http:")||destination.origin===win.location.origin||shouldBypassReader(destination,link.dataset.fsgBridgeStatus))return;
       event.preventDefault();
       const reader=readerUrl(destination.href);
       if(link.target==="_blank"){win.open(reader,"_blank","noopener,noreferrer");return;}
@@ -135,5 +140,5 @@
     }
     return api;
   }
-  return Object.freeze({version:VERSION,supportedLanguages:SUPPORTED,normalizeLanguage,providerForHost,resolvePartnerUrl,shouldOpenOriginal,install,adapters:PROVIDERS});
+  return Object.freeze({version:VERSION,supportedLanguages:SUPPORTED,normalizeLanguage,providerForHost,resolvePartnerUrl,shouldOpenOriginal,shouldBypassReader,install,adapters:PROVIDERS});
 });
