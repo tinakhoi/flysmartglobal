@@ -390,3 +390,6 @@ NaN
 - Profile validation is encrypted owner-scoped storage; no passport numbers or document images are collected. Storage consent is explicit and separate from the revocable AI-sharing toggle.
 - The existing /api/chat path continues to load profile context only for the authenticated owner when ai_share_consent_at is set. Pre-Booking now also exposes a Manage Profile link and fills passport expiry plus saved visa categories into blank fields only.
 - Visa Assistant context, My Trips integration, export/retention controls and full runtime cross-module acceptance remain open. Do not mark the entire Step 5.1 complete yet.
+
+
+- Traveler Profile editor, expanded encrypted profile schema, consent controls, Pre-Booking link/autofill, and regression tests are committed as one integrated change. Exact-HEAD Worker and browser validation are pending; Step 5.1 remains partial until runtime and cross-module acceptance pass.
