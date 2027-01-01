@@ -1202,11 +1202,13 @@ pack_builder = ROOT / "scripts" / "build_travel_pack.py"
 source_registry = ROOT / "travel-safe" / "registries" / "source-registry.json"
 license_registry = ROOT / "travel-safe" / "registries" / "license-registry.json"
 pack_pipeline_test = ROOT / "tests" / "test_travel_pack_builder.py"
+osm_importer = ROOT / "scripts" / "import_osm_overpass.py"
+osm_import_test = ROOT / "tests" / "test_osm_overpass_import.py"
 pack_download = ROOT / "travel-safe" / "pack-download.js"
 pack_catalog = ROOT / "travel-safe" / "packs" / "catalog.json"
 offline_ui = ROOT / "travel-safe" / "offline-search-ui.js"
 homepage_text = (ROOT / "index.html").read_text(encoding="utf-8")
-for required in (pack_builder, source_registry, license_registry, pack_pipeline_test, pack_download, pack_catalog, offline_ui):
+for required in (pack_builder, source_registry, license_registry, pack_pipeline_test, pack_download, pack_catalog, offline_ui, osm_importer, osm_import_test):
     if not required.exists():
         errors.append(f"Step 5.0 data pipeline file is missing: {required.relative_to(ROOT)}")
 if pack_builder.exists():
