@@ -64,7 +64,7 @@
       throw new Error("Pack catalogue entry is incomplete or exceeds the 512 MB safety limit.");
     }
     const url = new URL(entry.url, root.location.href);
-    if (url.origin !== root.location.origin || !url.pathname.startsWith("/travel-safe/packs/")) {
+    if (url.origin !== root.location.origin || url.username || url.password || url.hash || !url.pathname.startsWith("/travel-safe/packs/")) {
       throw new Error("Pack downloads must use the trusted same-origin Travel Pack distribution path.");
     }
     return url.href;
@@ -72,7 +72,7 @@
 
   async function loadCatalog(url) {
     const target = new URL(url || "/travel-safe/packs/catalog.json", root.location.href);
-    if (target.origin !== root.location.origin || !target.pathname.startsWith("/travel-safe/packs/")) {
+    if (target.origin !== root.location.origin || target.username || target.password || target.hash || !target.pathname.startsWith("/travel-safe/packs/")) {
       throw new Error("Travel Pack catalogue must be served from the same-origin distribution path.");
     }
     const response = await root.fetch(target.href, { cache: "no-store", credentials: "same-origin", redirect: "error" });
