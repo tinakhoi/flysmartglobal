@@ -148,3 +148,19 @@ test("authentication rejects unapproved origins and unauthenticated sessions sta
   assert.equal(me.status,200);
   assert.equal((await json(me)).user,null);
 });
+
+
+test("authenticated ordinary users cannot access administrator or super-administrator routes", async () => {
+  const {env}=makeEnv();
+  const registration=await worker.fetch(req("/api/auth/register","POST",{email:"least-privilege@example.com",password:"a-strong-password-123"}),env);
+  assert.equal(registration.status,200);
+  const cookie=cookieFrom(registration);
+
+  const adminOnly=await worker.fetch(req("/api/admin/legal/sources","GET",undefined,cookie),env);
+  assert.equal(adminOnly.status,403);
+  assert.equal((await json(adminOnly)).error,"Administrator access required.");
+
+  const superAdminOnly=await worker.fetch(req("/api/admin/legal/source-sync/run","POST",{},cookie),env);
+  assert.equal(superAdminOnly.status,403);
+  assert.equal((await json(superAdminOnly)).error,"Super Admin access required.");
+});
