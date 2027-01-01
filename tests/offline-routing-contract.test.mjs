@@ -2,6 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import routing from "../travel-safe/offline-routing.js";
+import { readFileSync } from "node:fs";
 function manifest(overrides={}){return{schema_version:1,id:"mx-cdmx-core",version:"2027.01",country_code:"MX",bounds:[-99.4,19.1,-98.9,19.7],graph_url:"https://flysmartglobal.pages.dev/travel-safe/routing/mx-cdmx.json",graph_bytes:2048,graph_sha256:"b".repeat(64),nodes_count:3,edges_count:2,profiles:["walk","drive","bike"],attributions:["© OpenStreetMap contributors"],updated_at:"2027-01-01T00:00:00Z",source_registry_version:"1",license_registry_version:"1",...overrides};}
 test("accepts a bounded signed route graph manifest",()=>assert.equal(routing.validManifest(manifest()),true));
 test("rejects invalid region bounds",()=>assert.equal(routing.validManifest(manifest({bounds:[10,20,-10,30]})),false));
@@ -36,3 +37,10 @@ test("A-star respects per-edge travel profiles",()=>{
 
 test("maps IndexedDB quota failures to an actionable message preserving the previous graph",()=>{const error=routing.storageError(Object.assign(new Error("disk full"),{name:"QuotaExceededError"}));assert.match(error.message,/storage quota is full/i);assert.match(error.message,/previously installed route graph has been preserved/i);});
 test("does not mask non-quota routing storage errors",()=>{const original=new Error("checksum mismatch");assert.equal(routing.storageError(original),original);});
+
+
+test("requires exact Content-Length before allocating a non-streaming route graph", () => {
+  const source = readFileSync(new URL("../travel-safe/offline-routing.js", import.meta.url), "utf8");
+  assert.match(source, /!Number\.isFinite\(declared\)\|\|declared!==manifest\.graph_bytes/);
+  assert.match(source, /exact Content-Length when streaming is unavailable/);
+});
