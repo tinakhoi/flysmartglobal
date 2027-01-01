@@ -125,7 +125,7 @@ if not discovery_file.exists():
     errors.append("Global official-source discovery module is missing")
 else:
     discovery = discovery_file.read_text(encoding="utf-8")
-    for token in ("ZERO_COST_OFFICIAL_SOURCE_CATALOGUE_ONLY", "legal_source_discovery_candidates", "reviewLegalSourceCandidate"):
+    for token in ("syncGlobalVisaSources", "FREE_OFFICIAL_SOURCE_CATALOGUE", "legal_source_discovery_candidates", "reviewLegalSourceCandidate", "OFFICIAL_SOURCE_CANDIDATES_NEEDS_RECHECK_NOT_FSG_VERIFIED", "batchSize"):
         if token not in discovery:
             errors.append(f"Free official-source discovery is missing a required contract: {token}")
     for forbidden in ("api.search.brave.com", "BRAVE_SEARCH_API_KEY", "X-Subscription-Token"):
@@ -133,7 +133,7 @@ else:
             errors.append(f"Visa-source collection must not use paid search: {forbidden}")
 if worker_index_file.exists():
     worker_index = worker_index_file.read_text(encoding="utf-8")
-    for token in ("runGlobalSourceDiscovery(env)", "/api/admin/legal/source-candidates", "/api/admin/legal/source-candidates/review", "globalSourceDiscovery:false", "paidSearchUsed:false"):
+    for token in ("runGlobalSourceDiscovery(env,{force:true})", "/api/admin/legal/source-candidates", "/api/admin/legal/source-candidates/review", "globalSourceDiscovery:false", "paidSearchUsed:false"):
         if token not in worker_index:
             errors.append(f"Worker free official-source integration is missing: {token}")
 

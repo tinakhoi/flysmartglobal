@@ -356,3 +356,9 @@ NaN
 - Updated the `/api/trips` row in `docs/API_ROUTE_SECURITY_AUDIT.csv`. Preview method matrix, remote D1 uniqueness/migration parity and live concurrency remain pending.
 - Commits: handler `1378af0e8e80ce4c04999d6caa9eceb89f0a1f4f`; tests `59a8c964841ffa5ee4fd5ce9982176a1dfd457df`; audit `13c39bae8810c671270ab120c2015add75571f91`.
 - No merge, Production deployment or paid provider activation.
+
+
+## Run Failed — site contract validator updated for the live free-catalogue implementation
+- Site Validation run 53097679114 failed only in the static site contract validator. It still required the old source-discovery stub marker ZERO_COST_OFFICIAL_SOURCE_CATALOGUE_ONLY and the old call signature runGlobalSourceDiscovery(env).
+- The source-discovery implementation is no longer a stub: it delegates to syncGlobalVisaSources, caps each batch at 12, registers unverified government/IGO candidates and skips explicitly on D1 quota.
+- Updated scripts/validate_site.py to assert the new free public catalogue contract and exact Admin route invocation; paid-search prohibitions remain enforced. No product code rollback is needed.
