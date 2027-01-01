@@ -30,6 +30,7 @@ function makeEnv() {
             }
             return null;
           },
+          async all() { statements.push({sql, params:this.params}); return {results:[]}; },
           async run() {
             statements.push({sql, params:this.params});
             if (sql.includes("INSERT INTO users")) {
@@ -163,4 +164,21 @@ test("authenticated ordinary users cannot access administrator or super-administ
   const superAdminOnly=await worker.fetch(req("/api/admin/legal/source-sync/run","POST",{},cookie),env);
   assert.equal(superAdminOnly.status,403);
   assert.equal((await json(superAdminOnly)).error,"Super Admin access required.");
+});
+
+
+test("administrator and super-administrator sessions can read the administrator legal-source list", async () => {
+  for (const role of ["admin","super_admin"]) {
+    const {env,users}=makeEnv();
+    const registration=await worker.fetch(req("/api/auth/register","POST",{email:role+"-reader@example.com",password:"a-strong-password-123"}),env);
+    assert.equal(registration.status,200);
+    const cookie=cookieFrom(registration);
+    users.get(role+"-reader@example.com").role=role;
+
+    const response=await worker.fetch(req("/api/admin/legal/sources","GET",undefined,cookie),env);
+    assert.equal(response.status,200,role+" must be allowed to read the administrator legal-source list");
+    const data=await json(response);
+    assert.equal(data.ok,true);
+    assert.deepEqual(data.sources,[]);
+  }
 });
