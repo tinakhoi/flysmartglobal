@@ -1157,10 +1157,8 @@ async function handle(request,env,executionCtx){
     if(path==="/api/chat"&&String(payload.message||"").trim().length>4000)return fail("Message is too long.",413);
     const rateKey=await sign("travel-intelligence|"+(request.headers.get("CF-Connecting-IP")||"unknown"),env.SESSION_SECRET);
     try{
-      await env.DB.prepare("DELETE FROM auth_attempts WHERE attempt_key=? AND julianday(attempted_at)<julianday('now','-1 day')").bind(rateKey).run();
-      const recent=await env.DB.prepare("SELECT COUNT(*) AS n FROM auth_attempts WHERE attempt_key=? AND julianday(attempted_at)>julianday('now','-1 minute')").bind(rateKey).first();
-      if(Number(recent?.n||0)>=8)return fail("Travel intelligence rate limit reached. Please wait before trying again.",429);
-      await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) VALUES(?,?)").bind(randomId(),rateKey).run();
+      const rateClaim=await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) SELECT ?,? WHERE (SELECT COUNT(*) FROM auth_attempts WHERE attempt_key=? AND julianday(attempted_at)>julianday('now','-1 minute'))<8").bind(randomId(),rateKey,rateKey).run();
+      if(Number(rateClaim?.meta?.changes||0)!==1)return fail("Travel intelligence rate limit reached. Please wait before trying again.",429);
     }catch(error){
       const reason=String(error?.message||error);
       if(!/daily row read limit|exceeded.*row read|D1.*(?:quota|limit)/i.test(reason))throw error;
@@ -1218,9 +1216,8 @@ async function handle(request,env,executionCtx){
     if(!env.DB||!env.SESSION_SECRET)return json({ok:false,error:"Flight price rate-limit services are not configured."},503,headers);
     const rateKey=await sign("flight-price-calendar|"+(request.headers.get("CF-Connecting-IP")||"unknown"),env.SESSION_SECRET);
     try{
-      const recent=await env.DB.prepare("SELECT COUNT(*) AS n FROM auth_attempts WHERE attempt_key=? AND attempted_at>datetime('now','-1 minute')").bind(rateKey).first();
-      if(Number(recent?.n||0)>=20)return fail("Flight price calendar rate limit reached. Please wait before trying again.",429);
-      await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) VALUES(?,?)").bind(randomId(),rateKey).run();
+      const rateClaim=await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) SELECT ?,? WHERE (SELECT COUNT(*) FROM auth_attempts WHERE attempt_key=? AND attempted_at>datetime('now','-1 minute'))<20").bind(randomId(),rateKey,rateKey).run();
+      if(Number(rateClaim?.meta?.changes||0)!==1)return fail("Flight price calendar rate limit reached. Please wait before trying again.",429);
     }catch(error){
       const reason=String(error?.message||error);
       if(!/daily row read limit|exceeded.*row read|D1.*(?:quota|limit)/i.test(reason))throw error;
