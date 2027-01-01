@@ -5,7 +5,7 @@
   const DB_VERSION = 1;
   const STORES = { places: "places", packs: "packs" };
   const CATEGORIES = [
-    "locality", "restaurant", "halal", "vegetarian", "vegan", "cafe", "bakery", "food_market",
+    "locality", "restaurant", "halal", "vegetarian", "vegan", "cafe", "bakery", "food_market", "market", "farmers_market", "street_market", "night_market",
     "hotel", "hospital", "clinic", "pharmacy", "dentist", "police", "government",
     "embassy", "consulate", "airport", "taxi", "bus_station", "metro_station",
     "train_station", "car_rental", "fuel", "ev_charging", "supermarket", "grocery",
@@ -221,7 +221,7 @@
       const found = [];
       for (const place of all) {
         if (opts.category && opts.category !== "all" && place.category !== opts.category) continue;
-        const haystack = [place.name, ...(place.normalized_aliases || []),
+        const haystack = [place.name, place.category, ...(place.normalized_aliases || []),
           place.address, place.city, place.region, place.country].map(normalize).join(" ");
         if (!tokens.every(token => haystack.includes(token))) continue;
         const item = { ...place };
