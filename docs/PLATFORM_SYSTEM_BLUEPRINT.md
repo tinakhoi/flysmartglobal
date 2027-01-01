@@ -246,3 +246,8 @@ The whole platform is accepted only when all are true:
 The shared-context layer is not complete yet. The current pre-booking visa intake sends the entered travel details transiently for a single check and explicitly does not save them to the user's account or database. There is no persisted shared traveler-profile API at this stage. The registry now records this as `not_implemented` so module maps do not imply that profile data is already available to AI chat, visa checks, trip planning or My Trips.
 
 Before this capability can be accepted, a later implementation must define and test explicit opt-in consent, minimum-field collection, owner-scoped access, view/edit/export/delete controls, retention and revocation. Passport/document numbers and scans must never be collected. This is a cross-module foundation requirement, not a completed feature.
+
+
+## Step 5.5 product UX dependency
+
+The Mobile-First Homepage, Global Search and Navigation scope is specified in [docs/STEP_5_5_MOBILE_FIRST_SEARCH_EXPERIENCE.md](STEP_5_5_MOBILE_FIRST_SEARCH_EXPERIENCE.md). The shared architecture must preserve one clear global discovery entry point while routing category-specific actions to existing modules; it must not duplicate flight inputs or fabricate unavailable services. Treat the redesign as a Preview-gated frontend work package at its position in the owner's execution order. Responsive CSS alone is not acceptance.
