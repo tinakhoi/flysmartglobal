@@ -194,3 +194,11 @@ For every checkbox above, record:
 - Added `worker/test/admin-operations-contract.test.js` covering audit-log role gate, bounded pagination, safe sort and parameterized LIMIT/OFFSET; notifications role gate, per-admin read marker and LIMIT 40; settings admin-read/Super-Admin-write split, fixed allowlists, audit event and LIMIT 20.
 - Updated the route audit for `/api/admin/audit-logs`, `/api/admin/notifications`, and `/api/admin/settings` to PARTIAL_SOURCE_TEST_EVIDENCE. These are source-contract tests, not D1-backed HTTP/RBAC runtime tests. Broad audit-log COUNT cost, audit-detail redaction, notification-read POST isolation/uniqueness and D1 parity remain open.
 - No remote D1 calls were made; quota-blocked checks remain explicitly blocked. New CI must pass before counting these tests as passing.
+
+
+### Run Failed triage — admin operations contract assertion
+- Failed runs: Visa Engine workflow `53077065236` (HEAD `15de01dc1c05b8ebe1190bbca1a99e8ac3b9d6a2`) and `53077090007` (HEAD `3e55933719aea237133ff4853f295012d17af9fc`). Both failed at `Run Worker regression suite`; syntax validation and isolated D1 migrations passed.
+- Exact failing test: `admin audit log route enforces role gate, bounded pagination and safe sorting` in `worker/test/admin-operations-contract.test.js`; 238/239 tests passed.
+- Root cause: the source-contract test regex incorrectly modeled the JavaScript string concatenation in the SQL builder. The production SQL itself was not failing; the test expected `ORDER BY` concatenation text in the wrong shape.
+- Fix: replaced the brittle regex with an exact substring assertion in commit `af6facc389ad5348bf0cc373a549ee2807ef17a5`.
+- Required verification: wait for the new HEAD Visa Engine workflow and inspect its result. Do not mark this fix passed until the Worker regression suite succeeds. The two failures share the same test defect; the second was not a separate production-code defect.
