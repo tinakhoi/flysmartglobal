@@ -410,6 +410,7 @@
 
   const api = {
     categories: CATEGORIES.slice(),
+    verifyPublisherSignature: verifyManifestSignature,
     normalize,
     distanceKm,
     createStore,
