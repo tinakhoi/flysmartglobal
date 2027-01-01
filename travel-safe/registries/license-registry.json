@@ -22,23 +22,26 @@
       ]
     },
     {
-      "id": "cc-by-unspecified",
-      "name": "Creative Commons Attribution (version to be confirmed)",
-      "license_url": "https://www.geonames.org/about.html",
+      "id": "cc-by-4.0",
+      "name": "Creative Commons Attribution 4.0 International",
+      "version": "4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
       "commercial_use": true,
-      "storage": null,
-      "modification": null,
-      "redistribution": null,
+      "storage": true,
+      "modification": true,
+      "redistribution": true,
       "share_alike": false,
-      "share_alike_compliance": null,
-      "attribution": "Attribution required by the specific dataset and licence terms",
+      "share_alike_compliance": "Not required by CC BY 4.0; attribution and indication of changes remain required.",
+      "attribution": "GeoNames (https://www.geonames.org/)",
       "review_status": "pending_review",
       "reviewed_by": null,
       "reviewed_at": null,
-      "notes": "GeoNames says its downloadable data is under a Creative Commons Attribution licence and commercial usage is allowed. The exact version and specific dataset terms are not identified on the source pages reviewed; storage, modification, redistribution and attribution details require further review before approval.",
+      "notes": "Rights summary is based on GeoNames' current public statement that its downloadable gazetteer is under CC BY 4.0 and that commercial use is allowed. The licence grants copying, redistribution and adaptation, including commercially, subject to attribution, licence notice, indication of changes and no additional restrictions. This registry entry remains pending human review; GeoNames aggregates third-party sources, so source-level provenance and upstream restrictions must be screened for the exact extract and records before publication.",
       "evidence_urls": [
+        "https://www.geonames.org/",
         "https://www.geonames.org/about.html",
-        "https://www.geonames.org/export/"
+        "https://www.geonames.org/export/",
+        "https://creativecommons.org/licenses/by/4.0/"
       ]
     }
   ]
