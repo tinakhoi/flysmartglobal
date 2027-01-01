@@ -8,15 +8,15 @@ const workflow = readFileSync(
 );
 
 test("Connect Preview detects only known D1 daily row-read quota failures", () => {
-  assert.match(workflow, /code\\[\\[:space:\\]\\]\\*7500/);
-  assert.match(workflow, /D1_DAILY_ROW_READ_LIMIT/);
-  assert.match(workflow, /daily row\\[- \\]read/);
-  assert.match(workflow, /exit "\$STATUS"/);
+  assert.ok(workflow.includes("code[[:space:]]*7500"));
+  assert.ok(workflow.includes("D1_DAILY_ROW_READ_LIMIT"));
+  assert.ok(workflow.includes("daily row[- ]read"));
+  assert.ok(workflow.includes('exit "$STATUS"'));
 });
 
 test("Connect Preview never deploys or mutates runtime secrets after a quota-blocked migration", () => {
-  assert.match(workflow, /echo "result=quota_blocked" >> "\$GITHUB_OUTPUT"/);
-  assert.match(workflow, /id: connect_migrations/);
+  assert.ok(workflow.includes('echo "result=quota_blocked" >> "$GITHUB_OUTPUT"'));
+  assert.ok(workflow.includes("id: connect_migrations"));
   const gatedSteps = [
     "Create isolated Worker deployment",
     "Configure Connect Preview runtime secrets",
@@ -25,6 +25,9 @@ test("Connect Preview never deploys or mutates runtime secrets after a quota-blo
   for (const name of gatedSteps) {
     const index = workflow.indexOf("- name: " + name);
     assert.notEqual(index, -1, "missing workflow step: " + name);
-    assert.match(workflow.slice(index, index + 220), /if: steps\\.connect_migrations\\.outputs\\.result == 'applied'/);
+    assert.ok(
+      workflow.slice(index, index + 220).includes("if: steps.connect_migrations.outputs.result == 'applied'"),
+      "step must be gated on a successful migration: " + name
+    );
   }
 });
