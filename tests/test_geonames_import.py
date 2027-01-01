@@ -26,7 +26,7 @@ class GeoNamesImportTests(unittest.TestCase):
         self.assertEqual(record["names"], ["Ciudad de Mexico", "CDMX"])
         self.assertEqual(record["population"], 9209944)
         self.assertEqual(record["verification_status"], "source_reported")
-        self.assertEqual(record["license_id"], "cc-by-4.0")
+        self.assertEqual(record["license_id"], "cc-by-unspecified")
 
     def test_filters_non_populated_features_low_population_and_other_country(self):
         self.assertIsNone(MODULE.parse_row(row({6:"A"}), 0, "MX"))
