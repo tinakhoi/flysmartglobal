@@ -164,6 +164,7 @@ jobs:
           done
           if [ "$READY" != "true" ]; then cat /tmp/fsg-http.log; exit 1; fi
           node tests/destination-search-smoke.mjs
+          node tests/travel-safe-offline-search-smoke.mjs
       - name: My Trips browser smoke
         timeout-minutes: 8
         run: |
