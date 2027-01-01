@@ -1574,7 +1574,8 @@ async function handle(request,env,executionCtx){
     const rows=await env.DB.prepare("SELECT s.id,u.email,l.latitude,l.longitude,l.accuracy,l.updated_at,s.ride_company,s.vehicle_plate,s.vehicle_color,s.vehicle_model,s.driver_name,s.pickup,s.destination,s.share_minutes FROM live_shares s JOIN users u ON u.id=s.owner_id JOIN trusted_contacts c ON c.owner_id=s.owner_id AND c.contact_user_id=? AND c.status='accepted' LEFT JOIN live_locations l ON l.share_id=s.id WHERE s.active=1 AND s.expires_at>strftime('%Y-%m-%dT%H:%M:%fZ','now') AND l.updated_at>datetime('now','-2 minutes') ORDER BY l.updated_at DESC LIMIT 100").bind(user.id).all();
     return json({ok:true,shares:rows.results.map(x=>({...x,ride_details:{company:x.ride_company,plate:x.vehicle_plate,color:x.vehicle_color,model:x.vehicle_model,driver:x.driver_name,pickup:x.pickup,destination:x.destination}}))},200,headers);
   }
-  const tripWriteRequest=(path==="/api/trips"&&method==="POST")||(path.startsWith("/api/trips/")&&path.slice(11).length>0&&!path.slice(11).includes("/")&&["PUT","DELETE"].includes(method));
+  const tripMatch=path.match(/^\/api\/trips\/([\w-]+)$/);
+  const tripWriteRequest=(path==="/api/trips"&&method==="POST")||(tripMatch&&["PUT","DELETE"].includes(method));
   if(tripWriteRequest){
     const rateKey=await sign("trips-write|"+user.id,env.SESSION_SECRET);
     let rateClaim;
@@ -1618,7 +1619,7 @@ async function handle(request,env,executionCtx){
     }
     return json({ok:true,id},201,headers);
   }
-  const tripMatch=path.match(/^\/api\/trips\/([\w-]+)$/);
+
   if(tripMatch&&method==="PUT"){
     const b=await body(request);if(!b||typeof b.destination!=="string"||!b.destination.trim()||b.destination.length>120||!validDate(b.start)||!validDate(b.end)||b.notes?.length>1500)return fail("Invalid trip details.");
     const r=await env.DB.prepare("UPDATE trips SET origin=?,destination=?,start_date=?,end_date=?,notes=?,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=? AND user_id=?").bind(String(b.origin||"").slice(0,120),b.destination.trim(),b.start||"",b.end||"",String(b.notes||"").slice(0,1500),tripMatch[1],user.id).run();return json({ok:true,changed:!!r.meta.changes},200,headers);
