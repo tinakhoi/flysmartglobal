@@ -202,3 +202,10 @@ For every checkbox above, record:
 - Root cause: the source-contract test regex incorrectly modeled the JavaScript string concatenation in the SQL builder. The production SQL itself was not failing; the test expected `ORDER BY` concatenation text in the wrong shape.
 - Fix: replaced the brittle regex with an exact substring assertion in commit `af6facc389ad5348bf0cc373a549ee2807ef17a5`.
 - Required verification: wait for the new HEAD Visa Engine workflow and inspect its result. Do not mark this fix passed until the Worker regression suite succeeds. The two failures share the same test defect; the second was not a separate production-code defect.
+
+
+### Staging Run Failed correlation and successful regression rerun
+- Staging deployment run `53077082142` on `3e55933719aea237133ff4853f295012d17af9fc` failed at the same first step, `Validate Worker and authentication tests`, before any staging credentials, migrations or deployment were attempted. Logs confirm the identical `admin-operations-contract.test.js` assertion failure; all subsequent deployment steps were skipped. This was the same test-only defect, not a second staging infrastructure issue.
+- Corrected test revision `af6facc389ad5348bf0cc373a549ee2807ef17a5` now has Visa Engine workflow `53077149022` **SUCCESS**; its Worker regression suite and local D1 migration chain passed.
+- Staging workflow `53077145753` for that corrected code revision has passed Worker/auth tests, local full migration validation and credential verification; isolated staging D1 migration step is still in progress. No staging Worker deployment or live OAG proof is claimed yet.
+- Site Validation run `53077149029` was cancelled by a newer revision before its first validation step; it is not a code failure and provides no acceptance evidence. A fresh current-HEAD Site Validation result is still required.
