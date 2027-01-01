@@ -1244,9 +1244,8 @@ async function handle(request,env,executionCtx){
   if(path==="/api/auth/register"&&method==="POST"){
     await env.DB.prepare("DELETE FROM auth_attempts WHERE attempted_at<datetime('now','-1 day')").run();
     const registrationKey=await sha("register|"+(request.headers.get("CF-Connecting-IP")||"unknown"));
-    const registrationAttempts=await env.DB.prepare("SELECT COUNT(*) AS n FROM auth_attempts WHERE attempt_key=? AND attempted_at>datetime('now','-15 minutes')").bind(registrationKey).first();
-    if(registrationAttempts.n>=5)return fail("Too many registration attempts. Try again later.",429);
-    await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) VALUES(?,?)").bind(randomId(),registrationKey).run();
+    const registrationClaim=await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) SELECT ?,? WHERE (SELECT COUNT(*) FROM auth_attempts WHERE attempt_key=? AND attempted_at>datetime('now','-15 minutes'))<5").bind(randomId(),registrationKey,registrationKey).run();
+    if(Number(registrationClaim?.meta?.changes||0)!==1)return fail("Too many registration attempts. Try again later.",429);
     const b=await body(request);if(!b||typeof b.email!=="string"||!validEmail(b.email.trim())||typeof b.password!=="string"||b.password.length<12||b.password.length>128)return fail("Enter a valid email and a password of 12–128 characters.");
     const email=b.email.trim().toLowerCase();const salt=b64(crypto.getRandomValues(new Uint8Array(16)));const passwordIterations=100000;const hash=await derive(b.password,salt,passwordIterations);const id=randomId();
     try{await env.DB.prepare("INSERT INTO users(id,email,password_hash,password_salt,password_iterations) VALUES(?,?,?,?,?)").bind(id,email,hash,salt,passwordIterations).run();}catch{return fail("An account with this email may already exist.",409);}
@@ -1256,13 +1255,10 @@ async function handle(request,env,executionCtx){
     const b=await body(request);if(!b||!validEmail(b.email)||typeof b.password!=="string")return fail("Invalid email or password.",400);
     await env.DB.prepare("DELETE FROM auth_attempts WHERE attempted_at<datetime('now','-1 day')").run();
     const attemptKey=await sha((request.headers.get("CF-Connecting-IP")||"unknown")+"|"+b.email.trim().toLowerCase());
-    const attempts=await env.DB.prepare("SELECT COUNT(*) AS n FROM auth_attempts WHERE attempt_key=? AND attempted_at>datetime('now','-15 minutes')").bind(attemptKey).first();
-    if(attempts.n>=8)return fail("Too many login attempts. Try again in 15 minutes.",429);
+    const loginClaim=await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) SELECT ?,? WHERE (SELECT COUNT(*) FROM auth_attempts WHERE attempt_key=? AND attempted_at>datetime('now','-15 minutes'))<8").bind(randomId(),attemptKey,attemptKey).run();
+    if(Number(loginClaim?.meta?.changes||0)!==1)return fail("Too many login attempts. Try again in 15 minutes.",429);
     const u=await env.DB.prepare("SELECT id,email,password_hash,password_salt,password_iterations,role,status FROM users WHERE email=?").bind(b.email.trim().toLowerCase()).first();
-    if(!u||u.status!=="active"||await derive(b.password,u.password_salt,u.password_iterations)!==u.password_hash){
-      await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) VALUES(?,?)").bind(randomId(),attemptKey).run();
-      return fail("Invalid email or password.",401);
-    }
+    if(!u||u.status!=="active"||await derive(b.password,u.password_salt,u.password_iterations)!==u.password_hash)return fail("Invalid email or password.",401);
     return createSession(u.id,u.email,u.role,env,headers);
   }
   if(path==="/api/auth/logout"&&method==="POST"){const user=await currentUser(request,env);if(user)await env.DB.prepare("DELETE FROM sessions WHERE id=?").bind(user.session_id).run();return json({ok:true},200,{...headers,"Set-Cookie":clearCookie()});}
