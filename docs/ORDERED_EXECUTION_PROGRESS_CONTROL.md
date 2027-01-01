@@ -304,3 +304,4 @@ For every checkbox above, record:
 - Updated the matching row in `docs/API_ROUTE_SECURITY_AUDIT.csv`; the route remains partial evidence, not runtime-certified. Preview CORS/method matrix and remote D1 parity remain open.
 - Commits: handler `15dd0de90fdf0f4a6895489e42cf00fb10d38d52`; tests `180e5fccc550bf771336e363781db60fd63afffe`; audit `b1f451384fba662aa7d39f102ed4264af63a00da`.
 - Exact-HEAD CI lookup must complete before this change can be marked PASS. No Production merge/deploy performed.
+NaN
