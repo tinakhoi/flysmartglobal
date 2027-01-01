@@ -15,11 +15,12 @@ try {
   assert.equal(await page.locator("header nav button:not(#myTripsButton):not(#myWorldButton):visible").count(), 0, "legacy header action buttons must be consolidated");
   assert.equal(await page.locator("#fsg-readiness-launch").isVisible(), false, "readiness action must not float in the header");
   assert.equal(await page.locator("#fsg-home-global-search").getAttribute("role"), "search");
-  assert.equal(await page.locator("#fsg-home-quick-actions a").count(), 5);
+  assert.equal(await page.locator("#fsg-home-quick-actions a").count(), 6);
   assert.equal(await page.locator("#fsg-home-quick-actions a[href='#flights']").count(), 1);
   assert.equal(await page.locator("#fsg-home-quick-actions a[href='#hotels'] em").innerText(), "IN PROGRESS");
   assert.equal(await page.locator("#fsg-home-quick-actions a[href='#fsg-destination-discovery']").count(), 1);
   assert.equal(await page.locator("#fsg-home-quick-actions a[href='/travel-safety/']").count(), 1);
+  assert.equal(await page.locator("#fsg-home-quick-actions a[href='#fsg-emergency-help']").count(), 1);
   assert.equal(await page.locator("#fsg-home-quick-actions a[href='#fsg-readiness-panel']").count(), 1);
   assert.equal(await page.evaluate(() => typeof window.__FSG_OPEN_READINESS__), "function", "readiness dialog action must be registered before Quick Booking can invoke it");
   await page.locator("#fsg-home-quick-actions a[href='#fsg-readiness-panel']").click();
@@ -32,7 +33,7 @@ try {
   assert.equal(await page.evaluate(() => document.activeElement?.getAttribute("href")), "#fsg-readiness-panel", "readiness dialog must return focus to its invoking Quick Booking action");
   const dock = page.locator(".fsg-traveler-nav__mobile-dock");
   await dock.waitFor({ state: "visible" });
-  assert.equal(await dock.locator(":scope > *").count(), 5, "mobile dock must have exactly five approved destinations");
+  assert.equal(await dock.locator(":scope > *").count(), 6, "mobile dock must have exactly five approved destinations");
   assert.deepEqual(await dock.locator("[data-nav-label]").allInnerTexts(), ["Home", "Explore", "My Trips", "Travel Safety Center", "Account"]);
   const navContext = await page.evaluate(() => ({ pathname: location.pathname, hash: location.hash, active: [...document.querySelectorAll(".fsg-traveler-nav__mobile-dock [aria-current=page]")].map(el => el.querySelector("[data-nav-label]")?.dataset.navLabel) }));
   const expectedCurrent = navContext.hash === "#fsg-destination-discovery" ? "explore" : "home";
