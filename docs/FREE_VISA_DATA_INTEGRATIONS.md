@@ -1,6 +1,6 @@
 # Step 5.1 — Free visa reference integrations
 
-## Integrated read-only sources
+## Zero-cost policy\n\nThe visa knowledge base is built from free public government sources. No paid visa database or paid visa API is used. The third-party catalogues below are optional discovery indexes with their own open licences; they are not legal authorities and cannot drive a verified visa decision. Direct government source capture and human review remain mandatory. The legacy paid Brave Search discovery path is disabled.\n\n## Integrated read-only discovery indexes
 
 ### TravelRequirements.info Entry Requirements Dataset
 - Endpoint in FLYSMARTGLOBAL: `GET /api/visa/reference-data?destination=MX`
@@ -57,4 +57,4 @@ No API key, account, credit card or paid subscription is required for the integr
 
 ## Government portal candidate source sync
 
-The 15-minute global source rotation also imports only entries marked `site_type=government` from the Passport Privilege CC BY 4.0 catalogue (97 destinations in the published dataset). Third-party portals and `coming_soon` entries are excluded. Imported URLs are stored as unverified monitoring candidates; a human reviewer must confirm the domain, issuing authority, scope and current status before any portal is described as official to travelers.
+The source rotation may use entries marked `site_type=government` from the Passport Privilege CC BY 4.0 catalogue as unverified discovery candidates. Third-party portals and `coming_soon` entries are excluded. Each URL must be independently fetched and reviewed against the issuing authority. This catalogue is optional and must not be the sole source of country coverage.
