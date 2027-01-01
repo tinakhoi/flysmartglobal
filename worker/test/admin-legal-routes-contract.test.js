@@ -30,7 +30,7 @@ test("admin legal read and review routes enforce administrator roles", () => {
 });
 
 test("global reference sync is restricted to Super Admin", () => {
-  const block = routeBlock('if(path==="/api/admin/legal/source-sync/run"&&method==="POST")');
+  const block = routeBlock('if(path==="/api/admin/legal/source-sync/run"&&method==="POST")', 'const legalSourceSnapshotsMatch=path.match');
   assert.match(block, /user\.role!=="super_admin"/);
   assert.match(block, /batchSize:12/);
   assert.match(block, /legal\.global_reference_sync\.run/);
