@@ -3,11 +3,24 @@
 const CACHE_NAME = "fsg-offline-shell-v4";
 const OFFLINE_URL = "/offline.html";
 const SHELL_ASSETS = [OFFLINE_URL, "/icons/fsg-app-icon.svg", "/"];
+const MAP_VENDOR_ASSETS = [
+  "https://unpkg.com/maplibre-gl@5.13.0/dist/maplibre-gl.js",
+  "https://unpkg.com/maplibre-gl@5.13.0/dist/maplibre-gl.css",
+  "https://unpkg.com/pmtiles@4.5.0/dist/pmtiles.js"
+];
 
 self.addEventListener("install", event => {
   event.waitUntil(
     caches.open(CACHE_NAME)
-      .then(cache => cache.addAll(SHELL_ASSETS))
+      .then(async cache => {
+        await cache.addAll(SHELL_ASSETS);
+        // Optional CDN pre-cache: a temporary CDN outage must not block PWA installation.
+        await Promise.allSettled(MAP_VENDOR_ASSETS.map(async assetUrl => {
+          const request = new Request(assetUrl, { mode: "cors", credentials: "omit" });
+          const response = await fetch(request);
+          if (response && response.ok) await cache.put(request, response);
+        }));
+      })
       .then(() => self.skipWaiting())
   );
 });
@@ -28,11 +41,7 @@ self.addEventListener("fetch", event => {
   if (request.method !== "GET") return;
 
   const url = new URL(request.url);
-  const mapVendorAssets = new Set([
-    "https://unpkg.com/maplibre-gl@5.13.0/dist/maplibre-gl.js",
-    "https://unpkg.com/maplibre-gl@5.13.0/dist/maplibre-gl.css",
-    "https://unpkg.com/pmtiles@4.5.0/dist/pmtiles.js"
-  ]);
+  const mapVendorAssets = new Set(MAP_VENDOR_ASSETS);
   if (url.origin !== self.location.origin) {
     if (!mapVendorAssets.has(url.href)) return;
     event.respondWith((async () => {
