@@ -11,7 +11,9 @@ page.on("pageerror", error => errors.push(error.message));
 try {
   const response = await page.goto(baseURL, { waitUntil: "domcontentloaded", timeout: 45000 });
   assert.ok(response?.ok(), "Homepage must load");
-  await page.waitForFunction(() => !!window.FSGTravelSafeOffline && !!window.FSGTravelSafeOfflineUI);
+  await page.waitForFunction(() => !!window.FSGTravelSafeOffline && !!window.FSGTravelSafeOfflineUI && !!window.FSGTravelSafePackDownloads);
+  const catalogue = await page.evaluate(() => window.FSGTravelSafePackDownloads.loadCatalog());
+  assert.deepEqual(catalogue.packs,[],"No unreviewed or synthetic data may appear in the public pack catalogue.");
   await page.evaluate(async () => {
     const checksum = async value => Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify(value)))), byte => byte.toString(16).padStart(2, "0")).join("");
     const places = [
