@@ -37,7 +37,7 @@ Map display and POI search do not themselves provide turn-by-turn directions. Of
 - The PWA caches the pinned MapLibre/PMTiles runtime assets after first online use. Users must open the map feature once while online before expecting the renderer to be available offline.
 - Browser storage is quota-limited and may be evicted by the operating system/browser. Show archive size, storage estimates, download progress and clear delete controls; never promise permanent storage.
 - The web client must not cache or expose account/admin/API/private traveler responses.
-- The first implementation caps an individual map archive at 512 MiB; larger regions must be split into smaller downloadable areas until quota-safe segmented storage is implemented.
+- The first implementation caps an individual map archive at 24 MiB; larger regions must be split into smaller downloadable areas; this also stays below Cloudflare Pages' 25 MiB single-asset limit.
 
 ## Acceptance gates
 
