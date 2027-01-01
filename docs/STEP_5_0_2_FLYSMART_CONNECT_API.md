@@ -28,7 +28,7 @@ Controls:
 - Email verification code expires after 10 minutes.
 - At most 5 verification attempts per challenge.
 - Registration requests are rate-limited by a hash of the source IP and destination email.
-- OTP is stored only as a SHA-256 challenge hash; plaintext OTP is sent through Resend and never returned by the API.
+- OTP is stored only as an HMAC-SHA256 verifier keyed with SESSION_SECRET, reducing offline guessing after a database-only disclosure; plaintext OTP is sent through Resend and never returned by the API.
 - Registration draft stores only a password hash, random salt, and work-factor metadata.
 - The API requires RESEND_API_KEY and RESEND_FROM; it fails closed if either is missing.
 
