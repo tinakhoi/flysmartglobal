@@ -104,5 +104,30 @@ class OfflineRouteGraphBuilderTests(unittest.TestCase):
             self.assertEqual(result.returncode,0,result.stderr)
 
 
+    def test_signing_is_blocked_until_source_and_odbl_registry_are_human_approved(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory)
+            source_registry=root/"sources.json"; license_registry=root/"licenses.json"
+            source_registry.write_text(json.dumps({"sources":[{"id":"openstreetmap","review_status":"pending_review"}]}),encoding="utf-8")
+            license_registry.write_text(json.dumps({"licenses":[{"id":"odbl-1.0","review_status":"pending_review"}]}),encoding="utf-8")
+            with self.assertRaisesRegex(ValueError,"not human-reviewed and approved"):
+                MODULE.require_approved_osm_rights(source_registry,license_registry)
+
+    def test_signed_manifest_includes_source_and_license_review_provenance(self):
+        source={"id":"openstreetmap","review_status":"approved","reviewed_by":"reviewer",
+                "reviewed_at":"2027-01-01T00:00:00Z","evidence_urls":["https://www.openstreetmap.org/copyright"]}
+        license_record={"id":"odbl-1.0","review_status":"approved","reviewed_by":"reviewer",
+                "reviewed_at":"2027-01-01T00:00:00Z","evidence_urls":["https://opendatacommons.org/licenses/odbl/1-0/"],
+                "commercial_use":True,"storage":True,"modification":True,"redistribution":True,
+                "share_alike":True,"share_alike_compliance":"Provide the adapted database under ODbL 1.0 and required notices."}
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory); sources=root/"sources.json"; licenses=root/"licenses.json"
+            sources.write_text(json.dumps({"sources":[source]}),encoding="utf-8")
+            licenses.write_text(json.dumps({"licenses":[license_record]}),encoding="utf-8")
+            approved_source,approved_license=MODULE.require_approved_osm_rights(sources,licenses)
+            self.assertEqual(approved_source["reviewed_by"],"reviewer")
+            self.assertIn("share_alike_compliance",approved_license)
+
+
 if __name__=="__main__":
     unittest.main()
