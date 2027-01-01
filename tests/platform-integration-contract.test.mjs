@@ -122,7 +122,7 @@ test("the checked-in Worker route inventory stays synchronized with literal sour
 test("shared traveler profile storage is implemented but cross-module consumers remain incomplete", () => {
   assert.equal(registry.sharedFoundation.travelerContext?.status, "partial");
   const profileRoutes = registry.modules.flatMap(module => module.workerApi).filter(path => /traveler\/profile/.test(path));
-  assert.deepEqual(profileRoutes, ["/api/traveler/profile"]);
+  assert.deepEqual(profileRoutes, ["/api/traveler/profile", "/api/traveler/profile/ai-sharing"]);
   assert.match(registry.sharedFoundation.travelerContext.currentBehavior, /AES-256-GCM/i);
   assert.match(registry.sharedFoundation.travelerContext.currentBehavior, /not yet connected/i);
   assert.ok(registry.sharedFoundation.travelerContext.requiredControls.includes("explicit opt-in consent before persistence or cross-module sharing"));
