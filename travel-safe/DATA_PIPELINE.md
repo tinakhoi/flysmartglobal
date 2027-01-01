@@ -59,3 +59,11 @@ The PWA loads `travel-safe/pack-download.js` and reads the same-origin versioned
 The manager stores download chunks and metadata in a separate IndexedDB database, requests HTTP byte ranges when resuming, retains partial data after an interrupted transfer, supports pause/resume/cancel, verifies the complete file digest and package identity, then hands the package to the offline search engine for its independent places checksum and atomic install. Downloads are size-limited to 512 MB. Only the same-origin distribution path is accepted by this initial PWA implementation.
 
 Publisher signatures, CDN/object-storage deployment, catalogue signing, native Android/iOS download clients and full device storage UX remain release gates. A checksum detects corruption; it does not by itself authenticate the publisher.
+
+
+## Official licensing evidence reviewed
+
+- OpenStreetMap Foundation says OSM data is under ODbL 1.0, commercial use is allowed, attribution is required, and derived databases have share-alike obligations. This does **not** grant a licence to bulk-copy the public OSM standard map tiles; offline maps require a separately compliant self-hosted tile pipeline or a provider that explicitly permits offline distribution. See [OSMF licence FAQ](https://osmfoundation.org/wiki/Licence/Licence_and_Legal_FAQ), [OSM copyright/licence](https://www.openstreetmap.org/copyright), and [attribution guidelines](https://osmfoundation.org/wiki/Licence/Attribution_Guidelines).
+- GeoNames says its downloadable database is free under a Creative Commons Attribution licence; its terms page says commercial usage is allowed and the data is supplied as-is. The exact licence version and dataset-specific attribution still need review. See [GeoNames About](https://www.geonames.org/about.html) and [GeoNames export terms](https://www.geonames.org/export/).
+
+These findings are recorded as evidence, not as automatic approval. The registries intentionally remain `pending_review`; the builder therefore continues to reject production-pack generation until a named reviewer records the precise approval and obligations.
