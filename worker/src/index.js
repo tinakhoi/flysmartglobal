@@ -1520,7 +1520,7 @@ async function handle(request,env,executionCtx){
     return json({ok:true,shares:rows.results.map(x=>({...x,ride_details:{company:x.ride_company,plate:x.vehicle_plate,color:x.vehicle_color,model:x.vehicle_model,driver:x.driver_name,pickup:x.pickup,destination:x.destination}}))},200,headers);
   }
   if(path==="/api/trips"&&method==="GET"){
-    const rows=await env.DB.prepare("SELECT id,client_id,origin,destination,start_date AS start,end_date AS end,notes,created_at,updated_at FROM trips WHERE user_id=? ORDER BY start_date,created_at DESC").bind(user.id).all();return json({ok:true,trips:rows.results},200,headers);
+    const rows=await env.DB.prepare("SELECT id,client_id,origin,destination,start_date AS start,end_date AS end,notes,created_at,updated_at FROM trips WHERE user_id=? ORDER BY start_date,created_at DESC LIMIT 100").bind(user.id).all();return json({ok:true,trips:rows.results},200,headers);
   }
   if(path==="/api/trips"&&method==="POST"){
     const b=await body(request);if(!b||typeof b.destination!=="string"||!b.destination.trim()||b.destination.length>120||!validDate(b.start)||!validDate(b.end)||b.notes?.length>1500)return fail("Invalid trip details.");
