@@ -70,9 +70,9 @@ try {
   }
 
   await page.setViewportSize({ width: 320, height: 900 });
-  await page.screenshot({ path: "artifacts/step-5-5/home-320.png", fullPage: true });
+  await page.screenshot({ path: "artifacts/step-5-5/home-320.png", fullPage: false });
   await page.setViewportSize({ width: 1440, height: 1000 });
-  await page.screenshot({ path: "artifacts/step-5-5/home-1440.png", fullPage: true });
+  await page.screenshot({ path: "artifacts/step-5-5/home-1440.png", fullPage: false });
 
   await page.setViewportSize({ width: 320, height: 800 });
   await page.locator("#fsg-home-search-input").fill("flights");
