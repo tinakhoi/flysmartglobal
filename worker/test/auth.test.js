@@ -304,3 +304,56 @@ test("only super_admin can suspend another user and suspension revokes that user
   assert.equal((await json(me)).user,null);
   assert.equal(superAdmin.statements.some(x=>x.sql.includes("INSERT INTO audit_logs")&&x.params[2]==="user.status.change"),true);
 });
+
+
+test("normal users are denied across the complete protected admin route inventory before protected D1 access", async () => {
+  const routes = [
+    ["GET", "/api/admin/visa/application-offices"],
+    ["GET", "/api/admin/visa/application-routes"],
+    ["POST", "/api/admin/visa/application-offices"],
+    ["POST", "/api/admin/visa/application-routes"],
+    ["POST", "/api/admin/visa/application-routes/00000000-0000-4000-8000-000000000001/review"],
+    ["POST", "/api/admin/visa/application-offices/00000000-0000-4000-8000-000000000002/review"],
+    ["GET", "/api/admin/visa/rules"],
+    ["POST", "/api/admin/visa/rules"],
+    ["GET", "/api/admin/legal/sources"],
+    ["GET", "/api/admin/legal/source-sync-failures"],
+    ["POST", "/api/admin/legal/source-sync/run"],
+    ["GET", "/api/admin/legal/source-candidates"],
+    ["POST", "/api/admin/legal/source-candidates/review"],
+    ["POST", "/api/admin/legal/discover"],
+    ["GET", "/api/admin/legal/changes"],
+    ["POST", "/api/admin/legal/changes/review"],
+    ["POST", "/api/admin/legal/check"],
+    ["GET", "/api/admin/partner-applications"],
+    ["POST", "/api/admin/affiliate/sync"],
+    ["GET", "/api/admin/audit-logs"],
+    ["GET", "/api/admin/notifications"],
+    ["GET", "/api/admin/settings"],
+    ["PUT", "/api/admin/settings"],
+    ["POST", "/api/admin/users/status"],
+    ["GET", "/api/admin/metric-details"],
+    ["GET", "/api/admin/reports"],
+    ["GET", "/api/admin/overview"],
+    ["GET", "/api/admin/users"],
+    ["POST", "/api/admin/users/role"]
+  ];
+
+  for (const [method, path] of routes) {
+    const state = await registeredAs("user");
+    state.statements.length = 0;
+    const response = await worker.fetch(
+      req(path, method, method === "GET" ? undefined : {}, state.cookie),
+      state.env
+    );
+    assert.equal(response.status, 403, method + " " + path + " must reject a normal user");
+    const protectedAccess = state.statements.filter(statement =>
+      /(?:FROM|INTO|UPDATE|DELETE FROM)\s+(?:visa_|legal_|partner_|affiliate_|audit_logs|admin_system_settings)/i.test(statement.sql)
+    );
+    assert.deepEqual(
+      protectedAccess,
+      [],
+      method + " " + path + " must reject before reading or mutating protected admin data"
+    );
+  }
+});
