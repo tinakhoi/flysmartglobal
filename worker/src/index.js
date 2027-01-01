@@ -1670,7 +1670,18 @@ async function handle(request,env,executionCtx){
   if(path==="/api/admin/legal/source-sync/run"&&method==="POST"){
     if(!user)return fail("Authentication required.",401);
     if(user.role!=="super_admin")return fail("Super Admin access required.",403);
-    const result=await syncGlobalVisaSources(env,{batchSize:12});
+    let result;
+    try{
+      result=await syncGlobalVisaSources(env,{batchSize:12});
+    }catch(error){
+      const detail=String(error?.message||error||"");
+      if(/D1_DAILY_ROW_READ_LIMIT|7500|daily row.?read|row read limit/i.test(detail)){
+        console.warn("Global visa source sync skipped because the D1 daily row-read quota is exhausted.");
+        return json({ok:false,skipped:true,code:"D1_DAILY_ROW_READ_LIMIT",error:"Global visa source sync is paused until the Cloudflare D1 daily row-read quota resets."},503,headers);
+      }
+      console.error("Global visa source sync failed:",detail.slice(0,240));
+      return fail("Global visa source sync is temporarily unavailable.",503);
+    }
     const summary={
       countriesProcessed:result.countriesProcessed||0,
       failed:result.failed||0,
