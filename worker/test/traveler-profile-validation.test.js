@@ -63,3 +63,26 @@ test("Traveler Profile UI has explicit storage and AI-sharing consent and no bro
   assert.match(worker,/ai_share_consent_at IS NOT NULL/);
   assert.match(worker,/decryptTravelerProfile/);
 });
+
+test("Traveler Profile reads, writes, consent changes and deletion are scoped only to the authenticated owner",async()=>{
+  const worker=await readFile(new URL("../src/index.js",import.meta.url),"utf8");
+  const getStart=worker.indexOf('if(path==="/api/traveler/profile"&&method==="GET")');
+  const putStart=worker.indexOf('if(path==="/api/traveler/profile"&&method==="PUT")',getStart);
+  const shareStart=worker.indexOf('if(path==="/api/traveler/profile/ai-sharing"&&method==="PATCH")',putStart);
+  const deleteStart=worker.indexOf('if(path==="/api/traveler/profile"&&method==="DELETE")',shareStart);
+  const reportStart=worker.indexOf('if(path==="/api/visa/reports"&&method==="GET")',deleteStart);
+  assert.ok(getStart>=0&&putStart>getStart&&shareStart>putStart&&deleteStart>shareStart&&reportStart>deleteStart);
+  const getRoute=worker.slice(getStart,putStart);
+  const putRoute=worker.slice(putStart,shareStart);
+  const shareRoute=worker.slice(shareStart,deleteStart);
+  const deleteRoute=worker.slice(deleteStart,reportStart);
+  assert.match(getRoute,/FROM traveler_profiles WHERE user_id=\?\"\)\.bind\(user\.id\)/);
+  assert.match(putRoute,/VALUES\(\?,\?,\?,/);
+  assert.match(putRoute,/\.bind\(user\.id,encrypted\.ciphertext,encrypted\.iv/);
+  assert.match(shareRoute,/WHERE user_id=\?\"\)\.bind\(b\.enabled\?1:0,user\.id\)/);
+  assert.match(deleteRoute,/DELETE FROM traveler_profiles WHERE user_id=\?\"\)\.bind\(user\.id\)/);
+  for(const route of [getRoute,putRoute,shareRoute,deleteRoute]){
+    assert.match(route,/if\(!user\)return fail\("Authentication required\.\",401\)/);
+    assert.doesNotMatch(route,/b\.userId|searchParams\.get\("userId"\)/);
+  }
+});
