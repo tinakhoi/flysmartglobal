@@ -71,6 +71,7 @@ Generated from `worker/src/index.js` at integration branch `build/global-integra
 | `/api/safe-trip/share/stop` | exact | POST | 1431 | safety-emergency |
 | `/api/safe-trip/shares` | exact | GET | 1437 | safety-emergency |
 | `/api/trips` | exact | GET, POST | 1443, 1446 | accounts-trips |
+| `/api/traveler/profile` | exact | GET, PUT, DELETE | 1198, 1205, 1215 | accounts-trips |
 | `/api/admin/legal/sources` | exact | GET | 1480 | admin-operations |
 | `/api/admin/legal/source-sync-failures` | exact | GET | 1484 | admin-operations |
 | `/api/admin/legal/source-sync/run` | exact | POST | 1492 | admin-operations |
