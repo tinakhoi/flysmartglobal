@@ -117,10 +117,9 @@ def validate_place(place, sources, licenses):
         fail(f"Place '{place['id']}' has unsupported category '{place['category']}'.")
     if place["verification_status"] not in STATUSES:
         fail(f"Place '{place['id']}' has invalid verification status.")
-    try:
-        lat, lon = float(place["latitude"]), float(place["longitude"])
-    except (KeyError, TypeError, ValueError):
-        fail(f"Place '{place['id']}' has invalid coordinates.")
+    if isinstance(place.get("latitude"), bool) or not isinstance(place.get("latitude"), (int, float)) or isinstance(place.get("longitude"), bool) or not isinstance(place.get("longitude"), (int, float)):
+        fail(f"Place '{place['id']}' coordinates must be numeric values.")
+    lat, lon = float(place["latitude"]), float(place["longitude"])
     if not (-90 <= lat <= 90 and -180 <= lon <= 180):
         fail(f"Place '{place['id']}' coordinates are out of range.")
     parsed = urlparse(place["source_url"])
@@ -144,10 +143,16 @@ def validate_place(place, sources, licenses):
                 fail(f"Verified place '{place['id']}' is missing '{field}'.")
     if place.get("country_code") and not COUNTRY.fullmatch(place["country_code"]):
         fail(f"Place '{place['id']}' has invalid ISO alpha-2 country_code.")
-    if place.get("phone") and not isinstance(place["phone"], str):
+    if place.get("phone") is not None and not isinstance(place["phone"], str):
         fail(f"Place '{place['id']}' phone must be a string.")
-    if place.get("names") and not isinstance(place["names"], list):
-        fail(f"Place '{place['id']}' names must be an array.")
+    if place.get("opening_hours") is not None and not isinstance(place["opening_hours"], str):
+        fail(f"Place '{place['id']}' opening_hours must be a string.")
+    if place.get("names") is not None:
+        if not isinstance(place["names"], list):
+            fail(f"Place '{place['id']}' names must be an array.")
+        for alias in place["names"]:
+            if not (isinstance(alias, str) and alias.strip()) and not (isinstance(alias, dict) and isinstance(alias.get("name"), str) and alias["name"].strip()):
+                fail(f"Place '{place['id']}' contains an invalid alternate name.")
     # Preserve source numeric representation; checksum serializer mirrors JS JSON.stringify.
     return source, license_record
 
@@ -164,6 +169,8 @@ def build(args):
     attributions = set()
     for place in raw_places:
         source, license_record = validate_place(place, sources, licenses)
+        if args.scope == "destination" and place.get("country_code") != args.country_code:
+            fail(f"Destination pack place '{place['id']}' must carry the selected country_code '{args.country_code}'.")
         if place["id"] in seen:
             fail(f"Duplicate place id '{place['id']}'.")
         seen.add(place["id"])
