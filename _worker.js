@@ -148,10 +148,15 @@ async function handleRequest(request, env) {
       }
     }
     if (requestUrl.pathname === "/api" || requestUrl.pathname.startsWith("/api/")) {
-      // Production hostnames use the production API/D1 authority. Immutable
-      // Pages previews use the isolated staging Worker and staging D1 so PR
-      // diagnostics and admin actions cannot read or mutate production data.
-      const upstreamUrl = new URL(requestUrl.pathname + requestUrl.search, apiOriginForHost(requestUrl.hostname));
+      // Production hostnames use the production API/D1 authority. Pages preview
+      // traffic normally uses shared staging, but Connect registration is routed
+      // to its dedicated Worker/D1 so OTP drafts and test accounts are isolated.
+      const isProductionHost = PRODUCTION_HOSTS.has(String(requestUrl.hostname || "").toLowerCase());
+      const isConnectRegistration = /^\/api\/connect\/registration\/(start|verify)$/.test(requestUrl.pathname);
+      const apiOrigin = !isProductionHost && isConnectRegistration
+        ? "https://flysmartglobal-connect-preview.tinakhoi0303.workers.dev"
+        : apiOriginForHost(requestUrl.hostname);
+      const upstreamUrl = new URL(requestUrl.pathname + requestUrl.search, apiOrigin);
       try {
         const upstreamRequest = new Request(upstreamUrl, request);
         // The Pages bridge is the trusted same-origin boundary. Normalize the
