@@ -14,8 +14,10 @@ function makeEnv(options={}){
       async first(){
         if(sql.includes("FROM sessions s JOIN users u")){const [sid,hash,expires]=this.params,s=sessions.get(sid);if(!s||s.token_hash!==hash||!(s.expires_at>expires))return null;const u=users.get(s.user_id);return u?{...u,session_id:sid}:null;}
         if(sql.includes("SELECT COUNT(*) AS n FROM flight_price_alerts")){
-          if(sql.includes("julianday(created_at)"))return {n:Number(options.dailyCount||0)};
-          return {n:Number(options.activeCount||0)};
+          const currentActive=[...alerts.values()].filter(a=>a.user_id===this.params[0]&&a.status==="active").length;
+          const currentDaily=[...alerts.values()].filter(a=>a.user_id===this.params[0]).length;
+          if(sql.includes("julianday(created_at)"))return {n:Number(options.dailyCount||0)+currentDaily};
+          return {n:Number(options.activeCount||0)+currentActive};
         }
         return null;
       },
@@ -24,7 +26,14 @@ function makeEnv(options={}){
         return {results:[]};
       },
       async run(){
-        if(sql.includes("INSERT INTO flight_price_alerts(")){const [id,user_id,origin,destination,travel_month,currency,market,target_price_minor,expires_at]=this.params;alerts.set(id,{id,user_id,origin,destination,travel_month,currency,market,target_price_minor,expires_at,status:"active",created_at:"2026-12-24T00:00:00Z"});return {meta:{changes:1}};}
+        if(sql.includes("INSERT INTO flight_price_alerts(")){
+          const [id,user_id,origin,destination,travel_month,currency,market,target_price_minor,expires_at]=this.params;
+          const currentActive=[...alerts.values()].filter(a=>a.user_id===user_id&&a.status==="active").length;
+          const currentDaily=[...alerts.values()].filter(a=>a.user_id===user_id).length;
+          if(Number(options.activeCount||0)+currentActive>=10||Number(options.dailyCount||0)+currentDaily>=20)return {meta:{changes:0}};
+          alerts.set(id,{id,user_id,origin,destination,travel_month,currency,market,target_price_minor,expires_at,status:"active",created_at:new Date().toISOString()});
+          return {meta:{changes:1}};
+        }
         if(sql.includes("UPDATE flight_price_alerts SET status='cancelled'")){const [id,userId]=this.params,a=alerts.get(id);if(!a||a.user_id!==userId||a.status!=="active")return {meta:{changes:0}};a.status="cancelled";return {meta:{changes:1}};}
         return {meta:{changes:1}};
       }
@@ -85,4 +94,12 @@ test("A7 enforces both per-account active and daily creation limits before inser
   assert.match(payload.error,new RegExp(expectedMessage));
   assert.equal(state.alerts.size,0,"rate-limited requests must not create an alert");
  }
+});
+
+test("A7 atomically prevents concurrent requests from exceeding the per-account active alert cap",async()=>{
+ const state=makeEnv(),cookie=await cookieFor(state.sessions,"user-a","session-a");
+ const responses=await Promise.all(Array.from({length:14},()=>worker.fetch(request("/api/flight-price-alerts","POST",valid,cookie),state.env)));
+ const statuses=responses.map(response=>response.status).sort((a,b)=>a-b);
+ assert.deepEqual(statuses,[...Array(10).fill(201),...Array(4).fill(429)]);
+ assert.equal(state.alerts.size,10,"concurrent requests must never create more than ten active alerts");
 });
