@@ -50,6 +50,17 @@ try {
     } catch { return true; }
   });
   assert.equal(rejected,true,"Untraceable or incomplete package must be rejected");
+  const destinationScopeRejected = await page.evaluate(async () => {
+    const places=[{id:"scope-place",name:"Scope Place",category:"hospital",latitude:19.4,longitude:-99.1,country_code:"MX",source_id:"fixture",source_url:"https://example.invalid",license_id:"fixture",verification_status:"source_reported"}];
+    const checksum=async value=>Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(value)))),byte=>byte.toString(16).padStart(2,"0")).join("");
+    const base={schema_version:1,id:"scope-test",version:"1",scope:"destination",source_registry_version:"1",license_registry_version:"1",created_at:"2026-12-31T00:00:00Z",updated_at:"2026-12-31T00:00:00Z",language:"en",places_sha256:await checksum(places),attributions:["fixture"]};
+    let missingCountry=false, mismatchedCountry=false;
+    try { await window.FSGTravelSafeOffline.installPack({manifest:base,places}); } catch { missingCountry=true; }
+    try { await window.FSGTravelSafeOffline.installPack({manifest:{...base,country_code:"US"},places}); } catch { mismatchedCountry=true; }
+    return {missingCountry,mismatchedCountry};
+  });
+  assert.equal(destinationScopeRejected.missingCountry,true,"Destination packs without a declared country must be rejected");
+  assert.equal(destinationScopeRejected.mismatchedCountry,true,"Destination packs containing places outside their declared country must be rejected");
   const oldVersion = await page.evaluate(async () => window.FSGTravelSafeOffline.listPacks());
   await page.evaluate(async () => {
     const places=[{id:"mx-hospital-2",name:"Hospital de Prueba",category:"hospital",latitude:19.4,longitude:-99.1,country_code:"MX",country:"Mexico",city:"Mexico City",source_id:"fixture",source_url:"https://example.invalid",license_id:"fixture",verification_status:"source_reported"}];
