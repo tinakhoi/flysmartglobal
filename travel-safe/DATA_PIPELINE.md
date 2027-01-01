@@ -49,6 +49,7 @@ The command exits non-zero if source/licence review is missing, a right is not e
 python tests/test_travel_pack_builder.py
 python tests/test_geonames_import.py
 python tests/test_osm_overpass_import.py
+python tests/test_offline_route_graph_builder.py
 \`\`\`
 
 Tests use synthetic fixtures only. They do not create or publish real POI data.
