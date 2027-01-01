@@ -85,6 +85,17 @@
     return catalogue;
   }
 
+  async function persistMeta(meta) {
+    const db = await openDb();
+    const tx = db.transaction("meta", "readwrite");
+    tx.objectStore("meta").put(meta);
+    await new Promise((resolve, reject) => {
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error || new Error("Could not save download metadata."));
+      tx.onabort = () => reject(tx.error || new Error("Saving download metadata was aborted."));
+    });
+  }
+
   async function persistChunk(id, index, bytes, meta) {
     const db = await openDb();
     const tx = db.transaction(["meta", "chunks"], "readwrite");
@@ -139,9 +150,7 @@
       const total = entry.size_bytes;
       if (offset === 0) {
         meta = { id, version: entry.version, url, sha256: entry.sha256, downloaded_bytes: 0, next_index: 0, etag, total_bytes: total, updated_at: new Date().toISOString() };
-        await persistChunk(id, -1, new ArrayBuffer(0), meta);
-        // The sentinel chunk is discarded before final assembly.
-        const db = await openDb(); const tx = db.transaction("chunks", "readwrite"); tx.objectStore("chunks").delete([id, -1]);
+        await persistMeta(meta);
       }
       const reader = response.body && response.body.getReader ? response.body.getReader() : null;
       if (reader) {
