@@ -43,6 +43,10 @@ async function makeState(role = "admin") {
           if (this.sql.includes("FROM visa_reference_sync_failures WHERE")) return { total: 1 };
           return null;
         },
+        async run() {
+          queries.push({ sql: this.sql, values: this.values });
+          return { meta: { changes: 1 } };
+        },
         async all() {
           queries.push({ sql: this.sql, values: this.values });
           if (this.sql.includes("FROM visa_reference_sync_failures WHERE")) {
@@ -167,6 +171,57 @@ test("manual global visa sync returns an explicit skipped 503 when D1 daily row-
     assert.equal(payload.code, "D1_DAILY_ROW_READ_LIMIT");
     assert.match(payload.error, /quota resets/i);
     assert.equal(fetches, 1, "quota failure must stop before country-record or portal fetches");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+
+test("manual global visa sync atomically enforces a ten-minute per-Super-Admin cooldown", async () => {
+  const state = await makeState("super_admin");
+  const originalPrepare = state.env.DB.prepare.bind(state.env.DB);
+  state.env.DB.prepare = sql => {
+    if (sql.includes("INSERT INTO auth_attempts") && sql.includes("legal")) {
+      return { bind() { return this; }, async run() { return { meta: { changes: 0 } }; } };
+    }
+    return originalPrepare(sql);
+  };
+  const originalFetch = globalThis.fetch;
+  let fetches = 0;
+  globalThis.fetch = async () => { fetches++; return new Response("{}", { status: 200 }); };
+  try {
+    const response = await worker.fetch(runSyncRequest(state.cookie), state.env);
+    const payload = await response.json();
+    assert.equal(response.status, 429);
+    assert.equal(payload.code, "SOURCE_SYNC_COOLDOWN");
+    assert.match(payload.error, /ten minutes/i);
+    assert.equal(fetches, 0, "cooldown must prevent provider work");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("manual global visa sync fails closed when the cooldown D1 gate is unavailable", async () => {
+  const state = await makeState("super_admin");
+  const originalPrepare = state.env.DB.prepare.bind(state.env.DB);
+  state.env.DB.prepare = sql => {
+    if (sql.includes("INSERT INTO auth_attempts")) {
+      return { bind() { return this; }, async run() {
+        throw new Error("D1 daily row read limit exceeded [code: 7500]");
+      } };
+    }
+    return originalPrepare(sql);
+  };
+  const originalFetch = globalThis.fetch;
+  let fetches = 0;
+  globalThis.fetch = async () => { fetches++; return new Response("{}", { status: 200 }); };
+  try {
+    const response = await worker.fetch(runSyncRequest(state.cookie), state.env);
+    const payload = await response.json();
+    assert.equal(response.status, 503);
+    assert.equal(payload.code, "D1_DAILY_ROW_READ_LIMIT");
+    assert.equal(payload.skipped, true);
+    assert.equal(fetches, 0, "no source fetch may start when the atomic cooldown cannot be claimed");
   } finally {
     globalThis.fetch = originalFetch;
   }
