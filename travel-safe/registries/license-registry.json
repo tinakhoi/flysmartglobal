@@ -19,7 +19,8 @@
       "evidence_urls": [
         "https://osmfoundation.org/wiki/Licence/Licence_and_Legal_FAQ",
         "https://www.openstreetmap.org/copyright"
-      ]
+      ],
+      "version": "1.0"
     },
     {
       "id": "cc-by-4.0",
