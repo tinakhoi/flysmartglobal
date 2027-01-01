@@ -14,13 +14,15 @@ try {
   await page.locator("#fsg-home-quick-title").waitFor({ state: "visible" });
   assert.equal(await page.locator("header nav button:not(#myTripsButton):not(#myWorldButton):visible").count(), 0, "legacy header action buttons must be consolidated");
   assert.equal(await page.locator("#fsg-readiness-launch").isVisible(), false, "readiness action must not float in the header");
+  assert.equal(await page.locator("#fsg-visa-application-launch").isVisible(), false, "visa guide must not float over the homepage");
   assert.equal(await page.locator("#fsg-home-global-search").getAttribute("role"), "search");
-  assert.equal(await page.locator("#fsg-home-quick-actions a").count(), 6);
+  assert.equal(await page.locator("#fsg-home-quick-actions a").count(), 7);
   assert.equal(await page.locator("#fsg-home-quick-actions a[href='#flights']").count(), 1);
   assert.equal(await page.locator("#fsg-home-quick-actions a[href='#hotels'] em").innerText(), "IN PROGRESS");
   assert.equal(await page.locator("#fsg-home-quick-actions a[href='#fsg-destination-discovery']").count(), 1);
   assert.equal(await page.locator("#fsg-home-quick-actions a[href='/travel-safety/']").count(), 1);
   assert.equal(await page.locator("#fsg-home-quick-actions a[href='#fsg-emergency-help']").count(), 1);
+  assert.equal(await page.locator("#fsg-home-quick-actions a[href='#fsg-visa-guide']").count(), 1);
   assert.equal(await page.locator("#fsg-home-quick-actions a[href='#fsg-readiness-panel']").count(), 1);
   assert.equal(await page.evaluate(() => typeof window.__FSG_OPEN_READINESS__), "function", "readiness dialog action must be registered before Quick Booking can invoke it");
   await page.locator("#fsg-home-quick-actions a[href='#fsg-readiness-panel']").click();
@@ -29,6 +31,10 @@ try {
   await page.locator("#fsg-readiness-panel [data-action='close']").first().click();
   await page.locator("#fsg-readiness-panel.is-open").waitFor({ state: "detached", timeout: 1000 }).catch(async () => assert.equal(await page.locator("#fsg-readiness-panel").evaluate(el => el.classList.contains("is-open")), false));
   assert.equal(await page.evaluate(() => document.activeElement?.getAttribute("href")), "#fsg-readiness-panel", "readiness dialog must return focus to its invoking Quick Booking action");
+  await page.locator("#fsg-home-quick-actions a[href='#fsg-visa-guide']").click();
+  await page.locator("#fsg-visa-guide").waitFor({ state: "visible" });
+  await page.locator("#fsg-vg-close").click();
+  await page.locator("#fsg-visa-guide").waitFor({ state: "hidden" });
   const dock = page.locator(".fsg-traveler-nav__mobile-dock");
   await dock.waitFor({ state: "visible" });
   assert.equal(await dock.locator(":scope > *").count(), 5, "mobile dock must have exactly five approved destinations");
