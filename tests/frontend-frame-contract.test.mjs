@@ -66,3 +66,13 @@ test("the primary frontend shell and all module pages exist", async () => {
     assert.match(html, /<body\b/i, "body element missing: " + relative(rootPath, page));
   }
 });
+
+
+test("the frontend page inventory lists every HTML document in every locale", async () => {
+  const inventory = await readFile(new URL("../docs/FRONTEND_PAGE_ASSET_INVENTORY.md", import.meta.url), "utf8");
+  assert.ok(inventory.includes("**" + htmlPages.length + " HTML documents**"), "page inventory count is stale");
+  for (const pagePath of htmlPages) {
+    const page = relative(rootPath, pagePath).replaceAll("\\", "/");
+    assert.ok(inventory.includes("- `" + page + "`"), "page inventory is missing " + page);
+  }
+});
