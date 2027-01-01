@@ -295,3 +295,12 @@ For every checkbox above, record:
 
 
 - OAG search hardening implementation is now committed: uncached calls claim a per-IP 30/minute slot atomically in D1 after checking the cache. A denied claim returns 429; D1 quota exhaustion returns 503 before provider access. The OAG test suite now covers both conditions and preserves the no-fabricated-schedules rule. Exact-HEAD CI is required before marking this change passed.
+
+
+## Visa application lookup calendar-date validation — 2027-01-01
+- Route-by-route review found `GET /api/visa/applications` used only a YYYY-MM-DD regex. Impossible dates such as 2027-02-30 passed validation and reached the D1 query.
+- Fixed by requiring a finite UTC date parse and an exact ISO date round-trip before any D1 access.
+- Updated `worker/test/visa-applications-route-security.test.js`: impossible date rejected before D1, real leap day accepted, plus existing invalid country, official evidence predicates, LIMIT 30, no-store and unsupported-method checks.
+- Updated the matching row in `docs/API_ROUTE_SECURITY_AUDIT.csv`; the route remains partial evidence, not runtime-certified. Preview CORS/method matrix and remote D1 parity remain open.
+- Commits: handler `15dd0de90fdf0f4a6895489e42cf00fb10d38d52`; tests `180e5fccc550bf771336e363781db60fd63afffe`; audit `b1f451384fba662aa7d39f102ed4264af63a00da`.
+- Exact-HEAD CI lookup must complete before this change can be marked PASS. No Production merge/deploy performed.
