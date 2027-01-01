@@ -129,6 +129,13 @@ jobs:
           node tests/ai-travel-intelligence-prototype-smoke.mjs
           node tests/step-5-5-mobile-first-home-smoke.mjs
           node tests/step-5-5-homepage-smoke.mjs
+      - name: Upload Step 5.5 homepage review screenshots
+        uses: actions/upload-artifact@v4
+        with:
+          name: step-5-5-homepage-review-screenshots
+          path: artifacts/step-5-5/*.png
+          if-no-files-found: error
+          retention-days: 7
       - name: Translation handoff browser smoke
         timeout-minutes: 8
         run: |
