@@ -23,8 +23,11 @@
     return supported.includes(first.toLowerCase()) ? normalize(first) : null;
   }
   function current() {
-    // An explicit locale URL wins. On an unprefixed homepage, restore the
-    // user's saved choice before the middleware's default EN bootstrap value.
+    // A deliberate EN/ES/VI selection on the current page must override its
+    // original locale prefix; otherwise the selector snaps back to that prefix.
+    const manual = window.__FSG_MANUAL_LANGUAGE_OVERRIDE;
+    if (manual && ["en", "es", "vi"].includes(normalize(manual))) return normalize(manual);
+    // Without a manual in-page selection, an explicit locale URL wins.
     const explicit = explicitRouteLocale();
     if (explicit) return explicit;
     // On an unprefixed page, the saved user choice outranks the selector's
@@ -111,6 +114,7 @@
         try { window.localStorage.setItem(STORAGE, locale); } catch (_) {}
         // Keep the existing native EN/ES/VI homepage dictionaries active.
         if (["en", "es", "vi"].includes(locale) && typeof window.setLanguage === "function") {
+          window.__FSG_MANUAL_LANGUAGE_OVERRIDE = locale;
           window.FSG_ROUTE_LOCALE = locale;
           document.documentElement.lang = locale;
           document.documentElement.dir = "ltr";
