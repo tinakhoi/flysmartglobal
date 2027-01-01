@@ -309,7 +309,7 @@ test("Traveler Profile requires authentication and explicit consent, stores only
   assert.ok(state.statements.some(x=>x.sql.includes("INSERT INTO audit_logs")&&x.params[2]==="traveler_profile.deleted"));
 });
 
-test("Traveler Profile rejects oversized payloads and never accepts an arbitrary object as a saved profile", async () => {
+test("Traveler Profile rejects non-object profiles and discards unrecognized oversized fields", async () => {
   const state=makeEnv();
   const registration=await worker.fetch(req("/api/auth/register","POST",{
     email:"profile-size@example.com",
@@ -330,6 +330,9 @@ test("Traveler Profile rejects oversized payloads and never accepts an arbitrary
       extra:"x".repeat(21000)
     }
   },cookie),state.env);
-  assert.equal(oversized.status,413);
-  assert.equal(state.profiles.size,0);
+  assert.equal(oversized.status,200);
+  const result=await json(oversized);
+  assert.equal(Object.hasOwn(result.profile,"extra"),false);
+  assert.equal(state.profiles.size,1);
+  assert.equal([...state.profiles.values()][0].profile_json.includes("xxxx"),false);
 });
