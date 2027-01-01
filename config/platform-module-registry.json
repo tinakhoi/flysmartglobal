@@ -18,11 +18,12 @@
     "deploymentBoundary": "Integration branch and isolated Preview/Staging only until acceptance and explicit Production approval.",
     "travelerContext": {
       "status": "partial",
-      "currentBehavior": "Authenticated owner-scoped profile API is available for passport nationality/type, residence country, additional nationalities and residence-document type/issuer/expiry. Profile JSON is encrypted at rest with AES-256-GCM using a key derived from SESSION_SECRET. Explicit consent is required for save; GET/PUT/DELETE are owner-scoped. The existing Pre-Booking and AI consumers are not yet connected, and export/consent revocation UI is not yet implemented.",
+      "currentBehavior": "Authenticated owner-scoped profile API is available for passport nationality/type, residence country, additional nationalities and residence-document type/issuer/expiry. Profile JSON is encrypted at rest with AES-256-GCM using a key derived from SESSION_SECRET. Storage consent and separate, revocable AI-sharing consent are enforced server-side. Authenticated /api/chat requests receive profile context only when the owner has opted in; anonymous chat and profiles without AI consent receive no profile context. Pre-Booking, Visa Intelligence and My Trips are not yet connected; export/retention UI remains open.",
       "apiEndpoints": [
         "GET /api/traveler/profile",
         "PUT /api/traveler/profile",
-        "DELETE /api/traveler/profile"
+        "DELETE /api/traveler/profile",
+        "PATCH /api/traveler/profile/ai-sharing"
       ],
       "encryption": "AES-256-GCM at rest; per-write random 96-bit IV; key derived with HKDF-SHA-256 from SESSION_SECRET.",
       "migration": "0045_traveler_profiles_encrypted.sql",
@@ -33,8 +34,8 @@
         "Flight and transit readiness"
       ],
       "remainingControls": [
-        "connect Pre-Booking and AI to the authenticated profile without repeated entry",
-        "profile edit/export/revocation UI",
+        "connect Pre-Booking, Visa Intelligence and My Trips to the authenticated profile without repeated entry",
+        "profile edit/export UI and visible AI-sharing consent/revocation controls",
         "consent disclosure and retention policy",
         "integration tests proving cross-module use never crosses account ownership",
         "locale-aware form labels and validation"
@@ -210,7 +211,7 @@
         "privacy-consent"
       ],
       "status": "source_present",
-      "notes": "Authenticated traveler profile persistence is implemented with explicit consent, AES-256-GCM encryption at rest and owner-scoped GET/PUT/DELETE. Pre-Booking and AI consumers, export/revocation UI and end-to-end cross-module context remain acceptance gates."
+      "notes": "Authenticated traveler profile persistence is implemented with explicit storage consent, separate revocable AI-sharing consent, AES-256-GCM encryption at rest and owner-scoped GET/PUT/DELETE/PATCH. AI chat consumes profile context only for an authenticated owner who opted in. Pre-Booking, Visa consumers, My Trips, export UI and end-to-end cross-module context remain acceptance gates."
     },
     {
       "id": "safety-emergency",
