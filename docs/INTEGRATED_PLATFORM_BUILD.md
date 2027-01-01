@@ -85,3 +85,8 @@ Integrate and complete the existing product areas: global travel discovery, flig
 A module is complete only when its acceptance criteria are met, its regression tests pass, its real integration path is verified in the correct environment, its known limitations are documented, and it does not regress previously working EN/ES/VI or other accepted functionality.
 
 The integrated branch remains separate from production until the owner reviews the evidence and explicitly approves the next release action.
+
+
+## Step 5.5 — Mobile-first homepage and search
+
+The owner's previously approved mobile-first homepage/search requirements are now captured in [docs/STEP_5_5_MOBILE_FIRST_SEARCH_EXPERIENCE.md](STEP_5_5_MOBILE_FIRST_SEARCH_EXPERIENCE.md). Step 5.5 is **planned, not accepted**. It includes substeps 5.5.1–5.5.5 for current-shell audit, mobile prototype, homepage/global-search redesign, popup/navigation hardening, and responsive/browser acceptance. Existing responsive CSS and search widgets do not satisfy this step by themselves. Preserve the accepted overall execution order; implement Step 5.5 only when its place in that sequence is reached. No Production homepage replacement without owner approval.
