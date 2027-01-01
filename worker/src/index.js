@@ -1711,6 +1711,18 @@ async function handle(request,env,executionCtx){
   }
   if(path==="/api/admin/legal/discover"&&method==="POST"){
     if(!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
+    // Prevent repeated administrator-triggered catalogue scans from exhausting the free provider or D1 budget.
+    // Claim the one-minute window atomically; if D1 cannot verify the claim, do not start discovery.
+    const discoveryRateKey=await sign("legal-source-discovery|"+user.id,env.SESSION_SECRET);
+    let discoveryRate;
+    try{
+      discoveryRate=await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) SELECT ?,? WHERE (SELECT COUNT(*) FROM auth_attempts WHERE attempt_key=? AND attempted_at>datetime('now','-1 minute'))<1").bind(randomId(),discoveryRateKey,discoveryRateKey).run();
+    }catch(error){
+      const reason=String(error?.message||error);
+      if(/daily row read limit|exceeded.*row read|D1.*(?:quota|limit)/i.test(reason))return json({ok:false,status:"SOURCE_DISCOVERY_RATE_LIMIT_UNAVAILABLE",error:"The D1 daily quota prevents checking the source-discovery limit. No source discovery was started."},503,headers);
+      throw error;
+    }
+    if(Number(discoveryRate?.meta?.changes||0)!==1)return fail("Official-source discovery is limited to one run per administrator per minute. Please retry shortly.",429);
     const result=await runGlobalSourceDiscovery(env,{force:true});
     await audit(env,user.id,"legal.source_discovery.run","legal_source_discovery",null,result);
     return json({ok:true,...result},200,headers);
