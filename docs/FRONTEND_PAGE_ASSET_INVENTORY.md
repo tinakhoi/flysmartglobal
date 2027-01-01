@@ -30,7 +30,7 @@ Source-derived from `build/global-integrated-platform`. Lists the primary root/E
 
 ## Complete HTML page inventory (all locales, 2027-01-01)
 
-The repository tree contains **35 HTML documents**. This section enumerates every HTML page, including locale variants. The earlier asset table remains the detailed primary-page asset snapshot; dynamic script/API references and runtime state coverage still require further audit.
+The repository tree contains **36 HTML documents**. This section enumerates every HTML page, including locale variants. The earlier asset table remains the detailed primary-page asset snapshot; dynamic script/API references and runtime state coverage still require further audit.
 
 - `admin-bootstrap.html`
 - `admin/index.html`
@@ -67,6 +67,7 @@ The repository tree contains **35 HTML documents**. This section enumerates ever
 - `visa-immigration/index.html`
 - `website-translation/index.html`
 - `prototypes/ai-travel-intelligence/index.html`
+- `prototypes/mobile-first-home/index.html`
 
 ## Coverage notes
 - Locale-prefixed pages are listed independently; page existence does not prove complete translation.
