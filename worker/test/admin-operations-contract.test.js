@@ -12,7 +12,7 @@ test("admin audit log route enforces role gate, bounded pagination and safe sort
   assert.match(handler, /\["admin","super_admin"\]\.includes\(user\.role\)/);
   assert.match(handler, /Math\.min\(100,Number\(url\.searchParams\.get\("pageSize"\)/);
   assert.match(handler, /url\.searchParams\.get\("sort"\)==="action"\?"a\.action":"a\.created_at"/);
-  assert.match(handler, /ORDER BY \+sort\+ " " \+direction\+ " LIMIT \? OFFSET \?"/);
+  assert.match(handler, /ORDER BY "\\+sort\\+" "\\+direction\\+" LIMIT \\? OFFSET \\?"/);
   assert.match(handler, /\.bind\(\.\.\.values,limit,\(page-1\)\*limit\)/);
 });
 
