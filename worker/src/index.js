@@ -1483,6 +1483,9 @@ async function handle(request,env,executionCtx){
   }
   if(path==="/api/safe-trip/invite"&&method==="POST"){
     const b=await body(request);if(!b||!validEmail(b.email)||b.email.trim().toLowerCase()===user.email.toLowerCase())return fail("Enter another registered user's valid email.");
+    const inviteRateKey=await sign("safe-trip-invite:"+user.id,env.SESSION_SECRET);
+    const inviteRate=await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) SELECT ?,? WHERE (SELECT COUNT(*) FROM auth_attempts WHERE attempt_key=? AND attempted_at>datetime('now','-1 day'))<10").bind(randomId(),inviteRateKey,inviteRateKey).run();
+    if(Number(inviteRate?.meta?.changes||0)!==1)return fail("Trusted-contact invitation limit reached. Try again later.",429);
     const target=await env.DB.prepare("SELECT id FROM users WHERE email=? AND status='active'").bind(b.email.trim().toLowerCase()).first();
     if(!target)return fail("No active FLYSMARTGLOBAL account found for that email.",404);
     const existing=await env.DB.prepare("SELECT id,status FROM trusted_contacts WHERE (owner_id=? AND contact_user_id=?) OR (owner_id=? AND contact_user_id=?)").bind(user.id,target.id,target.id,user.id).first();
@@ -1527,7 +1530,10 @@ async function handle(request,env,executionCtx){
     const b=await body(request);if(!b||typeof b.shareId!=="string"||!Number.isFinite(b.latitude)||!Number.isFinite(b.longitude)||Math.abs(b.latitude)>90||Math.abs(b.longitude)>180)return fail("Invalid location.");
     if(b.accuracy!==undefined&&b.accuracy!==null&&(!Number.isFinite(b.accuracy)||b.accuracy<0||b.accuracy>100000))return fail("Invalid location accuracy.");
     const active=await env.DB.prepare("SELECT id FROM live_shares WHERE id=? AND owner_id=? AND active=1 AND expires_at>strftime('%Y-%m-%dT%H:%M:%fZ','now')").bind(b.shareId,user.id).first();if(!active){await env.DB.prepare("UPDATE live_shares SET active=0,stopped_at=strftime('%Y-%m-%dT%H:%M:%fZ','now'),ride_company='',vehicle_plate='',vehicle_color='',vehicle_model='',driver_name='',pickup='',destination='' WHERE id=? AND owner_id=?").bind(b.shareId,user.id).run();await env.DB.prepare("DELETE FROM live_locations WHERE share_id=?").bind(b.shareId).run();return fail("Sharing session has expired or is no longer active.",409);}
-    await env.DB.prepare("INSERT INTO live_locations(share_id,latitude,longitude,accuracy,updated_at) VALUES(?,?,?,?,strftime('%Y-%m-%dT%H:%M:%fZ','now')) ON CONFLICT(share_id) DO UPDATE SET latitude=excluded.latitude,longitude=excluded.longitude,accuracy=excluded.accuracy,updated_at=excluded.updated_at").bind(b.shareId,b.latitude,b.longitude,Number.isFinite(b.accuracy)?b.accuracy:null).run();
+    // Atomically throttle location writes using the existing row timestamp;
+    // this avoids a separate rate-limit table write for every GPS update.
+    const locationWrite=await env.DB.prepare("INSERT INTO live_locations(share_id,latitude,longitude,accuracy,updated_at) SELECT ?,?,?,?,strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE EXISTS (SELECT 1 FROM live_shares WHERE id=? AND owner_id=? AND active=1 AND expires_at>strftime('%Y-%m-%dT%H:%M:%fZ','now')) ON CONFLICT(share_id) DO UPDATE SET latitude=excluded.latitude,longitude=excluded.longitude,accuracy=excluded.accuracy,updated_at=excluded.updated_at WHERE julianday(live_locations.updated_at)<=julianday('now','-3 seconds')").bind(b.shareId,b.latitude,b.longitude,Number.isFinite(b.accuracy)?b.accuracy:null,b.shareId,user.id).run();
+    if(Number(locationWrite?.meta?.changes||0)!==1)return fail("Location update rate limit reached or sharing session expired. Retry shortly.",429);
     return json({ok:true},200,headers);
   }
   if(path==="/api/safe-trip/share/stop"&&method==="POST"){
