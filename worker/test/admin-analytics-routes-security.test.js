@@ -39,7 +39,7 @@ test("admin reports validate grouping, timezone, date range and bounded bucket c
 test("admin overview is role-gated and parameterizes date filters and finance queries", () => {
   const route = block('if(path==="/api/admin/overview"&&method==="GET")', 'if(path==="/api/admin/users"&&method==="GET")');
   assert.match(route, /\["admin","super_admin"\]\.includes\(user\.role\)/);
-  assert.match(route, /valid YYYY-MM-DD date filters/);
+  assert.match(route, /valid calendar dates in YYYY-MM-DD format/);
   assert.match(route, /\.bind\(\.\.\.u\.values\)/);
   assert.match(route, /\.bind\(\.\.\.e\.values\)/);
   assert.match(route, /LIMIT 30/);
