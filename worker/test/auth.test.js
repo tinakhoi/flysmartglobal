@@ -9,6 +9,7 @@ function makeEnv() {
   const sessions = new Map();
   const attempts = [];
   const statements = [];
+  const profiles = new Map();
   const env = {
     SITE_ORIGIN: "https://flysmartglobal.pages.dev",
     SESSION_SECRET: SECRET,
@@ -21,6 +22,8 @@ function makeEnv() {
             statements.push({sql, params:this.params});
             if (sql.includes("COUNT(*) AS n FROM auth_attempts")) return {n:0};
             if (sql.includes("FROM users WHERE email=?")) return users.get(this.params[0]) || null;
+            if (sql.includes("SELECT profile_json,updated_at FROM traveler_profiles WHERE user_id=?")) return profiles.get(this.params[0]) || null;
+            if (sql.includes("SELECT profile_json FROM traveler_profiles WHERE user_id=?")) return profiles.get(this.params[0]) || null;
             if (sql.includes("FROM sessions s JOIN users u")) {
               const [sid, tokenHash, expires] = this.params;
               const session = sessions.get(sid);
@@ -41,6 +44,12 @@ function makeEnv() {
               sessions.set(id,{id,user_id,token_hash,expires_at});
             } else if (sql.includes("DELETE FROM sessions")) {
               sessions.delete(this.params[0]);
+            } else if (sql.includes("INSERT INTO traveler_profiles")) {
+              const [user_id,profile_json,updated_at]=this.params;
+              const previous=profiles.get(user_id);
+              profiles.set(user_id,{user_id,profile_json,updated_at,created_at:previous?.created_at||updated_at});
+            } else if (sql.includes("DELETE FROM traveler_profiles WHERE user_id=?")) {
+              profiles.delete(this.params[0]);
             } else if (sql.includes("INSERT INTO auth_attempts")) {
               attempts.push(this.params);
             }
@@ -51,7 +60,7 @@ function makeEnv() {
       }
     }
   };
-  return {env,users,sessions,attempts,statements};
+  return {env,users,sessions,attempts,statements,profiles};
 }
 
 function req(path, method="GET", body, cookie, origin="https://flysmartglobal.pages.dev") {
@@ -225,4 +234,102 @@ test("OAG evaluation schedules are Admin-only, not edge-cached, and every provid
   } finally {
     globalThis.fetch=originalFetch;
   }
+});
+
+
+test("Traveler Profile requires authentication and explicit consent, stores only allowlisted fields, and is owner-scoped", async () => {
+  const state=makeEnv();
+  const anonymous=await worker.fetch(req("/api/traveler-profile"),state.env);
+  assert.equal(anonymous.status,401);
+
+  const registration=await worker.fetch(req("/api/auth/register","POST",{
+    email:"profile-owner@example.com",
+    password:"correct-horse-123"
+  }),state.env);
+  const cookie=cookieFrom(registration);
+  const profile={
+    passportNationality:"VN",
+    additionalNationality:"US",
+    passportType:"ordinary",
+    residenceCountry:"MX",
+    destinationCountry:"JP",
+    destinationAirportCode:"HND",
+    purpose:"tourism",
+    departureDate:"2027-02-01",
+    passportExpiry:"2030-01-01",
+    stayDays:14,
+    airlineCode:"AA",
+    flightNumber:"123",
+    passportNumber:"MUST_NOT_BE_STORED",
+    passportImage:"MUST_NOT_BE_STORED",
+    documents:[{
+      issuerCountry:"US",
+      documentType:"permanent_residence",
+      visaCategory:"residence_permit",
+      validUntil:"2030-01-01",
+      passportNumber:"MUST_NOT_BE_STORED"
+    }],
+    routeLegs:[{
+      countryCode:"CA",
+      airportCode:"YYZ",
+      transitMode:"airside",
+      separateTicket:false,
+      baggageRecheck:false,
+      airportChange:false,
+      overnight:false
+    }]
+  };
+
+  const withoutConsent=await worker.fetch(req("/api/traveler-profile","PUT",{profile,consent:false},cookie),state.env);
+  assert.equal(withoutConsent.status,400);
+  assert.equal(state.profiles.size,0);
+
+  const saved=await worker.fetch(req("/api/traveler-profile","PUT",{profile,consent:true},cookie),state.env);
+  assert.equal(saved.status,200);
+  const savedBody=await json(saved);
+  assert.equal(savedBody.profile.passportNationality,"VN");
+  assert.equal(savedBody.profile.destinationAirportCode,"HND");
+  assert.equal(savedBody.profile.routeLegs[0].airportCode,"YYZ");
+  assert.equal(Object.hasOwn(savedBody.profile,"passportNumber"),false);
+  assert.equal(Object.hasOwn(savedBody.profile,"passportImage"),false);
+  assert.equal(Object.hasOwn(savedBody.profile.documents[0],"passportNumber"),false);
+  assert.equal(state.profiles.size,1);
+  assert.equal([...state.profiles.values()][0].profile_json.includes("MUST_NOT_BE_STORED"),false);
+
+  const readBack=await worker.fetch(req("/api/traveler-profile","GET",undefined,cookie),state.env);
+  assert.equal(readBack.status,200);
+  assert.equal((await json(readBack)).profile.passportNationality,"VN");
+
+  const audit=state.statements.find(x=>x.sql.includes("INSERT INTO audit_logs")&&x.params[2]==="traveler_profile.saved");
+  assert.ok(audit,"saving a Traveler Profile must create an audit event");
+
+  const deleted=await worker.fetch(req("/api/traveler-profile","DELETE",{},cookie),state.env);
+  assert.equal(deleted.status,200);
+  assert.equal(state.profiles.size,0);
+  assert.ok(state.statements.some(x=>x.sql.includes("INSERT INTO audit_logs")&&x.params[2]==="traveler_profile.deleted"));
+});
+
+test("Traveler Profile rejects oversized payloads and never accepts an arbitrary object as a saved profile", async () => {
+  const state=makeEnv();
+  const registration=await worker.fetch(req("/api/auth/register","POST",{
+    email:"profile-size@example.com",
+    password:"correct-horse-123"
+  }),state.env);
+  const cookie=cookieFrom(registration);
+
+  const invalid=await worker.fetch(req("/api/traveler-profile","PUT",{consent:true,profile:[]},cookie),state.env);
+  assert.equal(invalid.status,400);
+  assert.equal(state.profiles.size,0);
+
+  const oversized=await worker.fetch(req("/api/traveler-profile","PUT",{
+    consent:true,
+    profile:{
+      passportNationality:"VN",
+      passportType:"ordinary",
+      destinationCountry:"JP",
+      extra:"x".repeat(21000)
+    }
+  },cookie),state.env);
+  assert.equal(oversized.status,413);
+  assert.equal(state.profiles.size,0);
 });
