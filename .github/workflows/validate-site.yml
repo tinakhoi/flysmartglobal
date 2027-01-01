@@ -93,6 +93,7 @@ jobs:
           node tests/step-5-1-language-smoke.mjs
           node --test tests/step-5-1-source-evidence-smoke.mjs
           node tests/step-5-2-translator-smoke.mjs
+          python worker/test/migration-smoke.py
           npm test --prefix worker
       - name: Install Playwright Chromium
         timeout-minutes: 20
