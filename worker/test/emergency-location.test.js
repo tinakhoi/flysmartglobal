@@ -79,7 +79,7 @@ test("Nominatim fallback obeys the global one-request-per-1.2-second gate",async
   const e={
     SITE_ORIGIN:"https://flysmartglobal.pages.dev",
     SESSION_SECRET:"emergency-test-secret-for-hmac-signing",
-    DB:{statements,prepare(sql){const st={sql,params:[],bind(...p){this.params=p;return this;},async first(){return {n:0};},async run(){statements.push({sql,params:this.params});return {success:true,meta:{changes:sql.includes("SELECT ?,?")?0:1}};}};return st;}}
+    DB:{statements,prepare(sql){const st={sql,params:[],bind(...p){this.params=p;return this;},async first(){return {n:0};},async run(){statements.push({sql,params:this.params});return {success:true,meta:{changes:sql.includes("NOT EXISTS")?0:1}};}};return st;}}
   };
   t.mock.method(globalThis,"fetch",async url=>{calls.push(String(url));return response({error:"Photon unavailable"},502);});
   const res=await worker.fetch(request("/api/emergency/geocode",{q:"Mexico City"}),e);
