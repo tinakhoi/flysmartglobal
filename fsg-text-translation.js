@@ -102,6 +102,10 @@
    const value=current.nodeValue||"",parent=current.parentElement;
    if(!parent||!value.trim()||value.trim().length<2||value.length>3000)continue;
    if(parent.closest("script,style,noscript,svg,code,pre,textarea,select,option,template,iframe,canvas,[contenteditable='true'],[data-no-translate],.fsg-language-control,.fsg-machine-translation-label,[data-fsg-auto-localized='true']"))continue;
+   const locale=language();
+   const manual=parent.closest("[data-fsg-manual-locales]");
+   const manualLocales=manual?String(manual.getAttribute("data-fsg-manual-locales")||"").split(",").map(value=>value.trim().toLowerCase()):[];
+   if(["en","es","vi"].includes(locale)&&(parent.closest("[data-fsg-i18n]")||manualLocales.includes(locale)))continue;
    textNodes.push(current);
   }
   const created=[];

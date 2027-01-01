@@ -23,11 +23,11 @@ Do not start the next step until the current step's required acceptance gate is 
 
 ## 2. Current overall position
 
-**Current required step: 5.7A — Master Platform Architecture / Core Systems / Database Foundation.**
+**Current working step: 5.4 — 15-Language Localization & Universal Website Language Bridge.** 5.7A, 5.3 and 5.1 remain PARTIAL/NOT ACCEPTED; owner explicitly instructed that quota-dependent live checks be recorded BLOCKED/SKIPPED and independent work continue.
 
-The architecture inventory and module/path registry exist. The current integration branch has a source/path contract test, an integrated platform blueprint, a module registry and a draft PR. Route audit snapshot: 85 literal route matchers total; 58 now have source plus static/regression-test evidence, 13 have source-only review, and 14 remain OPEN. These counts are review coverage only, not runtime certification. Full API method/auth/role/ownership verification and remote D1 migration parity remain outstanding. Earlier D1 daily row-read quota failures (Cloudflare error 7500 / D1_DAILY_ROW_READ_LIMIT) prevented confirmation of remote migration state and some live legal-coverage checks.
+The architecture inventory and module/path registry exist. The integration branch contains the unified blueprint, route audit, module registry and Draft PR #247. Route audit snapshot: 85 literal route matchers total; all 85 now have some source plus static/regression-test evidence (60 PARTIAL_SOURCE_AND_TEST_EVIDENCE, 22 PARTIAL_SOURCE_TEST_EVIDENCE, 2 SOURCE_AND_TEST_REVIEWED, 1 PARTIAL_SOURCE_TEST_AND_PREVIEW_EVIDENCE). Only 1 route currently has partial Preview evidence; 84 still lack direct Preview runtime certification. These counts are evidence coverage, not acceptance. Full credentialed role/owner matrix and remote D1 migration parity remain outstanding. Cloudflare D1 daily quota 7500 / D1_DAILY_ROW_READ_LIMIT blocked some live checks; those are explicitly BLOCKED/SKIPPED, never PASS.
 
-A profile-consent and Pre-Booking autofill slice was implemented while exploring downstream dependencies. Keep it in the branch as a partial foundation; it does **not** advance the roadmap past 5.7A and does not count as acceptance of 5.2.
+Step 5.1 now also includes the multilingual Traveler Profile editor, expanded encrypted profile validation and consent-aware Pre-Booking autofill; exact-head CI passed 314/314 Worker tests and Site Validation. Step 5.1 remains NOT ACCEPTED because verified legal coverage, live D1 capture and other substeps remain incomplete. Per owner instruction, proceed with independent 5.4 work without purchasing quota or waiting on daily limits.
 
 ## 3. Step-by-step progress and required frameworks
 
@@ -53,7 +53,7 @@ Substeps:
 Exit gate: no orphan client calls or missing required routes; every route's method/auth/role/ownership behavior is verified; D1 migration parity is proven; provider and environment claims have real evidence; no duplicate auth/API/database implementation; Preview end-to-end and security checks pass.
 
 ### Step 5.3 — Travel Intelligence Integration
-**Status: PARTIAL; CI foundation passed previously, runtime/RBAC/provider acceptance remains.**
+**Status: PARTIAL; provider readiness and quota controls have CI evidence, live provider/RBAC acceptance remains.**
 
 Owner-approved scope: integrate travel intelligence data, AI and services through source-backed APIs/providers. Track source/provider identity, freshness, licensing, cost, quota, availability and limitations. Never invent fares, flight numbers/schedules, visa rules, weather, emergency numbers, partner approvals or availability.
 
@@ -71,12 +71,13 @@ New free-tier guard: FlightByte trip-watch creation now uses one atomic D1 INSER
 - OAG Flight Info v2 search now applies an atomic 30-uncached-requests/minute per-IP D1 gate after cache lookup; D1 quota failures return 503 without calling OAG. Regression coverage includes rate-limit and quota-fail-closed cases. Live subscription permission/response still requires credentialed runtime verification.
 
 ### Step 5.1 — Global Visa, Passport & Immigration Intelligence
-**Status: NOT ACCEPTED; verified legal coverage remains the critical gate.**
+**Status: NOT ACCEPTED; source discovery and Traveler Profile framework exist, but verified legal coverage remains the critical gate.**
 
 Substeps:
 - [ ] 5.1.1 — Country-by-country official government source discovery and capture (target 120+ countries); preserve source URL, content snapshot/hash, source type, language, captured time and provenance.
   - Framework implemented: Admin Discover now invokes the free public 120+ destination source catalogue in batches capped at 12; government/IGO source URLs are registered as needs-recheck candidates, never verified legal rules. Live D1 capture counts remain BLOCKED by daily quota 7500.
 - [ ] 5.1.2 — Expand country-specific visa/residence document terminology from verified issuing-authority sources.
+  - Traveler Profile UI foundation implemented: passport type/expiry, multiple additional nationalities and up to 10 visa/residence documents; encrypted owner-scoped storage and separate revocable AI-sharing consent; Pre-Booking links to profile management and fills blank fields only. Visa Assistant context, My Trips, export/retention and live runtime acceptance remain open.
 - [ ] 5.1.3 — Build passport nationality × destination × purpose × date × residence × transit/third-country-document rules only from official evidence.
 - [ ] 5.1.4 — Admin review and approval workflow for every legal rule; source discovery is not a verified rule.
 - [ ] 5.1.5 — Verify official application routes, consular/VAC jurisdiction, fees, forms, biometrics and processing details; never infer or fabricate missing routes.
@@ -87,15 +88,15 @@ Substeps:
 Last known baseline showed 0 verified visa rules, 0 verified application routes and 0 verified consular offices; refresh counts only from live D1 after quota permits. External matrix/reference data is not FSG-verified legal advice. Any missing/unverified rule must return NOT YET VERIFIED.
 
 ### Step 5.4 — 15-Language Localization & Universal Website Language Bridge
-**Status: PARTIAL; route smoke is not translation-quality acceptance.**
+**Status: PARTIAL; locale routing and translation framework are implemented, full browser/SEO/date-currency/partner acceptance remains.**
 
 Substeps:
-- [ ] 5.4.1 — Preserve existing EN/ES/VI functionality and resolve the reported EN→ES/VI regression before expanding.
-- [ ] 5.4.2 — Verify all 15 locales across page content, forms, errors, dynamic/API text, consent, email and search flows (not labels only).
+- [x] 5.4.1 — Preserve EN/ES/VI native dictionary behavior. Machine translation now leaves data-fsg-i18n and module-native EN/ES/VI text untouched; native language-selector accessibility labels are localized. Regression tests protect the native path.
+- [ ] 5.4.2 — Verify all 15 locales across page content, forms, errors, dynamic/API text, consent, email and search flows (not labels only). Implementation slice added: fsg-form-translation.js translates placeholders, select options, title/alt/ARIA attributes and submit-button values for the 12 non-native locales through the shared Cloudflare Workers AI transport; it never translates user-entered input values. Automated tests cover all 12 additional locales; complete page/browser coverage remains open.
 - [ ] 5.4.3 — Verify Arabic RTL, layout direction, numerals, dates and currency presentation.
 - [ ] 5.4.4 — Verify locale-aware URLs, language switching, canonical/hreflang and sitemap only for fully localized indexable pages.
 - [ ] 5.4.5 — Verify external website language bridge for each supported affiliate/partner; preserve tracking parameters and cookies, avoid transactional/login/checkout/payment pages, and provide safe fallback.
-- [ ] 5.4.6 — Verify free-first provider policy. No paid translation provider/API without exact provider, cost, limits and reason disclosed and explicit owner approval.
+- [x] 5.4.6 — Free-first provider policy retained: Cloudflare Workers AI using @cf/meta/m2m100-1.2b; no paid translation provider/API is integrated. Any paid provider still requires exact provider, cost, limits and reason disclosed plus explicit owner approval.
 
 ### Step 5.2 — AI Translator & Visual Travel Assistant
 **Status: PARTIAL; no device-level/full feature acceptance.**
@@ -418,3 +419,7 @@ NaN
 
 
 - The profile route contract now treats cross-module declarations as shared ownership and checks uniqueness of endpoint paths separately from per-module ownership.
+
+
+## Execution schedule guard
+The 10-day timeline is the delivery target, not a promise that quota/provider/security gates can be bypassed. When a daily quota blocks a live check, record it SKIPPED/BLOCKED with exact evidence and continue independent work. After Step 5.8, continue the original 23-step website roadmap in its recorded order (A1–A4, B1–B5, C1–C7, D1–D7); do not replace or omit it.

@@ -39,6 +39,7 @@ function injectLocaleRuntime(html, locale, contentLanguage, fallback) {
   const scripts = [
     ["/fsg-i18n.js", "fsg-i18n.js"],
     ["/fsg-text-translation.js", "fsg-text-translation.js"],
+    ["/fsg-form-translation.js", "fsg-form-translation.js"],
     ["/universal-website-language-bridge.js", "universal-website-language-bridge.js"],
     ["/fsg-language-switcher.js", "fsg-language-switcher.js"],
     ["/affiliate-click-tracking.js", "affiliate-click-tracking.js"]

@@ -62,6 +62,8 @@
     style.textContent = ".fsg-language-control{display:inline-flex;align-items:center;gap:7px;z-index:20}.fsg-language-control select{max-width:190px;min-width:120px;padding:9px 11px;border:1px solid #cbd5e1;border-radius:9px;background:#fff;color:#17243a;font:inherit}.fsg-language-fallback{margin:8px auto;padding:9px 14px;max-width:1160px;border:1px solid #e2e8f0;border-radius:9px;background:#f8fafc;color:#475569;font-size:13px;line-height:1.5}.fsg-language-fallback[dir=rtl]{text-align:right}";
     document.head.appendChild(style);
   }
+  function nativeLanguageLabel(locale) { return ({ en: "Language", es: "Idioma", vi: "Ngôn ngữ" })[normalize(locale)] || "Language"; }
+
   function ensureSelector() {
     if (!manifest) return;
     addStyles();
@@ -94,12 +96,18 @@
       select.appendChild(option);
     });
     select.value = selected;
+    select.setAttribute("aria-label", nativeLanguageLabel(selected));
+    select.setAttribute("data-fsg-manual-locales","en,es,vi");
+    const control=select.closest?.(".fsg-language-control");if(control){control.setAttribute("aria-label",nativeLanguageLabel(selected));control.setAttribute("data-fsg-manual-locales","en,es,vi");}
     if (previous !== selected) window.dispatchEvent(new CustomEvent("fsg:language-changed", { detail: { language: selected } }));
     if (select.dataset.fsgLocaleBound !== "true") {
       select.dataset.fsgLocaleBound = "true";
       select.addEventListener("change", function (event) {
         if (select.dataset.fsgSkipNavigation === "true" || (event && event.fsgLocaleSync)) return;
         const locale = normalize(select.value);
+        select.setAttribute("aria-label", nativeLanguageLabel(locale));
+        select.setAttribute("data-fsg-manual-locales","en,es,vi");
+        const control=select.closest?.(".fsg-language-control");if(control){control.setAttribute("aria-label",nativeLanguageLabel(locale));control.setAttribute("data-fsg-manual-locales","en,es,vi");}
         try { window.localStorage.setItem(STORAGE, locale); } catch (_) {}
         // Keep the existing native EN/ES/VI homepage dictionaries active.
         if (["en", "es", "vi"].includes(locale) && typeof window.setLanguage === "function") {

@@ -134,6 +134,7 @@ test("encrypted Traveler Profile editor, consent-gated AI chat and Pre-Booking a
   assert.match(registry.sharedFoundation.travelerContext.currentBehavior, /AES-256-GCM/i);
   assert.match(registry.sharedFoundation.travelerContext.currentBehavior, /Pre-Booking.*fills blank intake fields/i);
   const prebooking = await readFile(new URL("../pre-booking-visa-check.js", import.meta.url), "utf8");
+  assert.ok(registry.modules.find(module => module.id === "localization-translation").frontend.includes("fsg-form-translation.js"));
   const profileUi = await readFile(new URL("../traveler-profile-ui.js", import.meta.url), "utf8");
   const visaPage = await readFile(new URL("../visa-immigration/index.html", import.meta.url), "utf8");
   assert.match(registry.sharedFoundation.travelerContext.currentBehavior, /Traveler Profile editor.*multiple additional nationalities/i);

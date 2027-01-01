@@ -13,7 +13,7 @@
     "api": "Single Cloudflare Worker entry point at worker/src/index.js.",
     "database": "Cloudflare D1 binding DB; migrations are versioned under worker/migrations.",
     "identity": "Worker session cookie __Host-fsg_session; role checks are enforced server-side and must be verified per route.",
-    "localization": "fsg-i18n.js, fsg-language-switcher.js, fsg-text-translation.js, universal-website-language-bridge.js and Worker translation services.",
+    "localization": "fsg-i18n.js, fsg-language-switcher.js, fsg-text-translation.js, fsg-form-translation.js, universal-website-language-bridge.js and free Cloudflare Workers AI translation services.",
     "telemetry": "Affiliate click/event records, Worker audit logs and operational workflow evidence.",
     "deploymentBoundary": "Integration branch and isolated Preview/Staging only until acceptance and explicit Production approval.",
     "travelerContext": {
@@ -387,7 +387,8 @@
         "fsg-text-translation.js",
         "universal-website-language-bridge.js",
         "ai-translator/translator.js",
-        "website-translation/index.html"
+        "website-translation/index.html",
+        "fsg-form-translation.js"
       ],
       "worker": [
         "worker/src/index.js",

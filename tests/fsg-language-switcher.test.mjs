@@ -14,7 +14,8 @@ async function bootSwitcher({ href = "https://flysmartglobal.pages.dev/", saved 
   const documentListeners = {};
   const selectListeners = [];
   const select = {
-    id: "language", value: selectorValue, dataset: {}, options: [],
+    id: "language", value: selectorValue, dataset: {}, options: [], attributes: new Map(),
+    setAttribute(name, value) { this.attributes.set(name, String(value)); },
     replaceChildren() { this.options = []; },
     appendChild(option) { this.options.push(option); },
     addEventListener(type, callback, options) {
@@ -93,6 +94,8 @@ test("homepage EN/ES/VI selection stays on the native dictionary path without du
       stopImmediatePropagation() { this.immediateStopped = true; }
     })());
     assert.equal(app.nativeLanguage(), locale, "native homepage dictionary must receive " + locale);
+    assert.equal(app.select.attributes.get("aria-label"), ({en:"Language",es:"Idioma",vi:"Ngôn ngữ"})[locale]);
+    assert.equal(app.select.attributes.get("data-fsg-manual-locales"), "en,es,vi");
     assert.equal(app.navigations.length, 0, "native EN/ES/VI changes must not navigate to a fallback route");
   }
 });
