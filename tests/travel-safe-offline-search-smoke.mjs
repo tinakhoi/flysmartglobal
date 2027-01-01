@@ -1,5 +1,6 @@
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 
 const baseURL = process.env.RESPONSIVE_BASE_URL || "http://127.0.0.1:4173/";
 const browser = await chromium.launch({ headless: true });
@@ -63,8 +64,31 @@ try {
   await page.evaluate(async () => window.FSGTravelSafeOffline.removePack("fixture-mx-cdmx"));
   const afterDelete = await page.evaluate(async () => window.FSGTravelSafeOffline.coverage());
   assert.equal(afterDelete.place_count,0,"Deleting a pack must remove its local place records");
+  const downloadFixture = await page.evaluate(async () => {
+    const places=[{id:"download-hospital",name:"Downloaded Hospital",category:"hospital",latitude:19.4,longitude:-99.1,source_id:"fixture",source_url:"https://example.invalid/place",license_id:"fixture",verification_status:"source_reported"}];
+    const places_sha256=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(places)))),byte=>byte.toString(16).padStart(2,"0")).join("");
+    return JSON.stringify({manifest:{schema_version:1,id:"fixture-download",version:"1.0.0",scope:"destination",country_code:"MX",source_registry_version:"fixture",license_registry_version:"fixture",created_at:"2026-12-31T00:00:00Z",updated_at:"2026-12-31T00:00:00Z",language:"en",places_sha256,attributions:["Synthetic test fixture only"]},places});
+  });
+  const fileHash=createHash("sha256").update(downloadFixture).digest("hex");
+  await page.route("**/travel-safe/packs/fixture-download.json",route=>route.fulfill({status:200,contentType:"application/json",body:downloadFixture}));
+  const downloaded=await page.evaluate(async ({sha256,size_bytes})=>window.FSGTravelSafePackDownloads.download({
+    id:"fixture-download",version:"1.0.0",scope:"destination",country_code:"MX",
+    url:"/travel-safe/packs/fixture-download.json",sha256,size_bytes
+  }),{sha256:fileHash,size_bytes:Buffer.byteLength(downloadFixture)});
+  assert.equal(downloaded.installed,true,"Verified downloaded package must install");
+  const downloadedSearch=await page.evaluate(()=>window.FSGTravelSafeOffline.search("Downloaded Hospital"));
+  assert.equal(downloadedSearch.length,1,"Downloaded POI must be searchable offline");
+  const mismatch=await page.evaluate(async ({size_bytes})=>{
+    try {
+      await window.FSGTravelSafePackDownloads.download({id:"fixture-bad-download",version:"1.0.0",url:"/travel-safe/packs/fixture-download.json",sha256:"0".repeat(64),size_bytes});
+      return false;
+    } catch { return true; }
+  },{size_bytes:Buffer.byteLength(downloadFixture)});
+  assert.equal(mismatch,true,"Pack file checksum mismatch must prevent installation");
+  await page.evaluate(async()=>window.FSGTravelSafePackDownloads.cancel("fixture-bad-download",{deletePartial:true}));
+  await page.evaluate(async()=>window.FSGTravelSafeOffline.removePack("fixture-download"));
   assert.deepEqual(errors,[],"No browser runtime errors");
-  console.log("Step 5.0 offline search smoke passed: install, local alias/category search, coverage, validation, atomic replacement and delete.");
+  console.log("Step 5.0 offline search smoke passed: local search, package integrity, atomic replacement, resumable download storage, download verification and delete.");
 } finally {
   await browser.close();
 }
