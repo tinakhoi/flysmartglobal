@@ -365,3 +365,6 @@ NaN
 
 
 - The site validator now checks the free-catalogue sync contract (public source index, bounded batch, unverified-candidate classification and no paid search) rather than the retired discovery stub. Rerun on the updated validator is pending.
+
+
+- Route registry and integration contract corrections are committed: /api/trips/ is registered under accounts-trips and the source-discovery contract now verifies the public free-catalogue implementation instead of the retired stub.
