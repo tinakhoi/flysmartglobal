@@ -187,3 +187,10 @@ For every checkbox above, record:
 - Added `worker/test/safe-trip-read-bounds.test.js` to assert both hard caps, signed-in-user contact scoping, accepted-contact viewer gating and freshness filtering.
 - Updated `docs/API_ROUTE_SECURITY_AUDIT.csv` for `/api/safe-trip/contacts` and `/api/safe-trip/shares` to PARTIAL_SOURCE_TEST_EVIDENCE. This is source-contract coverage; it does not replace D1-backed runtime, privacy-cleanup or rate-limit verification.
 - D1 remote parity remains quota-dependent; no remote D1 read was attempted for this change. CI for the new HEAD must complete before this test is counted as passing.
+
+
+### Admin operations bounded-read and authorization contracts — latest
+- Added `LIMIT 20` to `GET /api/admin/settings`; the settings endpoint is intentionally a small allowlisted preferences surface, not a secrets/provider-credential store.
+- Added `worker/test/admin-operations-contract.test.js` covering audit-log role gate, bounded pagination, safe sort and parameterized LIMIT/OFFSET; notifications role gate, per-admin read marker and LIMIT 40; settings admin-read/Super-Admin-write split, fixed allowlists, audit event and LIMIT 20.
+- Updated the route audit for `/api/admin/audit-logs`, `/api/admin/notifications`, and `/api/admin/settings` to PARTIAL_SOURCE_TEST_EVIDENCE. These are source-contract tests, not D1-backed HTTP/RBAC runtime tests. Broad audit-log COUNT cost, audit-detail redaction, notification-read POST isolation/uniqueness and D1 parity remain open.
+- No remote D1 calls were made; quota-blocked checks remain explicitly blocked. New CI must pass before counting these tests as passing.
