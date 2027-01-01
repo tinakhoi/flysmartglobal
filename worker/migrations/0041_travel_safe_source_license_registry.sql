@@ -43,3 +43,15 @@ CREATE TABLE IF NOT EXISTS travel_safe_registry_audit (
   created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
 );
 CREATE INDEX IF NOT EXISTS idx_travel_safe_registry_audit_entity ON travel_safe_registry_audit(entity_type,entity_id,created_at DESC);
+
+-- Seed candidates only. These are not approved for production publication.
+INSERT OR IGNORE INTO travel_safe_licenses
+(id,license_key,license_name,version,terms_url,rights_json,review_status,review_note)
+VALUES
+('tsl-osm-odbl','odbl-1.0','Open Data Commons Open Database License','1.0','https://opendatacommons.org/licenses/odbl/1-0/','{"commercial_use":true,"storage_allowed":true,"modification_allowed":true,"redistribution_allowed":true,"attribution_required":true,"share_alike_required":true}', 'pending','Candidate record; attribution and share-alike compliance workflow must be implemented and reviewed before approval.'),
+('tsl-geonames-cc-by-unspecified','cc-by-unspecified','Creative Commons Attribution (version unspecified)','unspecified','https://www.geonames.org/about.html','{"commercial_use":true,"storage_allowed":null,"modification_allowed":null,"redistribution_allowed":null,"attribution_required":true,"share_alike_required":null}', 'pending','GeoNames states Creative Commons Attribution; exact version and dataset-specific redistribution rights require review.');
+INSERT OR IGNORE INTO travel_safe_sources
+(id,source_key,name,homepage_url,data_type,country_scope,license_id,source_status,verification_status,review_note)
+VALUES
+('tss-openstreetmap','openstreetmap','OpenStreetMap planet and extracts','https://www.openstreetmap.org/','geospatial_poi','global','tsl-osm-odbl','candidate','source_reported','Candidate source only. Do not use public standard map tiles as an offline tile dataset. ODbL attribution and share-alike obligations need implementation review.'),
+('tss-geonames','geonames','GeoNames geographical database','https://www.geonames.org/','populated_places','global','tsl-geonames-cc-by-unspecified','candidate','source_reported','Candidate source only. Confirm exact licence version and dataset-specific terms before redistribution.');
