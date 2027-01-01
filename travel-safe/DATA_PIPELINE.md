@@ -112,3 +112,14 @@ python scripts/import_osm_overpass.py \\
 ```
 
 The importer caps input at 256 MiB, elements at 2 million and normalized POIs at 1 million by default; it validates coordinates, deduplicates stable OSM element IDs, preserves names/addresses/phone/opening-hours/source timestamps where present, and atomically replaces output only after successful conversion. Pass `--country-code` for a country-bounded extract when OSM objects lack country tags; explicit source country tags that conflict with the requested country cause the import to fail rather than silently mislabel records. It does not query public tile servers, make network calls or publish records. Every output remains `source_reported` and is blocked by the pack builder until ODbL attribution and share-alike review is approved. OSM-derived map tiles require a separate, licensed tile-generation and distribution pipeline; this POI importer does not create PMTiles or route graphs.
+
+### Repeatable GeoNames source acquisition and provenance
+
+Use the acquisition adapter to fetch a country extract only from the official GeoNames HTTPS download host. It enforces a 256 MiB streamed download ceiling, validates the ZIP member and CRC, rejects redirects to other hosts, refuses overwrite, and writes a sidecar containing retrieval time, exact URL, byte count and SHA-256. The sidecar deliberately records both source and licence review as `pending_review` and publication as `not_published`; downloading data is not approval.
+
+```bash
+python scripts/fetch_geonames_extract.py --country-code MX --output data/source/MX.zip
+python scripts/import_geonames.py --input data/source/MX.zip --output data/normalized/mx-geonames.json --country-code MX --max-records 100000
+```
+
+Keep the original ZIP and its `.provenance.json` sidecar together in the controlled data-ingestion store. Do not commit raw extracts or publish a pack until a named reviewer has screened the exact dataset and upstream provenance, approved the source/licence registries, and checked attribution obligations. The importer output remains `source_reported` and the pack builder remains the release gate.
