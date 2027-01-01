@@ -375,3 +375,8 @@ NaN
 
 
 - Dynamic My Trips route ownership and inventory coverage are now included in the platform contract; the route uses a bounded ID regex and all database writes remain owner-scoped.
+
+
+## Run Failed — dynamic My Trips route contract corrected
+- Site Validation run 53098293672 failed test 4 because the module registry used the descriptive route /api/trips/{id}, while the source contains an anchored path.match regex rather than that literal placeholder string.
+- Updated the integration contract to resolve /api/trips/{id} against the actual tripMatch regex and owner-scoped tripMatch[1],user.id database predicates. Tests 12/13 already confirm the regex route is declared and inventoried.

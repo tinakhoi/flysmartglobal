@@ -35,7 +35,10 @@ test("every declared client API path is represented in a declared client module"
 test("every declared Worker API path is registered by the shared Worker entry point", () => {
   for (const module of registry.modules) {
     for (const endpoint of module.workerApi) {
-      assert.ok(workerEntry.includes(endpoint), module.id + " Worker route not found: " + endpoint);
+      const registered = endpoint === "/api/trips/{id}"
+        ? workerEntry.includes("const tripMatch=path.match") && workerEntry.includes("tripMatch[1],user.id")
+        : workerEntry.includes(endpoint);
+      assert.ok(registered, module.id + " Worker route not found: " + endpoint);
     }
   }
 });
