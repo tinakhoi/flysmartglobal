@@ -1,6 +1,6 @@
 "use strict";
 
-const CACHE_NAME = "fsg-offline-shell-v3";
+const CACHE_NAME = "fsg-offline-shell-v4";
 const OFFLINE_URL = "/offline.html";
 const SHELL_ASSETS = [OFFLINE_URL, "/icons/fsg-app-icon.svg", "/"];
 
@@ -28,7 +28,32 @@ self.addEventListener("fetch", event => {
   if (request.method !== "GET") return;
 
   const url = new URL(request.url);
-  if (url.origin !== self.location.origin) return;
+  const mapVendorAssets = new Set([
+    "https://unpkg.com/maplibre-gl@5.13.0/dist/maplibre-gl.js",
+    "https://unpkg.com/maplibre-gl@5.13.0/dist/maplibre-gl.css",
+    "https://unpkg.com/pmtiles@4.5.0/dist/pmtiles.js"
+  ]);
+  if (url.origin !== self.location.origin) {
+    if (!mapVendorAssets.has(url.href)) return;
+    event.respondWith((async () => {
+      const cache = await caches.open(CACHE_NAME);
+      const cached = await cache.match(request);
+      if (cached) return cached;
+      try {
+        const response = await fetch(request);
+        if (response && (response.ok || response.type === "opaque")) {
+          await cache.put(request, response.clone());
+        }
+        return response;
+      } catch (_) {
+        return new Response("Offline map renderer is not cached on this device yet.", {
+          status: 503,
+          headers: { "Content-Type": "text/plain; charset=utf-8" }
+        });
+      }
+    })());
+    return;
+  }
 
   // Never cache account, admin, API, booking, or user-specific responses.
   if (url.pathname.startsWith("/api/") || url.pathname.startsWith("/admin/") || url.pathname.startsWith("/account/")) return;
