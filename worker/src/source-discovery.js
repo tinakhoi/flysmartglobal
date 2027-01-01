@@ -78,8 +78,17 @@ export async function reviewLegalSourceCandidate(env,admin,input) {
   if(!/^[A-Z]{2}$/.test(code)||!agency||agency.length>180||!jurisdiction||jurisdiction.length>80||!allowed.includes(topic)||!verificationUrl||verificationUrl===candidate.url||input.confirmed!==true||!Number.isInteger(interval)||interval<6||interval>168) return {ok:false,error:"To approve, confirm official status and provide country, jurisdiction, authority, topic, a government verification URL and a 6–168 hour check interval.",status:400};
   const sourceId="discovered-"+crypto.randomUUID();
   try{
-    await env.DB.prepare("INSERT INTO legal_sources(id,country_code,jurisdiction,topic,agency,title,url,active,check_interval_hours) VALUES(?,?,?,?,?,?,?,1,?)").bind(sourceId,code,jurisdiction,topic,agency,String(candidate.title).slice(0,180),verificationUrl,interval).run();
-    await env.DB.prepare("UPDATE legal_source_discovery_candidates SET review_status='approved',reviewed_by=?,reviewed_at=?,source_id=?,verification_source_url=? WHERE id=?").bind(admin.id,now(),sourceId,verificationUrl,candidate.id).run();
+    // Insert and candidate transition must commit together. The FK from
+    // candidates.source_id to legal_sources requires inserting the source first.
+    // Both statements are guarded by needs_review so concurrent approvals cannot
+    // create orphan/duplicate monitored sources after the first review wins.
+    const committed=await env.DB.batch([
+      env.DB.prepare("INSERT INTO legal_sources(id,country_code,jurisdiction,topic,agency,title,url,active,check_interval_hours) SELECT ?,?,?,?,?,?,?,1,? WHERE EXISTS (SELECT 1 FROM legal_source_discovery_candidates WHERE id=? AND review_status='needs_review')").bind(sourceId,code,jurisdiction,topic,agency,String(candidate.title).slice(0,180),verificationUrl,interval,candidate.id),
+      env.DB.prepare("UPDATE legal_source_discovery_candidates SET review_status='approved',reviewed_by=?,reviewed_at=?,source_id=?,verification_source_url=? WHERE id=? AND review_status='needs_review' AND EXISTS (SELECT 1 FROM legal_sources WHERE id=?)").bind(admin.id,now(),sourceId,verificationUrl,candidate.id,sourceId)
+    ]);
+    if(Number(committed?.[0]?.meta?.changes||0)!==1||Number(committed?.[1]?.meta?.changes||0)!==1){
+      return {ok:false,error:"Candidate was already reviewed or could not be approved atomically.",status:409};
+    }
     return {ok:true,decision:"approved",sourceId};
   }catch{return {ok:false,error:"The source URL may already exist or could not be added.",status:409};}
 }
