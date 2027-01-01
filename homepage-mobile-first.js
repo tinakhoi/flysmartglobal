@@ -61,7 +61,7 @@
       const a=document.createElement("a");
       a.className="fsg-home-quick__item";
       a.href=href;
-      if(name==="beforeYouGo") a.addEventListener("click",event=>{event.preventDefault();document.dispatchEvent(new CustomEvent("fsg:open-readiness",{detail:{trigger:a}}));});
+      if(name==="beforeYouGo") a.addEventListener("click",event=>{event.preventDefault();document.getElementById("fsg-readiness-launch")?.click();});
       const title=document.createElement("strong");
       title.dataset.fsgHomeCopy=name;
       const description=document.createElement("span");
