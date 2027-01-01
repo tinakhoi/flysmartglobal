@@ -18,7 +18,7 @@ Install using `FSGTravelSafeOffline.installPack(pack)`. The client verifies the 
 ## Current limitations
 - The versioned catalogue at `packs/catalog.json` is currently empty; no global or destination dataset is bundled yet. Offline search becomes populated after a compliant Travel Pack is installed.
 - Search currently scans the local IndexedDB place collection. For large global indexes, migrate the same contract to SQLite FTS5 in native clients and add a compact spatial index.
-- Offline map tiles, turn-by-turn routing, background/resumable network downloads and cryptographic publisher signatures are not implemented by this first browser foundation.
+- Offline map tiles and turn-by-turn routing are not implemented. The PWA pack manager supports resumable HTTP Range downloads, pause/cancel and checksum validation, but cryptographic publisher signatures, production CDN storage and native Android/iOS download clients remain outstanding.
 - Browser geolocation, phone calls and messaging are device capabilities; no live traffic or live partner availability is promised offline.
 
 
