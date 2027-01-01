@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdir } from "node:fs/promises";
+import { mkdir, readFile } from "node:fs/promises";
 import { chromium } from "playwright";
 
 const browser = await chromium.launch({ headless: true });
@@ -14,7 +14,12 @@ page.on("response", response => { if (response.url().includes("travel-readiness"
  // The smoke server is a static file server, not Cloudflare Pages Advanced Mode.
  // Mirror the Worker's locale fallback locally: serve the root HTML for locale
  // entry routes while keeping absolute asset URLs rooted at the static directory.
- await page.route(/^http:\/\/127\.0\.0\.1:4173\/(?:en|es|vi|de|fr|zh-cn|zh-tw|ja|ko|it|pt|ru|ar|th|id)\/?(?:[?#].*)?$/, route => route.fulfill({ path: "index.html", contentType: "text/html; charset=utf-8" }));
+  const rootHtml = await readFile("index.html", "utf8");
+  await page.route(/^http:\/\/127\.0\.0\.1:4173\/(?:en|es|vi|de|fr|zh-cn|zh-tw|ja|ko|it|pt|ru|ar|th|id)\/?(?:[?#].*)?$/, route => route.fulfill({
+    status: 200,
+    contentType: "text/html; charset=utf-8",
+    body: rootHtml.replace("<head>", "<head><base href=\"/\">")
+  }));
 try {
   await page.goto("http://127.0.0.1:4173/", { waitUntil: "domcontentloaded" });
   await page.locator("#fsg-home-global-search").waitFor({ state: "visible" });
