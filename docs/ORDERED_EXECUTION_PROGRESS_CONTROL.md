@@ -278,3 +278,13 @@ For every checkbox above, record:
 - The test suite verifies malformed country input is rejected before provider access, provider-key absence is explicit, issuer/transit arrays are bounded, the daily free-tier cross-check claim is capped, and external records stay classified as advisory rather than FSG-verified law.
 - Route audit worksheet now records source plus static/regression-test evidence for all 85/85 literal matchers; no worksheet row remains OPEN or source-only. This does not close live Preview RBAC/ownership, CSRF/CORS, provider runtime or remote D1 parity gates.
 - The new visa reference route tests and final audit reconciliation are awaiting exact-HEAD CI.
+
+
+## Safe Trip abuse-control hardening — 2027-01-01
+- Reviewed authenticated Safe Trip invite and GPS update handlers after the route audit identified missing abuse controls.
+- `POST /api/safe-trip/invite`: added an atomic per-owner cap of 10 invitation attempts per rolling 24 hours using a conditional D1 insert and an HMAC-derived opaque rate key. The cap is checked before target-account lookup; excess requests receive HTTP 429.
+- `POST /api/safe-trip/share/location`: changed the location upsert to an owner-scoped conditional `INSERT ... SELECT ... ON CONFLICT DO UPDATE`; the existing `live_locations.updated_at` row enforces a three-second minimum interval atomically. This avoids creating a new rate-limit row for every GPS sample. The write rechecks active, unexpired ownership in the same SQL statement.
+- Added source-contract regression tests in `worker/test/safe-trip-read-bounds.test.js` for the atomic invitation quota, private owner key, 429 behavior, active owner-owned share and three-second GPS throttle.
+- Updated `docs/API_ROUTE_SECURITY_AUDIT.csv` for both routes. Evidence remains source/test-level; D1 concurrency and authenticated Preview runtime checks are still open.
+- Commits: handler `526f9ad5f9b904c4a80d45ad73773a2bb33a4c1c`; tests `cc6dabc1d962409b666a2bb7fa87e635d966c374`; audit update `1983a5d326d79c76d9b4f72f8d9130b958f8b4e6`.
+- CI workflow runs were not returned for the new commits in the available GitHub workflow lookup. Do not mark the new regression tests as executed or passed; exact-HEAD CI and Preview checks remain pending. No merge or Production deployment performed.
