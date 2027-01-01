@@ -54,6 +54,7 @@ try {
       quick: document.querySelector("#fsg-home-quick-actions").getBoundingClientRect().toJSON(),
       quickGrid: document.querySelector(".fsg-home-quick").getBoundingClientRect().toJSON(),
       quickHeading: document.querySelector("#fsg-home-quick-title").getBoundingClientRect().toJSON(),
+      headerBottom: document.querySelector("body > header").getBoundingClientRect().bottom,
       aiLauncher: document.querySelector("#fsg-ai-button").getBoundingClientRect().toJSON(),
       aiLauncherVisibility: getComputedStyle(document.querySelector("#fsg-ai-button")).visibility,
       aiOverlapsInteractive: (() => {
@@ -72,6 +73,7 @@ try {
     assert.ok(metrics.page <= metrics.viewport, `horizontal overflow at ${width}px: ${metrics.page}px > ${metrics.viewport}px`);
     assert.ok(metrics.search.left >= 0 && metrics.search.right <= metrics.viewport, `homepage search clipped at ${width}px`);
     assert.ok(metrics.quick.left >= 0 && metrics.quick.right <= metrics.viewport, `quick actions clipped at ${width}px`);
+    assert.ok(metrics.quickHeading.top >= metrics.headerBottom - 1, `Quick Booking heading overlaps the hero boundary at ${width}px`);
     assert.ok(metrics.quickHeading.bottom <= metrics.quickGrid.top + 1, `Quick Booking heading overlaps cards at ${width}px`);
     const aiOverlapsHeading = metrics.aiLauncher.left < metrics.quickHeading.right && metrics.aiLauncher.right > metrics.quickHeading.left && metrics.aiLauncher.top < metrics.quickHeading.bottom && metrics.aiLauncher.bottom > metrics.quickHeading.top;
     assert.equal(aiOverlapsHeading, false, `AI launcher overlaps Quick Booking heading at ${width}px`);
