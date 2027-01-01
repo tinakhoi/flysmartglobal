@@ -1512,14 +1512,29 @@ async function handle(request,env,executionCtx){
     if(!env.RESEND_API_KEY||!env.RESEND_FROM)return fail("Email alerts are not configured yet.",503);
     const b=await body(request),valid=validateAlertInput(b);
     if(!valid)return fail("Enter a valid route, travel month, currency, target price and explicitly accept email notifications.",400);
-    const active=await env.DB.prepare("SELECT COUNT(*) AS n FROM flight_price_alerts WHERE user_id=? AND status='active'").bind(user.id).first();
-    if(Number(active?.n||0)>=10)return fail("You can have up to 10 active flight alerts.",429);
-    const daily=await env.DB.prepare("SELECT COUNT(*) AS n FROM flight_price_alerts WHERE user_id=? AND julianday(created_at)>julianday('now','-1 day')").bind(user.id).first();
-    if(Number(daily?.n||0)>=20)return fail("You can create up to 20 flight alerts per day.",429);
     const id=randomId();
     const expiresAt=new Date(Date.now()+30*24*60*60*1000).toISOString();
-    await env.DB.prepare("INSERT INTO flight_price_alerts(id,user_id,origin,destination,travel_month,currency,market,target_price_minor,consent_at,consent_version,expires_at) VALUES(?,?,?,?,?,?,?,?,strftime('%Y-%m-%dT%H:%M:%fZ','now'),'2026-12-24',?)")
-      .bind(id,user.id,valid.origin,valid.destination,valid.month,valid.currency,valid.market,valid.targetPriceMinor,expiresAt).run();
+    let created;
+    try{
+      // Enforce both account limits in the INSERT itself. Separate COUNT-then-INSERT
+      // checks can be raced by concurrent requests and exceed the per-account caps.
+      created=await env.DB.prepare("INSERT INTO flight_price_alerts(id,user_id,origin,destination,travel_month,currency,market,target_price_minor,consent_at,consent_version,expires_at) SELECT ?,?,?,?,?,?,?,?,strftime('%Y-%m-%dT%H:%M:%fZ','now'),'2026-12-24',? WHERE (SELECT COUNT(*) FROM flight_price_alerts WHERE user_id=? AND status='active')<10 AND (SELECT COUNT(*) FROM flight_price_alerts WHERE user_id=? AND julianday(created_at)>julianday('now','-1 day'))<20")
+        .bind(id,user.id,valid.origin,valid.destination,valid.month,valid.currency,valid.market,valid.targetPriceMinor,expiresAt,user.id,user.id).run();
+    }catch(error){
+      const detail=String(error?.message||error);
+      if(/daily row read limit|row read limit|code:\s*7500|D1.*(?:quota|limit)/i.test(detail))return fail("Flight alert storage is temporarily unavailable because the database daily quota is exhausted.",503);
+      console.error("Flight price alert creation failed:",detail.slice(0,180));
+      return fail("Could not create this flight alert. Please retry.",503);
+    }
+    if(Number(created?.meta?.changes||0)!==1){
+      const [active,daily]=await Promise.all([
+        env.DB.prepare("SELECT COUNT(*) AS n FROM flight_price_alerts WHERE user_id=? AND status='active'").bind(user.id).first(),
+        env.DB.prepare("SELECT COUNT(*) AS n FROM flight_price_alerts WHERE user_id=? AND julianday(created_at)>julianday('now','-1 day')").bind(user.id).first()
+      ]);
+      if(Number(active?.n||0)>=10)return fail("You can have up to 10 active flight alerts.",429);
+      if(Number(daily?.n||0)>=20)return fail("You can create up to 20 flight alerts per day.",429);
+      return fail("Could not create this flight alert. Please retry.",409);
+    }
     await audit(env,user.id,"flight_price_alert.created","flight_price_alert",id,{origin:valid.origin,destination:valid.destination,currency:valid.currency,market:valid.market});
     return json({ok:true,alert:{id,origin:valid.origin,destination:valid.destination,month:valid.month,currency:valid.currency,market:valid.market,targetPriceMinor:valid.targetPriceMinor,status:"active",expiresAt},message:"Alert created. Email notifications are opt-in and this alert expires after 30 days."},201,headers);
   }
