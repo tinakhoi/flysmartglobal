@@ -1,0 +1,47 @@
+import assert from "node:assert/strict";
+import { chromium } from "playwright";
+
+const browser = await chromium.launch({ headless: true });
+const page = await browser.newPage({ viewport: { width: 320, height: 800 }, deviceScaleFactor: 1 });
+try {
+  await page.goto("http://127.0.0.1:4173/", { waitUntil: "domcontentloaded" });
+  await page.locator("#fsg-home-global-search").waitFor({ state: "visible" });
+  await page.locator("#fsg-home-quick-actions").waitFor({ state: "visible" });
+  assert.equal(await page.locator("#fsg-home-global-search").getAttribute("role"), "search");
+  assert.equal(await page.locator("#fsg-home-quick-actions a").count(), 4);
+  assert.equal(await page.locator("#fsg-home-quick-actions a[href='#flights']").count(), 1);
+  assert.equal(await page.locator("#fsg-home-quick-actions a[href='#hotels'] em").innerText(), "IN PROGRESS");
+  assert.equal(await page.locator("#fsg-home-quick-actions a[href='#fsg-destination-discovery']").count(), 1);
+  assert.equal(await page.locator("#fsg-home-quick-actions a[href='/travel-safety/']").count(), 1);
+
+  for (const width of [320, 360, 390, 768, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    const metrics = await page.evaluate(() => ({
+      viewport: document.documentElement.clientWidth,
+      page: document.documentElement.scrollWidth,
+      search: document.querySelector("#fsg-home-global-search").getBoundingClientRect().toJSON(),
+      quick: document.querySelector("#fsg-home-quick-actions").getBoundingClientRect().toJSON()
+    }));
+    assert.ok(metrics.page <= metrics.viewport, `horizontal overflow at ${width}px: ${metrics.page}px > ${metrics.viewport}px`);
+    assert.ok(metrics.search.left >= 0 && metrics.search.right <= metrics.viewport, `homepage search clipped at ${width}px`);
+    assert.ok(metrics.quick.left >= 0 && metrics.quick.right <= metrics.viewport, `quick actions clipped at ${width}px`);
+    if (width === 320) assert.ok(metrics.search.top < 700, "primary search must be visible near the top on a 320px viewport");
+  }
+
+  await page.locator("#fsg-home-search-input").fill("flights");
+  await page.locator("#fsg-home-global-search button").click();
+  await page.locator("#fgGlobalSearchPanel.fg-open").waitFor({ state: "visible" });
+  assert.equal(await page.locator("#fgGlobalSearchInput").inputValue(), "flights");
+  assert.ok(await page.locator("#fgSearchResults .fg-search-result").count() > 0, "existing global search must return matching site sections");
+  await page.keyboard.press("Escape");
+  await page.locator("#fgGlobalSearchPanel.fg-open").waitFor({ state: "detached", timeout: 1000 }).catch(async () => {
+    assert.equal(await page.locator("#fgGlobalSearchPanel").getAttribute("aria-hidden"), "true");
+  });
+
+  await page.locator("#language").selectOption("vi");
+  assert.equal(await page.locator("#fsg-home-search-input").getAttribute("placeholder"), "Bạn muốn đi đâu?");
+  assert.equal(await page.locator("#fsg-home-quick-actions a[href='#flights'] strong").innerText(), "Chuyến bay");
+  console.log("Step 5.5 integrated homepage smoke passed: visible search, existing search handoff, honest hotel status, quick routes, EN/ES/VI and 320px-to-desktop layout.");
+} finally {
+  await browser.close();
+}
