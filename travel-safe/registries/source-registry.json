@@ -6,24 +6,37 @@
       "name": "OpenStreetMap",
       "source_url": "https://www.openstreetmap.org/",
       "data_url": "https://planet.openstreetmap.org/",
-      "allowed_hosts": ["openstreetmap.org"],
+      "allowed_hosts": [
+        "openstreetmap.org"
+      ],
       "license_id": "odbl-1.0",
       "review_status": "pending_review",
       "reviewed_by": null,
       "reviewed_at": null,
-      "notes": "Candidate source only. Review extraction, commercial redistribution, attribution, share-alike obligations and any dataset-specific restrictions before approval."
+      "notes": "Candidate source only. OSMF states ODbL permits commercial use, requires attribution and share-alike for adapted/redistributed databases. Do not use the public standard tile service as an offline/commercial tile source. Keep pending until the exact extract, derivative database obligations, attribution presentation and redistribution process are approved.",
+      "evidence_urls": [
+        "https://www.openstreetmap.org/copyright",
+        "https://osmfoundation.org/wiki/Licence/Licence_and_Legal_FAQ",
+        "https://osmfoundation.org/wiki/Licence/Attribution_Guidelines"
+      ]
     },
     {
       "id": "geonames",
       "name": "GeoNames",
       "source_url": "https://www.geonames.org/",
       "data_url": "https://download.geonames.org/export/dump/",
-      "allowed_hosts": ["geonames.org"],
+      "allowed_hosts": [
+        "geonames.org"
+      ],
       "license_id": "cc-by-4.0",
       "review_status": "pending_review",
       "reviewed_by": null,
       "reviewed_at": null,
-      "notes": "Candidate source only. Verify the applicable terms and attribution for the exact dataset and intended redistribution."
+      "notes": "Candidate source only. GeoNames states its downloadable database is free under a Creative Commons Attribution licence and its terms page states commercial usage is allowed. Confirm exact licence version, dataset scope, attribution and redistribution details before approval.",
+      "evidence_urls": [
+        "https://www.geonames.org/about.html",
+        "https://www.geonames.org/export/"
+      ]
     }
   ]
 }
