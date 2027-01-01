@@ -27,7 +27,7 @@ function request(url, method = "GET") {
 
 test("public visa application route rejects invalid country and date input before querying D1", async () => {
   const f = fixture();
-  const response = await worker.fetch(request("https://flysmartglobal.pages.dev/api/visa/applications?destinationCountry=GBR&passportNationality=MX&departureDate=not-a-date"), f.env);
+  const response = await worker.fetch(request("https://flysmartglobal.pages.dev/api/visa/applications?destinationCountry=GBR&passportNationality=MX&departureDate=2027-02-30"), f.env);
   assert.equal(response.status, 400);
   assert.equal(f.calls.length, 0);
   assert.match(response.headers.get("cache-control") || "", /no-store/i);
@@ -55,4 +55,17 @@ test("public visa application route rejects unsupported HTTP methods before quer
   const response = await worker.fetch(request("https://flysmartglobal.pages.dev/api/visa/applications?destinationCountry=GB&passportNationality=MX", "POST"), f.env);
   assert.equal(response.status, 401, "unsupported methods must not reach the public GET handler");
   assert.equal(f.calls.length, 0);
+});
+
+test("public visa application route accepts real leap days and rejects impossible calendar dates", async () => {
+  const invalid = fixture();
+  const invalidResponse = await worker.fetch(request("https://flysmartglobal.pages.dev/api/visa/applications?destinationCountry=GB&passportNationality=MX&departureDate=2028-02-30"), invalid.env);
+  assert.equal(invalidResponse.status, 400);
+  assert.equal(invalid.calls.length, 0);
+
+  const leapDay = fixture([]);
+  const leapResponse = await worker.fetch(request("https://flysmartglobal.pages.dev/api/visa/applications?destinationCountry=GB&passportNationality=MX&departureDate=2028-02-29"), leapDay.env);
+  assert.equal(leapResponse.status, 200);
+  assert.equal(leapDay.calls.length, 1);
+  assert.equal(leapDay.calls[0].params[9], "2028-02-29");
 });
