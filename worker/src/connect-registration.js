@@ -18,7 +18,7 @@ async function sign(payload,secret){
   return b64(await crypto.subtle.sign("HMAC",key,new TextEncoder().encode(payload)));
 }
 function setCookie(token,maxAge){return COOKIE+"="+encodeURIComponent(token)+"; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age="+maxAge;}
-function validEmail(value){return typeof value==="string"&&value.length<=254&&/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(value);}
+function validEmail(value){return typeof value==="string"&&value.length<=254&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);}
 function validUsername(value){return typeof value==="string"&&/^[a-zA-Z0-9._]{3,24}$/.test(value);}
 function randomPublicCode(prefix){
   const alphabet="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
