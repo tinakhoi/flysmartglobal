@@ -47,6 +47,8 @@ The command exits non-zero if source/licence review is missing, a right is not e
 
 \`\`\`bash
 python tests/test_travel_pack_builder.py
+python tests/test_geonames_import.py
+python tests/test_osm_overpass_import.py
 \`\`\`
 
 Tests use synthetic fixtures only. They do not create or publish real POI data.
@@ -94,3 +96,17 @@ python scripts/import_geonames.py \\
 \`\`\`
 
 The importer does not fetch remote content or publish anything. It emits locality records as source-reported, retains GeoNames IDs, alternate names, feature codes and record URLs, and uses the exact CC BY 4.0 registry ID. The subsequent pack builder still rejects these records until both source and licence are human-approved. The input archive is not committed to the repository by this workflow.
+
+### OpenStreetMap Overpass POI import
+
+For a bounded area, obtain an Overpass JSON extract through a compliant source and retain the query, retrieval timestamp, source URL and original file checksum. The normalizer is offline-only and applies conservative category mapping:
+
+```bash
+python scripts/import_osm_overpass.py \\
+  --input data/source/mexico-city-overpass.json \\
+  --output data/normalized/mexico-city-osm.json \\
+  --max-elements 2000000 \\
+  --max-records 1000000
+```
+
+The importer caps input at 256 MiB, elements at 2 million and normalized POIs at 1 million by default; it validates coordinates, deduplicates stable OSM element IDs, preserves names/addresses/phone/opening-hours/source timestamps where present, and atomically replaces output only after successful conversion. It does not query public tile servers, make network calls or publish records. Every output remains `source_reported` and is blocked by the pack builder until ODbL attribution and share-alike review is approved. OSM-derived map tiles require a separate, licensed tile-generation and distribution pipeline; this POI importer does not create PMTiles or route graphs.
