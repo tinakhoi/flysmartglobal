@@ -399,3 +399,6 @@ NaN
 - Visa Engine run 53099513669 failed the existing authenticated profile CRUD test because the expanded validator added null/default metadata to older encrypted profiles, breaking the established response shape.
 - Kept backward compatibility: optional passport expiry and document category/status/entry metadata are now emitted only when supplied. New profiles retain all new fields; older profiles retain their previous JSON shape.
 - The new traveler-profile-validation.test.js continues to verify multi-nationality, multi-document and no-document-number behavior.
+
+
+- Legacy encrypted-profile compatibility fix is committed; exact-head regression and browser validation are pending.
