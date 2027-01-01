@@ -521,9 +521,11 @@ async function handle(request,env,executionCtx){
     const cache=globalThis.caches?.default,cacheKey=new Request("https://flysmartglobal-api.tinakhoi0303.workers.dev/__cache/doineedvisa?destination="+destination+"&passport="+passport);
     if(cache){const cached=await cache.match(cacheKey);if(cached)return new Response(cached.body,cached);}
     const quotaKey=await sign("doineedvisa-global-daily",env.SESSION_SECRET);
-    const daily=await env.DB.prepare("SELECT COUNT(*) AS n FROM auth_attempts WHERE attempt_key=? AND attempted_at>datetime('now','-1 day')").bind(quotaKey).first();
-    if(Number(daily?.n||0)>=8)return json({ok:true,status:"CROSSCHECK_DAILY_LIMIT",record:null,message:"The protected free-tier daily request allowance has been reached. Cached country pairs remain available."},200,headers);
-    await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) VALUES(?,?)").bind(randomId(),quotaKey).run();
+    // Claim one of the eight daily free-tier requests atomically. A separate
+    // SELECT followed by INSERT allowed concurrent requests to all observe the
+    // same remaining slot and exceed the provider's daily allowance.
+    const quotaClaim=await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) SELECT ?,? WHERE (SELECT COUNT(*) FROM auth_attempts WHERE attempt_key=? AND attempted_at>datetime('now','-1 day'))<8").bind(randomId(),quotaKey,quotaKey).run();
+    if(Number(quotaClaim?.meta?.changes||0)!==1)return json({ok:true,status:"CROSSCHECK_DAILY_LIMIT",record:null,message:"The protected free-tier daily request allowance has been reached. Cached country pairs remain available."},200,headers);
     const endpoint=new URL("https://api.doineedvisa.to/"+destination.toLowerCase());endpoint.searchParams.set("from",passport);
     let response,payload;
     try{response=await fetch(endpoint.toString(),{headers:{Accept:"application/json","X-API-Key":env.DOINEEDVISA_API_KEY},signal:AbortSignal.timeout(12000)});payload=await response.json();}
