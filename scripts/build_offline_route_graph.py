@@ -27,7 +27,7 @@ MAX_NODES = 500_000
 MAX_WAYS = 250_000
 PROFILES = ("walk", "drive", "bike")
 DRIVE_HIGHWAYS = {"motorway","motorway_link","trunk","trunk_link","primary","primary_link","secondary","secondary_link","tertiary","tertiary_link","unclassified","residential","living_street","service"}
-BIKE_HIGHWAYS = DRIVE_HIGHWAYS | {"cycleway","path","track","road","footway","pedestrian","steps"}
+BIKE_HIGHWAYS = (DRIVE_HIGHWAYS - {"motorway","motorway_link"}) | {"cycleway","path","track","road","footway","pedestrian","steps"}
 WALK_HIGHWAYS = BIKE_HIGHWAYS - {"motorway","motorway_link"}
 MOTORWAYS = {"motorway","motorway_link"}
 
