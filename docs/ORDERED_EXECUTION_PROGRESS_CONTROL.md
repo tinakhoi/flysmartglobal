@@ -423,3 +423,6 @@ NaN
 
 ## Execution schedule guard
 The 10-day timeline is the delivery target, not a promise that quota/provider/security gates can be bypassed. When a daily quota blocks a live check, record it SKIPPED/BLOCKED with exact evidence and continue independent work. After Step 5.8, continue the original 23-step website roadmap in its recorded order (A1–A4, B1–B5, C1–C7, D1–D7); do not replace or omit it.
+
+
+- Step 5.4 implementation commit cfbabe2 adds shared form/attribute localization for 12 non-native locales, protects native EN/ES/VI dictionaries, and injects the form translator into every localized HTML response. Exact-head Worker, locale-routing and Preview browser tests are pending; do not mark Step 5.4 complete yet.
