@@ -22,7 +22,7 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 CATEGORIES = {
-    "locality", "restaurant", "halal", "vegetarian", "vegan", "cafe", "bakery", "food_market",
+    "locality", "restaurant", "halal", "vegetarian", "vegan", "cafe", "bakery", "food_market", "market", "farmers_market", "street_market", "night_market",
     "hotel", "hospital", "clinic", "pharmacy", "dentist", "police", "government",
     "embassy", "consulate", "airport", "taxi", "bus_station", "metro_station",
     "train_station", "car_rental", "fuel", "ev_charging", "supermarket", "grocery",
