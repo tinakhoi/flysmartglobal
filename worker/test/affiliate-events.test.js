@@ -127,3 +127,14 @@ test("A8 partner postback does not misreport database outages as duplicate deliv
   assert.equal(data.error,"Partner event could not be persisted. Retry delivery safely.");
   assert.equal(writes.length,1);
 });
+
+
+test("A8 partner postback rejects oversized payloads before parsing or D1 writes",async()=>{
+  const {env,writes}=postbackEnv();
+  const response=await worker.fetch(new Request("https://flysmartglobal.pages.dev/api/partner/postback",{
+    method:"POST",headers:{"X-Partner-Secret":"partner-test-secret","Content-Type":"application/json"},
+    body:"{"+ "x".repeat(10001)
+  }),env);
+  assert.equal(response.status,413);
+  assert.equal(writes.length,0);
+});
