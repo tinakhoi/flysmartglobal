@@ -126,3 +126,14 @@ test("shared traveler context is not represented as implemented before a persist
   assert.match(registry.sharedFoundation.travelerContext.currentBehavior, /transiently/i);
   assert.ok(registry.sharedFoundation.travelerContext.requiredControls.includes("explicit opt-in consent before persistence or cross-module sharing"));
 });
+
+
+test("visa-source collection is explicitly zero-cost and does not depend on paid search", async () => {
+  const source = await readFile(new URL("../worker/src/source-discovery.js", import.meta.url), "utf8");
+  const visa = registry.modules.find(module => module.id === "visa-immigration");
+  assert.equal(registry.sharedFoundation.visaDataPolicy.collectionCost, "zero_cost_public_sources_only");
+  assert.ok(registry.sharedFoundation.visaDataPolicy.prohibitedForVisaCollection.includes("paid search APIs"));
+  assert.ok(visa.providers.every(provider => !/paid|Brave|Timatic|IATA/i.test(provider)));
+  assert.match(source, /ZERO_COST_OFFICIAL_SOURCE_CATALOGUE_ONLY/);
+  assert.doesNotMatch(source, /api\.search\.brave\.com|BRAVE_SEARCH_API_KEY/);
+});
