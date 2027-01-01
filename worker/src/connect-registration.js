@@ -75,7 +75,11 @@ async function startRegistration(request,env){
   const existingUsername=await env.DB.prepare("SELECT user_id FROM user_profiles WHERE username=? COLLATE NOCASE").bind(username).first();
   if(existingUsername)return fail("That username is unavailable. Choose another.",409);
   const challengeId=randomId();
-  const code=String(crypto.getRandomValues(new Uint32Array(1))[0]%1000000).padStart(6,"0");
+  // Avoid modulo bias when generating a six-digit verification code.
+  const otpSpace=0x100000000, otpLimit=Math.floor(otpSpace/1000000)*1000000;
+  let otpRandom;
+  do{otpRandom=crypto.getRandomValues(new Uint32Array(1))[0];}while(otpRandom>=otpLimit);
+  const code=String(otpRandom%1000000).padStart(6,"0");
   const salt=b64(crypto.getRandomValues(new Uint8Array(16)));
   const passwordHash=await derive(password,salt);
   const expiresAt=new Date(Date.now()+OTP_TTL_SECONDS*1000).toISOString();
