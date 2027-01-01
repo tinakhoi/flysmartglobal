@@ -19,3 +19,11 @@ Install using `FSGTravelSafeOffline.installPack(pack)`. The client verifies the 
 - Search currently scans the local IndexedDB place collection. For large global indexes, migrate the same contract to SQLite FTS5 in native clients and add a compact spatial index.
 - Offline map tiles, turn-by-turn routing, background/resumable network downloads and cryptographic publisher signatures are not implemented by this first browser foundation.
 - Browser geolocation, phone calls and messaging are device capabilities; no live traffic or live partner availability is promised offline.
+
+
+## Data pipeline
+- `registries/source-registry.json` and `registries/license-registry.json` hold candidate source/licence records. Candidates are pending review and are not approved for distribution.
+- `scripts/build_travel_pack.py` converts normalized JSON place records into the schema-v1 manifest consumed by this runtime.
+- The builder requires explicit human approval for the source and exact licence, commercial use, storage, modification, redistribution, attribution and any share-alike compliance plan. It validates source hosts, coordinates, category, provenance, duplicate IDs and verification evidence.
+- SHA-256 is generated using JSON serialization compatible with the browser's `JSON.stringify` verifier.
+- Unit tests use synthetic fixtures only. No production POI data is included yet.
