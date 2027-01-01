@@ -1,6 +1,6 @@
 "use strict";
 (function(root){
-  const DB="fsg-travel-safe-routing",VERSION=1,STORE="graphs",MAX_BYTES=128*1024*1024;
+  const DB="fsg-travel-safe-routing",VERSION=1,STORE="graphs",MAX_BYTES=24*1024*1024;
   const cache=new Map();let dbPromise;
   function open(){if(dbPromise)return dbPromise;dbPromise=new Promise((resolve,reject)=>{const r=root.indexedDB.open(DB,VERSION);r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains(STORE))r.result.createObjectStore(STORE,{keyPath:"id"});};r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error||new Error("Routing storage unavailable."));r.onblocked=()=>reject(new Error("Routing storage upgrade is blocked."));});return dbPromise;}
   function req(r){return new Promise((resolve,reject)=>{r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error||new Error("Routing storage request failed."));});}
