@@ -15,6 +15,7 @@ function fakeDb({candidate={id:"candidate-1",title:"Official immigration authori
     prepare(sql){
       return {
         bind(...args){return {
+          sql,args,
           async first(){calls.push({sql,args,kind:"first"});return candidate;},
           async run(){calls.push({sql,args,kind:"run"});return {meta:{changes:1}};},
           async all(){calls.push({sql,args,kind:"all"});return {results:[]};}
