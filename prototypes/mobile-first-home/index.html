@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="FLYSMARTGLOBAL mobile-first homepage prototype">
+<title>FLYSMARTGLOBAL — Mobile-first home prototype</title>
+<style>
+:root{color-scheme:light;--navy:#10233f;--blue:#1769e0;--ink:#17243a;--muted:#617187;--line:#dce5f0;--bg:#f3f7fc;--white:#fff}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-bottom:88px}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;padding-bottom:88px}
+a{color:inherit}button,input,select{font:inherit}.shell{width:min(1120px,100% - 32px);margin:auto}
+header{background:linear-gradient(135deg,#10233f,#1769e0);color:white;padding:16px 0 44px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px}.brand{font-size:21px;font-weight:900;letter-spacing:.06em;text-decoration:none}.brand span{color:#8bc7ff}
+.controls{display:flex;gap:8px;align-items:center}.controls select,.account{border:1px solid #ffffff55;background:#ffffff18;color:white;border-radius:10px;padding:9px 10px}.controls option{color:#17243a}
+.hero{padding:38px 0 0}.eyebrow{font-size:12px;font-weight:800;letter-spacing:.14em;color:#b8dcff}.hero h1{max-width:760px;margin:8px 0;font-size:clamp(34px,6vw,58px);line-height:1.05;letter-spacing:-.04em}.hero p{max-width:620px;color:#e1edff;margin:0 0 22px}
+.search{background:white;color:var(--ink);border-radius:18px;padding:16px;box-shadow:0 18px 44px #071a3133;max-width:900px}.search label{display:block;font-size:13px;font-weight:800;margin-bottom:7px}.search-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px}.search input{width:100%;min-width:0;border:1px solid #cbd8e8;border-radius:11px;padding:14px 13px}.search button,.primary{border:0;border-radius:11px;background:var(--blue);color:white;padding:13px 18px;font-weight:800;cursor:pointer}.hint{font-size:12px;color:var(--muted);margin:8px 0 0}.results{display:grid;gap:8px;margin-top:10px}.result{display:flex;align-items:center;justify-content:space-between;gap:12px;border:1px solid var(--line);border-radius:11px;padding:12px;text-decoration:none}.result small{display:block;color:var(--muted);font-size:12px}.result .state{font-size:11px;font-weight:800;color:#805b16;white-space:nowrap}
+main{padding:24px 0}.section-head{display:flex;align-items:end;justify-content:space-between;gap:12px;margin:22px 0 12px}.section-head h2{margin:0;font-size:23px}.section-head p{margin:4px 0 0;color:var(--muted);font-size:14px}
+.quick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.quick a,.service{background:white;border:1px solid var(--line);border-radius:15px;padding:16px;text-decoration:none;box-shadow:0 5px 18px #10233f0b}.quick a strong{display:block;font-size:16px}.quick a span{font-size:12px;color:var(--muted)}
+.services{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.service{display:flex;flex-direction:column;gap:6px}.service strong{font-size:15px}.service p{font-size:13px;color:var(--muted);margin:0;flex:1}.tag{align-self:flex-start;border-radius:20px;background:#e8f6ee;color:#17633a;padding:4px 8px;font-size:10px;font-weight:800}.tag.partial{background:#fff3d9;color:#795514}
+.discovery{display:grid;grid-template-columns:1.2fr 1fr;gap:14px;background:white;border:1px solid var(--line);border-radius:18px;padding:18px}.discovery h2{margin:0 0 8px}.discovery p{color:var(--muted);margin:0}.discovery a{color:var(--blue);font-weight:800}
+footer{padding:20px 0;color:var(--muted);font-size:12px;text-align:center}
+.bottom{position:fixed;z-index:20;inset:auto 0 0;background:#fff;border-top:1px solid var(--line);padding:8px max(8px,env(safe-area-inset-left)) calc(8px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(5,minmax(0,1fr));box-shadow:0 -6px 24px #10233f12}.bottom a,.bottom button{min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px;border:0;background:transparent;text-decoration:none;color:#526477;font-size:10px;font-weight:800;padding:5px 2px}.bottom .active{color:var(--blue)}.bottom b{font-size:17px;line-height:1.2}
+.notice{display:none;margin-top:10px;border-radius:10px;background:#edf4ff;color:#23446f;padding:10px;font-size:13px}.notice.show{display:block}
+@media(min-width:760px){.hero{padding-top:54px}.quick{grid-template-columns:repeat(4,minmax(0,1fr))}.services{grid-template-columns:repeat(4,minmax(0,1fr))}.search{padding:20px}.bottom{width:min(640px,calc(100% - 32px));left:50%;right:auto;transform:translateX(-50%);bottom:14px;border:1px solid var(--line);border-radius:16px;padding:8px;}}
+@media(max-width:480px){.shell{width:calc(100% - 28px)}header{padding-top:12px}.brand{font-size:18px}.controls select,.account{padding:8px 6px;font-size:12px}.hero{padding-top:30px}.hero h1{font-size:clamp(32px,10vw,40px)}.search{padding:13px}.search-row{grid-template-columns:1fr}.search button{width:100%}.services{grid-template-columns:repeat(2,minmax(0,1fr))}.discovery{grid-template-columns:1fr}.section-head h2{font-size:21px}}
+</style>
+</head>
+<body id="home">
+<header><div class="shell">
+<div class="top"><a class="brand" href="/">FLYSMART<span>GLOBAL</span></a><div class="controls"><select aria-label="Language"><option>EN</option><option>ES</option><option>VI</option></select><select aria-label="Currency"><option>USD</option><option>MXN</option><option>VND</option></select><button class="account" type="button" id="account-access">Account</button></div></div>
+<div class="hero"><div class="eyebrow">ONE PLATFORM. EVERY JOURNEY.</div><h1>Where Do You Want to Go?</h1><p>Everything You Need for Your Next Journey. Find flights, explore destinations and discover travel services in one place.</p>
+<div class="search" role="search"><label for="global-search">What are you looking for?</label><div class="search-row"><input id="global-search" type="search" placeholder="Flights, hotels, destinations, car rental…" autocomplete="off"><button id="search-clear" type="button">Clear</button></div><p class="hint">Search real FLYSMARTGLOBAL modules. Services that are not connected are clearly marked.</p><div class="results" id="search-results" aria-live="polite"></div></div>
+<div class="notice" id="account-notice" role="status">Account access remains in the existing site header flow; this prototype does not invent a new account route.</div>
+</div></div></header>
+<main class="shell">
+<section aria-labelledby="quick-title"><div class="section-head"><div><h2 id="quick-title">Quick Booking</h2><p>Start with the two most common travel tasks.</p></div></div><div class="quick"><a href="/#flights"><strong>✈ Flights</strong><span>Compare flight options with the existing travel partner.</span></a><a href="/#hotels"><strong>▣ Hotels</strong><span>Hotel booking integration is not active yet.</span></a><a href="/#fsg-destination-discovery"><strong>◎ Explore destinations</strong><span>Discover places and destination services.</span></a><a href="/ai-translator/"><strong>文 AI Translator</strong><span>Translate travel phrases and supported text.</span></a></div></section>
+<section aria-labelledby="services-title"><div class="section-head"><div><h2 id="services-title">Explore Services</h2><p>Grouped by what you need during your journey.</p></div></div><div class="services">
+<a class="service" href="/#flights"><strong>Flights & flight tools</strong><p>Flight search and discovery.</p><span class="tag">ACTIVE</span></a>
+<a class="service" href="/#hotels"><strong>Hotels & accommodation</strong><p>Partner booking integration is being prepared.</p><span class="tag partial">IN PROGRESS</span></a>
+<a class="service" href="/#cars"><strong>Car rental</strong><p>Open the existing Localrent partner link.</p><span class="tag">PARTNER LINK</span></a>
+<a class="service" href="/#transfers"><strong>Airport transfers</strong><p>Open the existing transfer service section.</p><span class="tag">PARTNER LINK</span></a>
+<a class="service" href="/#tours"><strong>Tours & activities</strong><p>Discover tours and experiences.</p><span class="tag">EXISTING MODULE</span></a>
+<a class="service" href="/#esim"><strong>eSIM connectivity</strong><p>Open the existing eSIM partner section.</p><span class="tag">PARTNER LINK</span></a>
+<a class="service" href="/travel-safety/"><strong>Travel safety</strong><p>Safety information and assistance.</p><span class="tag">EXISTING MODULE</span></a>
+<a class="service" href="/visa-immigration/"><strong>Visa & immigration</strong><p>Check travel entry requirements and official-source status.</p><span class="tag">EXISTING MODULE</span></a>
+</div></section>
+<section class="discovery" id="explore"><div><h2>Explore beyond the booking</h2><p>Discover destination inspiration, travel essentials and useful services after choosing where to go.</p></div><div><a href="/#fsg-destination-discovery">Open Destination Discovery →</a><p style="margin-top:8px">Availability and data status are shown by each connected module.</p></div></section>
+<footer>Prototype only — production homepage and booking integrations are unchanged.</footer>
+</main>
+<nav class="bottom" aria-label="Primary"><a class="active" href="/" aria-current="page"><b>⌂</b>HOME</a><a href="/#fsg-destination-discovery"><b>⌕</b>EXPLORE</a><a href="/#myTripsButton"><b>▣</b>MY TRIP</a><a href="/travel-safety/"><b>♡</b>SAFETY</a><button type="button" id="bottom-account"><b>♙</b>ACCOUNT</button></nav>
+<script>
+(function(){
+const items=[
+{key:"flights",label:"Flights",description:"Compare flight options with the existing travel partner.",href:"/#flights",status:"ACTIVE",terms:"flight flights airfare"},
+{key:"hotels",label:"Hotels & accommodation",description:"Booking integration is not active yet.",href:"/#hotels",status:"IN PROGRESS",terms:"hotel hotels stay accommodation"},
+{key:"destinations",label:"Destination discovery",description:"Explore destination inspiration and services.",href:"/#fsg-destination-discovery",status:"EXISTING MODULE",terms:"destination destinations explore"},
+{key:"cars",label:"Car rental",description:"Open the existing car-rental partner section.",href:"/#cars",status:"PARTNER LINK",terms:"car cars rental rent"},
+{key:"transfers",label:"Airport transfers",description:"Open the existing transfer partner section.",href:"/#transfers",status:"PARTNER LINK",terms:"transfer transfers airport taxi"},
+{key:"tours",label:"Tours & activities",description:"Explore tours and activities.",href:"/#tours",status:"EXISTING MODULE",terms:"tour tours activities tickets"},
+{key:"esim",label:"eSIM",description:"Open the existing eSIM partner section.",href:"/#esim",status:"PARTNER LINK",terms:"esim sim data mobile"},
+{key:"safety",label:"Travel safety",description:"Safety information and assistance.",href:"/travel-safety/",status:"EXISTING MODULE",terms:"safety emergency safe"},
+{key:"visa",label:"Visa & immigration",description:"Visa and entry information.",href:"/visa-immigration/",status:"EXISTING MODULE",terms:"visa immigration entry passport"},
+{key:"translator",label:"AI Translator",description:"Translate supported text and travel phrases.",href:"/ai-translator/",status:"EXISTING MODULE",terms:"translate translator language"}
+];
+const input=document.getElementById("global-search"),results=document.getElementById("search-results");
+function render(){const q=input.value.trim().toLowerCase();results.replaceChildren();const matches=q?items.filter(x=>(x.label+" "+x.description+" "+x.terms).toLowerCase().includes(q)):items.slice(0,4);matches.forEach(x=>{const a=document.createElement("a");a.className="result";a.href=x.href;const copy=document.createElement("span");const strong=document.createElement("strong");strong.textContent=x.label;const small=document.createElement("small");small.textContent=x.description;copy.append(strong,small);const state=document.createElement("span");state.className="state";state.textContent=x.status;a.append(copy,state);results.append(a)});if(q&&!matches.length){const p=document.createElement("p");p.className="hint";p.textContent="No matching module. Try flights, hotels, destinations or travel safety.";results.append(p)}}
+input.addEventListener("input",render);document.getElementById("search-clear").addEventListener("click",()=>{input.value="";render();input.focus()});
+function showAccountNotice(){const n=document.getElementById("account-notice");n.classList.add("show");n.scrollIntoView({block:"nearest",behavior:"smooth"})}
+document.getElementById("account-access").addEventListener("click",showAccountNotice);document.getElementById("bottom-account").addEventListener("click",showAccountNotice);
+render();
+})();
+</script>
+</body></html>
