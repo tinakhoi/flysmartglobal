@@ -1,6 +1,6 @@
 # Step 5.0.2 — FLYSMART CONNECT Architecture & Delivery Plan
 
-Status: architecture baseline / implementation not yet accepted.
+Status: architecture baseline plus Phase 1 email-registration implementation in progress; not production accepted.
 Base: Step 5.0 Travel Safe architecture branch. Production unchanged.
 
 ## Product invariants
@@ -18,7 +18,7 @@ Base: Step 5.0 Travel Safe architecture branch. Production unchanged.
 - Existing backend: Cloudflare Worker + D1 in worker/src/index.js and worker/migrations.
 - Existing auth baseline: email + password registration/login, 14-day __Host-fsg_session cookie, HMAC-signed session identifier, SHA-256 token hash in sessions, origin allowlist, and auth_attempts rate-limit data.
 - Existing password derivation is PBKDF2-HMAC-SHA256 at 100,000 iterations (migration 0011). It is not Argon2id and must be upgraded or replaced after a Cloudflare Worker CPU/memory benchmark and security review.
-- Existing auth tests cover basic email/password registration, login, logout, cookie flags, and origin rejection. They do not establish OTP, OAuth, MFA, passkeys, refresh rotation, per-device session management, or account recovery.
+- Existing auth baseline used direct email/password registration. Step 5.0.2 now disables that unverified route and adds email OTP registration, profile creation, separate public identifiers, and regression tests. OAuth, MFA, passkeys, refresh rotation, per-device session management, and account recovery remain unimplemented.
 - Main currently has D1 migrations through 0040. Step 5.0 PR #250 contains migration 0041; this branch is based on that Step 5.0 branch and reserves 0042 for Connect foundation.
 - Existing travel-safety, safe-trip.js, emergency-help.js, emergency-resources.js, and my-trips.js are reuse candidates, not evidence that Connect requirements are complete.
 - Android project currently documents an AI Translator scope. There is no native iOS project. Android/iOS Connect implementation and real-device acceptance are new work.
@@ -81,19 +81,20 @@ Base: Step 5.0 Travel Safe architecture branch. Production unchanged.
 | Phase | Scope | Gate |
 |---|---|---|
 | 0 | Architecture, threat model, schema, provider cost model | Architecture review; no UI-only work |
-| 1 | Registration, email/phone OTP, Google/Apple OAuth, profile, identifiers | OTP replay/expiry, abuse, account-linking, verification tests |
+| 1 | Email registration OTP, profile, identifiers; then phone OTP and Google/Apple adapters | OTP replay/expiry, abuse, username collision, account-linking and verification tests |
 | 2 | Devices, short-lived access, refresh rotation, revoke sessions, MFA, passkeys, recovery | Token replay, stolen refresh, device revoke, recovery abuse tests |
-| 3 | QR invitations, friend requests, block/report, Family Circle, roles | Expiry/revoke/usage cap, blocked-user and authorization matrix |
-| 4 | E2EE 1:1/group chat, media encryption, key verification, multi-device | Server ciphertext-only proof, key custody, unauthorized reads, independent protocol review |
+| 3 | E2EE protocol integration, device key custody, QR safety verification, multi-device key lifecycle | Server ciphertext-only proof, key custody, key-change warning, unauthorized reads, independent protocol review |
+| 4 | Private 1:1/group chat, encrypted media, delivery, reactions, read receipts, message search on-device | Server cannot read content; file authorization and offline/reconnect tests |
 | 5 | Edit, delete, unsend, disappearing messages, offline sync | Cross-device Android/iOS lifecycle, cache and expiry tests |
-| 6 | WebRTC voice/video, push wake-up, TURN, SFU if group calls | Network handoff, NAT, background incoming calls, permission and call-auth tests |
-| 7 | Live location and secure share links | Consent, expiry, revoke, recipient scope, background and no-coordinate-leak tests |
-| 8 | Travel Circle, journey sharing, check-ins, emergency contacts, SOS | Consent/role tests, offline behavior, no false rescue claims |
-| 9 | Trust ID, business onboarding, employee RBAC, anti-impersonation, admin casework | Fake badge, revoked employee, business spoofing, booking/permission bypass tests |
-| 10 | Android/iOS integration, accessibility, load, penetration test, independent audit | Signed builds, physical-device matrix, audit findings closed, production smoke and rollback plan |
+| 6 | QR invitations, friend requests, block/report, Family Circle, roles | Expiry/revoke/usage cap, blocked-user and authorization matrix |
+| 7 | WebRTC voice/video, push wake-up, TURN, SFU if group calls | Network handoff, NAT, background incoming calls, permission and call-auth tests |
+| 8 | Live location and secure share links | Consent, expiry, revoke, recipient scope, background and no-coordinate-leak tests |
+| 9 | Travel Circle, journey sharing, check-ins, emergency contacts, SOS | Consent/role tests, offline behavior, no false rescue claims |
+| 10 | Trust ID, business onboarding, employee RBAC, anti-impersonation, admin casework | Fake badge, revoked employee, business spoofing, booking/permission bypass tests |
+| 11 | Android/iOS integration, accessibility, load, penetration test, independent audit | Signed builds, physical-device matrix, audit findings closed, production smoke and rollback plan |
 
 ## API contract baseline
-Authentication: POST /auth/register, /auth/verify, /auth/login, /auth/logout, /auth/refresh, /auth/mfa/*, /auth/passkeys/*, /auth/recovery/*; GET /users/me; GET /users/me/devices; DELETE /users/me/devices/{id}; POST /auth/revoke-session and /auth/revoke-all.
+Authentication: POST /api/connect/registration/start, /api/connect/registration/verify, /api/auth/login, /api/auth/logout, /api/auth/refresh, /api/auth/mfa/*, /api/auth/passkeys/*, /api/auth/recovery/*; GET /api/auth/me; GET /users/me; GET /users/me/devices; DELETE /users/me/devices/{id}; POST /auth/revoke-session and /auth/revoke-all.
 Social: POST /connect/invitations; GET /connect/invitations/{token}; POST /connect/invitations/{token}/accept and /revoke; POST /connect/requests; POST /connect/requests/{id}/accept and /decline; POST /connect/blocks; DELETE /connect/blocks/{id}; POST /connect/reports; family creation, invitations, and member removal endpoints.
 Chat: POST /chat/conversations; GET /chat/conversations; POST /chat/messages; POST /chat/messages/{id}/edit; POST /chat/messages/{id}/delete-for-everyone; POST /chat/messages/{id}/delete-for-me; POST /chat/messages/{id}/reactions; device-link and public-key/prekey endpoints. Bodies and attachment keys are ciphertext envelopes.
 Calls: POST /calls; POST /calls/{id}/answer, /decline, /end; authenticated signaling WebSocket.
@@ -121,3 +122,11 @@ All endpoints require schema validation, explicit authorization, rate limits, id
 
 ## Definition of done
 A phase is complete only when production code, D1 migration, API documentation, negative authorization tests, abuse/security tests, client integration, CI evidence, and deployment/rollback evidence exist. E2EE, calling, location sharing, and business verification require threat-model review. UI screenshots or mocked APIs are not completion evidence.
+
+## Implementation progress (2027-01-01)
+- PR #254 is a draft on the Step 5.0 Travel Safe architecture branch; no production merge or deployment.
+- Phase 1 code now includes migration 0043, email OTP start/verify endpoints, a responsive registration page, API contract documentation, and tests for OTP expiry/attempts and account creation.
+- Existing direct /api/auth/register returns HTTP 410 so it cannot bypass email verification. Existing login/logout sessions remain legacy until Phase 2.
+- CI: Worker regression suite and D1 migration smoke passed on the current implementation commit; full Pages/browser validation is still running.
+- Explicit blocker: current password hashing remains PBKDF2-HMAC-SHA256/100,000 iterations for compatibility with existing Worker WebCrypto. It is not represented as Argon2id and must be upgraded or independently accepted as an equivalent before production.
+- Phone OTP and Google/Apple OAuth are not enabled; provider configuration and approval are pending.
