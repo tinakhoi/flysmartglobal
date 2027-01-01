@@ -1,0 +1,95 @@
+import json
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+BUILDER = ROOT / "scripts" / "build_travel_pack.py"
+
+
+class TravelPackBuilderTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name)
+        self.sources = self.root / "sources.json"
+        self.licenses = self.root / "licenses.json"
+        self.input = self.root / "places.json"
+        self.output = self.root / "pack.json"
+        self.sources.write_text(json.dumps({"version":"test-1","sources":[{
+            "id":"fixture","license_id":"fixture-license","allowed_hosts":["data.example.test"],
+            "review_status":"approved","reviewed_by":"test-reviewer","reviewed_at":"2026-12-31T00:00:00Z"
+        }]}), encoding="utf-8")
+        self.licenses.write_text(json.dumps({"version":"test-1","licenses":[{
+            "id":"fixture-license","commercial_use":True,"storage":True,"modification":True,
+            "redistribution":True,"share_alike":False,"attribution":"Synthetic test fixture",
+            "review_status":"approved","reviewed_by":"test-reviewer","reviewed_at":"2026-12-31T00:00:00Z"
+        }]}), encoding="utf-8")
+        self.place = {
+            "id":"fixture-1","name":"Fixture Hospital","category":"hospital",
+            "latitude":19.4,"longitude":-99.1,"country_code":"MX","source_id":"fixture",
+            "source_url":"https://data.example.test/place/1","license_id":"fixture-license",
+            "verification_status":"source_reported"
+        }
+        self.input.write_text(json.dumps([self.place]), encoding="utf-8")
+
+    def run_builder(self, extra=None):
+        command = [sys.executable, str(BUILDER), "--input", str(self.input),
+                   "--sources", str(self.sources), "--licenses", str(self.licenses),
+                   "--output", str(self.output), "--pack-id", "test-mx",
+                   "--version", "1.0.0", "--scope", "destination",
+                   "--country-code", "MX", "--region", "Test Region"]
+        if extra:
+            command.extend(extra)
+        return subprocess.run(command, capture_output=True, text=True)
+
+    def test_builds_valid_pack_and_digest(self):
+        result = self.run_builder()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        package = json.loads(self.output.read_text(encoding="utf-8"))
+        self.assertEqual(package["manifest"]["schema_version"], 1)
+        self.assertEqual(package["manifest"]["scope"], "destination")
+        self.assertEqual(len(package["manifest"]["places_sha256"]), 64)
+        self.assertEqual(package["places"][0]["id"], "fixture-1")
+
+    def test_rejects_unreviewed_source_or_license(self):
+        source = json.loads(self.sources.read_text(encoding="utf-8"))
+        source["sources"][0]["review_status"] = "pending_review"
+        self.sources.write_text(json.dumps(source), encoding="utf-8")
+        result = self.run_builder()
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("not human-reviewed", result.stderr)
+
+    def test_rejects_missing_redistribution_right(self):
+        license_doc = json.loads(self.licenses.read_text(encoding="utf-8"))
+        license_doc["licenses"][0]["redistribution"] = False
+        self.licenses.write_text(json.dumps(license_doc), encoding="utf-8")
+        result = self.run_builder()
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("redistribution", result.stderr)
+
+    def test_rejects_source_host_mismatch(self):
+        self.place["source_url"] = "https://unapproved.example.test/place/1"
+        self.input.write_text(json.dumps([self.place]), encoding="utf-8")
+        result = self.run_builder()
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("not allow-listed", result.stderr)
+
+    def test_rejects_duplicate_ids(self):
+        self.input.write_text(json.dumps([self.place, self.place]), encoding="utf-8")
+        result = self.run_builder()
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("Duplicate place id", result.stderr)
+
+    def test_verified_records_require_reviewer_evidence(self):
+        self.place["verification_status"] = "verified"
+        self.input.write_text(json.dumps([self.place]), encoding="utf-8")
+        result = self.run_builder()
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("verified_at", result.stderr)
+
+
+if __name__ == "__main__":
+    unittest.main()
