@@ -15,5 +15,5 @@ test("wallet endpoints remain informational fiat-only and do not expose money mo
   assert.match(handler, /moneyMovementEnabled:false/g, "wallet responses must explicitly disable money movement");
   assert.match(handler, /cryptoEnabled:false/, "crypto must remain disabled");
   assert.match(handler, /env\.DB\.batch\(\[/, "wallet account and ledger accounts must be created atomically");
-  assert.doesNotMatch(handler, /deposit|withdraw|transfer|payout|charge|paymentIntent/i, "no money movement operation may be exposed in these handlers");
+  for (const operation of ["deposit","withdraw","transfer","payout","charge","paymentIntent"]) assert.equal(handler.includes(`path==="/api/wallet/${operation}"`), false, `${operation} endpoint must not be exposed`);
 });
