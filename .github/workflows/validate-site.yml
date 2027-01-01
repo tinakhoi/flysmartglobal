@@ -163,7 +163,6 @@ jobs:
           python tests/test_travel_pack_builder.py
           python tests/test_geonames_import.py
           python tests/test_osm_overpass_import.py
-          python tests/test_geonames_import.py
       - name: Destination search browser smoke
         timeout-minutes: 8
         run: |
