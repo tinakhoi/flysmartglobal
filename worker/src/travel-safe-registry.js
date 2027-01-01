@@ -30,8 +30,10 @@ export async function reviewTravelSafeRegistry(env, actor, input) {
   if (kind === "license" && decision === "approve") {
     let rights = {};
     try { rights = JSON.parse(record.rights_json || "{}"); } catch {}
-    const required = ["commercial_use","storage_allowed","modification_allowed","redistribution_allowed"];
-    if (required.some((key) => rights[key] !== true)) return {ok:false,status:409,error:"Licence approval blocked: commercial use, storage, modification and redistribution rights must each be explicitly confirmed."};
+    const required = ["commercial_use","storage_allowed","modification_allowed","redistribution_allowed","attribution_implemented"];
+    if (required.some((key) => rights[key] !== true)) return {ok:false,status:409,error:"Licence approval blocked: commercial use, storage, modification, redistribution and attribution implementation must each be explicitly confirmed."};
+    if (rights.share_alike_required === true && rights.share_alike_implemented !== true) return {ok:false,status:409,error:"Licence approval blocked: the required share-alike compliance process has not been implemented."};
+    if (typeof rights.attribution_required !== "boolean" || typeof rights.share_alike_required !== "boolean") return {ok:false,status:409,error:"Licence approval blocked: attribution and share-alike obligations must be explicitly assessed."};
   }
   if (kind === "source" && decision === "approve") {
     if (!record.license_id) return {ok:false,status:409,error:"Source approval blocked: attach an approved licence record first."};
