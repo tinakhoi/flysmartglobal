@@ -237,6 +237,17 @@ try {
   const malformedPartial=await page.evaluate(()=>window.FSGTravelSafePackDownloads.getDownloadStatus("fixture-malformed-range"));
   assert.equal(malformedPartial.downloaded_bytes,splitAt,"Rejected range must preserve the valid partial bytes for a later retry");
   await page.evaluate(async()=>window.FSGTravelSafePackDownloads.cancel("fixture-malformed-range",{deletePartial:true}));
+  let expiredRangeRequests=0;
+  await page.route("**/travel-safe/packs/fixture-expired-range.json",route=>{
+    expiredRangeRequests++;
+    if(expiredRangeRequests===1) return route.fulfill({status:200,headers:{etag:'"fixture-v1"',"content-type":"application/json"},body:resumeFixture.slice(0,splitAt)});
+    return route.fulfill({status:416,headers:{"content-range":`bytes */${resumeSize}`}});
+  });
+  const expiredEntry={...resumeEntry,id:"fixture-expired-range",url:"/travel-safe/packs/fixture-expired-range.json"};
+  await page.evaluate(async entry=>{try{await window.FSGTravelSafePackDownloads.download(entry);}catch(error){if(!error.message.includes("incomplete"))throw error;}},expiredEntry);
+  await page.evaluate(async entry=>{try{await window.FSGTravelSafePackDownloads.download(entry);}catch(error){if(!error.message.includes("range is no longer available"))throw error;}},expiredEntry);
+  const expiredState=await page.evaluate(()=>window.FSGTravelSafePackDownloads.getDownloadStatus("fixture-expired-range"));
+  assert.equal(expiredState,undefined,"An expired HTTP byte range must clear unusable partial state");
   const mismatch=await page.evaluate(async ({size_bytes})=>{
     try {
       await window.FSGTravelSafePackDownloads.download({id:"fixture-bad-download",version:"1.0.0",url:"/travel-safe/packs/fixture-download.json",sha256:"0".repeat(64),size_bytes});
@@ -244,7 +255,8 @@ try {
     } catch { return true; }
   },{size_bytes:Buffer.byteLength(downloadFixture)});
   assert.equal(mismatch,true,"Pack file checksum mismatch must prevent installation");
-  await page.evaluate(async()=>window.FSGTravelSafePackDownloads.cancel("fixture-bad-download",{deletePartial:true}));
+  const badDownloadState=await page.evaluate(()=>window.FSGTravelSafePackDownloads.getDownloadStatus("fixture-bad-download"));
+  assert.equal(badDownloadState,undefined,"A complete package with a bad checksum must be discarded so it can be retried from byte zero");
   await page.evaluate(async()=>window.FSGTravelSafeOffline.removePack("fixture-download"));
   assert.deepEqual(errors,[],"No browser runtime errors");
   console.log("Step 5.0 offline search smoke passed: local search, package integrity, atomic replacement, resumable download storage, download verification and delete.");
