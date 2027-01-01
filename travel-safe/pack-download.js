@@ -132,6 +132,7 @@
       }
       let offset = meta ? meta.downloaded_bytes : 0;
       let nextIndex = meta ? meta.next_index : 0;
+      const total = entry.size_bytes;
       const headers = {};
       if (offset > 0) {
         headers.Range = "bytes=" + offset + "-";
@@ -155,7 +156,6 @@
         throw new Error("Travel Pack download failed (" + response.status + ").");
       }
       const etag = response.headers.get("ETag") || (meta && meta.etag) || null;
-      const total = entry.size_bytes;
       if (offset === 0) {
         meta = { id, version: entry.version, url, sha256: entry.sha256, downloaded_bytes: 0, next_index: 0, etag, total_bytes: total, updated_at: new Date().toISOString() };
         await persistMeta(meta);
