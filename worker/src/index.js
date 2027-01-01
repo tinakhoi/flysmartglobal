@@ -1472,9 +1472,12 @@ async function handle(request,env,executionCtx){
   if(contactMatch&&method==="POST"){
     const invite=await env.DB.prepare("SELECT owner_id,contact_user_id FROM trusted_contacts WHERE id=? AND contact_user_id=? AND status='pending'").bind(contactMatch[1],user.id).first();
     if(!invite)return fail("Invitation not found.",404);
-    await env.DB.prepare("UPDATE trusted_contacts SET status='accepted',updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=?").bind(contactMatch[1]).run();
-    const reciprocal=await env.DB.prepare("SELECT id FROM trusted_contacts WHERE owner_id=? AND contact_user_id=?").bind(user.id,invite.owner_id).first();
-    if(!reciprocal)await env.DB.prepare("INSERT INTO trusted_contacts(id,owner_id,contact_user_id,status) VALUES(?,?,?,'accepted')").bind(randomId(),user.id,invite.owner_id).run();
+    const reciprocalId=randomId();
+    const acceptance=await env.DB.batch([
+      env.DB.prepare("UPDATE trusted_contacts SET status='accepted',updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=? AND contact_user_id=? AND status='pending'").bind(contactMatch[1],user.id),
+      env.DB.prepare("INSERT INTO trusted_contacts(id,owner_id,contact_user_id,status) SELECT ?,?,?, 'accepted' WHERE EXISTS (SELECT 1 FROM trusted_contacts WHERE id=? AND contact_user_id=? AND status='accepted') AND NOT EXISTS (SELECT 1 FROM trusted_contacts WHERE owner_id=? AND contact_user_id=?)").bind(reciprocalId,user.id,invite.owner_id,contactMatch[1],user.id,user.id,invite.owner_id)
+    ]);
+    if(Number(acceptance?.[0]?.meta?.changes||0)!==1)return fail("Invitation is no longer pending.",409);
     await audit(env,user.id,"safe_trip.contact.accept","contact",contactMatch[1]);return json({ok:true},200,headers);
   }
   const rejectMatch=path.match(/^\/api\/safe-trip\/contacts\/([\w-]+)$/);
