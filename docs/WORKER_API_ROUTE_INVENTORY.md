@@ -2,7 +2,7 @@
 
 Generated from `worker/src/index.js` at integration branch `build/global-integrated-platform`. This is a source-derived matcher inventory, not a security certification or live-provider verification.
 
-- Literal exact and `startsWith` route matchers: **83** (78 exact, 5 prefix).
+- Literal exact and `startsWith` route matchers: **84** (78 exact, 5 prefix).
 - Unmapped matcher owners: **0**.
 - Methods are listed only when a method comparison appears on the same source line. A missing method here does not mean the endpoint is method-agnostic; inspect its surrounding handler.
 - The broad `/api/` matcher is an authentication middleware guard, not a standalone endpoint.
