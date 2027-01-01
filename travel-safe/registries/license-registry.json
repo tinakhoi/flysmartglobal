@@ -22,10 +22,10 @@
       ]
     },
     {
-      "id": "cc-by-4.0",
-      "name": "Creative Commons Attribution 4.0 International",
-      "license_url": "https://creativecommons.org/licenses/by/4.0/",
-      "commercial_use": null,
+      "id": "cc-by-unspecified",
+      "name": "Creative Commons Attribution (version to be confirmed)",
+      "license_url": "https://www.geonames.org/about.html",
+      "commercial_use": true,
       "storage": null,
       "modification": null,
       "redistribution": null,
@@ -35,7 +35,7 @@
       "review_status": "pending_review",
       "reviewed_by": null,
       "reviewed_at": null,
-      "notes": "GeoNames describes the download as Creative Commons Attribution and says commercial usage is allowed. The exact licence version and rights for the specific dump must be confirmed before any approval.",
+      "notes": "GeoNames says its downloadable data is under a Creative Commons Attribution licence and commercial usage is allowed. The exact version and specific dataset terms are not identified on the source pages reviewed; storage, modification, redistribution and attribution details require further review before approval.",
       "evidence_urls": [
         "https://www.geonames.org/about.html",
         "https://www.geonames.org/export/"
