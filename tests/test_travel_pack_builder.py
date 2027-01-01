@@ -209,6 +209,16 @@ class TravelPackBuilderTests(unittest.TestCase):
         self.assertIn("verified_at", result.stderr)
 
 
+    def test_odbl_registry_has_exact_version_and_remains_pending_human_approval(self):
+        licenses = json.loads((ROOT / "travel-safe/registries/license-registry.json").read_text(encoding="utf-8"))
+        record = next(item for item in licenses["licenses"] if item["id"] == "odbl-1.0")
+        self.assertEqual(record["version"], "1.0")
+        self.assertTrue(record["share_alike"])
+        self.assertIsNone(record["share_alike_compliance"])
+        self.assertEqual(record["review_status"], "pending_review")
+        self.assertIsNone(record["reviewed_by"])
+        self.assertIsNone(record["reviewed_at"])
+
     def test_geonames_cc_by_4_registry_is_precise_but_still_requires_human_approval(self):
         sources = json.loads((ROOT / "travel-safe/registries/source-registry.json").read_text(encoding="utf-8"))
         licenses = json.loads((ROOT / "travel-safe/registries/license-registry.json").read_text(encoding="utf-8"))
