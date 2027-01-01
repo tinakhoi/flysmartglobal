@@ -17,6 +17,9 @@ try {
   await dock.waitFor({ state: "visible" });
   assert.equal(await dock.locator(":scope > *").count(), 5, "mobile dock must have exactly five approved destinations");
   assert.deepEqual(await dock.locator("[data-nav-label]").allInnerTexts(), ["Home", "Explore", "My Trips", "Travel Safety Center", "Account"]);
+  assert.equal(await dock.locator("[data-nav-label='home']").getAttribute("aria-current"), "page", "Home is current only on the homepage");
+  assert.equal(await dock.locator("a[data-nav-label='explore']").getAttribute("href"), "/#fsg-destination-discovery", "Explore must work from non-home pages too");
+  assert.equal(await dock.locator("button[data-nav-label='account']").count(), 1, "Account must use the existing account action");
 
   for (const width of [320, 360, 390, 768, 1024, 1440]) {
     await page.setViewportSize({ width, height: 900 });
@@ -46,6 +49,9 @@ try {
   assert.equal(await page.locator("#fsg-home-search-input").getAttribute("placeholder"), "Bạn muốn đi đâu?");
   assert.equal(await page.locator("#fsg-home-quick-actions a[href='#flights'] strong").innerText(), "Chuyến bay");
   assert.deepEqual(await dock.locator("[data-nav-label]").allInnerTexts(), ["Trang chủ", "Khám phá", "Chuyến đi của tôi", "Trung tâm An toàn Du lịch", "Tài khoản"]);
+  assert.equal(await dock.locator("[data-nav-label='home']").getAttribute("aria-current"), "page", "Home is current only on the homepage");
+  assert.equal(await dock.locator("a[data-nav-label='explore']").getAttribute("href"), "/#fsg-destination-discovery", "Explore must work from non-home pages too");
+  assert.equal(await dock.locator("button[data-nav-label='account']").count(), 1, "Account must use the existing account action");
   console.log("Step 5.5 integrated homepage smoke passed: visible search, existing search handoff, honest hotel status, quick routes, EN/ES/VI and 320px-to-desktop layout.");
 } finally {
   await browser.close();
