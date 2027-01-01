@@ -24,8 +24,9 @@ test("global search validates bounded inputs and rate-limits before storing quer
   assert.match(r,/keyword\.length<2/);
   assert.match(r,/slice\(0,240\)/);
   assert.match(r,/\^\[A-Z\]\{2\}\$/);
-  assert.match(r,/recent\?\.n\|\|0\)>=10/);
-  assert.ok(r.indexOf(">=10")<r.indexOf("INSERT INTO global_search_queries"));
+  assert.match(r,/INSERT INTO auth_attempts\\(id,attempt_key\\) SELECT \\?,\\? WHERE[\\s\\S]*?julianday\\(attempted_at\\)>julianday\\('now','-1 minute'\\)\\)<10/);
+  assert.match(r,/Number\\(rateClaim\\?\\.meta\\?\\.changes\\|\\|0\\)!==1/);
+  assert.ok(r.indexOf("rateClaim?.meta?.changes")<r.indexOf("INSERT INTO global_search_queries"));
   assert.match(r,/attempt<=3/);
   assert.match(r,/u\.protocol!=="https:"/);
   assert.match(r,/verifiedOfficial:false/);
