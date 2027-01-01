@@ -6,6 +6,23 @@ const base="https://flysmartglobal.pages.dev";
 const secret="oag-test-subscription-key-123456";
 const request=(query)=>new Request(base+"/api/aviation/oag-flights?"+new URLSearchParams(query));
 
+function dbWithGate(changes=1, error=null){
+  return {
+    prepare(sql){
+      return {
+        bind(){
+          return {
+            async run(){
+              if(error)throw error;
+              return {meta:{changes}};
+            }
+          };
+        }
+      };
+    }
+  };
+}
+
 function oagFlight(){
   return {
     flightNumber:"123",
@@ -86,7 +103,18 @@ test("OAG schedule validates date and airport input before calling provider",asy
 test("OAG search atomically rate-limits uncached provider calls before contacting OAG",async()=>{
   const originalFetch=globalThis.fetch;
   let called=false,gateSql="";
-  const db={prepare(sql){gateSql=sql;return {bind(){return {async run(){return {meta:{changes:0}};}}};}}};
+  const db = {
+    prepare(sql) {
+      gateSql = sql;
+      return {
+        bind() {
+          return {
+            async run() { return { meta: { changes: 0 } }; }
+          };
+        }
+      };
+    }
+  };
   globalThis.fetch=async()=>{called=true;return Response.json({data:[]});};
   try{
     const response=await worker.fetch(request({date:"2026-12-31",origin:"JFK"}),{
