@@ -64,9 +64,10 @@
       if (url.protocol !== "https:" || url.username || url.password) return false;
     } catch (_) { return false; }
 
+    if (manifest.style.glyphs || manifest.style.sprite) return false;
     const sourceEntries = Object.values(manifest.style.sources);
-    return sourceEntries.some(source => source && source.type === "vector" &&
-      source.url === "pmtiles://__FSG_LOCAL_ARCHIVE__");
+    return sourceEntries.length > 0 && sourceEntries.every(source => source &&
+      source.type === "vector" && source.url === "pmtiles://__FSG_LOCAL_ARCHIVE__");
   }
 
   async function verifySignature(manifest) {
@@ -133,6 +134,13 @@
         throw new Error("Map archive SHA-256 checksum verification failed.");
       }
 
+      if (root.navigator && root.navigator.storage && root.navigator.storage.estimate) {
+        const estimate = await root.navigator.storage.estimate();
+        const available = Number(estimate.quota || 0) - Number(estimate.usage || 0);
+        if (available > 0 && available < blob.size * 1.15) {
+          throw new Error("Not enough device storage for this offline map region. Free space and try again.");
+        }
+      }
       const db = await openDb();
       const tx = db.transaction(STORE, "readwrite");
       tx.objectStore(STORE).put({
