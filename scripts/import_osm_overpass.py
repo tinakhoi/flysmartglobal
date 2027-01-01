@@ -28,7 +28,7 @@ AMENITY = {
     "parking":"parking","toilets":"public_toilet","post_box":"post_office","post_office":"post_office",
     "library":"library","drinking_water":"drinking_water","shelter":"emergency_shelter",
     "cinema":"cinema","theatre":"theatre","nightclub":"nightlife","bar":"bar",
-    "charging_station":"ev_charging","bicycle_rental":"bicycle_rental",
+    "charging_station":"ev_charging","bicycle_rental":"bicycle_rental","ferry_terminal":"ferry_terminal",
 }
 TOURISM = {
     "hotel":"hotel","motel":"hotel","hostel":"hostel","guest_house":"guest_house","attraction":"tourist_attraction",
