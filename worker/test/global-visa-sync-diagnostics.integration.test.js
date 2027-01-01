@@ -181,7 +181,7 @@ test("manual global visa sync atomically enforces a ten-minute per-Super-Admin c
   const state = await makeState("super_admin");
   const originalPrepare = state.env.DB.prepare.bind(state.env.DB);
   state.env.DB.prepare = sql => {
-    if (sql.includes("INSERT INTO auth_attempts")) {
+    if (sql.includes("INSERT INTO auth_attempts") && sql.includes("-10 minutes")) {
       return { bind() { return this; }, async run() { return { meta: { changes: 0 } }; } };
     }
     return originalPrepare(sql);
