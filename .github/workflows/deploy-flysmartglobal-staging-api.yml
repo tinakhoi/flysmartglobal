@@ -190,13 +190,13 @@ jobs:
           TEST_ORIGIN: https://flysmartglobal.pages.dev
         run: node test/preview-auth.integration.mjs
       - name: A6 My Trips staging API integration
-        if: github.ref_name == 'feature/a6-my-trips-account-sync-reliability'
+        if: github.ref_name == 'feature/a6-my-trips-account-sync-reliability' || github.ref_name == 'build/global-integrated-platform'
         env:
           STAGING_API_URL: https://flysmartglobal-api-staging.tinakhoi0303.workers.dev
         run: node test/trips.integration.mjs
 
       - name: A7 flight price alert authentication guard
-        if: github.ref_name == 'feature/a7-flight-price-alerts'
+        if: github.ref_name == 'feature/a7-flight-price-alerts' || github.ref_name == 'build/global-integrated-platform'
         run: |
           node --input-type=module <<'NODE'
           const response = await fetch("https://flysmartglobal-api-staging.tinakhoi0303.workers.dev/api/flight-price-alerts", { headers: { accept: "application/json", origin: "https://flysmartglobal.pages.dev" } });
@@ -452,7 +452,7 @@ jobs:
           NODE
 
       - name: Verify live OAG Flight Info v2 schedule through staging Worker
-        if: github.ref_name == 'fix/d1-quota-safe-deploy-and-partner-validation'
+        if: github.ref_name == 'fix/d1-quota-safe-deploy-and-partner-validation' || github.ref_name == 'build/global-integrated-platform'
         env:
           STAGING_API_URL: https://flysmartglobal-api-staging.tinakhoi0303.workers.dev
         run: |
