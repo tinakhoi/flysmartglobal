@@ -13,7 +13,7 @@
     vi: { button: "Địa điểm ngoại tuyến", hint: "Tìm địa điểm đã lưu trên thiết bị. Không gửi yêu cầu mạng.", empty: "Chưa có địa điểm ngoại tuyến. Hãy tải gói dữ liệu điểm đến trước.", status: "Dữ liệu ngoại tuyến", noPacks: "Chưa cài gói dữ liệu.", packs: "Gói đã cài", address: "Dữ liệu đã lưu không có địa chỉ", source: "Nguồn", updated: "Dữ liệu cập nhật", distance: "km", coverage: "Phạm vi" }
   };
   const categories = [
-    ["all","All categories"],["restaurant","Restaurants"],["halal","Halal food"],["vegetarian","Vegetarian"],["vegan","Vegan"],
+    ["all","All categories"],["restaurant","Restaurants"],["food_market","Food markets"],["halal","Halal food"],["vegetarian","Vegetarian"],["vegan","Vegan"],
     ["cafe","Cafes"],["bakery","Bakeries"],["hotel","Hotels"],["hospital","Hospitals"],["clinic","Clinics"],
     ["pharmacy","Pharmacies"],["dentist","Dentists"],["police","Police"],["embassy","Embassies"],["consulate","Consulates"],
     ["airport","Airports"],["taxi","Taxi"],["bus_station","Bus stations"],["metro_station","Metro"],["train_station","Train stations"],
@@ -22,7 +22,8 @@
   ];
   let active = false;
   let selectedCategory = "all";
-  let words = copy.en;
+  let origin = null;
+  let words = copy[document.getElementById("language")?.value] || copy.en;
   const style = document.createElement("style");
   style.textContent = ".fsg-offline-tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0}.fsg-offline-tools button,.fsg-offline-tools select{border:1px solid #cbd7e6;border-radius:9px;padding:9px 11px;background:#fff;color:#10233f;font:600 13px Arial}.fsg-offline-tools button[aria-pressed=true]{background:#102f57;color:#fff}.fsg-offline-hint{font-size:12px;color:#61718a;margin:6px 0}.fsg-offline-result{display:block;width:100%;text-align:left;border:1px solid #dce5f0;border-radius:12px;background:#fff;padding:12px;margin:8px 0;color:#10233f}.fsg-offline-result strong{display:block}.fsg-offline-result small{display:block;color:#64748b;margin-top:4px;line-height:1.4}.fsg-offline-meta{font-size:11px!important}.fsg-offline-state{font-size:12px;color:#52647d;padding:7px 0}";
   document.head.appendChild(style);
@@ -33,9 +34,10 @@
   const category = document.createElement("select");
   category.setAttribute("aria-label","Offline place category");
   categories.forEach(([value,label]) => { const option=document.createElement("option");option.value=value;option.textContent=label;category.appendChild(option); });
+  const near = document.createElement("button"); near.type="button"; near.textContent="Near me"; near.hidden=true;
   const state = document.createElement("div"); state.className="fsg-offline-state"; state.setAttribute("role","status");
   const hint = document.createElement("p"); hint.className="fsg-offline-hint";
-  tools.append(toggle,category);
+  tools.append(toggle,category,near);
   input.insertAdjacentElement("afterend",tools);
   tools.insertAdjacentElement("afterend",hint);
   hint.insertAdjacentElement("afterend",state);
@@ -45,6 +47,7 @@
     toggle.textContent = words.button;
     hint.textContent = active ? words.hint : "";
     category.hidden = !active;
+    near.hidden = !active;
     state.hidden = !active;
     if (active) await render();
     else input.dispatchEvent(new Event("input",{bubbles:true}));
@@ -60,7 +63,7 @@
       if (!q) {
         const note=document.createElement("div");note.className="fg-search-empty";note.textContent=coverage.pack_count ? words.packs + ": " + coverage.packs.map(p=>p.id+" ("+p.version+")").join(", ") : words.noPacks;results.appendChild(note);return;
       }
-      const matches = await engine.search(q,{category:selectedCategory,limit:30});
+      const matches = await engine.search(q,{category:selectedCategory,limit:30,latitude:origin?.latitude,longitude:origin?.longitude});
       if (!matches.length) {
         const note=document.createElement("div");note.className="fg-search-empty";note.textContent=words.empty;results.appendChild(note);return;
       }
@@ -69,7 +72,7 @@
         const name=document.createElement("strong");name.textContent=place.name;
         const address=document.createElement("small");address.textContent=place.address || [place.city,place.region,place.country].filter(Boolean).join(", ") || words.address;
         const meta=document.createElement("small");meta.className="fsg-offline-meta";
-        meta.textContent=[place.category,place.verification_status,words.source+": "+place.source_id,words.updated+": "+(place.pack_updated_at || "unknown")].join(" · ");
+        meta.textContent=[place.category,place.verification_status,place.distance_km == null ? "" : place.distance_km.toFixed(1)+" "+words.distance,words.source+": "+place.source_id,words.updated+": "+(place.pack_updated_at || "unknown")].filter(Boolean).join(" · ");
         item.append(name,address,meta);
         if (place.phone) { const phone=document.createElement("small");phone.textContent="☎ "+place.phone;item.append(phone); }
         results.appendChild(item);
@@ -79,6 +82,15 @@
     }
   }
   toggle.textContent = words.button;
+  near.addEventListener("click",()=>{
+    if(!navigator.geolocation){state.textContent="Location is not available in this browser.";return;}
+    state.textContent="Getting device location…";
+    navigator.geolocation.getCurrentPosition(position=>{
+      origin={latitude:position.coords.latitude,longitude:position.coords.longitude};
+      state.textContent="Nearby results are sorted on this device. Your coordinates are not sent to a server.";
+      if(active)render();
+    },()=>{state.textContent="Location permission or GPS fix is unavailable. Search still works without distance sorting."},{enableHighAccuracy:true,timeout:12000,maximumAge:300000});
+  });
   category.addEventListener("change",()=>{selectedCategory=category.value;if(active)render();});
   input.addEventListener("input",()=>{if(active)render();});
   document.getElementById("language")?.addEventListener("change",()=>{words=copy[language()]||copy.en;toggle.textContent=words.button;if(active)render();});
