@@ -4,7 +4,7 @@
   const DB_NAME = "fsg-travel-safe-maps";
   const DB_VERSION = 1;
   const STORE = "regions";
-  const MAX_ARCHIVE_BYTES = 512 * 1024 * 1024;
+  const MAX_ARCHIVE_BYTES = 24 * 1024 * 1024;
   const active = new Map();
   let dbPromise;
 
