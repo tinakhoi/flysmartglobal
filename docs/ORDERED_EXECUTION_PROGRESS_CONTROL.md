@@ -362,3 +362,6 @@ NaN
 - Site Validation run 53097679114 failed only in the static site contract validator. It still required the old source-discovery stub marker ZERO_COST_OFFICIAL_SOURCE_CATALOGUE_ONLY and the old call signature runGlobalSourceDiscovery(env).
 - The source-discovery implementation is no longer a stub: it delegates to syncGlobalVisaSources, caps each batch at 12, registers unverified government/IGO candidates and skips explicitly on D1 quota.
 - Updated scripts/validate_site.py to assert the new free public catalogue contract and exact Admin route invocation; paid-search prohibitions remain enforced. No product code rollback is needed.
+
+
+- The site validator now checks the free-catalogue sync contract (public source index, bounded batch, unverified-candidate classification and no paid search) rather than the retired discovery stub. Rerun on the updated validator is pending.
