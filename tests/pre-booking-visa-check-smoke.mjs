@@ -62,6 +62,50 @@ try {
     await page.waitForSelector("#fsg-prebook-visa", { timeout: 10000 });
     await page.waitForSelector("#fsg-pv-open", { timeout: 10000 });
 
+    // The floating AI launcher must never cover the Visa Requirements card.
+    const overlap = await page.evaluate(async () => {
+      const button = document.querySelector("#fsg-ai-button");
+      const section = document.querySelector("#fsg-prebook-visa");
+      if (!button || !section) throw new Error("AI launcher or Visa Requirements section is missing.");
+      const a = button.getBoundingClientRect();
+      const b = section.getBoundingClientRect();
+      const targetSectionTop = a.top - Math.min(a.height, b.height) / 2;
+      const targetScroll = Math.max(0, window.scrollY + b.top - targetSectionTop);
+      window.scrollTo(0, targetScroll);
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      const buttonRect = button.getBoundingClientRect();
+      const sectionRect = section.getBoundingClientRect();
+      const intersects = buttonRect.left < sectionRect.right && buttonRect.right > sectionRect.left &&
+        buttonRect.top < sectionRect.bottom && buttonRect.bottom > sectionRect.top;
+      return {
+        intersects,
+        hidden: button.classList.contains("fsg-ai-visa-overlap") &&
+          getComputedStyle(button).visibility === "hidden" &&
+          getComputedStyle(button).pointerEvents === "none" &&
+          button.getAttribute("aria-hidden") === "true" &&
+          button.getAttribute("tabindex") === "-1",
+        button: {top:buttonRect.top,bottom:buttonRect.bottom},
+        section: {top:sectionRect.top,bottom:sectionRect.bottom}
+      };
+    });
+    assert.equal(overlap.intersects, true, "test must place the AI launcher over the Visa Requirements card");
+    assert.equal(overlap.hidden, true, "AI launcher must be hidden and non-interactive while it overlaps Visa Requirements: " + JSON.stringify(overlap));
+    // Move the entire Visa Requirements card outside the viewport. Returning to page top
+    // is not a valid "clear" state because the card may still intersect the fixed launcher.
+    await page.evaluate(() => {
+      const section = document.querySelector("#fsg-prebook-visa");
+      window.scrollTo(0, section.offsetTop + section.offsetHeight + window.innerHeight);
+    });
+    await page.waitForFunction(() => {
+      const button = document.querySelector("#fsg-ai-button");
+      return button &&
+        !button.classList.contains("fsg-ai-visa-overlap") &&
+        button.getAttribute("aria-hidden") === "false" &&
+        !button.hasAttribute("tabindex") &&
+        getComputedStyle(button).pointerEvents !== "none";
+    });
+
+
     const order = await page.evaluate(() => {
       const flight = document.querySelector("#flights");
       const banner = document.querySelector("#fsg-prebook-visa");
