@@ -107,7 +107,8 @@ python scripts/import_osm_overpass.py \\
   --input data/source/mexico-city-overpass.json \\
   --output data/normalized/mexico-city-osm.json \\
   --max-elements 2000000 \\
-  --max-records 1000000
+  --max-records 1000000 \\
+  --country-code MX
 ```
 
-The importer caps input at 256 MiB, elements at 2 million and normalized POIs at 1 million by default; it validates coordinates, deduplicates stable OSM element IDs, preserves names/addresses/phone/opening-hours/source timestamps where present, and atomically replaces output only after successful conversion. It does not query public tile servers, make network calls or publish records. Every output remains `source_reported` and is blocked by the pack builder until ODbL attribution and share-alike review is approved. OSM-derived map tiles require a separate, licensed tile-generation and distribution pipeline; this POI importer does not create PMTiles or route graphs.
+The importer caps input at 256 MiB, elements at 2 million and normalized POIs at 1 million by default; it validates coordinates, deduplicates stable OSM element IDs, preserves names/addresses/phone/opening-hours/source timestamps where present, and atomically replaces output only after successful conversion. Pass `--country-code` for a country-bounded extract when OSM objects lack country tags; explicit source country tags that conflict with the requested country cause the import to fail rather than silently mislabel records. It does not query public tile servers, make network calls or publish records. Every output remains `source_reported` and is blocked by the pack builder until ODbL attribution and share-alike review is approved. OSM-derived map tiles require a separate, licensed tile-generation and distribution pipeline; this POI importer does not create PMTiles or route graphs.
