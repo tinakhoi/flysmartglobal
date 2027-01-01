@@ -46,7 +46,7 @@ The command exits non-zero if source/licence review is missing, a right is not e
 ## Test
 
 \`\`\`bash
-python -m unittest tests/test_travel_pack_builder.py
+python tests/test_travel_pack_builder.py
 \`\`\`
 
 Tests use synthetic fixtures only. They do not create or publish real POI data.
