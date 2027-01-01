@@ -1502,6 +1502,7 @@ async function handle(request,env,executionCtx){
   }
   if(path==="/api/safe-trip/share/location"&&method==="POST"){
     const b=await body(request);if(!b||typeof b.shareId!=="string"||!Number.isFinite(b.latitude)||!Number.isFinite(b.longitude)||Math.abs(b.latitude)>90||Math.abs(b.longitude)>180)return fail("Invalid location.");
+    if(b.accuracy!==undefined&&b.accuracy!==null&&(!Number.isFinite(b.accuracy)||b.accuracy<0||b.accuracy>100000))return fail("Invalid location accuracy.");
     const active=await env.DB.prepare("SELECT id FROM live_shares WHERE id=? AND owner_id=? AND active=1 AND expires_at>strftime('%Y-%m-%dT%H:%M:%fZ','now')").bind(b.shareId,user.id).first();if(!active){await env.DB.prepare("UPDATE live_shares SET active=0,stopped_at=strftime('%Y-%m-%dT%H:%M:%fZ','now'),ride_company='',vehicle_plate='',vehicle_color='',vehicle_model='',driver_name='',pickup='',destination='' WHERE id=? AND owner_id=?").bind(b.shareId,user.id).run();await env.DB.prepare("DELETE FROM live_locations WHERE share_id=?").bind(b.shareId).run();return fail("Sharing session has expired or is no longer active.",409);}
     await env.DB.prepare("INSERT INTO live_locations(share_id,latitude,longitude,accuracy,updated_at) VALUES(?,?,?,?,strftime('%Y-%m-%dT%H:%M:%fZ','now')) ON CONFLICT(share_id) DO UPDATE SET latitude=excluded.latitude,longitude=excluded.longitude,accuracy=excluded.accuracy,updated_at=excluded.updated_at").bind(b.shareId,b.latitude,b.longitude,Number.isFinite(b.accuracy)?b.accuracy:null).run();
     return json({ok:true},200,headers);
