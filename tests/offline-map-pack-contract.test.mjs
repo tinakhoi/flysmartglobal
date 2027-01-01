@@ -64,3 +64,14 @@ test("requires a PMTiles vector source placeholder in the signed style", () => {
 test("rejects a map archive without source attribution", () => {
   assert.equal(maps.validManifest(manifest({ attributions: [] })), false);
 });
+
+test("converts IndexedDB quota failures into actionable errors without suggesting the old map was removed", () => {
+  const error = maps.storageError(Object.assign(new Error("Storage full"), { name: "QuotaExceededError" }));
+  assert.match(error.message, /storage quota is full/i);
+  assert.match(error.message, /previously installed map has been preserved/i);
+});
+
+test("preserves ordinary download errors instead of masking their root cause", () => {
+  const original = new Error("SHA-256 checksum verification failed.");
+  assert.equal(maps.storageError(original), original);
+});
