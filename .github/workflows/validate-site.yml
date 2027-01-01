@@ -126,6 +126,7 @@ jobs:
           if [ "$READY" != "true" ]; then cat /tmp/fsg-http.log; exit 1; fi
           node tests/responsive-smoke.mjs
           node tests/ai-travel-intelligence-prototype-smoke.mjs
+          node tests/step-5-5-mobile-first-home-smoke.mjs
       - name: Translation handoff browser smoke
         timeout-minutes: 8
         run: |
