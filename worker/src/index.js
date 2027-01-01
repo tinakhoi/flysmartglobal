@@ -197,7 +197,7 @@ async function runTravelIntelligence(env,input,language){
       "Give specific, useful information for the exact destination, not generic travel advice. Distinguish verified source facts from practical suggestions and assumptions.",
       "Cite factual statements inline using [1], [2] matching the numbered evidence. Never invent citations. If evidence comes from Wikipedia/Wikivoyage or Open-Meteo, identify it as such, not as an official government source. If there are no sources, clearly say current evidence is unavailable.",
       mode==="planner"?"Create a day-by-day itinerary tailored to the supplied trip dates, duration, origin, travelers, budget and interests. Include morning/afternoon/evening, area/attraction, why it fits, transport considerations and items to verify. Do not fabricate costs.":mode==="destination"?"Provide a concise destination intelligence brief: best-known attractions/areas, distinctive local experiences/food, practical transport/arrival context, useful planning cautions and suggested next searches. Use the evidence to name real places.":"Answer the travel question directly. Use retrieved sources for factual claims, explain what is known versus not verified, and suggest the most useful next action.",
-      "Traveler request and context: "+JSON.stringify({...details,destinationGeography:evidence.place,currentWeatherAndForecast:evidence.weather,availableEvidenceProviders:evidence.providers}),
+      "Traveler request and context: "+JSON.stringify({...details,destinationGeography:evidence.place,currentWeatherAndForecast:evidence.weather,availableEvidenceProviders:evidence.providers,consentedTravelerProfile:input.travelerProfile||undefined}),
       "WEB AND OPEN-DATA EVIDENCE:\n"+sources.map((x,i)=>"["+String(i+1)+"] "+JSON.stringify(x)).join("\n")
     ].join("\n\n");
     for(const model of [TRAVEL_INTELLIGENCE_MODEL,TRAVEL_INTELLIGENCE_FALLBACK_MODEL]){
@@ -1124,6 +1124,17 @@ async function handle(request,env,executionCtx){
       if(travelIntelligenceLocalRate.size>5000)for(const [key,value] of travelIntelligenceLocalRate)if(value.resetAt<=now)travelIntelligenceLocalRate.delete(key);
       console.warn("D1 daily row-read quota exhausted; using bounded isolate-local rate limiting for AI chat.");
     }
+    if(path==="/api/chat"){
+      const chatUser=await currentUser(request,env);
+      if(chatUser){
+        try{
+          const profileRow=await env.DB.prepare("SELECT encrypted_profile,iv FROM traveler_profiles WHERE user_id=? AND ai_share_consent_at IS NOT NULL").bind(chatUser.id).first();
+          if(profileRow)payload.travelerProfile=await decryptTravelerProfile(profileRow.encrypted_profile,profileRow.iv,env.SESSION_SECRET);
+        }catch(error){
+          console.warn("Traveler profile context unavailable; continuing without private profile context.",String(error?.message||error).slice(0,180));
+        }
+      }
+    }
     const result=await runTravelIntelligence(env,payload,language);
     if(!result.ok)return fail(result.error,result.status||400);
     return json(result,200,{...headers,"Cache-Control":"no-store"});
@@ -1245,8 +1256,8 @@ async function handle(request,env,executionCtx){
   if(path==="/api/traveler/profile"&&method==="GET"){
     if(!user)return fail("Authentication required.",401);
     const row=await env.DB.prepare("SELECT encrypted_profile,iv,updated_at FROM traveler_profiles WHERE user_id=?").bind(user.id).first();
-    if(!row)return json({ok:true,profile:null,updatedAt:null},200,headers);
-    try{return json({ok:true,profile:await decryptTravelerProfile(row.encrypted_profile,row.iv,env.SESSION_SECRET),updatedAt:row.updated_at},200,headers);}
+    if(!row)return json({ok:true,profile:null,updatedAt:null,shareWithAI:false},200,headers);
+    try{return json({ok:true,profile:await decryptTravelerProfile(row.encrypted_profile,row.iv,env.SESSION_SECRET),updatedAt:row.updated_at,shareWithAI:Boolean(row.ai_share_consent_at)},200,headers);}
     catch{return fail("Traveler profile could not be decrypted. Contact support; no data was modified.",503);}
   }
   if(path==="/api/traveler/profile"&&method==="PUT"){
@@ -1255,9 +1266,18 @@ async function handle(request,env,executionCtx){
     if(!profile||b?.consent!==true)return fail("A valid traveler profile and explicit storage consent are required.",400);
     if(!env.SESSION_SECRET||env.SESSION_SECRET.length<32)return fail("Secure profile storage is unavailable.",503);
     const encrypted=await encryptTravelerProfile(profile,env.SESSION_SECRET);
-    await env.DB.prepare("INSERT INTO traveler_profiles(user_id,encrypted_profile,iv,consent_at,updated_at) VALUES(?,?,?,strftime('%Y-%m-%dT%H:%M:%fZ','now'),strftime('%Y-%m-%dT%H:%M:%fZ','now')) ON CONFLICT(user_id) DO UPDATE SET encrypted_profile=excluded.encrypted_profile,iv=excluded.iv,consent_at=excluded.consent_at,updated_at=excluded.updated_at").bind(user.id,encrypted.ciphertext,encrypted.iv).run();
+    await env.DB.prepare("INSERT INTO traveler_profiles(user_id,encrypted_profile,iv,consent_at,updated_at,ai_share_consent_at) VALUES(?,?,?,strftime('%Y-%m-%dT%H:%M:%fZ','now'),strftime('%Y-%m-%dT%H:%M:%fZ','now'),CASE WHEN ?=1 THEN strftime('%Y-%m-%dT%H:%M:%fZ','now') ELSE NULL END) ON CONFLICT(user_id) DO UPDATE SET encrypted_profile=excluded.encrypted_profile,iv=excluded.iv,consent_at=excluded.consent_at,updated_at=excluded.updated_at,ai_share_consent_at=excluded.ai_share_consent_at").bind(user.id,encrypted.ciphertext,encrypted.iv,b.shareWithAI===true?1:0).run();
     await audit(env,user.id,"traveler.profile.saved","traveler_profile",user.id,{fields:["passportNationality","passportType","residenceCountry","additionalNationalities","residenceDocuments"],encryptedAtRest:true});
-    return json({ok:true,profile,storage:"AES-256-GCM encrypted at rest",message:"Traveler profile saved with your consent. Passport/document numbers and document images are not collected."},200,headers);
+    return json({ok:true,profile,shareWithAI:b.shareWithAI===true,storage:"AES-256-GCM encrypted at rest",message:"Traveler profile saved with your consent. AI sharing is separately opt-in and can be revoked at any time. Passport/document numbers and document images are not collected."},200,headers);
+  }
+  if(path==="/api/traveler/profile/ai-sharing"&&method==="PATCH"){
+    if(!user)return fail("Authentication required.",401);
+    const b=await body(request);
+    if(!b||typeof b.enabled!=="boolean")return fail("Set enabled to true or false.",400);
+    const result=await env.DB.prepare("UPDATE traveler_profiles SET ai_share_consent_at=CASE WHEN ?=1 THEN strftime('%Y-%m-%dT%H:%M:%fZ','now') ELSE NULL END WHERE user_id=?").bind(b.enabled?1:0,user.id).run();
+    if(!Number(result?.meta?.changes||0))return fail("Save a traveler profile before changing AI sharing.",404);
+    await audit(env,user.id,b.enabled?"traveler.profile.ai_sharing_enabled":"traveler.profile.ai_sharing_revoked","traveler_profile",user.id,{});
+    return json({ok:true,shareWithAI:b.enabled},200,headers);
   }
   if(path==="/api/traveler/profile"&&method==="DELETE"){
     if(!user)return fail("Authentication required.",401);
