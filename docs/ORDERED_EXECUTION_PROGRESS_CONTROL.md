@@ -335,3 +335,14 @@ NaN
 
 
 - The Admin Discover implementation and its source-capture regression tests are now committed. It uses only the public catalogue, limits each invocation to 12 destinations, writes candidates for human recheck, and reports D1 quota exhaustion as SKIPPED rather than falsely claiming capture. Exact-HEAD CI is pending.
+
+
+## Step 5.7A — airport directory atomic rate-limit hardening (2027-01-01)
+- Route review found `GET /api/aviation/airports` used a separate D1 count followed by insert for its 60/minute IP limit. Concurrent requests could all observe a count below 60 and exceed the intended limit.
+- Replaced the check-and-insert pair with one conditional `INSERT ... SELECT ... WHERE COUNT(*) < 60` claim. The handler checks affected-row count and returns HTTP 429 when the claim is denied.
+- D1 daily quota/read-limit errors now fail closed with HTTP 503 and an explicit status before any FreeAirportDB provider request. No paid provider or quota bypass was introduced.
+- Extended `worker/test/aviation-airport-route-security.test.js` for atomic claim semantics, quota-failure 503, validation-before-D1, bounded provider request, timeout, attribution and non-fabricated provider failures.
+- Updated `docs/API_ROUTE_SECURITY_AUDIT.csv` for `/api/aviation/airports`. Evidence remains source/test-level; live D1 concurrency, Preview CORS/method matrix, remote migration parity and exact-HEAD CI remain pending.
+- Commits: handler `ced50188d7e501c3aa19bade7db7162a0417c8e5`; tests `503d005866a0a8e26b0ba95839f057e26c69585b`; audit `f666afa56816e44b2066d1f725a34b7153d1da7a`.
+- Visa Engine CI on the preceding progress revision `d8b3d6c`: 308 tests passed, 0 failed. Site Validation static JavaScript/HTML/sitemap/Emergency Assistance checks passed; the browser job was cancelled during responsive layout, so no overall browser/Preview pass is claimed.
+- Isolated SQLite 3.46.1 syntax/limit check admitted 60 of 65 sequential claims; this is not Cloudflare D1 concurrency or Preview evidence. No merge, Production deployment or paid usage.
