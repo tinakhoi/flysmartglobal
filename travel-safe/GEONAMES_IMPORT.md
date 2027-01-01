@@ -11,4 +11,4 @@ python scripts/import_geonames.py --input data/raw/allCountries.txt --output dat
 python scripts/build_travel_pack.py --input data/normalized/global-localities.json --output dist/travel-packs/global-v1.json --pack-id global-basic --version 1.0.0 --scope global
 \`\`\`
 
-GeoNames' public pages describe the dump as free under a Creative Commons Attribution licence and say commercial use is allowed. The exact licence version and redistribution conditions for the selected dump remain pending internal review. The builder will reject these records until the registry has explicit human approval.
+GeoNames' public pages describe the dump as free under a Creative Commons Attribution licence and say commercial use is allowed. The the exact licence version and redistribution conditions for the selected dump remain pending internal review. The registry uses `cc-by-unspecified` rather than assuming CC BY 4.0. The builder will reject these records until the registry has explicit human approval.
