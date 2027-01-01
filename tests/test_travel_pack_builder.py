@@ -45,6 +45,15 @@ class TravelPackBuilderTests(unittest.TestCase):
             command.extend(extra)
         return subprocess.run(command, capture_output=True, text=True)
 
+    def test_checksum_json_matches_browser_number_format(self):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("travel_pack_builder", BUILDER)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        value = [19.0, 1e-7, 1e20, 1e21]
+        self.assertEqual(module.canonical_json(value).decode("utf-8"),
+                         '[19,1e-7,100000000000000000000,1e+21]')
+
     def test_builds_valid_pack_and_digest(self):
         result = self.run_builder()
         self.assertEqual(result.returncode, 0, result.stderr)
