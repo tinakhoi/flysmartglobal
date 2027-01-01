@@ -336,3 +336,22 @@ test("Traveler Profile rejects non-object profiles and discards unrecognized ove
   assert.equal(state.profiles.size,1);
   assert.equal([...state.profiles.values()][0].profile_json.includes("xxxx"),false);
 });
+
+
+test("visa assistant requires explicit consent for saved, nested and legacy direct Traveler Profile payloads", async () => {
+  const payloads = [
+    { question: "Can I visit Japan?", useSavedTravelerProfile: true },
+    { question: "Can I visit Japan?", profile: { passportNationality: "VN", destinationCountry: "JP" } },
+    { question: "Can I visit Japan?", travelerProfile: { passportNationality: "VN", destinationCountry: "JP" } },
+    { question: "Can I visit Japan?", passportNationality: "VN", destinationCountry: "JP", passportType: "ordinary" }
+  ];
+  for (const payload of payloads) {
+    const state = makeEnv();
+    let aiCalls = 0;
+    state.env.AI = { async run() { aiCalls++; return { response: "must not run" }; } };
+    const response = await worker.fetch(req("/api/visa/assistant", "POST", payload), state.env);
+    assert.equal(response.status, 403, "profile context must be rejected without explicit consent");
+    assert.match((await json(response)).error, /explicit consent/i);
+    assert.equal(aiCalls, 0, "AI must not receive profile context before consent");
+  }
+});
