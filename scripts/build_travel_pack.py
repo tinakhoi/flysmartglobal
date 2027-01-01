@@ -282,11 +282,11 @@ def main():
     parser.add_argument("--signing-key", type=Path, help="Ed25519 private key PEM; keep this key outside the repository.")
     parser.add_argument("--key-id", help="Trusted public-key identifier paired with --signing-key.")
     args = parser.parse_args()
-    if bool(args.signing_key) != bool(args.key_id):
-        fail("--signing-key and --key-id must be supplied together.")
-    if args.signing_key and not args.signing_key.is_file():
-        fail("--signing-key must point to an existing private key file.")
     try:
+        if bool(args.signing_key) != bool(args.key_id):
+            fail("--signing-key and --key-id must be supplied together.")
+        if args.signing_key and not args.signing_key.is_file():
+            fail("--signing-key must point to an existing private key file.")
         build(args)
     except (OSError, json.JSONDecodeError, ValueError) as error:
         print(f"Travel Pack build rejected: {error}", file=sys.stderr)
