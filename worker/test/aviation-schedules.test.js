@@ -17,6 +17,33 @@ function envWithDb(extra={}){
 }
 function req(query){return new Request("https://api.example.test/api/aviation/airport-arrivals?"+query,{method:"GET"});}
 function statusReq(query){return new Request("https://api.example.test/api/aviation/flight-status?"+query,{method:"GET"});}
+function adminEnv(extra={}){
+  const env=envWithDb(extra);
+  env.DB={
+    prepare(sql){
+      return {
+        bind(){return this;},
+        async first(){
+          if(sql.includes("FROM sessions s JOIN users u"))return {id:"oag-admin-id",email:"oag-admin@example.com",role:"admin",status:"active",session_id:"oag-admin-session"};
+          if(sql.includes("SELECT SUM("))return {recent:0,daily:0};
+          return {n:0};
+        },
+        async all(){return {results:[]};},
+        async run(){return {meta:{changes:1}};}
+      };
+    }
+  };
+  return env;
+}
+async function adminCookie(secret){
+  const sid="oag-admin-session";
+  const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(secret),{name:"HMAC",hash:"SHA-256"},false,["sign"]);
+  const signature=Buffer.from(await crypto.subtle.sign("HMAC",key,new TextEncoder().encode(sid))).toString("base64url");
+  return "__Host-fsg_session="+encodeURIComponent(sid+"."+signature);
+}
+async function adminOagReq(query,env){
+  return new Request("https://api.example.test/api/aviation/oag-flights?"+query,{method:"GET",headers:{Cookie:await adminCookie(env.SESSION_SECRET)}});
+}
 
 test("known-flight status lookup is public for pre-booking visitors when provider is not configured",async()=>{
   const date=new Date(Date.now()+86400000).toISOString().slice(0,10);
@@ -217,7 +244,7 @@ test("OAG Flight Info refuses a lookup without a server-side subscription key",a
   globalThis.fetch=async()=>{called=true;throw new Error("OAG must not be called without a key");};
   try{
     const date=new Date(Date.now()+86400000).toISOString().slice(0,10);
-    const response=await worker.fetch(new Request("https://api.example.test/api/aviation/oag-flights?date="+date+"&origin=MEX"),envWithDb());
+    const response=await worker.fetch(await adminOagReq("date="+date+"&origin=MEX",adminEnv()));
     const body=await response.json();
     assert.equal(response.status,200);
     assert.equal(body.status,"OAG_PROVIDER_NOT_CONFIGURED");
@@ -230,9 +257,9 @@ test("OAG Flight Info validates date, airport, carrier and flight-number query b
   const originalFetch=globalThis.fetch;let called=false;
   globalThis.fetch=async()=>{called=true;throw new Error("invalid OAG query must not reach provider");};
   try{
-    const env=envWithDb({OAG_SUBSCRIPTION_KEY:"configured-test-key-123456"});
+    const env=adminEnv({OAG_SUBSCRIPTION_KEY:"configured-test-key-123456"});
     for(const query of ["date=2027-02-30&origin=MEX","date=2027-01-15&origin=BADCODE","date=2027-01-15&carrier=A","date=2027-01-15&flightNumber=123"]){
-      const response=await worker.fetch(new Request("https://api.example.test/api/aviation/oag-flights?"+query),env);
+      const response=await worker.fetch(await adminOagReq(query,env));
       assert.equal(response.status,400);
     }
     assert.equal(called,false);
@@ -252,7 +279,7 @@ test("OAG Flight Info maps real provider fields and keeps the subscription key s
   };
   try{
     const date="2027-01-15",secret="configured-test-key-123456";
-    const response=await worker.fetch(new Request("https://api.example.test/api/aviation/oag-flights?date="+date+"&origin=MEX&destination=JFK&carrier=AM&flightNumber=123"),envWithDb({OAG_SUBSCRIPTION_KEY:secret}));
+    const response=await worker.fetch(await adminOagReq("date="+date+"&origin=MEX&destination=JFK&carrier=AM&flightNumber=123",adminEnv({OAG_SUBSCRIPTION_KEY:secret})));
     const body=await response.json();
     assert.equal(response.status,200);
     assert.equal(body.status,"OAG_SCHEDULE_RESULTS");
@@ -273,7 +300,7 @@ test("OAG authentication and quota failures are reported distinctly without fabr
   try{
     for(const [status,expected] of [[401,"OAG_AUTHENTICATION_FAILED"],[429,"OAG_QUOTA_OR_RATE_LIMIT"]]){
       globalThis.fetch=async()=>new Response(JSON.stringify({error:"provider response"}),{status});
-      const response=await worker.fetch(new Request("https://api.example.test/api/aviation/oag-flights?date=2027-01-15&origin=MEX"),envWithDb({OAG_SUBSCRIPTION_KEY:"configured-test-key-123456"}));
+      const response=await worker.fetch(await adminOagReq("date=2027-01-15&origin=MEX",adminEnv({OAG_SUBSCRIPTION_KEY:"configured-test-key-123456"})));
       const body=await response.json();
       assert.equal(response.status,200);
       assert.equal(body.status,expected);
