@@ -13,6 +13,12 @@ async function derive(password,salt){
   const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(password),"PBKDF2",false,["deriveBits"]);
   return b64(await crypto.subtle.deriveBits({name:"PBKDF2",salt:unb64(salt),iterations:PASSWORD_ITERATIONS,hash:"SHA-256"},key,256));
 }
+function safeEqual(left,right){
+  if(typeof left!=="string"||typeof right!=="string"||left.length!==right.length)return false;
+  let diff=0;
+  for(let i=0;i<left.length;i++)diff|=left.charCodeAt(i)^right.charCodeAt(i);
+  return diff===0;
+}
 async function sign(payload,secret){
   const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(secret),{name:"HMAC",hash:"SHA-256"},false,["sign"]);
   return b64(await crypto.subtle.sign("HMAC",key,new TextEncoder().encode(payload)));
@@ -103,7 +109,7 @@ async function verifyRegistration(request,env,headers){
     return fail("The verification code has expired. Start registration again.",410);
   }
   if(Number(draft.failed_attempts)>=Number(draft.max_attempts))return fail("Too many incorrect codes. Start registration again.",429);
-  if(await sign(challengeId+"|"+code,env.SESSION_SECRET)!==draft.challenge_hash){
+  if(!safeEqual(await sign(challengeId+"|"+code,env.SESSION_SECRET),draft.challenge_hash)){
     await env.DB.prepare("UPDATE verification_challenges SET failed_attempts=failed_attempts+1 WHERE id=? AND consumed_at IS NULL").bind(challengeId).run();
     return fail("The verification code is incorrect.",401);
   }
