@@ -288,3 +288,5 @@ For every checkbox above, record:
 - Updated `docs/API_ROUTE_SECURITY_AUDIT.csv` for both routes. Evidence remains source/test-level; D1 concurrency and authenticated Preview runtime checks are still open.
 - Commits: handler `526f9ad5f9b904c4a80d45ad73773a2bb33a4c1c`; tests `cc6dabc1d962409b666a2bb7fa87e635d966c374`; audit update `1983a5d326d79c76d9b4f72f8d9130b958f8b4e6`.
 - CI workflow runs were not returned for the new commits in the available GitHub workflow lookup. Do not mark the new regression tests as executed or passed; exact-HEAD CI and Preview checks remain pending. No merge or Production deployment performed.
+
+- Additional isolated SQL syntax/behavior check executed against SQLite 3.46.1: invitation claim admitted exactly 10 of 12 attempts; GPS first write succeeded, immediate second write was rejected, and a foreign owner write was rejected. This validates SQL syntax and core conditional semantics only; it is not a substitute for Cloudflare D1 concurrency or Preview integration evidence.
