@@ -64,5 +64,57 @@ class OSMOverpassImportTests(unittest.TestCase):
             MODULE.convert({"places":[]})
 
 
+    def test_maps_airport_emergency_park_beach_and_ferry_categories(self):
+        tags = [
+            ({"aeroway":"aerodrome","name":"Airport"}, "airport"),
+            ({"aeroway":"terminal","name":"Terminal"}, "airport_terminal"),
+            ({"amenity":"fire_station","name":"Fire"}, "fire_station"),
+            ({"leisure":"park","name":"Park"}, "park"),
+            ({"natural":"beach","name":"Beach"}, "beach"),
+            ({"amenity":"ferry_terminal","name":"Ferry"}, "ferry_terminal"),
+        ]
+        elements = [{"type":"node","id":i+1,"lat":19.4,"lon":-99.1,"tags":item[0]} for i,item in enumerate(tags)]
+        places = MODULE.convert({"elements":elements})
+        self.assertEqual([item["category"] for item in places], sorted([item[1] for item in tags], key=lambda value: f"osm-node-{[x[1] for x in tags].index(value)+1}"))
+
+    def test_rejects_element_count_above_configured_limit(self):
+        document = {"elements":[
+            {"type":"node","id":1,"lat":1,"lon":1,"tags":{"amenity":"hospital","name":"A"}},
+            {"type":"node","id":2,"lat":2,"lon":2,"tags":{"amenity":"hospital","name":"B"}},
+        ]}
+        with self.assertRaisesRegex(ValueError, "element count exceeds"):
+            MODULE.convert(document, max_elements=1)
+
+    def test_rejects_poi_count_above_configured_limit(self):
+        document = {"elements":[
+            {"type":"node","id":1,"lat":1,"lon":1,"tags":{"amenity":"hospital","name":"A"}},
+            {"type":"node","id":2,"lat":2,"lon":2,"tags":{"amenity":"hospital","name":"B"}},
+        ]}
+        with self.assertRaisesRegex(ValueError, "POI count exceeds"):
+            MODULE.convert(document, max_records=1)
+
+    def test_invalid_nan_coordinates_are_skipped(self):
+        document = {"elements":[
+            {"type":"node","id":1,"lat":float("nan"),"lon":1,"tags":{"amenity":"hospital","name":"Bad"}},
+            {"type":"node","id":2,"lat":1,"lon":1,"tags":{"amenity":"hospital","name":"Good"}},
+        ]}
+        self.assertEqual([x["id"] for x in MODULE.convert(document)], ["osm-node-2"])
+
+    def test_atomic_file_import_preserves_previous_output_on_rejection(self):
+        import json, tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "input.json"
+            output = Path(directory) / "output.json"
+            source.write_text(json.dumps({"elements":[
+                {"type":"node","id":1,"lat":1,"lon":1,"tags":{"amenity":"hospital","name":"A"}},
+                {"type":"node","id":2,"lat":2,"lon":2,"tags":{"amenity":"hospital","name":"B"}},
+            ]}), encoding="utf-8")
+            output.write_text("previous", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "POI count exceeds"):
+                MODULE.convert_file(source, output, max_records=1)
+            self.assertEqual(output.read_text(encoding="utf-8"), "previous")
+
+
 if __name__ == "__main__":
     unittest.main()
