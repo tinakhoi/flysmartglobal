@@ -372,3 +372,6 @@ NaN
 
 ## Dynamic route inventory correction
 - The My Trips write limiter now uses an anchored path.match route for /api/trips/{id}, rather than a broad startsWith prefix. Added the regex route to the accounts-trips module registry and Worker inventory; the platform contract now explicitly checks dynamic regex matchers as well as exact and prefix matchers.
+
+
+- Dynamic My Trips route ownership and inventory coverage are now included in the platform contract; the route uses a bounded ID regex and all database writes remain owner-scoped.
