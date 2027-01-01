@@ -144,7 +144,7 @@
         nextIndex = 0;
       } else if (offset > 0 && response.status === 206) {
         const range = response.headers.get("Content-Range") || "";
-        const match = /^bytes (\\d+)-(\\d+)\\/(\\d+)$/.exec(range);
+        const match = /^bytes (\d+)-(\d+)\/(\d+)$/.exec(range);
         if (!match || Number(match[1]) !== offset || Number(match[2]) < offset ||
             Number(match[2]) >= total || Number(match[3]) !== total) {
           throw new Error("Server returned an invalid byte range; partial data was retained.");
