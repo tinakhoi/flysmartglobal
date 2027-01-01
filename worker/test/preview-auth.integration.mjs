@@ -109,6 +109,26 @@ const loadedProfile = await request("/api/traveler/profile", { headers: { Cookie
 assert.equal(loadedProfile.response.status, 200);
 assert.deepEqual(loadedProfile.data.profile, travelerProfile);
 
+// A second authenticated account must never read, overwrite or delete the first owner's profile.
+const secondEmail = `a2-owner-isolation-${randomUUID()}@example.com`;
+const secondPassword = `A2-owner-isolation-${randomUUID()}-StrongPass`;
+const secondRegistration = await request("/api/auth/register", {
+  method: "POST",
+  body: JSON.stringify({ email: secondEmail, password: secondPassword })
+});
+assert.equal(secondRegistration.response.status, 200, JSON.stringify(secondRegistration.data));
+const secondCookie = (secondRegistration.response.headers.get("set-cookie") || "").split(";")[0];
+assert.match(secondCookie, /^__Host-fsg_session=/);
+const secondInitialProfile = await request("/api/traveler/profile", { headers: { Cookie: secondCookie } });
+assert.equal(secondInitialProfile.response.status, 200);
+assert.equal(secondInitialProfile.data.profile, null, "second account must not see the first owner's profile");
+const secondDeleteAttempt = await request("/api/traveler/profile", { method: "DELETE", headers: { Cookie: secondCookie } });
+assert.equal(secondDeleteAttempt.response.status, 200);
+const firstProfileAfterSecondDelete = await request("/api/traveler/profile", { headers: { Cookie: cookie } });
+assert.equal(firstProfileAfterSecondDelete.response.status, 200);
+assert.deepEqual(firstProfileAfterSecondDelete.data.profile, travelerProfile, "second account must not delete the first owner's profile");
+console.log("Traveler Profile owner-isolation staging integration passed for two independent accounts.");
+
 const deletedProfile = await request("/api/traveler/profile", {
   method: "DELETE",
   headers: { Cookie: cookie }
