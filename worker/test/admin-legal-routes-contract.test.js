@@ -102,3 +102,20 @@ test("admin legal route handlers remain behind the global authenticated API boun
     assert.ok(route > boundary, `${path} must be evaluated after the global authentication boundary`);
   }
 });
+
+
+test("public visa application and airport catalogue routes are GET-only", () => {
+  assert.ok(worker.includes('if(path==="/api/visa/applications"&&method==="GET")'));
+  assert.ok(worker.includes('if(path==="/api/aviation/airports"&&method==="GET")'));
+  assert.equal(worker.includes('if(path==="/api/visa/applications"&&method==="POST")'), false);
+  assert.equal(worker.includes('if(path==="/api/aviation/airports"&&method==="POST")'), false);
+});
+
+test("My Trips exposes only its documented collection and owner-scoped item methods", () => {
+  assert.ok(worker.includes('if(path==="/api/trips"&&method==="GET")'));
+  assert.ok(worker.includes('if(path==="/api/trips"&&method==="POST")'));
+  assert.match(worker, /const tripMatch=path\.match\(\/\^\\\/api\\\/trips\\\/\(\[\\w-\]\+\)\$\/\)/);
+  assert.ok(worker.includes('tripMatch&&method==="PUT"'));
+  assert.ok(worker.includes('tripMatch&&method==="DELETE"'));
+  assert.equal(worker.includes('if(path==="/api/trips"&&method==="DELETE")'), false);
+});
