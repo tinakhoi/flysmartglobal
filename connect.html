@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="theme-color" content="#101827">
+  <title>FLYSMART CONNECT — Create account</title>
+  <style>
+    :root{color-scheme:light;--ink:#152238;--muted:#617087;--line:#dbe3ed;--brand:#1457c5;--bg:#f3f6fb}
+    *{box-sizing:border-box}body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;display:grid;place-items:center;padding:24px}
+    main{width:min(100%,480px);background:#fff;border:1px solid var(--line);border-radius:22px;padding:clamp(24px,6vw,40px);box-shadow:0 18px 50px #1d355710}
+    .brand{font-size:13px;font-weight:800;letter-spacing:.13em;color:var(--brand)}h1{font-size:30px;line-height:1.15;margin:12px 0 8px}p{color:var(--muted);margin:0 0 22px}
+    label{display:block;font-size:14px;font-weight:650;margin:14px 0 6px}input{width:100%;border:1px solid var(--line);border-radius:11px;padding:13px 14px;font:inherit;color:var(--ink);background:#fff}input:focus{outline:3px solid #1457c525;border-color:var(--brand)}
+    button{width:100%;border:0;border-radius:11px;padding:14px 16px;background:var(--brand);color:white;font:inherit;font-weight:750;margin-top:20px;cursor:pointer}button:disabled{opacity:.6;cursor:wait}
+    .status{min-height:24px;margin-top:14px;font-size:14px;color:var(--muted);overflow-wrap:anywhere}.status.error{color:#a32b2b}.status.success{color:#176b45}
+    .fine{font-size:12px;margin-top:18px}.hidden{display:none!important}.code{letter-spacing:.35em;font-size:22px;text-align:center}
+    a{color:var(--brand)}@media(max-width:420px){body{padding:12px}main{border-radius:16px;padding:22px}}
+  </style>
+</head>
+<body>
+  <main>
+    <div class="brand">FLYSMART GLOBAL</div>
+    <h1>Create your Connect account</h1>
+    <p>Private by default. Your email must be verified before the account is created. Passport or government ID is not required.</p>
+    <form id="registration-form">
+      <label for="email">Email address</label>
+      <input id="email" name="email" type="email" autocomplete="email" maxlength="254" required>
+      <label for="username">Username</label>
+      <input id="username" name="username" autocomplete="username" minlength="3" maxlength="24" pattern="[A-Za-z0-9._]{3,24}" required>
+      <label for="displayName">Display name</label>
+      <input id="displayName" name="displayName" autocomplete="nickname" maxlength="60" required>
+      <label for="password">Password</label>
+      <input id="password" name="password" type="password" autocomplete="new-password" minlength="12" maxlength="128" required>
+      <button type="submit">Send verification code</button>
+    </form>
+    <form id="verification-form" class="hidden">
+      <label for="otp">Six-digit email verification code</label>
+      <input id="otp" name="otp" class="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" minlength="6" maxlength="6" required>
+      <button type="submit">Verify email & create account</button>
+    </form>
+    <div id="status" class="status" role="status" aria-live="polite"></div>
+    <p class="fine">Phone OTP and Google/Apple sign-in will be enabled in later integration phases after provider configuration and security testing. Never share your verification code.</p>
+  </main>
+  <script src="/connect.js" defer></script>
+</body>
+</html>
