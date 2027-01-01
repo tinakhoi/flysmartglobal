@@ -307,3 +307,17 @@ For every checkbox above, record:
 NaN
 
 - FlightByte provider quota protection is now explicit for both service classes: 120 lookups per calendar month and 3 watched-flight subscriptions per calendar month across the shared free provider account. Both limits use atomic D1 claim statements, occur before provider calls, preserve cache-hit behavior, and fail closed when D1 quota prevents the allowance check. Regression coverage is included.
+
+
+## Owner-requested International Secure MVP requirements — 2027-01-01
+**Status: RECORDED IN ROADMAP; implementation and acceptance remain pending by module.**
+- Added the detailed product requirements in `docs/INTERNATIONAL_MVP_PRODUCT_REQUIREMENTS.md`. This is a cross-cutting acceptance addendum to the existing ordered execution sequence, not a duplicate roadmap and not evidence that features are implemented.
+- Product target: operational international MVP for responsive website/desktop browsers, Android and iPhone/iOS, with one canonical backend/API/database and controlled cross-device account sync. Native Windows/macOS desktop application is not in scope unless justified and approved separately.
+- Added explicit affiliate-first business requirements: partner/network/direct integrations, link/deeplink/sub-ID tracking, click/redirect and partner-sourced conversion/commission lifecycle, campaign management and reconciliation. Clicks must never be represented as bookings or confirmed commission.
+- Added Universal Search integrity, source/freshness/license metadata, brand/design system and owner design-approval gate before broad UI redesign.
+- Added FLYSMART TRAVEL SAFE offline maps/directory/emergency/documents requirements, commercial data licensing/attribution, encrypted local-only personal documents, no fabricated emergency numbers, and real-device Android/iPhone Airplane Mode acceptance.
+- Added backend/admin architecture, security/privacy controls, CI/CD/operations, cross-browser/device/integration/performance/offline/security testing, evidence-based acceptance, itemized cost/timeline proposal and handover requirements.
+- Explicit exclusions reaffirmed: FLY Chain, FLY Coin, FLYUSD, blockchain, wallet, crypto payment and FlutterFlow. No paid provider, paid tier, native desktop app, Production release or unapproved spend.
+- Repository baseline and reusable code must be audited before architecture/stack changes. Existing ordered sequence remains 5.7A → 5.3 → 5.1 → 5.4 → 5.2 → 5.5 → 5.6 → 5.7B → 5.8; requirements above become acceptance criteria across the relevant steps.
+- Requirements document commit: `e8178f4c88830b736aa072e112c055c628548673`.
+- Next gate: complete the current repository/security audit and publish the architecture, technology, database/API/mobile diagrams, phased timeline and cost register for owner review. Figma/prototype/design approval precedes broad UI implementation. No feature may be marked PASS without current runtime/device evidence.
