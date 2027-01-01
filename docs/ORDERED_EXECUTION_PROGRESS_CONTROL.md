@@ -1,6 +1,6 @@
 # FLYSMARTGLOBAL — Ordered Execution & Acceptance Control
 
-Last reconciled: 2027-01-01 / integration branch snapshot (refresh commit and workflow evidence on every update).
+Last reconciled: 2027-01-01 / exact integration candidate b3dded1680e8fede3182ea12038016c5138c2984.
 Integration PR: #247 — Draft, not merged.
 Execution branch: build/global-integrated-platform.
 Release boundary: no merge to main, Production deployment, paid provider activation, paid-plan upgrade, destructive D1 operation or real-money movement without explicit owner approval.
@@ -23,7 +23,7 @@ Do not start the next step until the current step's required acceptance gate is 
 
 ## 2. Current overall position
 
-**Current working step: 5.5 — Mobile-First Homepage & Global Search Experience (PARTIAL / NOT ACCEPTED).** Steps 5.7A, 5.3, 5.1, 5.4 and 5.2 still have documented PARTIAL/NOT ACCEPTED gates; quota-dependent live checks are BLOCKED/SKIPPED per owner instruction, not passed. 5.7A, 5.3 and 5.1 remain PARTIAL/NOT ACCEPTED; owner explicitly instructed that quota-dependent live checks be recorded BLOCKED/SKIPPED and independent work continue.
+**Current working step: 5.5 — Mobile-First Homepage & Global Search Experience (PARTIAL / NOT ACCEPTED).** Exact candidate `b3dded1680e8fede3182ea12038016c5138c2984`; PR #247 remains Draft. On this SHA, Site Validation run `53126208560`, Android Translator run `53126208588`, and Visa Engine run `53126208554` all completed successfully. Step 5.5 responsive/browser smoke, screenshot artifact upload, translator, admin, destination, My Trips, flight-alert, pre-booking visa and Visa & Immigration smoke checks passed. The matching immutable Pages Preview deployed and passed homepage/API bridge, direct Gemini chat, anonymous auth-boundary, Workers AI 102-code catalogue and 15-locale route checks. These CI/Preview results do not complete any step whose live D1/provider/device/credentialed or owner-visual acceptance gate remains open. Cloudflare D1 daily row-read quota 7500 still BLOCKS legal coverage, visa-assistant evidence reads and A2 credentialed Preview auth; these were explicitly SKIPPED/BLOCKED, not passed. Continue independent non-D1 work as instructed, while preserving the mandatory order and release boundary.
 
 The architecture inventory and module/path registry exist. The integration branch contains the unified blueprint, route audit, module registry and Draft PR #247. Route audit snapshot: 85 literal route matchers total; all 85 now have some source plus static/regression-test evidence (60 PARTIAL_SOURCE_AND_TEST_EVIDENCE, 22 PARTIAL_SOURCE_TEST_EVIDENCE, 2 SOURCE_AND_TEST_REVIEWED, 1 PARTIAL_SOURCE_TEST_AND_PREVIEW_EVIDENCE). Only 1 route currently has partial Preview evidence; 84 still lack direct Preview runtime certification. These counts are evidence coverage, not acceptance. Full credentialed role/owner matrix and remote D1 migration parity remain outstanding. Cloudflare D1 daily quota 7500 / D1_DAILY_ROW_READ_LIMIT blocked some live checks; those are explicitly BLOCKED/SKIPPED, never PASS.
 
@@ -116,7 +116,7 @@ Substeps:
 Partial profile foundation already in branch: encrypted owner-scoped CRUD, separate AI-sharing consent, /api/chat context only for authenticated opted-in owner, and explicit Pre-Booking autofill of blank fields. Visa Assistant, My Trips, export/edit/retention UI and full cross-module acceptance remain open.
 
 ### Step 5.5 — Mobile-First Homepage, Global Search & Navigation
-**Status: SPECIFIED; implementation not started/accepted.**
+**Status: PARTIAL / NOT ACCEPTED.** On candidate `b3dded1680e8fede3182ea12038016c5138c2984`, responsive checks passed at 320/360/390/768/1024/1440px; mobile-first prototype, homepage readiness dialog, quick actions, navigation, destination search and associated browser smokes passed. Screenshot artifact upload passed. Matching Pages Preview deployment and 15-locale routing passed. Remaining: owner visual review of screenshots, full locale/accessibility and real route matrix, final cross-device acceptance, plus any D1-dependent connected surfaces. Do not mark accepted from CI alone.
 
 Substeps are defined in docs/STEP_5_5_MOBILE_FIRST_SEARCH_EXPERIENCE.md: 5.5.1 current-shell audit; 5.5.2 Home→Explore→Service prototype; 5.5.3 homepage/global-search redesign; 5.5.4 popup/navigation/accessibility hardening; 5.5.5 320/360/390px, tablet/desktop and locale browser acceptance. Preserve approved hero copy “Where Do You Want to Go?” and “Everything You Need for Your Next Journey.” Bottom nav: HOME / EXPLORE / MY TRIP / SAFETY / ACCOUNT. No Production change without owner approval.
 
@@ -479,3 +479,15 @@ The 10-day timeline is the delivery target, not a promise that quota/provider/se
 - Staging run 53107837743 passed Worker tests and local D1 migration validation, but remote staging migration hit Cloudflare D1 daily row-read quota code 7500. Secret sync, staging Worker deployment, OAG live checks and dependent staging API tests were skipped. Overall workflow SUCCESS is not a staging deployment or live-runtime PASS.
 - The earlier 53107696364 staging Run Failed (317/318) was a stale-revision test-mock mismatch: the cooldown mock searched SQL text for the bound string legal, which is not embedded in the SQL statement. The later branch revision changed the mock to target the actual -10 minutes SQL predicate; Visa Engine run 53107840921 then passed on 7672f4e. This was a test fixture issue, not a production handler failure.
 - Current HEAD remains Draft/open; no merge or Production deployment. Continue Step 5.7A, and do not claim current-HEAD CI, remote D1 parity or live runtime acceptance until verified.
+
+
+### Exact-head CI / Preview evidence — 2027-01-01
+- Candidate SHA: `b3dded1680e8fede3182ea12038016c5138c2984`; Draft PR #247.
+- Site Validation: workflow run `53126208560` / run #5397 — SUCCESS; job `164512316056`; no failed steps. Responsive layout, Step 5.5 homepage and mobile-first prototype, translator handoff, Step 5.2 translator, Step 5.3 admin, destination search, My Trips, flight-price alerts, pre-booking visa and Visa & Immigration browser checks all passed. Screenshot artifact upload passed.
+- Android Translator: workflow run `53126208588` / run #272 — SUCCESS; compile, unit tests and debug APK artifact upload passed. Physical-device acceptance remains open.
+- Visa Engine: workflow run `53126208554` / run #1485 — SUCCESS; syntax, isolated SQLite migrations and Worker regression suite passed.
+- Exact immutable Pages Preview: `https://fbd47b68.flysmartglobal.pages.dev`. Preview deployment and Pages Advanced Mode Worker activation passed. `/api/health` returned 200 with API bridge marked proxied. Gemini chat POST returned 200 and generated the expected smoke reply using Gemini; GET correctly returned 405. Preview anonymous auth boundaries passed: `/api/admin/overview` 401; admin Visa application-office and application-route endpoints 403. Workers AI catalogue returned 102 language codes. Step 5.4 Preview smoke passed 15 locale routes, explicit English fallbacks and existing ES/VI pages.
+- Preview health evidence reports D1 binding configured; FlightByte, OAG, Travelpayouts, Workers AI and Resend credentials/bindings are present where reported, but live provider verification is `not_probed`. Do not describe these as live provider connectivity.
+- BLOCKED/SKIPPED due Cloudflare D1 daily row-read quota: legal coverage could not be read; visa assistant correctly failed closed with 503 and made no eligibility decision; A2 credentialed Preview authentication integration was skipped. These are not PASS. No quota bypass or paid upgrade was attempted.
+- Prior Step 5.5 failure on PR #251 (`53124992536`) was traced to the local static smoke navigating to `/en/` where Python's static server returned 404, while the locale fallback is a Cloudflare Pages Advanced Mode Worker behavior. The current integrated homepage smoke uses the root route for static local browser testing; locale behavior is independently covered by the matching Pages Preview smoke. The old failed run remains in history and is not erased.
+- Next work: continue independent non-D1 portions of the ordered roadmap; defer only D1-dependent checks until quota reset. Keep PR Draft and do not merge/deploy Production without explicit owner approval.
