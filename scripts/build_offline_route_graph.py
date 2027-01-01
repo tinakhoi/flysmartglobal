@@ -185,6 +185,28 @@ def sign_manifest(manifest, key_path: Path, key_id: str):
         manifest["signature"]={"algorithm":"Ed25519","key_id":key_id,"value":base64.b64encode(signature.read_bytes()).decode("ascii")}
 
 
+def require_approved_osm_rights(source_registry_path, license_registry_path):
+    source_doc=json.loads(Path(source_registry_path).read_text(encoding="utf-8"))
+    license_doc=json.loads(Path(license_registry_path).read_text(encoding="utf-8"))
+    sources={item.get("id"):item for item in source_doc.get("sources",[]) if isinstance(item,dict)}
+    licenses={item.get("id"):item for item in license_doc.get("licenses",[]) if isinstance(item,dict)}
+    source=sources.get("openstreetmap"); license_record=licenses.get("odbl-1.0")
+    if not source or not license_record:
+        fail("OSM source and ODbL 1.0 licence must exist in the approved registries before signing.")
+    for label,record in (("source",source),("licence",license_record)):
+        if record.get("review_status")!="approved" or not record.get("reviewed_by") or not record.get("reviewed_at"):
+            fail(f"OSM {label} is not human-reviewed and approved; unsigned candidate only.")
+        evidence=record.get("evidence_urls")
+        if not isinstance(evidence,list) or not evidence or any(not isinstance(url,str) or not url.startswith("https://") for url in evidence):
+            fail(f"OSM {label} approval requires HTTPS evidence URLs.")
+    for field in ("commercial_use","storage","modification","redistribution"):
+        if license_record.get(field) is not True:
+            fail(f"OSM ODbL registry does not explicitly permit {field}.")
+    if license_record.get("share_alike") is not True or not license_record.get("share_alike_compliance"):
+        fail("OSM ODbL share-alike compliance plan must be documented before signing.")
+    return source,license_record
+
+
 def build(args):
     if not re.fullmatch(r"[a-z0-9][a-z0-9-]{1,79}",args.pack_id):
         fail("--pack-id must be a lowercase stable identifier.")
@@ -196,6 +218,9 @@ def build(args):
         fail("--graph-url must be HTTPS.")
     if (args.signing_key is None) != (args.key_id is None):
         fail("--signing-key and --key-id must be supplied together.")
+    approved_source=approved_license=None
+    if args.signing_key:
+        approved_source,approved_license=require_approved_osm_rights(args.source_registry,args.license_registry)
     if not args.input.is_file() or args.input.stat().st_size>MAX_INPUT_BYTES:
         fail("Overpass input is missing or exceeds the 256 MiB limit.")
     bounds=parse_bounds(args.bounds)
@@ -216,6 +241,9 @@ def build(args):
         "license_registry_version":args.license_registry_version,
         "publication_status":"pending_review"
     }
+    if approved_source and approved_license:
+        manifest["source_review"]={"reviewed_by":approved_source["reviewed_by"],"reviewed_at":approved_source["reviewed_at"],"evidence_urls":approved_source["evidence_urls"]}
+        manifest["license_review"]={"reviewed_by":approved_license["reviewed_by"],"reviewed_at":approved_license["reviewed_at"],"evidence_urls":approved_license["evidence_urls"],"share_alike_compliance":approved_license["share_alike_compliance"]}
     if args.signing_key:
         manifest["publication_status"]="signed_candidate_pending_release_review"
         sign_manifest(manifest,args.signing_key,args.key_id)
@@ -236,6 +264,8 @@ def main():
     parser.add_argument("--graph-url",required=True)
     parser.add_argument("--source-registry-version",default="1")
     parser.add_argument("--license-registry-version",default="1")
+    parser.add_argument("--source-registry",type=Path,default=Path(__file__).resolve().parents[1]/"travel-safe/registries/source-registry.json")
+    parser.add_argument("--license-registry",type=Path,default=Path(__file__).resolve().parents[1]/"travel-safe/registries/license-registry.json")
     parser.add_argument("--max-elements",type=int,default=MAX_ELEMENTS)
     parser.add_argument("--max-nodes",type=int,default=MAX_NODES)
     parser.add_argument("--max-ways",type=int,default=MAX_WAYS)
