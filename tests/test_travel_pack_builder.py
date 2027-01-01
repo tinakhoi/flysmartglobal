@@ -64,6 +64,16 @@ class TravelPackBuilderTests(unittest.TestCase):
         self.assertEqual(package["manifest"]["scope"], "destination")
         self.assertEqual(len(package["manifest"]["places_sha256"]), 64)
         self.assertEqual(package["places"][0]["id"], "fixture-1")
+    def test_accepts_restaurant_supermarket_and_market_categories(self):
+        for category in ("restaurant", "supermarket", "food_market", "market",
+                         "farmers_market", "street_market", "night_market"):
+            with self.subTest(category=category):
+                self.place["category"] = category
+                self.input.write_text(json.dumps([self.place]), encoding="utf-8")
+                result = self.run_builder()
+                self.assertEqual(result.returncode, 0, result.stderr)
+                package = json.loads(self.output.read_text(encoding="utf-8"))
+                self.assertEqual(package["places"][0]["category"], category)
 
     def test_builds_ed25519_signed_pack_when_private_key_is_supplied(self):
         import base64
