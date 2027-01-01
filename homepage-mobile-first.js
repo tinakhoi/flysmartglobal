@@ -72,6 +72,8 @@
     }
     quick.append(heading,grid);
     main.insertAdjacentElement("afterbegin",quick);
+    const serviceDiscovery=main.querySelector(".fsg-service-discovery");
+    if(serviceDiscovery) quick.insertAdjacentElement("afterend",serviceDiscovery);
 
     search.addEventListener("submit",event=>{
       event.preventDefault();
