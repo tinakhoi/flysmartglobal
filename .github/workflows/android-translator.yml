@@ -9,6 +9,7 @@ on:
     branches:
       - main
       - feature/step-5-2-native-offline-translator
+      - feat/oag-flight-info-integration
     paths:
       - "android/**"
       - ".github/workflows/android-translator.yml"
