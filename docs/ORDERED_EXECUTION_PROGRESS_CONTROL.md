@@ -246,3 +246,13 @@ For every checkbox above, record:
 - Added an audit event after the admin-triggered Travelpayouts finance sync completes. The event records only aggregate counts (actions, payouts, balance snapshots, failures) and skip reason; it deliberately excludes provider tokens, raw payloads, payment identifiers and comments.
 - Added `worker/test/admin-affiliate-finance-audit.test.js` source-contract coverage for the admin role gate, sync invocation, sanitized audit metadata and bounded admin analytics result sets.
 - This is source-contract evidence only. Live Travelpayouts synchronization, audit-write behavior under D1 failure, and role-matrix HTTP integration remain unverified. No paid provider was enabled and no money was moved.
+
+
+## Latest execution update — Safe Trip authentication boundary and quota-aware CI
+- Fixed a high-severity anonymous-access defect: the /api/safe-trip/* route family previously resolved user but did not enforce an authentication guard before dereferencing user.id; anonymous requests could reach a TypeError/500 path. Added an explicit 401 guard before any Safe Trip handler or D1 access.
+- Added worker/test/safe-trip-auth-boundary.test.js to assert six Safe Trip routes reject anonymous callers with 401 and make zero D1 calls.
+- Flight price calendar now has a 20/minute per-IP D1 rate limit, bounded isolate-local fallback only for explicit D1 daily-read quota exhaustion, a cache key covering origin/destination/month/currency/market, and a 15-minute Worker cache. Added source-contract regression coverage.
+- Added authenticated owner-scoped FlightByte notification list regression coverage (LIMIT 100 and mark-read user predicate).
+- Fixed Site Validation Gemini quota handling: only explicit Google Free Tier daily-request quota markers are recorded as SKIPPED with a Step Summary; routing, malformed responses and other AI errors still fail.
+- Audit worksheet now records 80/85 route matchers with source plus static/regression-test evidence, 5 source-only (visa cross-check/intelligence/document types/official portals/reference data), and 0 OPEN rows. Partial evidence is not runtime certification.
+- Visa Engine on prior code candidate eb5d1cc passed 287/287 tests. The latest Safe Trip auth fix is awaiting its own pull-request CI run. Staging remote migration remains SKIPPED when Cloudflare D1 daily row-read quota returns code 7500; local migrations and Worker tests continue.
