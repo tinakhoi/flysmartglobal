@@ -134,3 +134,40 @@ test("manual global visa sync trigger is restricted to an authenticated Super Ad
   assert.equal((await adminResponse.json()).error, "Super Admin access required.");
   assert.equal(administrator.queries.length, 1, "ordinary admins must be denied immediately after session validation");
 });
+
+
+test("manual global visa sync returns an explicit skipped 503 when D1 daily row-read quota is exhausted", async () => {
+  const state = await makeState("super_admin");
+  const originalPrepare = state.env.DB.prepare.bind(state.env.DB);
+  state.env.DB.prepare = sql => {
+    if (sql.includes("FROM visa_reference_sync_state")) {
+      return { bind() { return this; }, async first() {
+        throw new Error("Your account has exceeded D1's free tier daily row read limit. [code: 7500]");
+      } };
+    }
+    return originalPrepare(sql);
+  };
+  const originalFetch = globalThis.fetch;
+  let fetches = 0;
+  globalThis.fetch = async url => {
+    fetches++;
+    assert.equal(String(url), "https://travelrequirements.info/data/index.json");
+    return new Response(JSON.stringify({ destinations: Array.from({ length: 120 }, (_, index) => ({
+      iso2: "C" + String(index % 10),
+      name: "Country " + index,
+      url: "https://travelrequirements.info/data/destinations/" + index + ".json"
+    })) }), { status: 200, headers: { "content-type": "application/json" } });
+  };
+  try {
+    const response = await worker.fetch(runSyncRequest(state.cookie), state.env);
+    const payload = await response.json();
+    assert.equal(response.status, 503);
+    assert.equal(payload.ok, false);
+    assert.equal(payload.skipped, true);
+    assert.equal(payload.code, "D1_DAILY_ROW_READ_LIMIT");
+    assert.match(payload.error, /quota resets/i);
+    assert.equal(fetches, 1, "quota failure must stop before country-record or portal fetches");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
