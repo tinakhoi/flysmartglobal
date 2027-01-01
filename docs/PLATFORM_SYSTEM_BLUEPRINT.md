@@ -239,3 +239,10 @@ The whole platform is accepted only when all are true:
 - Full dynamic translation depends on Workers AI availability and quota.
 - FlightByte/OAG live data, partner postbacks, approved commissions and provider locale behavior require environment-specific evidence.
 - No Production merge or deployment is part of this blueprint.
+
+
+## Shared traveler context — explicit frame gap
+
+The shared-context layer is not complete yet. The current pre-booking visa intake sends the entered travel details transiently for a single check and explicitly does not save them to the user's account or database. There is no persisted shared traveler-profile API at this stage. The registry now records this as `not_implemented` so module maps do not imply that profile data is already available to AI chat, visa checks, trip planning or My Trips.
+
+Before this capability can be accepted, a later implementation must define and test explicit opt-in consent, minimum-field collection, owner-scoped access, view/edit/export/delete controls, retention and revocation. Passport/document numbers and scans must never be collected. This is a cross-module foundation requirement, not a completed feature.
