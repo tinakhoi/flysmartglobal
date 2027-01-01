@@ -11,7 +11,9 @@ function fakeDb(options = {}) {
     modification_allowed: true,
     redistribution_allowed: true,
     attribution_required: true,
-    share_alike_required: true
+    attribution_implemented: true,
+    share_alike_required: true,
+    share_alike_implemented: true
   };
   const licenseStatus = options.licenseStatus || "approved";
   const db = {
@@ -68,7 +70,7 @@ test("only super admin can approve publication", async () => {
 });
 
 test("licence approval is blocked unless every required right is explicitly true", async () => {
-  const rights = { commercial_use: true, storage_allowed: true, modification_allowed: true, redistribution_allowed: null };
+  const rights = { commercial_use: true, storage_allowed: true, modification_allowed: true, redistribution_allowed: true, attribution_required: true, attribution_implemented: true, share_alike_required: true, share_alike_implemented: true };
   const db = fakeDb({ rights });
   const result = await reviewTravelSafeRegistry({ DB: db }, { id: "root-1", role: "super_admin" }, {
     kind: "license", id: "lic-1", ...approval
