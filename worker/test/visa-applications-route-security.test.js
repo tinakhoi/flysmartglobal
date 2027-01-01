@@ -50,9 +50,9 @@ test("public visa application route uses verified official evidence filters and 
   assert.match(response.headers.get("cache-control") || "", /no-store/i);
 });
 
-test("public visa application route does not execute its GET query for other HTTP methods", async () => {
+test("public visa application route rejects unsupported HTTP methods before querying D1", async () => {
   const f = fixture();
   const response = await worker.fetch(request("https://flysmartglobal.pages.dev/api/visa/applications?destinationCountry=GB&passportNationality=MX", "POST"), f.env);
-  assert.ok([404, 405].includes(response.status), `unexpected status ${response.status}`);
+  assert.equal(response.status, 401, "unsupported methods must not reach the public GET handler");
   assert.equal(f.calls.length, 0);
 });
