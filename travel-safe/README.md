@@ -1,3 +1,7 @@
+> **Step 5.0 scope (authoritative): Offline Search only.** This package is the existing FLYSMARTGLOBAL web/PWA offline POI search feature. It covers locally installed real POI packs, multilingual/category/alias search, optional local GPS sorting, pack download/update integrity and rollback. It does **not** include Fly Chain/blockchain (future phase), FlutterFlow, native mobile framework migration, offline maps/routing, AI translator/visual assistant, visa, flights, bookings, payments, private document vault or emergency-card features. Preserve unrelated existing modules. The current catalogue is empty and there is no approved production POI dataset; do not treat synthetic fixtures or pending source candidates as live data. Step 5.0 remains incomplete until a real dataset passes documented licence review, is published through the pack pipeline, and offline airplane-mode acceptance passes.
+
+---
+
 # FLYSMART TRAVEL SAFE — Offline Search Foundation
 
 This module provides a real browser-local search runtime for installed Travel Packs. It is not a live places API and it does not invent results.
