@@ -328,3 +328,6 @@ NaN
 - It displays configuration state, locally enforced FlightByte/OAG/Travelpayouts/airport request limits, cached-only fare scope, commercial-license requirement for FlightAware, Workers AI/Resend/postback/search configuration and a separate live-verification column.
 - Credential presence is explicitly not shown as a successful provider probe; the panel says Not probed until a real provider response has been verified. No secret values are returned or rendered.
 - The provider status endpoints and dashboard are covered by aviation-provider-readiness-security.test.js. Exact-HEAD CI and Admin browser smoke are required before completion.
+
+
+- Provider health dashboard UI and source metadata are committed together; the panel reads only the read-only provider readiness endpoints and keeps all secrets server-side. Regression contract coverage is in worker/test/aviation-provider-dashboard-contract.test.js. Exact-HEAD CI and browser smoke remain pending.
