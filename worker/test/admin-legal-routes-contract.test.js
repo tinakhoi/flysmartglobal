@@ -61,3 +61,44 @@ test("manual legal source monitor is rate-limited per administrator and fails cl
   assert.match(block, /Number\(monitorRate\?\.meta\?\.changes\|\|0\)!==1/);
   assert.ok(block.indexOf("monitorRate") < block.indexOf("runLegalMonitor(env"));
 });
+
+
+test("admin legal and affiliate sync routes expose only their reviewed HTTP methods", () => {
+  const allowed = new Map([
+    ['/api/admin/legal/sources', 'GET'],
+    ['/api/admin/legal/source-sync-failures', 'GET'],
+    ['/api/admin/legal/source-candidates', 'GET'],
+    ['/api/admin/legal/source-candidates/review', 'POST'],
+    ['/api/admin/legal/discover', 'POST'],
+    ['/api/admin/legal/changes', 'GET'],
+    ['/api/admin/legal/changes/review', 'POST'],
+    ['/api/admin/legal/check', 'POST'],
+    ['/api/admin/affiliate/sync', 'POST']
+  ]);
+  for (const [path, method] of allowed) {
+    const marker = `if(path==="${path}"&&method==="${method}")`;
+    assert.notEqual(worker.indexOf(marker), -1, `${path} must be explicitly gated to ${method}`);
+    const other = method === "GET" ? "POST" : "GET";
+    assert.equal(worker.includes(`if(path==="${path}"&&method==="${other}")`), false,
+      `${path} must not expose an unintended ${other} handler`);
+  }
+});
+
+test("admin legal route handlers remain behind the global authenticated API boundary", () => {
+  const boundary = worker.indexOf('if(path.startsWith("/api/")&&!user&&!publicVisaReferenceRead');
+  assert.notEqual(boundary, -1, "global API authentication boundary must exist");
+  for (const path of [
+    "/api/admin/legal/sources",
+    "/api/admin/legal/source-sync-failures",
+    "/api/admin/legal/source-candidates",
+    "/api/admin/legal/source-candidates/review",
+    "/api/admin/legal/discover",
+    "/api/admin/legal/changes",
+    "/api/admin/legal/changes/review",
+    "/api/admin/legal/check",
+    "/api/admin/affiliate/sync"
+  ]) {
+    const route = worker.indexOf(`if(path==="${path}"`);
+    assert.ok(route > boundary, `${path} must be evaluated after the global authentication boundary`);
+  }
+});
