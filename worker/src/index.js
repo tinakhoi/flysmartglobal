@@ -60,7 +60,35 @@ async function currentUser(request,env){const token=cookieValue(request);if(!tok
 async function audit(env,actor,action,targetType=null,targetId=null,details={}){await env.DB.prepare("INSERT INTO audit_logs(id,actor_user_id,action,target_type,target_id,details_json) VALUES(?,?,?,?,?,?)").bind(randomId(),actor||null,action,targetType,targetId,JSON.stringify(details)).run();}
 function validEmail(s){return typeof s==="string"&&s.length<=254&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);}
 
-function validDate(s){if(!s)return true;if(typeof s!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(s))return false;const [y,m,d]=s.split("-").map(Number);const date=new Date(Date.UTC(y,m-1,d));return date.getUTCFullYear()===y&&date.getUTCMonth()===m-1&&date.getUTCDate()===d;}
+function validDate(s){if(!s)return true;if(typeof s!=="string"||!/^\\d{4}-\\d{2}-\\d{2}$/.test(s))return false;const [y,m,d]=s.split("-").map(Number);const date=new Date(Date.UTC(y,m-1,d));return date.getUTCFullYear()===y&&date.getUTCMonth()===m-1&&date.getUTCDate()===d;}
+async function travelerProfileKey(secret){
+  const material=await crypto.subtle.importKey("raw",new TextEncoder().encode(secret),"HKDF",false,["deriveKey"]);
+  return crypto.subtle.deriveKey({name:"HKDF",hash:"SHA-256",salt:new TextEncoder().encode("FLYSMARTGLOBAL traveler profile v1"),info:new TextEncoder().encode("traveler-profile-at-rest")},material,{name:"AES-GCM",length:256},false,["encrypt","decrypt"]);
+}
+async function encryptTravelerProfile(profile,secret){
+  const iv=crypto.getRandomValues(new Uint8Array(12)),key=await travelerProfileKey(secret);
+  const encrypted=await crypto.subtle.encrypt({name:"AES-GCM",iv},key,new TextEncoder().encode(JSON.stringify(profile)));
+  return {ciphertext:b64(encrypted),iv:b64(iv)};
+}
+async function decryptTravelerProfile(ciphertext,iv,secret){
+  const key=await travelerProfileKey(secret);
+  const plain=await crypto.subtle.decrypt({name:"AES-GCM",iv:unb64(iv)},key,unb64(ciphertext));
+  return JSON.parse(new TextDecoder().decode(plain));
+}
+function validateTravelerProfile(value){
+  const code=v=>typeof v==="string"&&/^[A-Z]{2}$/.test(v);
+  const types=["ordinary","diplomatic","official","refugee","other"];
+  if(!value||typeof value!=="object"||Array.isArray(value)||!code(value.passportNationality)||!types.includes(value.passportType)||!code(value.residenceCountry))return null;
+  const nationalities=Array.isArray(value.additionalNationalities)?value.additionalNationalities:[];
+  const documents=Array.isArray(value.residenceDocuments)?value.residenceDocuments:[];
+  if(nationalities.length>10||!nationalities.every(code)||new Set(nationalities).size!==nationalities.length||documents.length>10)return null;
+  const cleanDocuments=[];
+  for(const doc of documents){
+    if(!doc||typeof doc!=="object"||!["permanent_residence","temporary_residence","work_permit","student_permit","other"].includes(doc.type)||!code(doc.issuingCountry)||!validDate(doc.expiryDate))return null;
+    cleanDocuments.push({type:doc.type,issuingCountry:doc.issuingCountry,expiryDate:doc.expiryDate||null});
+  }
+  return {passportNationality:value.passportNationality,passportType:value.passportType,residenceCountry:value.residenceCountry,additionalNationalities:nationalities,residenceDocuments:cleanDocuments};
+}
 const TRAVEL_INTELLIGENCE_MODEL="@cf/zai-org/glm-4.7-flash";
 const TRAVEL_INTELLIGENCE_FALLBACK_MODEL="@cf/google/gemma-4-26b-a4b-it";
 function safeTravelSource(value){
@@ -1167,6 +1195,29 @@ async function handle(request,env,executionCtx){
   }
   if(path==="/api/auth/logout"&&method==="POST"){const user=await currentUser(request,env);if(user)await env.DB.prepare("DELETE FROM sessions WHERE id=?").bind(user.session_id).run();return json({ok:true},200,{...headers,"Set-Cookie":clearCookie()});}
   if(path==="/api/auth/me"&&method==="GET"){const u=await currentUser(request,env);return json({ok:true,user:u?{id:u.id,email:u.email,role:u.role}:null},200,headers);}
+  if(path==="/api/traveler/profile"&&method==="GET"){
+    if(!user)return fail("Authentication required.",401);
+    const row=await env.DB.prepare("SELECT encrypted_profile,iv,updated_at FROM traveler_profiles WHERE user_id=?").bind(user.id).first();
+    if(!row)return json({ok:true,profile:null,updatedAt:null},200,headers);
+    try{return json({ok:true,profile:await decryptTravelerProfile(row.encrypted_profile,row.iv,env.SESSION_SECRET),updatedAt:row.updated_at},200,headers);}
+    catch{return fail("Traveler profile could not be decrypted. Contact support; no data was modified.",503);}
+  }
+  if(path==="/api/traveler/profile"&&method==="PUT"){
+    if(!user)return fail("Authentication required.",401);
+    const b=await body(request),profile=validateTravelerProfile(b?.profile);
+    if(!profile||b?.consent!==true)return fail("A valid traveler profile and explicit storage consent are required.",400);
+    if(!env.SESSION_SECRET||env.SESSION_SECRET.length<32)return fail("Secure profile storage is unavailable.",503);
+    const encrypted=await encryptTravelerProfile(profile,env.SESSION_SECRET);
+    await env.DB.prepare("INSERT INTO traveler_profiles(user_id,encrypted_profile,iv,consent_at,updated_at) VALUES(?,?,?,strftime('%Y-%m-%dT%H:%M:%fZ','now'),strftime('%Y-%m-%dT%H:%M:%fZ','now')) ON CONFLICT(user_id) DO UPDATE SET encrypted_profile=excluded.encrypted_profile,iv=excluded.iv,consent_at=excluded.consent_at,updated_at=excluded.updated_at").bind(user.id,encrypted.ciphertext,encrypted.iv).run();
+    await audit(env,user.id,"traveler.profile.saved","traveler_profile",user.id,{fields:["passportNationality","passportType","residenceCountry","additionalNationalities","residenceDocuments"],encryptedAtRest:true});
+    return json({ok:true,profile,storage:"AES-256-GCM encrypted at rest",message:"Traveler profile saved with your consent. Passport/document numbers and document images are not collected."},200,headers);
+  }
+  if(path==="/api/traveler/profile"&&method==="DELETE"){
+    if(!user)return fail("Authentication required.",401);
+    await env.DB.prepare("DELETE FROM traveler_profiles WHERE user_id=?").bind(user.id).run();
+    await audit(env,user.id,"traveler.profile.deleted","traveler_profile",user.id,{});
+    return json({ok:true,deleted:true},200,headers);
+  }
   if(path==="/api/admin/bootstrap"&&method==="POST"){
     if(!env.ADMIN_BOOTSTRAP_SECRET||request.headers.get("X-FSG-CSRF")!==env.ADMIN_BOOTSTRAP_SECRET)return fail("Bootstrap authorization failed.",403);
     const count=await env.DB.prepare("SELECT COUNT(*) AS n FROM users WHERE role IN ('admin','super_admin')").first();
