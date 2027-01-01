@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdir, readFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile, rm } from "node:fs/promises";
 import { chromium } from "playwright";
 
 const browser = await chromium.launch({ headless: true });
@@ -11,24 +11,12 @@ page.on("pageerror", error => pageErrors.push(error.message));
 page.on("console", message => browserConsole.push({type:message.type(),text:message.text()}));
 page.on("requestfailed", request => { if (request.url().includes("travel-readiness")) readinessRequests.push({url:request.url(),failure:request.failure()?.errorText}); });
 page.on("response", response => { if (response.url().includes("travel-readiness")) readinessRequests.push({url:response.url(),status:response.status(),contentType:response.headers()["content-type"]}); });
- // The smoke server is a static file server, not Cloudflare Pages Advanced Mode.
- // Mirror the Worker's locale fallback locally: serve the root HTML for locale
- // entry routes while keeping absolute asset URLs rooted at the static directory.
+ // The smoke server is static, not Cloudflare Pages Advanced Mode.
+ // Create the exact /en/ fallback document that the Worker normally serves,
+ // and pin relative assets to the site root.
   const rootHtml = await readFile("index.html", "utf8");
-  let localeFallbackHits = 0;
-  await page.route("http://127.0.0.1:4173/**", async route => {
-    const url = new URL(route.request().url());
-    if (/^\/(?:en|es|vi|de|fr|zh-cn|zh-tw|ja|ko|it|pt|ru|ar|th|id)(?:\/|$)/.test(url.pathname)) {
-      localeFallbackHits++;
-      await route.fulfill({
-        status: 200,
-        contentType: "text/html; charset=utf-8",
-        body: rootHtml.replace("<head>", "<head><base href=\"/\">")
-      });
-      return;
-    }
-    await route.continue();
-  });
+  await mkdir("en", { recursive: true });
+  await writeFile("en/index.html", rootHtml.replace("<head>", "<head><base href=\"/\">"));
 try {
   await page.goto("http://127.0.0.1:4173/", { waitUntil: "domcontentloaded" });
   await page.locator("#fsg-home-global-search").waitFor({ state: "visible" });
@@ -51,7 +39,6 @@ try {
   const readinessDebug = await page.evaluate(() => ({ guard: window.__FSG_TRAVEL_READINESS__, openFunction: typeof window.__FSG_OPEN_READINESS__, launchExists: !!document.getElementById("fsg-readiness-launch"), panelExists: !!document.getElementById("fsg-readiness-panel"), panelClass: document.getElementById("fsg-readiness-panel")?.className }));
   const readinessLoadDebug = await page.evaluate(() => ({ url:location.href, title:document.title, scripts:[...document.scripts].map(s=>({src:s.src,type:s.type,outer:s.outerHTML.slice(0,220)})), readinessMarkup:document.documentElement.outerHTML.includes("travel-readiness.js"), resources:performance.getEntriesByType("resource").map(r=>r.name).filter(name=>name.includes("travel-readiness")) }));
   console.log("Readiness script response:", readinessResponse.status(), "load:", JSON.stringify(readinessLoadDebug), "requests:", JSON.stringify(readinessRequests), "state:", JSON.stringify(readinessDebug), "pageErrors:", JSON.stringify(pageErrors), "console:", JSON.stringify(browserConsole));
-  assert.ok(localeFallbackHits > 0, "static smoke must simulate the Advanced Mode locale fallback at least once");
   await page.locator("#fsg-readiness-panel.is-open").waitFor({ state: "visible" });
   assert.equal(await page.evaluate(() => typeof window.__FSG_OPEN_READINESS__), "function", "readiness dialog action must be registered before Quick Booking can invoke it");
   await page.locator("#fsg-readiness-panel [data-action='close']").first().click();
@@ -116,5 +103,6 @@ try {
   assert.deepEqual(await dock.locator("[data-nav-label]").allInnerTexts(), ["Trang chủ", "Khám phá", "Chuyến đi của tôi", "Trung tâm An toàn Du lịch", "Tài khoản"]);
   console.log("Step 5.5 integrated homepage smoke passed: visible search, existing search handoff, honest hotel status, quick routes, EN/ES/VI and 320px-to-desktop layout.");
 } finally {
+  await rm("en", { recursive: true, force: true });
   await browser.close();
 }
