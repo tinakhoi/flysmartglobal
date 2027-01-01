@@ -11,7 +11,9 @@ This module provides a real browser-local search runtime for installed Travel Pa
 - `offline-search-ui.js`: adds an Offline Places mode and destination-pack catalogue controls to the existing FLYSMARTGLOBAL global-search dialog.
 - `pack-download.js`: resumable same-origin downloads, IndexedDB partial-chunk storage, pause/resume/cancel, SHA-256 verification and install handoff.
 - `offline-map-packs.js`: signed regional PMTiles manifest validation, bounded archive download, SHA-256 verification, IndexedDB storage and PMTiles FileSource opening.
-- `offline-map-ui.js`: integrated MapLibre map workspace, free regional catalogue/download controls, GPS recentering and POI overlays/search.
+- `offline-map-ui.js`: integrated MapLibre map workspace, free regional catalogue/download controls, GPS recentering, POI overlays/search and route controls.
+- `offline-routing.js`: on-device A* route calculation for walking, driving and cycling from signed regional route-graph packs.
+- `routing/catalog.json`: central free routing graph catalogue (currently empty pending source/licence approval).
 - `maps/catalog.json`: central free offline map region catalogue (currently empty pending source/licence approval).
 - `OFFLINE_MAPS_ARCHITECTURE.md`: map data, storage, routing, browser constraints and release acceptance.
 - Public place data is stored locally. Private passport/booking documents are deliberately outside this database.
@@ -26,7 +28,7 @@ Install using `FSGTravelSafeOffline.installPack(pack)`. The client verifies the 
 ## Current limitations
 - The versioned catalogue at `packs/catalog.json` is currently empty; no global or destination dataset is bundled yet. Offline search becomes populated after a compliant Travel Pack is installed.
 - Search currently scans the local IndexedDB place collection. For large global indexes, migrate the same contract to SQLite FTS5 in native clients and add a compact spatial index.
-- The PMTiles map archive manager and MapLibre UI foundation are present, but the catalogue is empty and no real region map can yet be downloaded. Offline turn-by-turn routing is NOT implemented; it requires a browser-compatible routing engine and region graph. See `OFFLINE_MAPS_ARCHITECTURE.md` for exact release gates.
+- The PMTiles map archive manager and MapLibre UI foundation are present, but the catalogue is empty and no real region map can yet be downloaded. The on-device A* routing engine is implemented, but no real route graph is published yet, so actual offline routes are not available until a licensed regional graph is installed. See `OFFLINE_MAPS_ARCHITECTURE.md` for exact release gates.
 - Browser geolocation, phone calls and messaging are device capabilities; no live traffic or live partner availability is promised offline.
 
 
