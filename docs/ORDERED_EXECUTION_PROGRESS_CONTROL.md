@@ -271,3 +271,10 @@ For every checkbox above, record:
 - Added `worker/test/visa-crosscheck-quota.test.js` for ISO-2 validation ordering, atomic quota-claim SQL, denial handling, timeout and external-reference-only classification.
 - Commits: implementation `27aaf1b0dbd7e110fc39e5207775e630f4860460`; regression test `e1738438988c34bde5b2b76ed61ca15f80096b7a`; corrected the test's SQL assertion for `COUNT(*)` in `d7d164f9a656a43a2be6d81b96023a34fb1223eb`.
 - Local syntax/test execution is not available through the connected GitHub action interface in this session. The exact latest-HEAD Visa Engine/Staging workflow result has not yet been returned; this fix remains **PENDING CI**, not PASS. No RUN FAILED has been observed for these commits; no failure is inferred from an empty workflow lookup.
+
+
+## Step 5.7A route review — source/test coverage completed, runtime evidence pending
+- The remaining five public visa reference wrappers now have regression coverage: DoINeedVisa cross-check, visa intelligence bundle, document types, external reference data and official portal catalogue.
+- The test suite verifies malformed country input is rejected before provider access, provider-key absence is explicit, issuer/transit arrays are bounded, the daily free-tier cross-check claim is capped, and external records stay classified as advisory rather than FSG-verified law.
+- Route audit worksheet now records source plus static/regression-test evidence for all 85/85 literal matchers; no worksheet row remains OPEN or source-only. This does not close live Preview RBAC/ownership, CSRF/CORS, provider runtime or remote D1 parity gates.
+- The new visa reference route tests and final audit reconciliation are awaiting exact-HEAD CI.
