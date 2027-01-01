@@ -75,7 +75,7 @@
     if (target.origin !== root.location.origin || !target.pathname.startsWith("/travel-safe/packs/")) {
       throw new Error("Travel Pack catalogue must be served from the same-origin distribution path.");
     }
-    const response = await root.fetch(target.href, { cache: "no-store", credentials: "same-origin" });
+    const response = await root.fetch(target.href, { cache: "no-store", credentials: "same-origin", redirect: "error" });
     if (!response.ok) throw new Error("Travel Pack catalogue is unavailable (" + response.status + ").");
     const catalogue = await response.json();
     if (!catalogue || catalogue.schema_version !== 1 || !Array.isArray(catalogue.packs)) {
@@ -144,7 +144,7 @@
         headers.Range = "bytes=" + offset + "-";
         if (meta.etag) headers["If-Range"] = meta.etag;
       }
-      let response = await root.fetch(url, { method: "GET", headers, signal: controller.signal, credentials: "same-origin", cache: "no-store" });
+      let response = await root.fetch(url, { method: "GET", headers, signal: controller.signal, credentials: "same-origin", cache: "no-store", redirect: "error" });
       if (offset > 0 && response.status === 200) {
         await clearPartial(id);
         offset = 0;
