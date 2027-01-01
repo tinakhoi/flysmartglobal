@@ -5,8 +5,6 @@ import { chromium } from "playwright";
 const browser = await chromium.launch({ headless: true });
 const page = await browser.newPage({ viewport: { width: 320, height: 800 }, deviceScaleFactor: 1 });
 const pageErrors = [];
-const consoleErrors = [];
-page.on("console", message => { if (message.type() === "error") consoleErrors.push(message.text()); });
 page.on("pageerror", error => pageErrors.push(error.message));
 try {
   await page.goto("http://127.0.0.1:4173/", { waitUntil: "domcontentloaded" });
@@ -25,12 +23,11 @@ try {
   assert.equal(await page.locator("#fsg-home-quick-actions a[href='#fsg-readiness-panel']").count(), 1);
   assert.equal(await page.evaluate(() => typeof window.__FSG_OPEN_READINESS__), "function", "readiness dialog action must be registered before Quick Booking can invoke it");
   await page.locator("#fsg-home-quick-actions a[href='#fsg-readiness-panel']").click();
-  const readinessResponse = await page.request.get("http://127.0.0.1:4173/travel-readiness.js?v=1");
-  const readinessDebug = await page.evaluate(() => ({ url: location.href, scripts: [...document.scripts].map(s => ({src:s.src,type:s.type,defer:s.defer})), resources: performance.getEntriesByType("resource").filter(r => r.name.endsWith(".js") || r.name.includes(".js?")).map(r => r.name) }));
-  console.log("Readiness script response:", readinessResponse.status(), "page state:", JSON.stringify(readinessDebug), "pageErrors:", JSON.stringify(pageErrors), "consoleErrors:", JSON.stringify(consoleErrors));
+  assert.equal(await page.evaluate(() => location.pathname), "/", "hash-only Quick Booking actions must not be rewritten to a locale-prefixed route");
   await page.locator("#fsg-readiness-panel.is-open").waitFor({ state: "visible" });
   assert.equal(await page.evaluate(() => typeof window.__FSG_OPEN_READINESS__), "function", "readiness dialog action must be registered before Quick Booking can invoke it");
   await page.locator("#fsg-readiness-panel [data-action='close']").first().click();
+  assert.equal(await page.evaluate(() => location.pathname), "/", "hash-only Quick Booking actions must not be rewritten to a locale-prefixed route");
   await page.locator("#fsg-readiness-panel.is-open").waitFor({ state: "detached", timeout: 1000 }).catch(async () => assert.equal(await page.locator("#fsg-readiness-panel").evaluate(el => el.classList.contains("is-open")), false));
   assert.equal(await page.evaluate(() => document.activeElement?.getAttribute("href")), "#fsg-readiness-panel", "readiness dialog must return focus to its invoking Quick Booking action");
   const dock = page.locator(".fsg-traveler-nav__mobile-dock");
@@ -38,7 +35,6 @@ try {
   assert.equal(await dock.locator(":scope > *").count(), 5, "mobile dock must have exactly five approved destinations");
   assert.deepEqual(await dock.locator("[data-nav-label]").allInnerTexts(), ["Home", "Explore", "My Trips", "Travel Safety Center", "Account"]);
   const navContext = await page.evaluate(() => ({ pathname: location.pathname, hash: location.hash, active: [...document.querySelectorAll(".fsg-traveler-nav__mobile-dock [aria-current=page]")].map(el => el.querySelector("[data-nav-label]")?.dataset.navLabel) }));
-  console.log("Mobile dock active-route context:", JSON.stringify(navContext));
   const expectedCurrent = navContext.hash === "#fsg-destination-discovery" ? "explore" : "home";
   assert.deepEqual(navContext.active, [expectedCurrent], "exactly the current homepage section must be marked active");
   assert.equal(await dock.locator("a:has([data-nav-label='explore'])").getAttribute("href"), "/#fsg-destination-discovery", "Explore must work from non-home pages too");
