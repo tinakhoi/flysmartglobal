@@ -18,6 +18,7 @@ import { createFlightWatch, listFlightWatches, cancelFlightWatch, listFlightNoti
 import { translateWebsitePage } from "./website-translation.js";
 import { LANGUAGES, LANGUAGE_CODES, modelLanguageCode } from "./translation-languages.js";
 import { dateKeyInZone, zonedDateStartUtc, reportPeriodBuckets } from "./report-timezone.js";
+import { getTravelSafeRegistry, reviewTravelSafeRegistry } from "./travel-safe-registry.js";
 const SESSION_SECONDS = 60 *  60 * 24 * 14;
 const COOKIE = "__Host-fsg_session";
 const JSON_HEADERS = {"content-type":"application/json; charset=utf-8","cache-control":"no-store"};
@@ -1414,6 +1415,17 @@ async function handle(request,env,executionCtx){
     const result=await updateLegalSourceStatus(env,travelSafetySourceMatch[1],await body(request),user);
     if(!result.ok)return fail(result.error,result.status||400);
     await audit(env,user.id,"legal.source_status.update","legal_source",result.id,{verification_status:result.verificationStatus,topic:result.topic});
+    return json(result,200,headers);
+  }
+  if(path==="/api/admin/travel-safe/registry"&&method==="GET"){
+    if(!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
+    return json(await getTravelSafeRegistry(env),200,headers);
+  }
+  if(path==="/api/admin/travel-safe/registry/review"&&method==="POST"){
+    if(!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
+    const result=await reviewTravelSafeRegistry(env,user,await body(request));
+    if(!result.ok)return fail(result.error,result.status||400);
+    await audit(env,user.id,"travel_safe.registry.review",result.kind,result.id,{decision:result.decision});
     return json(result,200,headers);
   }
   if(path==="/api/admin/legal/source-candidates"&&method==="GET"){
