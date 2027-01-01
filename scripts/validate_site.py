@@ -1209,8 +1209,14 @@ geonames_import_test = ROOT / "tests" / "test_geonames_import.py"
 pack_download = ROOT / "travel-safe" / "pack-download.js"
 pack_catalog = ROOT / "travel-safe" / "packs" / "catalog.json"
 offline_ui = ROOT / "travel-safe" / "offline-search-ui.js"
+travel_safe_registry_api = ROOT / "worker" / "src" / "travel-safe-registry.js"
+travel_safe_registry_test = ROOT / "worker" / "test" / "travel-safe-registry.test.js"
+travel_safe_registry_migration = ROOT / "worker" / "migrations" / "0041_travel_safe_source_license_registry.sql"
+travel_safe_admin_ui = ROOT / "admin-travel-safe-registry.js"
+admin_page_text = (ROOT / "admin" / "index.html").read_text(encoding="utf-8")
+worker_api_text = (ROOT / "worker" / "src" / "index.js").read_text(encoding="utf-8")
 homepage_text = (ROOT / "index.html").read_text(encoding="utf-8")
-for required in (pack_builder, source_registry, license_registry, pack_pipeline_test, pack_download, pack_catalog, offline_ui, osm_importer, osm_import_test, geonames_importer, geonames_import_test):
+for required in (pack_builder, source_registry, license_registry, pack_pipeline_test, pack_download, pack_catalog, offline_ui, osm_importer, osm_import_test, geonames_importer, geonames_import_test, travel_safe_registry_api, travel_safe_registry_test, travel_safe_registry_migration, travel_safe_admin_ui):
     if not required.exists():
         errors.append(f"Step 5.0 data pipeline file is missing: {required.relative_to(ROOT)}")
 if pack_builder.exists():
@@ -1228,6 +1234,16 @@ if pack_download.exists():
 for token in ('/travel-safe/offline-search.js', '/travel-safe/pack-download.js', '/travel-safe/offline-search-ui.js'):
     if token not in homepage_text:
         errors.append(f"Homepage does not load required Step 5.0 module: {token}")
+for token in ('getTravelSafeRegistry', 'reviewTravelSafeRegistry', '/api/admin/travel-safe/registry', '/api/admin/travel-safe/registry/review'):
+    if token not in worker_api_text:
+        errors.append(f"Step 5.0 D1 registry API integration is missing: {token}")
+if travel_safe_admin_ui.exists():
+    admin_ui_text = travel_safe_admin_ui.read_text(encoding="utf-8")
+    for token in ('/api/admin/travel-safe/registry', 'data-review-kind', 'evidenceUrl', 'super_admin'):
+        if token not in admin_ui_text:
+            errors.append(f"Step 5.0 admin governance UI is missing: {token}")
+if '/admin-travel-safe-registry.js' not in admin_page_text or 'id="fsg-admin-travel-safe-registry"' not in admin_page_text:
+    errors.append("Admin console does not load the Travel Safe source/licence governance panel.")
 if pack_catalog.exists():
     try:
         catalog = json.loads(pack_catalog.read_text(encoding="utf-8"))
