@@ -35,6 +35,7 @@ jobs:
         run: |
           python scripts/validate_site.py
           python scripts/validate_emergency.py
+          node --test tests/fsg-form-translation.test.mjs
           node --check _worker.js
           node scripts/build-pages.mjs
           node --input-type=module <<'NODE'
