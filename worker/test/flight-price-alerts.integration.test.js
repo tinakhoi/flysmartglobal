@@ -6,14 +6,17 @@ const SECRET="a7-flight-alert-integration-test-secret-at-least-32";
 const ORIGIN="https://flysmartglobal.pages.dev";
 async function digest(value){const bytes=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(value));return [...new Uint8Array(bytes)].map(x=>x.toString(16).padStart(2,"0")).join("");}
 async function signature(value){const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(SECRET),{name:"HMAC",hash:"SHA-256"},false,["sign"]);return btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.sign("HMAC",key,new TextEncoder().encode(value))))).replaceAll("+","-").replaceAll("/","_").replace(/=+$/g,"");}
-function makeEnv(){
+function makeEnv(options={}){
   const users=new Map([["user-a",{id:"user-a",email:"a@example.com",role:"user",status:"active"}],["user-b",{id:"user-b",email:"b@example.com",role:"user",status:"active"}]]);
   const sessions=new Map(),alerts=new Map();
   const env={SITE_ORIGIN:ORIGIN,SESSION_SECRET:SECRET,TRAVELPAYOUTS_API_TOKEN:"test-fare-token",RESEND_API_KEY:"test-resend-key",RESEND_FROM:"alerts@example.com",DB:{
     prepare(sql){const statement={sql,params:[],bind(...p){this.params=p;return this;},
       async first(){
         if(sql.includes("FROM sessions s JOIN users u")){const [sid,hash,expires]=this.params,s=sessions.get(sid);if(!s||s.token_hash!==hash||!(s.expires_at>expires))return null;const u=users.get(s.user_id);return u?{...u,session_id:sid}:null;}
-        if(sql.includes("SELECT COUNT(*) AS n FROM flight_price_alerts")){const [userId]=this.params;return {n:[...alerts.values()].filter(a=>a.user_id===userId&&a.status==="active").length};}
+        if(sql.includes("SELECT COUNT(*) AS n FROM flight_price_alerts")){
+          if(sql.includes("julianday(created_at)"))return {n:Number(options.dailyCount||0)};
+          return {n:Number(options.activeCount||0)};
+        }
         return null;
       },
       async all(){
@@ -67,4 +70,19 @@ test("A7 creates, lists and cancels alerts only for the owning account",async()=
  assert.equal(cancelled.status,200);assert.equal((await json(cancelled)).cancelled,true);
  const again=await worker.fetch(request("/api/flight-price-alerts/"+payload.alert.id,"DELETE",undefined,cookieA),state.env);
  assert.equal(again.status,404);
+});
+
+
+test("A7 enforces both per-account active and daily creation limits before inserting",async()=>{
+ for(const [options,expectedMessage] of [
+  [{activeCount:10},"up to 10 active flight alerts"],
+  [{dailyCount:20},"up to 20 flight alerts per day"]
+ ]){
+  const state=makeEnv(options),cookie=await cookieFor(state.sessions,"user-a","session-a");
+  const response=await worker.fetch(request("/api/flight-price-alerts","POST",valid,cookie),state.env);
+  const payload=await json(response);
+  assert.equal(response.status,429);
+  assert.match(payload.error,new RegExp(expectedMessage));
+  assert.equal(state.alerts.size,0,"rate-limited requests must not create an alert");
+ }
 });
