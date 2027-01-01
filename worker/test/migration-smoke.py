@@ -48,6 +48,7 @@ def main():
         "connect_identifiers": {"user_id", "identifier_type", "identifier_value", "discoverable", "revoked_at"},
         "device_key_bundles": {"device_id", "identity_public_key", "signed_prekey_public", "signed_prekey_signature", "key_fingerprint"},
         "device_prekeys": {"device_id", "prekey_id", "public_key", "consumed_at"},
+        "registration_drafts": {"email", "username", "display_name", "password_hash", "password_salt", "password_iterations", "expires_at"},
     }
     for table, required_columns in expected.items():
         rows = db.execute(f"PRAGMA table_info({table})").fetchall()
@@ -60,6 +61,9 @@ def main():
         raise AssertionError("Migration 0033 legal-source evidence migration was not applied")
     if "0041_travel_safe_source_license_registry.sql" not in applied:
         raise AssertionError("Travel Safe source and licence governance migration was not applied")
+
+    if "0043_connect_registration_drafts.sql" not in applied:
+        raise AssertionError("Connect verified registration drafts migration was not applied")
 
     if "0042_flysmart_connect_identity_foundation.sql" not in applied:
         raise AssertionError("FLYSMART CONNECT identity foundation migration was not applied")
