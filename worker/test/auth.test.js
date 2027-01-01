@@ -13,6 +13,7 @@ function makeEnv() {
   const env = {
     SITE_ORIGIN: "https://flysmartglobal.pages.dev",
     SESSION_SECRET: SECRET,
+    ADMIN_BOOTSTRAP_SECRET: "test-bootstrap-secret",
     DB: {
       prepare(sql) {
         const statement = {
@@ -21,6 +22,7 @@ function makeEnv() {
           async first() {
             statements.push({sql, params:this.params});
             if (sql.includes("COUNT(*) AS n FROM auth_attempts")) return {n:0};
+            if (sql.includes("COUNT(*) AS n FROM users WHERE role IN")) return {n:[...users.values()].filter(item=>["admin","super_admin"].includes(item.role)).length};
             if (sql.includes("FROM users WHERE email=?")) return users.get(this.params[0]) || null;
             if (sql.includes("FROM traveler_profiles WHERE user_id=?")) { const row=profiles.get(this.params[0]) || null; return sql.includes("ai_share_consent_at IS NOT NULL")&&!row?.ai_share_consent_at?null:row; }
             if (sql.includes("FROM sessions s JOIN users u")) {
@@ -35,7 +37,13 @@ function makeEnv() {
           async all() { statements.push({sql, params:this.params}); return {results:[]}; },
           async run() {
             statements.push({sql, params:this.params});
-            if (sql.includes("INSERT INTO users")) {
+            if (sql.includes("INSERT INTO users") && sql.includes("WHERE NOT EXISTS")) {
+              const [id,email,password_hash,password_salt] = this.params;
+              if ([...users.values()].some(item=>["admin","super_admin"].includes(item.role))) return {success:true,meta:{changes:0}};
+              if (users.has(email)) throw new Error("unique email");
+              users.set(email,{id,email,password_hash,password_salt,role:"super_admin",status:"active"});
+              return {success:true,meta:{changes:1}};
+            } else if (sql.includes("INSERT INTO users")) {
               const [id,email,password_hash,password_salt,password_iterations] = this.params;
               if (users.has(email)) throw new Error("unique email");
               users.set(email,{id,email,password_hash,password_salt,password_iterations,role:"user",status:"active"});
@@ -278,4 +286,28 @@ test("AI chat receives traveler profile only for the authenticated owner with se
     assert.equal(secondChat.status,200);
     assert.doesNotMatch(prompt,/"passportNationality":"VN"/);
   }finally{globalThis.fetch=originalFetch;}
+});
+
+
+test("admin bootstrap uses an atomic first-admin insert when requests race", async () => {
+  const {env,users,sessions,statements}=makeEnv();
+  const makeBootstrapRequest=(email)=>new Request("https://flysmartglobal.pages.dev/api/admin/bootstrap",{
+    method:"POST",
+    headers:{
+      Origin:"https://flysmartglobal.pages.dev",
+      "Content-Type":"application/json",
+      "X-FSG-CSRF":"test-bootstrap-secret"
+    },
+    body:JSON.stringify({email,password:"a-very-strong-bootstrap-password"})
+  });
+  const responses=await Promise.all([
+    worker.fetch(makeBootstrapRequest("first-admin@example.com"),env),
+    worker.fetch(makeBootstrapRequest("second-admin@example.com"),env)
+  ]);
+  const statuses=responses.map(response=>response.status).sort();
+  assert.deepEqual(statuses,[200,409]);
+  assert.equal([...users.values()].filter(item=>item.role==="super_admin").length,1);
+  assert.equal(sessions.size,1);
+  const guardedInsert=statements.find(item=>item.sql.includes("INSERT INTO users")&&item.sql.includes("WHERE NOT EXISTS"));
+  assert.ok(guardedInsert,"bootstrap must enforce first-admin condition in the INSERT statement itself");
 });
