@@ -92,6 +92,20 @@ class TravelPackBuilderTests(unittest.TestCase):
         self.assertEqual(result.returncode, 2)
         self.assertIn("Duplicate place id", result.stderr)
 
+    def test_rejects_place_outside_destination_country(self):
+        self.place["country_code"] = "US"
+        self.input.write_text(json.dumps([self.place]), encoding="utf-8")
+        result = self.run_builder()
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("selected country_code", result.stderr)
+
+    def test_rejects_boolean_coordinates(self):
+        self.place["latitude"] = True
+        self.input.write_text(json.dumps([self.place]), encoding="utf-8")
+        result = self.run_builder()
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("must be numeric", result.stderr)
+
     def test_verified_records_require_reviewer_evidence(self):
         self.place["verification_status"] = "verified"
         self.input.write_text(json.dumps([self.place]), encoding="utf-8")
