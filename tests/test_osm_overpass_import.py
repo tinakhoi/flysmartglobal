@@ -123,5 +123,26 @@ class OSMOverpassImportTests(unittest.TestCase):
             ]})
 
 
+    def test_applies_country_code_to_country_bounded_extract(self):
+        document={"elements":[
+            {"type":"node","id":77,"lat":19.4,"lon":-99.1,
+             "tags":{"amenity":"hospital","name":"Hospital without country tag"}}
+        ]}
+        places=MODULE.convert(document,country_code="MX")
+        self.assertEqual(places[0]["country_code"],"MX")
+
+    def test_rejects_country_override_conflicting_with_source_tag(self):
+        document={"elements":[
+            {"type":"node","id":78,"lat":19.4,"lon":-99.1,
+             "tags":{"amenity":"hospital","name":"Tagged place","addr:country":"US"}}
+        ]}
+        with self.assertRaisesRegex(ValueError,"conflicts with requested MX"):
+            MODULE.convert(document,country_code="MX")
+
+    def test_rejects_invalid_country_code_override(self):
+        with self.assertRaisesRegex(ValueError,"ISO alpha-2 uppercase"):
+            MODULE.convert({"elements":[]},country_code="mex")
+
+
 if __name__ == "__main__":
     unittest.main()
