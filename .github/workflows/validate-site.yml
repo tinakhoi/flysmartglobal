@@ -567,6 +567,10 @@ jobs:
               let body = null;
               try { body = rawBody ? JSON.parse(rawBody) : null; } catch { body = rawBody.slice(0, 500); }
               if (response.ok && body?.ok) return body;
+              if (response.status === 503 && body?.code === "D1_DAILY_ROW_READ_LIMIT") {
+                console.log("::warning::Live visa API acceptance skipped for this run: Cloudflare D1 daily row-read quota is exhausted. No repeated probes will be sent; independent static, browser and other API checks continue.");
+                process.exit(0);
+              }
               lastStatus = response.status; lastBody = body;
               console.log("Waiting for Pages preview API bridge:", path, "HTTP", lastStatus, "attempt", attempt + "/30");
               await new Promise(resolve => setTimeout(resolve, 2000));
