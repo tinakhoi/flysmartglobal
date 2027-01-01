@@ -65,7 +65,27 @@
     "parking",
     "wifi",
     "library",
-    "post_office"
+    "post_office",
+    "taxi_stand",
+    "taxi_service",
+    "taxi_company",
+    "ride_hailing_pickup",
+    "cinema",
+    "stadium",
+    "park",
+    "national_park",
+    "playground",
+    "sports_centre",
+    "swimming_pool",
+    "theatre",
+    "museum",
+    "art_gallery",
+    "zoo",
+    "aquarium",
+    "amusement_park",
+    "beach",
+    "campground",
+    "hiking_trail"
   ];
 
   function normalize(value) {
