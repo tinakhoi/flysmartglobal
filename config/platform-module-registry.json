@@ -235,7 +235,8 @@
         "visa-immigration.js",
         "pre-booking-visa-check.js",
         "visa-application-guide.js",
-        "my-trips.js"
+        "my-trips.js",
+        "prototypes/ai-travel-intelligence/index.html"
       ],
       "worker": [
         "worker/src/index.js",
@@ -291,7 +292,7 @@
         "my-trips"
       ],
       "status": "source_present",
-      "notes": "Discovered sources are not verified rules. Unverified, stale, missing or conflicting evidence must fail closed; authorized human approval is required. Pre-booking traveler details are transient and are not yet shared through a persisted profile."
+      "notes": "Discovered sources are not verified rules. Unverified, stale, missing or conflicting evidence must fail closed; authorized human approval is required. Pre-booking traveler details are transient and are not yet shared through a persisted profile. Phase 1 AI Travel Intelligence UI/UX prototype is isolated under prototypes/ and is not wired into live intake or backend until owner approval."
     },
     {
       "id": "affiliate-partners",
@@ -556,4 +557,4 @@
     "/api/health",
     "/hooks/flights"
   ]
-}
+}\n
