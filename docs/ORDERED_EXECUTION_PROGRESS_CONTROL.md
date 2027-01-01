@@ -460,3 +460,11 @@ The 10-day timeline is the delivery target, not a promise that quota/provider/se
 - Added an integration regression proving the Super Admin path is quota-gated and does not fetch country records after the D1 limit is hit.
 - Exact-HEAD Visa Engine workflow for commit `7afed81f7238a081a16c9a635ae3afbff55e2d8c`: **316 passed, 0 failed**. Site Validation was still installing Playwright at this checkpoint. Staging remote migration/deployment remained safely skipped by Cloudflare D1 code 7500; all 46 migrations passed locally.
 - Remaining route gaps: manual-trigger cooldown/rate limit, live Preview execution with available D1 quota, remote D1 schema parity and complete method/CORS matrix. No merge or Production deployment.
+
+
+## Step 5.7A — manual legal monitor execution guard (2027-01-01)
+- Route review found POST /api/admin/legal/check had the admin role gate and audit event but no per-administrator execution cooldown, unlike the official-source discovery route. Repeated manual runs could unnecessarily trigger D1/source-monitor work.
+- Added an atomic one-run-per-administrator-per-minute claim in auth_attempts, keyed with an HMAC of the administrator ID. The monitor does not start unless the claim inserts exactly one row; duplicate attempts return 429.
+- If D1 daily row-read quota prevents checking the claim, the endpoint returns 503 SOURCE_MONITOR_RATE_LIMIT_UNAVAILABLE and does not start the monitor. Other database errors are not hidden.
+- Added a route-contract regression for role gate, atomic window, quota fail-closed response and claim-before-monitor ordering. Exact-HEAD Visa Engine workflow 53107887387 passed after the change. Site Validation 53107887431 and staging workflow 53107882458 are still running; no Preview/live D1 acceptance is claimed yet.
+- This is source/test evidence only. Verify the 429/503 responses against staging D1 after quota availability; continue the remaining 5.7A route matrix. No merge or Production deployment.
