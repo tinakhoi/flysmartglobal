@@ -28,6 +28,7 @@ export async function reviewTravelSafeRegistry(env, actor, input) {
   const record = await env.DB.prepare("SELECT * FROM "+table+" WHERE "+keyColumn+"=?").bind(id).first();
   if (!record) return {ok:false,status:404,error:"Registry record not found."};
   if (kind === "license" && decision === "approve") {
+    if (!record.version || String(record.version).toLowerCase() === "unspecified") return {ok:false,status:409,error:"Licence approval blocked: the exact licence version must be identified."};
     let rights = {};
     try { rights = JSON.parse(record.rights_json || "{}"); } catch {}
     const required = ["commercial_use","storage_allowed","modification_allowed","redistribution_allowed","attribution_implemented"];
