@@ -15,11 +15,20 @@ page.on("response", response => { if (response.url().includes("travel-readiness"
  // Mirror the Worker's locale fallback locally: serve the root HTML for locale
  // entry routes while keeping absolute asset URLs rooted at the static directory.
   const rootHtml = await readFile("index.html", "utf8");
-  await page.route(/^http:\/\/127\.0\.0\.1:4173\/(?:en|es|vi|de|fr|zh-cn|zh-tw|ja|ko|it|pt|ru|ar|th|id)\/?(?:[?#].*)?$/, route => route.fulfill({
-    status: 200,
-    contentType: "text/html; charset=utf-8",
-    body: rootHtml.replace("<head>", "<head><base href=\"/\">")
-  }));
+  let localeFallbackHits = 0;
+  await page.route("http://127.0.0.1:4173/**", async route => {
+    const url = new URL(route.request().url());
+    if (/^\/(?:en|es|vi|de|fr|zh-cn|zh-tw|ja|ko|it|pt|ru|ar|th|id)(?:\/|$)/.test(url.pathname)) {
+      localeFallbackHits++;
+      await route.fulfill({
+        status: 200,
+        contentType: "text/html; charset=utf-8",
+        body: rootHtml.replace("<head>", "<head><base href=\"/\">")
+      });
+      return;
+    }
+    await route.continue();
+  });
 try {
   await page.goto("http://127.0.0.1:4173/", { waitUntil: "domcontentloaded" });
   await page.locator("#fsg-home-global-search").waitFor({ state: "visible" });
@@ -42,6 +51,7 @@ try {
   const readinessDebug = await page.evaluate(() => ({ guard: window.__FSG_TRAVEL_READINESS__, openFunction: typeof window.__FSG_OPEN_READINESS__, launchExists: !!document.getElementById("fsg-readiness-launch"), panelExists: !!document.getElementById("fsg-readiness-panel"), panelClass: document.getElementById("fsg-readiness-panel")?.className }));
   const readinessLoadDebug = await page.evaluate(() => ({ url:location.href, title:document.title, scripts:[...document.scripts].map(s=>({src:s.src,type:s.type,outer:s.outerHTML.slice(0,220)})), readinessMarkup:document.documentElement.outerHTML.includes("travel-readiness.js"), resources:performance.getEntriesByType("resource").map(r=>r.name).filter(name=>name.includes("travel-readiness")) }));
   console.log("Readiness script response:", readinessResponse.status(), "load:", JSON.stringify(readinessLoadDebug), "requests:", JSON.stringify(readinessRequests), "state:", JSON.stringify(readinessDebug), "pageErrors:", JSON.stringify(pageErrors), "console:", JSON.stringify(browserConsole));
+  assert.ok(localeFallbackHits > 0, "static smoke must simulate the Advanced Mode locale fallback at least once");
   await page.locator("#fsg-readiness-panel.is-open").waitFor({ state: "visible" });
   assert.equal(await page.evaluate(() => typeof window.__FSG_OPEN_READINESS__), "function", "readiness dialog action must be registered before Quick Booking can invoke it");
   await page.locator("#fsg-readiness-panel [data-action='close']").first().click();
