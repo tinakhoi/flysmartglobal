@@ -4,16 +4,35 @@ import { reviewTravelSafeRegistry, travelSafeEvidenceUrlIsValid } from "../src/t
 
 function fakeDb({record=true, licenseApproved=true, rights=true}={}) {
   const calls=[];
-  return {calls,prepare(sql){return {bind(...args){return {
-    first:async()=>{
-      if(!record)return null;
-      if(sql.includes("SELECT * FROM travel_safe_licenses"))return {id:args[0],rights_json:JSON.stringify({commercial_use:rights,storage_allowed:rights,modification_allowed:rights,redistribution_allowed:rights})};
-      if(sql.includes("SELECT * FROM travel_safe_sources"))return {id:args[0],license_id:"lic-1"};
-      if(sql.includes("SELECT review_status FROM travel_safe_licenses"))return {review_status:licenseApproved?"approved":"pending"};
-      return {id:args[0]};
-    },
-    run:async()=>{calls.push({sql,args});return {success:true,meta:{changes:1}}}
-  };}}};}
+  return {
+    calls,
+    prepare(sql) {
+      return {
+        bind(...args) {
+          return {
+            first: async () => {
+              if (!record) return null;
+              if (sql.includes("SELECT * FROM travel_safe_licenses")) {
+                return {id:args[0],rights_json:JSON.stringify({
+                  commercial_use:rights,
+                  storage_allowed:rights,
+                  modification_allowed:rights,
+                  redistribution_allowed:rights
+                })};
+              }
+              if (sql.includes("SELECT * FROM travel_safe_sources")) return {id:args[0],license_id:"lic-1"};
+              if (sql.includes("SELECT review_status FROM travel_safe_licenses")) return {review_status:licenseApproved?"approved":"pending"};
+              return {id:args[0]};
+            },
+            run: async () => {
+              calls.push({sql,args});
+              return {success:true,meta:{changes:1}};
+            }
+          };
+        }
+      };
+    }
+  };
 }
 
 const approval={decision:"approve",evidenceUrl:"https://example.gov/terms",note:"Reviewed official terms and confirmed the applicable reuse and redistribution permissions."};
