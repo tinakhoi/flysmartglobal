@@ -156,6 +156,9 @@
             Number(match[2]) >= total || Number(match[3]) !== total) {
           throw new Error("Server returned an invalid byte range; partial data was retained.");
         }
+      } else if (offset > 0 && response.status === 416) {
+        await clearPartial(id);
+        throw new Error("The saved download range is no longer available. Partial data was cleared; retry the download.");
       } else if (offset === 0 && response.status !== 200) {
         throw new Error("A new Travel Pack download must begin with a complete HTTP 200 response.");
       } else if (response.status !== 200) {
@@ -190,25 +193,33 @@
         if (typeof opts.onProgress === "function") opts.onProgress({ id, downloaded_bytes: offset, total_bytes: total, percent: Math.floor(offset / total * 100), resumable: true });
       }
       if (offset !== total) throw new Error("Download is incomplete. The saved partial data can be resumed.");
-      const chunks = await getChunks(id);
-      const dataChunks = chunks.filter(chunk => chunk.index >= 0);
-      const bytes = new Uint8Array(offset);
-      let cursor = 0;
-      for (const chunk of dataChunks) {
-        const part = new Uint8Array(chunk.bytes);
-        bytes.set(part, cursor);
-        cursor += part.byteLength;
+      let installed;
+      try {
+        const chunks = await getChunks(id);
+        const dataChunks = chunks.filter(chunk => chunk.index >= 0);
+        const bytes = new Uint8Array(offset);
+        let cursor = 0;
+        for (const chunk of dataChunks) {
+          const part = new Uint8Array(chunk.bytes);
+          bytes.set(part, cursor);
+          cursor += part.byteLength;
+        }
+        if (cursor !== total) throw new Error("Saved download chunks are incomplete; partial data was retained.");
+        const digest = await root.crypto.subtle.digest("SHA-256", bytes);
+        const actual = Array.from(new Uint8Array(digest), value => value.toString(16).padStart(2, "0")).join("");
+        if (actual !== String(entry.sha256).toLowerCase()) throw new Error("Travel Pack file checksum mismatch; package was not installed.");
+        const pack = JSON.parse(new TextDecoder().decode(bytes));
+        if (!pack.manifest || pack.manifest.id !== entry.id || pack.manifest.version !== entry.version) {
+          throw new Error("Downloaded package identity does not match its catalogue entry.");
+        }
+        if (!root.FSGTravelSafeOffline) throw new Error("Offline search engine is not loaded.");
+        installed = await root.FSGTravelSafeOffline.installPack(pack);
+      } catch (error) {
+        // Completed invalid packages cannot be resumed. Clear them for a clean retry.
+        // installPack uses one IndexedDB transaction, preserving an existing good version.
+        await clearPartial(id);
+        throw error;
       }
-      if (cursor !== total) throw new Error("Saved download chunks are incomplete; partial data was retained.");
-      const digest = await root.crypto.subtle.digest("SHA-256", bytes);
-      const actual = Array.from(new Uint8Array(digest), value => value.toString(16).padStart(2, "0")).join("");
-      if (actual !== String(entry.sha256).toLowerCase()) throw new Error("Travel Pack file checksum mismatch; package was not installed.");
-      const pack = JSON.parse(new TextDecoder().decode(bytes));
-      if (!pack.manifest || pack.manifest.id !== entry.id || pack.manifest.version !== entry.version) {
-        throw new Error("Downloaded package identity does not match its catalogue entry.");
-      }
-      if (!root.FSGTravelSafeOffline) throw new Error("Offline search engine is not loaded.");
-      const installed = await root.FSGTravelSafeOffline.installPack(pack);
       await clearPartial(id);
       if (typeof opts.onProgress === "function") opts.onProgress({ id, downloaded_bytes: total, total_bytes: total, percent: 100, installed: true });
       return installed;
