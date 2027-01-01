@@ -93,7 +93,7 @@ The integrated branch remains separate from production until the owner reviews t
 - The action fills only blank intake fields (passport nationality/type, residence country, one additional nationality, and saved residence-document issuer/type/expiry). Existing user-entered values are preserved. The traveler reviews/edits the data before manually submitting the visa check.
 - No passport/document numbers or scans are added. No browser storage or automatic submission is used. AI-sharing consent remains separate; this autofill is a user-triggered reuse of the owner's saved profile, not AI sharing.
 - Added browser regression coverage for profile autofill, preservation of entered fields, residence-document mapping and signed-out behavior. Final-head Site Validation and Visa Engine workflows are running; do not count this slice as accepted until both complete successfully and any failures are fixed.
-- Still open: contextual profile use in the Visa Assistant under separate AI-sharing consent, session-bound Pre-Booking ↔ AI chat, Visa Intelligence consumer wiring, My Trips, export/edit/revocation/retention UI and full cross-module privacy tests.
+- Still open: contextual profile use in the Visa Assistant under separate AI-sharing consent, session-bound Pre-Booking ↔ AI chat, Visa Intelligence consumer wiring, My Trips, export/edit/revocation/retention UI and full cross-module privacy tests. `/api/chat` itself receives transient saved-profile context only for the authenticated owner with AI-sharing consent; do not overstate this as all AI surfaces being connected.
 
 ## Step 5.5 — Mobile-first homepage and search
 
