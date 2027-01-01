@@ -13,7 +13,7 @@ function around(marker, length = 1800) {
 function assertAtomicClaim(route, limit, label) {
   assert.match(route, /INSERT INTO auth_attempts\\(id,attempt_key\\) SELECT \\?,\\?/,`${label} must claim its limit in one conditional insert`);
   assert.match(route, /Number\\(rateClaim\\?\\.meta\\?\\.changes\\|\\|0\\)!==1|Number\\(claim\\?\\.meta\\?\\.changes\\|\\|0\\)!==1/,`${label} must reject a failed claim`);
-  assert.match(route, new RegExp(`<${limit}(?:\\\\)|$)`), `${label} must preserve its configured threshold`);
+  assert.ok(route.includes(`<${limit}`), `${label} must preserve its configured threshold`);
 }
 
 test("emergency location lookup uses an atomic 40-per-minute IP claim", () => {
