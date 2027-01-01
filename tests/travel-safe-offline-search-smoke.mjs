@@ -48,6 +48,52 @@ try {
     catch (error) { return error.message.includes("Ed25519 publisher signature"); }
   });
   assert.equal(unsignedPackRejected, true, "Unsigned packs must be rejected even when their SHA-256 checksum is valid.");
+  const signatureForgeryChecks = await page.evaluate(async () => {
+    const places = [];
+    const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify(places)));
+    const places_sha256 = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
+    const manifest = {
+      schema_version: 1, id: "signature-hardening-test", version: "1", scope: "global",
+      source_registry_version: "test", license_registry_version: "test",
+      created_at: "2026-12-31T00:00:00Z", updated_at: "2026-12-31T00:00:00Z",
+      language: "en", places_sha256, attributions: ["CI fixture"]
+    };
+    const sign = async (keyId, value) => {
+      const signature = await crypto.subtle.sign(
+        { name: "Ed25519" }, window.__fsgTravelSafeTestPrivateKey,
+        new TextEncoder().encode(JSON.stringify(value))
+      );
+      return {
+        ...value,
+        signature: {
+          algorithm: "Ed25519",
+          key_id: keyId,
+          value: btoa(Array.from(new Uint8Array(signature), byte => String.fromCharCode(byte)).join(""))
+        }
+      };
+    };
+    const signedManifest = await sign("ci-ephemeral-test-key", manifest);
+    let tamperedManifestRejected = false;
+    try {
+      await window.__fsgTravelSafeOriginalInstallPack({
+        manifest: { ...signedManifest, version: "2" }, places
+      });
+    } catch (error) {
+      tamperedManifestRejected = error.message.includes("signature verification failed");
+    }
+    const untrustedManifest = await sign("untrusted-ci-key", manifest);
+    let untrustedKeyRejected = false;
+    try {
+      await window.__fsgTravelSafeOriginalInstallPack({ manifest: untrustedManifest, places });
+    } catch (error) {
+      untrustedKeyRejected = error.message.includes("publisher key is not trusted");
+    }
+    return { tamperedManifestRejected, untrustedKeyRejected };
+  });
+  assert.equal(signatureForgeryChecks.tamperedManifestRejected, true,
+    "A manifest modified after signing must be rejected.");
+  assert.equal(signatureForgeryChecks.untrustedKeyRejected, true,
+    "A valid signature from a key absent from the trusted-key registry must be rejected.");
   const catalogue = await page.evaluate(() => window.FSGTravelSafePackDownloads.loadCatalog());
   assert.deepEqual(catalogue.packs,[],"No unreviewed or synthetic data may appear in the public pack catalogue.");
   await page.route("**/travel-safe/packs/test-catalog.json",route=>route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({schema_version:1,packs:[{id:"duplicate",version:"1",url:"/travel-safe/packs/a.json",sha256:"a".repeat(64),size_bytes:10},{id:"duplicate",version:"2",url:"/travel-safe/packs/b.json",sha256:"b".repeat(64),size_bytes:10}]})}));
