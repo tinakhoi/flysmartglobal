@@ -91,6 +91,7 @@ try {
     assert.equal(await page.locator('#fsg-pv-form select[name="residence"]').inputValue(),"MX","saved legal residence should fill an empty field");
     assert.equal(await page.locator('#fsg-pv-form select[name="dualNationality"]').inputValue(),"US","first saved additional nationality should fill the single optional field");
     assert.equal(await page.locator('#fsg-pv-form select[name="documentType"]').first().inputValue(),"permanent_residence","saved permanent residence must retain its document category");
+    assert.equal(await page.locator('#fsg-pv-form select[name="documentCategory"]').first().inputValue(),"immigration","saved residence document must map to immigration category");
     assert.equal(await page.locator('#fsg-pv-form input[name="documentExpiry"]').first().inputValue(),"2030-12-31","saved residence expiry should be filled for review");
     assert.match(await page.locator("#pv-profile-status").textContent(),/filled into blank fields|copiaron en los campos vacíos|Đã điền hồ sơ/i);
     assert.equal(await page.locator("#fsg-pv-form").evaluate(form => form.checkValidity()), false, "required profile fields must be validated");
