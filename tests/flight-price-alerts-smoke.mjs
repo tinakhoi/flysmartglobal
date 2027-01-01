@@ -28,7 +28,7 @@ await page.route("**/api/flight-price-alerts**",async route=>{
 try{
   const response=await page.goto(baseURL,{waitUntil:"domcontentloaded",timeout:45000});
   assert.ok(response&&response.ok(),"Homepage must load");
-  await page.locator("#fsg-rescue-button").click();
+  await page.locator(".fsg-traveler-nav__bar [data-nav-action='rescue']").click();
   await page.locator("#fsg-rescue-panel.fsg-rescue-open").waitFor({state:"visible"});
   await page.locator("#fsg-rescue-price-alert").click();
   await page.locator("#fsg-pa-form").waitFor({state:"visible",timeout:15000});
@@ -46,7 +46,7 @@ try{
 await page.evaluate(()=>window.FSGSetLanguage("vi",{navigate:false}));
   assert.ok((await page.locator("#fsg-pa-title").textContent()).includes("Cảnh báo giá vé máy bay"));
   assert.ok((await page.locator("#fsg-pa-create").textContent()).includes("Tạo cảnh báo giá"));
-  await page.locator("#fsg-rescue-button").click();
+  await page.locator(".fsg-traveler-nav__bar [data-nav-action='rescue']").click();
   assert.ok((await page.locator("#fsg-rescue-price-alert").textContent()).includes("Tạo cảnh báo giá vé máy bay"));
   for(const width of [320,360,390,768,1365]){
     await page.setViewportSize({width,height:844});
