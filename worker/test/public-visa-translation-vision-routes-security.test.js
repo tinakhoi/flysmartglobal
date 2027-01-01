@@ -40,7 +40,8 @@ test("visual assistant validates model binding, image MIME/size, language and ra
   const r=block('if(path==="/api/vision/assistant"&&method==="POST")','if(path==="/api/translate"&&method==="POST")');
   assert.match(r,/!env\.AI\|\|typeof env\.AI\.run!=="function"/);
   assert.match(r,/declaredSize>4400000/);
-  assert.match(r,/image\\.match\\(/);\n  assert.match(r,/jpeg\\|png\\|webp/);
+  assert.match(r,/image\.match\(/);
+  assert.match(r,/jpeg\|png\|webp/);
   assert.match(r,/image\.length>4200000/);
   assert.match(r,/LANGUAGE_CODES\.has\(target\)/);
   assert.match(r,/Number\(recent\?\.n\|\|0\)>=3/);
