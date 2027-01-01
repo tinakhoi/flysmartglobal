@@ -29,7 +29,7 @@
     const normalized=code==="zh"||code==="zh-hans"||code==="zh-sg"?"zh-cn":code==="zh-hant"||code==="zh-hk"||code==="zh-mo"?"zh-tw":code;
     return copy[normalized]?normalized:"en";
   }
-  function button(key,labelKey){const label=labelKey||key;const b=document.createElement("button");b.type="button";b.className="fsg-traveler-nav__item";b.dataset.navAction=key;b.innerHTML='<span class="fsg-traveler-nav__icon" aria-hidden="true">'+icon[key]+'</span><span data-nav-label="'+label+'"></span>';if(key==="beforeYouGo")b.addEventListener("click",()=>document.getElementById("fsg-readiness-launch")?.click());return b;}
+  function button(key,labelKey){const label=labelKey||key;const b=document.createElement("button");b.type="button";b.className="fsg-traveler-nav__item";b.dataset.navAction=key;b.innerHTML='<span class="fsg-traveler-nav__icon" aria-hidden="true">'+icon[key]+'</span><span data-nav-label="'+label+'"></span>';if(key==="beforeYouGo")b.addEventListener("click",()=>window.__FSG_OPEN_READINESS__?.(b));return b;}
   function link(key,href,extra){const a=document.createElement("a");a.className="fsg-traveler-nav__item"+(extra||"");a.href=href;a.innerHTML='<span class="fsg-traveler-nav__icon" aria-hidden="true">'+icon[key]+'</span><span data-nav-label="'+key+'"></span>';return a;}
   function makeMore(mobile){
     const wrap=document.createElement("div");wrap.className="fsg-traveler-nav__more"+(mobile?" fsg-traveler-nav__mobile-more":"");
