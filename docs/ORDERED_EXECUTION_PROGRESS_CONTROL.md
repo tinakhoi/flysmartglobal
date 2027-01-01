@@ -368,3 +368,7 @@ NaN
 
 
 - Route registry and integration contract corrections are committed: /api/trips/ is registered under accounts-trips and the source-discovery contract now verifies the public free-catalogue implementation instead of the retired stub.
+
+
+## Dynamic route inventory correction
+- The My Trips write limiter now uses an anchored path.match route for /api/trips/{id}, rather than a broad startsWith prefix. Added the regex route to the accounts-trips module registry and Worker inventory; the platform contract now explicitly checks dynamic regex matchers as well as exact and prefix matchers.

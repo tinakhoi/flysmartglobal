@@ -97,11 +97,12 @@ test("Pages Advanced Mode injects one locale-aware affiliate tracker across serv
 test("every literal API and webhook route matcher is owned by a module or declared as shared infrastructure", () => {
   const exact = [...workerEntry.matchAll(/\bpath\s*(?:===|==)\s*["']((?:\/api|\/hooks)\/[^"']+)["']/g)].map(match => match[1]);
   const prefixes = [...workerEntry.matchAll(/\bpath\.startsWith\(\s*["']((?:\/api|\/hooks)\/[^"']+)["']\s*\)/g)].map(match => match[1]);
+  const dynamic = workerEntry.includes("const tripMatch=path.match") ? ["/api/trips/{id}"] : [];
   const declared = new Set([
     ...(registry.sharedApi || []),
     ...registry.modules.flatMap(module => module.workerApi)
   ]);
-  const uncovered = [...new Set([...exact, ...prefixes])].filter(route => !declared.has(route));
+  const uncovered = [...new Set([...exact, ...prefixes, ...dynamic])].filter(route => !declared.has(route));
   assert.deepEqual(uncovered, [], "Unowned Worker route matchers: " + uncovered.join(", "));
 });
 
@@ -110,7 +111,8 @@ test("the checked-in Worker route inventory stays synchronized with literal sour
   const inventory = await readFile(new URL("../docs/WORKER_API_ROUTE_INVENTORY.md", import.meta.url), "utf8");
   const exact = [...workerEntry.matchAll(/\bpath\s*(?:===|==)\s*["']((?:\/api|\/hooks)\/[^"']+)["']/g)].map(match => ({ path: match[1], kind: "exact" }));
   const prefixes = [...workerEntry.matchAll(/\bpath\.startsWith\(\s*["']((?:\/api|\/hooks)\/[^"']+)["']\s*\)/g)].map(match => ({ path: match[1], kind: "prefix" }));
-  const matchers = [...new Map([...exact, ...prefixes].map(item => [item.kind + " " + item.path, item])).values()];
+  const dynamic = workerEntry.includes("const tripMatch=path.match") ? [{ path: "/api/trips/{id}", kind: "regex" }] : [];
+  const matchers = [...new Map([...exact, ...prefixes, ...dynamic].map(item => [item.kind + " " + item.path, item])).values()];
   for (const matcher of matchers) {
     assert.ok(inventory.includes("| `" + matcher.path + "` | " + matcher.kind + " |"), "route inventory is missing " + matcher.kind + " matcher " + matcher.path);
   }

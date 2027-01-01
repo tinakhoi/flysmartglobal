@@ -202,7 +202,8 @@
         "/api/visa/reports",
         "/api/visa/alerts",
         "/api/traveler/profile",
-        "/api/traveler/profile/ai-sharing"
+        "/api/traveler/profile/ai-sharing",
+        "/api/trips/{id}"
       ],
       "providers": [],
       "shared": [
