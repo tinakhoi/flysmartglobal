@@ -23,8 +23,9 @@ try {
   assert.equal(await page.locator("#fsg-home-quick-actions a[href='#fsg-readiness-panel']").count(), 1);
   assert.equal(await page.evaluate(() => typeof window.__FSG_OPEN_READINESS__), "function", "readiness dialog action must be registered before Quick Booking can invoke it");
   await page.locator("#fsg-home-quick-actions a[href='#fsg-readiness-panel']").click();
-  const readinessDebug = await page.evaluate(() => ({ openFunction: typeof window.__FSG_OPEN_READINESS__, launchExists: !!document.getElementById("fsg-readiness-launch"), panelExists: !!document.getElementById("fsg-readiness-panel"), panelClass: document.getElementById("fsg-readiness-panel")?.className }));
-  console.log("Readiness dialog after Quick Booking click:", JSON.stringify(readinessDebug), "pageErrors:", JSON.stringify(pageErrors));
+  const readinessResponse = await page.request.get("http://127.0.0.1:4173/travel-readiness.js?v=1");
+  const readinessDebug = await page.evaluate(() => ({ guard: window.__FSG_TRAVEL_READINESS__, openFunction: typeof window.__FSG_OPEN_READINESS__, launchExists: !!document.getElementById("fsg-readiness-launch"), panelExists: !!document.getElementById("fsg-readiness-panel"), panelClass: document.getElementById("fsg-readiness-panel")?.className }));
+  console.log("Readiness script response:", readinessResponse.status(), "state:", JSON.stringify(readinessDebug), "pageErrors:", JSON.stringify(pageErrors));
   await page.locator("#fsg-readiness-panel.is-open").waitFor({ state: "visible" });
   assert.equal(await page.evaluate(() => typeof window.__FSG_OPEN_READINESS__), "function", "readiness dialog action must be registered before Quick Booking can invoke it");
   await page.locator("#fsg-readiness-panel [data-action='close']").first().click();
