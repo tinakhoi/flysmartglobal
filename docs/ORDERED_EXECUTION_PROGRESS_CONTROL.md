@@ -332,3 +332,6 @@ NaN
 
 
 - Provider health dashboard UI and source metadata are committed together; the panel reads only the read-only provider readiness endpoints and keeps all secrets server-side. Regression contract coverage is in worker/test/aviation-provider-dashboard-contract.test.js. Exact-HEAD CI and browser smoke remain pending.
+
+
+- The Admin Discover implementation and its source-capture regression tests are now committed. It uses only the public catalogue, limits each invocation to 12 destinations, writes candidates for human recheck, and reports D1 quota exhaustion as SKIPPED rather than falsely claiming capture. Exact-HEAD CI is pending.
