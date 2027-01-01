@@ -129,5 +129,15 @@ class OfflineRouteGraphBuilderTests(unittest.TestCase):
             self.assertIn("share_alike_compliance",approved_license)
 
 
+    def test_oneway_bicycle_override_does_not_bypass_bicycle_no(self):
+        document={"elements":[node(1,19.4,-99.1),node(2,19.401,-99.1),
+                              way(40,[1,2],oneway="yes",bicycle="no")]}
+        graph,profiles=MODULE.normalize(document,[-100,19,-98,20])
+        edges={(e["from"],e["to"]):set(e["allowed_profiles"]) for e in graph["edges"]}
+        self.assertEqual(profiles,["drive","walk"])
+        self.assertNotIn("bike",edges[("1","2")])
+        self.assertNotIn("bike",edges[("2","1")])
+
+
 if __name__=="__main__":
     unittest.main()
