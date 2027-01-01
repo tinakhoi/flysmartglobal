@@ -40,8 +40,8 @@ class OfflineRouteGraphBuilderTests(unittest.TestCase):
         self.assertIn("drive",edges[("2","1")])
         self.assertIn(("2","4"),edges)
         self.assertIn("drive",edges[("2","4")])
-        self.assertNotIn(("4","2"),edges)
-        self.assertIn("walk",edges[("4","2")]) if ("4","2") in edges else self.fail("foot/walk reverse direction missing")
+        self.assertIn(("4","2"),edges)
+        self.assertEqual(edges[("4","2")],{"walk"})
 
     def test_respects_motorway_and_private_access_restrictions(self):
         document={"elements":[node(1,19.4,-99.1),node(2,19.401,-99.1),node(3,19.402,-99.1),
