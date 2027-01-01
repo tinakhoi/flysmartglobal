@@ -88,7 +88,8 @@ test("global visa source sync advances past a failed country instead of blocking
   globalThis.fetch=async url=>{
     const value=String(url);
     if(value==="https://travelrequirements.info/data/index.json")return new Response(JSON.stringify({destinations}),{status:200,headers:{"content-type":"application/json"}});
-    const index=Number(value.match(/(\\d+)\\.json$/)?.[1]||0);
+    if(value==="https://passportprivilege.co/data/official-visa-sites.json")return new Response(JSON.stringify({destinations:[]}),{status:200,headers:{"content-type":"application/json"}});
+    const index=Number(value.match(/(\d+)\.json$/)?.[1]||0);
     if(index===0){failedCountryAttempts++;return new Response("unavailable",{status:503});}
     return new Response(JSON.stringify({iso2:destinations[index].iso2,meta:{primarySources:[{type:"government",name:"Government Immigration",url:"https://gov.example/"+destinations[index].iso2}]}}),{status:200,headers:{"content-type":"application/json"}});
   };
@@ -114,7 +115,8 @@ test("global visa source sync does not mark a rotation fresh when an earlier bat
   globalThis.fetch=async url=>{
     const value=String(url);
     if(value==="https://travelrequirements.info/data/index.json")return new Response(JSON.stringify({destinations}),{status:200,headers:{"content-type":"application/json"}});
-    const index=Number(value.match(/(\\d+)\\.json$/)?.[1]||0);
+    if(value==="https://passportprivilege.co/data/official-visa-sites.json")return new Response(JSON.stringify({destinations:[]}),{status:200,headers:{"content-type":"application/json"}});
+    const index=Number(value.match(/(\d+)\.json$/)?.[1]||0);
     if(index===0)return new Response("temporary source failure",{status:503});
     return new Response(JSON.stringify({iso2:destinations[index].iso2,meta:{primarySources:[{type:"government",name:"Government Immigration",url:"https://gov.example/"+destinations[index].iso2}]}}),{status:200,headers:{"content-type":"application/json"}});
   };
