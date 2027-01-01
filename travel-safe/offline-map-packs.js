@@ -139,6 +139,9 @@
         }
         blob = new Blob(chunks, { type: "application/vnd.pmtiles" });
       } else {
+        if (!Number.isFinite(declared) || declared !== manifest.archive_bytes) {
+          throw new Error("Map archive must provide an exact Content-Length when streaming is unavailable.");
+        }
         blob = await response.blob();
         if (blob.size > MAX_ARCHIVE_BYTES || blob.size > manifest.archive_bytes) {
           throw new Error("Map archive exceeded its declared size limit.");
