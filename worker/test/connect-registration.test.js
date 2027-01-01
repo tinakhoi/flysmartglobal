@@ -151,3 +151,6 @@ test("Connect registration rate-limits repeated email verification requests",asy
     assert.equal(limited.status,429);assert.equal(mail.sent,5);
   }finally{mail.restore();}
 });
+
+
+test("registration refuses to proceed when email delivery is not configured",async()=>{const state=makeEnv();state.env.RESEND_API_KEY="";const response=await call(state.env,"/api/connect/registration/start",{email:"no-mail@example.com",username:"nomail_user",displayName:"No Mail",password:"strong-password-123"});assert.equal(response.status,503);assert.equal(state.drafts.size,0);assert.equal(state.challenges.size,0);});
