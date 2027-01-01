@@ -158,9 +158,10 @@ jobs:
           done
           if [ "$READY" != "true" ]; then cat /tmp/fsg-http.log; exit 1; fi
           node tests/step-5-3-admin-browser-smoke.mjs
-      - name: Travel Pack builder unit tests
+      - name: Travel Pack builder and GeoNames importer unit tests
         run: |
           python tests/test_travel_pack_builder.py
+          python tests/test_geonames_import.py
           python tests/test_osm_overpass_import.py
           python tests/test_geonames_import.py
       - name: Destination search browser smoke
