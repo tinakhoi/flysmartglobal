@@ -48,6 +48,7 @@ try {
       quick: document.querySelector("#fsg-home-quick-actions").getBoundingClientRect().toJSON(),
       quickGrid: document.querySelector(".fsg-home-quick").getBoundingClientRect().toJSON(),
       quickHeading: document.querySelector("#fsg-home-quick-title").getBoundingClientRect().toJSON(),
+      aiLauncher: document.querySelector("#fsg-ai-button").getBoundingClientRect().toJSON(),
       dock: document.querySelector(".fsg-traveler-nav__mobile-dock").getBoundingClientRect().toJSON(),
       dockDisplay: getComputedStyle(document.querySelector(".fsg-traveler-nav__mobile-dock")).display,
       dockItems: [...document.querySelectorAll(".fsg-traveler-nav__mobile-dock > *")].map(el => el.getBoundingClientRect().toJSON())
@@ -56,6 +57,8 @@ try {
     assert.ok(metrics.search.left >= 0 && metrics.search.right <= metrics.viewport, `homepage search clipped at ${width}px`);
     assert.ok(metrics.quick.left >= 0 && metrics.quick.right <= metrics.viewport, `quick actions clipped at ${width}px`);
     assert.ok(metrics.quickHeading.bottom <= metrics.quickGrid.top + 1, `Quick Booking heading overlaps cards at ${width}px`);
+    const aiOverlapsHeading = metrics.aiLauncher.left < metrics.quickHeading.right && metrics.aiLauncher.right > metrics.quickHeading.left && metrics.aiLauncher.top < metrics.quickHeading.bottom && metrics.aiLauncher.bottom > metrics.quickHeading.top;
+    assert.equal(aiOverlapsHeading, false, `AI launcher overlaps Quick Booking heading at ${width}px`);
     if (width <= 760) {
       assert.notEqual(metrics.dockDisplay, "none", `mobile dock must be visible at ${width}px`);
       assert.ok(metrics.dock.left >= 0 && metrics.dock.right <= metrics.viewport, `mobile dock clipped at ${width}px`);
