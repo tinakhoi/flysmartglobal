@@ -28,13 +28,9 @@ await page.route("**/api/flight-price-alerts**",async route=>{
 try{
   const response=await page.goto(baseURL,{waitUntil:"domcontentloaded",timeout:45000});
   assert.ok(response&&response.ok(),"Homepage must load");
-  // The legacy rescue launcher is intentionally hidden by the current navigation.
-  // Price alerts belong in the visible, account-owned My Trips panel.
-  await page.evaluate(() => document.getElementById("myTripsButton")?.click());
-  await page.locator("#fsg-my-trips.fsg-trips-open").waitFor({state:"visible"});
+  // Price alerts are part of the shared Trip Planning section, not the hidden legacy Rescue panel.
   await page.locator("#fsg-pa-form").waitFor({state:"visible",timeout:15000});
-  assert.notEqual(await page.evaluate(() => document.activeElement?.id), "fsg-trip-destination", "opening My Trips on mobile must not force-focus the trip field or summon the keyboard");
-  assert.equal(await page.locator("#fsg-pa-form").evaluate(el => Boolean(el.closest(".fsg-trips-box"))), true, "price alerts must be contained in the My Trips content card");
+  assert.equal(await page.locator("#fsg-pa-form").evaluate(el => Boolean(el.closest("#fsg-trip-planning"))), true, "price alerts must be mounted in the shared Trip Planning module");
   await page.locator("#fsg-pa-origin").fill("mex");
   await page.locator("#fsg-pa-destination").fill("nrt");
   await page.locator("#fsg-pa-target").fill("850");
