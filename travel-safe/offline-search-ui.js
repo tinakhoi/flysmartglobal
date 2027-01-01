@@ -1,0 +1,88 @@
+"use strict";
+
+(function () {
+  const engine = window.FSGTravelSafeOffline;
+  const panel = document.getElementById("fgGlobalSearchPanel");
+  const input = document.getElementById("fgGlobalSearchInput");
+  const results = document.getElementById("fgSearchResults");
+  if (!engine || !panel || !input || !results) return;
+
+  const copy = {
+    en: { button: "Offline places", hint: "Search places saved on this device. No network request is made.", empty: "No offline places found. Download a destination pack first.", status: "Offline data", noPacks: "No travel packs installed.", packs: "Installed packs", address: "Address unavailable in saved data", source: "Source", updated: "Data updated", distance: "km away", coverage: "Coverage" },
+    es: { button: "Lugares sin conexión", hint: "Busca lugares guardados en este dispositivo. No se realiza ninguna solicitud de red.", empty: "No se encontraron lugares sin conexión. Descarga primero un paquete de destino.", status: "Datos sin conexión", noPacks: "No hay paquetes instalados.", packs: "Paquetes instalados", address: "Dirección no disponible en los datos guardados", source: "Fuente", updated: "Datos actualizados", distance: "km", coverage: "Cobertura" },
+    vi: { button: "Địa điểm ngoại tuyến", hint: "Tìm địa điểm đã lưu trên thiết bị. Không gửi yêu cầu mạng.", empty: "Chưa có địa điểm ngoại tuyến. Hãy tải gói dữ liệu điểm đến trước.", status: "Dữ liệu ngoại tuyến", noPacks: "Chưa cài gói dữ liệu.", packs: "Gói đã cài", address: "Dữ liệu đã lưu không có địa chỉ", source: "Nguồn", updated: "Dữ liệu cập nhật", distance: "km", coverage: "Phạm vi" }
+  };
+  const categories = [
+    ["all","All categories"],["restaurant","Restaurants"],["halal","Halal food"],["vegetarian","Vegetarian"],["vegan","Vegan"],
+    ["cafe","Cafes"],["bakery","Bakeries"],["hotel","Hotels"],["hospital","Hospitals"],["clinic","Clinics"],
+    ["pharmacy","Pharmacies"],["dentist","Dentists"],["police","Police"],["embassy","Embassies"],["consulate","Consulates"],
+    ["airport","Airports"],["taxi","Taxi"],["bus_station","Bus stations"],["metro_station","Metro"],["train_station","Train stations"],
+    ["supermarket","Supermarkets"],["grocery","Groceries"],["convenience_store","Convenience stores"],["shopping_mall","Shopping malls"],
+    ["laundry","Laundry"],["atm","ATMs"],["bank","Banks"],["currency_exchange","Currency exchange"]
+  ];
+  let active = false;
+  let selectedCategory = "all";
+  let words = copy.en;
+  const style = document.createElement("style");
+  style.textContent = ".fsg-offline-tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0}.fsg-offline-tools button,.fsg-offline-tools select{border:1px solid #cbd7e6;border-radius:9px;padding:9px 11px;background:#fff;color:#10233f;font:600 13px Arial}.fsg-offline-tools button[aria-pressed=true]{background:#102f57;color:#fff}.fsg-offline-hint{font-size:12px;color:#61718a;margin:6px 0}.fsg-offline-result{display:block;width:100%;text-align:left;border:1px solid #dce5f0;border-radius:12px;background:#fff;padding:12px;margin:8px 0;color:#10233f}.fsg-offline-result strong{display:block}.fsg-offline-result small{display:block;color:#64748b;margin-top:4px;line-height:1.4}.fsg-offline-meta{font-size:11px!important}.fsg-offline-state{font-size:12px;color:#52647d;padding:7px 0}";
+  document.head.appendChild(style);
+  const tools = document.createElement("div");
+  tools.className = "fsg-offline-tools";
+  const toggle = document.createElement("button");
+  toggle.type = "button"; toggle.setAttribute("aria-pressed","false");
+  const category = document.createElement("select");
+  category.setAttribute("aria-label","Offline place category");
+  categories.forEach(([value,label]) => { const option=document.createElement("option");option.value=value;option.textContent=label;category.appendChild(option); });
+  const state = document.createElement("div"); state.className="fsg-offline-state"; state.setAttribute("role","status");
+  const hint = document.createElement("p"); hint.className="fsg-offline-hint";
+  tools.append(toggle,category);
+  input.insertAdjacentElement("afterend",tools);
+  tools.insertAdjacentElement("afterend",hint);
+  hint.insertAdjacentElement("afterend",state);
+  toggle.addEventListener("click", async () => {
+    active = !active;
+    toggle.setAttribute("aria-pressed",String(active));
+    toggle.textContent = words.button;
+    hint.textContent = active ? words.hint : "";
+    category.hidden = !active;
+    state.hidden = !active;
+    if (active) await render();
+    else input.dispatchEvent(new Event("input",{bubbles:true}));
+  });
+  category.hidden = true; state.hidden = true;
+  const language = () => document.getElementById("language")?.value || "en";
+  async function render() {
+    const q = input.value.trim();
+    results.replaceChildren();
+    try {
+      const coverage = await engine.coverage();
+      state.textContent = words.status + ": " + coverage.place_count + " places · " + coverage.countries.length + " countries · " + coverage.pack_count + " packs";
+      if (!q) {
+        const note=document.createElement("div");note.className="fg-search-empty";note.textContent=coverage.pack_count ? words.packs + ": " + coverage.packs.map(p=>p.id+" ("+p.version+")").join(", ") : words.noPacks;results.appendChild(note);return;
+      }
+      const matches = await engine.search(q,{category:selectedCategory,limit:30});
+      if (!matches.length) {
+        const note=document.createElement("div");note.className="fg-search-empty";note.textContent=words.empty;results.appendChild(note);return;
+      }
+      matches.forEach(place => {
+        const item=document.createElement("article");item.className="fsg-offline-result";
+        const name=document.createElement("strong");name.textContent=place.name;
+        const address=document.createElement("small");address.textContent=place.address || [place.city,place.region,place.country].filter(Boolean).join(", ") || words.address;
+        const meta=document.createElement("small");meta.className="fsg-offline-meta";
+        meta.textContent=[place.category,place.verification_status,words.source+": "+place.source_id,words.updated+": "+(place.pack_updated_at || "unknown")].join(" · ");
+        item.append(name,address,meta);
+        if (place.phone) { const phone=document.createElement("small");phone.textContent="☎ "+place.phone;item.append(phone); }
+        results.appendChild(item);
+      });
+    } catch (error) {
+      state.textContent = "Offline search unavailable: " + error.message;
+    }
+  }
+  toggle.textContent = words.button;
+  category.addEventListener("change",()=>{selectedCategory=category.value;if(active)render();});
+  input.addEventListener("input",()=>{if(active)render();});
+  document.getElementById("language")?.addEventListener("change",()=>{words=copy[language()]||copy.en;toggle.textContent=words.button;if(active)render();});
+  window.addEventListener("online",()=>{if(active)render();});
+  window.addEventListener("offline",()=>{if(active)render();});
+  window.FSGTravelSafeOfflineUI = { refresh: render, get active(){return active;} };
+})();
