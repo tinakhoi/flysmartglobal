@@ -67,3 +67,15 @@ Publisher signatures, CDN/object-storage deployment, catalogue signing, native A
 - GeoNames says its downloadable database is free under a Creative Commons Attribution licence; its terms page says commercial usage is allowed and the data is supplied as-is. The exact licence version and dataset-specific attribution still need review. See [GeoNames About](https://www.geonames.org/about.html) and [GeoNames export terms](https://www.geonames.org/export/).
 
 These findings are recorded as evidence, not as automatic approval. The registries intentionally remain `pending_review`; the builder therefore continues to reject production-pack generation until a named reviewer records the precise approval and obligations.
+
+## GeoNames licence clarification (2027-01-01)
+
+The GeoNames public site now identifies its downloadable gazetteer as **Creative Commons Attribution 4.0 International (CC BY 4.0)** and its export terms state that commercial usage is allowed and the daily database extract is available for download. The registry now records the exact version and the CC BY 4.0 permissions for commercial use, storage, modification and redistribution. Attribution to GeoNames, licence notice, indication of changes and the no-additional-restrictions condition must be preserved.
+
+Official evidence:
+- [GeoNames home / download information](https://www.geonames.org/)
+- [GeoNames About](https://www.geonames.org/about.html)
+- [GeoNames export and terms](https://www.geonames.org/export/)
+- [CC BY 4.0 legal code](https://creativecommons.org/licenses/by/4.0/)
+
+**Important release gate:** the GeoNames source and licence registry entries intentionally remain pending_review. GeoNames aggregates third-party source material; this platform must retain record-level provenance and screen the exact extract and upstream contributions before a human reviewer approves redistribution. The registry clarification is not a publication approval. Regression tests assert both the exact rights metadata and the builder's refusal to ship while human review is pending.
