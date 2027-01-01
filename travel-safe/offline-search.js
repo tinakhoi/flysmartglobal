@@ -34,7 +34,7 @@
       Number.isFinite(Number(place.latitude)) && Number.isFinite(Number(place.longitude)) &&
       Math.abs(Number(place.latitude)) <= 90 && Math.abs(Number(place.longitude)) <= 180 &&
       typeof place.source_id === "string" && typeof place.source_url === "string" &&
-      /^https?:\\/\\//i.test(place.source_url) && typeof place.license_id === "string" &&
+      /^https?:\/\//i.test(place.source_url) && typeof place.license_id === "string" &&
       ["verified", "source_reported", "unverified", "outdated", "conflicting"].includes(place.verification_status) &&
       (place.verification_status !== "verified" || (!!place.verified_at && !!place.verified_by && !!place.verification_method));
   }
