@@ -52,3 +52,13 @@ test("source candidate approval requires human confirmation and a separate gover
   assert.equal(insertedSource.args[6],"https://gov.example/official-visa-source");
   assert.ok(db.calls.some(c=>c.sql.includes("verification_source_url")));
 });
+
+test("admin source-discovery diagnostics never report paid search as configured", async () => {
+  const { adminLegalSourceCandidates } = await import("../src/source-discovery.js");
+  const db = fakeDb();
+  db.prepare = () => ({ first: async () => null, all: async () => ({ results: [] }), bind: () => ({ first: async () => null, all: async () => ({ results: [] }) }) });
+  const result = await adminLegalSourceCandidates({ DB: db, BRAVE_SEARCH_API_KEY: "legacy-secret" });
+  assert.equal(result.configured, false);
+  assert.equal(result.paidSearchEnabled, false);
+  assert.equal(result.discoveryMode, "FREE_OFFICIAL_SOURCE_CATALOGUE");
+});
