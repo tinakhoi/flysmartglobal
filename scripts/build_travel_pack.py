@@ -248,10 +248,10 @@ def build(args):
     }
     if args.country_code:
         manifest["country_code"] = args.country_code
-    if args.signing_key:
-        sign_manifest(manifest, args.signing_key, args.key_id)
     if args.region:
         manifest["region"] = args.region
+    if args.signing_key:
+        sign_manifest(manifest, args.signing_key, args.key_id)
     package = {"manifest": manifest, "places": raw_places}
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(package, ensure_ascii=False, indent=2, allow_nan=False) + "\n", encoding="utf-8")
