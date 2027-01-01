@@ -11,6 +11,7 @@ on:
   push:
     branches:
       - main
+      - feat/oag-flight-info-integration
     paths:
       - "worker/src/visa-engine.js"
       - "worker/src/source-discovery.js"
