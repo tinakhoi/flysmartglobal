@@ -91,6 +91,8 @@ jobs:
           node --check external-link-translation.js
           node --check universal-website-language-bridge.js
           node --check fsg-language-switcher.js
+          node --check traveler-navigation.js
+          node --check travel-readiness.js
           node --check homepage-mobile-first.js
           node --test tests/step-5-4-locale-routing.test.mjs
           node --test tests/fsg-language-switcher.test.mjs
