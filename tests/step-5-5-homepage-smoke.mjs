@@ -11,6 +11,10 @@ page.on("pageerror", error => pageErrors.push(error.message));
 page.on("console", message => browserConsole.push({type:message.type(),text:message.text()}));
 page.on("requestfailed", request => { if (request.url().includes("travel-readiness")) readinessRequests.push({url:request.url(),failure:request.failure()?.errorText}); });
 page.on("response", response => { if (response.url().includes("travel-readiness")) readinessRequests.push({url:response.url(),status:response.status(),contentType:response.headers()["content-type"]}); });
+ // The smoke server is a static file server, not Cloudflare Pages Advanced Mode.
+ // Mirror the Worker's locale fallback locally: serve the root HTML for locale
+ // entry routes while keeping absolute asset URLs rooted at the static directory.
+ await page.route(/^http:\/\/127\.0\.0\.1:4173\/(?:en|es|vi|de|fr|zh-cn|zh-tw|ja|ko|it|pt|ru|ar|th|id)\/?(?:[?#].*)?$/, route => route.fulfill({ path: "index.html", contentType: "text/html; charset=utf-8" }));
 try {
   await page.goto("http://127.0.0.1:4173/", { waitUntil: "domcontentloaded" });
   await page.locator("#fsg-home-global-search").waitFor({ state: "visible" });
