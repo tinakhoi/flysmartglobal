@@ -35,6 +35,7 @@ def main():
         "visa_application_routes": {"status", "reviewer_id", "last_verified_at"},
         "visa_application_offices": {"status", "reviewer_id", "last_verified_at"},
         "legal_updates": {"review_status", "reviewed_by", "reviewed_at"},
+        "traveler_profiles": {"ai_share_consent_at"},
     }
     for table, required_columns in expected.items():
         rows = db.execute(f"PRAGMA table_info({table})").fetchall()
