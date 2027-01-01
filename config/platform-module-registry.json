@@ -33,6 +33,22 @@
         "retention and revocation behavior",
         "locale-aware field validation and auditability"
       ]
+    },
+    "visaDataPolicy": {
+      "collectionCost": "zero_cost_public_sources_only",
+      "allowedSources": [
+        "public government immigration and border websites",
+        "public foreign-affairs and embassy/consular websites",
+        "public government eVisa and ETA portals",
+        "public government legal gazettes and open-data feeds"
+      ],
+      "prohibitedForVisaCollection": [
+        "paid visa databases",
+        "paid visa APIs",
+        "paid search APIs",
+        "new paid subscriptions without explicit owner approval"
+      ],
+      "verification": "Every legal rule requires captured official-source evidence and authorized human approval; discovery candidates and AI summaries are not legal evidence."
     }
   },
   "modules": [
@@ -282,8 +298,8 @@
         "/api/legal/coverage"
       ],
       "providers": [
-        "official government immigration and consular sources",
-        "DoINeedVisa (reference only; subject to validation)"
+        "Public official government immigration, border, foreign-affairs and consular websites",
+        "Free public government open-data/RSS/Atom sources"
       ],
       "shared": [
         "traveler-profile",
@@ -292,7 +308,7 @@
         "my-trips"
       ],
       "status": "source_present",
-      "notes": "Discovered sources are not verified rules. Unverified, stale, missing or conflicting evidence must fail closed; authorized human approval is required. Pre-booking traveler details are transient and are not yet shared through a persisted profile. Phase 1 AI Travel Intelligence UI/UX prototype is isolated under prototypes/ and is not wired into live intake or backend until owner approval."
+      "notes": "Zero-cost public-source collection only. No paid visa database, visa API or paid search API. Source discovery and snapshots are not verified rules; authorized human approval is required. Phase 1 AI Travel Intelligence prototype is isolated until owner approval."
     },
     {
       "id": "affiliate-partners",
@@ -540,7 +556,7 @@
         "admin-review"
       ],
       "status": "source_present",
-      "notes": "Global search is live when Brave is configured; the UI falls back to previously collected unverified news when the live news query is unavailable. News and third-party references are never promoted to verified legal rules."
+      "notes": "General global search/news may use its separately configured provider; the visa-source collection path does not call paid search. News and third-party references are never promoted to verified legal rules."
     }
   ],
   "globalAcceptanceGates": [
