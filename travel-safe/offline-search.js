@@ -34,8 +34,20 @@
       Number.isFinite(Number(place.latitude)) && Number.isFinite(Number(place.longitude)) &&
       Math.abs(Number(place.latitude)) <= 90 && Math.abs(Number(place.longitude)) <= 180 &&
       typeof place.source_id === "string" && typeof place.source_url === "string" &&
-      typeof place.license_id === "string" &&
-      ["verified", "source_reported", "unverified", "outdated", "conflicting"].includes(place.verification_status);
+      /^https?:\\/\\//i.test(place.source_url) && typeof place.license_id === "string" &&
+      ["verified", "source_reported", "unverified", "outdated", "conflicting"].includes(place.verification_status) &&
+      (place.verification_status !== "verified" || (!!place.verified_at && !!place.verified_by && !!place.verification_method));
+  }
+
+  async function verifyPlacesChecksum(pack) {
+    const expected = String(pack.manifest.places_sha256 || "").toLowerCase();
+    if (!/^[a-f0-9]{64}$/.test(expected)) throw new Error("Travel Pack is missing a valid SHA-256 places checksum.");
+    if (!root.crypto || !root.crypto.subtle || !root.TextEncoder) throw new Error("Secure checksum verification is unavailable in this browser.");
+    const bytes = new root.TextEncoder().encode(JSON.stringify(pack.places));
+    const digest = await root.crypto.subtle.digest("SHA-256", bytes);
+    const actual = Array.from(new Uint8Array(digest), value => value.toString(16).padStart(2, "0")).join("");
+    if (actual !== expected) throw new Error("Travel Pack checksum mismatch. The package was not installed.");
+    return actual;
   }
 
   function requestResult(request) {
@@ -86,10 +98,12 @@
           !manifest.scope || !["global", "destination"].includes(manifest.scope) ||
           !manifest.source_registry_version || !manifest.license_registry_version ||
           !manifest.created_at || !manifest.updated_at || !manifest.language ||
+          !/^[a-f0-9]{64}$/i.test(String(manifest.places_sha256 || "")) ||
           !Array.isArray(manifest.attributions) || !manifest.attributions.length) {
         throw new Error("Travel Pack manifest is incomplete.");
       }
       if (!pack.places.every(validPlace)) throw new Error("Travel Pack contains an invalid or untraceable place record.");
+      await verifyPlacesChecksum(pack);
       if (new Set(pack.places.map(place => place.id)).size !== pack.places.length) {
         throw new Error("Travel Pack contains duplicate place IDs.");
       }
