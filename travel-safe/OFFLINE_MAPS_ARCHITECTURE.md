@@ -29,7 +29,7 @@ Travelers use one integrated Search surface. They select a country/city/region a
 
 ## Offline routing — required next implementation gate
 
-Map display and POI search do not themselves provide turn-by-turn directions. Offline routing now has an on-device A* engine for walking, driving and cycling over signed regional graph packs. Each graph is validated and stored locally; route calculation does not call a network API. The central graph catalogue is currently empty, so there are no real routes to calculate yet. The UI resolves endpoints from installed POI data (or device GPS for the origin), draws the route and reports a rough profile-based duration. Do not label routing production-complete until a real licensed graph is published and routes are tested in airplane mode.
+Map display and POI search do not themselves provide turn-by-turn directions. Offline routing now has an on-device A* engine for walking, driving and cycling over signed regional graph packs. Each graph is validated and stored locally; route calculation does not call a network API. The central graph catalogue is currently empty, so there are no real routes to calculate yet. The UI resolves endpoints from installed POI data (or device GPS for the origin), draws the route and reports a rough profile-based duration. `scripts/build_offline_route_graph.py` now converts bounded Overpass road extracts into directed walk/drive/bike graph candidates, calculates segment distances, honours one-way and access restrictions, writes graph checksums and manifest metadata, and can sign only after the OSM source and ODbL registry contain named human approval plus a documented share-alike plan. Candidate manifests remain unsigned and `pending_review` while the registry is pending. Do not label routing production-complete until a real licensed graph is published and routes are tested in airplane mode.
 
 ## Browser and PWA constraints
 
@@ -53,5 +53,22 @@ Map display and POI search do not themselves provide turn-by-turn directions. Of
 ## Current implementation status
 
 - Implemented foundation: signed PMTiles region-manifest validation, archive download and SHA-256 verification, IndexedDB storage, PMTiles FileSource opening, MapLibre map UI, free region catalogue integration, and offline POI overlay/search.
-- Not complete: map, POI and routing catalogues have no real packs; no real map tiles or route graph have passed source/licence review; browser storage quota/rollback hardening and route-graph real-data validation remain; vendor assets are CDN-loaded and cached after first online use rather than fully self-hosted; real-device airplane-mode acceptance remains outstanding.
+- Not complete: map, POI and routing catalogues have no real packs; no real map tiles or route graph have passed source/licence review; the new GeoNames and OSM importers and route graph compiler have automated regression coverage but have not yet been run against a reviewed production extract; vendor assets are CDN-loaded and cached after first online use rather than fully self-hosted; real-device airplane-mode acceptance remains outstanding.
 - Do not merge or deploy production until the acceptance gates above are satisfied and the user explicitly approves release.
+
+
+## Offline route graph candidate build
+
+For an already-downloaded Overpass JSON extract containing road ways and their referenced nodes:
+
+\`\`\`bash
+python scripts/build_offline_route_graph.py \\
+  --input data/source/mexico-city-roads.json \\
+  --graph-output dist/travel-safe/routing/mx-city-v1.json \\
+  --manifest-output dist/travel-safe/routing/mx-city-v1.manifest.json \\
+  --pack-id mx-city-routes --version 1.0.0 --country-code MX \\
+  --bounds=-99.30,19.20,-98.90,19.60 \\
+  --graph-url https://flysmartglobal.pages.dev/travel-safe/routing/mx-city-v1.json
+\`\`\`
+
+The compiler enforces bounded input/elements/nodes/ways and a 24 MiB output graph ceiling. It produces directed edges for each supported profile and applies OSM one-way/access restrictions; it does not infer live traffic or turn instructions. Unsigned output is a candidate only. Supplying an Ed25519 key is rejected unless the source and ODbL licence registry entries are human-approved, evidence-backed, and include an explicit share-alike compliance plan. The private signing key must never be committed to the repository or placed in public CI logs.
