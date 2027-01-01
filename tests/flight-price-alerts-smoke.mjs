@@ -33,6 +33,8 @@ try{
   await page.evaluate(() => document.getElementById("myTripsButton")?.click());
   await page.locator("#fsg-my-trips.fsg-trips-open").waitFor({state:"visible"});
   await page.locator("#fsg-pa-form").waitFor({state:"visible",timeout:15000});
+  assert.notEqual(await page.evaluate(() => document.activeElement?.id), "fsg-trip-destination", "opening My Trips on mobile must not force-focus the trip field or summon the keyboard");
+  assert.equal(await page.locator("#fsg-pa-form").evaluate(el => Boolean(el.closest(".fsg-trips-box"))), true, "price alerts must be contained in the My Trips content card");
   await page.locator("#fsg-pa-origin").fill("mex");
   await page.locator("#fsg-pa-destination").fill("nrt");
   await page.locator("#fsg-pa-target").fill("850");
