@@ -34,9 +34,20 @@ jobs:
           python scripts/validate_site.py
           python worker/test/migration-smoke.py
           python scripts/validate_emergency.py
-          node --check 'functions/[[path]].js'
-          node --check 'functions/api/[[path]].js'
-          node --check functions/_shared/locale-middleware.js
+          node --check _worker.js
+          node scripts/build-pages.mjs
+          node --input-type=module <<'NODE'
+          import { access, readFile } from "node:fs/promises";
+          const required = ["dist/index.html", "dist/_routes.json", "dist/_worker.js"];
+          for (const path of required) await access(path);
+          const routes = JSON.parse(await readFile("dist/_routes.json", "utf8"));
+          if (routes.version !== 1 || routes.include.join(",") !== "/*" || routes.exclude.length !== 0) {
+            throw new Error("Advanced Mode route manifest must send all requests through the single Worker.");
+          }
+          try { await access("dist/functions"); throw new Error("Pages Functions must not be packaged with Advanced Mode."); }
+          catch (error) { if (error?.code !== "ENOENT") throw error; }
+          console.log("Single Advanced Mode Worker and route manifest verified.");
+          NODE
           node --check worker/src/index.js
           node --check worker/src/report-timezone.js
           node --test tests/admin-report-timezone.test.mjs
