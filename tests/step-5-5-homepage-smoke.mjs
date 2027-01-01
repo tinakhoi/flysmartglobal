@@ -10,11 +10,16 @@ try {
   await mkdir("artifacts/step-5-5", { recursive: true });
   await page.locator("#fsg-home-quick-actions").waitFor({ state: "visible" });
   assert.equal(await page.locator("#fsg-home-global-search").getAttribute("role"), "search");
-  assert.equal(await page.locator("#fsg-home-quick-actions a").count(), 4);
+  assert.equal(await page.locator("#fsg-home-quick-actions a").count(), 5);
   assert.equal(await page.locator("#fsg-home-quick-actions a[href='#flights']").count(), 1);
   assert.equal(await page.locator("#fsg-home-quick-actions a[href='#hotels'] em").innerText(), "IN PROGRESS");
   assert.equal(await page.locator("#fsg-home-quick-actions a[href='#fsg-destination-discovery']").count(), 1);
   assert.equal(await page.locator("#fsg-home-quick-actions a[href='/travel-safety/']").count(), 1);
+  assert.equal(await page.locator("#fsg-home-quick-actions a[href='#fsg-readiness-panel']").count(), 1);
+  await page.locator("#fsg-home-quick-actions a[href='#fsg-readiness-panel']").click();
+  await page.locator("#fsg-readiness-panel.is-open").waitFor({ state: "visible" });
+  await page.locator("#fsg-readiness-panel [data-action='close']").first().click();
+  await page.locator("#fsg-readiness-panel.is-open").waitFor({ state: "detached", timeout: 1000 }).catch(async () => assert.equal(await page.locator("#fsg-readiness-panel").evaluate(el => el.classList.contains("is-open")), false));
   const dock = page.locator(".fsg-traveler-nav__mobile-dock");
   await dock.waitFor({ state: "visible" });
   assert.equal(await dock.locator(":scope > *").count(), 5, "mobile dock must have exactly five approved destinations");
