@@ -53,6 +53,11 @@ async function classifyCandidate(env, candidate) {
   } catch { return {status:"failed",analysis:null}; }
 }
 export async function runGlobalSourceDiscovery(env, options = {}) {
+  // FLYSMARTGLOBAL policy: visa-source collection must not depend on a paid search API.
+  // Government source URLs are collected from the free, attribution-compliant source catalogues
+  // and curated official-source registry, then fetched and monitored directly by legal-monitor.
+  // Keep this compatibility endpoint fail-closed so an existing Brave secret cannot trigger spend.
+  return {configured:false,queried:false,added:0,reason:"PAID_SEARCH_DISABLED_ZERO_COST_OFFICIAL_SOURCE_POLICY"};
   if (!env.DB) throw new Error("D1 binding DB is required for source discovery.");
   if (!env.BRAVE_SEARCH_API_KEY) return {configured:false,queried:false,added:0,reason:"BRAVE_SEARCH_API_KEY is not configured"};
   const state=await env.DB.prepare("SELECT last_region_index,last_run_at,last_success_at,next_attempt_at,consecutive_failures FROM legal_source_discovery_state WHERE id='global-official-visa-search'").first();
