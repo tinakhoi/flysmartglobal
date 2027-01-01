@@ -70,7 +70,7 @@ async function startRegistration(request,env){
   const passwordHash=await derive(password,salt);
   const expiresAt=new Date(Date.now()+OTP_TTL_SECONDS*1000).toISOString();
   await env.DB.prepare("INSERT INTO verification_challenges(id,purpose,channel,destination_hash,challenge_hash,expires_at,max_attempts) VALUES(?,'registration','email',?,?,?,?)")
-    .bind(challengeId,emailHash,await sha(challengeId+"|"+code),expiresAt,OTP_MAX_ATTEMPTS).run();
+    .bind(challengeId,emailHash,await sign(challengeId+"|"+code,env.SESSION_SECRET),expiresAt,OTP_MAX_ATTEMPTS).run();
   try{
     await env.DB.prepare("INSERT INTO registration_drafts(id,email,username,display_name,password_hash,password_salt,password_iterations,expires_at) VALUES(?,?,?,?,?,?,?,?)")
       .bind(challengeId,email,username,displayName,passwordHash,salt,PASSWORD_ITERATIONS,expiresAt).run();
@@ -99,7 +99,7 @@ async function verifyRegistration(request,env,headers){
     return fail("The verification code has expired. Start registration again.",410);
   }
   if(Number(draft.failed_attempts)>=Number(draft.max_attempts))return fail("Too many incorrect codes. Start registration again.",429);
-  if(await sha(challengeId+"|"+code)!==draft.challenge_hash){
+  if(await sign(challengeId+"|"+code,env.SESSION_SECRET)!==draft.challenge_hash){
     await env.DB.prepare("UPDATE verification_challenges SET failed_attempts=failed_attempts+1 WHERE id=? AND consumed_at IS NULL").bind(challengeId).run();
     return fail("The verification code is incorrect.",401);
   }
