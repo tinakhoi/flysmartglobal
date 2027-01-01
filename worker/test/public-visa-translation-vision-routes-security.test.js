@@ -14,7 +14,7 @@ test("public visa coverage is read-only, cached and fails closed when evidence s
   const r=block('if(path==="/api/visa/coverage"&&method==="GET")','if(path==="/api/visa/check"&&method==="POST")');
   assert.match(r,/getVisaRuleCoverage\(env\)/);
   assert.match(r,/Cache-Control":"public, max-age=300/);
-  assert.match(r,/catch\{return fail\("Visa rule coverage is not available yet\.",503\)\}/);
+  assert.match(r,/catch\{return fail\("Visa rule coverage is not available yet\.",503\);\}/);
   assert.doesNotMatch(r,/INSERT|UPDATE|DELETE/);
 });
 
