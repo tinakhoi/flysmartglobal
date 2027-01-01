@@ -59,3 +59,17 @@ test("visa assistant uses an atomic 10-per-minute IP claim before evidence proce
   assert.match(route, /Number\(rateClaim\?\.meta\?\.changes\|\|0\)!==1/);
   assert.ok(route.indexOf("rateClaim?.meta?.changes") < route.indexOf("answerVisaQuestion"));
 });
+
+test("registration claims its five-per-15-minute IP cap atomically before password hashing", () => {
+  const route = around('if(path==="/api/auth/register"&&method==="POST")', 2200);
+  assert.match(route, /INSERT INTO auth_attempts\\(id,attempt_key\\) SELECT \\?,\\? WHERE[\\s\\S]*?attempted_at>datetime\\('now','-15 minutes'\\)\\)<5/);
+  assert.match(route, /Number\\(registrationClaim\\?\\.meta\\?\\.changes\\|\\|0\\)!==1/);
+  assert.ok(route.indexOf("registrationClaim?.meta?.changes") < route.indexOf("derive(b.password"));
+});
+
+test("login claims its eight-per-15-minute IP-and-email cap atomically before credential lookup", () => {
+  const route = around('if(path==="/api/auth/login"&&method==="POST")', 1800);
+  assert.match(route, /INSERT INTO auth_attempts\\(id,attempt_key\\) SELECT \\?,\\? WHERE[\\s\\S]*?attempted_at>datetime\\('now','-15 minutes'\\)\\)<8/);
+  assert.match(route, /Number\\(loginClaim\\?\\.meta\\?\\.changes\\|\\|0\\)!==1/);
+  assert.ok(route.indexOf("loginClaim?.meta?.changes") < route.indexOf("FROM users WHERE email"));
+});
