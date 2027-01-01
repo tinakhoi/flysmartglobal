@@ -23,6 +23,7 @@ try {
   await page.locator("#fsg-readiness-panel.is-open").waitFor({ state: "visible" });
   await page.locator("#fsg-readiness-panel [data-action='close']").first().click();
   await page.locator("#fsg-readiness-panel.is-open").waitFor({ state: "detached", timeout: 1000 }).catch(async () => assert.equal(await page.locator("#fsg-readiness-panel").evaluate(el => el.classList.contains("is-open")), false));
+  assert.equal(await page.evaluate(() => document.activeElement?.getAttribute("href")), "#fsg-readiness-panel", "readiness dialog must return focus to its invoking Quick Booking action");
   const dock = page.locator(".fsg-traveler-nav__mobile-dock");
   await dock.waitFor({ state: "visible" });
   assert.equal(await dock.locator(":scope > *").count(), 5, "mobile dock must have exactly five approved destinations");
