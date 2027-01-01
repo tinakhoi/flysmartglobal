@@ -14,7 +14,7 @@
     vi: { button: "Địa điểm ngoại tuyến", hint: "Tìm địa điểm đã lưu trên thiết bị. Không gửi yêu cầu mạng.", empty: "Chưa có địa điểm ngoại tuyến. Hãy tải gói dữ liệu điểm đến trước.", status: "Dữ liệu ngoại tuyến", noPacks: "Chưa cài gói dữ liệu.", packs: "Gói đã cài", address: "Dữ liệu đã lưu không có địa chỉ", source: "Nguồn", updated: "Dữ liệu cập nhật", distance: "km", coverage: "Phạm vi", getPacks: "Tải gói dữ liệu", noAvailable: "Chưa có gói điểm đến được phát hành. Gói sẽ xuất hiện sau khi nguồn và giấy phép được duyệt.", download: "Tải xuống", downloading: "Đang tải", pause: "Tạm dừng", resume: "Tiếp tục", cancel: "Hủy tải", loading: "Đang tải danh mục…" }
   };
   const categories = [
-    ["all","All categories"],["restaurant","Restaurants"],["food_market","Food markets"],["halal","Halal food"],["vegetarian","Vegetarian"],["vegan","Vegan"],
+    ["all","All categories"],["locality","Cities & towns"],["restaurant","Restaurants"],["food_market","Food markets"],["halal","Halal food"],["vegetarian","Vegetarian"],["vegan","Vegan"],
     ["cafe","Cafes"],["bakery","Bakeries"],["hotel","Hotels"],["hospital","Hospitals"],["clinic","Clinics"],
     ["pharmacy","Pharmacies"],["dentist","Dentists"],["police","Police"],["embassy","Embassies"],["consulate","Consulates"],
     ["airport","Airports"],["taxi","Taxi"],["bus_station","Bus stations"],["metro_station","Metro"],["train_station","Train stations"],
