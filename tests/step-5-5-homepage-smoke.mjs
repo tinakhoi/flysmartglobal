@@ -5,9 +5,12 @@ import { chromium } from "playwright";
 const browser = await chromium.launch({ headless: true });
 const page = await browser.newPage({ viewport: { width: 320, height: 800 }, deviceScaleFactor: 1 });
 const pageErrors = [];
-// Reproduce a stale early guard left behind by a previously interrupted initializer.
-await page.addInitScript(() => { window.__FSG_TRAVEL_READINESS__ = true; });
+const browserConsole = [];
+const readinessRequests = [];
 page.on("pageerror", error => pageErrors.push(error.message));
+page.on("console", message => browserConsole.push({type:message.type(),text:message.text()}));
+page.on("requestfailed", request => { if (request.url().includes("travel-readiness")) readinessRequests.push({url:request.url(),failure:request.failure()?.errorText}); });
+page.on("response", response => { if (response.url().includes("travel-readiness")) readinessRequests.push({url:response.url(),status:response.status(),contentType:response.headers()["content-type"]}); });
 try {
   await page.goto("http://127.0.0.1:4173/", { waitUntil: "domcontentloaded" });
   await page.locator("#fsg-home-global-search").waitFor({ state: "visible" });
@@ -28,7 +31,8 @@ try {
   await page.locator("#fsg-home-quick-actions a[href='#fsg-readiness-panel']").click();
   const readinessResponse = await page.request.get("http://127.0.0.1:4173/travel-readiness.js?v=1");
   const readinessDebug = await page.evaluate(() => ({ guard: window.__FSG_TRAVEL_READINESS__, openFunction: typeof window.__FSG_OPEN_READINESS__, launchExists: !!document.getElementById("fsg-readiness-launch"), panelExists: !!document.getElementById("fsg-readiness-panel"), panelClass: document.getElementById("fsg-readiness-panel")?.className }));
-  console.log("Readiness script response:", readinessResponse.status(), "state:", JSON.stringify(readinessDebug), "pageErrors:", JSON.stringify(pageErrors));
+  const readinessLoadDebug = await page.evaluate(() => ({ scripts:[...document.scripts].map(s=>s.src).filter(src=>src.includes("travel-readiness")), resources:performance.getEntriesByType("resource").map(r=>r.name).filter(name=>name.includes("travel-readiness")) }));
+  console.log("Readiness script response:", readinessResponse.status(), "load:", JSON.stringify(readinessLoadDebug), "requests:", JSON.stringify(readinessRequests), "state:", JSON.stringify(readinessDebug), "pageErrors:", JSON.stringify(pageErrors), "console:", JSON.stringify(browserConsole));
   await page.locator("#fsg-readiness-panel.is-open").waitFor({ state: "visible" });
   assert.equal(await page.evaluate(() => typeof window.__FSG_OPEN_READINESS__), "function", "readiness dialog action must be registered before Quick Booking can invoke it");
   await page.locator("#fsg-readiness-panel [data-action='close']").first().click();
