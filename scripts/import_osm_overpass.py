@@ -49,6 +49,7 @@ LEISURE = {
 HIGHWAY = {"bus_stop":"bus_station","services":"rest_area","rest_area":"rest_area"}
 RAILWAY = {"station":"train_station","halt":"train_station","tram_stop":"tram_station","subway_entrance":"subway_station"}
 WATERWAY = {"ferry_terminal":"ferry_terminal"}
+AEROWAY = {"aerodrome":"airport","terminal":"airport_terminal","helipad":"airport"}
 
 
 def first(tags, *keys):
@@ -84,6 +85,7 @@ def category_for(tags):
     if not category: category = HIGHWAY.get(tags.get("highway"))
     if not category: category = RAILWAY.get(tags.get("railway"))
     if not category: category = WATERWAY.get(tags.get("waterway"))
+    if not category: category = AEROWAY.get(tags.get("aeroway"))
     if not category and tags.get("natural") == "beach": category = "beach"
     if not category and tags.get("boundary") == "national_park": category = "national_park"
     cuisine = str(tags.get("cuisine","")).lower().replace(" ","")
