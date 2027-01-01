@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { LANGUAGES, LANGUAGE_CODES, modelLanguageCode } from "../src/translation-languages.js";
 
 const source = await readFile(new URL("../src/index.js", import.meta.url), "utf8");
 function block(start,end){
@@ -28,10 +29,24 @@ test("public visa check is rate-limited and never caches traveler-specific resul
   assert.ok(r.indexOf(">=20")<r.indexOf("checkVisaReadiness"));
 });
 
+test("shared translation registry has unique codes and supports all 15 FLYSMARTGLOBAL locales",()=>{
+  const codes=LANGUAGES.map(language=>language.code);
+  assert.equal(new Set(codes).size,codes.length,"language codes must be unique");
+  assert.equal(LANGUAGE_CODES.size,codes.length,"language code allowlist must match the catalogue");
+  for(const code of ["en","es","vi","de","fr","zh-cn","zh-tw","ja","ko","it","pt","ru","ar","th","id"]){
+    assert.ok(LANGUAGE_CODES.has(code),`missing required FLYSMARTGLOBAL locale: ${code}`);
+  }
+  assert.equal(modelLanguageCode("zh-cn"),"zh");
+  assert.equal(modelLanguageCode("zh-tw"),"zh");
+  assert.ok(Object.isFrozen(LANGUAGES),"shared language catalogue must not be mutable at runtime");
+});
+
 test("language catalogue is served from the shared supported-language registry",()=>{
   const r=block('if(path==="/api/translate/languages"&&method==="GET")','if(path==="/api/vision/assistant"&&method==="POST")');
   assert.match(r,/const languages=LANGUAGES/);
   assert.match(r,/provider:"Cloudflare Workers AI"/);
+  assert.match(r,/Cache-Control":"public, max-age=3600/);
+  assert.doesNotMatch(r,/env\.DB|auth_attempts|env\.AI\.run/,"static language catalogue must not consume D1 or AI quota");
   assert.match(r,/model:"@cf\/meta\/m2m100-1\.2b"/);
   assert.match(r,/count:languages\.length/);
 });
