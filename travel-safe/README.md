@@ -1,4 +1,4 @@
-> **Step 5.0 scope (authoritative): Offline Search only.** This package is the existing FLYSMARTGLOBAL web/PWA offline POI search feature. It covers locally installed real POI packs, multilingual/category/alias search, optional local GPS sorting, pack download/update integrity and rollback. It does **not** include Fly Chain/blockchain (future phase), FlutterFlow, native mobile framework migration, offline maps/routing, AI translator/visual assistant, visa, flights, bookings, payments, private document vault or emergency-card features. Preserve unrelated existing modules. The current catalogue is empty and there is no approved production POI dataset; do not treat synthetic fixtures or pending source candidates as live data. Step 5.0 remains incomplete until a real dataset passes documented licence review, is published through the pack pipeline, and offline airplane-mode acceptance passes.
+> **Step 5.0 scope (authoritative): Integrated Offline Maps + Location Search.** This remains inside the existing FLYSMARTGLOBAL responsive web/PWA. Travelers use one Search surface to choose a region and search places; the platform centrally collects, validates, compresses and publishes free regional map/POI packs. Includes online map/search, downloaded offline vector maps, offline POI search/overlays, GPS when available, and offline routing once a compatible routing engine and graph are integrated. It does not include Fly Chain/blockchain (future phase), FlutterFlow, a separate native app, AI translator/visual assistant, visa, flights, bookings, payments, private document vault or emergency-card features. The map and POI catalogues remain empty until real datasets pass licence review. Do not treat synthetic fixtures or pending candidates as production data.
 
 ---
 
@@ -10,6 +10,10 @@ This module provides a real browser-local search runtime for installed Travel Pa
 - `offline-search.js`: IndexedDB store, pack validation, atomic pack replacement, local multilingual alias matching, category filtering, distance calculation and coverage reporting.
 - `offline-search-ui.js`: adds an Offline Places mode and destination-pack catalogue controls to the existing FLYSMARTGLOBAL global-search dialog.
 - `pack-download.js`: resumable same-origin downloads, IndexedDB partial-chunk storage, pause/resume/cancel, SHA-256 verification and install handoff.
+- `offline-map-packs.js`: signed regional PMTiles manifest validation, bounded archive download, SHA-256 verification, IndexedDB storage and PMTiles FileSource opening.
+- `offline-map-ui.js`: integrated MapLibre map workspace, free regional catalogue/download controls, GPS recentering and POI overlays/search.
+- `maps/catalog.json`: central free offline map region catalogue (currently empty pending source/licence approval).
+- `OFFLINE_MAPS_ARCHITECTURE.md`: map data, storage, routing, browser constraints and release acceptance.
 - Public place data is stored locally. Private passport/booking documents are deliberately outside this database.
 
 ## Travel Pack contract (schema v1)
@@ -22,7 +26,7 @@ Install using `FSGTravelSafeOffline.installPack(pack)`. The client verifies the 
 ## Current limitations
 - The versioned catalogue at `packs/catalog.json` is currently empty; no global or destination dataset is bundled yet. Offline search becomes populated after a compliant Travel Pack is installed.
 - Search currently scans the local IndexedDB place collection. For large global indexes, migrate the same contract to SQLite FTS5 in native clients and add a compact spatial index.
-- Offline map tiles and turn-by-turn routing are not implemented. The PWA pack manager supports resumable HTTP Range downloads, pause/cancel and checksum validation, but cryptographic publisher signatures, production CDN storage and native Android/iOS download clients remain outstanding.
+- The PMTiles map archive manager and MapLibre UI foundation are present, but the catalogue is empty and no real region map can yet be downloaded. Offline turn-by-turn routing is NOT implemented; it requires a browser-compatible routing engine and region graph. See `OFFLINE_MAPS_ARCHITECTURE.md` for exact release gates.
 - Browser geolocation, phone calls and messaging are device capabilities; no live traffic or live partner availability is promised offline.
 
 
