@@ -125,3 +125,26 @@ Added `docs/FRONTEND_PAGE_ASSET_INVENTORY.md` for the primary product pages and 
 - Required product pages and HTML document roots exist.
 
 This is a static frame-integrity gate. It does not prove visual completeness, dynamic imports, API runtime behavior, role-based access, D1 ownership, or provider availability. The new test is awaiting CI execution on the latest branch head.
+
+
+## 10. Latest implementation and environment verification (2027-01-01 UTC)
+
+This section supersedes older workflow-status statements above where they conflict.
+
+- Latest exact-head Step 5.1 Visa Engine workflow on `154412c8b432b365e55892d254855a383c5c0628`: **SUCCESS** (run `53059645993`).
+- Latest exact-head full Site Validation on the same SHA: **SUCCESS** (run `53059645884`). Browser smoke, responsive layout, Pages Preview deployment, Advanced Mode routing/Gemini binding, AI chat, Preview health evidence, anonymous auth boundaries, Visa API bridge, Workers AI language catalogue and 15-locale Preview routing all passed.
+- The anonymous `/api/auth/me` contract is now tested correctly as HTTP 200 with `ok:true,user:null`; protected Admin endpoints continue to require authorization. The test change is not a relaxation of Admin access controls.
+- Staging deployment workflow run `53014575516`: **SUCCESS**. Local migration-chain validation, remote staging D1 migration, staging secret sync, Worker deployment, OAG live schedule smoke, Global Visa reference APIs, authenticated visa diagnostics and staging API health steps passed.
+- Live OAG staging smoke returned `LIVE_SCHEDULE_RESULTS` for JFK / AA on 2027-01-02 with 10 schedule records. This verifies the OAG staging schedule request only; it does not prove all FlightByte status, webhook or trip-watch behaviors.
+- Staging authenticated diagnostics reported 420 monitored legal sources across 198 countries, 337 sources with snapshots, 338 snapshots, 83 sources awaiting initial capture, 12 recorded sync failures and 0 open failures. Critically, verified visa rules, verified application routes and verified consular offices remain **0**. A global reference catalogue of 199 destinations, 199 passport nationalities and 97 portal destinations is reference coverage, not verified immigration-rule coverage.
+- The same diagnostics reported source-capture attempts with errors and official-source HTTP/network failures. Government source discovery and snapshots must not be promoted to approved visa rules without evidence review.
+- `docs/WORKER_API_ROUTE_INVENTORY.md` was regenerated from the current Worker source and registry. It now records 83 literal exact/prefix matcher declarations and has zero registry-owner gaps. This is still a source/registry consistency audit, not route-level security certification.
+
+### Remaining Platform Frame acceptance work
+
+1. Complete route-by-route method, auth/RBAC, Origin/CSRF, validation, response/error schema, rate-limit and D1 owner-isolation audit; source-line method hints are not sufficient.
+2. Complete authenticated Preview end-to-end coverage for user, admin and super-admin roles using safe, repeatable test credentials and cleanup; do not create a risky public cleanup endpoint.
+3. Reconcile the frontend inventory against dynamically loaded module scripts, navigation routes and loading/empty/error states.
+4. Verify FlightByte live status, webhook and trip-watch behavior; test partner redirects and postback attribution without claiming commission until provider reconciliation.
+5. Resolve source-capture failures and grow the count of officially captured, manually reviewed and approved visa rules. Current verified legal coverage remains zero.
+6. Rerun full Site Validation on the new head after the route inventory documentation commit. Keep PR #247 Draft and Production gated.
