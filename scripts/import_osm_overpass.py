@@ -108,7 +108,7 @@ def coordinates(element):
     return lat,lon
 
 
-def normalize_element(element):
+def normalize_element(element, country_code_override=None):
     if not isinstance(element,dict): return None
     element_type,element_id=element.get("type"),element.get("id")
     if element_type not in {"node","way","relation"} or isinstance(element_id,bool) or not isinstance(element_id,(int,str)) or not str(element_id).isdigit(): return None
@@ -119,6 +119,10 @@ def normalize_element(element):
     lat,lon=coords
     country_code=first(tags,"ISO3166-1:alpha2","addr:country")
     country_code=country_code.upper() if country_code and re.fullmatch(r"[A-Za-z]{2}",country_code) else None
+    if country_code_override:
+        if country_code and country_code != country_code_override:
+            raise ValueError(f"OSM element {element_type}/{element_id} country tag {country_code} conflicts with requested {country_code_override}.")
+        country_code=country_code_override
     street,house=first(tags,"addr:street"),first(tags,"addr:housenumber")
     address=" ".join(part for part in (house,street) if part)
     record={"id":f"osm-{element_type}-{element_id}","name":name,"category":category,"latitude":lat,"longitude":lon,
@@ -138,13 +142,15 @@ def normalize_element(element):
     return record
 
 
-def convert(document,max_elements=MAX_ELEMENTS,max_records=MAX_RECORDS):
+def convert(document,max_elements=MAX_ELEMENTS,max_records=MAX_RECORDS,country_code=None):
     elements=document.get("elements") if isinstance(document,dict) else None
     if not isinstance(elements,list): raise ValueError("Input must be an Overpass JSON object with an elements array.")
     if len(elements)>max_elements: raise ValueError(f"Overpass element count exceeds configured limit ({max_elements}).")
+    if country_code is not None and not re.fullmatch(r"[A-Z]{2}",country_code):
+        raise ValueError("--country-code must be an ISO alpha-2 uppercase code.")
     places,seen=[],set()
     for element in elements:
-        record=normalize_element(element)
+        record=normalize_element(element,country_code_override=country_code)
         if not record or record["id"] in seen: continue
         seen.add(record["id"]); places.append(record)
         if len(places)>max_records: raise ValueError(f"normalized POI count exceeds configured limit ({max_records}).")
@@ -154,12 +160,12 @@ def convert(document,max_elements=MAX_ELEMENTS,max_records=MAX_RECORDS):
     return places
 
 
-def convert_file(input_path,output_path,max_elements=MAX_ELEMENTS,max_records=MAX_RECORDS):
+def convert_file(input_path,output_path,max_elements=MAX_ELEMENTS,max_records=MAX_RECORDS,country_code=None):
     input_path,output_path=Path(input_path),Path(output_path)
     if not input_path.is_file() or input_path.stat().st_size>MAX_INPUT_BYTES:
         raise ValueError("Overpass input is missing or exceeds the 256 MiB limit.")
     document=json.loads(input_path.read_text(encoding="utf-8"))
-    places=convert(document,max_elements=max_elements,max_records=max_records)
+    places=convert(document,max_elements=max_elements,max_records=max_records,country_code=country_code)
     output_path.parent.mkdir(parents=True,exist_ok=True)
     with tempfile.NamedTemporaryFile("w",encoding="utf-8",newline="",dir=output_path.parent,delete=False) as temp:
         temp_path=Path(temp.name)
@@ -177,11 +183,12 @@ def main():
     parser.add_argument("--output",type=Path,required=True,help="Normalized JSON array for build_travel_pack.py.")
     parser.add_argument("--max-elements",type=int,default=MAX_ELEMENTS)
     parser.add_argument("--max-records",type=int,default=MAX_RECORDS)
+    parser.add_argument("--country-code",help="Optional ISO alpha-2 code for a country-bounded extract; conflicting record tags are rejected.")
     args=parser.parse_args()
     try:
         if not 1<=args.max_elements<=MAX_ELEMENTS or not 1<=args.max_records<=MAX_RECORDS:
             raise ValueError("configured element/record limits are outside safe bounds.")
-        places=convert_file(args.input,args.output,args.max_elements,args.max_records)
+        places=convert_file(args.input,args.output,args.max_elements,args.max_records,args.country_code)
         print(json.dumps({"output":str(args.output),"place_count":len(places),"source_id":SOURCE_ID,
                           "license_id":LICENSE_ID,"verification_status":"source_reported","published":False}))
         return 0
