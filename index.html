@@ -2137,8 +2137,9 @@ if(SpeechRecognitionAPI){
 }
 
 // ===== END AI VOICE =====
- // Compact the mobile AI launcher and hide it only when it would physically cover
- // the dynamically-created Visa Requirements section. Watch late insertions too.
+ // Keep the floating AI launcher compact on mobile and never let it cover
+ // an interactive card, form control, or the dynamically-created visa section.
+ // Re-evaluate after scrolling, resizing and late module insertion.
  (function(){
    function install(){
      const button=document.getElementById('fsg-ai-button');
@@ -2152,16 +2153,19 @@ if(SpeechRecognitionAPI){
        document.head.appendChild(style);
      }
      let observed=null;
+     const overlaps=(a,b)=>a.width>0&&a.height>0&&b.width>0&&b.height>0&&a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top;
      const update=()=>{
        const section=document.getElementById('fsg-prebook-visa');
        if(section!==observed){
          observed=section;
          if(observer&&section)observer.observe(section);
        }
-       if(!section){button.style.visibility='';return;}
-       const a=button.getBoundingClientRect(),b=section.getBoundingClientRect();
-       const overlaps=a.width>0&&a.height>0&&a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top;
-       button.style.visibility=overlaps?'hidden':'';
+       const buttonRect=button.getBoundingClientRect();
+       const targets=[...(section?[section]:[]),...document.querySelectorAll('main a, main button, main input, main select, main [role="button"], .fsg-traveler-nav__mobile-dock a, .fsg-traveler-nav__mobile-dock button')];
+       const covered=targets.some(target=>target!==button&&getComputedStyle(target).visibility!=='hidden'&&overlaps(buttonRect,target.getBoundingClientRect()));
+       button.style.visibility=covered?'hidden':'';
+       button.setAttribute('aria-hidden',covered?'true':'false');
+       button.tabIndex=covered?-1:0;
      };
      const observer=('IntersectionObserver' in window)?new IntersectionObserver(update,{threshold:0}):null;
      const mutations=new MutationObserver(update);
