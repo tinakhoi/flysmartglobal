@@ -87,6 +87,14 @@ A module is complete only when its acceptance criteria are met, its regression t
 The integrated branch remains separate from production until the owner reviews the evidence and explicitly approves the next release action.
 
 
+## Current Traveler Profile integration slice — 5.2 dependency
+
+- Implemented on the integration branch: Pre-Booking now retrieves the signed-in owner's saved profile through `GET /api/traveler/profile` and displays a separate **Use saved traveler profile** action.
+- The action fills only blank intake fields (passport nationality/type, residence country, one additional nationality, and saved residence-document issuer/type/expiry). Existing user-entered values are preserved. The traveler reviews/edits the data before manually submitting the visa check.
+- No passport/document numbers or scans are added. No browser storage or automatic submission is used. AI-sharing consent remains separate; this autofill is a user-triggered reuse of the owner's saved profile, not AI sharing.
+- Added browser regression coverage for profile autofill, preservation of entered fields, residence-document mapping and signed-out behavior. Final-head Site Validation and Visa Engine workflows are running; do not count this slice as accepted until both complete successfully and any failures are fixed.
+- Still open: contextual profile use in the Visa Assistant under separate AI-sharing consent, session-bound Pre-Booking ↔ AI chat, Visa Intelligence consumer wiring, My Trips, export/edit/revocation/retention UI and full cross-module privacy tests.
+
 ## Step 5.5 — Mobile-first homepage and search
 
 The owner's previously approved mobile-first homepage/search requirements are now captured in [docs/STEP_5_5_MOBILE_FIRST_SEARCH_EXPERIENCE.md](STEP_5_5_MOBILE_FIRST_SEARCH_EXPERIENCE.md). Step 5.5 is **planned, not accepted**. It includes substeps 5.5.1–5.5.5 for current-shell audit, mobile prototype, homepage/global-search redesign, popup/navigation hardening, and responsive/browser acceptance. Existing responsive CSS and search widgets do not satisfy this step by themselves. Preserve the accepted overall execution order; implement Step 5.5 only when its place in that sequence is reached. No Production homepage replacement without owner approval.
