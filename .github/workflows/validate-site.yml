@@ -30,6 +30,7 @@ jobs:
       - name: Validate JavaScript, HTML references, sitemap and Emergency Assistance
         run: |
           python scripts/validate_site.py
+          python worker/test/migration-smoke.py
           python scripts/validate_emergency.py
           node --check _worker.js
           node scripts/build-pages.mjs
