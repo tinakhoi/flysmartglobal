@@ -44,10 +44,12 @@ async function sendVerificationEmail(env,email,code){
 }
 async function rateLimited(env,request,emailHash){
   const ip=request.headers.get("CF-Connecting-IP")||"unknown";
-  const key=await sha("connect-registration|"+ip+"|"+emailHash);
-  const count=await env.DB.prepare("SELECT COUNT(*) AS n FROM auth_attempts WHERE attempt_key=? AND attempted_at>datetime('now','-15 minutes')").bind(key).first();
-  if(Number(count?.n||0)>=5)return true;
-  await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) VALUES(?,?)").bind(randomId(),key).run();
+  const keys=[await sha("connect-registration-ip|"+ip),await sha("connect-registration-email|"+emailHash)];
+  for(const key of keys){
+    const count=await env.DB.prepare("SELECT COUNT(*) AS n FROM auth_attempts WHERE attempt_key=? AND attempted_at>datetime('now','-15 minutes')").bind(key).first();
+    if(Number(count?.n||0)>=5)return true;
+  }
+  for(const key of keys)await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) VALUES(?,?)").bind(randomId(),key).run();
   return false;
 }
 async function startRegistration(request,env){
@@ -60,6 +62,8 @@ async function startRegistration(request,env){
     return fail("Enter a valid email, username (3–24 letters/numbers/._), display name (1–60 characters), and password (12–128 characters).",400);
   }
   if(!env.RESEND_API_KEY||!env.RESEND_FROM)return fail("Email verification is not configured. Registration is temporarily unavailable.",503);
+  await env.DB.prepare("DELETE FROM auth_attempts WHERE attempted_at<datetime('now','-1 day')").run();
+  await env.DB.prepare("DELETE FROM verification_challenges WHERE expires_at<=? OR (consumed_at IS NOT NULL AND consumed_at<datetime('now','-1 day'))").bind(new Date().toISOString()).run();
   const emailHash=await sha(email);
   if(await rateLimited(env,request,emailHash))return fail("Too many verification requests. Try again later.",429);
   const existingUsername=await env.DB.prepare("SELECT user_id FROM user_profiles WHERE username=? COLLATE NOCASE").bind(username).first();
