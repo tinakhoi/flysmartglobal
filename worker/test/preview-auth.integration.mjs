@@ -27,7 +27,17 @@ async function request(path, options = {}) {
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
 let ready = false;
 let d1QuotaBlocked = false;
-for (let attempt = 0; attempt < 24; attempt++) {
+try {
+  const quotaProbe = await request("/api/legal/coverage");
+  if (isD1DailyReadQuotaResponse(quotaProbe.response.status, quotaProbe.data)) {
+    d1QuotaBlocked = true;
+  } else {
+    assert.equal(quotaProbe.response.status, 200, "Legal coverage readiness probe failed without an explicit D1 quota response");
+  }
+} catch (error) {
+  throw new Error("Legal coverage quota preflight failed: " + String(error?.message || error));
+}
+for (let attempt = 0; !d1QuotaBlocked && attempt < 24; attempt++) {
   try {
     const { response, data } = await request("/api/health");
     if (isD1DailyReadQuotaResponse(response.status, data)) {
