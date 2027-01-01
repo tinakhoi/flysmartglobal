@@ -87,7 +87,7 @@ test("Nominatim fallback obeys the global one-request-per-1.2-second gate",async
   assert.equal(res.status,429);
   assert.equal(data.ok,false);
   assert.equal(calls.length,1);
-  assert.ok(statements.some(x=>x.sql.includes("SELECT ?,? WHERE NOT EXISTS")));
+  assert.ok(statements.some(x=>x.sql.includes("INSERT INTO auth_attempts(id,attempt_key) SELECT ?,?")&&x.sql.includes("<40")));
 });
 
 test("opt-in GPS reverse lookup resolves a location without storing coordinates",async t=>{
