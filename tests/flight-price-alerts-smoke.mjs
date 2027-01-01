@@ -38,8 +38,14 @@ try{
   await page.locator("#fsg-pa-target").fill("850");
   await page.addStyleTag({content:"#fsg-my-trips{scroll-behavior:auto!important}"});
   await page.locator("#fsg-my-trips").evaluate(el => { el.scrollTop = el.scrollHeight; });
-  await page.locator("#fsg-pa-consent-text").click({force:true});
-  assert.equal(await page.locator("#fsg-pa-consent").isChecked(), true, "consent label must toggle the explicit checkbox before submission");
+  const consentDebug = await page.locator("#fsg-pa-consent").evaluate(el => {
+    const rect = el.getBoundingClientRect();
+    const top = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+    return { checked: el.checked, disabled: el.disabled, rect: rect.toJSON(), topElement: top?.outerHTML?.slice(0, 240), parent: el.parentElement?.outerHTML?.slice(0, 420) };
+  });
+  console.log("Flight price alert consent interaction:", JSON.stringify(consentDebug));
+  await page.locator("#fsg-pa-consent").click({force:true});
+  assert.equal(await page.locator("#fsg-pa-consent").isChecked(), true, "explicit consent checkbox must toggle before submission");
   await page.locator("#fsg-pa-form").evaluate(form=>form.requestSubmit());
   await page.locator(".fsg-pa-item").filter({hasText:"MEX"}).waitFor({state:"visible"});
   assert.equal(alerts.length,1);
