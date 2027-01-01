@@ -355,6 +355,7 @@
       const found = [];
       for (const place of all) {
         if (opts.category && opts.category !== "all" && place.category !== opts.category) continue;
+        if (opts.country_code && place.country_code !== opts.country_code) continue;
         const haystack = [place.name, place.category, ...(place.normalized_aliases || []),
           place.address, place.city, place.region, place.country].map(normalize).join(" ");
         if (!tokens.every(token => haystack.includes(token))) continue;
@@ -382,6 +383,7 @@
       const bounds = Array.isArray(opts.bounds) && opts.bounds.length === 4 ? opts.bounds.map(Number) : null;
       const found = all.filter(place => {
         if (opts.category && opts.category !== "all" && place.category !== opts.category) return false;
+        if (opts.country_code && place.country_code !== opts.country_code) return false;
         const lat = Number(place.latitude), lon = Number(place.longitude);
         if (bounds && (!Number.isFinite(lat) || !Number.isFinite(lon) ||
             lon < bounds[0] || lat < bounds[1] || lon > bounds[2] || lat > bounds[3])) return false;
