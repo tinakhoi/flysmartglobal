@@ -209,3 +209,10 @@ For every checkbox above, record:
 - Corrected test revision `af6facc389ad5348bf0cc373a549ee2807ef17a5` now has Visa Engine workflow `53077149022` **SUCCESS**; its Worker regression suite and local D1 migration chain passed.
 - Staging workflow `53077145753` for that corrected code revision has passed Worker/auth tests, local full migration validation and credential verification; isolated staging D1 migration step is still in progress. No staging Worker deployment or live OAG proof is claimed yet.
 - Site Validation run `53077149029` was cancelled by a newer revision before its first validation step; it is not a code failure and provides no acceptance evidence. A fresh current-HEAD Site Validation result is still required.
+
+
+### Current CI/staging checkpoint
+- Visa Engine workflow `53077172972` passed on `6206e6358e2b3d745a76fb81a0a0e238dd9f4467` after the assertion fix. This verifies the full Worker regression suite including the new Safe Trip and Admin operations contracts on that revision.
+- Site Validation workflow `53077172965` is queued on the same code-equivalent revision; no overall browser/Preview pass yet.
+- Staging deploy workflow `53077145753` has passed Worker/auth tests, complete local D1 migration chain, staging credentials, isolated staging D1 migrations, staging Worker deploy, live OAG schedule connection, partner application validation, A2 authentication integration, visa reference API smoke and visa sync diagnostics. The authenticated visa sync diagnostics against staging D1 is still in progress; later OAG Flight Info v2 and final staging smoke are pending. My Trips and Flight Price Alert staging checks were skipped by workflow conditions, so those slices remain unverified in this run.
+- The staging failure on prior SHA was test-only and its corrected rerun has advanced through deployment; do not infer every staging acceptance criterion has passed until run `53077145753` completes.
