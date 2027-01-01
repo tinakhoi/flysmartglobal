@@ -149,6 +149,8 @@ def convert(document,max_elements=MAX_ELEMENTS,max_records=MAX_RECORDS):
         seen.add(record["id"]); places.append(record)
         if len(places)>max_records: raise ValueError(f"normalized POI count exceeds configured limit ({max_records}).")
     places.sort(key=lambda item:item["id"])
+    if not places:
+        raise ValueError("No valid named POIs found in the Overpass extract.")
     return places
 
 
