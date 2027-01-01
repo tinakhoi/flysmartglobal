@@ -115,5 +115,5 @@ test("the checked-in Worker route inventory stays synchronized with literal sour
     assert.ok(inventory.includes("| `" + matcher.path + "` | " + matcher.kind + " |"), "route inventory is missing " + matcher.kind + " matcher " + matcher.path);
   }
   assert.doesNotMatch(inventory, /\| UNMAPPED \|/);
-  assert.ok(inventory.includes("literal exact/prefix matcher declarations: **" + matchers.length + "**"));
+  assert.ok(inventory.includes("route matchers: **" + matchers.length + "**"));
 });
