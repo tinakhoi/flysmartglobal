@@ -319,7 +319,9 @@
         "/api/visa/alerts",
         "/api/legal/sources",
         "/api/legal/updates",
-        "/api/legal/coverage"
+        "/api/legal/coverage",
+        "/api/traveler/profile",
+        "/api/traveler/profile/ai-sharing"
       ],
       "providers": [
         "Public official government immigration, border, foreign-affairs and consular websites",

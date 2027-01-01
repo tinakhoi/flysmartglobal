@@ -402,3 +402,8 @@ NaN
 
 
 - Legacy encrypted-profile compatibility fix is committed; exact-head regression and browser validation are pending.
+
+
+## Run Failed — Traveler Profile module API ownership corrected
+- Site Validation run 53099721731 failed platform contract test 5: the Visa & Immigration module declared the profile endpoints as client APIs but did not list the same Worker routes under that module.
+- Added /api/traveler/profile and /api/traveler/profile/ai-sharing to the Visa & Immigration module Worker API registry. The endpoints remain owner-authenticated and consent-gated; no Worker route code change was needed.
