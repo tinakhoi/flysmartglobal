@@ -15,7 +15,25 @@
     "identity": "Worker session cookie __Host-fsg_session; role checks are enforced server-side and must be verified per route.",
     "localization": "fsg-i18n.js, fsg-language-switcher.js, fsg-text-translation.js, universal-website-language-bridge.js and Worker translation services.",
     "telemetry": "Affiliate click/event records, Worker audit logs and operational workflow evidence.",
-    "deploymentBoundary": "Integration branch and isolated Preview/Staging only until acceptance and explicit Production approval."
+    "deploymentBoundary": "Integration branch and isolated Preview/Staging only until acceptance and explicit Production approval.",
+    "travelerContext": {
+      "status": "not_implemented",
+      "currentBehavior": "Pre-booking visa intake submits the entered travel details transiently for that check and explicitly does not save them to an account or database. There is no shared persisted traveler-profile API yet.",
+      "requiredConsumers": [
+        "Visa & Immigration Intelligence",
+        "AI Travel Assistant",
+        "Trip Planner and My Trips",
+        "Flight and transit readiness"
+      ],
+      "requiredControls": [
+        "explicit opt-in consent before persistence or cross-module sharing",
+        "view, edit, export and delete controls",
+        "minimum necessary fields; never collect passport/document numbers or scans",
+        "authenticated owner-scoped storage and access checks",
+        "retention and revocation behavior",
+        "locale-aware field validation and auditability"
+      ]
+    }
   },
   "modules": [
     {
@@ -161,7 +179,7 @@
         "privacy-consent"
       ],
       "status": "source_present",
-      "notes": "Cross-account isolation, lifecycle flows, profile persistence, export/deletion and all route authorization remain acceptance gates."
+      "notes": "Cross-account isolation, lifecycle flows, profile persistence, export/deletion and all route authorization remain acceptance gates. A shared persisted traveler-profile API is not implemented; pre-booking intake is transient."
     },
     {
       "id": "safety-emergency",
@@ -273,7 +291,7 @@
         "my-trips"
       ],
       "status": "source_present",
-      "notes": "Discovered sources are not verified rules. Unverified, stale, missing or conflicting evidence must fail closed; authorized human approval is required."
+      "notes": "Discovered sources are not verified rules. Unverified, stale, missing or conflicting evidence must fail closed; authorized human approval is required. Pre-booking traveler details are transient and are not yet shared through a persisted profile."
     },
     {
       "id": "affiliate-partners",
@@ -382,7 +400,7 @@
         "destination-intelligence"
       ],
       "status": "source_present",
-      "notes": "AI answers must be grounded in current evidence and must not self-approve legal eligibility, bookings or partner availability."
+      "notes": "AI answers must be grounded in current evidence and must not self-approve legal eligibility, bookings or partner availability. Shared persisted traveler-profile context is not implemented; do not claim profile data is automatically passed into chat."
     },
     {
       "id": "admin-operations",
@@ -531,7 +549,8 @@
     "Provider secret presence checked without revealing values; provider calls validated with safe health/data requests.",
     "End-to-end user journeys cross module boundaries using persisted state and ownership controls.",
     "Browser smoke, regression, security and responsive tests pass on the exact Preview build.",
-    "Operational evidence and unresolved blockers documented; owner approves before main merge or Production deployment."
+    "Operational evidence and unresolved blockers documented; owner approves before main merge or Production deployment.",
+    "Implement and verify a consent-based shared traveler-context service before claiming that traveler profile data automatically flows across Visa, AI, Trip Planner and My Trips."
   ],
   "sharedApi": [
     "/api/health",
