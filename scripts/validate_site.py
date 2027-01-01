@@ -1182,16 +1182,18 @@ if "study_permit\",\"immigration_rules\",\"temporary_protected_status" not in gl
     errors.append("Global immigration topic filter must include study permits, immigration rules and temporary protected status")
 
 # PWA worker must recognize ordinary file extensions and never intercept private API routes.
-if 'const CACHE_NAME = "fsg-offline-shell-v2"' not in sw_js:
-    errors.append("PWA worker cache version is not updated")
+if not re.search(r'const CACHE_NAME = "fsg-offline-shell-v[3-9][0-9]*"', sw_js):
+    errors.append("PWA worker cache version must be v3 or newer")
 if r'/\.(?:css|js|svg|png|webp|ico|woff2?)$/i' not in sw_js:
     errors.append("PWA worker static-asset extension matcher is malformed")
 if r'/\.(?:css|js)$/i' not in sw_js:
     errors.append("PWA worker fresh-first CSS/JS matcher is malformed")
 for token in ('url.pathname.startsWith("/api/")', 'url.pathname.startsWith("/admin/")',
-              'url.pathname.startsWith("/account/")', 'fetch(request).catch'):
+              'url.pathname.startsWith("/account/")', 'fetch(request)', 'catch (_)'):
     if token not in sw_js:
         errors.append(f"PWA worker privacy/offline behavior is missing: {token}")
+if 'caches.match("/")' not in sw_js or 'caches.match(OFFLINE_URL)' not in sw_js:
+    errors.append("PWA worker must serve the cached app shell or offline fallback when navigation is offline")
 
 # Backend migrations are an ordered setup requirement. Accept either the documented
 # setup placeholder or a real canonical UUID configured for this repository.
