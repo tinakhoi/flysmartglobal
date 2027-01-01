@@ -116,5 +116,12 @@ class OSMOverpassImportTests(unittest.TestCase):
             self.assertEqual(output.read_text(encoding="utf-8"), "previous")
 
 
+    def test_rejects_extract_with_no_publishable_named_pois(self):
+        with self.assertRaisesRegex(ValueError,"No valid named POIs"):
+            MODULE.convert({"elements":[
+                {"type":"node","id":1,"lat":19.4,"lon":-99.1,"tags":{"amenity":"hospital"}}
+            ]})
+
+
 if __name__ == "__main__":
     unittest.main()
