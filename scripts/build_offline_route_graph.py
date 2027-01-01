@@ -117,6 +117,8 @@ def normalize(document, bounds, max_elements=MAX_ELEMENTS, max_nodes=MAX_NODES, 
                 continue
             if west<=lon<=east and south<=lat<=north:
                 raw_nodes[str(raw_id)]={"id":str(raw_id),"lat":lat,"lon":lon}
+                if len(raw_nodes)>max_nodes:
+                    fail(f"OSM node count exceeds configured limit ({max_nodes}).")
         elif kind == "way":
             if isinstance(raw_id,bool) or not isinstance(raw_id,(int,str)) or not str(raw_id).isdigit():
                 continue
