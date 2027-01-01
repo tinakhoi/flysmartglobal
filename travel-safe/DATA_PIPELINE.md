@@ -50,3 +50,12 @@ python tests/test_travel_pack_builder.py
 \`\`\`
 
 Tests use synthetic fixtures only. They do not create or publish real POI data.
+
+
+## Device-side distribution manager
+
+The PWA loads `travel-safe/pack-download.js` and reads the same-origin versioned catalogue at `travel-safe/packs/catalog.json`. The catalogue is intentionally empty until approved datasets have passed the source/licence gate. Each entry must include a stable ID/version, a same-origin URL under `/travel-safe/packs/`, exact byte size and SHA-256 file digest.
+
+The manager stores download chunks and metadata in a separate IndexedDB database, requests HTTP byte ranges when resuming, retains partial data after an interrupted transfer, supports pause/resume/cancel, verifies the complete file digest and package identity, then hands the package to the offline search engine for its independent places checksum and atomic install. Downloads are size-limited to 512 MB. Only the same-origin distribution path is accepted by this initial PWA implementation.
+
+Publisher signatures, CDN/object-storage deployment, catalogue signing, native Android/iOS download clients and full device storage UX remain release gates. A checksum detects corruption; it does not by itself authenticate the publisher.
