@@ -85,7 +85,7 @@ jobs:
           migration_output="$(npx wrangler d1 migrations apply flysmartglobal-staging --remote --config wrangler.staging.toml 2>&1)"
           migration_status=$?
           set -e
-          printf '%s\\n' "$migration_output"
+          printf '%s\n' "$migration_output"
           if [[ "$migration_status" -eq 0 ]]; then
             echo "status=applied" >> "$GITHUB_OUTPUT"
             exit 0
