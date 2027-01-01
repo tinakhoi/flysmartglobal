@@ -13,6 +13,10 @@ try {
   assert.equal(await page.locator("#fsg-home-quick-actions a[href='#hotels'] em").innerText(), "IN PROGRESS");
   assert.equal(await page.locator("#fsg-home-quick-actions a[href='#fsg-destination-discovery']").count(), 1);
   assert.equal(await page.locator("#fsg-home-quick-actions a[href='/travel-safety/']").count(), 1);
+  const dock = page.locator(".fsg-traveler-nav__mobile-dock");
+  await dock.waitFor({ state: "visible" });
+  assert.equal(await dock.locator(":scope > *").count(), 5, "mobile dock must have exactly five approved destinations");
+  assert.deepEqual(await dock.locator("[data-nav-label]").allInnerTexts(), ["Home", "Explore", "My Trips", "Travel Safety", "Account"]);
 
   for (const width of [320, 360, 390, 768, 1024, 1440]) {
     await page.setViewportSize({ width, height: 900 });
@@ -41,6 +45,7 @@ try {
   await page.locator("#language").selectOption("vi");
   assert.equal(await page.locator("#fsg-home-search-input").getAttribute("placeholder"), "Bạn muốn đi đâu?");
   assert.equal(await page.locator("#fsg-home-quick-actions a[href='#flights'] strong").innerText(), "Chuyến bay");
+  assert.deepEqual(await dock.locator("[data-nav-label]").allInnerTexts(), ["Trang chủ", "Khám phá", "Chuyến đi của tôi", "Trung tâm An toàn Du lịch", "Tài khoản"]);
   console.log("Step 5.5 integrated homepage smoke passed: visible search, existing search handoff, honest hotel status, quick routes, EN/ES/VI and 320px-to-desktop layout.");
 } finally {
   await browser.close();
