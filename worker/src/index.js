@@ -1212,7 +1212,11 @@ async function handle(request,env,executionCtx){
     if(count.n>0)return fail("An administrator has already been initialized.",409);
     const b=await body(request);if(!b||!validEmail(b.email)||typeof b.password!=="string"||b.password.length<16)return fail("Provide an email and a password of at least 16 characters.");
     const email=b.email.trim().toLowerCase(),salt=b64(crypto.getRandomValues(new Uint8Array(16))),hash=await derive(b.password,salt),id=randomId();
-    try{await env.DB.prepare("INSERT INTO users(id,email,password_hash,password_salt,role) VALUES(?,?,?,?, 'super_admin')").bind(id,email,hash,salt).run();}catch{return fail("Could not create the administrator.",409);}
+    let bootstrapInsert;
+    try{
+      bootstrapInsert=await env.DB.prepare("INSERT INTO users(id,email,password_hash,password_salt,role) SELECT ?,?,?,?, 'super_admin' WHERE NOT EXISTS (SELECT 1 FROM users WHERE role IN ('admin','super_admin'))").bind(id,email,hash,salt).run();
+    }catch{return fail("Could not create the administrator.",409);}
+    if(Number(bootstrapInsert?.meta?.changes||0)!==1)return fail("An administrator has already been initialized.",409);
     await audit(env,id,"admin.bootstrap","user",id);return createSession(id,email,"super_admin",env,headers);
   }
   if(path==="/api/partner/applications"&&method==="POST"){
