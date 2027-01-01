@@ -498,6 +498,18 @@ jobs:
             await new Promise(resolve => setTimeout(resolve, 1000 * attempt));
           }
           if (!response) throw new Error("AI chat smoke request failed after " + attempt + " attempts: " + (lastNetworkError || "no HTTP response"));
+          const quotaMessage = String(data?.error || "");
+          const freeTierQuotaExhausted = [429, 502, 503].includes(response.status) &&
+            /generate_content_free_tier_requests|Generate content requests per day limit exceeded|You exceeded your current quota/i.test(quotaMessage);
+          if (freeTierQuotaExhausted) {
+            const message = "SKIPPED — live Gemini AI inference smoke: Google Gemini Free Tier daily request quota is exhausted. Pages Advanced Mode routing was observed, but live model generation was not verified. No paid plan or extra retry was enabled.";
+            console.warn(message);
+            if (process.env.GITHUB_STEP_SUMMARY) {
+              await import("node:fs/promises").then(({ appendFile }) =>
+                appendFile(process.env.GITHUB_STEP_SUMMARY, "### Live Gemini AI inference: SKIPPED (provider daily quota)\\n\\n" + message + "\\n"));
+            }
+            process.exit(0);
+          }
           const contentType = response.headers.get("content-type") || "";
           const pagesWorker = response.headers.get("x-fsg-pages-worker") || "";
           const geminiHandler = response.headers.get("x-fsg-gemini-handler") || "";

@@ -110,3 +110,22 @@ test("ignores out-of-order FlightByte events so an old snapshot cannot roll back
   assert.deepEqual(result, { matched: true, notified: false, stale: true });
   assert.equal(writes, 0);
 });
+
+
+test("lists only the authenticated user's bounded flight notifications", async () => {
+  let sqlText = "", bound = [];
+  const db = {
+    prepare(sql) {
+      sqlText = sql;
+      return { bind(...values) { bound = values; return { async all() { return { results: [{ id: "notice_1", user_id: "user_1", payload_json: JSON.stringify({ status: "delayed" }) }] }; } }; } };
+    }
+  };
+  const { listFlightNotifications } = await import("../src/flightbyte-trip-watches.js");
+  const response = await listFlightNotifications({ DB: db }, { id: "user_1" });
+  const data = await response.json();
+  assert.equal(response.status, 200);
+  assert.deepEqual(bound, ["user_1"]);
+  assert.match(sqlText, /WHERE user_id=\?/);
+  assert.match(sqlText, /ORDER BY created_at DESC LIMIT 100/);
+  assert.deepEqual(data.notifications[0].payload, { status: "delayed" });
+});

@@ -24,6 +24,7 @@ const FSG_LOCALES = new Set(["en","es","vi","de","fr","zh-cn","zh-tw","ja","ko",
 const JSON_HEADERS = {"content-type":"application/json; charset=utf-8","cache-control":"no-store"};
 // D1-backed rate limiting remains primary; this bounded isolate-local guard keeps public AI chat available during temporary D1 quota exhaustion.
 const travelIntelligenceLocalRate = new Map();
+const flightPriceCalendarLocalRate = new Map();
 const json = (data, status=200, headers={}) => new Response(JSON.stringify(data), {status,headers:{...JSON_HEADERS,...headers}});
 const fail = (message,status=400) => json({ok:false,error:message},status);
 const isUniqueConstraintError = error => /unique constraint failed|constraint failed:.*unique/i.test(String(error?.message||error));
@@ -1170,15 +1171,34 @@ async function handle(request,env,executionCtx){
     const currency=String(url.searchParams.get("currency")||"USD").toUpperCase();
     const market=String(url.searchParams.get("market")||"MX").toUpperCase();
     if(!/^[A-Z]{3}$/.test(origin)||!/^[A-Z]{3}$/.test(destination)||origin===destination||!/^[0-9]{4}-(0[1-9]|1[0-2])$/.test(month)||!["USD","MXN","EUR","VND"].includes(currency)||!["US","MX","ES","VN"].includes(market))return json({ok:false,error:"Enter valid airport/city codes, month, currency and market."},400,headers);
+    if(!env.DB||!env.SESSION_SECRET)return json({ok:false,error:"Flight price rate-limit services are not configured."},503,headers);
+    const rateKey=await sign("flight-price-calendar|"+(request.headers.get("CF-Connecting-IP")||"unknown"),env.SESSION_SECRET);
+    try{
+      const recent=await env.DB.prepare("SELECT COUNT(*) AS n FROM auth_attempts WHERE attempt_key=? AND attempted_at>datetime('now','-1 minute')").bind(rateKey).first();
+      if(Number(recent?.n||0)>=20)return fail("Flight price calendar rate limit reached. Please wait before trying again.",429);
+      await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) VALUES(?,?)").bind(randomId(),rateKey).run();
+    }catch(error){
+      const reason=String(error?.message||error);
+      if(!/daily row read limit|exceeded.*row read|D1.*(?:quota|limit)/i.test(reason))throw error;
+      const now=Date.now(),entry=flightPriceCalendarLocalRate.get(rateKey);
+      if(entry&&entry.resetAt>now&&entry.count>=20)return fail("Flight price calendar rate limit reached. Please wait before trying again.",429);
+      flightPriceCalendarLocalRate.set(rateKey,entry&&entry.resetAt>now?{count:entry.count+1,resetAt:entry.resetAt}:{count:1,resetAt:now+60000});
+      if(flightPriceCalendarLocalRate.size>5000)for(const [key,value] of flightPriceCalendarLocalRate)if(value.resetAt<=now)flightPriceCalendarLocalRate.delete(key);
+      console.warn("D1 daily row-read quota exhausted; using bounded isolate-local rate limiting for flight price calendar.");
+    }
+    const cache=globalThis.caches?.default,cacheKey=new URL("https://flysmartglobal-api/__cache/flight-price-calendar");
+    cacheKey.searchParams.set("origin",origin);cacheKey.searchParams.set("destination",destination);cacheKey.searchParams.set("month",month);cacheKey.searchParams.set("currency",currency);cacheKey.searchParams.set("market",market);
+    if(cache){const cached=await cache.match(new Request(cacheKey.toString()));if(cached)return new Response(cached.body,cached);}
     const endpoint=new URL("https://api.travelpayouts.com/v2/prices/month-matrix");
     endpoint.search=new URLSearchParams({origin,destination,month:month+"-01",currency,market,show_to_affiliates:"true",token:env.TRAVELPAYOUTS_API_TOKEN}).toString();
     let upstream;
     try{upstream=await fetch(endpoint.toString(),{headers:{Accept:"application/json"},signal:AbortSignal.timeout(12000)});}catch{return json({ok:false,error:"Flight price source is temporarily unavailable."},502,headers);}
     if(!upstream.ok)return json({ok:false,error:"Flight price source did not return a usable response."},502,headers);
     let data;try{data=await upstream.json();}catch{return json({ok:false,error:"Flight price source returned invalid data."},502,headers);}
-    if(data.success===false||!Array.isArray(data.prices))return json({ok:true,source:"Travelpayouts Aviasales Data API",cachedData:true,prices:[],message:"No matching cached fare data was returned for this route and month."},200,{...headers,"Cache-Control":"public, max-age=900"});
-    const prices=data.prices.filter(p=>p&&p.show_to_affiliates===true&&p.actual===true&&Number.isFinite(Number(p.value))&&p.depart_date&&p.origin===origin&&p.destination===destination).slice(0,31).map(p=>({price:Number(p.value),currency,departureDate:String(p.depart_date),returnDate:p.return_date?String(p.return_date):null,stops:Number.isFinite(Number(p.number_of_changes))?Number(p.number_of_changes):null,foundAt:p.found_at?String(p.found_at):null,actual:p.actual===true}));
-    return json({ok:true,source:"Travelpayouts Aviasales Data API",cachedData:true,prices},200,{...headers,"Cache-Control":"public, max-age=900"});
+    const prices=data.success===false||!Array.isArray(data.prices)?[]:data.prices.filter(p=>p&&p.show_to_affiliates===true&&p.actual===true&&Number.isFinite(Number(p.value))&&p.depart_date&&p.origin===origin&&p.destination===destination).slice(0,31).map(p=>({price:Number(p.value),currency,departureDate:String(p.depart_date),returnDate:p.return_date?String(p.return_date):null,stops:Number.isFinite(Number(p.number_of_changes))?Number(p.number_of_changes):null,foundAt:p.found_at?String(p.found_at):null,actual:p.actual===true}));
+    const response=json({ok:true,source:"Travelpayouts Aviasales Data API",cachedData:true,prices,...(prices.length?{}:{message:"No matching cached fare data was returned for this route and month."})},200,{...headers,"Cache-Control":"public, max-age=900"});
+    if(cache)await cache.put(cacheKey.toString(),response.clone());
+    return response;
   }
   if(path==="/api/auth/register"&&method==="POST"){
     await env.DB.prepare("DELETE FROM auth_attempts WHERE attempted_at<datetime('now','-1 day')").run();
