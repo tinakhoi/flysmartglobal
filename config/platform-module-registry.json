@@ -38,6 +38,14 @@
         "consent disclosure and retention policy",
         "integration tests proving cross-module use never crosses account ownership",
         "locale-aware form labels and validation"
+      ],
+      "requiredControls": [
+        "explicit opt-in consent before persistence or cross-module sharing",
+        "view, edit, export and delete controls",
+        "minimum necessary fields; never collect passport/document numbers or scans",
+        "authenticated owner-scoped storage and access checks",
+        "retention and revocation behavior",
+        "locale-aware field validation and auditability"
       ]
     },
     "visaDataPolicy": {
@@ -181,8 +189,7 @@
         "/api/trips",
         "/api/flight-notifications",
         "/api/visa/reports",
-        "/api/visa/alerts",
-        "/api/traveler/profile"
+        "/api/visa/alerts"
       ],
       "workerApi": [
         "/api/auth/me",
