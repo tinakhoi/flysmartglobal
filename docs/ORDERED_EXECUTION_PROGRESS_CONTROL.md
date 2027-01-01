@@ -180,3 +180,10 @@ For every checkbox above, record:
 - Keep PR #247 Draft and the integration branch isolated until all ordered steps are accepted.
 - No Production deployment or main merge without explicit owner approval.
 - Update this control document after each root-cause fix and acceptance run; do not silently change the required order or erase failed-run history.
+
+
+### Safe Trip bounded directory reads — latest
+- Added SQL `LIMIT 100` to the authenticated trusted-contact directory and accepted-contact live-share viewer directory. The live-share route retains the accepted-contact authorization predicate and two-minute freshness filter.
+- Added `worker/test/safe-trip-read-bounds.test.js` to assert both hard caps, signed-in-user contact scoping, accepted-contact viewer gating and freshness filtering.
+- Updated `docs/API_ROUTE_SECURITY_AUDIT.csv` for `/api/safe-trip/contacts` and `/api/safe-trip/shares` to PARTIAL_SOURCE_TEST_EVIDENCE. This is source-contract coverage; it does not replace D1-backed runtime, privacy-cleanup or rate-limit verification.
+- D1 remote parity remains quota-dependent; no remote D1 read was attempted for this change. CI for the new HEAD must complete before this test is counted as passing.
