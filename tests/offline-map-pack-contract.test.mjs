@@ -1,8 +1,8 @@
 "use strict";
 
-const test = require("node:test");
-const assert = require("node:assert/strict");
-const maps = require("../travel-safe/offline-map-packs.js");
+import test from "node:test";
+import assert from "node:assert/strict";
+import maps from "../travel-safe/offline-map-packs.js";
 
 function manifest(overrides = {}) {
   return {
