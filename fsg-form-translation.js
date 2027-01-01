@@ -35,7 +35,7 @@
   return Boolean(element.hasAttribute?.("data-fsg-i18n")||(key&&element.hasAttribute?.(key)));
  }
  function excluded(element){
-  return Boolean(element.closest?.('script,style,noscript,svg,code,pre,textarea,template,iframe,canvas,[contenteditable="true"],[data-no-translate],[data-fsg-auto-localized="true"],.fsg-language-control,.fsg-machine-translation-label'));
+  return Boolean(element.closest?.('script,style,noscript,svg,code,pre,template,iframe,canvas,[contenteditable="true"],[data-no-translate],[data-fsg-auto-localized="true"],.fsg-language-control,.fsg-machine-translation-label'));
  }
  function suffix(kind){
   if(kind==="optionText")return "OptionText";
