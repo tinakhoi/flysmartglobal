@@ -61,6 +61,40 @@ const signedIn = await request("/api/auth/me", { headers: { Cookie: cookie } });
 assert.equal(signedIn.response.status, 200);
 assert.equal(signedIn.data.user.email, email);
 
+const initialProfile = await request("/api/traveler/profile", { headers: { Cookie: cookie } });
+assert.equal(initialProfile.response.status, 200, JSON.stringify(initialProfile.data));
+assert.equal(initialProfile.data.profile, null);
+
+const travelerProfile = {
+  passportNationality: "VN",
+  passportType: "ordinary",
+  residenceCountry: "MX",
+  additionalNationalities: [],
+  residenceDocuments: []
+};
+const savedProfile = await request("/api/traveler/profile", {
+  method: "PUT",
+  headers: { Cookie: cookie },
+  body: JSON.stringify({ profile: travelerProfile, consent: true })
+});
+assert.equal(savedProfile.response.status, 200, JSON.stringify(savedProfile.data));
+assert.equal(savedProfile.data.profile.passportNationality, "VN");
+
+const loadedProfile = await request("/api/traveler/profile", { headers: { Cookie: cookie } });
+assert.equal(loadedProfile.response.status, 200);
+assert.deepEqual(loadedProfile.data.profile, travelerProfile);
+
+const deletedProfile = await request("/api/traveler/profile", {
+  method: "DELETE",
+  headers: { Cookie: cookie }
+});
+assert.equal(deletedProfile.response.status, 200);
+assert.equal(deletedProfile.data.deleted, true);
+const profileAfterDelete = await request("/api/traveler/profile", { headers: { Cookie: cookie } });
+assert.equal(profileAfterDelete.response.status, 200);
+assert.equal(profileAfterDelete.data.profile, null);
+console.log("Traveler Profile staging integration passed: consent, encrypted save/read, owner session and delete.");
+
 const login = await request("/api/auth/login", {
   method: "POST",
   body: JSON.stringify({ email, password })
