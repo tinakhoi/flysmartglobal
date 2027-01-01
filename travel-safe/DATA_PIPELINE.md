@@ -61,7 +61,7 @@ The PWA loads `travel-safe/pack-download.js` and reads the same-origin versioned
 
 The manager stores download chunks and metadata in a separate IndexedDB database, requests HTTP byte ranges when resuming, retains partial data after an interrupted transfer, supports pause/resume/cancel, verifies the complete file digest and package identity, then hands the package to the offline search engine for its independent places checksum and atomic install. Downloads are size-limited to 512 MB. Only the same-origin distribution path is accepted by this initial PWA implementation.
 
-Publisher signatures, CDN/object-storage deployment, catalogue signing, native Android/iOS download clients and full device storage UX remain release gates. A checksum detects corruption; it does not by itself authenticate the publisher.
+Publisher signatures are verified by the offline search installer, and the pack builder can sign manifests; however, the production trusted-public-key registry is not configured. CDN/object-storage deployment, signed catalogue distribution, native Android/iOS download clients and full device storage UX remain release gates. A successful CI fixture using an ephemeral key does not establish production key custody or trust. A checksum detects corruption; it does not by itself authenticate the publisher.
 
 
 ## Official licensing evidence reviewed
