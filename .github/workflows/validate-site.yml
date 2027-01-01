@@ -5,7 +5,7 @@ on:
   pull_request:
     types: [opened, synchronize, reopened]
   push:
-    branches: [main, feature/smart-trip-planner-total-cost, feature/global-travel-companion-foundation, feature/universal-website-language-bridge]
+    branches: [main, feature/smart-trip-planner-total-cost, feature/global-travel-companion-foundation, feature/universal-website-language-bridge, fix/step55-readiness-init-recovery]
   workflow_dispatch:
 
 concurrency:
