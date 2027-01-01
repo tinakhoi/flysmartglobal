@@ -93,11 +93,26 @@ def registry_map(document, key):
     return result
 
 
+def _https_evidence_url(value):
+    if not isinstance(value, str):
+        return False
+    parsed = urlparse(value)
+    return parsed.scheme == "https" and bool(parsed.hostname) and not parsed.username and not parsed.password
+
+
 def validate_registry(source, license_record):
     if source.get("review_status") != "approved" or not source.get("reviewed_by") or not source.get("reviewed_at"):
         fail(f"Source '{source.get('id')}' is not human-reviewed and approved.")
+    source_evidence = source.get("evidence_urls")
+    if not isinstance(source_evidence, list) or not source_evidence or any(not _https_evidence_url(url) for url in source_evidence):
+        fail(f"Source '{source.get('id')}' requires at least one HTTPS review evidence URL.")
     if license_record.get("review_status") != "approved" or not license_record.get("reviewed_by") or not license_record.get("reviewed_at"):
         fail(f"Licence '{license_record.get('id')}' is not human-reviewed and approved.")
+    if not isinstance(license_record.get("version"), str) or not license_record["version"].strip() or "unspecified" in license_record["version"].lower():
+        fail(f"Licence '{license_record.get('id')}' must identify an exact licence version.")
+    license_evidence = license_record.get("evidence_urls")
+    if not isinstance(license_evidence, list) or not license_evidence or any(not _https_evidence_url(url) for url in license_evidence):
+        fail(f"Licence '{license_record.get('id')}' requires at least one HTTPS review evidence URL.")
     for field in ("commercial_use", "storage", "modification", "redistribution"):
         if license_record.get(field) is not True:
             fail(f"Licence '{license_record.get('id')}' does not explicitly permit {field}.")
@@ -163,6 +178,8 @@ def build(args):
     license_doc = load_json(args.licenses)
     if not isinstance(raw_places, list):
         fail("Input must be a JSON array of normalized place records.")
+    if not raw_places:
+        fail("Refusing to build an empty Travel Pack; provide at least one validated place record.")
     sources = registry_map(source_doc, "sources")
     licenses = registry_map(license_doc, "licenses")
     seen = set()

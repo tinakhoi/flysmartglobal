@@ -20,12 +20,14 @@ class TravelPackBuilderTests(unittest.TestCase):
         self.output = self.root / "pack.json"
         self.sources.write_text(json.dumps({"version":"test-1","sources":[{
             "id":"fixture","license_id":"fixture-license","allowed_hosts":["data.example.test"],
-            "review_status":"approved","reviewed_by":"test-reviewer","reviewed_at":"2026-12-31T00:00:00Z"
+            "review_status":"approved","reviewed_by":"test-reviewer","reviewed_at":"2026-12-31T00:00:00Z",
+            "evidence_urls":["https://data.example.test/review/source"]
         }]}), encoding="utf-8")
         self.licenses.write_text(json.dumps({"version":"test-1","licenses":[{
             "id":"fixture-license","commercial_use":True,"storage":True,"modification":True,
-            "redistribution":True,"share_alike":False,"attribution":"Synthetic test fixture",
-            "review_status":"approved","reviewed_by":"test-reviewer","reviewed_at":"2026-12-31T00:00:00Z"
+            "redistribution":True,"share_alike":False,"attribution":"Synthetic test fixture","version":"1.0",
+            "review_status":"approved","reviewed_by":"test-reviewer","reviewed_at":"2026-12-31T00:00:00Z",
+            "evidence_urls":["https://data.example.test/review/license"]
         }]}), encoding="utf-8")
         self.place = {
             "id":"fixture-1","name":"Fixture Hospital","category":"hospital",
@@ -62,6 +64,28 @@ class TravelPackBuilderTests(unittest.TestCase):
         self.assertEqual(package["manifest"]["scope"], "destination")
         self.assertEqual(len(package["manifest"]["places_sha256"]), 64)
         self.assertEqual(package["places"][0]["id"], "fixture-1")
+
+    def test_rejects_empty_pack(self):
+        self.input.write_text("[]", encoding="utf-8")
+        result = self.run_builder()
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("empty Travel Pack", result.stderr)
+
+    def test_rejects_unspecified_license_version(self):
+        license_doc = json.loads(self.licenses.read_text(encoding="utf-8"))
+        license_doc["licenses"][0]["version"] = "unspecified"
+        self.licenses.write_text(json.dumps(license_doc), encoding="utf-8")
+        result = self.run_builder()
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("exact licence version", result.stderr)
+
+    def test_rejects_missing_license_evidence(self):
+        license_doc = json.loads(self.licenses.read_text(encoding="utf-8"))
+        license_doc["licenses"][0]["evidence_urls"] = []
+        self.licenses.write_text(json.dumps(license_doc), encoding="utf-8")
+        result = self.run_builder()
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("HTTPS review evidence URL", result.stderr)
 
     def test_rejects_unreviewed_source_or_license(self):
         source = json.loads(self.sources.read_text(encoding="utf-8"))
