@@ -55,6 +55,16 @@ try {
       quickGrid: document.querySelector(".fsg-home-quick").getBoundingClientRect().toJSON(),
       quickHeading: document.querySelector("#fsg-home-quick-title").getBoundingClientRect().toJSON(),
       aiLauncher: document.querySelector("#fsg-ai-button").getBoundingClientRect().toJSON(),
+      aiLauncherVisibility: getComputedStyle(document.querySelector("#fsg-ai-button")).visibility,
+      aiOverlapsInteractive: (() => {
+        const button = document.querySelector("#fsg-ai-button");
+        const a = button.getBoundingClientRect();
+        return [...document.querySelectorAll("main a, main button, main input, main select, main [role='button'], .fsg-traveler-nav__mobile-dock a, .fsg-traveler-nav__mobile-dock button")]
+          .some(target => {
+            const b = target.getBoundingClientRect();
+            return getComputedStyle(target).visibility !== "hidden" && a.width > 0 && a.height > 0 && b.width > 0 && b.height > 0 && a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+          });
+      })(),
       dock: document.querySelector(".fsg-traveler-nav__mobile-dock").getBoundingClientRect().toJSON(),
       dockDisplay: getComputedStyle(document.querySelector(".fsg-traveler-nav__mobile-dock")).display,
       dockItems: [...document.querySelectorAll(".fsg-traveler-nav__mobile-dock > *")].map(el => el.getBoundingClientRect().toJSON())
@@ -65,6 +75,7 @@ try {
     assert.ok(metrics.quickHeading.bottom <= metrics.quickGrid.top + 1, `Quick Booking heading overlaps cards at ${width}px`);
     const aiOverlapsHeading = metrics.aiLauncher.left < metrics.quickHeading.right && metrics.aiLauncher.right > metrics.quickHeading.left && metrics.aiLauncher.top < metrics.quickHeading.bottom && metrics.aiLauncher.bottom > metrics.quickHeading.top;
     assert.equal(aiOverlapsHeading, false, `AI launcher overlaps Quick Booking heading at ${width}px`);
+    assert.equal(metrics.aiOverlapsInteractive && metrics.aiLauncherVisibility !== "hidden", false, `AI launcher visibly covers an interactive control at ${width}px`);
     if (width <= 760) {
       assert.notEqual(metrics.dockDisplay, "none", `mobile dock must be visible at ${width}px`);
       assert.ok(metrics.dock.left >= 0 && metrics.dock.right <= metrics.viewport, `mobile dock clipped at ${width}px`);
