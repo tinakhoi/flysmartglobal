@@ -292,3 +292,6 @@ For every checkbox above, record:
 - CI workflow runs were not returned for the new commits in the available GitHub workflow lookup. Do not mark the new regression tests as executed or passed; exact-HEAD CI and Preview checks remain pending. No merge or Production deployment performed.
 
 - Additional isolated SQL syntax/behavior check executed against SQLite 3.46.1: invitation claim admitted exactly 10 of 12 attempts; GPS first write succeeded, immediate second write was rejected, and a foreign owner write was rejected. This validates SQL syntax and core conditional semantics only; it is not a substitute for Cloudflare D1 concurrency or Preview integration evidence.
+
+
+- OAG search hardening implementation is now committed: uncached calls claim a per-IP 30/minute slot atomically in D1 after checking the cache. A denied claim returns 429; D1 quota exhaustion returns 503 before provider access. The OAG test suite now covers both conditions and preserves the no-fabricated-schedules rule. Exact-HEAD CI is required before marking this change passed.
