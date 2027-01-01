@@ -23,6 +23,8 @@ Install using `FSGTravelSafeOffline.installPack(pack)`. The client verifies the 
 
 
 ## Data pipeline
+- `scripts/import_geonames.py` builds the Global Basic Index of populated places, names and aliases from downloaded GeoNames TSV dumps; it does not call web services.
+
 - `scripts/import_osm_overpass.py` normalizes downloaded OSM Overpass JSON extracts into source-attributed place records; it performs no network scraping and labels records `source_reported`.
 
 - `registries/source-registry.json` and `registries/license-registry.json` hold candidate source/licence records. Candidates are pending review and are not approved for distribution.
