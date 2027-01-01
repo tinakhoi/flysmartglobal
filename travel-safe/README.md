@@ -42,3 +42,12 @@ Install using `FSGTravelSafeOffline.installPack(pack)`. The client verifies the 
 - A source cannot be approved unless its linked licence is approved. Every decision stores reviewer, timestamp, evidence URL and note in the audit table.
 - OSM and GeoNames are seeded as pending candidates only. OSM remains blocked until attribution/share-alike implementation is complete; GeoNames remains blocked while redistribution rights and exact licence version are unknown.
 - The D1 governance registry is currently an administrative control plane; it does not yet replace the local build registries or publish packs. Production ingestion, cryptographic signatures and pack distribution remain separate release gates.
+
+
+## Ed25519 publisher signatures (release gate)
+
+- The offline installer now requires a valid Ed25519 signature on every pack manifest; SHA-256 remains an integrity check, not publisher authentication.
+- Generate and hold the Ed25519 private key outside the repository and CI logs. Build a release with `python scripts/build_travel_pack.py ... --signing-key /secure/path/private.pem --key-id flysmartglobal-pack-2027-01`.
+- Configure the matching raw 32-byte Ed25519 public key in the application deployment as `window.FSG_TRAVEL_SAFE_TRUSTED_KEYS = { "flysmartglobal-pack-2027-01": "<base64-raw-public-key>" }` before `offline-search.js` loads. The private key must never be placed in browser code, Git, or a Pages variable.
+- With no trusted public key configured, all packs fail closed and cannot install. Key rotation requires publishing the new public key before signing with its key ID; retain old public keys while supported installed packs need updates.
+- CI uses an ephemeral keypair only for verification tests. No production key, secret, R2 bucket, or public catalogue is created by this change.

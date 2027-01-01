@@ -65,6 +65,42 @@ class TravelPackBuilderTests(unittest.TestCase):
         self.assertEqual(len(package["manifest"]["places_sha256"]), 64)
         self.assertEqual(package["places"][0]["id"], "fixture-1")
 
+    def test_builds_ed25519_signed_pack_when_private_key_is_supplied(self):
+        import base64
+        import importlib.util
+        import shutil
+        import tempfile
+        if not shutil.which("openssl"):
+            self.skipTest("OpenSSL is unavailable")
+        with tempfile.TemporaryDirectory() as temp_dir:
+            private_key = Path(temp_dir) / "ed25519-private.pem"
+            public_key = Path(temp_dir) / "ed25519-public.pem"
+            subprocess.run(["openssl", "genpkey", "-algorithm", "ED25519", "-out", str(private_key)], check=True)
+            subprocess.run(["openssl", "pkey", "-in", str(private_key), "-pubout", "-out", str(public_key)], check=True)
+            result = self.run_builder(["--signing-key", str(private_key), "--key-id", "ci-test-key"])
+            self.assertEqual(result.returncode, 0, result.stderr)
+            package = json.loads(self.output.read_text(encoding="utf-8"))
+            signature = package["manifest"].pop("signature")
+            self.assertEqual(signature["algorithm"], "Ed25519")
+            self.assertEqual(signature["key_id"], "ci-test-key")
+            spec = importlib.util.spec_from_file_location("travel_pack_builder_signed", BUILDER)
+            module = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(module)
+            payload = Path(temp_dir) / "manifest.json"
+            signature_file = Path(temp_dir) / "manifest.sig"
+            payload.write_bytes(module.canonical_json(package["manifest"]))
+            signature_file.write_bytes(base64.b64decode(signature["value"], validate=True))
+            verified = subprocess.run([
+                "openssl", "pkeyutl", "-verify", "-rawin", "-pubin", "-inkey", str(public_key),
+                "-in", str(payload), "-sigfile", str(signature_file)
+            ], capture_output=True, text=True)
+            self.assertEqual(verified.returncode, 0, verified.stderr)
+
+    def test_signing_arguments_must_be_paired(self):
+        result = self.run_builder(["--key-id", "missing-private-key"])
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("must be supplied together", result.stderr)
+
     def test_rejects_empty_pack(self):
         self.input.write_text("[]", encoding="utf-8")
         result = self.run_builder()

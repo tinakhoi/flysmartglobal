@@ -12,6 +12,42 @@ try {
   const response = await page.goto(baseURL, { waitUntil: "domcontentloaded", timeout: 45000 });
   assert.ok(response?.ok(), "Homepage must load");
   await page.waitForFunction(() => !!window.FSGTravelSafeOffline && !!window.FSGTravelSafeOfflineUI && !!window.FSGTravelSafePackDownloads);
+  await page.evaluate(async () => {
+    const pair = await crypto.subtle.generateKey({ name: "Ed25519" }, true, ["sign", "verify"]);
+    const publicBytes = new Uint8Array(await crypto.subtle.exportKey("raw", pair.publicKey));
+    const publicKey = btoa(Array.from(publicBytes, byte => String.fromCharCode(byte)).join(""));
+    window.FSG_TRAVEL_SAFE_TRUSTED_KEYS = { "ci-ephemeral-test-key": publicKey };
+    window.__fsgTravelSafeTestPrivateKey = pair.privateKey;
+    const originalInstallPack = window.FSGTravelSafeOffline.installPack.bind(window.FSGTravelSafeOffline);
+    window.__fsgTravelSafeOriginalInstallPack = originalInstallPack;
+    window.FSGTravelSafeOffline.installPack = async pack => {
+      const unsignedManifest = { ...pack.manifest };
+      delete unsignedManifest.signature;
+      const signature = await crypto.subtle.sign(
+        { name: "Ed25519" }, window.__fsgTravelSafeTestPrivateKey,
+        new TextEncoder().encode(JSON.stringify(unsignedManifest))
+      );
+      const value = btoa(Array.from(new Uint8Array(signature), byte => String.fromCharCode(byte)).join(""));
+      return originalInstallPack({
+        ...pack,
+        manifest: { ...unsignedManifest, signature: { algorithm: "Ed25519", key_id: "ci-ephemeral-test-key", value } }
+      });
+    };
+  });
+  const unsignedPackRejected = await page.evaluate(async () => {
+    const places = [];
+    const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify(places)));
+    const places_sha256 = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
+    const pack = { manifest: {
+      schema_version: 1, id: "unsigned-test", version: "1", scope: "global",
+      source_registry_version: "test", license_registry_version: "test",
+      created_at: "2026-12-31T00:00:00Z", updated_at: "2026-12-31T00:00:00Z",
+      language: "en", places_sha256, attributions: ["CI fixture"]
+    }, places };
+    try { await window.__fsgTravelSafeOriginalInstallPack(pack); return false; }
+    catch (error) { return error.message.includes("Ed25519 publisher signature"); }
+  });
+  assert.equal(unsignedPackRejected, true, "Unsigned packs must be rejected even when their SHA-256 checksum is valid.");
   const catalogue = await page.evaluate(() => window.FSGTravelSafePackDownloads.loadCatalog());
   assert.deepEqual(catalogue.packs,[],"No unreviewed or synthetic data may appear in the public pack catalogue.");
   await page.route("**/travel-safe/packs/test-catalog.json",route=>route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({schema_version:1,packs:[{id:"duplicate",version:"1",url:"/travel-safe/packs/a.json",sha256:"a".repeat(64),size_bytes:10},{id:"duplicate",version:"2",url:"/travel-safe/packs/b.json",sha256:"b".repeat(64),size_bytes:10}]})}));

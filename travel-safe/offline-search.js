@@ -39,6 +39,48 @@
       (place.verification_status !== "verified" || (!!place.verified_at && !!place.verified_by && !!place.verification_method));
   }
 
+  function decodeBase64(value) {
+    if (typeof value !== "string" || !/^[A-Za-z0-9+/]+={0,2}$/.test(value)) {
+      throw new Error("Travel Pack signature is malformed.");
+    }
+    const binary = root.atob(value);
+    return Uint8Array.from(binary, character => character.charCodeAt(0));
+  }
+
+  async function verifyManifestSignature(manifest) {
+    const signature = manifest && manifest.signature;
+    if (!signature || signature.algorithm !== "Ed25519" ||
+        typeof signature.key_id !== "string" || !signature.key_id.trim() ||
+        typeof signature.value !== "string") {
+      throw new Error("Travel Pack has no valid Ed25519 publisher signature.");
+    }
+    const trustedKeys = root.FSG_TRAVEL_SAFE_TRUSTED_KEYS || {};
+    const encodedKey = trustedKeys[signature.key_id];
+    if (typeof encodedKey !== "string") {
+      throw new Error("Travel Pack publisher key is not trusted: " + signature.key_id);
+    }
+    if (!root.crypto || !root.crypto.subtle || !root.TextEncoder) {
+      throw new Error("Cryptographic Travel Pack verification is unavailable in this browser.");
+    }
+    const unsignedManifest = { ...manifest };
+    delete unsignedManifest.signature;
+    let publicKey;
+    try {
+      publicKey = await root.crypto.subtle.importKey(
+        "raw", decodeBase64(encodedKey), { name: "Ed25519" }, false, ["verify"]
+      );
+      const valid = await root.crypto.subtle.verify(
+        { name: "Ed25519" }, publicKey, decodeBase64(signature.value),
+        new root.TextEncoder().encode(JSON.stringify(unsignedManifest))
+      );
+      if (!valid) throw new Error("Travel Pack publisher signature verification failed.");
+    } catch (error) {
+      if (error && /signature verification failed|not trusted/.test(error.message)) throw error;
+      throw new Error("Travel Pack publisher signature could not be verified.");
+    }
+    return { key_id: signature.key_id, algorithm: "Ed25519" };
+  }
+
   async function verifyPlacesChecksum(pack) {
     const expected = String(pack.manifest.places_sha256 || "").toLowerCase();
     if (!/^[a-f0-9]{64}$/.test(expected)) throw new Error("Travel Pack is missing a valid SHA-256 places checksum.");
@@ -111,6 +153,7 @@
         }
       }
       if (!pack.places.every(validPlace)) throw new Error("Travel Pack contains an invalid or untraceable place record.");
+      await verifyManifestSignature(manifest);
       await verifyPlacesChecksum(pack);
       if (new Set(pack.places.map(place => place.id)).size !== pack.places.length) {
         throw new Error("Travel Pack contains duplicate place IDs.");

@@ -8,12 +8,15 @@ required before any place can be shipped in a Travel Pack.
 from __future__ import annotations
 
 import argparse
+import base64
 import hashlib
 import json
 import math
 from decimal import Decimal
 import re
 import sys
+import subprocess
+import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import urlparse
@@ -172,6 +175,36 @@ def validate_place(place, sources, licenses):
     return source, license_record
 
 
+def sign_manifest(manifest, private_key: Path, key_id: str):
+    if not key_id or not re.fullmatch(r"[A-Za-z0-9._-]{1,128}", key_id):
+        fail("--key-id must contain 1-128 letters, digits, dots, underscores or hyphens.")
+    payload = canonical_json(manifest)
+    with tempfile.TemporaryDirectory(prefix="fsg-travel-pack-sign-") as temp_dir:
+        payload_path = Path(temp_dir) / "manifest.json"
+        signature_path = Path(temp_dir) / "manifest.sig"
+        payload_path.write_bytes(payload)
+        try:
+            subprocess.run(
+                ["openssl", "pkeyutl", "-sign", "-rawin", "-inkey", str(private_key),
+                 "-in", str(payload_path), "-out", str(signature_path)],
+                check=True, capture_output=True, text=True,
+            )
+        except FileNotFoundError:
+            fail("OpenSSL is required to sign a Travel Pack.")
+        except subprocess.CalledProcessError as error:
+            detail = (error.stderr or "").strip()
+            fail("Could not sign Travel Pack manifest with the supplied Ed25519 key." +
+                 ((" " + detail) if detail else ""))
+        signature = signature_path.read_bytes()
+    if len(signature) != 64:
+        fail("OpenSSL did not produce a valid 64-byte Ed25519 signature.")
+    manifest["signature"] = {
+        "algorithm": "Ed25519",
+        "key_id": key_id,
+        "value": base64.b64encode(signature).decode("ascii"),
+    }
+
+
 def build(args):
     raw_places = load_json(args.input)
     source_doc = load_json(args.sources)
@@ -215,6 +248,8 @@ def build(args):
     }
     if args.country_code:
         manifest["country_code"] = args.country_code
+    if args.signing_key:
+        sign_manifest(manifest, args.signing_key, args.key_id)
     if args.region:
         manifest["region"] = args.region
     package = {"manifest": manifest, "places": raw_places}
@@ -244,7 +279,13 @@ def main():
     parser.add_argument("--region")
     parser.add_argument("--language", default="en")
     parser.add_argument("--created-at")
+    parser.add_argument("--signing-key", type=Path, help="Ed25519 private key PEM; keep this key outside the repository.")
+    parser.add_argument("--key-id", help="Trusted public-key identifier paired with --signing-key.")
     args = parser.parse_args()
+    if bool(args.signing_key) != bool(args.key_id):
+        fail("--signing-key and --key-id must be supplied together.")
+    if args.signing_key and not args.signing_key.is_file():
+        fail("--signing-key must point to an existing private key file.")
     try:
         build(args)
     except (OSError, json.JSONDecodeError, ValueError) as error:
