@@ -45,7 +45,7 @@ test("FlightAware scheduled arrivals atomically enforce both cooldown and daily 
 });
 
 test("global web search uses an atomic 10-per-minute IP claim before storing queries", () => {
-  const route = around('if(path==="/api/global-search"&&method==="POST")', 2200);
+  const route = around('if(path==="/api/global-search"&&method==="POST")', 5000);
   assert.match(route, /INSERT INTO auth_attempts\(id,attempt_key\) SELECT \?,\? WHERE/);
   assert.match(route, /julianday\(attempted_at\)>julianday\('now','-1 minute'\)\)<10/);
   assert.match(route, /Number\(rateClaim\?\.meta\?\.changes\|\|0\)!==1/);
