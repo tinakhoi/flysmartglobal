@@ -1,9 +1,21 @@
 # Step 5.0 — FLYSMART TRAVEL SAFE: Repository Audit & Architecture Blueprint
 
 **Product:** FLYSMART TRAVEL SAFE — YOUR WORLD. YOUR GUIDE. EVEN OFFLINE.  
-**Status:** Architecture/audit baseline; implementation is gated on the decisions and acceptance checks below.  
+**Status:** Repository audit plus initial offline search runtime and licence-gated Travel Pack builder implemented on a draft branch; real datasets, distribution, native clients and device acceptance remain release gates.  
 **Audit base:** `main` at `c1c1749e6343fa49f5c2d0550347ebdf22bbb4d1`  
 **Scope:** Integrate a genuine offline-first travel safety module into FLYSMARTGLOBAL. This is not a separate demo app and is not the FLY Chain blockchain repository.
+
+## 0.1 Implementation progress (draft branch)
+
+The first implementation slice now exists in `travel-safe/offline-search.js` and `travel-safe/offline-search-ui.js`: IndexedDB-backed local POI search, category/alias matching, optional device-local distance sorting, global/destination package scopes, SHA-256 verification and atomic replacement. The homepage loads the module and the service worker caches the application shell for offline relaunch after an initial successful online visit.
+
+The data-control-plane starter now exists:
+- `travel-safe/registries/source-registry.json` and `license-registry.json` list candidate sources and licences as pending review, not approved.
+- `scripts/build_travel_pack.py` builds schema-v1 packs only after explicit source and licence approval, rights for commercial use/storage/modification/redistribution, attribution and share-alike compliance evidence.
+- `tests/test_travel_pack_builder.py` tests the synthetic builder fixtures and rejection gates.
+- CI runs the builder tests and browser offline-search smoke tests.
+
+No real POI dataset is included or published. No real-world emergency data, opening hours or phone numbers are claimed. Pack distribution/download management, native Android/iOS integration, offline maps/routing and physical-device airplane-mode acceptance remain incomplete.
 
 ## 1. Executive audit
 
