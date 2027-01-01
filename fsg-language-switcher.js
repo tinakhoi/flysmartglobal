@@ -16,25 +16,30 @@
     const supported = manifest ? manifest.languages.map(x => x.code) : ["en","vi","de","fr","es","zh-cn","zh-tw","ja","ko","it","pt","ru","ar","th","id"];
     return supported.includes(value) ? value : (supported.includes(base) ? base : FALLBACK);
   }
-  function routeLocale() {
-    if (window.FSG_ROUTE_LOCALE) return normalize(window.FSG_ROUTE_LOCALE);
+  function explicitRouteLocale() {
     const first = window.location.pathname.split("/").filter(Boolean)[0] || "";
-    return normalize(first);
+    const supported = manifest ? manifest.languages.map(x => x.code) : ["en","vi","de","fr","es","zh-cn","zh-tw","ja","ko","it","pt","ru","ar","th","id"];
+    return supported.includes(first.toLowerCase()) ? normalize(first) : null;
   }
   function current() {
-    if (window.FSG_ROUTE_LOCALE) return normalize(window.FSG_ROUTE_LOCALE);
+    // A locale prefix in the URL is authoritative. On the unprefixed homepage,
+    // use the existing selector/native dictionary state before the middleware's
+    // default FSG_ROUTE_LOCALE="en" bootstrap value.
+    const explicit = explicitRouteLocale();
+    if (explicit) return explicit;
     const select = document.getElementById("language");
     if (select && select.value) return normalize(select.value);
-    const route = routeLocale();
-    if (route !== FALLBACK || /^\/en(?:\/|$)/i.test(window.location.pathname)) return route;
-    try { return normalize(window.localStorage.getItem(STORAGE) || route); } catch (_) { return route; }
+    try { return normalize(window.localStorage.getItem(STORAGE) || window.FSG_ROUTE_LOCALE || FALLBACK); }
+    catch (_) { return normalize(window.FSG_ROUTE_LOCALE || FALLBACK); }
   }
   function routePath(locale) {
     const url = new URL(window.location.href);
-    const parts = url.pathname.split("/").filter(Boolean);
+    const originalPath = url.pathname || "/";
+    const parts = originalPath.split("/").filter(Boolean);
     const supported = manifest ? manifest.languages.map(x => x.code) : ["en","vi","de","fr","es","zh-cn","zh-tw","ja","ko","it","pt","ru","ar","th","id"];
     if (parts.length && supported.includes(parts[0].toLowerCase())) parts.shift();
-    const suffix = parts.length ? "/" + parts.join("/") + "/" : "/";
+    const trailingSlash = originalPath.endsWith("/");
+    const suffix = parts.length ? "/" + parts.join("/") + (trailingSlash ? "/" : "") : "/";
     url.pathname = "/" + locale + suffix;
     return url.pathname + url.search + url.hash;
   }
@@ -78,12 +83,23 @@
     select.value = selected;
     if (select.dataset.fsgLocaleBound !== "true") {
       select.dataset.fsgLocaleBound = "true";
-      select.addEventListener("change", function () {
-        if (select.dataset.fsgSkipNavigation === "true") return;
+      select.addEventListener("change", function (event) {
+        if (select.dataset.fsgSkipNavigation === "true" || (event && event.fsgLocaleSync)) return;
         const locale = normalize(select.value);
         try { window.localStorage.setItem(STORAGE, locale); } catch (_) {}
+        // EN/ES/VI already have native homepage dictionaries and widget
+        // refresh logic. Do not navigate away and replace that content with
+        // the English fallback page.
+        if (["en", "es", "vi"].includes(locale) && typeof window.setLanguage === "function") {
+          window.FSG_ROUTE_LOCALE = locale;
+          document.documentElement.lang = locale;
+          document.documentElement.dir = "ltr";
+          if (window.FSGI18N && typeof window.FSGI18N.apply === "function") window.FSGI18N.apply(document);
+          return;
+        }
+        if (event && typeof event.stopImmediatePropagation === "function") event.stopImmediatePropagation();
         window.location.assign(routePath(locale));
-      });
+      }, true);
     }
     const fallback = window.FSG_LOCALE_FALLBACK === true;
     const contentLanguage = normalize(window.FSG_CONTENT_LANGUAGE || document.documentElement.lang || "en");
@@ -129,14 +145,20 @@
       if (!link || link.target === "_blank" || link.hasAttribute("download") || link.dataset.fsgLocaleSkip === "true") return;
       let target;
       try { target = new URL(link.href, window.location.href); } catch (_) { return; }
-      if (target.origin !== window.location.origin || target.pathname.startsWith("/api/") || target.pathname.includes(".")) return;
+      const pathname = target.pathname || "/";
+      if (target.origin !== window.location.origin || pathname.startsWith("/api/")) return;
+      // Localize HTML documents (including legacy .html pages), but never
+      // rewrite scripts, stylesheets, images, downloads or other static files.
+      const lastSegment = pathname.split("/").filter(Boolean).pop() || "";
+      const extension = lastSegment.match(/\.([a-z0-9]{1,8})$/i);
+      if (extension && !["html", "htm"].includes(extension[1].toLowerCase())) return;
       const selected = current();
-      const first = target.pathname.split("/").filter(Boolean)[0] || "";
+      const first = pathname.split("/").filter(Boolean)[0] || "";
       const supported = manifest.languages.map(x => x.code);
       if (supported.includes(first.toLowerCase())) return;
       event.preventDefault();
-      const parts = target.pathname.split("/").filter(Boolean);
-      const suffix = parts.length ? "/" + parts.join("/") + "/" : "/";
+      const parts = pathname.split("/").filter(Boolean);
+      const suffix = parts.length ? "/" + parts.join("/") + (pathname.endsWith("/") ? "/" : "") : "/";
       target.pathname = "/" + selected + suffix;
       window.location.assign(target.href);
     }, true);
