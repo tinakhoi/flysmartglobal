@@ -305,3 +305,5 @@ For every checkbox above, record:
 - Commits: handler `15dd0de90fdf0f4a6895489e42cf00fb10d38d52`; tests `180e5fccc550bf771336e363781db60fd63afffe`; audit `b1f451384fba662aa7d39f102ed4264af63a00da`.
 - Exact-HEAD CI lookup must complete before this change can be marked PASS. No Production merge/deploy performed.
 NaN
+
+- FlightByte provider quota protection is now explicit for both service classes: 120 lookups per calendar month and 3 watched-flight subscriptions per calendar month across the shared free provider account. Both limits use atomic D1 claim statements, occur before provider calls, preserve cache-hit behavior, and fail closed when D1 quota prevents the allowance check. Regression coverage is included.
