@@ -12,7 +12,7 @@ function fakeDb({record=true, licenseApproved=true, rights=true}={}) {
       if(sql.includes("SELECT review_status FROM travel_safe_licenses"))return {review_status:licenseApproved?"approved":"pending"};
       return {id:args[0]};
     },
-    run:async()=>{calls.push({sql,args});return {success:true,meta:{changes:1}};}
+    run:async()=>{calls.push({sql,args});return {success:true,meta:{changes:1}}}
   };}}};}
 }
 
