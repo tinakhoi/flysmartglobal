@@ -103,3 +103,11 @@ test("A7 atomically prevents concurrent requests from exceeding the per-account 
  assert.deepEqual(statuses,[...Array(10).fill(201),...Array(4).fill(429)]);
  assert.equal(state.alerts.size,10,"concurrent requests must never create more than ten active alerts");
 });
+
+test("A7 atomically prevents concurrent requests from exceeding the per-account daily creation cap",async()=>{
+ const state=makeEnv({dailyCount:17}),cookie=await cookieFor(state.sessions,"user-a","session-a");
+ const responses=await Promise.all(Array.from({length:8},()=>worker.fetch(request("/api/flight-price-alerts","POST",valid,cookie),state.env)));
+ const statuses=responses.map(response=>response.status).sort((a,b)=>a-b);
+ assert.deepEqual(statuses,[...Array(3).fill(201),...Array(5).fill(429)]);
+ assert.equal(state.alerts.size,3,"concurrent requests must never exceed twenty creations in the rolling day");
+});
