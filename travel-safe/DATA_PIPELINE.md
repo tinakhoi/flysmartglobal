@@ -79,3 +79,18 @@ Official evidence:
 - [CC BY 4.0 legal code](https://creativecommons.org/licenses/by/4.0/)
 
 **Important release gate:** the GeoNames source and licence registry entries intentionally remain pending_review. GeoNames aggregates third-party source material; this platform must retain record-level provenance and screen the exact extract and upstream contributions before a human reviewer approves redistribution. The registry clarification is not a publication approval. Regression tests assert both the exact rights metadata and the builder's refusal to ship while human review is pending.
+
+
+### GeoNames country-extract import
+
+Download only the required country ZIP from the official GeoNames export page, record its SHA-256 and retrieval date in the import log, then normalize populated-place records:
+
+\`\`\`bash
+python scripts/import_geonames.py \\
+  --input data/source/MX.zip \\
+  --output data/normalized/mx-geonames.json \\
+  --country-code MX \\
+  --max-records 100000
+\`\`\`
+
+The importer does not fetch remote content or publish anything. It emits locality records as source-reported, retains GeoNames IDs, alternate names, feature codes and record URLs, and uses the exact CC BY 4.0 registry ID. The subsequent pack builder still rejects these records until both source and licence are human-approved. The input archive is not committed to the repository by this workflow.
