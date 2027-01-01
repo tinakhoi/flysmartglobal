@@ -1,6 +1,6 @@
 # Step 5.5 — Mobile-First Homepage, Global Search & Navigation
 
-Status: **Planned / not accepted**. This specification records the owner's previously approved mobile-first direction. It is not evidence that the redesign is implemented or production-ready.
+Status: **In progress — 5.5.1 audit and 5.5.2 prototype validated; 5.5.3 integrated homepage entry layer implemented in Preview branch; 5.5.4/5.5.5 open. Not accepted or production-ready.**
 
 ## Owner-approved experience
 
@@ -60,6 +60,13 @@ Also prototype the home quick actions and the five-item bottom navigation. Proto
 - Existing flight search, destination discovery, locale/currency behavior, affiliate tracking and AI launcher remain functional.
 - Browser smoke passes at 320px, 360px, 390px, tablet and desktop; screenshots are reviewed before acceptance.
 - Preview is reviewed and accepted before any Production change.
+
+## Execution evidence — 2027-01-01
+
+- **5.5.1 audit:** reviewed the current `index.html`, hero/flight/destination sections, duplicate floating global-search entry, existing modal behavior, dynamic traveler navigation and actual module routes.
+- **5.5.2 prototype:** `prototypes/mobile-first-home/index.html` and `tests/step-5-5-mobile-first-home-smoke.mjs` cover 320/360/390/tablet/desktop, search route mapping and inactive hotel disclosure. The prototype smoke passed in the preceding Site Validation workflow.
+- **5.5.3 first integration slice:** added `homepage-mobile-first.css` and `homepage-mobile-first.js`; wired a prominent home search to the existing global search modal (no new search backend), added Quick Booking links to existing Flights, Hotels, Destination Discovery and Travel Safety routes, and translated the new entry layer and approved hero copy in EN/ES/VI. Hotels remain explicitly IN PROGRESS. Added `tests/step-5-5-homepage-smoke.mjs`; its first CI run is pending.
+- This is an incremental integrated entry layer, not completion of the full homepage hierarchy or the required five-item HOME / EXPLORE / MY TRIP / SAFETY / ACCOUNT dock. The current navigation dock still needs redesign and the service-discovery hierarchy still needs review.
 
 ## Current baseline observations (integration branch)
 
