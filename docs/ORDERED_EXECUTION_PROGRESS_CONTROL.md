@@ -1,0 +1,179 @@
+# FLYSMARTGLOBAL — Ordered Execution & Acceptance Control
+
+Last reconciled: 2026-12-31 / integration branch snapshot (refresh commit and workflow evidence on every update).
+Integration PR: #247 — Draft, not merged.
+Execution branch: build/global-integrated-platform.
+Release boundary: no merge to main, Production deployment, paid provider activation, paid-plan upgrade, destructive D1 operation or real-money movement without explicit owner approval.
+
+This is the single progress-control document for the owner's required execution order. It supplements, and does not override, detailed module acceptance documents. Status words are strict:
+- **PASS** — exact acceptance criterion has reproducible test/runtime evidence on the current candidate commit.
+- **PARTIAL** — code or static contracts exist, but at least one required acceptance criterion is missing.
+- **BLOCKED** — cannot safely verify because a named external/system dependency is unavailable (e.g. D1 quota).
+- **FAIL** — a check ran and failed; root cause and fix must be recorded, then rerun.
+- **NOT STARTED** — no implementation evidence.
+- **NOT ACCEPTED** — all or some implementation exists but owner/module acceptance is not complete.
+
+A source file, route, UI, successful syntax check, mocked test, source discovery, Preview deployment or previous commit's CI does not by itself prove runtime integration. Every status must be tied to the current candidate SHA and workflow/evidence.
+
+## 1. Mandatory execution order
+
+5.7A → 5.3 → 5.1 → 5.4 → 5.2 → 5.5 → 5.6 → 5.7B → 5.8
+
+Do not start the next step until the current step's required acceptance gate is PASS, or the owner explicitly changes the order. If a test fails, stop, inspect its exact log and code path, fix the evidenced root cause, add/adjust regression coverage, and rerun. If a live check is blocked by quota or an expired/unavailable provider, record it as BLOCKED with evidence and continue only with non-dependent work; do not bypass the limit or mark it passed.
+
+## 2. Current overall position
+
+**Current required step: 5.7A — Master Platform Architecture / Core Systems / Database Foundation.**
+
+The architecture inventory and module/path registry exist. The current integration branch has a source/path contract test, an integrated platform blueprint, a module registry and a draft PR. This is not a completed architecture acceptance: full API method/auth/role/ownership verification and remote D1 migration parity remain outstanding. Earlier D1 daily row-read quota failures (Cloudflare error 7500 / D1_DAILY_ROW_READ_LIMIT) prevented confirmation of remote migration state and some live legal-coverage checks.
+
+A profile-consent and Pre-Booking autofill slice was implemented while exploring downstream dependencies. Keep it in the branch as a partial foundation; it does **not** advance the roadmap past 5.7A and does not count as acceptance of 5.2.
+
+## 3. Step-by-step progress and required frameworks
+
+### Step 5.7A — Master Platform Architecture / Core Systems / Database Foundation
+**Status: PARTIAL; live acceptance BLOCKED by remote D1 quota/parity evidence.**
+
+Owner-approved scope: modular, scalable, API-driven master architecture joining accounts, Traveler Profile, search, Destination Hub/maps, My Trips, Wallet/budget, AI, community, providers, notifications, CMS, localization, Admin and merchant/partner capabilities. Maintain one canonical database/API/auth/RBAC model; prevent duplicate entities/services; track provider/source/licensing/cost/status; produce architecture, ERD/data domains, stack/infrastructure, dependency and delivery/cost records.
+
+Substeps:
+- [x] 5.7A.1 — Protect baseline and consolidate source branches into one integration branch; keep main/Production isolated.
+- [x] 5.7A.2 — Create system blueprint, module registry and client-to-Worker path contract test.
+- [ ] 5.7A.3 — Complete API inventory: every client call ↔ Worker route, HTTP method, request/response schema, status/error, validation, rate limit, CSRF/CORS and timeout/retry.
+- [ ] 5.7A.4 — Complete route-by-route authentication, RBAC, owner/tenant isolation, negative tests and audit-log verification.
+- [ ] 5.7A.5 — Verify D1 canonical domains, indexes, constraints, foreign keys and migration order; record local/staging/production migration parity. Remote migration confirmation is BLOCKED until D1 quota permits safe reads.
+- [ ] 5.7A.6 — Verify R2/KV/Queues/Cron/Pages Advanced Mode bindings and environment isolation; record binding presence only, never secret values.
+- [ ] 5.7A.7 — Verify provider adapters, licensing/attribution, cost, quotas, timeouts, retry/backoff, caching and live safe responses.
+- [ ] 5.7A.8 — Verify observability, redaction, alerting, backup/restore, rollback and incident runbooks.
+- [ ] 5.7A.9 — Run cross-module journeys, accessibility/responsive and security regression on the exact Preview candidate.
+- [ ] 5.7A.10 — Publish architecture/ERD/dependency/risk/cost register and evidence-backed PASS/FAIL/BLOCKED report.
+
+Exit gate: no orphan client calls or missing required routes; every route's method/auth/role/ownership behavior is verified; D1 migration parity is proven; provider and environment claims have real evidence; no duplicate auth/API/database implementation; Preview end-to-end and security checks pass.
+
+### Step 5.3 — Travel Intelligence Integration
+**Status: PARTIAL; CI foundation passed previously, runtime/RBAC/provider acceptance remains.**
+
+Owner-approved scope: integrate travel intelligence data, AI and services through source-backed APIs/providers. Track source/provider identity, freshness, licensing, cost, quota, availability and limitations. Never invent fares, flight numbers/schedules, visa rules, weather, emergency numbers, partner approvals or availability.
+
+Substeps:
+- [ ] 5.3.1 — Inventory each data domain and its authoritative/free-first provider, data rights, attribution, refresh and fallback.
+- [ ] 5.3.2 — Verify flight search/status/schedules/airline/airport data and alert delivery with actual provider evidence; no fabricated schedule data.
+- [ ] 5.3.3 — Verify destination data (weather, FX, local time, transport and service links) with source and timestamp.
+- [ ] 5.3.4 — Verify visa/legal data ingestion, provenance, source snapshot, effective date and human review boundary.
+- [ ] 5.3.5 — Verify AI grounding, freshness, uncertainty and fail-closed behavior for unavailable/unverified sources.
+- [ ] 5.3.6 — Verify affiliate attribution and partner availability claims; distinguish click, booking value and approved commission.
+- [ ] 5.3.7 — Complete provider health, cost/quota/limit dashboard and integration tests.
+
+Known outstanding checks include FlightByte/OAG real schedule/status verification, D1-backed legal coverage, partner postbacks/reconciliation and a route-level RBAC/API-preservation audit. CI success is not a substitute for those checks.
+
+### Step 5.1 — Global Visa, Passport & Immigration Intelligence
+**Status: NOT ACCEPTED; verified legal coverage remains the critical gate.**
+
+Substeps:
+- [ ] 5.1.1 — Country-by-country official government source discovery and capture (target 120+ countries); preserve source URL, content snapshot/hash, source type, language, captured time and provenance.
+- [ ] 5.1.2 — Expand country-specific visa/residence document terminology from verified issuing-authority sources.
+- [ ] 5.1.3 — Build passport nationality × destination × purpose × date × residence × transit/third-country-document rules only from official evidence.
+- [ ] 5.1.4 — Admin review and approval workflow for every legal rule; source discovery is not a verified rule.
+- [ ] 5.1.5 — Verify official application routes, consular/VAC jurisdiction, fees, forms, biometrics and processing details; never infer or fabricate missing routes.
+- [ ] 5.1.6 — Verify flight/airport/airline/transit context against real supported providers.
+- [ ] 5.1.7 — Legal-change monitoring, version history, alerts and human approval.
+- [ ] 5.1.8 — EN/ES/VI user journeys, mobile/API/database and fail-closed negative tests.
+
+Last known baseline showed 0 verified visa rules, 0 verified application routes and 0 verified consular offices; refresh counts only from live D1 after quota permits. External matrix/reference data is not FSG-verified legal advice. Any missing/unverified rule must return NOT YET VERIFIED.
+
+### Step 5.4 — 15-Language Localization & Universal Website Language Bridge
+**Status: PARTIAL; route smoke is not translation-quality acceptance.**
+
+Substeps:
+- [ ] 5.4.1 — Preserve existing EN/ES/VI functionality and resolve the reported EN→ES/VI regression before expanding.
+- [ ] 5.4.2 — Verify all 15 locales across page content, forms, errors, dynamic/API text, consent, email and search flows (not labels only).
+- [ ] 5.4.3 — Verify Arabic RTL, layout direction, numerals, dates and currency presentation.
+- [ ] 5.4.4 — Verify locale-aware URLs, language switching, canonical/hreflang and sitemap only for fully localized indexable pages.
+- [ ] 5.4.5 — Verify external website language bridge for each supported affiliate/partner; preserve tracking parameters and cookies, avoid transactional/login/checkout/payment pages, and provide safe fallback.
+- [ ] 5.4.6 — Verify free-first provider policy. No paid translation provider/API without exact provider, cost, limits and reason disclosed and explicit owner approval.
+
+### Step 5.2 — AI Translator & Visual Travel Assistant
+**Status: PARTIAL; no device-level/full feature acceptance.**
+
+Existing foundation includes the dedicated translator page, online text translation path, browser speech support where available, phrasebook and limited text-file/OCR behavior. It does not establish native offline ML Kit, universal OCR, PDF/DOCX layout preservation or full two-way speech.
+
+Substeps:
+- [ ] 5.2.1 — Verify translator online success, missing-key/quota/offline errors and data/price controls.
+- [ ] 5.2.2 — Complete voice input/output and live conversation on supported devices with permission-denied fallbacks.
+- [ ] 5.2.3 — Complete reliable camera/photo OCR and visual scene/sign explanation; no unsupported Vision capability claims.
+- [ ] 5.2.4 — Complete document translation only with explicit supported formats/limits and privacy review.
+- [ ] 5.2.5 — Native Android/iOS offline model packs only as a separate native-app workstream; browser UI must not claim offline ML Kit.
+- [ ] 5.2.6 — Complete traveler-profile contextual use with separate revocable AI-sharing consent, owner isolation and minimum necessary fields.
+- [ ] 5.2.7 — Complete cross-device history/favorites and Admin usage/cost controls where approved.
+- [ ] 5.2.8 — Device/browser/locale/permission/quota regression and Preview acceptance.
+
+Partial profile foundation already in branch: encrypted owner-scoped CRUD, separate AI-sharing consent, /api/chat context only for authenticated opted-in owner, and explicit Pre-Booking autofill of blank fields. Visa Assistant, My Trips, export/edit/retention UI and full cross-module acceptance remain open.
+
+### Step 5.5 — Mobile-First Homepage, Global Search & Navigation
+**Status: SPECIFIED; implementation not started/accepted.**
+
+Substeps are defined in docs/STEP_5_5_MOBILE_FIRST_SEARCH_EXPERIENCE.md: 5.5.1 current-shell audit; 5.5.2 Home→Explore→Service prototype; 5.5.3 homepage/global-search redesign; 5.5.4 popup/navigation/accessibility hardening; 5.5.5 320/360/390px, tablet/desktop and locale browser acceptance. Preserve approved hero copy “Where Do You Want to Go?” and “Everything You Need for Your Next Journey.” Bottom nav: HOME / EXPLORE / MY TRIP / SAFETY / ACCOUNT. No Production change without owner approval.
+
+### Step 5.6 — Marketplace & Merchant Financial Infrastructure
+**Status: PARTIAL; not accepted.**
+
+Owner-approved scope and sequence: merchant registration/branches/document upload → AI-assisted verification → store dashboard → products/catalog → orders → drivers/fulfilment → commissions → invoices → ledger → payment sandbox → reviews → Owner Admin → final QA.
+
+Required controls:
+- [ ] Shared API/database/auth and merchant RBAC; business profile, branches, services/products and documents.
+- [ ] Verification states distinguish Registered, Documents Submitted, Identity/Business/License Verified, Pending and Expired. Payment/subscription never proves verification.
+- [ ] Private R2 document upload, consent, access audit, retention and deletion; OCR/KYB only within lawful approved scope.
+- [ ] Store portal, catalog, order and driver/fulfilment workflows.
+- [ ] Commission calculation, separate invoices and auditable ledger.
+- [ ] Payment sandbox only; customer pays merchant directly. No automatic deduction, customer-fund holding/transferring, escrow, pooled funds or live payment without separate explicit approval.
+- [ ] Owner Admin, review/moderation, security, CI, staging and end-to-end acceptance.
+
+### Step 5.7B — Global Search, Destination Hub & Travel Service Marketplace
+**Status: NOT ACCEPTED; execute only after 5.6.**
+
+Substeps:
+- [ ] Unified Global Search routes into existing modules and clearly distinguishes live/API, affiliate, partner, community and reference content.
+- [ ] Destination Hub uses shared destination/location identity and source/timestamp provenance.
+- [ ] Travel Service Marketplace connects verified providers, categories, service detail and outbound booking/referral routes.
+- [ ] Clearly label availability, prices, sponsored placements, partner verification and data freshness; never present unverified availability/prices as confirmed.
+- [ ] Preserve affiliate attribution, locale and user trip context.
+- [ ] Complete search relevance, filters, mobile UX, accessibility, security and Preview E2E tests.
+
+### Step 5.8 — Final MVP & Global Launch
+**Status: NOT STARTED; only after 5.7B is accepted.**
+
+Final gate includes:
+- [ ] Revenue/affiliate reconciliation based only on approved/confirmed/paid commission, not booking value or unapproved projections.
+- [ ] Premium membership foundation with clear entitlement, billing and cancellation boundaries; no payment activation without approval.
+- [ ] Security/privacy review, retention/export/deletion, abuse response, legal disclosures and operational readiness.
+- [ ] Full E2E regression, performance, accessibility, security, backups/restore, monitoring and incident/rollback drills.
+- [ ] Production configuration and release plan, staged rollout, post-release monitoring and rollback criteria.
+- [ ] Documentation, ownership, support procedures and final handover.
+- [ ] Owner reviews evidence and explicitly approves merge to main and Production deployment.
+
+## 4. Standard evidence record required for every substep
+
+For every checkbox above, record:
+1. Exact current commit SHA and PR.
+2. Files/routes/migrations changed.
+3. Acceptance criteria and expected behavior.
+4. Regression test name and result.
+5. Workflow URL/ID and failed-step logs, if applicable.
+6. Preview URL and API evidence for runtime claims.
+7. D1 migration evidence by environment; quota blocks recorded as BLOCKED.
+8. Provider name, source, license, cost, quota, refresh and last-success timestamp.
+9. Privacy/security impact, authorization and negative-test evidence.
+10. Remaining limitations and owner decision required.
+
+## 5. Current failure / rerun ledger
+
+- Pre-Booking profile autofill browser smoke failed on the previous candidate because the document-type select defaulted to visa, causing the “fill blank only” helper to treat the default as traveler-entered data. The document category similarly defaulted to tourism. The fix adds explicit empty placeholder options and regression assertions for permanent_residence and immigration. Re-run the browser test on the latest candidate SHA before counting this slice as passed.
+- A previous platform integration contract test failed because registry metadata omitted the AES-256-GCM statement; metadata was corrected and the Visa Engine workflow passed on the subsequent candidate.
+- Earlier remote D1 read/migration checks were blocked by Cloudflare daily row-read limit (error 7500). Do not bypass this quota or report remote parity as PASS.
+
+## 6. Release and reporting policy
+
+- Do not claim an entire step complete while any mandatory substep is FAIL, BLOCKED, PARTIAL or untested.
+- Keep PR #247 Draft and the integration branch isolated until all ordered steps are accepted.
+- No Production deployment or main merge without explicit owner approval.
+- Update this control document after each root-cause fix and acceptance run; do not silently change the required order or erase failed-run history.
