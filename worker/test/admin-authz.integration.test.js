@@ -39,12 +39,20 @@ function fixture() {
               const user = users.get(session.user_id);
               return user ? { ...user, session_id: sid } : null;
             }
+            if (sql.includes("SELECT COUNT(*) n FROM users")) return { n: 3 };
+            if (sql.includes("SELECT COUNT(*) n FROM trips")) return { n: 4 };
+            if (sql.includes("SELECT COUNT(*) n FROM affiliate_events")) return { n: 2 };
+            if (sql.includes("SELECT COUNT(*) n FROM affiliate_clicks")) return { n: 5 };
             return null;
           },
           async all() {
             if (sql.includes("FROM audit_logs a LEFT JOIN admin_notification_reads")) {
               return { results: [{ id: NOTIFICATION_ID, action: "admin.login", target_type: "user", target_id: "admin-1", created_at: "2027-01-01T00:00:00Z", is_read: 0 }] };
             }
+            if (sql.includes("GROUP BY currency")) return { results: [{ currency: "USD", amount_minor: 1200, events: 2 }] };
+            if (sql.includes("GROUP BY provider,category")) return { results: [{ provider: "partner-a", category: "flights", clicks: 5 }] };
+            if (sql.includes("FROM affiliate_payouts")) return { results: [] };
+            if (sql.includes("FROM affiliate_finance_snapshots")) return { results: [{ currency: "USD", balance_minor: 1200, next_payout_minor: 500, synced_at: "2027-01-01T00:00:00Z" }] };
             return { results: [] };
           },
           async run() { return { meta: { changes: 1 } }; }
@@ -121,4 +129,35 @@ test("only Super Admin may persist global dashboard settings", async () => {
   assert.ok(write);
   assert.deepEqual(write.params.slice(0, 3), ["theme", "dark", "super-1"]);
   assert.ok(superAdmin.calls.some(x => x.sql.includes("INSERT INTO audit_logs")));
+});
+
+
+test("admin overview returns bounded D1-backed metrics and parameterizes date filters", async () => {
+  const regular = fixture(), userCookie = await cookieFor(regular.sessions, "user-1", "session-user");
+  const denied = await worker.fetch(request("/api/admin/overview?from=2026-12-01&to=2026-12-31", "GET", undefined, userCookie), regular.env);
+  assert.equal(denied.status, 403);
+  assert.equal(regular.calls.some(x => x.sql.includes("COUNT(*) n FROM users")), false);
+
+  const admin = fixture(), adminCookie = await cookieFor(admin.sessions, "admin-1", "session-admin");
+  const response = await worker.fetch(request("/api/admin/overview?from=2026-12-01&to=2026-12-31", "GET", undefined, adminCookie), admin.env);
+  const payload = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(payload.users, 3);
+  assert.equal(payload.trips, 4);
+  assert.equal(payload.affiliateEvents, 2);
+  assert.equal(payload.affiliateClicks, 5);
+  assert.equal(payload.confirmedCommissions[0].currency, "USD");
+  assert.equal(payload.clicksByProvider[0].provider, "partner-a");
+  assert.equal(payload.affiliateFinanceSnapshots[0].balance_minor, 1200);
+  const usersCount = admin.calls.find(x => x.sql.includes("COUNT(*) n FROM users"));
+  assert.deepEqual(usersCount.params, ["2026-12-01", "2026-12-31"]);
+  assert.match(usersCount.sql, /date\(created_at\)>=date\(\?\)/);
+  assert.match(usersCount.sql, /date\(created_at\)<=date\(\?\)/);
+});
+
+test("admin overview rejects malformed date filters before issuing aggregate queries", async () => {
+  const admin = fixture(), cookie = await cookieFor(admin.sessions, "admin-1", "session-admin");
+  const response = await worker.fetch(request("/api/admin/overview?from=2026-02-31", "GET", undefined, cookie), admin.env);
+  assert.equal(response.status, 400);
+  assert.equal(admin.calls.some(x => x.sql.includes("COUNT(*) n FROM users")), false);
 });
