@@ -1670,6 +1670,21 @@ async function handle(request,env,executionCtx){
   if(path==="/api/admin/legal/source-sync/run"&&method==="POST"){
     if(!user)return fail("Authentication required.",401);
     if(user.role!=="super_admin")return fail("Super Admin access required.",403);
+    // Bound manual provider/D1 work to one run per Super Admin per ten-minute window.
+    // The conditional INSERT is atomic across concurrent Worker instances.
+    const syncRateKey=await sign("legal-global-source-sync|"+user.id,env.SESSION_SECRET);
+    let syncRate;
+    try{
+      syncRate=await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) SELECT ?,? WHERE (SELECT COUNT(*) FROM auth_attempts WHERE attempt_key=? AND attempted_at>datetime('now','-10 minutes'))<1").bind(randomId(),syncRateKey,syncRateKey).run();
+    }catch(error){
+      const detail=String(error?.message||error||"");
+      if(/D1_DAILY_ROW_READ_LIMIT|7500|daily row.?read|row read limit|D1.*(?:quota|limit)/i.test(detail)){
+        return json({ok:false,skipped:true,code:"D1_DAILY_ROW_READ_LIMIT",error:"Global visa source sync is paused until the Cloudflare D1 daily row-read quota resets."},503,headers);
+      }
+      console.error("Global visa source sync rate gate unavailable:",detail.slice(0,180));
+      return fail("Global visa source sync is temporarily unavailable.",503);
+    }
+    if(Number(syncRate?.meta?.changes||0)!==1)return json({ok:false,code:"SOURCE_SYNC_COOLDOWN",error:"A global visa source sync was already started recently. Try again after ten minutes."},429,headers);
     let result;
     try{
       result=await syncGlobalVisaSources(env,{batchSize:12});
