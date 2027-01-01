@@ -742,6 +742,15 @@ async function handle(request,env,executionCtx){
     const refresh=url.searchParams.get("refresh")==="1";
     const cache=globalThis.caches?.default,cacheRequest=new Request(request.url);
     if(cache&&!refresh){const cached=await cache.match(cacheRequest);if(cached)return new Response(cached.body,cached);}
+    const monthlyQuotaKey=await sign("flightbyte-global-monthly-lookup",env.SESSION_SECRET);
+    try{
+      const quotaClaim=await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) SELECT ?,? WHERE (SELECT COUNT(*) FROM auth_attempts WHERE attempt_key=? AND attempted_at>=date('now','start of month'))<120").bind(randomId(),monthlyQuotaKey,monthlyQuotaKey).run();
+      if(Number(quotaClaim?.meta?.changes||0)!==1)return json({ok:true,status:"FLIGHTBYTE_FREE_QUOTA_REACHED",quotaWindow:"month",flight:null,message:"The FlightByte Free monthly lookup allowance (120) has been reached. No paid usage was requested."},200,headers);
+    }catch(error){
+      const reason=String(error?.message||error);
+      if(/daily row read limit|exceeded.*row read|D1.*(?:quota|limit)/i.test(reason))return json({ok:false,status:"FLIGHTBYTE_LOOKUP_QUOTA_UNAVAILABLE",flight:null,error:"The D1 daily quota prevents checking the FlightByte monthly allowance. No provider request was made."},503,headers);
+      throw error;
+    }
     const providerUrl=new URL("https://api.flightbyte.dev/v1/flights/"+encodeURIComponent(carrier)+"/"+encodeURIComponent(flightNumber)+"/"+date);
     if(origin)providerUrl.searchParams.set("origin",origin);
     if(refresh)providerUrl.searchParams.set("refresh","true");

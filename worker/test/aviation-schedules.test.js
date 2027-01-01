@@ -285,3 +285,62 @@ test("OAG authentication failures are surfaced as provider errors without fabric
     assert.deepEqual(body.flights,[]);
   }finally{globalThis.fetch=originalFetch;}
 });
+
+
+test("FlightByte monthly free lookup allowance is claimed atomically before provider access",async()=>{
+  const originalFetch=globalThis.fetch;
+  let called=false,claimSql="";
+  const DB={
+    prepare(sql){
+      return {
+        bind(){
+          return {
+            async first(){return {n:0};},
+            async run(){
+              if(sql.includes("SELECT ?,? WHERE")){claimSql=sql;return {meta:{changes:0}};}
+              return {meta:{changes:1}};
+            }
+          };
+        },
+        async first(){return {n:0};}
+      };
+    }
+  };
+  globalThis.fetch=async()=>{called=true;return Response.json({status:"scheduled"});};
+  try{
+    const date=new Date(Date.now()+86400000).toISOString().slice(0,10);
+    const response=await worker.fetch(statusReq("carrier=AA&flightNumber=123&date="+date),envWithDb({DB,FLIGHTBYTE_API_KEY:"test-flightbyte-key"}));
+    const data=await response.json();
+    assert.equal(response.status,200);
+    assert.equal(data.status,"FLIGHTBYTE_FREE_QUOTA_REACHED");
+    assert.match(claimSql,/attempted_at>=date\('now','start of month'\)[\s\S]*<120/);
+    assert.equal(called,false,"the provider must not receive a 121st monthly lookup");
+  }finally{globalThis.fetch=originalFetch;}
+});
+
+test("FlightByte monthly quota gate fails closed when D1 daily row-read quota is exhausted",async()=>{
+  const originalFetch=globalThis.fetch;
+  let called=false;
+  const DB={
+    prepare(sql){
+      return {
+        bind(){
+          return {
+            async first(){return {n:0};},
+            async run(){if(sql.includes("SELECT ?,? WHERE"))throw new Error("D1 daily row read limit exceeded");return {meta:{changes:1}};}
+          };
+        },
+        async first(){return {n:0};}
+      };
+    }
+  };
+  globalThis.fetch=async()=>{called=true;return Response.json({status:"scheduled"});};
+  try{
+    const date=new Date(Date.now()+86400000).toISOString().slice(0,10);
+    const response=await worker.fetch(statusReq("carrier=AA&flightNumber=123&date="+date),envWithDb({DB,FLIGHTBYTE_API_KEY:"test-flightbyte-key"}));
+    const data=await response.json();
+    assert.equal(response.status,503);
+    assert.equal(data.status,"FLIGHTBYTE_LOOKUP_QUOTA_UNAVAILABLE");
+    assert.equal(called,false);
+  }finally{globalThis.fetch=originalFetch;}
+});
