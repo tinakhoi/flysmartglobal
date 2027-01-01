@@ -346,3 +346,13 @@ NaN
 - Commits: handler `ced50188d7e501c3aa19bade7db7162a0417c8e5`; tests `503d005866a0a8e26b0ba95839f057e26c69585b`; audit `f666afa56816e44b2066d1f725a34b7153d1da7a`.
 - Visa Engine CI on the preceding progress revision `d8b3d6c`: 308 tests passed, 0 failed. Site Validation static JavaScript/HTML/sitemap/Emergency Assistance checks passed; the browser job was cancelled during responsive layout, so no overall browser/Preview pass is claimed.
 - Isolated SQLite 3.46.1 syntax/limit check admitted 60 of 65 sequential claims; this is not Cloudflare D1 concurrency or Preview evidence. No merge, Production deployment or paid usage.
+
+
+## Step 5.7A — My Trips write-abuse protection (2027-01-01)
+- Route review found authenticated `POST /api/trips`, `PUT /api/trips/{id}` and `DELETE /api/trips/{id}` had no route-specific write limiter.
+- Added a per-account HMAC-keyed atomic D1 conditional claim shared across those write methods: 60 writes/minute; rejected claims return HTTP 429.
+- If D1 daily quota prevents the claim, the API returns HTTP 503 before changing trip data. Existing signed-session authentication, owner-scoped CRUD, bounded list (`LIMIT 100`) and clientId idempotent sync are preserved.
+- Extended `worker/test/trips.test.js` with account-scoped 60-write cap, isolation between accounts and quota-fail-closed/no-mutation cases. Exact-HEAD CI is pending.
+- Updated the `/api/trips` row in `docs/API_ROUTE_SECURITY_AUDIT.csv`. Preview method matrix, remote D1 uniqueness/migration parity and live concurrency remain pending.
+- Commits: handler `1378af0e8e80ce4c04999d6caa9eceb89f0a1f4f`; tests `59a8c964841ffa5ee4fd5ce9982176a1dfd457df`; audit `13c39bae8810c671270ab120c2015add75571f91`.
+- No merge, Production deployment or paid provider activation.
