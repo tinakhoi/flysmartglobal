@@ -11,7 +11,7 @@ import sys
 from pathlib import Path
 
 SOURCE_ID = "geonames"
-LICENSE_ID = "cc-by-4.0"
+LICENSE_ID = "cc-by-unspecified"
 
 
 def parse_row(line, min_population, country_code=None):
