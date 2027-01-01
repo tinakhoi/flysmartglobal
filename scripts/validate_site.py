@@ -1195,6 +1195,33 @@ for token in ('url.pathname.startsWith("/api/")', 'url.pathname.startsWith("/adm
 if 'caches.match("/")' not in sw_js or 'caches.match(OFFLINE_URL)' not in sw_js:
     errors.append("PWA worker must serve the cached app shell or offline fallback when navigation is offline")
 
+
+# Step 5.0 Travel Pack builder and review-gated source/licence registries.
+pack_builder = ROOT / "scripts" / "build_travel_pack.py"
+source_registry = ROOT / "travel-safe" / "registries" / "source-registry.json"
+license_registry = ROOT / "travel-safe" / "registries" / "license-registry.json"
+pack_pipeline_test = ROOT / "tests" / "test_travel_pack_builder.py"
+for required in (pack_builder, source_registry, license_registry, pack_pipeline_test):
+    if not required.exists():
+        errors.append(f"Step 5.0 data pipeline file is missing: {required.relative_to(ROOT)}")
+if pack_builder.exists():
+    builder_text = pack_builder.read_text(encoding="utf-8")
+    for token in ("commercial_use", "storage", "modification", "redistribution",
+                  "review_status", "allowed_hosts", "places_sha256", "verification_status"):
+        if token not in builder_text:
+            errors.append(f"Step 5.0 Travel Pack builder is missing licence/provenance gate: {token}")
+if source_registry.exists() and license_registry.exists():
+    import json
+    try:
+        sources = json.loads(source_registry.read_text(encoding="utf-8"))
+        licenses = json.loads(license_registry.read_text(encoding="utf-8"))
+        if any(item.get("review_status") == "approved" for item in sources.get("sources", [])):
+            errors.append("Step 5.0 candidate sources must not be auto-approved without recorded human review.")
+        if any(item.get("review_status") == "approved" for item in licenses.get("licenses", [])):
+            errors.append("Step 5.0 candidate licences must not be auto-approved without recorded human review.")
+    except (json.JSONDecodeError, AttributeError, TypeError) as exc:
+        errors.append(f"Step 5.0 source/licence registry JSON is invalid: {exc}")
+
 # Backend migrations are an ordered setup requirement. Accept either the documented
 # setup placeholder or a real canonical UUID configured for this repository.
 database_id_match = re.search(r'^database_id\s*=\s*"([^"]+)"\s*$', worker_config_text, re.MULTILINE)
