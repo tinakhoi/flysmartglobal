@@ -410,3 +410,8 @@ NaN
 
 
 - Visa module registry now declares the Traveler Profile CRUD and AI-sharing Worker routes alongside its frontend profile editor; exact-head site validation is pending.
+
+
+## Run Failed — shared profile route registry de-duplicated in contract test
+- Site Validation run 53099862362 failed test 14 because both accounts-trips and visa-immigration correctly declare the same shared profile Worker endpoints, while the contract test expected a single occurrence.
+- The test now compares unique route paths and separately asserts that the Visa module declares both profile routes. Shared endpoint ownership is preserved; no runtime route or authorization code changed.

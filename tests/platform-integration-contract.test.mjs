@@ -126,8 +126,11 @@ test("the checked-in Worker route inventory stays synchronized with literal sour
 
 test("encrypted Traveler Profile editor, consent-gated AI chat and Pre-Booking autofill are integrated", async () => {
   assert.equal(registry.sharedFoundation.travelerContext?.status, "partial");
-  const profileRoutes = registry.modules.flatMap(module => module.workerApi).filter(path => /traveler\/profile/.test(path));
+  const profileRoutes = [...new Set(registry.modules.flatMap(module => module.workerApi).filter(path => /traveler\/profile/.test(path)))].sort();
   assert.deepEqual(profileRoutes, ["/api/traveler/profile", "/api/traveler/profile/ai-sharing"]);
+  const visaModule = registry.modules.find(module => module.id === "visa-immigration");
+  assert.ok(visaModule.workerApi.includes("/api/traveler/profile"));
+  assert.ok(visaModule.workerApi.includes("/api/traveler/profile/ai-sharing"));
   assert.match(registry.sharedFoundation.travelerContext.currentBehavior, /AES-256-GCM/i);
   assert.match(registry.sharedFoundation.travelerContext.currentBehavior, /Pre-Booking.*fills blank intake fields/i);
   const prebooking = await readFile(new URL("../pre-booking-visa-check.js", import.meta.url), "utf8");
