@@ -66,7 +66,7 @@ Substeps:
 - [ ] 5.3.6 — Verify affiliate attribution and partner availability claims; distinguish click, booking value and approved commission.
 - [ ] 5.3.7 — Complete provider health, cost/quota/limit dashboard and integration tests.
 
-Known outstanding checks include FlightByte/OAG real schedule/status verification, D1-backed legal coverage, partner postbacks/reconciliation and a route-level RBAC/API-preservation audit. CI success is not a substitute for those checks.
+New free-tier guard: FlightByte trip-watch creation now uses one atomic D1 INSERT…SELECT quota gate capped at 3 watches per calendar month across the shared provider key; an exhausted D1 quota fails closed before calling FlightByte. Regression tests assert the fourth monthly watch is rejected without a provider request. Known outstanding checks remain live FlightByte/OAG provider response and webhook verification, D1-backed legal coverage, partner postbacks/reconciliation and route-level RBAC/API-preservation runtime checks. CI success is not a substitute for those checks.
 
 ### Step 5.1 — Global Visa, Passport & Immigration Intelligence
 **Status: NOT ACCEPTED; verified legal coverage remains the critical gate.**
