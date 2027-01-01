@@ -91,6 +91,7 @@ jobs:
           node --check external-link-translation.js
           node --check universal-website-language-bridge.js
           node --check fsg-language-switcher.js
+          node --check homepage-mobile-first.js
           node --test tests/step-5-4-locale-routing.test.mjs
           node --test tests/fsg-language-switcher.test.mjs
           node --test tests/fsg-text-translation-15-locales.test.mjs
@@ -127,6 +128,7 @@ jobs:
           node tests/responsive-smoke.mjs
           node tests/ai-travel-intelligence-prototype-smoke.mjs
           node tests/step-5-5-mobile-first-home-smoke.mjs
+          node tests/step-5-5-homepage-smoke.mjs
       - name: Translation handoff browser smoke
         timeout-minutes: 8
         run: |
