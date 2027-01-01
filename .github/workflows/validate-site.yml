@@ -8,6 +8,10 @@ on:
     branches: [main, feature/smart-trip-planner-total-cost, feature/global-travel-companion-foundation, feature/universal-website-language-bridge]
   workflow_dispatch:
 
+concurrency:
+  group: fsg-site-validation-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
   checks: read
