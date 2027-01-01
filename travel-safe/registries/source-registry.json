@@ -28,14 +28,16 @@
       "allowed_hosts": [
         "geonames.org"
       ],
-      "license_id": "cc-by-unspecified",
+      "license_id": "cc-by-4.0",
       "review_status": "pending_review",
       "reviewed_by": null,
       "reviewed_at": null,
-      "notes": "Candidate source only. GeoNames states its downloadable database is free under a Creative Commons Attribution licence and its terms page states commercial usage is allowed. Confirm exact licence version, dataset scope, attribution and redistribution details before approval.",
+      "notes": "Candidate source only; NOT approved for pack publication. GeoNames identifies the downloadable gazetteer as CC BY 4.0 and permits commercial use. This licence allows storage, modification and redistribution subject to attribution and other CC BY 4.0 conditions. GeoNames aggregates third-party sources, so each imported record/dataset must retain provenance and be screened for incompatible upstream terms; do not assume every upstream contribution is cleared solely by the database-level statement. Human review, exact dataset scope, attribution rendering and redistribution process remain mandatory.",
       "evidence_urls": [
+        "https://www.geonames.org/",
         "https://www.geonames.org/about.html",
-        "https://www.geonames.org/export/"
+        "https://www.geonames.org/export/",
+        "https://creativecommons.org/licenses/by/4.0/"
       ]
     }
   ]
