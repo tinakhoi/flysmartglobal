@@ -10,7 +10,7 @@ This module provides a real browser-local search runtime for installed Travel Pa
 - `offline-search.js`: IndexedDB store, pack validation, atomic pack replacement, local multilingual alias matching, category filtering, distance calculation and coverage reporting.
 - `offline-search-ui.js`: adds an Offline Places mode and destination-pack catalogue controls to the existing FLYSMARTGLOBAL global-search dialog.
 - `pack-download.js`: resumable same-origin downloads, IndexedDB partial-chunk storage, pause/resume/cancel, SHA-256 verification and install handoff.
-- `offline-map-packs.js`: signed regional PMTiles manifest validation, bounded archive download, SHA-256 verification, IndexedDB storage and PMTiles FileSource opening.
+- `offline-map-packs.js`: signed regional PMTiles manifest validation, 24 MiB-bounded archive download, SHA-256 verification, IndexedDB storage and PMTiles FileSource opening.
 - `offline-map-ui.js`: integrated MapLibre map workspace, free regional catalogue/download controls, GPS recentering, POI overlays/search and route controls.
 - `offline-routing.js`: on-device A* route calculation for walking, driving and cycling from signed regional route-graph packs.
 - `routing/catalog.json`: central free routing graph catalogue (currently empty pending source/licence approval).
