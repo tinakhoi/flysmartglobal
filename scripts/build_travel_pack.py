@@ -10,6 +10,8 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import math
+from decimal import Decimal
 import re
 import sys
 from datetime import datetime, timezone
@@ -38,10 +40,43 @@ def fail(message: str):
     raise ValueError(message)
 
 
+def _js_json(value):
+    # JSON.stringify-compatible encoding for JSON values accepted by this pack schema.
+    if value is None:
+        return "null"
+    if value is True:
+        return "true"
+    if value is False:
+        return "false"
+    if isinstance(value, str):
+        return json.dumps(value, ensure_ascii=False, separators=(",", ":"))
+    if isinstance(value, int):
+        return str(value)
+    if isinstance(value, float):
+        if not math.isfinite(value):
+            fail("Non-finite numbers are not valid Travel Pack data.")
+        if value == 0:
+            return "0"
+        absolute = abs(value)
+        if value.is_integer() and absolute < 1e21:
+            return str(int(value))
+        if 1e-6 <= absolute < 1e21:
+            rendered = format(Decimal(repr(value)), "f")
+            return rendered.rstrip("0").rstrip(".") if "." in rendered else rendered
+        mantissa, exponent = repr(value).lower().split("e")
+        if mantissa.endswith(".0"):
+            mantissa = mantissa[:-2]
+        exp = int(exponent)
+        return mantissa + "e" + ("+" if exp >= 0 else "") + str(exp)
+    if isinstance(value, list):
+        return "[" + ",".join(_js_json(item) for item in value) + "]"
+    if isinstance(value, dict):
+        return "{" + ",".join(_js_json(str(key)) + ":" + _js_json(item) for key, item in value.items()) + "}"
+    fail(f"Unsupported JSON value type: {type(value).__name__}")
+
+
 def canonical_json(value) -> bytes:
-    # Matches browser JSON.stringify for the normalized JSON-compatible values
-    # accepted by this builder (UTF-8, compact separators, insertion-order keys).
-    return json.dumps(value, ensure_ascii=False, separators=(",", ":"), allow_nan=False).encode("utf-8")
+    return _js_json(value).encode("utf-8")
 
 
 def registry_map(document, key):
@@ -113,8 +148,7 @@ def validate_place(place, sources, licenses):
         fail(f"Place '{place['id']}' phone must be a string.")
     if place.get("names") and not isinstance(place["names"], list):
         fail(f"Place '{place['id']}' names must be an array.")
-    # Normalize coordinate representation but never fabricate missing values.
-    place["latitude"], place["longitude"] = lat, lon
+    # Preserve source numeric representation; checksum serializer mirrors JS JSON.stringify.
     return source, license_record
 
 
