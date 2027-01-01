@@ -17,21 +17,27 @@
     "telemetry": "Affiliate click/event records, Worker audit logs and operational workflow evidence.",
     "deploymentBoundary": "Integration branch and isolated Preview/Staging only until acceptance and explicit Production approval.",
     "travelerContext": {
-      "status": "not_implemented",
-      "currentBehavior": "Pre-booking visa intake submits the entered travel details transiently for that check and explicitly does not save them to an account or database. There is no shared persisted traveler-profile API yet.",
+      "status": "partial",
+      "currentBehavior": "Authenticated owner-scoped profile API is available for passport nationality/type, residence country, additional nationalities and residence-document type/issuer/expiry. Profile JSON is encrypted at rest with AES-256-GCM using a key derived from SESSION_SECRET. Explicit consent is required for save; GET/PUT/DELETE are owner-scoped. The existing Pre-Booking and AI consumers are not yet connected, and export/consent revocation UI is not yet implemented.",
+      "apiEndpoints": [
+        "GET /api/traveler/profile",
+        "PUT /api/traveler/profile",
+        "DELETE /api/traveler/profile"
+      ],
+      "encryption": "AES-256-GCM at rest; per-write random 96-bit IV; key derived with HKDF-SHA-256 from SESSION_SECRET.",
+      "migration": "0045_traveler_profiles_encrypted.sql",
       "requiredConsumers": [
         "Visa & Immigration Intelligence",
         "AI Travel Assistant",
         "Trip Planner and My Trips",
         "Flight and transit readiness"
       ],
-      "requiredControls": [
-        "explicit opt-in consent before persistence or cross-module sharing",
-        "view, edit, export and delete controls",
-        "minimum necessary fields; never collect passport/document numbers or scans",
-        "authenticated owner-scoped storage and access checks",
-        "retention and revocation behavior",
-        "locale-aware field validation and auditability"
+      "remainingControls": [
+        "connect Pre-Booking and AI to the authenticated profile without repeated entry",
+        "profile edit/export/revocation UI",
+        "consent disclosure and retention policy",
+        "integration tests proving cross-module use never crosses account ownership",
+        "locale-aware form labels and validation"
       ]
     },
     "visaDataPolicy": {
