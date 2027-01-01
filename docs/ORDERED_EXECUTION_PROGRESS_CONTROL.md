@@ -380,3 +380,6 @@ NaN
 ## Run Failed — dynamic My Trips route contract corrected
 - Site Validation run 53098293672 failed test 4 because the module registry used the descriptive route /api/trips/{id}, while the source contains an anchored path.match regex rather than that literal placeholder string.
 - Updated the integration contract to resolve /api/trips/{id} against the actual tripMatch regex and owner-scoped tripMatch[1],user.id database predicates. Tests 12/13 already confirm the regex route is declared and inventoried.
+
+
+- Dynamic API ownership assertion now resolves the descriptive /api/trips/{id} registry entry to the actual regex handler and its user_id-scoped D1 predicates, avoiding false failure from expecting the placeholder string in source.
