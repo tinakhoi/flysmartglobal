@@ -297,7 +297,7 @@ test("FlightByte monthly free lookup allowance is claimed atomically before prov
           return {
             async first(){return {n:0};},
             async run(){
-              if(sql.includes("SELECT ?,? WHERE")){claimSql=sql;return {meta:{changes:0}};}
+              if(sql.includes("start of month")){claimSql=sql;return {meta:{changes:0}};}
               return {meta:{changes:1}};
             }
           };
@@ -327,7 +327,7 @@ test("FlightByte monthly quota gate fails closed when D1 daily row-read quota is
         bind(){
           return {
             async first(){return {n:0};},
-            async run(){if(sql.includes("SELECT ?,? WHERE"))throw new Error("D1 daily row read limit exceeded");return {meta:{changes:1}};}
+            async run(){if(sql.includes("start of month"))throw new Error("D1 daily row read limit exceeded");return {meta:{changes:1}};}
           };
         },
         async first(){return {n:0};}
