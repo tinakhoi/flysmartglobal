@@ -434,3 +434,12 @@ The 10-day timeline is the delivery target, not a promise that quota/provider/se
 - Kept the existing human approval requirements: explicit confirmation, country/topic/jurisdiction/agency, separate HTTPS verification URL and bounded check interval. No candidate is automatically promoted to FSG-verified law.
 - Extended `worker/test/source-discovery.test.js` to assert one transactional batch containing both guarded statements. Exact-head Visa Engine CI completed with 311 tests passed and 0 failed. Site Validation was cancelled externally after earlier browser checks; this is not recorded as a test failure or a full pass.
 - Live Preview, remote D1 transaction/FK parity and full route method/CORS matrix remain pending. No paid provider, merge or Production deployment.
+
+
+## Exact-HEAD CI follow-up — atomic source approval
+- The first CI attempt on the source-approval change failed 314/315 because the test's fake prepared statement omitted its `sql` metadata; the assertion therefore received `undefined`. The handler was not the failing component.
+- Added the missing `sql` property to the test mock in commit `58b9858667659b05282410e619892f8a2c2d1a26`.
+- Exact-HEAD Visa Engine workflow `53103870430` completed SUCCESS: **315 tests passed, 0 failed**, including the guarded D1 batch source-approval regression.
+- Site Validation workflow `53103870427`: static site/JavaScript validation passed; Playwright installation and browser/Preview checks were still in progress at this checkpoint.
+- Staging workflow `53103866338` completed SUCCESS only because the quota gate correctly skipped remote work: Cloudflare returned D1 free-tier daily row-read limit **7500**. Local validation applied all 46 migrations successfully; remote staging migration, secret sync, Worker deployment, OAG/live integration, and dependent runtime checks were skipped. Continue non-D1 work; retry remote checks after UTC quota reset.
+- No merge or Production deployment.
