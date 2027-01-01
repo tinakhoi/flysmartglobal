@@ -588,6 +588,7 @@
   ],
   "sharedApi": [
     "/api/health",
-    "/hooks/flights"
+    "/hooks/flights",
+    "/api/safe-trip/"
   ]
 }
