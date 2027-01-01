@@ -80,6 +80,35 @@ try {
   assert.equal(downloaded.installed,true,"Verified downloaded package must install");
   const downloadedSearch=await page.evaluate(()=>window.FSGTravelSafeOffline.search("Downloaded Hospital"));
   assert.equal(downloadedSearch.length,1,"Downloaded POI must be searchable offline");
+  const resumeFixture = await page.evaluate(async () => {
+    const places=[{id:"resume-hospital",name:"Resumed Hospital",category:"hospital",latitude:19.41,longitude:-99.12,source_id:"fixture",source_url:"https://example.invalid/resume",license_id:"fixture",verification_status:"source_reported"}];
+    const places_sha256=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(places)))),byte=>byte.toString(16).padStart(2,"0")).join("");
+    return JSON.stringify({manifest:{schema_version:1,id:"fixture-resume",version:"1.0.0",scope:"destination",country_code:"MX",source_registry_version:"fixture",license_registry_version:"fixture",created_at:"2026-12-31T00:00:00Z",updated_at:"2026-12-31T00:00:00Z",language:"en",places_sha256,attributions:["Synthetic resume fixture"]},places});
+  });
+  const resumeHash=createHash("sha256").update(resumeFixture).digest("hex");
+  const resumeSize=Buffer.byteLength(resumeFixture);
+  const splitAt=Math.floor(resumeSize/2);
+  let resumeRequests=0;
+  await page.route("**/travel-safe/packs/fixture-resume.json",route=>{
+    resumeRequests++;
+    if(resumeRequests===1) return route.fulfill({status:200,headers:{etag:'"fixture-v1"',"content-type":"application/json"},body:resumeFixture.slice(0,splitAt)});
+    assert.equal(route.request().headers().range,"bytes="+splitAt+"-","Resume request must use the saved byte offset");
+    return route.fulfill({status:206,headers:{etag:'"fixture-v1',"content-range":`bytes ${splitAt}-${resumeSize-1}/${resumeSize}`,"content-type":"application/json"},body:resumeFixture.slice(splitAt)});
+  });
+  const resumeEntry={id:"fixture-resume",version:"1.0.0",url:"/travel-safe/packs/fixture-resume.json",sha256:resumeHash,size_bytes:resumeSize};
+  const interrupted=await page.evaluate(async entry=>{
+    try {await window.FSGTravelSafePackDownloads.download(entry);return false;}
+    catch(error){return error.message.includes("incomplete");}
+  },resumeEntry);
+  assert.equal(interrupted,true,"Interrupted transfer must retain a resumable partial package");
+  const partial=await page.evaluate(()=>window.FSGTravelSafePackDownloads.getDownloadStatus("fixture-resume"));
+  assert.equal(partial.downloaded_bytes,splitAt);
+  const resumed=await page.evaluate(async entry=>window.FSGTravelSafePackDownloads.download(entry),resumeEntry);
+  assert.equal(resumed.installed,true,"Range-resumed package must verify and install");
+  assert.equal(resumeRequests,2,"Resume must fetch only the remaining byte range");
+  const resumedSearch=await page.evaluate(()=>window.FSGTravelSafeOffline.search("Resumed Hospital"));
+  assert.equal(resumedSearch.length,1,"Resumed package place must be searchable offline");
+  await page.evaluate(async()=>window.FSGTravelSafeOffline.removePack("fixture-resume"));
   const mismatch=await page.evaluate(async ({size_bytes})=>{
     try {
       await window.FSGTravelSafePackDownloads.download({id:"fixture-bad-download",version:"1.0.0",url:"/travel-safe/packs/fixture-download.json",sha256:"0".repeat(64),size_bytes});
