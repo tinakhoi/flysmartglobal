@@ -64,9 +64,20 @@ class TravelPackBuilderTests(unittest.TestCase):
         self.assertEqual(package["manifest"]["scope"], "destination")
         self.assertEqual(len(package["manifest"]["places_sha256"]), 64)
         self.assertEqual(package["places"][0]["id"], "fixture-1")
-    def test_accepts_restaurant_supermarket_and_market_categories(self):
-        for category in ("restaurant", "supermarket", "food_market", "market",
-                         "farmers_market", "street_market", "night_market"):
+    def test_accepts_complete_offline_location_category_taxonomy(self):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("travel_pack_builder_categories", BUILDER)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        required = {
+            "atm", "bank", "police_station", "fire_station", "ambulance_station",
+            "hospital", "clinic", "urgent_care", "pharmacy", "embassy", "consulate",
+            "hotel", "hostel", "restaurant", "supermarket", "market", "night_market",
+            "airport", "bus_station", "train_station", "ferry_terminal", "tourist_attraction",
+            "emergency_shelter", "emergency_services", "immigration_office", "border_crossing",
+        }
+        self.assertTrue(required.issubset(module.CATEGORIES), sorted(required - module.CATEGORIES))
+        for category in sorted(module.CATEGORIES):
             with self.subTest(category=category):
                 self.place["category"] = category
                 self.input.write_text(json.dumps([self.place]), encoding="utf-8")
