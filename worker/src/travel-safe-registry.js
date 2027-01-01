@@ -25,8 +25,19 @@ export async function reviewTravelSafeRegistry(env, actor, input) {
   if (decision === "approve" && actor.role !== "super_admin") return {ok:false,status:403,error:"Super Admin approval is required for source and licence publication."};
   const table = kind === "source" ? "travel_safe_sources" : "travel_safe_licenses";
   const keyColumn = "id";
-  const record = await env.DB.prepare("SELECT id FROM "+table+" WHERE "+keyColumn+"=?").bind(id).first();
+  const record = await env.DB.prepare("SELECT * FROM "+table+" WHERE "+keyColumn+"=?").bind(id).first();
   if (!record) return {ok:false,status:404,error:"Registry record not found."};
+  if (kind === "license" && decision === "approve") {
+    let rights = {};
+    try { rights = JSON.parse(record.rights_json || "{}"); } catch {}
+    const required = ["commercial_use","storage_allowed","modification_allowed","redistribution_allowed"];
+    if (required.some((key) => rights[key] !== true)) return {ok:false,status:409,error:"Licence approval blocked: commercial use, storage, modification and redistribution rights must each be explicitly confirmed."};
+  }
+  if (kind === "source" && decision === "approve") {
+    if (!record.license_id) return {ok:false,status:409,error:"Source approval blocked: attach an approved licence record first."};
+    const license = await env.DB.prepare("SELECT review_status FROM travel_safe_licenses WHERE id=?").bind(record.license_id).first();
+    if (!license || license.review_status !== "approved") return {ok:false,status:409,error:"Source approval blocked: its linked licence has not been approved."};
+  }
   const now = new Date().toISOString();
   const status = decision === "approve" ? "approved" : decision === "reject" ? "rejected" : decision === "suspend" ? "suspended" : "needs_review";
   if (kind === "source") {
