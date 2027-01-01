@@ -22,7 +22,7 @@ function makeEnv() {
             statements.push({sql, params:this.params});
             if (sql.includes("COUNT(*) AS n FROM auth_attempts")) return {n:0};
             if (sql.includes("FROM users WHERE email=?")) return users.get(this.params[0]) || null;
-            if (sql.includes("FROM traveler_profiles WHERE user_id=?")) return profiles.get(this.params[0]) || null;
+            if (sql.includes("FROM traveler_profiles WHERE user_id=?")) { const row=profiles.get(this.params[0]) || null; return sql.includes("ai_share_consent_at IS NOT NULL")&&!row?.ai_share_consent_at?null:row; }
             if (sql.includes("FROM sessions s JOIN users u")) {
               const [sid, tokenHash, expires] = this.params;
               const session = sessions.get(sid);
@@ -45,8 +45,12 @@ function makeEnv() {
             } else if (sql.includes("DELETE FROM sessions")) {
               sessions.delete(this.params[0]);
             } else if (sql.includes("INSERT INTO traveler_profiles")) {
-              const [user_id,encrypted_profile,iv,consent_at,updated_at] = this.params;
-              profiles.set(user_id,{user_id,encrypted_profile,iv,consent_at,updated_at});
+              const [user_id,encrypted_profile,iv,shareWithAI] = this.params;
+              profiles.set(user_id,{user_id,encrypted_profile,iv,consent_at:"now",updated_at:"now",ai_share_consent_at:shareWithAI===1?"now":null});
+            } else if (sql.includes("UPDATE traveler_profiles SET ai_share_consent_at")) {
+              const [enabled,user_id]=this.params, row=profiles.get(user_id);
+              if(row)row.ai_share_consent_at=enabled===1?"now":null;
+              return {success:true,meta:{changes:row?1:0}};
             } else if (sql.includes("DELETE FROM traveler_profiles")) {
               profiles.delete(this.params[0]);
             } else if (sql.includes("INSERT INTO auth_attempts")) {
@@ -205,16 +209,23 @@ test("traveler profile requires authentication and consent, encrypts at rest, is
   const profile={passportNationality:"VN",passportType:"ordinary",residenceCountry:"MX",additionalNationalities:["US"],residenceDocuments:[{type:"permanent_residence",issuingCountry:"MX",expiryDate:"2030-12-31"}]};
   const noConsent=await worker.fetch(req("/api/traveler/profile","PUT",{profile,consent:false},ownerCookie),env);
   assert.equal(noConsent.status,400);
-  const saved=await worker.fetch(req("/api/traveler/profile","PUT",{profile,consent:true},ownerCookie),env);
+  const saved=await worker.fetch(req("/api/traveler/profile","PUT",{profile,consent:true,shareWithAI:true},ownerCookie),env);
   assert.equal(saved.status,200);
   const stored=profiles.get((await json(registration)).user.id);
   assert.ok(stored);
+  assert.equal(stored.ai_share_consent_at!==null,true);
   assert.notEqual(stored.encrypted_profile,JSON.stringify(profile));
   assert.equal(stored.encrypted_profile.includes("VN"),false);
 
   const loaded=await worker.fetch(req("/api/traveler/profile","GET",undefined,ownerCookie),env);
   assert.equal(loaded.status,200);
   assert.deepEqual((await json(loaded)).profile,profile);
+  assert.equal((await json(loaded)).shareWithAI,true);
+  const revoked=await worker.fetch(req("/api/traveler/profile/ai-sharing","PATCH",{enabled:false},ownerCookie),env);
+  assert.equal(revoked.status,200);
+  assert.equal((await json(revoked)).shareWithAI,false);
+  const afterRevoke=await worker.fetch(req("/api/traveler/profile","GET",undefined,ownerCookie),env);
+  assert.equal((await json(afterRevoke)).shareWithAI,false);
   const other=await worker.fetch(req("/api/traveler/profile","GET",undefined,otherCookie),env);
   assert.equal(other.status,200);
   assert.equal((await json(other)).profile,null);
@@ -238,4 +249,32 @@ test("traveler profile rejects invalid nationality, residence documents and over
     const response=await worker.fetch(req("/api/traveler/profile","PUT",{profile,consent:true},cookie),env);
     assert.equal(response.status,400);
   }
+});
+
+
+test("AI chat receives traveler profile only for the authenticated owner with separate AI-sharing consent", async () => {
+  const {env,profiles}=makeEnv();
+  const originalFetch=globalThis.fetch;
+  let prompt="";
+  env.AI={async run(model,input){prompt=input.messages?.[1]?.content||"";return {response:"Context-aware answer"};}};
+  globalThis.fetch=async()=>new Response(JSON.stringify({query:{pages:{}},results:[]}),{status:200,headers:{"Content-Type":"application/json"}});
+  try{
+    const registration=await worker.fetch(req("/api/auth/register","POST",{email:"ai-profile-owner@example.com",password:"a-strong-password-123"}),env);
+    const cookie=cookieFrom(registration);
+    const profile={passportNationality:"VN",passportType:"ordinary",residenceCountry:"MX",additionalNationalities:[],residenceDocuments:[]};
+    const save=await worker.fetch(req("/api/traveler/profile","PUT",{profile,consent:true,shareWithAI:true},cookie),env);
+    assert.equal(save.status,200);
+    const chat=await worker.fetch(req("/api/chat","POST",{message:"Plan my trip to Berlin"},cookie),env);
+    assert.equal(chat.status,200);
+    assert.match(prompt,/"passportNationality":"VN"/);
+    assert.match(prompt,/"residenceCountry":"MX"/);
+    const userId=(await json(registration)).user.id;
+    assert.ok(profiles.get(userId).ai_share_consent_at);
+    const revoke=await worker.fetch(req("/api/traveler/profile/ai-sharing","PATCH",{enabled:false},cookie),env);
+    assert.equal(revoke.status,200);
+    prompt="";
+    const secondChat=await worker.fetch(req("/api/chat","POST",{message:"Plan my trip to Berlin"},cookie),env);
+    assert.equal(secondChat.status,200);
+    assert.doesNotMatch(prompt,/"passportNationality":"VN"/);
+  }finally{globalThis.fetch=originalFetch;}
 });
