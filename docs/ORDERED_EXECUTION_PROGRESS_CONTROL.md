@@ -262,3 +262,12 @@ For every checkbox above, record:
 - Site Validation 53095920549 failed in Validate JavaScript, HTML references, sitemap and Emergency Assistance, specifically platform integration contract tests 12 and 13.
 - Root cause: adding the Safe Trip route-family authentication guard introduced the literal prefix matcher /api/safe-trip/, but the module registry shared API declarations and checked-in route inventory did not yet list this new prefix.
 - Product authentication guard and Safe Trip anonymous tests were not the cause. Added /api/safe-trip/ to sharedApi and docs/WORKER_API_ROUTE_INVENTORY.md with source line 1477. Rerun required before marking the fix passed.
+
+
+
+### DoINeedVisa free-tier quota concurrency hardening — latest
+- Source review found a race in `GET /api/visa/crosscheck`: a separate D1 `SELECT COUNT(*)` and subsequent `INSERT` could allow concurrent requests to observe the same remaining slot and exceed the protected eight-request daily free-tier cap.
+- Replaced the two-step check with one conditional `INSERT ... SELECT ... WHERE (SELECT COUNT(*)) < 8`; the handler proceeds to the provider only when D1 reports exactly one inserted row. A denied claim returns the existing explicit `CROSSCHECK_DAILY_LIMIT` state. Provider 429 remains a separate explicit status; no paid fallback was added.
+- Added `worker/test/visa-crosscheck-quota.test.js` for ISO-2 validation ordering, atomic quota-claim SQL, denial handling, timeout and external-reference-only classification.
+- Commits: implementation `27aaf1b0dbd7e110fc39e5207775e630f4860460`; regression test `e1738438988c34bde5b2b76ed61ca15f80096b7a`; corrected the test's SQL assertion for `COUNT(*)` in `d7d164f9a656a43a2be6d81b96023a34fb1223eb`.
+- Local syntax/test execution is not available through the connected GitHub action interface in this session. The exact latest-HEAD Visa Engine/Staging workflow result has not yet been returned; this fix remains **PENDING CI**, not PASS. No RUN FAILED has been observed for these commits; no failure is inferred from an empty workflow lookup.
