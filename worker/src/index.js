@@ -804,6 +804,17 @@ async function handle(request,env,executionCtx){
     for(const [key,value] of Object.entries({date,origin,destination,carrier,flightNumber,after}))if(value)cacheUrl.searchParams.set(key,value);
     const cache=globalThis.caches?.default,cacheRequest=new Request(cacheUrl.toString());
     if(cache){try{const cached=await cache.match(cacheRequest);if(cached)return cached;}catch{}}
+    if(!env.DB||!env.SESSION_SECRET)return json({ok:false,status:"OAG_RATE_LIMIT_UNAVAILABLE",provider:"OAG Flight Info v2",flights:[],error:"OAG rate-limit service is not configured."},503,headers);
+    const rateKey=await sign("oag-flight-search|"+(request.headers.get("CF-Connecting-IP")||"unknown"),env.SESSION_SECRET);
+    let quotaClaim;
+    try{
+      quotaClaim=await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) SELECT ?,? WHERE (SELECT COUNT(*) FROM auth_attempts WHERE attempt_key=? AND attempted_at>datetime('now','-1 minute'))<30").bind(randomId(),rateKey,rateKey).run();
+    }catch(error){
+      const reason=String(error?.message||error);
+      if(/daily row read limit|exceeded.*row read|D1.*(?:quota|limit)/i.test(reason))return json({ok:false,status:"OAG_RATE_LIMIT_UNAVAILABLE",provider:"OAG Flight Info v2",flights:[],error:"OAG request rate-limit service is unavailable because the D1 daily quota is exhausted. No provider request was made."},503,headers);
+      throw error;
+    }
+    if(Number(quotaClaim?.meta?.changes||0)!==1)return json({ok:false,status:"OAG_RATE_LIMITED",provider:"OAG Flight Info v2",flights:[],error:"OAG search is limited to 30 uncached requests per minute per IP."},429,headers);
     const upstream=new URL("https://api.oag.com/flight-instances");
     const params={version:"v2",DepartureDateTime:date,CodeType:"IATA,ICAO",FlightType:"Scheduled",Limit:"10"};
     if(origin)params.DepartureAirport=origin;

@@ -68,6 +68,8 @@ Substeps:
 
 New free-tier guard: FlightByte trip-watch creation now uses one atomic D1 INSERT…SELECT quota gate capped at 3 watches per calendar month across the shared provider key; an exhausted D1 quota fails closed before calling FlightByte. Regression tests assert the fourth monthly watch is rejected without a provider request. Known outstanding checks remain live FlightByte/OAG provider response and webhook verification, D1-backed legal coverage, partner postbacks/reconciliation and route-level RBAC/API-preservation runtime checks. CI success is not a substitute for those checks.
 
+- OAG Flight Info v2 search now applies an atomic 30-uncached-requests/minute per-IP D1 gate after cache lookup; D1 quota failures return 503 without calling OAG. Regression coverage includes rate-limit and quota-fail-closed cases. Live subscription permission/response still requires credentialed runtime verification.
+
 ### Step 5.1 — Global Visa, Passport & Immigration Intelligence
 **Status: NOT ACCEPTED; verified legal coverage remains the critical gate.**
 
