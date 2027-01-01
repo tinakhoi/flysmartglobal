@@ -44,6 +44,7 @@ if (d1QuotaBlocked) {
   if (process.env.GITHUB_STEP_SUMMARY) {
     await appendFile(process.env.GITHUB_STEP_SUMMARY, "### A2 Preview authentication: SKIPPED (D1 daily read quota)\n\n" + message + "\n");
   }
+  process.exit(0);
 } else {
   assert.equal(ready, true, "Staging account API did not become ready");
 }
