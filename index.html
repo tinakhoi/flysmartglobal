@@ -5,6 +5,7 @@
 <meta charset="UTF-8">
 <meta name="fsg-release" content="global-travel-intelligence-20261226">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.13.0/dist/maplibre-gl.css" crossorigin="anonymous">
 <meta name="impact-site-verification" value="77bbc9a5-5e28-456b-9448-8e55a9b5dfd0">
   <meta name="google-site-verification" content="1-I5RAoYv3AjSfXOmBLVrU77So-4A-R5UN61mj075-A" />
 <meta name="description" content="Discover and compare flights, hotels, tours, travel experiences, car rentals, airport transfers, eSIMs and currency services worldwide. Explore destinations and plan your next journey with FLYSMARTGLOBAL.">
@@ -5039,7 +5040,11 @@ if(SpeechRecognitionAPI){
   else openRequestedFeature();
 })();
 </script>
-  <script src="/travel-safe/offline-search.js?v=step5-0-1" defer></script>
+  <script src="https://unpkg.com/maplibre-gl@5.13.0/dist/maplibre-gl.js" defer crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/pmtiles@4.5.0/dist/pmtiles.js" defer crossorigin="anonymous"></script>
+  <script src="/travel-safe/offline-search.js?v=step5-0-2" defer></script>
+  <script src="/travel-safe/offline-map-packs.js?v=step5-0-1" defer></script>
+  <script src="/travel-safe/offline-map-ui.js?v=step5-0-1" defer></script>
   <script src="/travel-safe/pack-download.js?v=step5-0-1" defer></script>
   <script src="/travel-safe/offline-search-ui.js?v=step5-0-1" defer></script>
 </body>
