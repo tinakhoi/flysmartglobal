@@ -47,14 +47,18 @@ class OfflineRouteGraphBuilderTests(unittest.TestCase):
         document={"elements":[node(1,19.4,-99.1),node(2,19.401,-99.1),node(3,19.402,-99.1),
                               way(20,[1,2],highway="motorway"),
                               way(21,[2,3],highway="residential",access="private")]}
-        with self.assertRaisesRegex(ValueError,"No connected routable"):
-            MODULE.normalize(document,[-100,19,-98,20])
+        graph,profiles=MODULE.normalize(document,[-100,19,-98,20])
+        self.assertEqual(profiles,["drive"])
+        self.assertEqual(len(graph["edges"]),2)
+        self.assertTrue(all(edge["highway"]=="motorway" for edge in graph["edges"]))
 
     def test_respects_bicycle_and_foot_access_tags(self):
         document={"elements":[node(1,19.4,-99.1),node(2,19.401,-99.1),
                               way(30,[1,2],bicycle="no",foot="no")]}
-        with self.assertRaisesRegex(ValueError,"No connected routable"):
-            MODULE.normalize(document,[-100,19,-98,20])
+        graph,profiles=MODULE.normalize(document,[-100,19,-98,20])
+        self.assertEqual(profiles,["drive"])
+        self.assertEqual(len(graph["edges"]),2)
+        self.assertTrue(all(edge["allowed_profiles"]==["drive"] for edge in graph["edges"]))
 
     def test_rejects_bad_bounds_and_oversized_element_sets(self):
         with self.assertRaisesRegex(ValueError,"--bounds"):
