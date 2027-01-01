@@ -1474,6 +1474,7 @@ async function handle(request,env,executionCtx){
   }
 
   // Trusted contacts and consent-based live Safe Trip sharing.
+  if(path.startsWith("/api/safe-trip/")&&!user)return fail("Authentication required.",401);
   if(path==="/api/safe-trip/contacts"&&method==="GET"){
     const rows=await env.DB.prepare("SELECT MIN(c.id) id,CASE WHEN SUM(CASE WHEN c.status='accepted' THEN 1 ELSE 0 END)>0 THEN 'accepted' ELSE 'pending' END status,u.email,MAX(c.created_at) created_at,MAX(CASE WHEN c.contact_user_id=? THEN 1 ELSE 0 END) incoming FROM trusted_contacts c JOIN users u ON u.id=CASE WHEN c.owner_id=? THEN c.contact_user_id ELSE c.owner_id END WHERE c.owner_id=? OR c.contact_user_id=? GROUP BY u.id ORDER BY MAX(c.created_at) DESC LIMIT 100").bind(user.id,user.id,user.id,user.id).all();
     return json({ok:true,contacts:rows.results.map(x=>({...x,incoming:!!x.incoming}))},200,headers);
