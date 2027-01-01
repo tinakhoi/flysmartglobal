@@ -1,0 +1,37 @@
+{
+  "version": "1",
+  "licenses": [
+    {
+      "id": "odbl-1.0",
+      "name": "Open Database License 1.0",
+      "license_url": "https://opendatacommons.org/licenses/odbl/1-0/",
+      "commercial_use": null,
+      "storage": null,
+      "modification": null,
+      "redistribution": null,
+      "share_alike": true,
+      "share_alike_compliance": null,
+      "attribution": "OpenStreetMap contributors",
+      "review_status": "pending_review",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "notes": "Candidate licence only. Rights and share-alike implementation must be reviewed before approval."
+    },
+    {
+      "id": "cc-by-4.0",
+      "name": "Creative Commons Attribution 4.0 International",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "commercial_use": null,
+      "storage": null,
+      "modification": null,
+      "redistribution": null,
+      "share_alike": false,
+      "share_alike_compliance": null,
+      "attribution": "Attribution required by the specific dataset and licence terms",
+      "review_status": "pending_review",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "notes": "Candidate licence only. Confirm the exact dataset licence and required attribution before approval."
+    }
+  ]
+}
