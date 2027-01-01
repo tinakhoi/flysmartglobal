@@ -117,3 +117,12 @@ test("the checked-in Worker route inventory stays synchronized with literal sour
   assert.doesNotMatch(inventory, /\| UNMAPPED \|/);
   assert.ok(inventory.includes("route matchers: **" + matchers.length + "**"));
 });
+
+
+test("shared traveler context is not represented as implemented before a persisted API exists", () => {
+  assert.equal(registry.sharedFoundation.travelerContext?.status, "not_implemented");
+  const profileRoutes = registry.modules.flatMap(module => module.workerApi).filter(path => /traveler-profile|traveler-context/i.test(path));
+  assert.deepEqual(profileRoutes, [], "Do not claim a shared profile service until its authenticated API and storage are implemented.");
+  assert.match(registry.sharedFoundation.travelerContext.currentBehavior, /transiently/i);
+  assert.ok(registry.sharedFoundation.travelerContext.requiredControls.includes("explicit opt-in consent before persistence or cross-module sharing"));
+});
