@@ -32,3 +32,26 @@ test("Safe Trip location accuracy metadata is optional but bounded when supplied
   assert.match(handler, /!Number\.isFinite\(b\.accuracy\)\|\|b\.accuracy<0\|\|b\.accuracy>100000/);
   assert.match(handler, /Number\.isFinite\(b\.accuracy\)\?b\.accuracy:null/);
 });
+
+
+test("Safe Trip invitations enforce an atomic ten-per-day per-owner limit", () => {
+  const start = source.indexOf('if(path==="/api/safe-trip/invite"&&method==="POST")');
+  const end = source.indexOf("const contactMatch=", start);
+  assert.notEqual(start, -1, "trusted-contact invite route must exist");
+  const handler = source.slice(start, end);
+  assert.match(handler, /sign\("safe-trip-invite:"\+user\.id,env\.SESSION_SECRET\)/, "rate key must be private and scoped to the signed-in owner");
+  assert.match(handler, /INSERT INTO auth_attempts\(id,attempt_key\) SELECT \?,\? WHERE \(SELECT COUNT\(\*\) FROM auth_attempts WHERE attempt_key=\? AND attempted_at>datetime\('now','-1 day'\)\)<10/, "daily invitation allowance must be claimed atomically");
+  assert.match(handler, /inviteRate\?\.meta\?\.changes\|\|0\)!==1/);
+  assert.match(handler, /Try again later\.",429/);
+});
+
+test("Safe Trip GPS updates are owner-scoped and atomically throttled without extra rate rows", () => {
+  const start = source.indexOf('if(path==="/api/safe-trip/share/location"&&method==="POST")');
+  const end = source.indexOf('if(path==="/api/safe-trip/share/stop"&&method==="POST")', start);
+  assert.notEqual(start, -1, "location update route must exist");
+  const handler = source.slice(start, end);
+  assert.match(handler, /WHERE id=\? AND owner_id=\? AND active=1 AND expires_at>/, "location writes must require an active owner-owned share");
+  assert.match(handler, /ON CONFLICT\(share_id\) DO UPDATE[\s\S]*?WHERE julianday\(live_locations\.updated_at\)<=julianday\('now','-3 seconds'\)/, "GPS writes must be rate limited atomically to one per three seconds");
+  assert.match(handler, /locationWrite\?\.meta\?\.changes\|\|0\)!==1/);
+  assert.doesNotMatch(handler, /INSERT INTO auth_attempts/, "GPS updates must not create unbounded rate-limit rows");
+});
