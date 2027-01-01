@@ -1,4 +1,5 @@
 /* Step 5.5.3 — integrated mobile-first homepage entry points. */
+#fsg-ai-button{left:auto!important;right:18px!important}
 .fsg-home-search{width:min(920px,calc(100% - 32px));margin:24px auto 0;padding:16px;border:1px solid rgba(255,255,255,.3);border-radius:18px;background:#fff;color:#17243a;box-shadow:0 18px 44px rgba(7,26,49,.25)}
 .fsg-home-search label{display:block;margin:0 0 8px;font-size:13px;font-weight:800;color:#10233f}
 .fsg-home-search__row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px}
