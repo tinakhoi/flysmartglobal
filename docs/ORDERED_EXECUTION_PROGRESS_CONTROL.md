@@ -240,3 +240,9 @@ For every checkbox above, record:
 - Added contracts for source snapshot access, source-verification writes, reviewer identity forwarding and audit logging. The legal-monitor helper contracts verify fixed result caps for source registry (500), source snapshots (12) and pending legal changes (100).
 - These are source-contract tests, not D1-backed HTTP/RBAC integration tests. Admin source candidate/sync-failure helper implementations, unsupported-method behavior, write rate limits and Preview role-matrix behavior still require separate review. Do not upgrade these routes to fully accepted based on static tests alone.
 - Added this slice on branch `build/global-integrated-platform`; Visa Engine CI must pass on the new HEAD before this evidence is accepted. Site Validation A2 Preview Authentication remains independently in progress on the preceding candidate.
+
+
+### Affiliate finance sync auditability — latest
+- Added an audit event after the admin-triggered Travelpayouts finance sync completes. The event records only aggregate counts (actions, payouts, balance snapshots, failures) and skip reason; it deliberately excludes provider tokens, raw payloads, payment identifiers and comments.
+- Added `worker/test/admin-affiliate-finance-audit.test.js` source-contract coverage for the admin role gate, sync invocation, sanitized audit metadata and bounded admin analytics result sets.
+- This is source-contract evidence only. Live Travelpayouts synchronization, audit-write behavior under D1 failure, and role-matrix HTTP integration remain unverified. No paid provider was enabled and no money was moved.
