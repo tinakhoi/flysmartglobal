@@ -121,7 +121,9 @@
     const id = entry.id;
     if (active.has(id)) throw new Error("This Travel Pack is already downloading.");
     const controller = new AbortController();
-    active.set(id, controller);
+    let settleDownload;
+    const settled = new Promise(resolve => { settleDownload = resolve; });
+    active.set(id, { controller, settled });
     try {
       let meta = await readMeta(id);
       if (meta && (meta.version !== entry.version || meta.url !== url || meta.sha256 !== entry.sha256)) {
@@ -200,18 +202,23 @@
       return installed;
     } finally {
       active.delete(id);
+      settleDownload();
     }
   }
 
   function pause(id) {
-    const controller = active.get(id);
-    if (!controller) return false;
-    controller.abort();
+    const current = active.get(id);
+    if (!current) return false;
+    current.controller.abort();
     return true;
   }
 
   async function cancel(id, options) {
-    pause(id);
+    const current = active.get(id);
+    if (current) {
+      current.controller.abort();
+      await current.settled;
+    }
     if (!options || options.deletePartial !== false) await clearPartial(id);
     return true;
   }
