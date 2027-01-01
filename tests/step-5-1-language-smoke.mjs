@@ -139,3 +139,14 @@ assert.ok(applicationGuide.includes('tourism:{title:"General tourist-visa prepar
 assert.ok(applicationGuide.includes("NOT VERIFIED") || applicationGuide.includes("NOT VERIFIED —"), "Generic preparation checklists must remain explicitly unverified until matched with official procedures");
 
 console.log("Step 5.1 visa application route, portal classification and EN/ES/VI localization checks passed.");
+
+const visaUi = read("visa-immigration.js");
+const visaHtml = read("visa-immigration/index.html");
+assert.equal(
+  visaUi.includes("/api/aviation/oag-flights"),
+  false,
+  "public traveler UI must not call the Admin-only OAG schedule endpoint"
+);
+assert.match(visaUi, /public redistribution rights are confirmed/i);
+assert.match(visaHtml, /Enter the flight number shown on your ticket/);
+assert.match(visaHtml, /live flight status is a separate lookup/i);
