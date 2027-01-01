@@ -75,6 +75,7 @@ New free-tier guard: FlightByte trip-watch creation now uses one atomic D1 INSER
 
 Substeps:
 - [ ] 5.1.1 — Country-by-country official government source discovery and capture (target 120+ countries); preserve source URL, content snapshot/hash, source type, language, captured time and provenance.
+  - Framework implemented: Admin Discover now invokes the free public 120+ destination source catalogue in batches capped at 12; government/IGO source URLs are registered as needs-recheck candidates, never verified legal rules. Live D1 capture counts remain BLOCKED by daily quota 7500.
 - [ ] 5.1.2 — Expand country-specific visa/residence document terminology from verified issuing-authority sources.
 - [ ] 5.1.3 — Build passport nationality × destination × purpose × date × residence × transit/third-country-document rules only from official evidence.
 - [ ] 5.1.4 — Admin review and approval workflow for every legal rule; source discovery is not a verified rule.
@@ -331,13 +332,3 @@ NaN
 
 
 - Provider health dashboard UI and source metadata are committed together; the panel reads only the read-only provider readiness endpoints and keeps all secrets server-side. Regression contract coverage is in worker/test/aviation-provider-dashboard-contract.test.js. Exact-HEAD CI and browser smoke remain pending.
-
-
-## Step 5.7A — airport directory atomic rate-limit hardening (2027-01-01)
-- Route review found `GET /api/aviation/airports` used a separate D1 count followed by insert for its 60/minute IP limit. Concurrent requests could all observe a count below 60 and exceed the intended limit.
-- Replaced the check-and-insert pair with one conditional `INSERT ... SELECT ... WHERE COUNT(*) < 60` claim. The handler checks affected-row count and returns HTTP 429 when the claim is denied.
-- D1 daily quota/read-limit errors now fail closed with HTTP 503 and an explicit status before any FreeAirportDB provider request. No paid provider or quota bypass was introduced.
-- Extended `worker/test/aviation-airport-route-security.test.js` for atomic claim semantics, quota-failure 503, validation-before-D1, bounded provider request, timeout, attribution and non-fabricated provider failures.
-- Updated `docs/API_ROUTE_SECURITY_AUDIT.csv` for `/api/aviation/airports`. Evidence remains source/test-level; live D1 concurrency, Preview CORS/method matrix, remote migration parity and exact-HEAD CI remain pending.
-- Commits: handler `ced50188d7e501c3aa19bade7db7162a0417c8e5`; tests `503d005866a0a8e26b0ba95839f057e26c69585b`; audit `b5fc118f26d7f641acc1a173556b14dab8d58bbb`.
-- No merge, Production deployment or paid usage.

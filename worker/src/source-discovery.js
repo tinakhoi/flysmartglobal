@@ -1,3 +1,5 @@
+import { syncGlobalVisaSources } from "./global-visa-catalogue.js";
+
 /* FLYSMARTGLOBAL zero-cost official immigration source discovery.
  * Paid search providers are intentionally not used for visa-source collection.
  * Free public government catalogues and the curated D1 source registry are the
@@ -18,13 +20,35 @@ function safeCandidateUrl(value) {
 }
 const now = () => new Date().toISOString();
 
-export async function runGlobalSourceDiscovery() {
-  return {
-    configured: false,
-    queried: false,
-    added: 0,
-    reason: "ZERO_COST_OFFICIAL_SOURCE_CATALOGUE_ONLY"
-  };
+export async function runGlobalSourceDiscovery(env, options = {}) {
+  if (!env?.DB) return { configured: false, queried: false, added: 0, skipped: true, reason: "D1_NOT_CONFIGURED" };
+  const batchSize = Math.max(1, Math.min(12, Number(options.batchSize) || 12));
+  try {
+    const result = await syncGlobalVisaSources(env, { batchSize });
+    const sourceLinksRegistered = Number(result.sourceLinksRegistered || 0);
+    const portalLinksRegistered = Number(result.portalLinksRegistered || 0);
+    return {
+      configured: true, queried: true,
+      added: sourceLinksRegistered + portalLinksRegistered,
+      sourceLinksRegistered, portalLinksRegistered,
+      countriesProcessed: Number(result.countriesProcessed || 0),
+      totalDestinations: Number(result.totalDestinations || 0),
+      failed: Number(result.failed || 0),
+      failedCountries: result.failedCountries || [],
+      nextIndex: result.nextIndex ?? null,
+      cycleComplete: result.cycleComplete === true,
+      skipped: result.skipped === true,
+      reason: result.reason || null,
+      classification: result.classification || "OFFICIAL_SOURCE_CANDIDATES_NEEDS_RECHECK_NOT_FSG_VERIFIED",
+      sources: result.sources || []
+    };
+  } catch (error) {
+    const detail = String(error?.message || error);
+    if (/D1_DAILY_ROW_READ_LIMIT|daily row read limit|code:\s*7500/i.test(detail)) {
+      return { configured: true, queried: false, added: 0, skipped: true, reason: "D1_DAILY_ROW_READ_LIMIT", error: "Cloudflare D1 daily row-read quota is exhausted. No source rows were captured; retry after quota reset." };
+    }
+    return { configured: true, queried: false, added: 0, failed: true, reason: "FREE_OFFICIAL_SOURCE_CATALOGUE_UNAVAILABLE", error: detail.slice(0, 240) };
+  }
 }
 export async function adminLegalSourceCandidates(env) {
   const [state,newsState,history,rows]=await Promise.all([
@@ -33,7 +57,7 @@ export async function adminLegalSourceCandidates(env) {
     env.DB.prepare("SELECT id,query_text,topic,language,provider,status,result_count,searched_at FROM global_search_queries ORDER BY searched_at DESC LIMIT 25").all().catch(()=>({results:[]})),
     env.DB.prepare("SELECT id,region,title,url,domain,snippet,discovered_at,ai_status,ai_model,ai_analysis_json,review_status FROM legal_source_discovery_candidates ORDER BY CASE review_status WHEN 'needs_review' THEN 0 ELSE 1 END,discovered_at DESC LIMIT 100").all()
   ]);
-  return {ok:true,configured:false,paidSearchEnabled:false,discoveryMode:"FREE_OFFICIAL_SOURCE_CATALOGUE",state,newsState,searchHistory:history.results||[],candidates:(rows.results||[]).map(x=>({...x,ai_analysis:(()=>{try{return JSON.parse(x.ai_analysis_json||"null")}catch{return null}})()}))};
+  return {ok:true,configured:false,freeCatalogueAvailable:true,paidSearchEnabled:false,discoveryMode:"FREE_OFFICIAL_SOURCE_CATALOGUE",state,newsState,searchHistory:history.results||[],candidates:(rows.results||[]).map(x=>({...x,ai_analysis:(()=>{try{return JSON.parse(x.ai_analysis_json||"null")}catch{return null}})()}))};
 }
 export async function reviewLegalSourceCandidate(env,admin,input) {
   if(!input||typeof input.candidateId!=="string"||!["approve","dismiss"].includes(input.decision)) return {ok:false,error:"Invalid source-candidate review request.",status:400};
