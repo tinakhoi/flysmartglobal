@@ -83,15 +83,14 @@ Base: Step 5.0 Travel Safe architecture branch. Production unchanged.
 | 0 | Architecture, threat model, schema, provider cost model | Architecture review; no UI-only work |
 | 1 | Email registration OTP, profile, identifiers; then phone OTP and Google/Apple adapters | OTP replay/expiry, abuse, username collision, account-linking and verification tests |
 | 2 | Devices, short-lived access, refresh rotation, revoke sessions, MFA, passkeys, recovery | Token replay, stolen refresh, device revoke, recovery abuse tests |
-| 3 | E2EE protocol integration, device key custody, QR safety verification, multi-device key lifecycle | Server ciphertext-only proof, key custody, key-change warning, unauthorized reads, independent protocol review |
-| 4 | Private 1:1/group chat, encrypted media, delivery, reactions, read receipts, message search on-device | Server cannot read content; file authorization and offline/reconnect tests |
-| 5 | Edit, delete, unsend, disappearing messages, offline sync | Cross-device Android/iOS lifecycle, cache and expiry tests |
-| 6 | QR invitations, friend requests, block/report, Family Circle, roles | Expiry/revoke/usage cap, blocked-user and authorization matrix |
-| 7 | WebRTC voice/video, push wake-up, TURN, SFU if group calls | Network handoff, NAT, background incoming calls, permission and call-auth tests |
-| 8 | Live location and secure share links | Consent, expiry, revoke, recipient scope, background and no-coordinate-leak tests |
-| 9 | Travel Circle, journey sharing, check-ins, emergency contacts, SOS | Consent/role tests, offline behavior, no false rescue claims |
-| 10 | Trust ID, business onboarding, employee RBAC, anti-impersonation, admin casework | Fake badge, revoked employee, business spoofing, booking/permission bypass tests |
-| 11 | Android/iOS integration, accessibility, load, penetration test, independent audit | Signed builds, physical-device matrix, audit findings closed, production smoke and rollback plan |
+| 3 | QR invitations, friend requests, block/report, Family Circle, roles | Expiry/revoke/usage cap, blocked-user and authorization matrix |
+| 4 | E2EE protocol integration, device key custody, QR safety verification, multi-device key lifecycle | Server ciphertext-only proof, key custody, key-change warning, unauthorized reads, independent protocol review |
+| 5 | Private 1:1/group chat, encrypted media, delivery, reactions, read receipts, client-side search, edit/delete/unsend/disappearing messages | Server cannot read content; file authorization, offline recipient, cross-device lifecycle, cache and expiry tests |
+| 6 | WebRTC voice/video, push wake-up, TURN, SFU if group calls | Network handoff, NAT, background incoming calls, permission and call-auth tests |
+| 7 | Live location and secure share links | Consent, expiry, revoke, recipient scope, background and no-coordinate-leak tests |
+| 8 | Travel Circle, journey sharing, check-ins, emergency contacts, SOS | Consent/role tests, offline behavior, no false rescue claims |
+| 9 | Trust ID, business onboarding, employee RBAC, anti-impersonation, admin casework | Fake badge, revoked employee, business spoofing, booking/permission bypass tests |
+| 10 | Android/iOS integration, accessibility, load, penetration test, independent audit | Signed builds, physical-device matrix, audit findings closed, production smoke and rollback plan |
 
 ## API contract baseline
 Authentication: POST /api/connect/registration/start, /api/connect/registration/verify, /api/auth/login, /api/auth/logout, /api/auth/refresh, /api/auth/mfa/*, /api/auth/passkeys/*, /api/auth/recovery/*; GET /api/auth/me; GET /users/me; GET /users/me/devices; DELETE /users/me/devices/{id}; POST /auth/revoke-session and /auth/revoke-all.
