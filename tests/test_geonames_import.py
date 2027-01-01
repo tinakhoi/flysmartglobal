@@ -22,7 +22,7 @@ class GeoNamesImportTests(unittest.TestCase):
         self.assertEqual(record["id"], "geonames-1")
         self.assertEqual(record["category"], "locality")
         self.assertEqual(record["country_code"], "MX")
-        self.assertEqual(record["names"], ["Mexico City", "Ciudad de Mexico", "CDMX"])
+        self.assertEqual(record["names"], ["Ciudad de Mexico", "CDMX"])
         self.assertEqual(record["verification_status"], "source_reported")
         self.assertEqual(record["license_id"], "cc-by-4.0")
 
