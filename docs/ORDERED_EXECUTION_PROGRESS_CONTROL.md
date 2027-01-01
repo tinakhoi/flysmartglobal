@@ -39,6 +39,7 @@ Owner-approved scope: modular, scalable, API-driven master architecture joining 
 Substeps:
 - [x] 5.7A.1 — Protect baseline and consolidate source branches into one integration branch; keep main/Production isolated.
 - [x] 5.7A.2 — Create system blueprint, module registry and client-to-Worker path contract test.
+- [x] 5.7A.2a — Generate a route-by-route audit worksheet for all 85 literal route matchers in docs/API_ROUTE_SECURITY_AUDIT.csv. This is an audit worklist only; auth/method/ownership/runtime cells remain open until reviewed.
 - [ ] 5.7A.3 — Complete API inventory: every client call ↔ Worker route, HTTP method, request/response schema, status/error, validation, rate limit, CSRF/CORS and timeout/retry.
 - [ ] 5.7A.4 — Complete route-by-route authentication, RBAC, owner/tenant isolation, negative tests and audit-log verification.
 - [ ] 5.7A.5 — Verify D1 canonical domains, indexes, constraints, foreign keys and migration order; record local/staging/production migration parity. Remote migration confirmation is BLOCKED until D1 quota permits safe reads.
@@ -167,7 +168,7 @@ For every checkbox above, record:
 
 ## 5. Current failure / rerun ledger
 
-- Pre-Booking profile autofill browser smoke failed on the previous candidate because the document-type select defaulted to visa, causing the “fill blank only” helper to treat the default as traveler-entered data. The document category similarly defaulted to tourism. The fix adds explicit empty placeholder options and regression assertions for permanent_residence and immigration. Re-run the browser test on the latest candidate SHA before counting this slice as passed.
+- Pre-Booking profile autofill browser smoke failed twice on earlier candidates because the document-type select was initially hard-coded to visa; render() preserved that value after adding an empty option, so the autofill helper still treated the default as traveler-entered data. The fix now adds an empty initial markup option as well as localized empty options during render, and regression assertions prove the field starts unselected before profile autofill, then maps permanent_residence and immigration correctly. Re-run the browser test on the latest candidate SHA before counting this slice as passed.
 - A previous platform integration contract test failed because registry metadata omitted the AES-256-GCM statement; metadata was corrected and the Visa Engine workflow passed on the subsequent candidate.
 - Earlier remote D1 read/migration checks were blocked by Cloudflare daily row-read limit (error 7500). Do not bypass this quota or report remote parity as PASS.
 
