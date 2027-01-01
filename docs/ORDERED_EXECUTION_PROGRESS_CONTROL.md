@@ -452,3 +452,11 @@ The 10-day timeline is the delivery target, not a promise that quota/provider/se
 - Explicit quota blocks remain NOT PASSED: legal coverage API returned `503 D1_DAILY_ROW_READ_LIMIT`; visa assistant failed closed because reviewed D1 evidence could not be read; A2 Preview authentication integration was skipped because staging health returned the daily D1 quota response. Remote staging migration/deploy and live D1 verification remain blocked until quota reset. Do not interpret overall Site Validation success as D1-backed Visa/A2 integration acceptance.
 - Preview anonymous boundary evidence: `/api/auth/me` 200; `/api/admin/overview` 401; admin visa application offices/routes 403 without an authorized session.
 - No merge, Production deployment, paid provider activation or quota upgrade.
+
+
+## Step 5.7A — manual visa sync quota handling (2027-01-01)
+- Reviewed `POST /api/admin/legal/source-sync/run`: anonymous access is denied (401), ordinary admins are denied (403), and only Super Admin can start the fixed 12-country sync batch. Source records are restricted to the trusted TravelRequirements host/path and remain reference candidates, not verified rules.
+- Found that D1 daily row-read exhaustion could escape the manual sync handler as an unclassified error. Added explicit quota detection: return HTTP 503 with `skipped=true` and `D1_DAILY_ROW_READ_LIMIT`; stop before country-record/portal fetches. Non-quota errors return a generic 503 without leaking provider details.
+- Added an integration regression proving the Super Admin path is quota-gated and does not fetch country records after the D1 limit is hit.
+- Exact-HEAD Visa Engine workflow for commit `7afed81f7238a081a16c9a635ae3afbff55e2d8c`: **316 passed, 0 failed**. Site Validation was still installing Playwright at this checkpoint. Staging remote migration/deployment remained safely skipped by Cloudflare D1 code 7500; all 46 migrations passed locally.
+- Remaining route gaps: manual-trigger cooldown/rate limit, live Preview execution with available D1 quota, remote D1 schema parity and complete method/CORS matrix. No merge or Production deployment.
