@@ -184,7 +184,7 @@ jobs:
           NODE
 
       - name: A2 authentication integration against isolated staging API
-        if: github.ref_name == 'fix/a2-account-preview-integration' || github.ref_name == 'feature/a6-my-trips-account-sync-reliability'
+        if: github.ref_name == 'fix/a2-account-preview-integration' || github.ref_name == 'feature/a6-my-trips-account-sync-reliability' || github.ref_name == 'build/global-integrated-platform'
         env:
           PREVIEW_URL: https://flysmartglobal-api-staging.tinakhoi0303.workers.dev
           TEST_ORIGIN: https://flysmartglobal.pages.dev
