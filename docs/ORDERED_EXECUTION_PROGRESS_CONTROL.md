@@ -393,3 +393,9 @@ NaN
 
 
 - Traveler Profile editor, expanded encrypted profile schema, consent controls, Pre-Booking link/autofill, and regression tests are committed as one integrated change. Exact-HEAD Worker and browser validation are pending; Step 5.1 remains partial until runtime and cross-module acceptance pass.
+
+
+## Run Failed — traveler profile legacy-shape regression fixed
+- Visa Engine run 53099513669 failed the existing authenticated profile CRUD test because the expanded validator added null/default metadata to older encrypted profiles, breaking the established response shape.
+- Kept backward compatibility: optional passport expiry and document category/status/entry metadata are now emitted only when supplied. New profiles retain all new fields; older profiles retain their previous JSON shape.
+- The new traveler-profile-validation.test.js continues to verify multi-nationality, multi-document and no-document-number behavior.

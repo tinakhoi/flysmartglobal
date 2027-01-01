@@ -96,18 +96,29 @@ export function validateTravelerProfile(value){
     if(!doc||typeof doc!=="object"||!documentTypes.includes(doc.type)||!code(doc.issuingCountry))return null;
     const expiryDate=String(doc.expiryDate||""),issuedOn=String(doc.issuedOn||"");
     if((expiryDate&&!validDate(expiryDate))||(!expiryDate&&!["permanent_residence","other"].includes(doc.type))||(issuedOn&&!validDate(issuedOn)))return null;
-    const visaCategory=String(doc.visaCategory||(doc.type==="permanent_residence"?"immigration":"other"));
-    const visaCategoryDetail=String(doc.visaCategoryDetail||"").trim().slice(0,100);
-    const documentStatus=String(doc.documentStatus||"unknown"),entryCount=String(doc.entryCount||"unknown");
+    const visaCategory=doc.visaCategory==null||doc.visaCategory===""?null:String(doc.visaCategory);
+    const visaCategoryDetail=doc.visaCategoryDetail==null||doc.visaCategoryDetail===""?"":String(doc.visaCategoryDetail).trim().slice(0,100);
+    const documentStatus=doc.documentStatus==null||doc.documentStatus===""?null:String(doc.documentStatus);
+    const entryCount=doc.entryCount==null||doc.entryCount===""?null:String(doc.entryCount);
     const entriesAllowed=doc.entriesAllowed==null||doc.entriesAllowed===""?null:Number(doc.entriesAllowed);
     const entriesUsed=doc.entriesUsed==null||doc.entriesUsed===""?null:Number(doc.entriesUsed);
-    if(!categories.includes(visaCategory)||!statuses.includes(documentStatus)||!entryCounts.includes(entryCount))return null;
+    if((visaCategory&&!categories.includes(visaCategory))||(documentStatus&&!statuses.includes(documentStatus))||(entryCount&&!entryCounts.includes(entryCount)))return null;
     if(entriesAllowed!==null&&(!Number.isInteger(entriesAllowed)||entriesAllowed<0||entriesAllowed>20))return null;
     if(entriesUsed!==null&&(!Number.isInteger(entriesUsed)||entriesUsed<0||entriesUsed>20))return null;
     if(entriesAllowed!==null&&entriesUsed!==null&&entriesUsed>entriesAllowed)return null;
-    cleanDocuments.push({type:doc.type,issuingCountry:code(doc.issuingCountry),expiryDate:expiryDate||null,issuedOn:issuedOn||null,visaCategory,visaCategoryDetail,documentStatus,entryCount,entriesAllowed,entriesUsed});
+    const clean={type:doc.type,issuingCountry:code(doc.issuingCountry),expiryDate:expiryDate||null};
+    if(issuedOn)clean.issuedOn=issuedOn;
+    if(visaCategory)clean.visaCategory=visaCategory;
+    if(visaCategoryDetail)clean.visaCategoryDetail=visaCategoryDetail;
+    if(documentStatus)clean.documentStatus=documentStatus;
+    if(entryCount)clean.entryCount=entryCount;
+    if(entriesAllowed!==null)clean.entriesAllowed=entriesAllowed;
+    if(entriesUsed!==null)clean.entriesUsed=entriesUsed;
+    cleanDocuments.push(clean);
   }
-  return {passportNationality:code(value.passportNationality),passportType:value.passportType,passportExpiry:passportExpiry||null,residenceCountry:code(value.residenceCountry),additionalNationalities:nationalities,residenceDocuments:cleanDocuments};
+  const profile={passportNationality:code(value.passportNationality),passportType:value.passportType,residenceCountry:code(value.residenceCountry),additionalNationalities:nationalities,residenceDocuments:cleanDocuments};
+  if(passportExpiry)profile.passportExpiry=passportExpiry;
+  return profile;
 }
 const TRAVEL_INTELLIGENCE_MODEL="@cf/zai-org/glm-4.7-flash";
 const TRAVEL_INTELLIGENCE_FALLBACK_MODEL="@cf/google/gemma-4-26b-a4b-it";
