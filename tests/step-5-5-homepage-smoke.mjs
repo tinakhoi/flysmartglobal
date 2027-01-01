@@ -5,6 +5,8 @@ import { chromium } from "playwright";
 const browser = await chromium.launch({ headless: true });
 const page = await browser.newPage({ viewport: { width: 320, height: 800 }, deviceScaleFactor: 1 });
 const pageErrors = [];
+// Reproduce a stale early guard left behind by a previously interrupted initializer.
+await page.addInitScript(() => { window.__FSG_TRAVEL_READINESS__ = true; });
 page.on("pageerror", error => pageErrors.push(error.message));
 try {
   await page.goto("http://127.0.0.1:4173/", { waitUntil: "domcontentloaded" });
@@ -22,6 +24,7 @@ try {
   assert.equal(await page.locator("#fsg-home-quick-actions a[href='/travel-safety/']").count(), 1);
   assert.equal(await page.locator("#fsg-home-quick-actions a[href='#fsg-readiness-panel']").count(), 1);
   assert.equal(await page.evaluate(() => typeof window.__FSG_OPEN_READINESS__), "function", "readiness dialog action must be registered before Quick Booking can invoke it");
+  assert.equal(await page.evaluate(() => window.__FSG_TRAVEL_READINESS__), true, "readiness initialization guard must only be true after the public action is registered");
   await page.locator("#fsg-home-quick-actions a[href='#fsg-readiness-panel']").click();
   const readinessResponse = await page.request.get("http://127.0.0.1:4173/travel-readiness.js?v=1");
   const readinessDebug = await page.evaluate(() => ({ guard: window.__FSG_TRAVEL_READINESS__, openFunction: typeof window.__FSG_OPEN_READINESS__, launchExists: !!document.getElementById("fsg-readiness-launch"), panelExists: !!document.getElementById("fsg-readiness-panel"), panelClass: document.getElementById("fsg-readiness-panel")?.className }));
