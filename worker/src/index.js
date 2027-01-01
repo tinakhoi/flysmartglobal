@@ -1766,6 +1766,18 @@ async function handle(request,env,executionCtx){
   }
   if(path==="/api/admin/legal/check"&&method==="POST"){
     if(!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
+    // Bound manual monitor runs so an administrator cannot repeatedly trigger D1/provider work.
+    // Fail closed when D1 cannot verify the one-minute claim.
+    const monitorRateKey=await sign("legal-source-monitor|"+user.id,env.SESSION_SECRET);
+    let monitorRate;
+    try{
+      monitorRate=await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) SELECT ?,? WHERE (SELECT COUNT(*) FROM auth_attempts WHERE attempt_key=? AND attempted_at>datetime('now','-1 minute'))<1").bind(randomId(),monitorRateKey,monitorRateKey).run();
+    }catch(error){
+      const reason=String(error?.message||error);
+      if(/daily row read limit|exceeded.*row read|D1.*(?:quota|limit)/i.test(reason))return json({ok:false,status:"SOURCE_MONITOR_RATE_LIMIT_UNAVAILABLE",error:"The D1 daily quota prevents checking the source-monitor limit. No source monitor was started."},503,headers);
+      throw error;
+    }
+    if(Number(monitorRate?.meta?.changes||0)!==1)return fail("The legal source monitor is limited to one run per administrator per minute. Please retry shortly.",429);
     const result=await runLegalMonitor(env,{skipAi:true});
     await audit(env,user.id,"legal.source_monitor.run","legal_source_monitor",null,result);
     return json({ok:true,...result},200,headers);
