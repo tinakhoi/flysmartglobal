@@ -217,8 +217,8 @@ def build(args):
         "publication_status":"pending_review"
     }
     if args.signing_key:
-        sign_manifest(manifest,args.signing_key,args.key_id)
         manifest["publication_status"]="signed_candidate_pending_release_review"
+        sign_manifest(manifest,args.signing_key,args.key_id)
     manifest_bytes=json.dumps(manifest,ensure_ascii=False,indent=2,allow_nan=False).encode("utf-8")+b"\n"
     atomic_write(args.manifest_output,manifest_bytes)
     return manifest
