@@ -1,0 +1,29 @@
+{
+  "version": "1",
+  "sources": [
+    {
+      "id": "openstreetmap",
+      "name": "OpenStreetMap",
+      "source_url": "https://www.openstreetmap.org/",
+      "data_url": "https://planet.openstreetmap.org/",
+      "allowed_hosts": ["openstreetmap.org"],
+      "license_id": "odbl-1.0",
+      "review_status": "pending_review",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "notes": "Candidate source only. Review extraction, commercial redistribution, attribution, share-alike obligations and any dataset-specific restrictions before approval."
+    },
+    {
+      "id": "geonames",
+      "name": "GeoNames",
+      "source_url": "https://www.geonames.org/",
+      "data_url": "https://download.geonames.org/export/dump/",
+      "allowed_hosts": ["geonames.org"],
+      "license_id": "cc-by-4.0",
+      "review_status": "pending_review",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "notes": "Candidate source only. Verify the applicable terms and attribution for the exact dataset and intended redistribution."
+    }
+  ]
+}
