@@ -1,8 +1,8 @@
 "use strict";
 
-const CACHE_NAME = "fsg-offline-shell-v2";
+const CACHE_NAME = "fsg-offline-shell-v3";
 const OFFLINE_URL = "/offline.html";
-const SHELL_ASSETS = [OFFLINE_URL, "/icons/fsg-app-icon.svg"];
+const SHELL_ASSETS = [OFFLINE_URL, "/icons/fsg-app-icon.svg", "/"];
 
 self.addEventListener("install", event => {
   event.waitUntil(
@@ -34,15 +34,30 @@ self.addEventListener("fetch", event => {
   if (url.pathname.startsWith("/api/") || url.pathname.startsWith("/admin/") || url.pathname.startsWith("/account/")) return;
 
   if (request.mode === "navigate") {
-    event.respondWith(
-      fetch(request).catch(async () => {
-        const cached = await caches.match(OFFLINE_URL);
-        return cached || new Response("You are offline. Please reconnect and try again.", {
+    event.respondWith((async () => {
+      try {
+        const response = await fetch(request);
+        if (response && response.ok && response.type === "basic" &&
+            (url.pathname === "/" || url.pathname === "/index.html")) {
+          const cache = await caches.open(CACHE_NAME);
+          await cache.put("/", response.clone());
+          await cache.put("/index.html", response.clone());
+        }
+        return response;
+      } catch (_) {
+        // Keep the actual application shell available for offline search.
+        // Other routes fall back to the explicit offline information page.
+        if (url.pathname === "/" || url.pathname === "/index.html") {
+          const appShell = await caches.match("/") || await caches.match("/index.html");
+          if (appShell) return appShell;
+        }
+        const offline = await caches.match(OFFLINE_URL);
+        return offline || new Response("You are offline. Please reconnect and try again.", {
           status: 503,
           headers: { "Content-Type": "text/plain; charset=utf-8" }
         });
-      })
-    );
+      }
+    })());
     return;
   }
 
