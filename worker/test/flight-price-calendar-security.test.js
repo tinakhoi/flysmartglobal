@@ -20,9 +20,9 @@ test("flight price calendar validates query dimensions before provider access", 
 test("flight price calendar rate-limits requests before cache or provider access", () => {
   assert.match(route, /flight-price-calendar\|/);
   assert.match(route, /attempted_at>datetime\('now','-1 minute'\)/);
-  assert.match(route, /recent\?\.n\|\|0\)>=20/);
-  assert.ok(route.indexOf(">=20") < route.indexOf("cache.match"));
-  assert.ok(route.indexOf(">=20") < route.indexOf("api.travelpayouts.com"));
+  assert.match(route,/INSERT INTO auth_attempts\(id,attempt_key\) SELECT \?,\? WHERE[\s\S]*?attempted_at>datetime\('now','-1 minute'\)\)<20/);
+  assert.ok(route.indexOf("rateClaim?.meta?.changes") < route.indexOf("cache.match"));
+  assert.ok(route.indexOf("rateClaim?.meta?.changes") < route.indexOf("api.travelpayouts.com"));
   assert.match(route, /flightPriceCalendarLocalRate/);
   assert.match(route, /D1 daily row-read quota exhausted/);
 });
