@@ -209,5 +209,36 @@ class TravelPackBuilderTests(unittest.TestCase):
         self.assertIn("verified_at", result.stderr)
 
 
+    def test_geonames_cc_by_4_registry_is_precise_but_still_requires_human_approval(self):
+        sources = json.loads((ROOT / "travel-safe/registries/source-registry.json").read_text(encoding="utf-8"))
+        licenses = json.loads((ROOT / "travel-safe/registries/license-registry.json").read_text(encoding="utf-8"))
+        source = next(item for item in sources["sources"] if item["id"] == "geonames")
+        license_record = next(item for item in licenses["licenses"] if item["id"] == "cc-by-4.0")
+        self.assertEqual(source["license_id"], "cc-by-4.0")
+        self.assertEqual(license_record["version"], "4.0")
+        for field in ("commercial_use", "storage", "modification", "redistribution"):
+            self.assertIs(license_record[field], True)
+        self.assertEqual(source["review_status"], "pending_review")
+        self.assertEqual(license_record["review_status"], "pending_review")
+        self.assertIsNone(source["reviewed_by"])
+        self.assertIsNone(license_record["reviewed_by"])
+        self.assertTrue(any("geonames.org/export" in url for url in source["evidence_urls"]))
+        self.assertTrue(any("creativecommons.org/licenses/by/4.0" in url for url in license_record["evidence_urls"]))
+
+    def test_geonames_records_cannot_ship_before_human_source_and_license_review(self):
+        source_doc = json.loads((ROOT / "travel-safe/registries/source-registry.json").read_text(encoding="utf-8"))
+        license_doc = json.loads((ROOT / "travel-safe/registries/license-registry.json").read_text(encoding="utf-8"))
+        source = next(item for item in source_doc["sources"] if item["id"] == "geonames")
+        license_record = next(item for item in license_doc["licenses"] if item["id"] == "cc-by-4.0")
+        source["allowed_hosts"] = ["geonames.org"]
+        self.sources.write_text(json.dumps({"version":"test","sources":[source]}), encoding="utf-8")
+        self.licenses.write_text(json.dumps({"version":"test","licenses":[license_record]}), encoding="utf-8")
+        self.place.update({"source_id":"geonames","source_url":"https://download.geonames.org/export/dump/MX.zip","license_id":"cc-by-4.0"})
+        self.input.write_text(json.dumps([self.place]), encoding="utf-8")
+        result = self.run_builder()
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("not human-reviewed", result.stderr)
+
+
 if __name__ == "__main__":
     unittest.main()
