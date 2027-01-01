@@ -29,7 +29,7 @@ test("paid search discovery stays disabled even when a legacy Brave key is prese
     assert.equal(result.configured,false);
     assert.equal(result.queried,false);
     assert.equal(result.added,0);
-    assert.equal(result.reason,"PAID_SEARCH_DISABLED_ZERO_COST_OFFICIAL_SOURCE_POLICY");
+    assert.equal(result.reason,"ZERO_COST_OFFICIAL_SOURCE_CATALOGUE_ONLY");
     assert.equal(db.calls.length,0,"disabled paid discovery must not consume D1 reads or writes");
   }finally{globalThis.fetch=previous;}
 });
