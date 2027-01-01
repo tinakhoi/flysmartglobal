@@ -38,6 +38,18 @@
     });
   }
 
+  function storageError(error) {
+    const name = String(error && error.name || "");
+    const message = String(error && error.message || "");
+    if (name === "QuotaExceededError" || /quota|storage space|disk is full/i.test(message)) {
+      return new Error("Device storage quota is full. Remove an unused offline region or free device storage, then retry. Your previously installed map has been preserved.");
+    }
+    if (name === "InvalidStateError" || /transaction.*inactive/i.test(message)) {
+      return new Error("Offline map storage changed during installation. Your previous map remains available; please retry.");
+    }
+    return error instanceof Error ? error : new Error("Offline map could not be saved on this device.");
+  }
+
   function validManifest(manifest) {
     if (!manifest || manifest.schema_version !== 1 ||
         !/^[a-z0-9][a-z0-9-]{1,79}$/.test(String(manifest.id || "")) ||
@@ -117,6 +129,7 @@
           received += part.value.byteLength;
           if (received > MAX_ARCHIVE_BYTES || received > manifest.archive_bytes) {
             controller.abort();
+            try { await reader.cancel(); } catch (_) {}
             throw new Error("Map archive exceeded its declared size limit.");
           }
           chunks.push(part.value);
@@ -127,6 +140,9 @@
         blob = new Blob(chunks, { type: "application/vnd.pmtiles" });
       } else {
         blob = await response.blob();
+        if (blob.size > MAX_ARCHIVE_BYTES || blob.size > manifest.archive_bytes) {
+          throw new Error("Map archive exceeded its declared size limit.");
+        }
       }
       if (blob.size !== manifest.archive_bytes) throw new Error("Downloaded map archive is incomplete.");
       const digest = await sha256(blob);
@@ -136,9 +152,13 @@
 
       if (root.navigator && root.navigator.storage && root.navigator.storage.estimate) {
         const estimate = await root.navigator.storage.estimate();
-        const available = Number(estimate.quota || 0) - Number(estimate.usage || 0);
-        if (available > 0 && available < blob.size * 1.15) {
-          throw new Error("Not enough device storage for this offline map region. Free space and try again.");
+        const quota = Number(estimate.quota);
+        const usage = Number(estimate.usage);
+        if (Number.isFinite(quota) && Number.isFinite(usage)) {
+          const available = quota - usage;
+          if (available < blob.size * 1.15) {
+            throw new Error("Not enough device storage for this offline map region. Free space and try again; your existing map will not be replaced.");
+          }
         }
       }
       const db = await openDb();
@@ -158,8 +178,14 @@
         style: manifest.style,
         blob
       });
-      await transactionDone(tx);
+      try {
+        await transactionDone(tx);
+      } catch (error) {
+        throw storageError(error);
+      }
       return { installed: true, id: manifest.id, version: manifest.version, bytes: blob.size };
+    } catch (error) {
+      throw storageError(error);
     } finally {
       active.delete(manifest.id);
     }
@@ -213,6 +239,7 @@
 
   root.FSGTravelSafeOfflineMaps = {
     validManifest,
+    storageError,
     download,
     list,
     get,
