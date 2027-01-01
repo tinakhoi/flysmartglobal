@@ -35,6 +35,9 @@ def main():
         "visa_application_routes": {"status", "reviewer_id", "last_verified_at"},
         "visa_application_offices": {"status", "reviewer_id", "last_verified_at"},
         "legal_updates": {"review_status", "reviewed_by", "reviewed_at"},
+        "travel_safe_licenses": {"license_key", "rights_json", "review_status", "reviewed_by", "reviewed_at"},
+        "travel_safe_sources": {"source_key", "license_id", "source_status", "verification_status", "reviewed_by", "reviewed_at"},
+        "travel_safe_registry_audit": {"entity_type", "entity_id", "actor_user_id", "evidence_url", "note"},
     }
     for table, required_columns in expected.items():
         rows = db.execute(f"PRAGMA table_info({table})").fetchall()
@@ -45,6 +48,8 @@ def main():
 
     if not any(name.startswith("0033_") for name in applied):
         raise AssertionError("Migration 0033 legal-source evidence migration was not applied")
+    if "0041_travel_safe_source_license_registry.sql" not in applied:
+        raise AssertionError("Travel Safe source and licence governance migration was not applied")
 
     travel_sources = db.execute("SELECT source_key,source_status,verification_status,license_id FROM travel_safe_sources ORDER BY source_key").fetchall()
     if len(travel_sources) != 2 or any(row[1] != "candidate" or row[2] != "source_reported" for row in travel_sources):
