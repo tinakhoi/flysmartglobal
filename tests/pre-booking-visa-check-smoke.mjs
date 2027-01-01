@@ -85,6 +85,7 @@ try {
     await page.locator("#fsg-pv-form").waitFor();
     await page.locator("#pv-use-profile").waitFor({state:"visible"});
     assert.match(await page.locator("#pv-profile-status").textContent(),/saved profile is ready|perfil guardado está listo|Hồ sơ đã lưu sẵn sàng/i);
+    assert.equal(await page.locator('#fsg-pv-form select[name="documentType"]').first().inputValue(),"","document type must start unselected so defaults are not mistaken for traveler input");
     await page.locator('#fsg-pv-form select[name="nationality"]').selectOption("MX");
     await page.locator("#pv-use-profile").click();
     assert.equal(await page.locator('#fsg-pv-form select[name="nationality"]').inputValue(),"MX","profile autofill must not overwrite fields the traveler already entered");
