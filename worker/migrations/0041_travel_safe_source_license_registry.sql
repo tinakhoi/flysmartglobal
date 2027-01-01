@@ -21,7 +21,7 @@ CREATE TABLE IF NOT EXISTS travel_safe_sources (
   data_type TEXT NOT NULL,
   country_scope TEXT NOT NULL DEFAULT 'global',
   license_id TEXT REFERENCES travel_safe_licenses(id) ON DELETE RESTRICT,
-  source_status TEXT NOT NULL DEFAULT 'candidate' CHECK (source_status IN ('candidate','approved','suspended','rejected')),
+  source_status TEXT NOT NULL DEFAULT 'candidate' CHECK (source_status IN ('candidate','approved','suspended','rejected','needs_review')),
   verification_status TEXT NOT NULL DEFAULT 'unverified' CHECK (verification_status IN ('verified','source_reported','unverified','outdated','conflicting')),
   last_checked_at TEXT,
   reviewed_by TEXT REFERENCES users(id) ON DELETE SET NULL,
