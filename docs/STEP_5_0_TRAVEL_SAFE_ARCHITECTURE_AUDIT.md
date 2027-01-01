@@ -1,3 +1,15 @@
+> **SCOPE CORRECTION — authoritative as of 2026-12-31:** Step 5.0 is ONLY **FLYSMART TRAVEL SAFE – Offline Search**, integrated into the existing FLYSMARTGLOBAL web/PWA. This amendment supersedes any broader target architecture, module list, phase plan, framework decision, and acceptance matrix below wherever they conflict with this scope. The earlier broad blueprint is retained as historical audit material, not an active implementation commitment.
+>
+> **In scope:** local offline search over installed, real and legally distributable POI datasets; global basic place index plus downloadable country/city/region packs; category/name/local-language/alias search; optional on-device GPS distance sorting when permission and a location fix are available; visible provenance, licence, update and verification status; pack catalogue/download/install/update/pause/resume/cancel/delete; checksum and trusted publisher-signature validation; atomic activation and rollback; multilingual search support for EN, VI, ES, FR, DE, ZH-CN, ZH-TW, JA, KO, TH, ID, PT, AR, HI, IT and RU; integration with existing search UI; offline relaunch and airplane-mode acceptance for installed data.
+>
+> **Out of scope for Step 5.0:** Fly Chain / blockchain (future phase only); FlutterFlow; a new native Android/iOS or Flutter/React Native application; offline map tiles, map rendering and turn-by-turn routing; AI Visual Assistant, AI Translator/phrasebook, visa/immigration, flights, bookings, payments, encrypted travel-document vault, emergency card, and unrelated existing application modules. Do not build or remove these as part of this step. Preserve existing functionality.
+>
+> **Acceptance for this step:** (1) at least one real POI pack with documented and reviewed commercial-use, storage, modification, redistribution and attribution rights; (2) pack catalogue and download/install path work end-to-end; (3) installed records are searchable with airplane mode enabled and no API dependency; (4) aliases/categories/locales and optional GPS sorting work; (5) pause/resume, cancel, update, corrupt/incomplete download and failed-update rollback are tested; (6) missing coverage is explicit and no synthetic POIs are shown as real; (7) source, licence, freshness and verification provenance are visible. Browser/CI tests do not substitute for a real-device airplane-mode test if the target browser/device is available.
+>
+> **Current status:** implementation and CI foundations exist, but Step 5.0 is NOT complete. The public pack catalogue is empty; no real POI dataset has passed documented licence review or been published. OSM/GeoNames remain candidates only. Do not fabricate approval, data, or production distribution. The immediate work is to close the data-rights and first-pack pipeline gates, then run end-to-end offline acceptance. No production merge/deploy without acceptance and explicit user approval.
+
+---
+
 # Step 5.0 — FLYSMART TRAVEL SAFE: Repository Audit & Architecture Blueprint
 
 **Product:** FLYSMART TRAVEL SAFE — YOUR WORLD. YOUR GUIDE. EVEN OFFLINE.  
