@@ -18,7 +18,7 @@
     "deploymentBoundary": "Integration branch and isolated Preview/Staging only until acceptance and explicit Production approval.",
     "travelerContext": {
       "status": "partial",
-      "currentBehavior": "Authenticated owner-scoped profile API is available for passport nationality/type, residence country, additional nationalities and residence-document type/issuer/expiry. Profile JSON is encrypted at rest with AES-256-GCM using a key derived from SESSION_SECRET. Storage consent and separate, revocable AI-sharing consent are enforced server-side. Authenticated /api/chat requests receive profile context only when the owner has opted in; anonymous chat and profiles without AI consent receive no profile context. Pre-Booking, Visa Intelligence and My Trips are not yet connected; export/retention UI remains open.",
+      "currentBehavior": "Encrypted owner-scoped profile CRUD is implemented with separate revocable AI-sharing consent. Pre-Booking fetches the signed-in owner's profile and only fills blank intake fields after an explicit user click; no profile is auto-submitted or persisted in browser storage. /api/chat receives private profile context only for the authenticated owner with AI-sharing consent. Visa Assistant, My Trips, export and retention controls remain incomplete.",
       "apiEndpoints": [
         "GET /api/traveler/profile",
         "PUT /api/traveler/profile",
@@ -212,7 +212,7 @@
         "privacy-consent"
       ],
       "status": "source_present",
-      "notes": "Authenticated traveler profile persistence is implemented with explicit storage consent, separate revocable AI-sharing consent, AES-256-GCM encryption at rest and owner-scoped GET/PUT/DELETE/PATCH. AI chat consumes profile context only for an authenticated owner who opted in. Pre-Booking, Visa consumers, My Trips, export UI and end-to-end cross-module context remain acceptance gates."
+      "notes": "Authenticated traveler profile persistence uses explicit storage consent, separate revocable AI-sharing consent, AES-256-GCM encryption at rest and owner-scoped GET/PUT/DELETE/PATCH. Pre-Booking now offers authenticated, user-triggered profile autofill into blank fields only; travelers review/edit values before submitting a check. AI chat consumes profile context only for the authenticated owner who opted in. Visa Assistant profile context, My Trips, export UI and cross-module acceptance remain open."
     },
     {
       "id": "safety-emergency",
