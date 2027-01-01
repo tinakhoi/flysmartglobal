@@ -109,6 +109,26 @@ try {
   const resumedSearch=await page.evaluate(()=>window.FSGTravelSafeOffline.search("Resumed Hospital"));
   assert.equal(resumedSearch.length,1,"Resumed package place must be searchable offline");
   await page.evaluate(async()=>window.FSGTravelSafeOffline.removePack("fixture-resume"));
+  let malformedRequests=0;
+  await page.route("**/travel-safe/packs/fixture-malformed-range.json",route=>{
+    malformedRequests++;
+    if(malformedRequests===1) return route.fulfill({status:200,headers:{etag:'"fixture-v1"',"content-type":"application/json"},body:resumeFixture.slice(0,splitAt)});
+    return route.fulfill({status:206,headers:{etag:'"fixture-v1',"content-range":`bytes ${splitAt+1}-${resumeSize-1}/${resumeSize}`,"content-type":"application/json"},body:resumeFixture.slice(splitAt)});
+  });
+  const malformedEntry={...resumeEntry,id:"fixture-malformed-range",url:"/travel-safe/packs/fixture-malformed-range.json"};
+  const malformedInterrupted=await page.evaluate(async entry=>{
+    try {await window.FSGTravelSafePackDownloads.download(entry);return false;}
+    catch(error){return error.message.includes("incomplete");}
+  },malformedEntry);
+  assert.equal(malformedInterrupted,true,"Malformed-range fixture must first persist a partial download");
+  const malformedRejected=await page.evaluate(async entry=>{
+    try {await window.FSGTravelSafePackDownloads.download(entry);return false;}
+    catch(error){return error.message.includes("invalid byte range");}
+  },malformedEntry);
+  assert.equal(malformedRejected,true,"Resume must reject a Content-Range whose start does not match the saved offset");
+  const malformedPartial=await page.evaluate(()=>window.FSGTravelSafePackDownloads.getDownloadStatus("fixture-malformed-range"));
+  assert.equal(malformedPartial.downloaded_bytes,splitAt,"Rejected range must preserve the valid partial bytes for a later retry");
+  await page.evaluate(async()=>window.FSGTravelSafePackDownloads.cancel("fixture-malformed-range",{deletePartial:true}));
   const mismatch=await page.evaluate(async ({size_bytes})=>{
     try {
       await window.FSGTravelSafePackDownloads.download({id:"fixture-bad-download",version:"1.0.0",url:"/travel-safe/packs/fixture-download.json",sha256:"0".repeat(64),size_bytes});
