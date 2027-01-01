@@ -144,8 +144,14 @@
         nextIndex = 0;
       } else if (offset > 0 && response.status === 206) {
         const range = response.headers.get("Content-Range") || "";
-        if (!range.startsWith("bytes " + offset + "-")) throw new Error("Server returned an invalid byte range; partial data was retained.");
-      } else if (response.status !== 200 && response.status !== 206) {
+        const match = /^bytes (\\d+)-(\\d+)\\/(\\d+)$/.exec(range);
+        if (!match || Number(match[1]) !== offset || Number(match[2]) < offset ||
+            Number(match[2]) >= total || Number(match[3]) !== total) {
+          throw new Error("Server returned an invalid byte range; partial data was retained.");
+        }
+      } else if (offset === 0 && response.status !== 200) {
+        throw new Error("A new Travel Pack download must begin with a complete HTTP 200 response.");
+      } else if (response.status !== 200) {
         throw new Error("Travel Pack download failed (" + response.status + ").");
       }
       const etag = response.headers.get("ETag") || (meta && meta.etag) || null;
