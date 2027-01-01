@@ -81,6 +81,7 @@ jobs:
           node --check travel-safe/offline-map-packs.js
           node --check travel-safe/offline-map-ui.js
           node --test tests/offline-map-pack-contract.test.mjs
+          node --test tests/offline-service-worker-contract.test.mjs
           node --check travel-safe/offline-routing.js
           node --test tests/offline-routing-contract.test.mjs
           node --check admin-visa-rules.js
