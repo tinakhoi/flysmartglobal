@@ -414,42 +414,36 @@ else:
         if token not in migration_text:
             errors.append(f"Safe Trip ride-details migration is missing field: {token}")
 
-# Cloudflare Pages Standard Mode uses Pages Functions as the single frontend router.
-pages_api = ROOT / "functions/api/[[path]].js"
-page_router = ROOT / "functions/[[path]].js"
-locale_middleware = ROOT / "functions/_shared/locale-middleware.js"
-if not page_router.exists():
-    errors.append("Cloudflare Pages default/locale catch-all is missing: functions/[[path]].js")
+# Cloudflare Pages Advanced Mode uses one root _worker.js for API and locale routing.
+pages_worker = ROOT / "_worker.js"
+pages_build = ROOT / "scripts/build-pages.mjs"
+pages_functions = ROOT / "functions"
+if not pages_worker.exists():
+    errors.append("Cloudflare Pages Advanced Mode worker is missing: _worker.js")
 else:
-    router_text = page_router.read_text(encoding="utf-8")
-    for token in ("handleDefaultPageRequest", "handleLocaleRequest", "localeRoute"):
-        if token not in router_text:
-            errors.append(f"Cloudflare Pages default/locale router is missing: {token}")
-if not pages_api.exists():
-    errors.append("Cloudflare Pages API bridge is missing: functions/api/[[path]].js")
-else:
-    pages_api_text = pages_api.read_text(encoding="utf-8")
+    pages_worker_text = pages_worker.read_text(encoding="utf-8")
     for token in (
-        "PRODUCTION_API_ORIGIN",
+        "PRODUCTION_HOSTS",
         "STAGING_API_ORIGIN",
-        'headers.set("x-fsg-api-bridge"',
-        'environment + "-pages-function"',
-    ):
-        if token not in pages_api_text:
-            errors.append(f"Cloudflare Pages Functions API bridge is missing: {token}")
-if not locale_middleware.exists():
-    errors.append("Shared 15-locale Pages Functions middleware is missing.")
-else:
-    locale_text = locale_middleware.read_text(encoding="utf-8")
-    for token in (
-        "handleLocaleRequest",
-        "handleDefaultPageRequest",
+        "apiOriginForHost",
+        "env.ASSETS.fetch",
+        "injectSeo",
         "fsg-global-dom-localizer.js",
         "hreflang",
         'locale === "ar" ? "rtl" : "ltr"',
+        "flysmartglobal-connect-preview.tinakhoi0303.workers.dev",
     ):
-        if token not in locale_text:
-            errors.append(f"Shared locale middleware is missing: {token}")
+        if token not in pages_worker_text:
+            errors.append(f"Advanced Mode API/locale router is missing: {token}")
+if not pages_build.exists():
+    errors.append("Cloudflare Pages Advanced Mode build script is missing: scripts/build-pages.mjs")
+else:
+    pages_build_text = pages_build.read_text(encoding="utf-8")
+    for token in ("single Advanced Mode worker", "_worker.js", '"functions"'):
+        if token not in pages_build_text:
+            errors.append(f"Advanced Mode Pages build pipeline is missing: {token}")
+if pages_functions.exists():
+    errors.append("Pages Functions must not coexist with the approved single Advanced Mode worker.")
 
 worker_config = ROOT / "worker" / "wrangler.toml"
 if not worker_config.exists():
@@ -492,7 +486,7 @@ if sitemap.exists():
                 target = path / "index.html" if path.is_dir() else path
                 if not target.exists():
                     # Locale prefixes are virtual routes handled by the single
-                    # Cloudflare Pages Functions catch-all, not duplicated static files.
+                    # Cloudflare Pages Advanced Mode worker, not duplicated static files.
                     locale_prefixes = {"en","vi","de","fr","es","zh-cn","zh-tw","ja","ko","it","pt","ru","ar","th","id"}
                     parts = path.relative_to(ROOT).parts if path.is_relative_to(ROOT) else ()
                     if parts and parts[0] in locale_prefixes:
