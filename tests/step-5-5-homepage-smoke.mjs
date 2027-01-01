@@ -18,7 +18,8 @@ page.on("response", response => { if (response.url().includes("travel-readiness"
   await mkdir("en", { recursive: true });
   await writeFile("en/index.html", rootHtml.replace("<head>", "<head><base href=\"/\">"));
 try {
-  await page.goto("http://127.0.0.1:4173/", { waitUntil: "domcontentloaded" });
+  await page.goto("http://127.0.0.1:4173/en/", { waitUntil: "domcontentloaded" });
+  await page.waitForFunction(() => typeof window.__FSG_OPEN_READINESS__ === "function", { timeout: 10000 });
   await page.locator("#fsg-home-global-search").waitFor({ state: "visible" });
   await mkdir("artifacts/step-5-5", { recursive: true });
   await page.locator("#fsg-home-quick-actions").waitFor({ state: "visible" });
