@@ -20,7 +20,7 @@ try {
   await page.route("**/travel-safe/packs/test-catalog.json",route=>route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({schema_version:1,packs:[{id:"bad-version",version:" ",url:"/travel-safe/packs/a.json",sha256:"a".repeat(64),size_bytes:10}]})}));
   const blankVersionRejected=await page.evaluate(async()=>{try{await window.FSGTravelSafePackDownloads.loadCatalog("/travel-safe/packs/test-catalog.json");return false;}catch(error){return error.message.includes("incomplete");}});
   assert.equal(blankVersionRejected,true,"Catalogue must reject blank package versions.");
-  await page.route("**/travel-safe/packs/redirect-catalog.json",route=>route.redirect("https://example.com/untrusted-catalog.json"));
+  await page.route("**/travel-safe/packs/redirect-catalog.json",route=>route.fulfill({status:302,headers:{location:"https://example.com/untrusted-catalog.json"}}));
   const crossOriginRedirectRejected=await page.evaluate(async()=>{try{await window.FSGTravelSafePackDownloads.loadCatalog("/travel-safe/packs/redirect-catalog.json");return false;}catch{return true;}});
   assert.equal(crossOriginRedirectRejected,true,"Catalogue fetch must reject redirects instead of following an untrusted origin.");
   const credentialedCatalogRejected=await page.evaluate(async()=>{try{await window.FSGTravelSafePackDownloads.loadCatalog("http://user:pass@"+location.host+"/travel-safe/packs/catalog.json");return false;}catch{return true;}});
