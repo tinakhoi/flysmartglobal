@@ -165,6 +165,8 @@
       if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       const link = event.target && event.target.closest ? event.target.closest("a[href]") : null;
       if (!link || link.target === "_blank" || link.hasAttribute("download") || link.dataset.fsgLocaleSkip === "true") return;
+      const rawHref = link.getAttribute("href") || "";
+      if (rawHref.startsWith("#")) return; // Same-document anchors must never trigger locale navigation.
       let target;
       try { target = new URL(link.href, window.location.href); } catch (_) { return; }
       if (target.origin !== window.location.origin || target.pathname.startsWith("/api/") || STATIC_ASSET_PATH.test(target.pathname)) return;
