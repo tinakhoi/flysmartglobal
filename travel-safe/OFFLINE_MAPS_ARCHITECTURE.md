@@ -29,7 +29,7 @@ Travelers use one integrated Search surface. They select a country/city/region a
 
 ## Offline routing — required next implementation gate
 
-Map display and POI search do not themselves provide turn-by-turn directions. Offline routing requires a separate route-graph dataset per region, a browser-compatible routing engine, route profile support, and acceptance tests for walking/driving/cycling where the underlying data supports them. The current implementation exposes the requirement in the UI but does not yet calculate offline routes. Do not label routing complete until an actual engine and graph are integrated and tested in airplane mode.
+Map display and POI search do not themselves provide turn-by-turn directions. Offline routing now has an on-device A* engine for walking, driving and cycling over signed regional graph packs. Each graph is validated and stored locally; route calculation does not call a network API. The central graph catalogue is currently empty, so there are no real routes to calculate yet. The UI resolves endpoints from installed POI data (or device GPS for the origin), draws the route and reports a rough profile-based duration. Do not label routing production-complete until a real licensed graph is published and routes are tested in airplane mode.
 
 ## Browser and PWA constraints
 
@@ -53,5 +53,5 @@ Map display and POI search do not themselves provide turn-by-turn directions. Of
 ## Current implementation status
 
 - Implemented foundation: signed PMTiles region-manifest validation, archive download and SHA-256 verification, IndexedDB storage, PMTiles FileSource opening, MapLibre map UI, free region catalogue integration, and offline POI overlay/search.
-- Not complete: catalogue has no real region packs; no real map tiles have passed source/licence review; no routing graph or offline routing engine is integrated; vendor assets are cached after first online use, not yet fully self-hosted; real-device airplane-mode acceptance remains outstanding.
+- Not complete: map, POI and routing catalogues have no real packs; no real map tiles or route graph have passed source/licence review; browser storage quota/rollback hardening and route-graph real-data validation remain; vendor assets are CDN-loaded and cached after first online use rather than fully self-hosted; real-device airplane-mode acceptance remains outstanding.
 - Do not merge or deploy production until the acceptance gates above are satisfied and the user explicitly approves release.
