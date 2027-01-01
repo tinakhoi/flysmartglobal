@@ -33,3 +33,6 @@ test("A-star respects per-edge travel profiles",()=>{
   const g=indexedGraph(false,["walk"]);
   assert.throws(()=>routing.calculateRoute(g,{latitude:19.4,longitude:-99.2},{latitude:19.41,longitude:-99.19},"drive"),/No offline drive route/);
 });
+
+test("maps IndexedDB quota failures to an actionable message preserving the previous graph",()=>{const error=routing.storageError(Object.assign(new Error("disk full"),{name:"QuotaExceededError"}));assert.match(error.message,/storage quota is full/i);assert.match(error.message,/previously installed route graph has been preserved/i);});
+test("does not mask non-quota routing storage errors",()=>{const original=new Error("checksum mismatch");assert.equal(routing.storageError(original),original);});
