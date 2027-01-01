@@ -1,0 +1,40 @@
+const json = (data) => data || {};
+const validHttps = (value) => {
+  try { const url = new URL(String(value || "")); return url.protocol === "https:" && !url.username && !url.password; }
+  catch { return false; }
+};
+export async function getTravelSafeRegistry(env) {
+  const [sources, licenses, summary] = await Promise.all([
+    env.DB.prepare("SELECT s.*, l.license_key, l.license_name, l.version AS license_version, l.review_status AS license_review_status FROM travel_safe_sources s LEFT JOIN travel_safe_licenses l ON l.id=s.license_id ORDER BY s.source_status,s.name").all(),
+    env.DB.prepare("SELECT id,license_key,license_name,version,terms_url,rights_json,review_status,reviewed_by,reviewed_at,review_note,updated_at FROM travel_safe_licenses ORDER BY review_status,license_name").all(),
+    env.DB.prepare("SELECT (SELECT COUNT(*) FROM travel_safe_sources) AS sources_total,(SELECT COUNT(*) FROM travel_safe_sources WHERE source_status='approved') AS sources_approved,(SELECT COUNT(*) FROM travel_safe_licenses) AS licenses_total,(SELECT COUNT(*) FROM travel_safe_licenses WHERE review_status='approved') AS licenses_approved").first()
+  ]);
+  return {ok:true,sources:sources.results||[],licenses:licenses.results||[],summary:summary||{}};
+}
+export async function reviewTravelSafeRegistry(env, actor, input) {
+  const b = input && typeof input === "object" ? input : {};
+  const kind = b.kind;
+  const id = typeof b.id === "string" ? b.id.trim() : "";
+  const decision = b.decision;
+  const note = typeof b.note === "string" ? b.note.trim().slice(0,2000) : "";
+  const evidenceUrl = typeof b.evidenceUrl === "string" ? b.evidenceUrl.trim() : "";
+  if (!["source","license"].includes(kind) || !id || id.length > 128 || !["approve","reject","needs_review","suspend"].includes(decision)) return {ok:false,status:400,error:"Invalid registry review request."};
+  if (decision === "approve" && (!validHttps(evidenceUrl) || note.length < 20)) return {ok:false,status:400,error:"Approval requires an HTTPS evidence URL and a review note of at least 20 characters."};
+  if (decision === "suspend" && kind !== "source") return {ok:false,status:400,error:"Only sources can be suspended."};
+  if (decision === "suspend" && actor.role !== "super_admin") return {ok:false,status:403,error:"Super Admin access required to suspend a source."};
+  if (decision === "approve" && actor.role !== "super_admin") return {ok:false,status:403,error:"Super Admin approval is required for source and licence publication."};
+  const table = kind === "source" ? "travel_safe_sources" : "travel_safe_licenses";
+  const keyColumn = "id";
+  const record = await env.DB.prepare("SELECT id FROM "+table+" WHERE "+keyColumn+"=?").bind(id).first();
+  if (!record) return {ok:false,status:404,error:"Registry record not found."};
+  const now = new Date().toISOString();
+  const status = decision === "approve" ? "approved" : decision === "reject" ? "rejected" : decision === "suspend" ? "suspended" : "needs_review";
+  if (kind === "source") {
+    await env.DB.prepare("UPDATE travel_safe_sources SET source_status=?,reviewed_by=?,reviewed_at=?,review_note=?,updated_at=? WHERE id=?").bind(status,actor.id,now,note,now,id).run();
+  } else {
+    await env.DB.prepare("UPDATE travel_safe_licenses SET review_status=?,reviewed_by=?,reviewed_at=?,review_note=?,updated_at=? WHERE id=?").bind(status,actor.id,now,note,now,id).run();
+  }
+  await env.DB.prepare("INSERT INTO travel_safe_registry_audit(id,actor_user_id,entity_type,entity_id,action,evidence_url,note,created_at) VALUES(?,?,?,?,?,?,?,?)").bind(crypto.randomUUID(),actor.id,kind, id, decision, evidenceUrl||null,note,now).run();
+  return {ok:true,kind,id,decision,status};
+}
+export function travelSafeEvidenceUrlIsValid(value) { return validHttps(value); }
