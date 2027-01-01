@@ -22,11 +22,11 @@ test("public visa coverage is read-only, cached and fails closed when evidence s
 test("public visa check is rate-limited and never caches traveler-specific results",()=>{
   const r=block('if(path==="/api/visa/check"&&method==="POST")','if(path==="/api/website-translation"&&method==="GET")');
   assert.match(r,/visa-check\|/);
-  assert.match(r,/attempted_at>datetime\('now','-1 minute'\)/);
-  assert.match(r,/Number\(recent\?\.n\|\|0\)>=20/);
+  assert.match(r,/INSERT INTO auth_attempts\(id,attempt_key\) SELECT \?,\? WHERE \(SELECT COUNT\(\*\) FROM auth_attempts WHERE attempt_key=\? AND attempted_at>datetime\('now','-1 minute'\)\) < 20/);
+  assert.match(r,/Number\(claim\?\.meta\?\.changes\|\|0\)!==1/);
   assert.match(r,/checkVisaReadiness\(env,await body\(request\)\)/);
   assert.match(r,/Cache-Control":"no-store/);
-  assert.ok(r.indexOf(">=20")<r.indexOf("checkVisaReadiness"));
+  assert.ok(r.indexOf("claim?.meta?.changes")<r.indexOf("checkVisaReadiness"));
 });
 
 test("shared translation registry has unique codes and supports all 15 FLYSMARTGLOBAL locales",()=>{
@@ -59,8 +59,9 @@ test("visual assistant validates model binding, image MIME/size, language and ra
   assert.ok(r.includes("jpeg|png|webp"));
   assert.match(r,/image\.length>4200000/);
   assert.match(r,/LANGUAGE_CODES\.has\(target\)/);
-  assert.match(r,/Number\(recent\?\.n\|\|0\)>=3/);
-  assert.ok(r.indexOf(">=3")<r.indexOf("env.AI.run("));
+  assert.match(r,/INSERT INTO auth_attempts\(id,attempt_key\) SELECT \?,\? WHERE \(SELECT COUNT\(\*\) FROM auth_attempts WHERE attempt_key=\? AND julianday\(attempted_at\)>julianday\('now','-1 minute'\)\) < 3/);
+  assert.match(r,/Number\(claim\?\.meta\?\.changes\|\|0\)!==1/);
+  assert.ok(r.indexOf("claim?.meta?.changes")<r.indexOf("env.AI.run("));
   assert.match(r,/onlineOnly:true/);
   assert.match(r,/not stored by this endpoint/);
 });
@@ -72,6 +73,7 @@ test("online translation validates 1-20 bounded text items and uses a bounded AI
   assert.match(r,/texts\.length<1\|\|texts\.length>20/);
   assert.match(r,/value\.length>3000/);
   assert.match(r,/total>12000/);
-  assert.match(r,/Number\(recent\?\.n\|\|0\)>=12/);
-  assert.match(r,/env\.AI\.run\(activeModel/);
+  assert.match(r,/INSERT INTO auth_attempts\(id,attempt_key\) SELECT \?,\? WHERE \(SELECT COUNT\(\*\) FROM auth_attempts WHERE attempt_key=\? AND julianday\(attempted_at\)>julianday\('now','-1 minute'\)\) < 12/);
+  assert.match(r,/Number\(claim\?\.meta\?\.changes\|\|0\)!==1/);
+  assert.ok(r.indexOf("claim?.meta?.changes")<r.indexOf("env.AI.run("));
 });
