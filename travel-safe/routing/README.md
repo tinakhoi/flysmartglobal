@@ -36,7 +36,7 @@ Required fields:
 - `oneway: true` permits travel only from `from` to `to`.
 - `allowed_profiles` restricts access per mode; omitted means all three supported profiles.
 - The importer must honor road access, pedestrian restrictions, private roads, vehicle restrictions, one-way rules, bridges/tunnels/ferries and mode-specific access from source tags. Never infer missing access permissions.
-- The current client caps a graph at 128 MiB and snaps route endpoints only when a routable node is within 5 km.
+- The current client caps a graph at 24 MiB and snaps route endpoints only when a routable node is within 5 km.
 - Duration is an estimate based on conservative profile speeds, not a live traffic prediction or provider quote.
 
 ## Current status
