@@ -46,6 +46,16 @@ def main():
     if not any(name.startswith("0033_") for name in applied):
         raise AssertionError("Migration 0033 legal-source evidence migration was not applied")
 
+    travel_sources = db.execute("SELECT source_key,source_status,verification_status,license_id FROM travel_safe_sources ORDER BY source_key").fetchall()
+    if len(travel_sources) != 2 or any(row[1] != "candidate" or row[2] != "source_reported" for row in travel_sources):
+        raise AssertionError("Travel Safe candidate sources must remain unapproved and source-reported")
+    geonames = db.execute("SELECT rights_json,review_status FROM travel_safe_licenses WHERE license_key='cc-by-unspecified'").fetchone()
+    if not geonames or geonames[1] != "pending" or '"redistribution_allowed": null' not in geonames[0]:
+        raise AssertionError("GeoNames licence must remain pending until redistribution rights and exact version are reviewed")
+    osm = db.execute("SELECT rights_json,review_status FROM travel_safe_licenses WHERE license_key='odbl-1.0'").fetchone()
+    if not osm or osm[1] != "pending" or '"share_alike_required": true' not in osm[0]:
+        raise AssertionError("OSM ODbL candidate must preserve share-alike obligations and remain pending")
+
     # Parse and EXPLAIN the review SQL used by the Worker. This validates
     # statement syntax and referenced columns against the migrated schema.
     worker_sources = [
