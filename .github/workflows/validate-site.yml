@@ -580,7 +580,7 @@ jobs:
           node --input-type=module <<'NODE'
           const base = process.env.PREVIEW_URL;
           const checks = [
-            ["/api/auth/me", [401]],
+            ["/api/auth/me", [200]],
             ["/api/admin/overview", [401, 403]],
             ["/api/admin/visa/application-offices", [401, 403]],
             ["/api/admin/visa/application-routes", [401, 403]]
@@ -592,6 +592,13 @@ jobs:
             const body = await response.text();
             if (!accepted.includes(response.status)) {
               throw new Error("Preview auth boundary failed for " + path + ": HTTP " + response.status + " " + body.slice(0, 160));
+            }
+            if (path === "/api/auth/me") {
+              let data;
+              try { data = JSON.parse(body); } catch { throw new Error("Anonymous /api/auth/me must return JSON."); }
+              if (data?.ok !== true || data?.user !== null) {
+                throw new Error("Anonymous /api/auth/me must return ok:true and user:null.");
+              }
             }
             console.log("Preview auth boundary passed:", path, response.status);
           }
