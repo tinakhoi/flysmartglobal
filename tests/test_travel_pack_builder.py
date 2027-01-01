@@ -75,6 +75,10 @@ class TravelPackBuilderTests(unittest.TestCase):
             "hotel", "hostel", "restaurant", "supermarket", "market", "night_market",
             "airport", "bus_station", "train_station", "ferry_terminal", "tourist_attraction",
             "emergency_shelter", "emergency_services", "immigration_office", "border_crossing",
+            "taxi_stand", "taxi_service", "taxi_company", "ride_hailing_pickup",
+            "cinema", "stadium", "park", "national_park", "playground", "sports_centre",
+            "swimming_pool", "theatre", "museum", "art_gallery", "zoo", "aquarium",
+            "amusement_park", "beach", "campground", "hiking_trail",
         }
         self.assertTrue(required.issubset(module.CATEGORIES), sorted(required - module.CATEGORIES))
         for category in sorted(module.CATEGORIES):
