@@ -1201,7 +1201,11 @@ pack_builder = ROOT / "scripts" / "build_travel_pack.py"
 source_registry = ROOT / "travel-safe" / "registries" / "source-registry.json"
 license_registry = ROOT / "travel-safe" / "registries" / "license-registry.json"
 pack_pipeline_test = ROOT / "tests" / "test_travel_pack_builder.py"
-for required in (pack_builder, source_registry, license_registry, pack_pipeline_test):
+pack_download = ROOT / "travel-safe" / "pack-download.js"
+pack_catalog = ROOT / "travel-safe" / "packs" / "catalog.json"
+offline_ui = ROOT / "travel-safe" / "offline-search-ui.js"
+homepage_text = (ROOT / "index.html").read_text(encoding="utf-8")
+for required in (pack_builder, source_registry, license_registry, pack_pipeline_test, pack_download, pack_catalog, offline_ui):
     if not required.exists():
         errors.append(f"Step 5.0 data pipeline file is missing: {required.relative_to(ROOT)}")
 if pack_builder.exists():
@@ -1210,6 +1214,23 @@ if pack_builder.exists():
                   "review_status", "allowed_hosts", "places_sha256", "verification_status"):
         if token not in builder_text:
             errors.append(f"Step 5.0 Travel Pack builder is missing licence/provenance gate: {token}")
+
+if pack_download.exists():
+    download_text = pack_download.read_text(encoding="utf-8")
+    for token in ("Range", "If-Range", "AbortController", "SHA-256", "FSGTravelSafeOffline.installPack", "downloaded_bytes"):
+        if token not in download_text:
+            errors.append(f"Step 5.0 pack download manager is missing required behavior: {token}")
+for token in ('/travel-safe/offline-search.js', '/travel-safe/pack-download.js', '/travel-safe/offline-search-ui.js'):
+    if token not in homepage_text:
+        errors.append(f"Homepage does not load required Step 5.0 module: {token}")
+if pack_catalog.exists():
+    try:
+        catalog = json.loads(pack_catalog.read_text(encoding="utf-8"))
+        if catalog.get("schema_version") != 1 or not isinstance(catalog.get("packs"), list):
+            errors.append("Step 5.0 Travel Pack catalogue schema is invalid.")
+    except (json.JSONDecodeError, AttributeError, TypeError) as exc:
+        errors.append(f"Step 5.0 Travel Pack catalogue JSON is invalid: {exc}")
+
 if source_registry.exists() and license_registry.exists():
     import json
     try:
