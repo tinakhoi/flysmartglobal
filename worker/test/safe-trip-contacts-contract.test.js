@@ -5,7 +5,7 @@ import { readFile } from "node:fs/promises";
 const source = await readFile(new URL("../src/index.js", import.meta.url), "utf8");
 
 test("Safe Trip contact acceptance commits invitation and reciprocal link in one D1 batch", () => {
-  const start = source.indexOf('const contactMatch=path.match(/^\\/safe-trip');
+  const start = source.indexOf('const contactMatch=path.match(/^\\/api\\/safe-trip');
   const end = source.indexOf('const rejectMatch=path.match', start);
   assert.notEqual(start, -1, "contact acceptance handler must exist");
   assert.notEqual(end, -1, "contact rejection handler must follow acceptance");
