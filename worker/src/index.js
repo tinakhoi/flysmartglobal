@@ -1001,9 +1001,8 @@ async function handle(request,env,executionCtx){
   }
   if(path==="/api/visa/check"&&method==="POST"){
     const rateKey=await sign("visa-check|"+(request.headers.get("CF-Connecting-IP")||"unknown"),env.SESSION_SECRET);
-    const recent=await env.DB.prepare("SELECT COUNT(*) AS n FROM auth_attempts WHERE attempt_key=? AND attempted_at>datetime('now','-1 minute')").bind(rateKey).first();
-    if(Number(recent?.n||0)>=20)return fail("Visa check rate limit reached. Please wait before trying again.",429);
-    await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) VALUES(?,?)").bind(randomId(),rateKey).run();
+    const claim=await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) SELECT ?,? WHERE (SELECT COUNT(*) FROM auth_attempts WHERE attempt_key=? AND attempted_at>datetime('now','-1 minute')) < 20").bind(randomId(),rateKey,rateKey).run();
+    if(Number(claim?.meta?.changes||0)!==1)return fail("Visa check rate limit reached. Please wait before trying again.",429);
     const result=await checkVisaReadiness(env,await body(request));
     if(!result.ok)return fail(result.error,result.status||400);
     return json(result,200,{...headers,"Cache-Control":"no-store"});
@@ -1031,9 +1030,8 @@ async function handle(request,env,executionCtx){
     const languageName=LANGUAGES.find(item=>item.code===target)?.name||target;
     const rateKey=await sign("fsg-vision-assistant|"+(request.headers.get("CF-Connecting-IP")||"unknown"),env.SESSION_SECRET);
     await env.DB.prepare("DELETE FROM auth_attempts WHERE attempt_key=? AND julianday(attempted_at)<julianday('now','-1 day')").bind(rateKey).run();
-    const recent=await env.DB.prepare("SELECT COUNT(*) AS n FROM auth_attempts WHERE attempt_key=? AND julianday(attempted_at)>julianday('now','-1 minute')").bind(rateKey).first();
-    if(Number(recent?.n||0)>=3)return fail("Image assistant rate limit reached. Please wait before analyzing another image.",429);
-    await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) VALUES(?,?)").bind(randomId(),rateKey).run();
+    const claim=await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) SELECT ?,? WHERE (SELECT COUNT(*) FROM auth_attempts WHERE attempt_key=? AND julianday(attempted_at)>julianday('now','-1 minute')) < 3").bind(randomId(),rateKey,rateKey).run();
+    if(Number(claim?.meta?.changes||0)!==1)return fail("Image assistant rate limit reached. Please wait before analyzing another image.",429);
     try{
       const prompt="You are FLYSMARTGLOBAL's visual travel assistant. Answer in "+languageName+". Read and translate visible signs, menus, labels and travel text when possible. Explain relevant travel meaning and visible objects. Be concise. Clearly state uncertainty. Never invent a location, price, opening time, law, visa rule or safety fact. User request: "+(question||"Read and translate visible text and explain the travel context.");
       const result=await env.AI.run("@cf/moondream/moondream3.1-9B-A2B",{task:"query",image,question:prompt,max_tokens:550,temperature:0.2});
@@ -1061,9 +1059,8 @@ async function handle(request,env,executionCtx){
     if(normalized.some(value=>!value||value.length>3000)||total>12000)return fail("Translation text is empty or exceeds the request size limit.",413);
     const rateKey=await sign("cloudflare-ai-translate|"+(request.headers.get("CF-Connecting-IP")||"unknown"),env.SESSION_SECRET);
     await env.DB.prepare("DELETE FROM auth_attempts WHERE attempt_key=? AND julianday(attempted_at)<julianday('now','-1 day')").bind(rateKey).run();
-    const recent=await env.DB.prepare("SELECT COUNT(*) AS n FROM auth_attempts WHERE attempt_key=? AND julianday(attempted_at)>julianday('now','-1 minute')").bind(rateKey).first();
-    if(Number(recent?.n||0)>=12)return fail("Translation rate limit reached. Please wait before trying again.",429);
-    await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) VALUES(?,?)").bind(randomId(),rateKey).run();
+    const claim=await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) SELECT ?,? WHERE (SELECT COUNT(*) FROM auth_attempts WHERE attempt_key=? AND julianday(attempted_at)>julianday('now','-1 minute')) < 12").bind(randomId(),rateKey,rateKey).run();
+    if(Number(claim?.meta?.changes||0)!==1)return fail("Translation rate limit reached. Please wait before trying again.",429);
     const sourceLanguageCode=source==="auto"?"en":source;
     const sourceCode=modelLanguageCode(sourceLanguageCode);
     const targetModelLanguage=modelLanguageCode(target);
