@@ -75,9 +75,22 @@ try {
     if (width === 320) assert.ok(metrics.search.top < 700, "primary search must be visible near the top on a 320px viewport");
   }
 
+  // Earlier modal/anchor smoke checks change the hash and scroll position.
+  // Capture the actual homepage entry viewport, not the last tested section.
+  await page.evaluate(() => {
+    history.replaceState(null, "", location.pathname + location.search);
+    window.scrollTo(0, 0);
+  });
+  await page.waitForFunction(() => window.scrollY === 0);
   await page.setViewportSize({ width: 320, height: 900 });
+  const mobileHero = await page.locator("header .hero").boundingBox();
+  assert.ok(mobileHero && mobileHero.y >= 0 && mobileHero.y < 900 && mobileHero.height > 0, "mobile homepage screenshot must include the visible hero at the top");
   await page.screenshot({ path: "artifacts/step-5-5/home-320.png", fullPage: false });
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.waitForFunction(() => window.scrollY === 0);
   await page.setViewportSize({ width: 1440, height: 1000 });
+  const desktopHero = await page.locator("header .hero").boundingBox();
+  assert.ok(desktopHero && desktopHero.y >= 0 && desktopHero.y < 1000 && desktopHero.height > 0, "desktop homepage screenshot must include the visible hero at the top");
   await page.screenshot({ path: "artifacts/step-5-5/home-1440.png", fullPage: false });
 
   await page.setViewportSize({ width: 320, height: 800 });
