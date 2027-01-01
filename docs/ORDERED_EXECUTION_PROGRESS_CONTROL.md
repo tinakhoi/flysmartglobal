@@ -256,3 +256,9 @@ For every checkbox above, record:
 - Fixed Site Validation Gemini quota handling: only explicit Google Free Tier daily-request quota markers are recorded as SKIPPED with a Step Summary; routing, malformed responses and other AI errors still fail.
 - Audit worksheet now records 80/85 route matchers with source plus static/regression-test evidence, 5 source-only (visa cross-check/intelligence/document types/official portals/reference data), and 0 OPEN rows. Partial evidence is not runtime certification.
 - Visa Engine on prior code candidate eb5d1cc passed 287/287 tests. The latest Safe Trip auth fix is awaiting its own pull-request CI run. Staging remote migration remains SKIPPED when Cloudflare D1 daily row-read quota returns code 7500; local migrations and Worker tests continue.
+
+
+## Run Failed — route registry/inventory synchronization corrected
+- Site Validation 53095920549 failed in Validate JavaScript, HTML references, sitemap and Emergency Assistance, specifically platform integration contract tests 12 and 13.
+- Root cause: adding the Safe Trip route-family authentication guard introduced the literal prefix matcher /api/safe-trip/, but the module registry shared API declarations and checked-in route inventory did not yet list this new prefix.
+- Product authentication guard and Safe Trip anonymous tests were not the cause. Added /api/safe-trip/ to sharedApi and docs/WORKER_API_ROUTE_INVENTORY.md with source line 1477. Rerun required before marking the fix passed.
