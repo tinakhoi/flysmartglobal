@@ -25,7 +25,7 @@ function fakeDb(options = {}) {
         async first() {
           if (!recordExists) return null;
           if (sql.includes("SELECT * FROM travel_safe_licenses")) {
-            return { id: this.args[0], rights_json: JSON.stringify(rights) };
+            return { id: this.args[0], version: "1.0", rights_json: JSON.stringify(rights) };
           }
           if (sql.includes("SELECT * FROM travel_safe_sources")) {
             return { id: this.args[0], license_id: "lic-1" };
@@ -67,6 +67,19 @@ test("only super admin can approve publication", async () => {
     kind: "source", id: "src-1", ...approval
   });
   assert.equal(result.status, 403);
+});
+
+test("licence approval is blocked when the exact version is unknown", async () => {
+  const db = fakeDb();
+  db.prepare = (sql) => ({
+    args: [],
+    bind(...args) { this.args=args; return this; },
+    async first() { return { id:this.args[0], version:"unspecified", rights_json:JSON.stringify({commercial_use:true,storage_allowed:true,modification_allowed:true,redistribution_allowed:true,attribution_required:true,attribution_implemented:true,share_alike_required:false,share_alike_implemented:false}) }; },
+    async run() { return {success:true}; }
+  });
+  const result = await reviewTravelSafeRegistry({DB:db},{id:"root-1",role:"super_admin"},{kind:"license",id:"lic-1",...approval});
+  assert.equal(result.status,409);
+  assert.equal(db.calls.length,0);
 });
 
 test("licence approval is blocked unless every required right is explicitly true", async () => {
