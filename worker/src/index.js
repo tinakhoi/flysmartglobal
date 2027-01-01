@@ -1024,8 +1024,10 @@ async function handle(request,env,executionCtx){
     const payload=await body(request);
     if(!payload||typeof payload!=="object"||Array.isArray(payload))return fail("Invalid immigration assistant request.",400);
     const usesSavedProfile=payload.useSavedTravelerProfile===true;
-    const hasInlineProfile=payload.travelerProfile!==undefined;
-    if((usesSavedProfile||hasInlineProfile)&&payload.profileContextConsent!==true)return fail("Explicit consent is required before sharing the saved Traveler Profile with the AI assistant.",403);
+    const profileFields=["passportNationality","additionalNationality","passportType","residenceCountry","destinationCountry","destinationAirportCode","purpose","departureDate","passportExpiry","stayDays","documents","routeLegs","airlineCode","flightNumber","nationality","countryCode"];
+    const hasDirectProfile=profileFields.some(key=>Object.prototype.hasOwnProperty.call(payload,key));
+    const hasInlineProfile=payload.travelerProfile!==undefined||payload.profile!==undefined;
+    if((usesSavedProfile||hasInlineProfile||hasDirectProfile)&&payload.profileContextConsent!==true)return fail("Explicit consent is required before sharing traveler profile information with the AI assistant.",403);
     let profile;
     if(usesSavedProfile){
       const profileUser=await currentUser(request,env);
@@ -1033,11 +1035,13 @@ async function handle(request,env,executionCtx){
       const saved=await env.DB.prepare("SELECT profile_json FROM traveler_profiles WHERE user_id=?").bind(profileUser.id).first();
       if(!saved)return fail("No saved Traveler Profile was found for this account.",404);
       try{profile=JSON.parse(saved.profile_json);}catch{return fail("Saved Traveler Profile is invalid. Please update it.",500);}
-    }else profile=hasInlineProfile?payload.travelerProfile:(payload.profile&&typeof payload.profile==="object"?payload.profile:payload);
+    }else if(payload.travelerProfile!==undefined)profile=payload.travelerProfile;
+    else if(payload.profile!==undefined)profile=payload.profile;
+    else profile=hasDirectProfile?payload:{};
     if(!profile||typeof profile!=="object"||Array.isArray(profile))return fail("Provide a valid Traveler Profile.",400);
     const question=String(payload.message||payload.question||"").trim();
     if(question.length<8||question.length>1200)return fail("Enter a question of 8–1,200 characters.",400);
-    const profileContextConsent=usesSavedProfile?true:payload.profileContextConsent===true;
+    const profileContextConsent=payload.profileContextConsent===true;
     const completeProfile=Boolean(profile.passportNationality&&profile.destinationCountry&&profile.passportType&&profile.purpose&&profile.departureDate);
     let readinessAssessment=null;
     if(completeProfile){
