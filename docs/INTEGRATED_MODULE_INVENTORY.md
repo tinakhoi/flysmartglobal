@@ -72,4 +72,10 @@ Those are documented *phases*, not assumed to be identical to the owner's separa
 2. After Cloudflare's D1 quota reset, verify remote migrations 0041–0043 and re-run only the failed mandatory staging migration job; then verify the staging Worker and API smoke.
 3. Complete the required Step 5 sequence and close its acceptance gaps before progressing to documented post-Step-5 phases.
 4. Map the owner's exact Steps 16–23 once their approved source specification is available.
-\n\n## AI Travel Intelligence — Phase 1 prototype\n\n- UI/UX prototype: `prototypes/ai-travel-intelligence/index.html`.\n- Field redundancy audit and Phase 1 acceptance checklist: `docs/AI_TRAVEL_INTELLIGENCE_PHASE1_UX_SPEC.md`.\n- The prototype is not connected to live APIs and does not replace the existing Pre-Booking Check. Owner approval is required before replacement or Phase 2 backend implementation.\n
+
+
+## AI Travel Intelligence — Phase 1 prototype
+
+- UI/UX prototype: `prototypes/ai-travel-intelligence/index.html`.
+- Field redundancy audit and Phase 1 acceptance checklist: `docs/AI_TRAVEL_INTELLIGENCE_PHASE1_UX_SPEC.md`.
+- The prototype is not connected to live APIs and does not replace the existing Pre-Booking Check. Owner approval is required before replacement or Phase 2 backend implementation.
