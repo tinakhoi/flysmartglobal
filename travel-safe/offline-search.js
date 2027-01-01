@@ -374,6 +374,22 @@
       return found.slice(0, Math.max(1, Math.min(100, Number(opts.limit) || 30)));
     }
 
+    async function browse(options) {
+      const opts = options || {};
+      const db = await open();
+      const tx = db.transaction(STORES.places, "readonly");
+      const all = await requestResult(tx.objectStore(STORES.places).getAll());
+      const bounds = Array.isArray(opts.bounds) && opts.bounds.length === 4 ? opts.bounds.map(Number) : null;
+      const found = all.filter(place => {
+        if (opts.category && opts.category !== "all" && place.category !== opts.category) return false;
+        const lat = Number(place.latitude), lon = Number(place.longitude);
+        if (bounds && (!Number.isFinite(lat) || !Number.isFinite(lon) ||
+            lon < bounds[0] || lat < bounds[1] || lon > bounds[2] || lat > bounds[3])) return false;
+        return true;
+      });
+      return found.slice(0, Math.max(1, Math.min(5000, Number(opts.limit) || 2000)));
+    }
+
     async function listPacks() {
       const db = await open();
       return requestResult(db.transaction(STORES.packs, "readonly").objectStore(STORES.packs).getAll());
@@ -405,7 +421,7 @@
       return { removed: true, pack_id: packId };
     }
 
-    return { installPack, search, listPacks, coverage, removePack };
+    return { installPack, search, browse, listPacks, coverage, removePack };
   }
 
   const api = {
@@ -415,6 +431,7 @@
     distanceKm,
     createStore,
     async search(query, options) { return createStore().search(query, options); },
+    async browse(options) { return createStore().browse(options); },
     async coverage() { return createStore().coverage(); },
     async listPacks() { return createStore().listPacks(); },
     async installPack(pack) { return createStore().installPack(pack); },
