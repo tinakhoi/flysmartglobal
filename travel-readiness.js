@@ -223,7 +223,8 @@
       if (button.dataset.action === "print") window.print();
     }));
   }
-  function open(event) { readinessReturnFocus = event?.detail?.trigger || document.activeElement; render(); panel.classList.add("is-open"); document.body.style.overflow = "hidden"; panel.querySelector('[data-action="close"]')?.focus(); }
+  function open(eventOrTrigger) { readinessReturnFocus = eventOrTrigger?.detail?.trigger || (typeof eventOrTrigger?.focus === "function" ? eventOrTrigger : document.activeElement); render(); panel.classList.add("is-open"); document.body.style.overflow = "hidden"; panel.querySelector('[data-action="close"]')?.focus(); }
+  window.__FSG_OPEN_READINESS__ = trigger => open(trigger || document.activeElement);
   function close() { panel.classList.remove("is-open"); document.body.style.overflow = ""; const target = readinessReturnFocus; readinessReturnFocus = null; if (target?.isConnected) target.focus(); else launch.focus(); }
   document.addEventListener("keydown", event => { if (event.key === "Escape" && panel.classList.contains("is-open")) close(); });
   window.addEventListener("fsg:language-changed", () => { if (panel.classList.contains("is-open")) render(); else launch.textContent = copy[lang()].button; });
