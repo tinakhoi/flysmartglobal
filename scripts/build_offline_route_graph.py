@@ -56,21 +56,22 @@ def access_profiles(tags):
     if is_denied(access):
         return set(), set()
     forward, reverse = set(), set()
-    if highway in WALK_HIGHWAYS and tags.get("foot") != "no":
+    if highway in WALK_HIGHWAYS and not is_denied(tags.get("foot")):
         forward.add("walk"); reverse.add("walk")
-    if highway in BIKE_HIGHWAYS and tags.get("bicycle") != "no":
+    if highway in BIKE_HIGHWAYS and not is_denied(tags.get("bicycle")):
         forward.add("bike"); reverse.add("bike")
     if highway in DRIVE_HIGHWAYS and not is_denied(tags.get("motor_vehicle") or tags.get("vehicle")):
         forward.add("drive"); reverse.add("drive")
+    bike_allowed = "bike" in forward
     one_way = str(tags.get("oneway","")).lower() in {"yes","1","true"} or tags.get("junction") == "roundabout"
     reverse_only = str(tags.get("oneway","")).lower() == "-1"
     if one_way:
         reverse.difference_update({"drive","bike"})
-        if tags.get("oneway:bicycle") == "no":
+        if bike_allowed and tags.get("oneway:bicycle") == "no":
             reverse.add("bike")
     elif reverse_only:
         forward.difference_update({"drive","bike"})
-        if tags.get("oneway:bicycle") == "no":
+        if bike_allowed and tags.get("oneway:bicycle") == "no":
             forward.add("bike")
     if tags.get("oneway:foot") == "yes":
         reverse.discard("walk")
