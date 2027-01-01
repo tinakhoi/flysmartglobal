@@ -9,6 +9,7 @@ test("rejects invalid region bounds",()=>assert.equal(routing.validManifest(mani
 test("rejects unsupported routing profiles",()=>assert.equal(routing.validManifest(manifest({profiles:["walk","teleport"]})),false));
 test("rejects duplicate routing profiles",()=>assert.equal(routing.validManifest(manifest({profiles:["walk","walk"]})),false));
 test("rejects non-same-origin graph downloads",()=>assert.equal(routing.validManifest(manifest({graph_url:"https://external.example/graph.json"})),false));
+test("rejects same-origin route URLs containing embedded credentials",()=>assert.equal(routing.validManifest(manifest({graph_url:"https://user:pass@flysmartglobal.pages.dev/travel-safe/routing/mx-cdmx.json"})),false));
 test("rejects graph archives above the safety limit",()=>assert.equal(routing.validManifest(manifest({graph_bytes:routing.maxGraphBytes+1})),false));
 
 function indexedGraph(oneway = false, profiles = ["walk", "drive", "bike"]) {
