@@ -1455,7 +1455,7 @@ async function handle(request,env,executionCtx){
 
   // Trusted contacts and consent-based live Safe Trip sharing.
   if(path==="/api/safe-trip/contacts"&&method==="GET"){
-    const rows=await env.DB.prepare("SELECT MIN(c.id) id,CASE WHEN SUM(CASE WHEN c.status='accepted' THEN 1 ELSE 0 END)>0 THEN 'accepted' ELSE 'pending' END status,u.email,MAX(c.created_at) created_at,MAX(CASE WHEN c.contact_user_id=? THEN 1 ELSE 0 END) incoming FROM trusted_contacts c JOIN users u ON u.id=CASE WHEN c.owner_id=? THEN c.contact_user_id ELSE c.owner_id END WHERE c.owner_id=? OR c.contact_user_id=? GROUP BY u.id ORDER BY MAX(c.created_at) DESC").bind(user.id,user.id,user.id,user.id).all();
+    const rows=await env.DB.prepare("SELECT MIN(c.id) id,CASE WHEN SUM(CASE WHEN c.status='accepted' THEN 1 ELSE 0 END)>0 THEN 'accepted' ELSE 'pending' END status,u.email,MAX(c.created_at) created_at,MAX(CASE WHEN c.contact_user_id=? THEN 1 ELSE 0 END) incoming FROM trusted_contacts c JOIN users u ON u.id=CASE WHEN c.owner_id=? THEN c.contact_user_id ELSE c.owner_id END WHERE c.owner_id=? OR c.contact_user_id=? GROUP BY u.id ORDER BY MAX(c.created_at) DESC LIMIT 100").bind(user.id,user.id,user.id,user.id).all();
     return json({ok:true,contacts:rows.results.map(x=>({...x,incoming:!!x.incoming}))},200,headers);
   }
   if(path==="/api/safe-trip/invite"&&method==="POST"){
@@ -1515,7 +1515,7 @@ async function handle(request,env,executionCtx){
   if(path==="/api/safe-trip/shares"&&method==="GET"){
     await env.DB.prepare("UPDATE live_shares SET active=0,stopped_at=strftime('%Y-%m-%dT%H:%M:%fZ','now'),ride_company='',vehicle_plate='',vehicle_color='',vehicle_model='',driver_name='',pickup='',destination='' WHERE active=1 AND expires_at<=strftime('%Y-%m-%dT%H:%M:%fZ','now')").run();
     await env.DB.prepare("DELETE FROM live_locations WHERE share_id IN (SELECT id FROM live_shares WHERE active=0)").run();
-    const rows=await env.DB.prepare("SELECT s.id,u.email,l.latitude,l.longitude,l.accuracy,l.updated_at,s.ride_company,s.vehicle_plate,s.vehicle_color,s.vehicle_model,s.driver_name,s.pickup,s.destination,s.share_minutes FROM live_shares s JOIN users u ON u.id=s.owner_id JOIN trusted_contacts c ON c.owner_id=s.owner_id AND c.contact_user_id=? AND c.status='accepted' LEFT JOIN live_locations l ON l.share_id=s.id WHERE s.active=1 AND s.expires_at>strftime('%Y-%m-%dT%H:%M:%fZ','now') AND l.updated_at>datetime('now','-2 minutes') ORDER BY l.updated_at DESC").bind(user.id).all();
+    const rows=await env.DB.prepare("SELECT s.id,u.email,l.latitude,l.longitude,l.accuracy,l.updated_at,s.ride_company,s.vehicle_plate,s.vehicle_color,s.vehicle_model,s.driver_name,s.pickup,s.destination,s.share_minutes FROM live_shares s JOIN users u ON u.id=s.owner_id JOIN trusted_contacts c ON c.owner_id=s.owner_id AND c.contact_user_id=? AND c.status='accepted' LEFT JOIN live_locations l ON l.share_id=s.id WHERE s.active=1 AND s.expires_at>strftime('%Y-%m-%dT%H:%M:%fZ','now') AND l.updated_at>datetime('now','-2 minutes') ORDER BY l.updated_at DESC LIMIT 100").bind(user.id).all();
     return json({ok:true,shares:rows.results.map(x=>({...x,ride_details:{company:x.ride_company,plate:x.vehicle_plate,color:x.vehicle_color,model:x.vehicle_model,driver:x.driver_name,pickup:x.pickup,destination:x.destination}}))},200,headers);
   }
   if(path==="/api/trips"&&method==="GET"){
