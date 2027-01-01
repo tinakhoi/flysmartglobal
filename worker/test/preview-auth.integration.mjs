@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { appendFile } from "node:fs/promises";
-import { isRegistrationThrottleResponse } from "./preview-auth-rate-limit.js";
+import { isD1DailyReadQuotaResponse, isRegistrationThrottleResponse } from "./preview-auth-rate-limit.js";
 
 const base = process.env.PREVIEW_URL;
 if (!base) throw new Error("PREVIEW_URL is required");
@@ -26,14 +26,27 @@ async function request(path, options = {}) {
 
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
 let ready = false;
+let d1QuotaBlocked = false;
 for (let attempt = 0; attempt < 24; attempt++) {
   try {
     const { response, data } = await request("/api/health");
+    if (isD1DailyReadQuotaResponse(response.status, data)) {
+      d1QuotaBlocked = true;
+      break;
+    }
     if (response.status === 200 && data.ok === true && data.environment === "staging" && data.capabilities?.partnerApplications === true) { ready = true; break; }
   } catch {}
   await delay(10000);
 }
-assert.equal(ready, true, "Staging account API did not become ready");
+if (d1QuotaBlocked) {
+  const message = "SKIPPED — A2 Preview authentication integration: staging /api/health returned the explicit D1_DAILY_ROW_READ_LIMIT response. Daily Cloudflare D1 read quota is exhausted; no auth test was treated as passed and no paid quota was enabled.";
+  console.warn(message);
+  if (process.env.GITHUB_STEP_SUMMARY) {
+    await appendFile(process.env.GITHUB_STEP_SUMMARY, "### A2 Preview authentication: SKIPPED (D1 daily read quota)\n\n" + message + "\n");
+  }
+} else {
+  assert.equal(ready, true, "Staging account API did not become ready");
+}
 
 // Staging enforces the same per-IP registration throttle as production.
 // Never weaken, bypass, or spend CI minutes waiting out this security control.
