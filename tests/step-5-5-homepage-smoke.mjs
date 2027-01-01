@@ -19,7 +19,7 @@ try {
   await dock.waitFor({ state: "visible" });
   assert.equal(await dock.locator(":scope > *").count(), 5, "mobile dock must have exactly five approved destinations");
   assert.deepEqual(await dock.locator("[data-nav-label]").allInnerTexts(), ["Home", "Explore", "My Trips", "Travel Safety Center", "Account"]);
-  const navContext = await page.evaluate(() => ({ pathname: location.pathname, hash: location.hash, active: [...document.querySelectorAll(".fsg-traveler-nav__mobile-dock [aria-current=page]")].map(el => el.dataset.navLabel) }));
+  const navContext = await page.evaluate(() => ({ pathname: location.pathname, hash: location.hash, active: [...document.querySelectorAll(".fsg-traveler-nav__mobile-dock [aria-current=page]")].map(el => el.querySelector("[data-nav-label]")?.dataset.navLabel) }));
   console.log("Mobile dock active-route context:", JSON.stringify(navContext));
   const expectedCurrent = navContext.hash === "#fsg-destination-discovery" ? "explore" : "home";
   assert.deepEqual(navContext.active, [expectedCurrent], "exactly the current homepage section must be marked active");
