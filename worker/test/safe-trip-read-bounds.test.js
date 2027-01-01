@@ -23,3 +23,12 @@ test("Safe Trip live-share viewer list is bounded and freshness-filtered", () =>
   assert.match(handler, /ORDER BY l\.updated_at DESC LIMIT 100/, "live-share results must have a hard SQL cap");
   assert.match(handler, /c\.contact_user_id=\? AND c\.status='accepted'/, "only accepted contacts may view shares");
 });
+
+test("Safe Trip location accuracy metadata is optional but bounded when supplied", () => {
+  const start = source.indexOf('if(path==="/api/safe-trip/share/location"&&method==="POST")');
+  assert.notEqual(start, -1, "location update route must exist");
+  const handler = source.slice(start, start + 2200);
+  assert.match(handler, /b\.accuracy!==undefined&&b\.accuracy!==null/);
+  assert.match(handler, /!Number\.isFinite\(b\.accuracy\)\|\|b\.accuracy<0\|\|b\.accuracy>100000/);
+  assert.match(handler, /Number\.isFinite\(b\.accuracy\)\?b\.accuracy:null/);
+});
