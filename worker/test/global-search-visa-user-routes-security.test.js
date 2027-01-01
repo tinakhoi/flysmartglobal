@@ -35,7 +35,7 @@ test("global search validates bounded inputs and rate-limits before storing quer
 test("destination intelligence has bounded input, rate limiting and private no-store responses",()=>{
   const r=block('if((path==="/api/chat"||path==="/api/destination/intelligence")&&method==="POST")','if(path==="/api/visa/assistant"&&method==="POST")');
   assert.match(r,/payload\|\|typeof payload!=="object"\|\|Array\.isArray\(payload\)/);
-  assert.match(r,/recent\?\.n\|\|0\)>=8/);
+  assert.match(r,/INSERT INTO auth_attempts\(id,attempt_key\) SELECT \?,\? WHERE[\s\S]*?julianday\(attempted_at\)>julianday\('now','-1 minute'\)\)<8/);
   assert.match(r,/travelIntelligenceLocalRate/);
   assert.match(r,/Cache-Control":"no-store/);
   assert.match(r,/ai_share_consent_at IS NOT NULL/);
