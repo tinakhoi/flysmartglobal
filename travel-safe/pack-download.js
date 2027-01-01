@@ -58,7 +58,7 @@
   }
 
   function validateEntry(entry) {
-    if (!entry || typeof entry.id !== "string" || !entry.id || typeof entry.version !== "string" ||
+    if (!entry || typeof entry.id !== "string" || !entry.id.trim() || entry.id !== entry.id.trim() || entry.id.length > 128 || typeof entry.version !== "string" || !entry.version.trim() ||
         !/^[a-f0-9]{64}$/i.test(String(entry.sha256 || "")) ||
         !Number.isSafeInteger(entry.size_bytes) || entry.size_bytes <= 0 || entry.size_bytes > MAX_PACK_BYTES) {
       throw new Error("Pack catalogue entry is incomplete or exceeds the 512 MB safety limit.");
@@ -81,7 +81,13 @@
     if (!catalogue || catalogue.schema_version !== 1 || !Array.isArray(catalogue.packs)) {
       throw new Error("Travel Pack catalogue has an invalid schema.");
     }
-    catalogue.packs.forEach(validateEntry);
+    if (catalogue.packs.length > 10000) throw new Error("Travel Pack catalogue exceeds the supported entry limit.");
+    const ids = new Set();
+    catalogue.packs.forEach(entry => {
+      validateEntry(entry);
+      if (ids.has(entry.id)) throw new Error("Travel Pack catalogue contains a duplicate package ID: " + entry.id);
+      ids.add(entry.id);
+    });
     return catalogue;
   }
 

@@ -14,6 +14,12 @@ try {
   await page.waitForFunction(() => !!window.FSGTravelSafeOffline && !!window.FSGTravelSafeOfflineUI && !!window.FSGTravelSafePackDownloads);
   const catalogue = await page.evaluate(() => window.FSGTravelSafePackDownloads.loadCatalog());
   assert.deepEqual(catalogue.packs,[],"No unreviewed or synthetic data may appear in the public pack catalogue.");
+  await page.route("**/travel-safe/packs/test-catalog.json",route=>route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({schema_version:1,packs:[{id:"duplicate",version:"1",url:"/travel-safe/packs/a.json",sha256:"a".repeat(64),size_bytes:10},{id:"duplicate",version:"2",url:"/travel-safe/packs/b.json",sha256:"b".repeat(64),size_bytes:10}]})}));
+  const duplicateCatalogueRejected=await page.evaluate(async()=>{try{await window.FSGTravelSafePackDownloads.loadCatalog("/travel-safe/packs/test-catalog.json");return false;}catch(error){return error.message.includes("duplicate package ID");}});
+  assert.equal(duplicateCatalogueRejected,true,"Catalogue must reject duplicate package IDs before download.");
+  await page.route("**/travel-safe/packs/test-catalog.json",route=>route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({schema_version:1,packs:[{id:"bad-version",version:" ",url:"/travel-safe/packs/a.json",sha256:"a".repeat(64),size_bytes:10}]})}));
+  const blankVersionRejected=await page.evaluate(async()=>{try{await window.FSGTravelSafePackDownloads.loadCatalog("/travel-safe/packs/test-catalog.json");return false;}catch(error){return error.message.includes("incomplete");}});
+  assert.equal(blankVersionRejected,true,"Catalogue must reject blank package versions.");
   await page.evaluate(async () => {
     const checksum = async value => Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify(value)))), byte => byte.toString(16).padStart(2, "0")).join("");
     const places = [
