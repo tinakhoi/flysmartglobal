@@ -244,7 +244,8 @@ test("OAG Flight Info refuses a lookup without a server-side subscription key",a
   globalThis.fetch=async()=>{called=true;throw new Error("OAG must not be called without a key");};
   try{
     const date=new Date(Date.now()+86400000).toISOString().slice(0,10);
-    const response=await worker.fetch(await adminOagReq("date="+date+"&origin=MEX",adminEnv()));
+    const env=adminEnv();
+    const response=await worker.fetch(await adminOagReq("date="+date+"&origin=MEX",env),env);
     const body=await response.json();
     assert.equal(response.status,200);
     assert.equal(body.status,"OAG_PROVIDER_NOT_CONFIGURED");
@@ -259,7 +260,7 @@ test("OAG Flight Info validates date, airport, carrier and flight-number query b
   try{
     const env=adminEnv({OAG_SUBSCRIPTION_KEY:"configured-test-key-123456"});
     for(const query of ["date=2027-02-30&origin=MEX","date=2027-01-15&origin=BADCODE","date=2027-01-15&carrier=A","date=2027-01-15&flightNumber=123"]){
-      const response=await worker.fetch(await adminOagReq(query,env));
+      const response=await worker.fetch(await adminOagReq(query,env),env);
       assert.equal(response.status,400);
     }
     assert.equal(called,false);
@@ -279,7 +280,8 @@ test("OAG Flight Info maps real provider fields and keeps the subscription key s
   };
   try{
     const date="2027-01-15",secret="configured-test-key-123456";
-    const response=await worker.fetch(await adminOagReq("date="+date+"&origin=MEX&destination=JFK&carrier=AM&flightNumber=123",adminEnv({OAG_SUBSCRIPTION_KEY:secret})));
+    const env=adminEnv({OAG_SUBSCRIPTION_KEY:secret});
+    const response=await worker.fetch(await adminOagReq("date="+date+"&origin=MEX&destination=JFK&carrier=AM&flightNumber=123",env),env);
     const body=await response.json();
     assert.equal(response.status,200);
     assert.equal(body.status,"OAG_SCHEDULE_RESULTS");
@@ -300,7 +302,8 @@ test("OAG authentication and quota failures are reported distinctly without fabr
   try{
     for(const [status,expected] of [[401,"OAG_AUTHENTICATION_FAILED"],[429,"OAG_QUOTA_OR_RATE_LIMIT"]]){
       globalThis.fetch=async()=>new Response(JSON.stringify({error:"provider response"}),{status});
-      const response=await worker.fetch(await adminOagReq("date=2027-01-15&origin=MEX",adminEnv({OAG_SUBSCRIPTION_KEY:"configured-test-key-123456"})));
+      const env=adminEnv({OAG_SUBSCRIPTION_KEY:"configured-test-key-123456"});
+      const response=await worker.fetch(await adminOagReq("date=2027-01-15&origin=MEX",env),env);
       const body=await response.json();
       assert.equal(response.status,200);
       assert.equal(body.status,expected);
