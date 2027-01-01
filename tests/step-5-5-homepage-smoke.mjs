@@ -64,6 +64,7 @@ try {
       search: document.querySelector("#fsg-home-global-search").getBoundingClientRect().toJSON(),
       quick: document.querySelector("#fsg-home-quick-actions").getBoundingClientRect().toJSON(),
       quickHeading: document.querySelector("#fsg-home-quick-title").getBoundingClientRect().toJSON(),
+      quickFirstCard: document.querySelector("#fsg-home-quick-actions .fsg-home-quick__item").getBoundingClientRect().toJSON(),
       dock: document.querySelector(".fsg-traveler-nav__mobile-dock").getBoundingClientRect().toJSON(),
       dockDisplay: getComputedStyle(document.querySelector(".fsg-traveler-nav__mobile-dock")).display,
       dockItems: [...document.querySelectorAll(".fsg-traveler-nav__mobile-dock > *")].map(el => el.getBoundingClientRect().toJSON())
@@ -71,7 +72,7 @@ try {
     assert.ok(metrics.page <= metrics.viewport, `horizontal overflow at ${width}px: ${metrics.page}px > ${metrics.viewport}px`);
     assert.ok(metrics.search.left >= 0 && metrics.search.right <= metrics.viewport, `homepage search clipped at ${width}px`);
     assert.ok(metrics.quick.left >= 0 && metrics.quick.right <= metrics.viewport, `quick actions clipped at ${width}px`);
-    assert.ok(metrics.quickHeading.bottom <= metrics.quick.top + 1, `Quick Booking heading overlaps cards at ${width}px`);
+    assert.ok(metrics.quickHeading.bottom <= metrics.quickFirstCard.top + 1, `Quick Booking heading overlaps first card at ${width}px`);
     if (width <= 760) {
       assert.notEqual(metrics.dockDisplay, "none", `mobile dock must be visible at ${width}px`);
       assert.ok(metrics.dock.left >= 0 && metrics.dock.right <= metrics.viewport, `mobile dock clipped at ${width}px`);
