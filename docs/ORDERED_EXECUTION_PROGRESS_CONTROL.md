@@ -426,3 +426,11 @@ The 10-day timeline is the delivery target, not a promise that quota/provider/se
 
 
 - Step 5.4 implementation commit cfbabe2 adds shared form/attribute localization for 12 non-native locales, protects native EN/ES/VI dictionaries, and injects the form translator into every localized HTML response. Exact-head Worker, locale-routing and Preview browser tests are pending; do not mark Step 5.4 complete yet.
+
+
+## Step 5.7A — atomic official-source candidate approval (2027-01-01)
+- Route review of `POST /api/admin/legal/source-candidates/review` found approval used two independent D1 writes: insert a monitored source, then mark the discovery candidate approved. If the second write failed, the source could remain registered while its candidate stayed pending; retry could create a second source record.
+- Replaced the split writes with one guarded D1 batch. The source insert requires the candidate to remain `needs_review`; the candidate transition requires the newly inserted source; both statements must report exactly one changed row. The FK from candidate `source_id` to `legal_sources` is preserved by inserting first.
+- Kept the existing human approval requirements: explicit confirmation, country/topic/jurisdiction/agency, separate HTTPS verification URL and bounded check interval. No candidate is automatically promoted to FSG-verified law.
+- Extended `worker/test/source-discovery.test.js` to assert one transactional batch containing both guarded statements. Exact-head Visa Engine CI completed with 311 tests passed and 0 failed. Site Validation was cancelled externally after earlier browser checks; this is not recorded as a test failure or a full pass.
+- Live Preview, remote D1 transaction/FK parity and full route method/CORS matrix remain pending. No paid provider, merge or Production deployment.
