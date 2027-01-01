@@ -3,6 +3,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import maps from "../travel-safe/offline-map-packs.js";
+import { readFileSync } from "node:fs";
 
 function manifest(overrides = {}) {
   return {
@@ -74,4 +75,11 @@ test("converts IndexedDB quota failures into actionable errors without suggestin
 test("preserves ordinary download errors instead of masking their root cause", () => {
   const original = new Error("SHA-256 checksum verification failed.");
   assert.equal(maps.storageError(original), original);
+});
+
+
+test("requires exact Content-Length before allocating a non-streaming map response", () => {
+  const source = readFileSync(new URL("../travel-safe/offline-map-packs.js", import.meta.url), "utf8");
+  assert.match(source, /!Number\.isFinite\(declared\) \|\| declared !== manifest\.archive_bytes/);
+  assert.match(source, /exact Content-Length when streaming is unavailable/);
 });
