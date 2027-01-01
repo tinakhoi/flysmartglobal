@@ -316,3 +316,11 @@ test("OAG normalization rejects incomplete provider rows rather than inventing r
   assert.equal(normalizeOagFlight({carrier:{iata:"AM"},flightNumber:"123",departure:{airport:{iata:"MEX"}}}),null);
   assert.equal(normalizeOagFlight({carrier:{iata:"AM"},flightNumber:"ABC",departure:{airport:{iata:"MEX"}},arrival:{airport:{iata:"JFK"}}}),null);
 });
+
+
+test("OAG schedule evaluation endpoint remains Admin-only and is not a public flight-number feed",async()=>{
+  const env=envWithDb({OAG_SUBSCRIPTION_KEY:"configured-test-key-123456"});
+  const response=await worker.fetch(new Request("https://api.example.test/api/aviation/oag-flights?date=2027-01-15&origin=MEX"),env);
+  assert.equal(response.status,403);
+  assert.match((await response.json()).error,/admin/i);
+});
