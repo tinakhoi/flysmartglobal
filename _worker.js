@@ -102,12 +102,12 @@ function injectSeo(html, requestUrl, locale, assetPath) {
     ...LOCALES.map(code => '<link rel="alternate" hreflang="' + languageTag(code) + '" href="' + escapeAttr(canonicalOrigin + pathFor(code)) + '">'),
     '<link rel="alternate" hreflang="x-default" href="' + escapeAttr(canonicalOrigin + assetPath) + '">'
   ].join("");
-  let result = String(html).replace(/<link\\b(?=[^>]*\\brel\\s*=\\s*["'](?:canonical|alternate)["'])[^>]*>/gi,"");
-  result = result.replace(/<html\\b([^>]*)>/i, (tag, attrs) => {
-    const clean = attrs.replace(/\\s(?:lang|dir)\\s*=\\s*(["'])[^"']*\\1/gi,"");
+  let result = String(html).replace(/<link\b(?=[^>]*\brel\s*=\s*["'](?:canonical|alternate)["'])[^>]*>/gi,"");
+  result = result.replace(/<html\b([^>]*)>/i, (tag, attrs) => {
+    const clean = attrs.replace(/\s(?:lang|dir)\s*=\s*(["'])[^"']*\1/gi,"");
     return '<html' + clean + ' lang="' + locale + '" dir="' + (locale === "ar" ? "rtl" : "ltr") + '">';
   });
-  return /<\\/head>/i.test(result) ? result.replace(/<\\/head>/i, links + "</head>") : links + result;
+  return /<\/head>/i.test(result) ? result.replace(/<\/head>/i, links + "</head>") : links + result;
 }
 
 async function servePage(request, env) {
