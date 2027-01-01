@@ -232,3 +232,11 @@ For every checkbox above, record:
 - Added `LIMIT 100` to account-scoped `GET /api/trips` and asserted it in `worker/test/trips.test.js`. Visa Engine run `53078124206` passed on code revision `67a976e749f2109e5ba35b168834cc5474dc0a60`, including the bounded-trip query test.
 - The next staging run `53078098526` for revision `8a71d3a47f314a9d1538b5c0baf756996fab80a9` was queued at last check to verify the updated trip-list cap through staging; do not claim this new limit has passed staging until that run finishes.
 - Latest Site Validation run `53078124171` on `67a976e...` is still in progress; static/browser/Preview acceptance must complete on a current revision. Older completed browser checks remain evidence only for their own revision.
+
+
+### Admin legal route authorization and bounded-queue contracts — latest
+- Added `worker/test/admin-legal-routes-contract.test.js` covering administrator-only access for legal source registry, sync-failure queue, source candidate review, discovery, legal-change queue/review and source monitor routes.
+- Added explicit Super Admin-only contract for global reference-data sync; it also checks the bounded batch size and audit event.
+- Added contracts for source snapshot access, source-verification writes, reviewer identity forwarding and audit logging. The legal-monitor helper contracts verify fixed result caps for source registry (500), source snapshots (12) and pending legal changes (100).
+- These are source-contract tests, not D1-backed HTTP/RBAC integration tests. Admin source candidate/sync-failure helper implementations, unsupported-method behavior, write rate limits and Preview role-matrix behavior still require separate review. Do not upgrade these routes to fully accepted based on static tests alone.
+- Added this slice on branch `build/global-integrated-platform`; Visa Engine CI must pass on the new HEAD before this evidence is accepted. Site Validation A2 Preview Authentication remains independently in progress on the preceding candidate.
