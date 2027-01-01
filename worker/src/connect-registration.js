@@ -118,9 +118,11 @@ async function verifyRegistration(request,env,headers){
     await env.DB.prepare("DELETE FROM verification_challenges WHERE id=?").bind(challengeId).run();
     return fail("The verification code has expired. Start registration again.",410);
   }
-  if(Number(draft.failed_attempts)>=Number(draft.max_attempts))return fail("Too many incorrect codes. Start registration again.",429);
+  // Reserve one verification attempt atomically before checking the code.
+  // This prevents concurrent requests from racing past the per-challenge limit.
+  const attempt=await env.DB.prepare("UPDATE verification_challenges SET failed_attempts=failed_attempts+1 WHERE id=? AND consumed_at IS NULL AND failed_attempts<max_attempts").bind(challengeId).run();
+  if(Number(attempt?.meta?.changes||0)!==1)return fail("Too many verification attempts. Start registration again.",429);
   if(!safeEqual(await sign(challengeId+"|"+code,env.SESSION_SECRET),draft.challenge_hash)){
-    await env.DB.prepare("UPDATE verification_challenges SET failed_attempts=failed_attempts+1 WHERE id=? AND consumed_at IS NULL").bind(challengeId).run();
     return fail("The verification code is incorrect.",401);
   }
   const duplicate=await env.DB.prepare("SELECT id FROM users WHERE email=? COLLATE NOCASE").bind(draft.email).first();
