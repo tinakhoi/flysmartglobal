@@ -710,9 +710,15 @@ async function handle(request,env,executionCtx){
     const offsetRaw=url.searchParams.get("offset")||"0",offset=Number(offsetRaw);
     if(!/^[A-Z]{2}$/.test(country)||!/^\d{1,6}$/.test(offsetRaw)||!Number.isSafeInteger(offset)||offset<0||offset>100000)return fail("Choose a valid ISO-2 country and airport result offset.");
     const rateKey=await sign("freeairportdb|"+(request.headers.get("CF-Connecting-IP")||"unknown"),env.SESSION_SECRET);
-    const recent=await env.DB.prepare("SELECT COUNT(*) AS n FROM auth_attempts WHERE attempt_key=? AND attempted_at>datetime('now','-1 minute')").bind(rateKey).first();
-    if(Number(recent?.n||0)>=60)return fail("Airport directory rate limit reached. Please wait before loading more results.",429);
-    await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) VALUES(?,?)").bind(randomId(),rateKey).run();
+    let rateClaim;
+    try{
+      rateClaim=await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) SELECT ?,? WHERE (SELECT COUNT(*) FROM auth_attempts WHERE attempt_key=? AND attempted_at>datetime('now','-1 minute'))<60").bind(randomId(),rateKey,rateKey).run();
+    }catch(error){
+      const reason=String(error?.message||error);
+      if(/daily row read limit|exceeded.*row read|D1.*(?:quota|limit)/i.test(reason))return json({ok:false,status:"AIRPORT_RATE_LIMIT_UNAVAILABLE",airports:[],error:"The D1 daily quota prevents checking the airport directory rate limit. No provider request was made."},503,headers);
+      throw error;
+    }
+    if(Number(rateClaim?.meta?.changes||0)!==1)return fail("Airport directory rate limit reached. Please wait before loading more results.",429);
     const cache=globalThis.caches?.default,cacheRequest=new Request(request.url);
     if(cache){const cached=await cache.match(cacheRequest);if(cached)return new Response(cached.body,cached);}
     const upstream=new URL("https://api.freeairportdb.com/v1/airports");
