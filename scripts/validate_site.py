@@ -3,6 +3,7 @@
 """Dependency-free static checks for the FLYSMARTGLOBAL Pages site."""
 from html.parser import HTMLParser
 from pathlib import Path
+import json
 import subprocess
 import re
 import sqlite3
@@ -1232,7 +1233,6 @@ if pack_catalog.exists():
         errors.append(f"Step 5.0 Travel Pack catalogue JSON is invalid: {exc}")
 
 if source_registry.exists() and license_registry.exists():
-    import json
     try:
         sources = json.loads(source_registry.read_text(encoding="utf-8"))
         licenses = json.loads(license_registry.read_text(encoding="utf-8"))
