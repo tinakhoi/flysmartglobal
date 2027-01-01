@@ -15,13 +15,14 @@ async function signature(value) {
   return btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
 }
 
-function makeEnv() {
+function makeEnv({ failTripRateLimit = false } = {}) {
   const users = new Map([
     ["user-a", { id: "user-a", email: "a@example.com", role: "user", status: "active" }],
     ["user-b", { id: "user-b", email: "b@example.com", role: "user", status: "active" }]
   ]);
   const sessions = new Map();
   const trips = new Map();
+  const rateClaims = new Map();
   const env = {
     SITE_ORIGIN: ORIGIN,
     SESSION_SECRET: SECRET,
@@ -58,6 +59,14 @@ function makeEnv() {
             return { results: [] };
           },
           async run() {
+            if (sql.includes("INSERT INTO auth_attempts(id,attempt_key) SELECT ?,? WHERE (SELECT COUNT(*) FROM auth_attempts")) {
+              if (failTripRateLimit) throw new Error("D1 daily row read limit exceeded");
+              const [, rateKey, lookupKey] = this.params;
+              const count = rateClaims.get(lookupKey) || 0;
+              if (count >= 60) return { meta: { changes: 0 } };
+              rateClaims.set(lookupKey, count + 1);
+              return { meta: { changes: 1 } };
+            }
             if (sql.includes("INSERT INTO trips(")) {
               const [id, user_id, client_id, origin, destination, start, end, notes] = this.params;
               if (client_id && [...trips.values()].some(item => item.user_id === user_id && item.client_id === client_id)) {
@@ -87,7 +96,7 @@ function makeEnv() {
       }
     }
   };
-  return { env, users, sessions, trips };
+  return { env, users, sessions, trips, rateClaims };
 }
 
 async function cookieFor(sessions, userId, sid) {
@@ -190,4 +199,36 @@ test("My Trips rejects invalid dates, reversed dates, invalid client IDs and ove
     assert.equal(response.status, 400);
     assert.equal((await readJson(response)).ok, false);
   }
+});
+
+
+test("My Trips write rate limit is account-scoped and capped at 60 writes per minute", async () => {
+  const { env, sessions, trips, rateClaims } = makeEnv();
+  const cookieA = await cookieFor(sessions, "user-a", "session-a");
+  const payload = { clientId: "rate-limit-trip", origin: "CDMX", destination: "Tokyo", start: "", end: "", notes: "" };
+
+  for (let index = 0; index < 60; index++) {
+    const response = await worker.fetch(request("/api/trips", "POST", payload, cookieA), env);
+    assert.ok([200, 201].includes(response.status), `write ${index + 1} should be admitted`);
+  }
+  const limited = await worker.fetch(request("/api/trips", "POST", payload, cookieA), env);
+  assert.equal(limited.status, 429);
+  assert.equal(trips.size, 1, "idempotent sync must not create duplicate rows");
+  assert.equal([...rateClaims.values()][0], 60);
+
+  const cookieB = await cookieFor(sessions, "user-b", "session-b");
+  const otherAccount = await worker.fetch(request("/api/trips", "POST", payload, cookieB), env);
+  assert.equal(otherAccount.status, 201, "one account's limit must not block another account");
+});
+
+test("My Trips write rate limit fails closed when D1 quota prevents the claim", async () => {
+  const { env, sessions, trips } = makeEnv({ failTripRateLimit: true });
+  const cookie = await cookieFor(sessions, "user-a", "session-a");
+  const response = await worker.fetch(request("/api/trips", "POST", {
+    clientId: "quota-blocked-trip", destination: "Kyoto", start: "", end: "", notes: ""
+  }, cookie), env);
+  assert.equal(response.status, 503);
+  const payload = await readJson(response);
+  assert.equal(payload.status, "TRIP_WRITE_RATE_LIMIT_UNAVAILABLE");
+  assert.equal(trips.size, 0, "quota failure must not mutate trips");
 });
