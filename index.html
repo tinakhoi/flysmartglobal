@@ -5048,5 +5048,14 @@ if(SpeechRecognitionAPI){
   <script src="/travel-safe/offline-map-ui.js?v=step5-0-1" defer></script>
   <script src="/travel-safe/pack-download.js?v=step5-0-1" defer></script>
   <script src="/travel-safe/offline-search-ui.js?v=step5-0-1" defer></script>
+  <script>
+    // Register the PWA worker so the offline shell and approved map engine can be cached.
+    if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+      window.addEventListener("load", function () {
+        navigator.serviceWorker.register("/sw.js", { scope: "/", updateViaCache: "none" })
+          .catch(function (error) { console.warn("FLYSMARTGLOBAL offline support could not be enabled.", error); });
+      }, { once: true });
+    }
+  </script>
 </body>
 </html>
