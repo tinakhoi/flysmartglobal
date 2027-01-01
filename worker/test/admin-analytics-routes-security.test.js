@@ -32,7 +32,7 @@ test("admin reports validate grouping, timezone, date range and bounded bucket c
   assert.match(route, /allowedTimezones=\["UTC","America\/Mexico_City","America\/New_York","Europe\/London","Asia\/Tokyo"\]/);
   assert.match(route, /validDate\(to\)/);
   assert.match(route, /from>to/);
-  assert.match(route, /daily\?366:groupBy==="weekly"\?260:groupBy==="monthly"\?120:50/);
+  assert.match(route, /groupBy==="daily"\?366:groupBy==="weekly"\?260:groupBy==="monthly"\?120:50/);
   assert.match(route, /GROUP BY period ORDER BY period ASC/);
 });
 
