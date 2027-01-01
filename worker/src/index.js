@@ -1574,6 +1574,19 @@ async function handle(request,env,executionCtx){
     const rows=await env.DB.prepare("SELECT s.id,u.email,l.latitude,l.longitude,l.accuracy,l.updated_at,s.ride_company,s.vehicle_plate,s.vehicle_color,s.vehicle_model,s.driver_name,s.pickup,s.destination,s.share_minutes FROM live_shares s JOIN users u ON u.id=s.owner_id JOIN trusted_contacts c ON c.owner_id=s.owner_id AND c.contact_user_id=? AND c.status='accepted' LEFT JOIN live_locations l ON l.share_id=s.id WHERE s.active=1 AND s.expires_at>strftime('%Y-%m-%dT%H:%M:%fZ','now') AND l.updated_at>datetime('now','-2 minutes') ORDER BY l.updated_at DESC LIMIT 100").bind(user.id).all();
     return json({ok:true,shares:rows.results.map(x=>({...x,ride_details:{company:x.ride_company,plate:x.vehicle_plate,color:x.vehicle_color,model:x.vehicle_model,driver:x.driver_name,pickup:x.pickup,destination:x.destination}}))},200,headers);
   }
+  const tripWriteRequest=(path==="/api/trips"&&method==="POST")||(/^\\/api\\/trips\\/[\\w-]+$/.test(path)&&["PUT","DELETE"].includes(method));
+  if(tripWriteRequest){
+    const rateKey=await sign("trips-write|"+user.id,env.SESSION_SECRET);
+    let rateClaim;
+    try{
+      rateClaim=await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) SELECT ?,? WHERE (SELECT COUNT(*) FROM auth_attempts WHERE attempt_key=? AND attempted_at>datetime('now','-1 minute'))<60").bind(randomId(),rateKey,rateKey).run();
+    }catch(error){
+      const reason=String(error?.message||error);
+      if(/daily row read limit|exceeded.*row read|D1.*(?:quota|limit)/i.test(reason))return json({ok:false,status:"TRIP_WRITE_RATE_LIMIT_UNAVAILABLE",error:"The D1 daily quota prevents checking the My Trips write limit. No trip change was made."},503,headers);
+      throw error;
+    }
+    if(Number(rateClaim?.meta?.changes||0)!==1)return fail("My Trips write rate limit reached. Please wait before saving changes.",429);
+  }
   if(path==="/api/trips"&&method==="GET"){
     const rows=await env.DB.prepare("SELECT id,client_id,origin,destination,start_date AS start,end_date AS end,notes,created_at,updated_at FROM trips WHERE user_id=? ORDER BY start_date,created_at DESC LIMIT 100").bind(user.id).all();return json({ok:true,trips:rows.results},200,headers);
   }
