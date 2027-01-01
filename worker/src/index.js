@@ -280,9 +280,8 @@ async function handle(request,env,executionCtx){
     const requestBody=await body(request);
     if(!requestBody||typeof requestBody!=="object")return fail("Invalid location search request.",400);
     const rateKey=await sign("emergency-location|"+(request.headers.get("CF-Connecting-IP")||"unknown"),env.SESSION_SECRET);
-    const attempts=await env.DB.prepare("SELECT COUNT(*) AS n FROM auth_attempts WHERE attempt_key=? AND attempted_at>datetime('now','-1 minute')").bind(rateKey).first();
-    if(Number(attempts?.n||0)>=40)return fail("Emergency location search rate limit reached. Please wait a moment.",429);
-    await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) VALUES(?,?)").bind(randomId(),rateKey).run();
+    const rateClaim=await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) SELECT ?,? WHERE (SELECT COUNT(*) FROM auth_attempts WHERE attempt_key=? AND attempted_at>datetime('now','-1 minute'))<40").bind(randomId(),rateKey,rateKey).run();
+    if(Number(rateClaim?.meta?.changes||0)!==1)return fail("Emergency location search rate limit reached. Please wait a moment.",429);
     const userAgent=String(env.METNO_USER_AGENT||"FLYSMARTGLOBAL/1.0 (https://flysmartglobal.pages.dev)").slice(0,200);
     if(path==="/api/emergency/geocode"){
       const query=String(requestBody.q||"").trim().slice(0,160),rawLat=requestBody.lat,rawLon=requestBody.lon;
@@ -389,10 +388,9 @@ async function handle(request,env,executionCtx){
     const categories=["flights","hotels","cars","transfers","tours","esim","insurance","other"];
     if(!providers.includes(b.provider)||!categories.includes(b.category)||!FSG_LOCALES.has(b.language)||!b.sourcePath.startsWith("/")||b.sourcePath.startsWith("//")||b.sourcePath.length>180)return fail("Unsupported affiliate click event.");
     const rateKey=await sha("affiliate-click|"+(request.headers.get("CF-Connecting-IP")||"unknown"));
-    const attempts=await env.DB.prepare("SELECT COUNT(*) AS n FROM auth_attempts WHERE attempt_key=? AND attempted_at>datetime('now','-1 minute')").bind(rateKey).first();
-    if(Number(attempts?.n||0)>=60)return fail("Click event rate limit reached.",429);
+    const rateClaim=await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) SELECT ?,? WHERE (SELECT COUNT(*) FROM auth_attempts WHERE attempt_key=? AND attempted_at>datetime('now','-1 minute'))<60").bind(randomId(),rateKey,rateKey).run();
+    if(Number(rateClaim?.meta?.changes||0)!==1)return fail("Click event rate limit reached.",429);
     await env.DB.prepare("DELETE FROM auth_attempts WHERE attempted_at<datetime('now','-1 day')").run();
-    await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) VALUES(?,?)").bind(randomId(),rateKey).run();
     try{await env.DB.prepare("INSERT INTO affiliate_clicks(click_id,provider,category,language,source_path) VALUES(?,?,?,?,?)").bind(b.clickId,b.provider,b.category,b.language,b.sourcePath).run();}
     catch(error){if(isUniqueConstraintError(error))return json({ok:true,accepted:false,duplicate:true},200,headers);console.error("Affiliate click could not be persisted",String(error?.message||error).slice(0,180));return fail("Affiliate click tracking is temporarily unavailable.",503);}
     return json({ok:true,accepted:true},202,headers);
@@ -772,9 +770,8 @@ async function handle(request,env,executionCtx){
     if(!validateFlightLookup({carrier,flightNumber,date,origin})||!validDate(date))return fail("Choose a valid carrier, flight number, departure date and optional origin IATA code.");
     if(!env.FLIGHTBYTE_API_KEY)return json({ok:true,status:"FLIGHTBYTE_PROVIDER_NOT_CONFIGURED",flight:null,message:"Flight status lookup is not connected. Add FLIGHTBYTE_API_KEY as a Cloudflare Worker production secret to enable it."},200,headers);
     const rateKey=await sign("flightbyte-lookup|"+(request.headers.get("CF-Connecting-IP")||"unknown"),env.SESSION_SECRET);
-    const recent=await env.DB.prepare("SELECT COUNT(*) AS n FROM auth_attempts WHERE attempt_key=? AND attempted_at>datetime('now','-1 minute')").bind(rateKey).first();
-    if(Number(recent?.n||0)>=20)return fail("Flight status lookup rate limit reached. Please wait before trying again.",429);
-    await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) VALUES(?,?)").bind(randomId(),rateKey).run();
+    const rateClaim=await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) SELECT ?,? WHERE (SELECT COUNT(*) FROM auth_attempts WHERE attempt_key=? AND attempted_at>datetime('now','-1 minute'))<20").bind(randomId(),rateKey,rateKey).run();
+    if(Number(rateClaim?.meta?.changes||0)!==1)return fail("Flight status lookup rate limit reached. Please wait before trying again.",429);
     const refresh=url.searchParams.get("refresh")==="1";
     const cache=globalThis.caches?.default,cacheRequest=new Request(request.url);
     if(cache&&!refresh){const cached=await cache.match(cacheRequest);if(cached)return new Response(cached.body,cached);}
@@ -922,11 +919,8 @@ async function handle(request,env,executionCtx){
       cacheKey.searchParams.set("airport",airport);cacheKey.searchParams.set("airline",operator);cacheKey.searchParams.set("date",date);
       if(cache){const cached=await cache.match(new Request(cacheKey.toString()));if(cached)return new Response(cached.body,cached);}
       const rateKey=await sign("oag-schedule|"+(request.headers.get("CF-Connecting-IP")||"unknown"),env.SESSION_SECRET);
-      const recent=await env.DB.prepare("SELECT COUNT(*) AS n FROM auth_attempts WHERE attempt_key=? AND attempted_at>datetime('now','-10 seconds')").bind(rateKey).first();
-      if(Number(recent?.n||0)>0)return json({ok:true,status:"SCHEDULE_RATE_LIMITED",provider:"OAG Flight Info API",flights:[],message:"Please wait 10 seconds before another live schedule lookup."},200,headers);
-      const daily=await env.DB.prepare("SELECT COUNT(*) AS n FROM auth_attempts WHERE attempt_key=? AND attempted_at>datetime('now','-1 day')").bind(rateKey).first();
-      if(Number(daily?.n||0)>=50)return json({ok:true,status:"SCHEDULE_RATE_LIMITED",provider:"OAG Flight Info API",flights:[],message:"Daily live schedule lookup limit reached."},200,headers);
-      await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) VALUES(?,?)").bind(randomId(),rateKey).run();
+      const rateClaim=await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) SELECT ?,? WHERE (SELECT COUNT(*) FROM auth_attempts WHERE attempt_key=? AND attempted_at>datetime('now','-10 seconds'))=0 AND (SELECT COUNT(*) FROM auth_attempts WHERE attempt_key=? AND attempted_at>datetime('now','-1 day'))<50").bind(randomId(),rateKey,rateKey,rateKey).run();
+      if(Number(rateClaim?.meta?.changes||0)!==1)return json({ok:true,status:"SCHEDULE_RATE_LIMITED",provider:"OAG Flight Info API",flights:[],message:"Please wait 10 seconds or retry after the daily lookup limit resets."},200,headers);
       // OAG Flight Info v2 requires both departure and arrival date filters.
       // Include the previous local calendar day for overnight services arriving on `date`.
       const departureDate=new Date(Date.parse(date+"T00:00:00Z")-86400000).toISOString().slice(0,10);
@@ -973,11 +967,8 @@ async function handle(request,env,executionCtx){
     cacheKey.searchParams.set("airport",airport);cacheKey.searchParams.set("airline",operator);cacheKey.searchParams.set("date",date);
     if(cache){const cached=await cache.match(new Request(cacheKey.toString()));if(cached)return new Response(cached.body,cached);}
     const rateKey=await sign("flightaware-schedule|"+(request.headers.get("CF-Connecting-IP")||"unknown"),env.SESSION_SECRET);
-    const recent=await env.DB.prepare("SELECT COUNT(*) AS n FROM auth_attempts WHERE attempt_key=? AND attempted_at>datetime('now','-10 seconds')").bind(rateKey).first();
-    if(Number(recent?.n||0)>0)return json({ok:true,status:"SCHEDULE_RATE_LIMITED",provider:"FlightAware AeroAPI",flights:[],message:"Please wait 10 seconds before another live schedule lookup."},200,headers);
-    const daily=await env.DB.prepare("SELECT COUNT(*) AS n FROM auth_attempts WHERE attempt_key=? AND attempted_at>datetime('now','-1 day')").bind(rateKey).first();
-    if(Number(daily?.n||0)>=50)return json({ok:true,status:"SCHEDULE_RATE_LIMITED",provider:"FlightAware AeroAPI",flights:[],message:"Daily live schedule lookup limit reached."},200,headers);
-    await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) VALUES(?,?)").bind(randomId(),rateKey).run();
+    const rateClaim=await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) SELECT ?,? WHERE (SELECT COUNT(*) FROM auth_attempts WHERE attempt_key=? AND attempted_at>datetime('now','-10 seconds'))=0 AND (SELECT COUNT(*) FROM auth_attempts WHERE attempt_key=? AND attempted_at>datetime('now','-1 day'))<50").bind(randomId(),rateKey,rateKey,rateKey).run();
+    if(Number(rateClaim?.meta?.changes||0)!==1)return json({ok:true,status:"SCHEDULE_RATE_LIMITED",provider:"FlightAware AeroAPI",flights:[],message:"Please wait 10 seconds or retry after the daily lookup limit resets."},200,headers);
     const upstream=new URL("https://aeroapi.flightaware.com/aeroapi/airports/"+encodeURIComponent(airport)+"/flights/scheduled_arrivals");
     upstream.searchParams.set("airline",operator);upstream.searchParams.set("start",date);upstream.searchParams.set("end",new Date(Date.parse(date+"T00:00:00Z")+86400000).toISOString().slice(0,10));upstream.searchParams.set("max_pages","1");
     let payload;
@@ -1115,9 +1106,8 @@ async function handle(request,env,executionCtx){
     if((country&&!/^[A-Z]{2}$/.test(country))||(passport&&!/^[A-Z]{2}$/.test(passport))||!["visitor","student","worker","resident"].includes(profile)||!["all","immigration","driving","license","vehicle","rights","news"].includes(topic))return fail("Invalid country, traveler profile or search topic.",400);
     const rateKey=await sign("global-search|"+(request.headers.get("CF-Connecting-IP")||"unknown"),env.SESSION_SECRET);
     await env.DB.prepare("DELETE FROM auth_attempts WHERE attempt_key=? AND julianday(attempted_at)<julianday('now','-1 day')").bind(rateKey).run();
-    const recent=await env.DB.prepare("SELECT COUNT(*) AS n FROM auth_attempts WHERE attempt_key=? AND julianday(attempted_at)>julianday('now','-1 minute')").bind(rateKey).first();
-    if(Number(recent?.n||0)>=10)return fail("Global search rate limit reached. Please wait before searching again.",429);
-    await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) VALUES(?,?)").bind(randomId(),rateKey).run();
+    const rateClaim=await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) SELECT ?,? WHERE (SELECT COUNT(*) FROM auth_attempts WHERE attempt_key=? AND julianday(attempted_at)>julianday('now','-1 minute'))<10").bind(randomId(),rateKey,rateKey).run();
+    if(Number(rateClaim?.meta?.changes||0)!==1)return fail("Global search rate limit reached. Please wait before searching again.",429);
     const queryParts=[keyword,countryName?"destination "+countryName:country?"destination country "+country:"",passportName?"passport nationality "+passportName:passport?"passport nationality "+passport:"",profile==="visitor"?"tourist visitor":profile,topic==="all"?"":topic==="news"?"travel news latest updates":topic,topic==="immigration"?"official government immigration visa entry requirements":topic==="driving"||topic==="license"||topic==="vehicle"?"official government driving transport authority":topic==="rights"?"official government public services rights":""].filter(Boolean);
     const searchQuery=queryParts.join(" ").slice(0,500),queryId=randomId(),requesterHash=await sign("global-search-requester|"+(request.headers.get("CF-Connecting-IP")||"unknown"),env.SESSION_SECRET);
     await env.DB.prepare("INSERT INTO global_search_queries(id,query_text,country_code,passport_country_code,traveler_profile,topic,language,provider,status,requester_hash) VALUES(?,?,?,?,?,?,?,?,?,?)").bind(queryId,searchQuery,country||null,passport||null,profile,topic,language,"Brave Search",env.BRAVE_SEARCH_API_KEY?"pending":"not_configured",requesterHash).run();
@@ -1199,9 +1189,8 @@ async function handle(request,env,executionCtx){
   if(path==="/api/visa/assistant"&&method==="POST"){
     try {
       const rateKey=await sign("visa-assistant|"+(request.headers.get("CF-Connecting-IP")||"unknown"),env.SESSION_SECRET);
-      const recent=await env.DB.prepare("SELECT COUNT(*) AS n FROM auth_attempts WHERE attempt_key=? AND attempted_at>datetime('now','-1 minute')").bind(rateKey).first();
-      if(Number(recent?.n||0)>=10)return fail("Immigration assistant rate limit reached. Please wait before trying again.",429);
-      await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) VALUES(?,?)").bind(randomId(),rateKey).run();
+      const rateClaim=await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) SELECT ?,? WHERE (SELECT COUNT(*) FROM auth_attempts WHERE attempt_key=? AND attempted_at>datetime('now','-1 minute'))<10").bind(randomId(),rateKey,rateKey).run();
+      if(Number(rateClaim?.meta?.changes||0)!==1)return fail("Immigration assistant rate limit reached. Please wait before trying again.",429);
       const result=await answerVisaQuestion(env,await body(request));
       if(!result.ok)return fail(result.error,result.status||400);
       return json(result,200,{...headers,"Cache-Control":"no-store"});
