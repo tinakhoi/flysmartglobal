@@ -2199,14 +2199,25 @@ if(SpeechRecognitionAPI){
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ message: question, language: lang.value })
     };
-    let response = await fetch('/api/chat', chatRequest);
+    const directWorkerChatUrl = 'https://flysmartglobal-api.tinakhoi0303.workers.dev/api/chat';
+    let response;
+    try {
+      response = await fetch('/api/chat', chatRequest);
+    } catch (bridgeError) {
+      // A network-level Pages bridge failure rejects fetch() before an HTTP
+      // response exists. Retry through the existing first-party API Worker.
+      console.warn('Pages chat bridge network failure; retrying through the first-party API Worker.',
+        bridgeError && bridgeError.message ? bridgeError.message : bridgeError);
+      response = await fetch(directWorkerChatUrl, chatRequest);
+    }
 
-    // Cloudflare Pages may return an empty 405 before the advanced Worker
-    // bridge is reached. Fall back to the existing first-party API Worker.
-    // Its CORS allowlist already includes the Pages and custom production domains.
-    if (response.status === 405) {
-      console.warn('Pages chat route returned HTTP 405; retrying through the first-party API Worker.');
-      response = await fetch('https://flysmartglobal-api.tinakhoi0303.workers.dev/api/chat', chatRequest);
+    // Some Pages configurations return 404/405 before the API bridge runs.
+    // Retry those HTTP routing failures through the same existing API Worker.
+    // Its CORS allowlist includes the Pages and custom production domains.
+    if (response.status === 404 || response.status === 405) {
+      console.warn('Pages chat route returned HTTP ' + response.status +
+        '; retrying through the first-party API Worker.');
+      response = await fetch(directWorkerChatUrl, chatRequest);
     }
 
     // Do not call response.json() blindly: an empty Pages/Worker response
