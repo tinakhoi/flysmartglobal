@@ -118,21 +118,24 @@ else:
     elif not local_remove:
         errors.append("My Trips device-only removal handler could not be verified")
 
-# Global visa source discovery must remain review-gated and secret-backed.
+# Visa-source collection must remain free and limited to public official sources.
 discovery_file = ROOT / "worker/src/source-discovery.js"
 worker_index_file = ROOT / "worker/src/index.js"
 if not discovery_file.exists():
     errors.append("Global official-source discovery module is missing")
 else:
     discovery = discovery_file.read_text(encoding="utf-8")
-    for token in ("BRAVE_SEARCH_API_KEY", "X-Subscription-Token", "legal_source_discovery_candidates", "reviewLegalSourceCandidate", "six-hour discovery cooldown"):
+    for token in ("ZERO_COST_OFFICIAL_SOURCE_CATALOGUE_ONLY", "legal_source_discovery_candidates", "reviewLegalSourceCandidate"):
         if token not in discovery:
-            errors.append(f"Global source discovery is missing a required safeguard: {token}")
+            errors.append(f"Free official-source discovery is missing a required contract: {token}")
+    for forbidden in ("api.search.brave.com", "BRAVE_SEARCH_API_KEY", "X-Subscription-Token"):
+        if forbidden in discovery:
+            errors.append(f"Visa-source collection must not use paid search: {forbidden}")
 if worker_index_file.exists():
     worker_index = worker_index_file.read_text(encoding="utf-8")
-    for token in ("runGlobalSourceDiscovery(env)", "/api/admin/legal/source-candidates", "/api/admin/legal/source-candidates/review", "globalSourceDiscovery:Boolean(env.BRAVE_SEARCH_API_KEY)"):
+    for token in ("runGlobalSourceDiscovery(env)", "/api/admin/legal/source-candidates", "/api/admin/legal/source-candidates/review", "globalSourceDiscovery:false", "paidSearchUsed:false"):
         if token not in worker_index:
-            errors.append(f"Worker global source discovery integration is missing: {token}")
+            errors.append(f"Worker free official-source integration is missing: {token}")
 
 # Keep critical EN/ES/VI feature labels localized and prevent this regression.
 safe_trip_file = ROOT / "safe-trip.js"
