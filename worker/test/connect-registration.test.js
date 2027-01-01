@@ -28,7 +28,7 @@ function makeEnv(){
         else if(sql.includes("INSERT INTO registration_drafts"))drafts.set(p[0],{id:p[0],email:p[1],username:p[2],display_name:p[3],password_hash:p[4],password_salt:p[5],password_iterations:p[6],expires_at:p[7]});
         else if(sql.includes("DELETE FROM verification_challenges")){challenges.delete(p[0]);drafts.delete(p[0]);}
         else if(sql.includes("DELETE FROM registration_drafts"))drafts.delete(p[0]);
-        else if(sql.includes("UPDATE verification_challenges SET failed_attempts")){const c=challenges.get(p[0]);if(c)c.failed_attempts++;}
+        else if(sql.includes("UPDATE verification_challenges SET failed_attempts")){const c=challenges.get(p[0]);if(c&&!c.consumed_at&&c.failed_attempts<c.max_attempts){c.failed_attempts++;return {success:true,meta:{changes:1}};}return {success:true,meta:{changes:0}};}
         else if(sql.includes("UPDATE verification_challenges SET consumed_at")){const c=challenges.get(p[1]);if(c)c.consumed_at=p[0];}
         else if(sql.includes("INSERT INTO users")){users.set(p[0],{id:p[0],email:p[1],password_hash:p[2],password_salt:p[3],password_iterations:p[4],role:"user",status:"active"});}
         else if(sql.includes("INSERT INTO user_profiles"))profiles.set(p[0],{user_id:p[0],username:p[1],display_name:p[2]});
@@ -117,6 +117,19 @@ test("Connect registration increments failed attempts and rejects incorrect OTP"
   }finally{mail.restore();}
 });
 
+
+test("Connect registration atomically caps concurrent OTP verification attempts",async()=>{
+  const state=makeEnv(),mail=setupMail();
+  try{
+    const start=await call(state.env,"/api/connect/registration/start",{email:"parallel-otp@example.com",username:"parallel_otp",displayName:"Parallel",password:"strong-password-123"});
+    const data=await start.json();
+    const responses=await Promise.all(Array.from({length:8},()=>call(state.env,"/api/connect/registration/verify",{challengeId:data.challengeId,code:"000000"})));
+    assert.equal(responses.filter(r=>r.status===401).length,5);
+    assert.equal(responses.filter(r=>r.status===429).length,3);
+    assert.equal(state.challenges.get(data.challengeId).failed_attempts,5);
+    assert.equal(state.users.size,0);
+  }finally{mail.restore();}
+});
 
 test("Connect registration expires an OTP and removes its pending draft",async()=>{
   const state=makeEnv(),mail=setupMail();
