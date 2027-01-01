@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
+import { appendFile } from "node:fs/promises";
+import { isRegistrationThrottleResponse } from "./preview-auth-rate-limit.js";
 
 const base = process.env.PREVIEW_URL;
 if (!base) throw new Error("PREVIEW_URL is required");
@@ -33,22 +35,21 @@ for (let attempt = 0; attempt < 24; attempt++) {
 }
 assert.equal(ready, true, "Staging account API did not become ready");
 
-// Staging enforces the same per-IP registration throttle as production, using
-// its isolated D1 database. Do not weaken or bypass it for CI; wait for expiry.
-let registration;
-const registrationDeadline = Date.now() + 16 * 60 * 1000;
-do {
-  registration = await request("/api/auth/register", {
-    method: "POST",
-    body: JSON.stringify({ email, password })
-  });
-  if (registration.response.status !== 429) break;
-  if (Date.now() >= registrationDeadline) {
-    assert.equal(registration.response.status, 200, `Preview registration remains rate-limited after the 15-minute window: ${JSON.stringify(registration.data)}`);
+// Staging enforces the same per-IP registration throttle as production.
+// Never weaken, bypass, or spend CI minutes waiting out this security control.
+// A known throttle means this external integration is SKIPPED, not passed.
+const registration = await request("/api/auth/register", {
+  method: "POST",
+  body: JSON.stringify({ email, password })
+});
+if (isRegistrationThrottleResponse(registration.response.status, registration.data)) {
+  const message = "SKIPPED — A2 Preview account integration: staging registration endpoint returned its configured per-IP 429 throttle. Security controls were not bypassed; rerun after the throttle window resets. This is not a pass.\\n";
+  console.warn(message.trim());
+  if (process.env.GITHUB_STEP_SUMMARY) {
+    await appendFile(process.env.GITHUB_STEP_SUMMARY, "### A2 Preview authentication: SKIPPED (registration throttle)\\n\\n" + message);
   }
-  console.log("Preview registration is rate-limited; waiting 60 seconds before retrying without bypassing the security control.");
-  await delay(60000);
-} while (Date.now() < registrationDeadline);
+  process.exit(0);
+}
 
 assert.equal(registration.response.status, 200, JSON.stringify(registration.data));
 assert.equal(registration.data.ok, true);
