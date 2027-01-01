@@ -2,15 +2,16 @@
 
 (function () {
   const engine = window.FSGTravelSafeOffline;
+  const downloads = window.FSGTravelSafePackDownloads;
   const panel = document.getElementById("fgGlobalSearchPanel");
   const input = document.getElementById("fgGlobalSearchInput");
   const results = document.getElementById("fgSearchResults");
-  if (!engine || !panel || !input || !results) return;
+  if (!engine || !downloads || !panel || !input || !results) return;
 
   const copy = {
-    en: { button: "Offline places", hint: "Search places saved on this device. No network request is made.", empty: "No offline places found. Download a destination pack first.", status: "Offline data", noPacks: "No travel packs installed.", packs: "Installed packs", address: "Address unavailable in saved data", source: "Source", updated: "Data updated", distance: "km away", coverage: "Coverage" },
-    es: { button: "Lugares sin conexión", hint: "Busca lugares guardados en este dispositivo. No se realiza ninguna solicitud de red.", empty: "No se encontraron lugares sin conexión. Descarga primero un paquete de destino.", status: "Datos sin conexión", noPacks: "No hay paquetes instalados.", packs: "Paquetes instalados", address: "Dirección no disponible en los datos guardados", source: "Fuente", updated: "Datos actualizados", distance: "km", coverage: "Cobertura" },
-    vi: { button: "Địa điểm ngoại tuyến", hint: "Tìm địa điểm đã lưu trên thiết bị. Không gửi yêu cầu mạng.", empty: "Chưa có địa điểm ngoại tuyến. Hãy tải gói dữ liệu điểm đến trước.", status: "Dữ liệu ngoại tuyến", noPacks: "Chưa cài gói dữ liệu.", packs: "Gói đã cài", address: "Dữ liệu đã lưu không có địa chỉ", source: "Nguồn", updated: "Dữ liệu cập nhật", distance: "km", coverage: "Phạm vi" }
+    en: { button: "Offline places", hint: "Search places saved on this device. No network request is made.", empty: "No offline places found. Download a destination pack first.", status: "Offline data", noPacks: "No travel packs installed.", packs: "Installed packs", address: "Address unavailable in saved data", source: "Source", updated: "Data updated", distance: "km away", coverage: "Coverage", getPacks: "Get travel packs", noAvailable: "No destination packs have been published yet. Packs will appear after source and licence review.", download: "Download", downloading: "Downloading", cancel: "Cancel download", loading: "Loading catalogue…" },
+    es: { button: "Lugares sin conexión", hint: "Busca lugares guardados en este dispositivo. No se realiza ninguna solicitud de red.", empty: "No se encontraron lugares sin conexión. Descarga primero un paquete de destino.", status: "Datos sin conexión", noPacks: "No hay paquetes instalados.", packs: "Paquetes instalados", address: "Dirección no disponible en los datos guardados", source: "Fuente", updated: "Datos actualizados", distance: "km", coverage: "Cobertura", getPacks: "Obtener paquetes", noAvailable: "Aún no hay paquetes de destino publicados. Aparecerán después de revisar las fuentes y licencias.", download: "Descargar", downloading: "Descargando", cancel: "Cancelar descarga", loading: "Cargando catálogo…" },
+    vi: { button: "Địa điểm ngoại tuyến", hint: "Tìm địa điểm đã lưu trên thiết bị. Không gửi yêu cầu mạng.", empty: "Chưa có địa điểm ngoại tuyến. Hãy tải gói dữ liệu điểm đến trước.", status: "Dữ liệu ngoại tuyến", noPacks: "Chưa cài gói dữ liệu.", packs: "Gói đã cài", address: "Dữ liệu đã lưu không có địa chỉ", source: "Nguồn", updated: "Dữ liệu cập nhật", distance: "km", coverage: "Phạm vi", getPacks: "Tải gói dữ liệu", noAvailable: "Chưa có gói điểm đến được phát hành. Gói sẽ xuất hiện sau khi nguồn và giấy phép được duyệt.", download: "Tải xuống", downloading: "Đang tải", cancel: "Hủy tải", loading: "Đang tải danh mục…" }
   };
   const categories = [
     ["all","All categories"],["restaurant","Restaurants"],["food_market","Food markets"],["halal","Halal food"],["vegetarian","Vegetarian"],["vegan","Vegan"],
@@ -35,9 +36,10 @@
   category.setAttribute("aria-label","Offline place category");
   categories.forEach(([value,label]) => { const option=document.createElement("option");option.value=value;option.textContent=label;category.appendChild(option); });
   const near = document.createElement("button"); near.type="button"; near.textContent="Near me"; near.hidden=true;
+  const getPacks = document.createElement("button"); getPacks.type="button"; getPacks.hidden=true;
   const state = document.createElement("div"); state.className="fsg-offline-state"; state.setAttribute("role","status");
   const hint = document.createElement("p"); hint.className="fsg-offline-hint";
-  tools.append(toggle,category,near);
+  tools.append(toggle,category,near,getPacks);
   input.insertAdjacentElement("afterend",tools);
   tools.insertAdjacentElement("afterend",hint);
   hint.insertAdjacentElement("afterend",state);
@@ -48,6 +50,7 @@
     hint.textContent = active ? words.hint : "";
     category.hidden = !active;
     near.hidden = !active;
+    getPacks.hidden = !active;
     state.hidden = !active;
     if (active) await render();
     else input.dispatchEvent(new Event("input",{bubbles:true}));
@@ -82,6 +85,37 @@
     }
   }
   toggle.textContent = words.button;
+  getPacks.textContent = words.getPacks;
+  getPacks.addEventListener("click", async () => {
+    getPacks.disabled = true;
+    state.textContent = words.loading;
+    try {
+      const catalog = await downloads.loadCatalog();
+      results.replaceChildren();
+      if (!catalog.packs.length) {
+        const note=document.createElement("div");note.className="fg-search-empty";note.textContent=words.noAvailable;results.appendChild(note);
+      }
+      catalog.packs.forEach(pack => {
+        const card=document.createElement("article");card.className="fsg-offline-result";
+        const title=document.createElement("strong");title.textContent=pack.title || pack.region || pack.id;
+        const detail=document.createElement("small");detail.textContent=[pack.scope,pack.country_code,Math.round(pack.size_bytes/1048576)+" MB",pack.version].filter(Boolean).join(" · ");
+        const action=document.createElement("button");action.type="button";action.textContent=words.download;
+        action.addEventListener("click",async()=>{
+          action.disabled=true;action.textContent=words.downloading;
+          try {
+            await downloads.download(pack,{onProgress:progress=>{state.textContent=words.downloading+": "+progress.percent+"%";}});
+            state.textContent=pack.id+" installed successfully.";
+            await render();
+          } catch(error) {
+            state.textContent=error.name==="AbortError"?"Download paused. Press Download to resume.":error.message;
+          } finally {action.disabled=false;action.textContent=words.download;}
+        });
+        card.append(title,detail,action);results.appendChild(card);
+      });
+      state.textContent=words.coverage+": "+catalog.packs.length+" downloadable packs";
+    } catch(error) { state.textContent=error.message; }
+    finally { getPacks.disabled=false; }
+  });
   near.addEventListener("click",()=>{
     if(!navigator.geolocation){state.textContent="Location is not available in this browser.";return;}
     state.textContent="Getting device location…";
