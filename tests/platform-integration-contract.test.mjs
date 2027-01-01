@@ -119,12 +119,17 @@ test("the checked-in Worker route inventory stays synchronized with literal sour
 });
 
 
-test("shared traveler profile storage is implemented but cross-module consumers remain incomplete", () => {
+test("shared traveler profile storage and explicit Pre-Booking autofill are integrated while other consumers remain incomplete", async () => {
   assert.equal(registry.sharedFoundation.travelerContext?.status, "partial");
   const profileRoutes = registry.modules.flatMap(module => module.workerApi).filter(path => /traveler\/profile/.test(path));
   assert.deepEqual(profileRoutes, ["/api/traveler/profile", "/api/traveler/profile/ai-sharing"]);
   assert.match(registry.sharedFoundation.travelerContext.currentBehavior, /AES-256-GCM/i);
-  assert.match(registry.sharedFoundation.travelerContext.currentBehavior, /not yet connected/i);
+  assert.match(registry.sharedFoundation.travelerContext.currentBehavior, /Pre-Booking.*fills blank intake fields/i);
+  const prebooking = await readFile(new URL("../pre-booking-visa-check.js", import.meta.url), "utf8");
+  assert.match(prebooking, /fetch\("\/api\/traveler\/profile"/);
+  assert.match(prebooking, /pv-use-profile/);
+  assert.match(prebooking, /if\(!field\|\|field\.value\|\|value==null/);
+  assert.match(registry.sharedFoundation.travelerContext.currentBehavior, /Visa Assistant.*remain incomplete/i);
   assert.ok(registry.sharedFoundation.travelerContext.requiredControls.includes("explicit opt-in consent before persistence or cross-module sharing"));
 });
 
