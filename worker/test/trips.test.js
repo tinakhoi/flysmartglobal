@@ -47,6 +47,7 @@ function makeEnv() {
           },
           async all() {
             if (sql.includes("FROM trips WHERE user_id=? ORDER BY")) {
+              assert.match(sql, /ORDER BY start_date,created_at DESC LIMIT 100/, "My Trips account list must be hard bounded");
               const [userId] = this.params;
               const results = [...trips.values()].filter(item => item.user_id === userId)
                 .sort((a, b) => (a.start || "").localeCompare(b.start || ""))
