@@ -20,6 +20,12 @@ import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
 
+BUILDER_PATH = Path(__file__).resolve().with_name("build_travel_pack.py")
+BUILDER_SPEC = importlib.util.spec_from_file_location("fsg_travel_pack_builder", BUILDER_PATH)
+BUILDER_MODULE = importlib.util.module_from_spec(BUILDER_SPEC)
+BUILDER_SPEC.loader.exec_module(BUILDER_MODULE)
+canonical_json = BUILDER_MODULE.canonical_json
+
 MAX_INPUT_BYTES = 256 * 1024 * 1024
 MAX_GRAPH_BYTES = 24 * 1024 * 1024
 MAX_ELEMENTS = 2_000_000
@@ -179,7 +185,7 @@ def atomic_write(path: Path, data: bytes):
 def sign_manifest(manifest, key_path: Path, key_id: str):
     if not re.fullmatch(r"[A-Za-z0-9._-]{1,128}",key_id or ""):
         fail("--key-id must contain 1-128 letters, digits, dots, underscores or hyphens.")
-    unsigned=json.dumps(manifest,ensure_ascii=False,separators=(",",":"),allow_nan=False).encode("utf-8")
+    unsigned=canonical_json(manifest)
     with tempfile.TemporaryDirectory(prefix="fsg-route-sign-") as directory:
         payload=Path(directory)/"manifest.json"; signature=Path(directory)/"manifest.sig"
         payload.write_bytes(unsigned)
