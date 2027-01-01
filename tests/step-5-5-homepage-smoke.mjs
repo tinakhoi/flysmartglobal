@@ -23,8 +23,8 @@ try {
   console.log("Mobile dock active-route context:", JSON.stringify(navContext));
   const expectedCurrent = navContext.hash === "#fsg-destination-discovery" ? "explore" : "home";
   assert.deepEqual(navContext.active, [expectedCurrent], "exactly the current homepage section must be marked active");
-  assert.equal(await dock.locator("a[data-nav-label='explore']").getAttribute("href"), "/#fsg-destination-discovery", "Explore must work from non-home pages too");
-  assert.equal(await dock.locator("button[data-nav-label='account']").count(), 1, "Account must use the existing account action");
+  assert.equal(await dock.locator("a:has([data-nav-label='explore'])").getAttribute("href"), "/#fsg-destination-discovery", "Explore must work from non-home pages too");
+  assert.equal(await dock.locator("button:has([data-nav-label='account'])").count(), 1, "Account must use the existing account action");
 
   for (const width of [320, 360, 390, 768, 1024, 1440]) {
     await page.setViewportSize({ width, height: 900 });
