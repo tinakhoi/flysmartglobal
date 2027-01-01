@@ -19,7 +19,11 @@ function makeEnv(){
       },
       async run(){
         const p=this.params;
-        if(sql.includes("INSERT INTO auth_attempts"))attempts.push({id:p[0],key:p[1]});
+        if(sql.includes("INSERT INTO auth_attempts")&&sql.includes("UNION ALL")){
+          const ipKey=p[1],emailKey=p[3],count=key=>attempts.filter(x=>x.key===key).length;
+          if(count(ipKey)<5&&count(emailKey)<5){attempts.push({id:p[0],key:ipKey},{id:p[4],key:emailKey});return {success:true,meta:{changes:2}};}
+          return {success:true,meta:{changes:0}};
+        }else if(sql.includes("INSERT INTO auth_attempts"))attempts.push({id:p[0],key:p[1]});
         else if(sql.includes("INSERT INTO verification_challenges"))challenges.set(p[0],{id:p[0],purpose:"registration",channel:"email",destination_hash:p[1],challenge_hash:p[2],expires_at:p[3],max_attempts:p[4],failed_attempts:0,consumed_at:null});
         else if(sql.includes("INSERT INTO registration_drafts"))drafts.set(p[0],{id:p[0],email:p[1],username:p[2],display_name:p[3],password_hash:p[4],password_salt:p[5],password_iterations:p[6],expires_at:p[7]});
         else if(sql.includes("DELETE FROM verification_challenges")){challenges.delete(p[0]);drafts.delete(p[0]);}
@@ -152,5 +156,19 @@ test("Connect registration rate-limits repeated email verification requests",asy
   }finally{mail.restore();}
 });
 
+
+test("Connect registration atomically enforces per-IP and per-email limits under concurrent requests",async()=>{
+  const state=makeEnv(),mail=setupMail();
+  try{
+    const requests=Array.from({length:6},(_,i)=>call(state.env,"/api/connect/registration/start",{
+      email:"concurrent-rate@example.com",username:"rate_user_"+i,displayName:"Rate",password:"strong-password-123"
+    }));
+    const responses=await Promise.all(requests);
+    const statuses=responses.map(r=>r.status).sort((a,b)=>a-b);
+    assert.deepEqual(statuses,[202,202,202,202,202,429]);
+    assert.equal(mail.sent,5);
+    assert.equal(state.attempts.length,10);
+  }finally{mail.restore();}
+});
 
 test("registration refuses to proceed when email delivery is not configured",async()=>{const state=makeEnv();state.env.RESEND_API_KEY="";const response=await call(state.env,"/api/connect/registration/start",{email:"no-mail@example.com",username:"nomail_user",displayName:"No Mail",password:"strong-password-123"});assert.equal(response.status,503);assert.equal(state.drafts.size,0);assert.equal(state.challenges.size,0);});
