@@ -40,7 +40,7 @@ try {
       assert.ok(metrics.dock.left >= 0 && metrics.dock.right <= metrics.viewport, `mobile dock clipped at ${width}px`);
       assert.ok(metrics.dock.bottom <= 900, `mobile dock extends below viewport at ${width}px`);
       assert.equal(metrics.dockItems.length, 5, "mobile dock must retain exactly five items");
-      assert.ok(metrics.dockItems.every(item => item.width > 0 && item.left >= metrics.dock.left && item.right <= metrics.dock.right), `dock item clipped at ${width}px`);
+      assert.ok(metrics.dockItems.every(item => item.width >= 44 && item.height >= 58 && item.left >= metrics.dock.left && item.right <= metrics.dock.right), `dock touch target too small or clipped at ${width}px`);
     }
     if (width === 320) assert.ok(metrics.search.top < 700, "primary search must be visible near the top on a 320px viewport");
   }
