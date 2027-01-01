@@ -19,7 +19,7 @@ try {
     const places = [
       { id:"mx-hospital-1",name:"Hospital General de México",names:["Hospital General","General Hospital"],category:"hospital",latitude:19.4136,longitude:-99.1533,country_code:"MX",country:"Mexico",city:"Mexico City",address:"Dr. Balmis 148",source_id:"test-official-directory",source_url:"https://example.invalid/source",license_id:"test-fixture-only",verification_status:"source_reported" },
       { id:"mx-market-1",name:"Mercado de Medellín",names:["Medellin Market","Mercado Medellin"],category:"food_market",latitude:19.4064,longitude:-99.1587,country_code:"MX",country:"Mexico",city:"Mexico City",source_id:"test-open-data",source_url:"https://example.invalid/market",license_id:"test-fixture-only",verification_status:"unverified" },
-      { id:"mx-grocery-1",name:"Supermercado Central",category:"supermarket",latitude:19.42,longitude:-99.14,country_code:"MX",country:"Mexico",city:"Mexico City",source_id:"test-open-data",source_url:"https://example.invalid/grocery",license_id:"test-fixture-only",verification_status:"unverified" }
+      { id:"mx-grocery-1",name:"Supermercado Central",category:"supermarket",latitude:19.42,longitude:-99.14,country_code:"MX",country_code:"MX",country:"Mexico",city:"Mexico City",source_id:"test-open-data",source_url:"https://example.invalid/grocery",license_id:"test-fixture-only",verification_status:"unverified" }
     ];
     await window.FSGTravelSafeOffline.installPack({
       manifest:{schema_version:1,id:"fixture-mx-cdmx",version:"1.0.0",scope:"destination",country_code:"MX",region:"Mexico City",source_registry_version:"fixture-1",license_registry_version:"fixture-1",created_at:"2026-12-31T00:00:00Z",updated_at:"2026-12-31T00:00:00Z",language:"en",places_sha256:await checksum(places),attributions:["Synthetic test fixtures only; never production data."]},
@@ -78,7 +78,7 @@ try {
   const afterDelete = await page.evaluate(async () => window.FSGTravelSafeOffline.coverage());
   assert.equal(afterDelete.place_count,0,"Deleting a pack must remove its local place records");
   const downloadFixture = await page.evaluate(async () => {
-    const places=[{id:"download-hospital",name:"Downloaded Hospital",category:"hospital",latitude:19.4,longitude:-99.1,source_id:"fixture",source_url:"https://example.invalid/place",license_id:"fixture",verification_status:"source_reported"}];
+    const places=[{id:"download-hospital",name:"Downloaded Hospital",category:"hospital",latitude:19.4,longitude:-99.1,country_code:"MX",source_id:"fixture",source_url:"https://example.invalid/place",license_id:"fixture",verification_status:"source_reported"}];
     const places_sha256=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(places)))),byte=>byte.toString(16).padStart(2,"0")).join("");
     return JSON.stringify({manifest:{schema_version:1,id:"fixture-download",version:"1.0.0",scope:"destination",country_code:"MX",source_registry_version:"fixture",license_registry_version:"fixture",created_at:"2026-12-31T00:00:00Z",updated_at:"2026-12-31T00:00:00Z",language:"en",places_sha256,attributions:["Synthetic test fixture only"]},places});
   });
@@ -92,7 +92,7 @@ try {
   const downloadedSearch=await page.evaluate(()=>window.FSGTravelSafeOffline.search("Downloaded Hospital"));
   assert.equal(downloadedSearch.length,1,"Downloaded POI must be searchable offline");
   const resumeFixture = await page.evaluate(async () => {
-    const places=[{id:"resume-hospital",name:"Resumed Hospital",category:"hospital",latitude:19.41,longitude:-99.12,source_id:"fixture",source_url:"https://example.invalid/resume",license_id:"fixture",verification_status:"source_reported"}];
+    const places=[{id:"resume-hospital",name:"Resumed Hospital",category:"hospital",latitude:19.41,longitude:-99.12,country_code:"MX",source_id:"fixture",source_url:"https://example.invalid/resume",license_id:"fixture",verification_status:"source_reported"}];
     const places_sha256=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(places)))),byte=>byte.toString(16).padStart(2,"0")).join("");
     return JSON.stringify({manifest:{schema_version:1,id:"fixture-resume",version:"1.0.0",scope:"destination",country_code:"MX",source_registry_version:"fixture",license_registry_version:"fixture",created_at:"2026-12-31T00:00:00Z",updated_at:"2026-12-31T00:00:00Z",language:"en",places_sha256,attributions:["Synthetic resume fixture"]},places});
   });
