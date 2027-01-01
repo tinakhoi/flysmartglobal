@@ -60,7 +60,7 @@
         !Array.isArray(manifest.style.layers)) return false;
 
     try {
-      const url = new URL(manifest.archive_url, root.location.href);
+      const url = new URL(manifest.archive_url, (root.location && root.location.href) || "https://flysmartglobal.pages.dev/");
       if (url.protocol !== "https:" || url.username || url.password) return false;
     } catch (_) { return false; }
 
