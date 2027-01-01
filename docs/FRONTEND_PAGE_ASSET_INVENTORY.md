@@ -26,3 +26,48 @@ Source-derived from `build/global-integrated-platform`. Lists the primary root/E
 - Dynamic JS API calls map to Worker routes with method/schema/auth verification.
 - Protected resources enforce user ownership in Worker handlers.
 - Preview end-to-end tests cover anonymous, user, admin and super-admin roles.
+
+
+## Complete HTML page inventory (all locales, 2027-01-01)
+
+The repository tree contains **34 HTML documents**. This section enumerates every HTML page, including locale variants. The earlier asset table remains the detailed primary-page asset snapshot; dynamic script/API references and runtime state coverage still require further audit.
+
+- `admin-bootstrap.html`
+- `admin/index.html`
+- `ai-translator/index.html`
+- `airport-transfers/index.html`
+- `cheap-travel/index.html`
+- `crypto-travel/index.html`
+- `es/airport-transfers/index.html`
+- `es/cheap-travel/index.html`
+- `es/crypto-travel/index.html`
+- `es/esim/index.html`
+- `es/money-payments/index.html`
+- `es/tours-tickets/index.html`
+- `es/travel-tools/index.html`
+- `es/trust-safety/index.html`
+- `esim/index.html`
+- `index.html`
+- `legal/index.html`
+- `money-payments/index.html`
+- `offline.html`
+- `tours-tickets/index.html`
+- `travel-guide/index.html`
+- `travel-safety/index.html`
+- `travel-tools/index.html`
+- `trust-safety/index.html`
+- `vi/airport-transfers/index.html`
+- `vi/cheap-travel/index.html`
+- `vi/crypto-travel/index.html`
+- `vi/esim/index.html`
+- `vi/money-payments/index.html`
+- `vi/tours-tickets/index.html`
+- `vi/travel-tools/index.html`
+- `vi/trust-safety/index.html`
+- `visa-immigration/index.html`
+- `website-translation/index.html`
+
+## Coverage notes
+- Locale-prefixed pages are listed independently; page existence does not prove complete translation.
+- Static landing shells and pages without local scripts still require navigation/content checks.
+- This list supersedes the earlier 15-page scope for page existence, but does not claim every dynamic module is fully integrated.
