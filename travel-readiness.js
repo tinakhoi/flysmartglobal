@@ -155,6 +155,7 @@
   `;
   document.head.appendChild(style);
 
+  let readinessReturnFocus = null;
   const launch = document.createElement("button");
   launch.id = "fsg-readiness-launch";
   launch.type = "button";
@@ -222,8 +223,9 @@
       if (button.dataset.action === "print") window.print();
     }));
   }
-  function open() { render(); panel.classList.add("is-open"); document.body.style.overflow = "hidden"; panel.querySelector('[data-action="close"]')?.focus(); }
-  function close() { panel.classList.remove("is-open"); document.body.style.overflow = ""; launch.focus(); }
+  function open(event) { readinessReturnFocus = event?.detail?.trigger || document.activeElement; render(); panel.classList.add("is-open"); document.body.style.overflow = "hidden"; panel.querySelector('[data-action="close"]')?.focus(); }
+  function close() { panel.classList.remove("is-open"); document.body.style.overflow = ""; const target = readinessReturnFocus; readinessReturnFocus = null; if (target?.isConnected) target.focus(); else launch.focus(); }
+  document.addEventListener("fsg:open-readiness", open);
   document.addEventListener("keydown", event => { if (event.key === "Escape" && panel.classList.contains("is-open")) close(); });
   window.addEventListener("fsg:language-changed", () => { if (panel.classList.contains("is-open")) render(); else launch.textContent = copy[lang()].button; });
   if (window.FSGI18N?.subscribe) window.FSGI18N.subscribe(() => { if (panel.classList.contains("is-open")) render(); else launch.textContent = copy[lang()].button; });
