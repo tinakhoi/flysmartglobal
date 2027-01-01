@@ -8,6 +8,7 @@ function makeEnv() {
   const users = new Map();
   const sessions = new Map();
   const attempts = [];
+  const profiles = new Map();
   const statements = [];
   const env = {
     SITE_ORIGIN: "https://flysmartglobal.pages.dev",
@@ -21,6 +22,7 @@ function makeEnv() {
             statements.push({sql, params:this.params});
             if (sql.includes("COUNT(*) AS n FROM auth_attempts")) return {n:0};
             if (sql.includes("FROM users WHERE email=?")) return users.get(this.params[0]) || null;
+            if (sql.includes("FROM traveler_profiles WHERE user_id=?")) return profiles.get(this.params[0]) || null;
             if (sql.includes("FROM sessions s JOIN users u")) {
               const [sid, tokenHash, expires] = this.params;
               const session = sessions.get(sid);
@@ -42,6 +44,11 @@ function makeEnv() {
               sessions.set(id,{id,user_id,token_hash,expires_at});
             } else if (sql.includes("DELETE FROM sessions")) {
               sessions.delete(this.params[0]);
+            } else if (sql.includes("INSERT INTO traveler_profiles")) {
+              const [user_id,encrypted_profile,iv,consent_at,updated_at] = this.params;
+              profiles.set(user_id,{user_id,encrypted_profile,iv,consent_at,updated_at});
+            } else if (sql.includes("DELETE FROM traveler_profiles")) {
+              profiles.delete(this.params[0]);
             } else if (sql.includes("INSERT INTO auth_attempts")) {
               attempts.push(this.params);
             }
@@ -52,7 +59,7 @@ function makeEnv() {
       }
     }
   };
-  return {env,users,sessions,attempts,statements};
+  return {env,users,sessions,attempts,statements,profiles};
 }
 
 function req(path, method="GET", body, cookie, origin="https://flysmartglobal.pages.dev") {
@@ -180,5 +187,55 @@ test("administrator and super-administrator sessions can read the administrator 
     const data=await json(response);
     assert.equal(data.ok,true);
     assert.deepEqual(data.sources,[]);
+  }
+});
+
+
+test("traveler profile requires authentication and consent, encrypts at rest, isolates owners and supports deletion", async () => {
+  const {env,profiles}=makeEnv();
+  const anonymous=await worker.fetch(req("/api/traveler/profile"),env);
+  assert.equal(anonymous.status,401);
+
+  const registration=await worker.fetch(req("/api/auth/register","POST",{email:"profile-owner@example.com",password:"a-strong-password-123"}),env);
+  assert.equal(registration.status,200);
+  const ownerCookie=cookieFrom(registration);
+  const otherRegistration=await worker.fetch(req("/api/auth/register","POST",{email:"profile-other@example.com",password:"a-strong-password-123"}),env);
+  const otherCookie=cookieFrom(otherRegistration);
+
+  const profile={passportNationality:"VN",passportType:"ordinary",residenceCountry:"MX",additionalNationalities:["US"],residenceDocuments:[{type:"permanent_residence",issuingCountry:"MX",expiryDate:"2030-12-31"}]};
+  const noConsent=await worker.fetch(req("/api/traveler/profile","PUT",{profile,consent:false},ownerCookie),env);
+  assert.equal(noConsent.status,400);
+  const saved=await worker.fetch(req("/api/traveler/profile","PUT",{profile,consent:true},ownerCookie),env);
+  assert.equal(saved.status,200);
+  const stored=profiles.get((await json(registration)).user.id);
+  assert.ok(stored);
+  assert.notEqual(stored.encrypted_profile,JSON.stringify(profile));
+  assert.equal(stored.encrypted_profile.includes("VN"),false);
+
+  const loaded=await worker.fetch(req("/api/traveler/profile","GET",undefined,ownerCookie),env);
+  assert.equal(loaded.status,200);
+  assert.deepEqual((await json(loaded)).profile,profile);
+  const other=await worker.fetch(req("/api/traveler/profile","GET",undefined,otherCookie),env);
+  assert.equal(other.status,200);
+  assert.equal((await json(other)).profile,null);
+
+  const deleted=await worker.fetch(req("/api/traveler/profile","DELETE",undefined,ownerCookie),env);
+  assert.equal(deleted.status,200);
+  const afterDelete=await worker.fetch(req("/api/traveler/profile","GET",undefined,ownerCookie),env);
+  assert.equal((await json(afterDelete)).profile,null);
+});
+
+test("traveler profile rejects invalid nationality, residence documents and oversized collections", async () => {
+  const {env}=makeEnv();
+  const registration=await worker.fetch(req("/api/auth/register","POST",{email:"profile-validation@example.com",password:"a-strong-password-123"}),env);
+  const cookie=cookieFrom(registration);
+  const invalidProfiles=[
+    {passportNationality:"VNM",passportType:"ordinary",residenceCountry:"MX"},
+    {passportNationality:"VN",passportType:"ordinary",residenceCountry:"MX",residenceDocuments:[{type:"unknown",issuingCountry:"MX"}]},
+    {passportNationality:"VN",passportType:"ordinary",residenceCountry:"MX",additionalNationalities:Array(11).fill("US")}
+  ];
+  for(const profile of invalidProfiles){
+    const response=await worker.fetch(req("/api/traveler/profile","PUT",{profile,consent:true},cookie),env);
+    assert.equal(response.status,400);
   }
 });
