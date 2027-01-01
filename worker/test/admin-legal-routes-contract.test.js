@@ -51,3 +51,13 @@ test("admin legal source, snapshot and change queues have fixed result caps", ()
   assert.match(legal, /ORDER BY fetched_at DESC LIMIT 12/);
   assert.match(legal, /review_status='needs_review'[\s\S]*?LIMIT 100/);
 });
+
+test("manual legal source monitor is rate-limited per administrator and fails closed when D1 quota is exhausted", () => {
+  const block = routeBlock('if(path==="/api/admin/legal/check"&&method==="POST")', 'if(path==="/api/admin/partner-applications"&&method==="GET")');
+  assert.match(block, /!\["admin","super_admin"\]\.includes\(user\.role\)/);
+  assert.match(block, /legal-source-monitor\|"\+user\.id/);
+  assert.match(block, /INSERT INTO auth_attempts[\s\S]*?attempted_at>datetime\('now','-1 minute'\)/);
+  assert.match(block, /SOURCE_MONITOR_RATE_LIMIT_UNAVAILABLE/);
+  assert.match(block, /Number\(monitorRate\?\.meta\?\.changes\|\|0\)!==1/);
+  assert.ok(block.indexOf("monitorRate") < block.indexOf("runLegalMonitor(env"));
+});
