@@ -173,9 +173,9 @@ No blanket retry for non-idempotent writes. No silent fallback that turns missin
 
 The owner's accepted Step 5 order remains:
 
-`5.7A → 5.3 → 5.1 → 5.4 → 5.2 → 5.5 → 5.6 → 5.7B → 5.8`.
+`5.7A → 5.3 → 5.1 → 5.4 → 5.2 → 5.5 → 5.6 → 5.7B`.
 
-Do not skip, reorder or silently narrow these steps. Step 5.8 is the Final MVP & Global Launch gate and begins only after 5.7B acceptance. The post-Step-5 master roadmap phases remain separate from the owner's Step 6–23 numbering. Detailed approved specifications for Steps 16–23 were not present in the inspected master roadmap; retrieve the owner's approved specification before implementing those numbered steps rather than inventing them.
+Do not skip, reorder or silently narrow these steps. After 5.7B, use the separate final acceptance and release gates in Sections 8–9; do not create an extra Step 5.8. The post-Step-5 master roadmap phases remain separate from the owner's Step 6–23 numbering. Detailed approved specifications for Steps 16–23 were not present in the inspected master roadmap; retrieve the owner's approved specification before implementing those numbered steps rather than inventing them.
 
 ### Stage 1 — Whole-platform integration foundation
 - Reconcile all source branches and preserve the PR #239 D1/backend changes while incorporating PR #246 locale work.
@@ -234,8 +234,8 @@ The whole platform is accepted only when all are true:
 ## 10. Current limitations to keep visible
 
 - The registry and its CI test establish source/path consistency only. They do not yet prove request method, authentication, D1 execution, external provider connectivity or end-to-end behavior.
-- D1 migrations 0041–0043 were not confirmed applied remotely after the earlier daily row-read quota failure.
-- A2 Preview authentication integration was skipped in the previous CI condition and still needs dedicated coverage.
+- Remote D1 migration parity remains unconfirmed where Cloudflare daily row-read quota blocks the remote check; local SQLite migration smoke is not remote parity evidence.
+- A2 Preview authentication integration now executes its quota preflight, but staging returned the explicit `D1_DAILY_ROW_READ_LIMIT` response and the credentialed auth/owner tests were SKIPPED, not passed. The current integration branch adds a two-account owner-isolation test for the next quota-available run.
 - Full dynamic translation depends on Workers AI availability and quota.
 - FlightByte/OAG live data, partner postbacks, approved commissions and provider locale behavior require environment-specific evidence.
 - No Production merge or deployment is part of this blueprint.
