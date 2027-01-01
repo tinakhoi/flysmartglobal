@@ -241,11 +241,11 @@ The whole platform is accepted only when all are true:
 - No Production merge or deployment is part of this blueprint.
 
 
-## Shared traveler context — explicit frame gap
+## Shared traveler context — partial implementation, not accepted
 
-The shared-context layer is not complete yet. The current pre-booking visa intake sends the entered travel details transiently for a single check and explicitly does not save them to the user's account or database. There is no persisted shared traveler-profile API at this stage. The registry now records this as `not_implemented` so module maps do not imply that profile data is already available to AI chat, visa checks, trip planning or My Trips.
+The integration branch now has AES-256-GCM encrypted owner-scoped traveler-profile CRUD, a separate revocable AI-sharing consent flag, and `/api/chat` consumes transient profile context only for the authenticated owner who opted in. Pre-Booking now offers explicit, user-triggered autofill into blank fields; users must review/edit before submitting. It does not automatically submit a visa check or place private profile data in browser storage.
 
-Before this capability can be accepted, a later implementation must define and test explicit opt-in consent, minimum-field collection, owner-scoped access, view/edit/export/delete controls, retention and revocation. Passport/document numbers and scans must never be collected. This is a cross-module foundation requirement, not a completed feature.
+This foundation is **partial**, not full cross-module acceptance. Visa Assistant, Trip Planner/My Trips, profile edit/export UI, retention controls, complete revocation/deletion lifecycle and cross-module owner-isolation tests remain open. Passport/document numbers and scans must not be collected. Do not describe profile context as universally shared across modules.
 
 
 ## Step 5.5 product UX dependency
