@@ -27,11 +27,21 @@ try {
       viewport: document.documentElement.clientWidth,
       page: document.documentElement.scrollWidth,
       search: document.querySelector("#fsg-home-global-search").getBoundingClientRect().toJSON(),
-      quick: document.querySelector("#fsg-home-quick-actions").getBoundingClientRect().toJSON()
+      quick: document.querySelector("#fsg-home-quick-actions").getBoundingClientRect().toJSON(),
+      dock: document.querySelector(".fsg-traveler-nav__mobile-dock").getBoundingClientRect().toJSON(),
+      dockDisplay: getComputedStyle(document.querySelector(".fsg-traveler-nav__mobile-dock")).display,
+      dockItems: [...document.querySelectorAll(".fsg-traveler-nav__mobile-dock > *")].map(el => el.getBoundingClientRect().toJSON())
     }));
     assert.ok(metrics.page <= metrics.viewport, `horizontal overflow at ${width}px: ${metrics.page}px > ${metrics.viewport}px`);
     assert.ok(metrics.search.left >= 0 && metrics.search.right <= metrics.viewport, `homepage search clipped at ${width}px`);
     assert.ok(metrics.quick.left >= 0 && metrics.quick.right <= metrics.viewport, `quick actions clipped at ${width}px`);
+    if (width <= 760) {
+      assert.notEqual(metrics.dockDisplay, "none", `mobile dock must be visible at ${width}px`);
+      assert.ok(metrics.dock.left >= 0 && metrics.dock.right <= metrics.viewport, `mobile dock clipped at ${width}px`);
+      assert.ok(metrics.dock.bottom <= 900, `mobile dock extends below viewport at ${width}px`);
+      assert.equal(metrics.dockItems.length, 5, "mobile dock must retain exactly five items");
+      assert.ok(metrics.dockItems.every(item => item.width > 0 && item.left >= metrics.dock.left && item.right <= metrics.dock.right), `dock item clipped at ${width}px`);
+    }
     if (width === 320) assert.ok(metrics.search.top < 700, "primary search must be visible near the top on a 320px viewport");
   }
 
