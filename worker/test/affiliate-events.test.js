@@ -48,7 +48,7 @@ test("A8 normalizes status, event type and currency without changing provider ev
 
 import worker from "../src/index.js";
 
-function postbackEnv({duplicate=false}={}) {
+function postbackEnv({duplicate=false,failure=null}={}) {
   const writes=[];
   return {
     writes,
@@ -56,7 +56,7 @@ function postbackEnv({duplicate=false}={}) {
       SITE_ORIGIN:"https://flysmartglobal.pages.dev",
       SESSION_SECRET:"a-secure-test-secret-for-affiliate-postbacks",
       AFFILIATE_INGEST_SECRET:"partner-test-secret",
-      DB:{prepare(sql){return {params:[],bind(...params){this.params=params;return this;},async first(){return null;},async run(){writes.push({sql,params:this.params});if(duplicate)throw new Error("unique constraint");return {meta:{changes:1}};}};}}
+      DB:{prepare(sql){return {params:[],bind(...params){this.params=params;return this;},async first(){return null;},async run(){writes.push({sql,params:this.params});if(failure)throw failure;if(duplicate)throw new Error("UNIQUE constraint failed: affiliate_events.provider_event_id");return {meta:{changes:1}};}};}}
     }
   };
 }
@@ -116,4 +116,25 @@ test("A8 rejects confirmed refunds as positive revenue and rejects reversals wit
 
 test("A8 rejects zero-value confirmed commission entries",()=>{
   assert.equal(validateAffiliateEvent({...base,eventId:"zero-commission",eventType:"commission",status:"approved",amountMinor:0}),null);
+});
+
+test("A8 partner postback does not misreport database outages as duplicate deliveries",async()=>{
+  const {env,writes}=postbackEnv({failure:new Error("D1_ERROR: daily row read limit exceeded")});
+  const response=await worker.fetch(postbackRequest(base),env);
+  const data=await response.json();
+  assert.equal(response.status,503);
+  assert.equal(data.ok,false);
+  assert.equal(data.error,"Partner event could not be persisted. Retry delivery safely.");
+  assert.equal(writes.length,1);
+});
+
+
+test("A8 partner postback rejects oversized payloads before parsing or D1 writes",async()=>{
+  const {env,writes}=postbackEnv();
+  const response=await worker.fetch(new Request("https://flysmartglobal.pages.dev/api/partner/postback",{
+    method:"POST",headers:{"X-Partner-Secret":"partner-test-secret","Content-Type":"application/json"},
+    body:"{"+ "x".repeat(10001)
+  }),env);
+  assert.equal(response.status,413);
+  assert.equal(writes.length,0);
 });

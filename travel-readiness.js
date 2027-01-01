@@ -5,8 +5,11 @@
 */
 (function () {
   "use strict";
-  if (window.__FSG_TRAVEL_READINESS__) return;
-  window.__FSG_TRAVEL_READINESS__ = true;
+  if (window.__FSG_TRAVEL_READINESS__ && typeof window.__FSG_OPEN_READINESS__ === "function") return;
+  // A previous partial initialization must not permanently block recovery.
+  window.__FSG_TRAVEL_READINESS__ = false;
+  document.getElementById("fsg-readiness-launch")?.remove();
+  document.getElementById("fsg-readiness-panel")?.remove();
 
   const STORAGE_KEY = "fsg_travel_readiness_v1";
   const copy = {
@@ -38,7 +41,7 @@
       note:"Important: requirements vary by nationality, destination, transit country and travel date. This checklist is a planning aid, not legal advice or a confirmation that you qualify to enter. Verify current rules with official authorities and your transport provider.",
       privacy:"Privacy: checklist details stay in this browser's local storage. Do not enter passport numbers, document images, passwords or card details.",
       empty:"Your checklist is ready. Add a destination and tick items as you prepare.",
-      saved:"Saved on this device.", print:"Print checklist"
+      saved:"Saved on this device.", print:"Print checklist", close:"Close checklist"
     },
     es: {
       button:"Antes de viajar", title:"Lista de preparación del viaje",
@@ -68,7 +71,7 @@
       note:"Importante: los requisitos dependen de la nacionalidad, destino, tránsito y fecha. Esta lista es una ayuda de planificación, no asesoramiento legal ni confirmación de admisión. Verifica las normas vigentes con las autoridades oficiales y el transportista.",
       privacy:"Privacidad: los datos se guardan en el almacenamiento local de este navegador. No introduzcas números de pasaporte, imágenes, contraseñas ni tarjetas.",
       empty:"Tu lista está lista. Añade un destino y marca los puntos al prepararte.",
-      saved:"Guardado en este dispositivo.", print:"Imprimir lista"
+      saved:"Guardado en este dispositivo.", print:"Imprimir lista", close:"Cerrar lista"
     },
     vi: {
       button:"Chuẩn bị trước chuyến đi", title:"Danh sách chuẩn bị du lịch",
@@ -98,7 +101,7 @@
       note:"Quan trọng: yêu cầu phụ thuộc quốc tịch, điểm đến, nước quá cảnh và ngày đi. Đây là công cụ lập kế hoạch, không phải tư vấn pháp lý và không xác nhận bạn đủ điều kiện nhập cảnh. Hãy xác minh quy định hiện hành với cơ quan nhà nước chính thức và hãng vận chuyển.",
       privacy:"Quyền riêng tư: dữ liệu danh sách chỉ lưu trong bộ nhớ cục bộ của trình duyệt này. Không nhập số hộ chiếu, ảnh giấy tờ, mật khẩu hoặc thông tin thẻ.",
       empty:"Danh sách đã sẵn sàng. Hãy thêm điểm đến và đánh dấu khi hoàn tất từng việc.",
-      saved:"Đã lưu trên thiết bị này.", print:"In danh sách"
+      saved:"Đã lưu trên thiết bị này.", print:"In danh sách", close:"Đóng danh sách"
     }
   };
 
@@ -155,6 +158,7 @@
   `;
   document.head.appendChild(style);
 
+  let readinessReturnFocus = null;
   const launch = document.createElement("button");
   launch.id = "fsg-readiness-launch";
   launch.type = "button";
@@ -222,8 +226,11 @@
       if (button.dataset.action === "print") window.print();
     }));
   }
-  function open() { render(); panel.classList.add("is-open"); document.body.style.overflow = "hidden"; panel.querySelector('[data-action="close"]')?.focus(); }
-  function close() { panel.classList.remove("is-open"); document.body.style.overflow = ""; launch.focus(); }
+  function open(eventOrTrigger) { readinessReturnFocus = eventOrTrigger?.detail?.trigger || (typeof eventOrTrigger?.focus === "function" ? eventOrTrigger : document.activeElement); render(); panel.classList.add("is-open"); document.body.style.overflow = "hidden"; panel.querySelector('[data-action="close"]')?.focus(); }
+  window.__FSG_OPEN_READINESS__ = trigger => open(trigger || document.activeElement);
+  // Mark initialization complete only after the public action is available.
+  window.__FSG_TRAVEL_READINESS__ = true;
+  function close() { panel.classList.remove("is-open"); document.body.style.overflow = ""; const target = readinessReturnFocus; readinessReturnFocus = null; if (target?.isConnected) target.focus(); else launch.focus(); }
   document.addEventListener("keydown", event => { if (event.key === "Escape" && panel.classList.contains("is-open")) close(); });
   window.addEventListener("fsg:language-changed", () => { if (panel.classList.contains("is-open")) render(); else launch.textContent = copy[lang()].button; });
   if (window.FSGI18N?.subscribe) window.FSGI18N.subscribe(() => { if (panel.classList.contains("is-open")) render(); else launch.textContent = copy[lang()].button; });

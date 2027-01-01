@@ -4,7 +4,7 @@
  */
 (function () {
   "use strict";
-  if (window.__fsgAffiliateTrackingReady) return;
+  if (window.__fsgAffiliateTrackingReady || window.__FSG_AFFILIATE_CLICK_TRACKER__) return;
   window.__fsgAffiliateTrackingReady = true;
 
   const providers = [
@@ -35,7 +35,8 @@
   }
 
   function record(item) {
-    const language = document.getElementById("language")?.value;
+    const firstPathSegment = location.pathname.split("/").filter(Boolean)[0] || "";
+    const language = window.FSG_ROUTE_LOCALE || document.getElementById("language")?.value || firstPathSegment;
     const clickId = typeof crypto.randomUUID === "function"
       ? crypto.randomUUID()
       : "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, c => {
@@ -46,7 +47,7 @@
       clickId,
       provider: item.provider,
       category: item.category,
-      language: ["en", "es", "vi"].includes(language) ? language : "en",
+      language: ["en", "es", "vi", "de", "fr", "zh-cn", "zh-tw", "ja", "ko", "it", "pt", "ru", "ar", "th", "id"].includes(language) ? language : "en",
       sourcePath: location.pathname.slice(0, 180) || "/"
     });
     try {

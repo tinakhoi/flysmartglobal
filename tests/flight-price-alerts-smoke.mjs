@@ -28,14 +28,19 @@ await page.route("**/api/flight-price-alerts**",async route=>{
 try{
   const response=await page.goto(baseURL,{waitUntil:"domcontentloaded",timeout:45000});
   assert.ok(response&&response.ok(),"Homepage must load");
-  await page.locator("#fsg-rescue-button").click();
-  await page.locator("#fsg-rescue-panel.fsg-rescue-open").waitFor({state:"visible"});
-  await page.locator("#fsg-rescue-price-alert").click();
+  // Price alerts are part of the shared Trip Planning section, not the hidden legacy Rescue panel.
   await page.locator("#fsg-pa-form").waitFor({state:"visible",timeout:15000});
+  assert.equal(await page.locator("#fsg-pa-form").evaluate(el => Boolean(el.closest("#fsg-trip-planning"))), true, "price alerts must be mounted in the shared Trip Planning module");
   await page.locator("#fsg-pa-origin").fill("mex");
   await page.locator("#fsg-pa-destination").fill("nrt");
   await page.locator("#fsg-pa-target").fill("850");
+  await page.addStyleTag({content:"#fsg-my-trips{scroll-behavior:auto!important}"});
+  await page.addStyleTag({content:"html,body,#fsg-my-trips{scroll-behavior:auto!important}"});
+  await page.locator("#fsg-pa-consent").scrollIntoViewIfNeeded();
+  const consentBox = await page.locator("#fsg-pa-consent").boundingBox();
+  assert.ok(consentBox && consentBox.width <= 24 && consentBox.height >= 16 && consentBox.height <= 24, "consent checkbox must retain a native-size clickable target");
   await page.locator("#fsg-pa-consent").check();
+  assert.equal(await page.locator("#fsg-pa-consent").isChecked(), true, "explicit consent checkbox must be checked before submission");
   await page.locator("#fsg-pa-form").evaluate(form=>form.requestSubmit());
   await page.locator(".fsg-pa-item").filter({hasText:"MEX"}).waitFor({state:"visible"});
   assert.equal(alerts.length,1);
@@ -46,8 +51,7 @@ try{
 await page.evaluate(()=>window.FSGSetLanguage("vi",{navigate:false}));
   assert.ok((await page.locator("#fsg-pa-title").textContent()).includes("Cảnh báo giá vé máy bay"));
   assert.ok((await page.locator("#fsg-pa-create").textContent()).includes("Tạo cảnh báo giá"));
-  await page.locator("#fsg-rescue-button").click();
-  assert.ok((await page.locator("#fsg-rescue-price-alert").textContent()).includes("Tạo cảnh báo giá vé máy bay"));
+  assert.ok((await page.locator("#fsg-pa-create").textContent()).includes("Tạo cảnh báo giá"));
   for(const width of [320,360,390,768,1365]){
     await page.setViewportSize({width,height:844});
     const dims=await page.evaluate(()=>({document:document.documentElement.scrollWidth,body:document.body.scrollWidth,panel:Math.ceil(document.querySelector(".fsg-alert-panel").getBoundingClientRect().width)}));

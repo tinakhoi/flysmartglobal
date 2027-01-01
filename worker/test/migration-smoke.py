@@ -35,6 +35,7 @@ def main():
         "visa_application_routes": {"status", "reviewer_id", "last_verified_at"},
         "visa_application_offices": {"status", "reviewer_id", "last_verified_at"},
         "legal_updates": {"review_status", "reviewed_by", "reviewed_at"},
+        "traveler_profiles": {"ai_share_consent_at"},
     }
     for table, required_columns in expected.items():
         rows = db.execute(f"PRAGMA table_info({table})").fetchall()
@@ -45,6 +46,56 @@ def main():
 
     if not any(name.startswith("0033_") for name in applied):
         raise AssertionError("Migration 0033 legal-source evidence migration was not applied")
+
+    registry_indexes = {row[1] for row in db.execute("PRAGMA index_list(legal_sources)").fetchall()}
+    if "idx_legal_sources_public_registry" not in registry_indexes:
+        raise AssertionError("Public legal-source registry index was not created")
+
+    expected_indexes = {
+        "legal_sources": {
+            "idx_legal_sources_coverage_active_topic_country",
+            "idx_legal_sources_coverage_pending",
+            "idx_legal_sources_global_reference",
+        },
+        "legal_updates": {"idx_legal_updates_coverage_published"},
+        "visa_rules": {"idx_visa_rules_coverage_verified"},
+        "visa_application_routes": {"idx_visa_application_routes_coverage_verified"},
+        "visa_application_offices": {"idx_visa_application_offices_coverage_verified"},
+        "legal_source_snapshots": {"idx_legal_source_snapshots_source"},
+        "legal_source_changes": {"idx_legal_source_changes_source_review"},
+    }
+    for table, required_indexes in expected_indexes.items():
+        actual_indexes = {row[1] for row in db.execute(f"PRAGMA index_list({table})").fetchall()}
+        missing_indexes = required_indexes - actual_indexes
+        if missing_indexes:
+            raise AssertionError(f"{table} is missing D1 coverage indexes: {sorted(missing_indexes)}")
+
+    # Verify the correlated review-state lookup used by publicLegalSources()
+    # is served by the source_id/review_status index, and registry ordering
+    # uses its dedicated active/country/jurisdiction/agency index.
+    registry_plan = db.execute(
+        "EXPLAIN QUERY PLAN SELECT s.id, CASE WHEN EXISTS ("
+        "SELECT 1 FROM legal_source_changes c "
+        "WHERE c.source_id=s.id AND c.review_status='needs_review' "
+        ") THEN 'attention' ELSE 'checked' END "
+        "FROM legal_sources s WHERE s.active=1 "
+        "ORDER BY s.country_code,s.jurisdiction,s.agency LIMIT 500"
+    ).fetchall()
+    registry_plan_details = " ".join(str(row[3]) for row in registry_plan)
+    if "idx_legal_source_changes_source_review" not in registry_plan_details:
+        raise AssertionError(
+            "Public legal-source review lookup is not using "
+            "idx_legal_source_changes_source_review: " + registry_plan_details
+        )
+    if "idx_legal_sources_public_registry" not in registry_plan_details:
+        raise AssertionError(
+            "Public legal-source ordering is not using "
+            "idx_legal_sources_public_registry: " + registry_plan_details
+        )
+
+    seeded_sources = db.execute("SELECT COUNT(*) FROM legal_sources").fetchone()[0]
+    if seeded_sources < 50:
+        raise AssertionError(f"Expected at least 50 curated legal source seed rows, found {seeded_sources}")
 
     # Parse and EXPLAIN the review SQL used by the Worker. This validates
     # statement syntax and referenced columns against the migrated schema.

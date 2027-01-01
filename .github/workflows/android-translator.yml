@@ -9,6 +9,7 @@ on:
     branches:
       - main
       - feature/step-5-2-native-offline-translator
+      - build/global-integrated-platform
     paths:
       - "android/**"
       - ".github/workflows/android-translator.yml"

@@ -5,8 +5,12 @@ on:
   pull_request:
     types: [opened, synchronize, reopened]
   push:
-    branches: [main, feature/smart-trip-planner-total-cost, feature/global-travel-companion-foundation, feature/universal-website-language-bridge]
+    branches: [main, feature/smart-trip-planner-total-cost, feature/global-travel-companion-foundation, feature/universal-website-language-bridge, fix/step55-readiness-init-recovery]
   workflow_dispatch:
+
+concurrency:
+  group: fsg-site-validation-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -31,6 +35,7 @@ jobs:
         run: |
           python scripts/validate_site.py
           python scripts/validate_emergency.py
+          node --test tests/fsg-form-translation.test.mjs
           node --check _worker.js
           node scripts/build-pages.mjs
           node --input-type=module <<'NODE'
@@ -64,6 +69,8 @@ jobs:
           console.log("Advanced Mode verified: production hostnames use production API; immutable previews use isolated staging API.");
           NODE
           node --check worker/src/index.js
+          node --test tests/platform-integration-contract.test.mjs
+          node --test tests/frontend-frame-contract.test.mjs
           node --check worker/src/report-timezone.js
           node --test tests/admin-report-timezone.test.mjs
           node --test tests/d1-recovery-workflow-smoke.test.mjs
@@ -84,9 +91,16 @@ jobs:
           node --check external-link-translation.js
           node --check universal-website-language-bridge.js
           node --check fsg-language-switcher.js
+          node --check homepage-mobile-first.js
           node --test tests/step-5-4-locale-routing.test.mjs
+          node --test tests/fsg-language-switcher.test.mjs
+          node --test tests/fsg-text-translation-15-locales.test.mjs
+          node --test tests/preview-quota-gate.test.mjs
+          node --test tests/pages-preview-env-preservation.test.mjs
+          node --test tests/pages-api-bridge-routing.test.mjs
           node --test tests/universal-website-language-bridge.test.cjs
           node --check fsg-text-translation.js
+          node --test tests/fsg-text-translation.test.mjs
           node --check ai-translator/translator.js
           node --check admin/dashboard.js
           node tests/step-5-3-admin-smoke.mjs
@@ -112,6 +126,16 @@ jobs:
           done
           if [ "$READY" != "true" ]; then cat /tmp/fsg-http.log; exit 1; fi
           node tests/responsive-smoke.mjs
+          node tests/ai-travel-intelligence-prototype-smoke.mjs
+          node tests/step-5-5-mobile-first-home-smoke.mjs
+          node tests/step-5-5-homepage-smoke.mjs
+      - name: Upload Step 5.5 homepage review screenshots
+        uses: actions/upload-artifact@v4
+        with:
+          name: step-5-5-homepage-review-screenshots
+          path: artifacts/step-5-5/*.png
+          if-no-files-found: error
+          retention-days: 7
       - name: Translation handoff browser smoke
         timeout-minutes: 8
         run: |
@@ -125,6 +149,7 @@ jobs:
           done
           if [ "$READY" != "true" ]; then cat /tmp/fsg-http.log; exit 1; fi
           node tests/translation-handoff-smoke.mjs
+          node tests/fsg-pagewide-translation-browser-smoke.mjs
       - name: Step 5.2 translator browser smoke
         timeout-minutes: 8
         run: |
@@ -273,31 +298,15 @@ jobs:
             printf '%s\n' "$CURRENT" | jq '{success,errors,messages}' || true
             exit 1
           fi
-          # Pages Preview is isolated from Production. Reuse the existing production
-          # Gemini secret only when Cloudflare's API returns it and Preview has no
-          # variables to preserve. Never print or persist the secret in GitHub.
-          PRODUCTION_GEMINI_SECRET="$(printf '%s' "$CURRENT" | jq -r '.result.deployment_configs.production.env_vars.GEMINI_API_KEY.value // empty')"
-          if [ -z "$PRODUCTION_GEMINI_SECRET" ]; then PRODUCTION_GEMINI_SECRET="${GEMINI_API_KEY:-}"; fi
-          PREVIEW_ENV_COUNT="$(printf '%s' "$CURRENT" | jq '(.result.deployment_configs.preview.env_vars // {}) | length')"
-          PREVIEW_ENV_PATCH=""
-          if [ -n "$PRODUCTION_GEMINI_SECRET" ] && [ "$PREVIEW_ENV_COUNT" = "0" ]; then
-            PREVIEW_ENV_PATCH="$(jq -cn --arg key "$PRODUCTION_GEMINI_SECRET" '{GEMINI_API_KEY:{type:"secret_text",value:$key}}')"
-            echo "The existing production Gemini secret will be bound to the empty Preview environment; value will not be logged."
-          elif [ -z "$PRODUCTION_GEMINI_SECRET" ]; then
-            echo "::warning::Cloudflare did not expose the production secret value to this Pages API token. Preview GEMINI_API_KEY must be added through Pages Settings > Variables and Secrets."
-          else
-            echo "::warning::Preview already contains environment variables; leaving them unchanged rather than replacing existing secrets."
-          fi
+          # Only patch project-level build settings. Cloudflare treats a
+          # deployment_configs.preview object as a replacement, not a merge;
+          # sending it can silently erase existing Preview secrets.
           printf '%s' "$CURRENT" | jq '{name:.result.name,subdomain:.result.subdomain,source_type:.result.source.type,production_branch:.result.production_branch,preview_script_name:.result.preview_script_name,production_script_name:.result.production_script_name,build_config:.result.build_config,preview_build_config:.result.deployment_configs.preview.build_config,preview_env_var_names:((.result.deployment_configs.preview.env_vars // {}) | to_entries | map({name:.key,type:.value.type})),production_env_var_names:((.result.deployment_configs.production.env_vars // {}) | to_entries | map({name:.key,type:.value.type}))}'
           echo "Configuring Git-integrated Pages Advanced Mode build: node scripts/build-pages.mjs -> dist."
-          if [ -n "$PREVIEW_ENV_PATCH" ]; then
-            CONFIG_PATCH="$(jq -cn --argjson env_vars "$PREVIEW_ENV_PATCH" '{build_config:{build_command:"node scripts/build-pages.mjs",destination_dir:"dist",root_dir:"/"},deployment_configs:{preview:{build_config:{build_command:"node scripts/build-pages.mjs",destination_dir:"dist",root_dir:"/"},env_vars:$env_vars}}}')"
-          else
-            CONFIG_PATCH='{"build_config":{"build_command":"node scripts/build-pages.mjs","destination_dir":"dist","root_dir":"/"},"deployment_configs":{"preview":{"build_config":{"build_command":"node scripts/build-pages.mjs","destination_dir":"dist","root_dir":"/"}}}}'
-          fi
+          CONFIG_PATCH='{"build_config":{"build_command":"node scripts/build-pages.mjs","destination_dir":"dist","root_dir":"/"}}'
           UPDATED="$(curl --fail-with-body --silent --show-error -X PATCH "$API" \
             -H "$AUTH" -H 'Content-Type: application/json' --data "$CONFIG_PATCH")"
-          unset PRODUCTION_GEMINI_SECRET PREVIEW_ENV_PATCH CONFIG_PATCH
+          unset CONFIG_PATCH
           if ! printf '%s' "$UPDATED" | jq -e '.success == true' >/dev/null; then
             echo "::error::Cloudflare Pages build configuration update failed. Verify the Actions token has Pages Write permission."
             printf '%s\n' "$UPDATED" | jq '{success,errors,messages}' || true
@@ -500,6 +509,18 @@ jobs:
             await new Promise(resolve => setTimeout(resolve, 1000 * attempt));
           }
           if (!response) throw new Error("AI chat smoke request failed after " + attempt + " attempts: " + (lastNetworkError || "no HTTP response"));
+          const quotaMessage = String(data?.error || "");
+          const freeTierQuotaExhausted = [429, 502, 503].includes(response.status) &&
+            /generate_content_free_tier_requests|Generate content requests per day limit exceeded|You exceeded your current quota/i.test(quotaMessage);
+          if (freeTierQuotaExhausted) {
+            const message = "SKIPPED — live Gemini AI inference smoke: Google Gemini Free Tier daily request quota is exhausted. Pages Advanced Mode routing was observed, but live model generation was not verified. No paid plan or extra retry was enabled.";
+            console.warn(message);
+            if (process.env.GITHUB_STEP_SUMMARY) {
+              await import("node:fs/promises").then(({ appendFile }) =>
+                appendFile(process.env.GITHUB_STEP_SUMMARY, "### Live Gemini AI inference: SKIPPED (provider daily quota)\\n\\n" + message + "\\n"));
+            }
+            process.exit(0);
+          }
           const contentType = response.headers.get("content-type") || "";
           const pagesWorker = response.headers.get("x-fsg-pages-worker") || "";
           const geminiHandler = response.headers.get("x-fsg-gemini-handler") || "";
@@ -551,6 +572,65 @@ jobs:
             }
           }
           NODE
+      - name: Verify Preview health connection evidence without exposing secrets
+        if: github.event_name == 'pull_request'
+        run: |
+          PREVIEW_URL="${{ steps.pages_preview.outputs.preview_url }}"
+          if [ -z "$PREVIEW_URL" ]; then echo "::error::Immutable Pages Preview URL missing"; exit 1; fi
+          export PREVIEW_URL
+          node --input-type=module <<'NODE'
+          const base = process.env.PREVIEW_URL;
+          const response = await fetch(base + "/api/health", {
+            headers: { accept: "application/json", "cache-control": "no-cache", origin: base }
+          });
+          const data = await response.json().catch(() => null);
+          if (!response.ok || !data?.ok || !data.connectionEvidence) {
+            throw new Error("Preview health connection evidence is unavailable: HTTP " + response.status);
+          }
+          const evidence = data.connectionEvidence;
+          const summary = {
+            d1BindingConfigured: evidence.d1?.bindingConfigured === true,
+            tableChecks: evidence.d1?.tableChecks || {},
+            flightByte: { apiKeyConfigured: evidence.flightByte?.apiKeyConfigured === true, webhookTableReady: evidence.flightByte?.webhookTableReady === true, liveProviderVerification: evidence.flightByte?.liveProviderVerification },
+            oag: { subscriptionKeyConfigured: evidence.oag?.subscriptionKeyConfigured === true, liveProviderVerification: evidence.oag?.liveProviderVerification },
+            travelpayouts: { apiTokenConfigured: evidence.travelpayouts?.apiTokenConfigured === true, liveProviderVerification: evidence.travelpayouts?.liveProviderVerification },
+            workersAI: { bindingConfigured: evidence.workersAI?.bindingConfigured === true, liveInferenceVerification: evidence.workersAI?.liveInferenceVerification },
+            resend: { apiKeyConfigured: evidence.resend?.apiKeyConfigured === true, senderConfigured: evidence.resend?.senderConfigured === true, liveEmailVerification: evidence.resend?.liveEmailVerification }
+          };
+          console.log("Preview connection evidence:", JSON.stringify(summary));
+          NODE
+      - name: Verify Preview anonymous auth boundaries and admin visa route safety
+        if: github.event_name == 'pull_request'
+        run: |
+          PREVIEW_URL="${{ steps.pages_preview.outputs.preview_url }}"
+          if [ -z "$PREVIEW_URL" ]; then echo "::error::Immutable Pages Preview URL missing"; exit 1; fi
+          export PREVIEW_URL
+          node --input-type=module <<'NODE'
+          const base = process.env.PREVIEW_URL;
+          const checks = [
+            ["/api/auth/me", [200]],
+            ["/api/admin/overview", [401, 403]],
+            ["/api/admin/visa/application-offices", [401, 403]],
+            ["/api/admin/visa/application-routes", [401, 403]]
+          ];
+          for (const [path, accepted] of checks) {
+            const response = await fetch(base + path, {
+              headers: { accept: "application/json", "cache-control": "no-cache", origin: base }
+            });
+            const body = await response.text();
+            if (!accepted.includes(response.status)) {
+              throw new Error("Preview auth boundary failed for " + path + ": HTTP " + response.status + " " + body.slice(0, 160));
+            }
+            if (path === "/api/auth/me") {
+              let data;
+              try { data = JSON.parse(body); } catch { throw new Error("Anonymous /api/auth/me must return JSON."); }
+              if (data?.ok !== true || data?.user !== null) {
+                throw new Error("Anonymous /api/auth/me must return ok:true and user:null.");
+              }
+            }
+            console.log("Preview auth boundary passed:", path, response.status);
+          }
+          NODE
       - name: Verify Global Visa Intelligence through the matching Pages preview API bridge
         if: github.event_name == 'pull_request'
         run: |
@@ -561,20 +641,45 @@ jobs:
           const base = process.env.PREVIEW_URL;
           async function get(path) {
             let lastStatus = 0, lastBody = null;
-            for (let attempt = 1; attempt <= 30; attempt++) {
-              const response = await fetch(base + path, { headers: { accept: "application/json", "cache-control": "no-cache" } });
-              const rawBody = await response.text();
-              let body = null;
-              try { body = rawBody ? JSON.parse(rawBody) : null; } catch { body = rawBody.slice(0, 500); }
-              if (response.ok && body?.ok) return body;
-              lastStatus = response.status; lastBody = body;
-              console.log("Waiting for Pages preview API bridge:", path, "HTTP", lastStatus, "attempt", attempt + "/30");
+            for (let attempt = 1; attempt <= 3; attempt++) {
+              const controller = new AbortController();
+              const timeout = setTimeout(() => controller.abort(), 10000);
+              let response, rawBody, body;
+              try {
+                response = await fetch(base + path, {
+                  headers: { accept: "application/json", "cache-control": "no-cache" },
+                  signal: controller.signal
+                });
+                rawBody = await response.text();
+                try { body = rawBody ? JSON.parse(rawBody) : null; } catch { body = rawBody.slice(0, 500); }
+              } catch (error) {
+                lastStatus = 0;
+                lastBody = { error: String(error?.message || error) };
+              } finally {
+                clearTimeout(timeout);
+              }
+              if (response?.ok && body?.ok) return body;
+              lastStatus = response?.status || lastStatus;
+              lastBody = body || lastBody;
+              if (body?.code === "D1_DAILY_ROW_READ_LIMIT") {
+                throw new Error(path + " blocked by exhausted staging D1 daily row-read quota. Scheduled staging ingestion has been disabled; retry after Cloudflare's quota reset. HTTP " + lastStatus);
+              }
+              if (lastStatus === 429 || (response && ![404, 502, 503, 504].includes(lastStatus))) {
+                throw new Error(path + " returned a non-retryable API error: HTTP " + lastStatus + " " + JSON.stringify(lastBody));
+              }
+              console.log("Waiting for Pages preview API bridge:", path, "HTTP", lastStatus, "attempt", attempt + "/3");
               await new Promise(resolve => setTimeout(resolve, 2000));
             }
             throw new Error(path + " failed through Pages preview: HTTP " + lastStatus + " " + JSON.stringify(lastBody));
           }
-          const coverage = await get("/api/legal/coverage");
-          if (!Number.isFinite(coverage.coverage?.monitoredSources)) throw new Error("Pages preview did not return Global Visa Intelligence coverage.");
+          let coverage = null;
+          try {
+            coverage = await get("/api/legal/coverage");
+            if (!Number.isFinite(coverage.coverage?.monitoredSources)) throw new Error("Pages preview did not return Global Visa Intelligence coverage.");
+          } catch (error) {
+            if (!/D1_DAILY_ROW_READ_LIMIT|exhausted staging D1 daily row-read quota/i.test(String(error?.message || error))) throw error;
+            console.warn("BLOCKED, NOT PASSED: Pages Preview legal coverage cannot be verified until staging D1 daily read quota resets.");
+          }
           const syncDiagnostics = await fetch(base + "/api/admin/legal/source-sync-failures", { headers: { accept: "application/json", "cache-control": "no-cache" } });
           const syncDiagnosticsBody = await syncDiagnostics.json().catch(() => null);
           if (syncDiagnostics.status !== 401 || syncDiagnosticsBody?.ok !== false || !/Authentication required/i.test(syncDiagnosticsBody?.error || "")) {
@@ -589,10 +694,13 @@ jobs:
           const assistant = await assistantResponse.json().catch(() => null);
           if (assistantResponse.status === 429 && assistant?.ok === false && /rate limit/i.test(assistant.error || "")) {
             console.log("Pages preview AI assistant is correctly rate-limited; the isolated staging Worker smoke test independently verifies NO_VERIFIED_EVIDENCE.");
+          } else if (assistantResponse.status === 503 && assistant?.code === "D1_DAILY_ROW_READ_LIMIT") {
+            console.warn("BLOCKED, NOT PASSED: Visa assistant cannot access reviewed evidence while D1 daily reads are exhausted; endpoint correctly returns 503 and makes no entry decision.");
           } else if (!assistantResponse.ok || assistant?.status !== "NO_VERIFIED_EVIDENCE" || assistant.sources?.length !== 0) {
             throw new Error("Pages preview AI assistant must fail closed: HTTP " + assistantResponse.status + " " + JSON.stringify(assistant));
           }
-          console.log("Pages preview visa APIs passed; monitored sources:", coverage.coverage.monitoredSources, "countries:", coverage.coverage.countriesWithSources, "global reference source candidates:", coverage.globalReferenceSources, "source sync cursor:", coverage.globalReferenceSync, "AI fail-closed.");
+          console.log("Pages preview non-D1 visa APIs passed; AI fail-closed.");
+          if (coverage) console.log("Pages preview legal coverage passed:", coverage.coverage.monitoredSources, "monitored sources");
           NODE
       - name: Verify Cloudflare Workers AI language catalogue through Pages preview API bridge
         if: github.event_name == 'pull_request'
@@ -620,7 +728,11 @@ jobs:
         run: node tests/step-5-4-preview-smoke.mjs
       - name: A2 Preview authentication integration
         timeout-minutes: 20
-        if: github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'fix/a2-account-preview-integration'
+        if: github.event_name == 'pull_request' && (github.event.pull_request.head.ref == 'fix/a2-account-preview-integration' || github.event.pull_request.head.ref == 'build/global-integrated-platform')
         env:
-          PREVIEW_URL: https://fix-a2-account-preview-integ.flysmartglobal.pages.dev
-        run: node worker/test/preview-auth.integration.mjs
+          SOURCE_BRANCH: ${{ github.event.pull_request.head.ref }}
+        run: |
+          PREVIEW_SLUG="$(printf '%s' "$SOURCE_BRANCH" | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z0-9-]/-/g; s/--*/-/g; s/^-//; s/-$//' | cut -c1-28 | sed 's/-$//')"
+          PREVIEW_URL="https://$PREVIEW_SLUG.flysmartglobal.pages.dev"
+          echo "Running A2 account integration against matching Preview: $PREVIEW_URL"
+          PREVIEW_URL="$PREVIEW_URL" node worker/test/preview-auth.integration.mjs

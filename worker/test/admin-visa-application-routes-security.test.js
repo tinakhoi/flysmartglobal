@@ -1,0 +1,41 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const source = await readFile(new URL("../src/index.js", import.meta.url), "utf8");
+
+function block(marker, nextMarker) {
+  const start = source.indexOf(marker);
+  assert.notEqual(start, -1, "missing route: " + marker);
+  const end = nextMarker ? source.indexOf(nextMarker, start + marker.length) : -1;
+  return source.slice(start, end < 0 ? start + 9000 : end);
+}
+
+test("admin visa office and application route reads are role-gated and bounded", () => {
+  const offices = block('if(path==="/api/admin/visa/application-offices"&&method==="GET")');
+  const routes = block('if(path==="/api/admin/visa/application-routes"&&method==="GET")');
+  for (const [name, handler] of [["offices", offices], ["routes", routes]]) {
+    assert.match(handler, /!user\|\|!\["admin","super_admin"\]\.includes\(user\.role\)/, name + " GET must require admin role");
+    assert.match(handler, /LIMIT (300|500)/, name + " GET must have a hard result cap");
+  }
+});
+
+test("admin visa office creation validates official HTTPS provenance and creates a draft", () => {
+  const handler = block('if(path==="/api/admin/visa/application-offices"&&method==="POST")');
+  assert.match(handler, /!user\|\|!\["admin","super_admin"\]\.includes\(user\.role\)/);
+  assert.match(handler, /safeVisaHttps\(b\.sourceUrl\)/);
+  assert.match(handler, /validDate\(b\.effectiveFrom\)/);
+  assert.match(handler, /status:"draft"/);
+  assert.match(handler, /visa_application_office_versions/);
+  assert.doesNotMatch(handler, /status\s*=\s*'verified'/);
+});
+
+test("admin visa route creation validates profile scope, authority and source before persistence", () => {
+  const handler = block('if(path==="/api/admin/visa/application-routes"&&method==="POST")');
+  assert.match(handler, /!user\|\|!\["admin","super_admin"\]\.includes\(user\.role\)/);
+  assert.match(handler, /safeVisaHttps\(b\.authorityUrl\)/);
+  assert.match(handler, /safeVisaHttps\(b\.sourceUrl\)/);
+  assert.match(handler, /validDate\(b\.effectiveFrom\)/);
+  assert.match(handler, /visa_application_route_versions/);
+  assert.doesNotMatch(handler, /status\s*=\s*'verified'/);
+});

@@ -19,13 +19,16 @@ function makeEnv(options={}){
         const statement={sql,params:[],bind(...params){this.params=params;return this;},
           async first(){
             statements.push({sql,params:this.params});
-            if(sql.includes("COUNT(*) AS n FROM auth_attempts"))return {n:rateCount};
-            if(sql.includes("COUNT(*) AS n FROM partner_applications"))return {n:duplicateCount};
+            if(sql.includes("FROM partner_applications WHERE email=?"))return duplicateCount?{id:"duplicate-app"}:null;
             if(sql.includes("FROM sessions s JOIN users u"))return adminRow;
             if(sql.includes("SELECT id FROM partner_applications WHERE id=?"))return applicationExists?{id:this.params[0]}:null;
             return null;
           },
-          async all(){statements.push({sql,params:this.params});return {results:applications};},
+          async all(){
+            statements.push({sql,params:this.params});
+            if(sql.includes("FROM auth_attempts"))return {results:Array.from({length:rateCount},(_,i)=>({id:"attempt-"+i}))};
+            return {results:applications};
+          },
           async run(){statements.push({sql,params:this.params});return {success:true,meta:{changes:1}};}
         };
         return statement;
@@ -87,6 +90,20 @@ test("partner applications require explicit consent and valid business fields",a
   assert.equal(badEmail.status,400);
 });
 
+test("invalid partner application payloads are rejected before any D1 read or write",async()=>{
+  const {env,statements}=makeEnv();
+  const res=await worker.fetch(request("/api/partner/applications",{}),env);
+  assert.equal(res.status,400);
+  assert.equal(statements.length,0);
+});
+
+test("honeypot partner submissions are acknowledged without touching D1",async()=>{
+  const {env,statements}=makeEnv();
+  const res=await worker.fetch(request("/api/partner/applications",partnerBody({fax:"spam"})),env);
+  assert.equal(res.status,202);
+  assert.equal(statements.length,0);
+});
+
 test("partner application endpoint rejects non-http website URLs",async()=>{
   const {env}=makeEnv();
   const res=await worker.fetch(request("/api/partner/applications",partnerBody({website:"javascript:alert(1)"})),env);
@@ -111,7 +128,7 @@ test("honeypot submissions are accepted silently but never stored",async()=>{
   const {env,statements}=makeEnv();
   const res=await worker.fetch(request("/api/partner/applications",partnerBody({fax:"spam"})),env);
   assert.equal(res.status,202);
-  assert.equal(statements.some(x=>x.sql.includes("INSERT INTO partner_applications")),false);
+  assert.equal(statements.length,0);
 });
 
 test("partner applications reject untrusted browser origins",async()=>{
@@ -169,4 +186,29 @@ test("partner application admin review rejects invalid status and excessive note
     method:"POST",headers:{Cookie:cookie,"Content-Type":"application/json"},body:JSON.stringify({status:"reviewing",adminNotes:"x".repeat(2001)})
   }),env);
   assert.equal(longNotes.status,400);
+});
+
+test("partner application stores all 15 supported interface locales",async()=>{
+  for(const language of ["en","es","vi","de","fr","zh-cn","zh-tw","ja","ko","it","pt","ru","ar","th","id"]){
+    const {env,statements}=makeEnv();
+    const res=await worker.fetch(request("/api/partner/applications",partnerBody({language})),env);
+    assert.equal(res.status,201,language);
+    const insert=statements.find(x=>x.sql.includes("INSERT INTO partner_applications"));
+    assert.ok(insert,language);
+    assert.equal(insert.params[8],language);
+  }
+});
+
+
+test("partner-role accounts cannot list or review partner applications",async()=>{
+  const {env,statements}=adminEnv("partner");
+  const cookie=await sessionCookie();
+  const list=await worker.fetch(new Request("https://flysmartglobal.pages.dev/api/admin/partner-applications",{headers:{Cookie:cookie}}),env);
+  assert.equal(list.status,403);
+  const review=await worker.fetch(new Request("https://flysmartglobal.pages.dev/api/admin/partner-applications/00000000-0000-4000-8000-000000000001/review",{
+    method:"POST",headers:{Cookie:cookie,"Content-Type":"application/json"},
+    body:JSON.stringify({status:"approved",adminNotes:"Attempted partner self-approval."})
+  }),env);
+  assert.equal(review.status,403);
+  assert.equal(statements.some(x=>x.sql.includes("UPDATE partner_applications SET status=?")),false);
 });

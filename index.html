@@ -508,7 +508,7 @@ header{
 <link rel="stylesheet" href="/site-icon-system.css?v=20261223-1">
 <link rel="stylesheet" href="/traveler-navigation.css?v=20261224-grouped-service-nav">
 <link rel="stylesheet" href="/module-visuals.css?v=1">
-<link rel="stylesheet" href="/responsive-hardening.css?v=a3-1">
+<link rel="stylesheet" href="/responsive-hardening.css?v=a3-1">\n<link rel="stylesheet" href="/homepage-mobile-first.css?v=5.5.3">
 <link rel="stylesheet" href="/brand-experience.css?v=signature-1">
 <style>
 .fsg-top-notice{width:100%;padding:9px 16px;text-align:center;background:#071a35;color:#fff;font-size:13px;font-weight:600;letter-spacing:.01em}
@@ -1691,14 +1691,14 @@ async function loadRouteWidgets(origin){
   const map=document.querySelector("#fsg-map-widget");
   if(map)map.textContent="Loading flight price map for "+selectedFlightOrigin+"…";
   try{
-    const response=await fetch("https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q="+encodeURIComponent(selectedFlightOrigin+" airport"),{headers:{Accept:"application/json"}});
+    const response=await fetch("/api/emergency/geocode",{method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify({q:selectedFlightOrigin+" airport"})});
     if(!response.ok)throw new Error("Airport lookup unavailable");
-    const places=await response.json();
-    if(!Array.isArray(places)||!places.length)throw new Error("Airport not found");
+    const data=await response.json(),place=data.results?.[0];
+    if(!place)throw new Error("Airport not found");
     const mapUrl=new URL(widgetSources.map);
     mapUrl.searchParams.set("origin",selectedFlightOrigin);
-    mapUrl.searchParams.set("lat",places[0].lat);
-    mapUrl.searchParams.set("lng",places[0].lon);
+    mapUrl.searchParams.set("lat",place.lat);
+    mapUrl.searchParams.set("lng",place.lon);
     reloadWidget("#fsg-map-widget",mapUrl.toString(),lang,currency);
   }catch(_){
     if(map)map.textContent="The price map could not locate this departure airport. Use the flight search above to continue.";
@@ -2205,8 +2205,12 @@ if(SpeechRecognitionAPI){
     // bridge is reached. Fall back to the existing first-party API Worker.
     // Its CORS allowlist already includes the Pages and custom production domains.
     if (response.status === 405) {
-      console.warn('Pages chat route returned HTTP 405; retrying through the first-party API Worker.');
-      response = await fetch('https://flysmartglobal-api.tinakhoi0303.workers.dev/api/chat', chatRequest);
+      console.warn('Pages chat route returned HTTP 405; retrying through the environment-matched first-party API Worker.');
+      const productionApiHosts = new Set(["flysmartglobal.pages.dev", "flysmartglobalworld.com", "www.flysmartglobalworld.com"]);
+      const fallbackApiOrigin = productionApiHosts.has(location.hostname.toLowerCase())
+        ? "https://flysmartglobal-api.tinakhoi0303.workers.dev"
+        : "https://flysmartglobal-api-staging.tinakhoi0303.workers.dev";
+      response = await fetch(fallbackApiOrigin + "/api/chat", chatRequest);
     }
 
     // Do not call response.json() blindly: an empty Pages/Worker response
@@ -5039,5 +5043,5 @@ if(SpeechRecognitionAPI){
   else openRequestedFeature();
 })();
 </script>
-</body>
+<script src="/homepage-mobile-first.js?v=5.5.3" defer></script>\n</body>
 </html>

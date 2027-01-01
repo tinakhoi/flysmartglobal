@@ -1,10 +1,13 @@
 import test from "node:test";
+import vm from "node:vm";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import worker, { localeRoute, pageLanguage, injectLocaleRuntime, apiOriginForHost } from "../_worker.js";
+import worker, { localeRoute, pageLanguage, injectLocaleRuntime, apiOriginForHost, CHAT_LANGUAGE_NAMES } from "../_worker.js";
 
 const manifest = JSON.parse(readFileSync(new URL("../locales/manifest.json", import.meta.url), "utf8"));
 const common = JSON.parse(readFileSync(new URL("../locales/common.json", import.meta.url), "utf8"));
+const languageSwitcherSource = readFileSync(new URL("../fsg-language-switcher.js", import.meta.url), "utf8");
+const travelerNavigationSource = readFileSync(new URL("../traveler-navigation.js", import.meta.url), "utf8");
 
 function pageContext(request, files, bindings = {}) {
   const requested = [];
@@ -35,6 +38,34 @@ test("canonical locale registry contains the requested 15 languages and complete
     for (const key of Object.keys(common.en)) assert.ok(common[code][key], code + " missing " + key);
   }
   assert.equal(manifest.languages.find(item => item.code === "ar").dir, "rtl");
+});
+
+test("Pages Gemini chat recognizes all 15 supported locale codes", async () => {
+  assert.deepEqual(Object.keys(CHAT_LANGUAGE_NAMES), manifest.languages.map(item => item.code));
+  const originalFetch = globalThis.fetch;
+  try {
+    for (const [locale, languageName] of Object.entries(CHAT_LANGUAGE_NAMES)) {
+      let capturedPrompt = "";
+      globalThis.fetch = async (_url, options) => {
+        const payload = JSON.parse(options.body);
+        capturedPrompt = payload.systemInstruction.parts[0].text;
+        return Response.json({ candidates: [{ content: { parts: [{ text: "Localized reply" }] } }] });
+      };
+      const request = new Request("https://preview.flysmartglobal.pages.dev/api/chat", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ message: "Hello", language: locale.toUpperCase() })
+      });
+      const { env } = pageContext(request, {});
+      const response = await worker.fetch(request, { ...env, GEMINI_API_KEY: "test-key" });
+      const data = await response.json();
+      assert.equal(response.status, 200, locale);
+      assert.equal(data.reply, "Localized reply", locale);
+      assert.ok(capturedPrompt.includes("Reply in " + languageName + "."), locale + " must instruct Gemini to reply in " + languageName);
+    }
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
 });
 
 test("locale route parser supports regional Chinese route prefixes", () => {
@@ -87,6 +118,10 @@ test("locale runtime injection avoids duplicate shared scripts", () => {
   assert.equal((result.match(/fsg-i18n\.js/g) || []).length, 1);
   assert.match(result, /universal-website-language-bridge\.js/);
   assert.match(result, /fsg-language-switcher\.js/);
+  assert.ok(result.includes("/fsg-text-translation.js"), "Every localized HTML page must load the real DOM translation client");
+  assert.equal((result.match(/fsg-text-translation\.js/g) || []).length, 1, "Do not inject the translator twice");
+  assert.ok(result.includes("/fsg-form-translation.js"), "Every localized HTML page must load form/attribute translation.");
+  assert.equal((result.match(/fsg-form-translation\.js/g) || []).length, 1, "Do not inject form translation twice");
 });
 
 test("Pages Advanced Mode worker runs before the SPA asset fallback on homepage requests", async () => {
@@ -95,7 +130,8 @@ test("Pages Advanced Mode worker runs before the SPA asset fallback on homepage 
   const response = await worker.fetch(request, env);
   assert.equal(response.status, 200);
   assert.equal(response.headers.get("x-fsg-pages-worker"), "pages-advanced-mode");
-  assert.equal(response.headers.get("x-fsg-route-locale"), "en");
+  assert.equal(response.headers.get("x-fsg-route-locale"), "");
+  assert.match(await response.text(), /FSG_ROUTE_LOCALE=""/);
 });
 
 test("non-HTML static assets are returned without HTML runtime injection", async () => {
@@ -162,4 +198,95 @@ test("Pages chat falls back to the API bridge when the Preview Gemini binding is
   } finally {
     globalThis.fetch = originalFetch;
   }
+});
+
+
+test("locale navigation prefixes HTML document links but leaves static assets and new tabs alone", () => {
+  const matcherLiteral = languageSwitcherSource.match(/const STATIC_ASSET_PATH = (\/.*\/i);/);
+  assert.ok(matcherLiteral, "static asset extension matcher must be declared");
+  const matcherBody = matcherLiteral[1].slice(1, matcherLiteral[1].lastIndexOf("/"));
+  const matcher = new RegExp(matcherBody, "i");
+  assert.equal(matcher.test("/visa-immigration.html"), false, "HTML pages must receive locale prefixes");
+  assert.equal(matcher.test("/assets/app.js"), true, "JavaScript assets must not receive locale prefixes");
+  assert.doesNotMatch(languageSwitcherSource, /target\.pathname\.includes\("\."\)/);
+  assert.match(languageSwitcherSource, /link\.target === "_blank"/);
+  assert.match(languageSwitcherSource, /target\.pathname\.startsWith\("\/api\/"\)/);
+});
+
+test("non-navigating locale changes notify the universal website language bridge", () => {
+  assert.match(languageSwitcherSource, /dispatchEvent\(new CustomEvent\("fsg:language-changed"/);
+});
+
+
+test("internal locale-link click handler uses its resolved target URL without a ReferenceError", () => {
+  const start = languageSwitcherSource.indexOf("  function maintainLocaleLinks() {");
+  const end = languageSwitcherSource.indexOf("\n  function boot(", start);
+  assert.ok(start >= 0 && end > start, "maintainLocaleLinks handler must exist");
+  const handler = languageSwitcherSource.slice(start, end);
+  assert.match(handler, /routeSuffix\(parts, target\.pathname\.endsWith\("\/"\)\)/,
+    "the click handler must read the target URL, not an undefined url variable");
+  assert.doesNotMatch(handler, /routeSuffix\(parts, url\.pathname/);
+});
+
+test("locale URL builders preserve document filenames and directory slash semantics", () => {
+  assert.match(languageSwitcherSource, /function routeSuffix\(parts, hadTrailingSlash\)/);
+  assert.ok(languageSwitcherSource.includes("if (/\\.(?:html?|php|aspx?)$/i.test(parts[parts.length - 1])) return path;"));
+  assert.match(languageSwitcherSource, /return hadTrailingSlash \? path \+ "\/" : path;/);
+  assert.equal((languageSwitcherSource.match(/routeSuffix\(parts, url\.pathname\.endsWith\("\/"\)\)/g) || []).length, 1,
+    "the language selector must preserve the current URL slash");
+  assert.equal((languageSwitcherSource.match(/routeSuffix\(parts, target\.pathname\.endsWith\("\/"\)\)/g) || []).length, 1,
+    "the internal-link handler must preserve the target URL slash");
+  const htmlPath = "/es/visa-immigration.html";
+  assert.equal(htmlPath.endsWith("/"), false, "HTML document routes must not gain a slash");
+  const directoryWithSlash = "/es/visa-immigration/";
+  assert.equal(directoryWithSlash.endsWith("/"), true, "existing directory slash remains intact");
+  const directoryWithoutSlash = "/es/visa-immigration";
+  assert.equal(directoryWithoutSlash.endsWith("/"), false, "slash-free directory paths are not silently rewritten");
+});
+
+
+test("unprefixed pages restore the saved locale before the default English selector", () => {
+  const currentStart = languageSwitcherSource.indexOf("  function current() {");
+  const currentEnd = languageSwitcherSource.indexOf("\n  function routeSuffix", currentStart);
+  assert.ok(currentStart >= 0 && currentEnd > currentStart);
+  const currentSource = languageSwitcherSource.slice(currentStart, currentEnd);
+  assert.ok(currentSource.indexOf("localStorage.getItem(STORAGE)") < currentSource.indexOf('document.getElementById("language")'));
+  assert.match(languageSwitcherSource, /previous !== selected.*fsg:language-changed/);
+  assert.ok(travelerNavigationSource.includes('addEventListener("fsg:language-changed",translate)'));
+});
+
+test("the universal bridge refreshes after a saved locale is restored", () => {
+  assert.ok(languageSwitcherSource.includes('dispatchEvent(new CustomEvent("fsg:language-changed"'));
+  assert.ok(languageSwitcherSource.includes("window.FSGI18N.apply(document)"));
+});
+
+
+test("Partner Hub and Trust navigation buttons always have working destinations", () => {
+  assert.ok(travelerNavigationSource.includes('if(key==="partners")'));
+  assert.ok(travelerNavigationSource.includes('getElementById("fsg-partner-panel")'));
+  assert.ok(travelerNavigationSource.includes('/#fsg-partner-panel'));
+  assert.ok(travelerNavigationSource.includes('if(key==="trust")'));
+  assert.ok(travelerNavigationSource.includes('getElementById("fsg-trust-links")'));
+  assert.ok(travelerNavigationSource.includes('/#fsg-trust-links'));
+});
+
+
+test("traveler navigation has complete labels for all 15 locales", () => {
+  const start = travelerNavigationSource.indexOf("const copy=");
+  const end = travelerNavigationSource.indexOf(";" + String.fromCharCode(10) + "  const icon=", start);
+  assert.ok(start >= 0 && end > start, "traveler navigation dictionary must be present");
+  const expression = travelerNavigationSource.slice(start + "const copy=".length, end);
+  const dictionaries = vm.runInNewContext("(" + expression + ")");
+  const expected = manifest.languages.map(item => item.code).sort();
+  assert.deepEqual(Object.keys(dictionaries).sort(), expected);
+  const englishKeys = Object.keys(dictionaries.en).sort();
+  for (const locale of expected) {
+    assert.deepEqual(Object.keys(dictionaries[locale]).sort(), englishKeys, locale + " navigation labels must be complete");
+    for (const key of englishKeys) {
+      assert.equal(typeof dictionaries[locale][key], "string", locale + "." + key);
+      assert.ok(dictionaries[locale][key].trim(), locale + "." + key + " must not be empty");
+    }
+  }
+  assert.ok(travelerNavigationSource.includes("window.FSGI18N?.language?.()"));
+  assert.ok(travelerNavigationSource.includes("window.FSG_ROUTE_LOCALE"));
 });

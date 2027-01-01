@@ -9,9 +9,30 @@ export function safePublicHttps(value){
   if(/^127\.|^10\.|^192\.168\.|^0\.|^169\.254\./.test(h)||/^172\.(1[6-9]|2\d|3[01])\./.test(h)||h==="::1"||h.startsWith("fc")||h.startsWith("fd")||h.startsWith("fe80"))return null;
   u.hash="";return u;
 }
-export function extractReadableBlocks(html){
+function normalizePageLanguage(value){
+  const raw=String(value||"").split(",")[0].split(";")[0].trim().toLowerCase().replace(/_/g,"-");
+  if(!raw)return "";
+  if(["zh-hans","zh-sg"].includes(raw))return "zh-cn";
+  if(["zh-hant","zh-hk","zh-mo"].includes(raw))return "zh-tw";
+  if(LANGUAGE_CODES.has(raw))return raw;
+  const base=raw.split("-")[0];
+  return LANGUAGE_CODES.has(base)?base:"";
+}
+function metaPageLanguage(html){
+  const tags=html.match(/<meta\b[^>]*>/gi)||[];
+  for(const tag of tags){
+    const attr=name=>{const match=tag.match(new RegExp("\\b"+name+"\\s*=\\s*(['\"])(.*?)\\1","i"));return match?.[2]||"";};
+    const key=(attr("http-equiv")||attr("name")||attr("property")).toLowerCase();
+    if(["content-language","language","og:locale"].includes(key))return attr("content");
+  }
+  return "";
+}
+export function extractReadableBlocks(html,contentLanguage=""){
   const out=[],seen=new Set();let title="";
-  const languageMatch=html.match(/<html[^>]*\blang\s*=\s*"([a-z]{2}(?:-[a-z]{2})?)"/i),language=(languageMatch?.[1]||"en").toLowerCase();
+  const languageMatch=html.match(/<html\b[^>]*\blang\s*=\s*(?:"([^"]+)"|'([^']+)'|([^\s>]+))/i);
+  const htmlLanguage=languageMatch?.[1]||languageMatch?.[2]||languageMatch?.[3]||"";
+  const detectedLanguage=normalizePageLanguage(htmlLanguage)||normalizePageLanguage(contentLanguage)||normalizePageLanguage(metaPageLanguage(html));
+  const language=detectedLanguage||"en";
   const push=(type,value,href="")=>{const text=String(value||"").replace(/\s+/g," ").trim();if(!text||text.length<2||text.length>5000)return;const key=type+"|"+text+"|"+href;if(seen.has(key))return;seen.add(key);out.push({type,text,href})};
   const re=/<title[^>]*>([\s\S]*?)<\/title>|<(h1|h2|h3|p|li|blockquote|figcaption|a)[^>]*>([\s\S]*?)<\/\2>/gi;let m;
   while((m=re.exec(html))&&out.length<20){
@@ -19,7 +40,7 @@ export function extractReadableBlocks(html){
     const tag=m[2].toLowerCase(),raw=m[3],plain=raw.replace(/<script[\s\S]*?<\/script>/gi," ").replace(/<style[\s\S]*?<\/style>/gi," ").replace(/<[^>]+>/g," ").replace(/&nbsp;/g," ").replace(/&amp;/g,"&").replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&#39;/g,"'").replace(/&quot;/g,'"');
     const href=tag==="a"?(m[0].match(/\bhref\s*=\s*["']([^"']+)["']/i)||[])[1]||"":"";push(tag==="a"?"link":"text",plain,href);
   }
-  return {title,sourceLanguage:LANGUAGE_CODES.has(language)?language:"en",sourceLanguageDetected:LANGUAGE_CODES.has(language),blocks:out};
+  return {title,sourceLanguage:language,sourceLanguageDetected:Boolean(detectedLanguage),blocks:out};
 }
 async function readHtmlLimited(response,limit){
   const declared=Number(response.headers.get("content-length")||0);
@@ -62,7 +83,7 @@ export async function translateWebsitePage(request,env){
     }
     if(!response||!response.ok)return json({ok:false,error:"The source website could not be retrieved."},502);
     const type=response.headers.get("content-type")||"";if(!/text\/html|application\/xhtml\+xml/i.test(type))return json({ok:false,error:"This source is not a readable HTML page. Open the original website for interactive or document content."},415);
-    const html=await readHtmlLimited(response,900000);const extracted=extractReadableBlocks(html);
+    const html=await readHtmlLimited(response,900000);const extracted=extractReadableBlocks(html,response.headers.get("content-language")||"");
     if(!extracted.blocks.length)return json({ok:false,error:"No readable page text was found. The source may require JavaScript or sign-in."},422);
     const sourceLanguage=extracted.sourceLanguage||"en";
     const sourceModelLanguage=modelLanguageCode(sourceLanguage);

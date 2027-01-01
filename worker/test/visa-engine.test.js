@@ -67,6 +67,7 @@ test("visa rule query binds stay duration and effective dates to all SQL placeho
     assert.match(call.sql,/verification_evidence_url IS NOT NULL/);
     assert.match(call.sql,/verification_evidence_note IS NOT NULL/);
     assert.match(call.sql,/verification_checked_by IS NOT NULL/);
+    assert.match(call.sql,/last_verified_at IS NOT NULL/,"a verified rule must carry its own verification timestamp");
   }
 });
 

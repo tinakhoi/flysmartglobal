@@ -48,6 +48,17 @@
     if(pathname===""||pathname==="/")return "/"+locale+"/";
     return null;
   }
+  function shouldOpenOriginal(url) {
+    if (!url || isShortLink(url.hostname)) return true;
+    const affiliateParameters = new Set(["marker","subid","sub_id","aid","cid","clickref","partner","affiliate","affiliate_id","campaign","campaign_id","refid","tag","trs"]);
+    for (const key of url.searchParams.keys()) if (affiliateParameters.has(key.toLowerCase())) return true;
+    return ["login","signin","sign-in","checkout","payment","payments","booking","bookings","reservation","reservations","cart","account","register"].some(part=>url.pathname.toLowerCase().split("/").includes(part));
+  }
+  function shouldBypassReader(url,bridgeStatus) {
+    // A verified provider-native locale URL must reach the partner directly;
+    // the Reader would otherwise discard the provider locale handoff and cookies.
+    return Boolean(url && (shouldOpenOriginal(url) || bridgeStatus==="native-locale-path"));
+  }
   function resolvePartnerUrl(input,requestedLanguage) {
     const language=normalizeLanguage(requestedLanguage);
     let url;
@@ -101,22 +112,19 @@
       const original=new URL(String(input),win.location.href);
       return "/website-translation/?url="+encodeURIComponent(original.href)+"&lang="+encodeURIComponent(currentLanguage());
     }
-    function shouldOpenOriginal(url){
-      return ["login","signin","sign-in","checkout","payment","payments","booking","bookings","reservation","reservations","cart","account","register"].some(part=>url.pathname.toLowerCase().split("/").includes(part));
-    }
     function handleExternalClick(event){
       if(event.defaultPrevented||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
       const link=event.target&&event.target.closest?event.target.closest("a[href]"):null;
       if(!link||link.dataset.fsgBridgeSkip==="true"||link.hasAttribute("download")||link.closest('[translate="no"],.notranslate'))return;
       let destination;try{destination=new URL(link.dataset.fsgBridgeOriginal||link.href,win.location.href)}catch(_){return}
-      if((destination.protocol!=="https:"&&destination.protocol!=="http:")||destination.origin===win.location.origin||shouldOpenOriginal(destination))return;
+      if((destination.protocol!=="https:"&&destination.protocol!=="http:")||destination.origin===win.location.origin||shouldBypassReader(destination,link.dataset.fsgBridgeStatus))return;
       event.preventDefault();
       const reader=readerUrl(destination.href);
       if(link.target==="_blank"){win.open(reader,"_blank","noopener,noreferrer");return;}
       win.location.assign(reader);
     }
     function refresh(){scan(doc);return currentLanguage();}
-    const api=Object.freeze({version:VERSION,supportedLanguages:SUPPORTED,language:currentLanguage,resolve:resolvePartnerUrl,readerUrl,providerForHost,scan,refresh,adapters:PROVIDERS});
+    const api=Object.freeze({version:VERSION,supportedLanguages:SUPPORTED,language:currentLanguage,resolve:resolvePartnerUrl,readerUrl,providerForHost,shouldOpenOriginal,scan,refresh,adapters:PROVIDERS});
     win.__FSG_UNIVERSAL_WEBSITE_LANGUAGE_BRIDGE__=true;
     win.FSGUniversalWebsiteLanguageBridge=api;
     // Backward-compatible API name; public readable pages open in the FSG translation reader.
@@ -132,5 +140,5 @@
     }
     return api;
   }
-  return Object.freeze({version:VERSION,supportedLanguages:SUPPORTED,normalizeLanguage,providerForHost,resolvePartnerUrl,install,adapters:PROVIDERS});
+  return Object.freeze({version:VERSION,supportedLanguages:SUPPORTED,normalizeLanguage,providerForHost,resolvePartnerUrl,shouldOpenOriginal,shouldBypassReader,install,adapters:PROVIDERS});
 });

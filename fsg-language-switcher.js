@@ -6,6 +6,7 @@
   const FALLBACK = "en";
   const STORAGE = "fsg_language";
   const FALLBACK_MESSAGE = "This page is not yet fully translated. The original English content is shown while localization is being completed.";
+  const STATIC_ASSET_PATH = /\.(?:css|js|mjs|cjs|map|json|xml|txt|png|jpe?g|gif|webp|avif|svg|ico|woff2?|ttf|otf|eot|pdf|zip|webmanifest)$/i;
   let manifest = null;
 
   function normalize(code) {
@@ -16,25 +17,44 @@
     const supported = manifest ? manifest.languages.map(x => x.code) : ["en","vi","de","fr","es","zh-cn","zh-tw","ja","ko","it","pt","ru","ar","th","id"];
     return supported.includes(value) ? value : (supported.includes(base) ? base : FALLBACK);
   }
-  function routeLocale() {
-    if (window.FSG_ROUTE_LOCALE) return normalize(window.FSG_ROUTE_LOCALE);
+  function explicitRouteLocale() {
     const first = window.location.pathname.split("/").filter(Boolean)[0] || "";
-    return normalize(first);
+    const supported = manifest ? manifest.languages.map(x => x.code) : ["en","vi","de","fr","es","zh-cn","zh-tw","ja","ko","it","pt","ru","ar","th","id"];
+    return supported.includes(first.toLowerCase()) ? normalize(first) : null;
   }
   function current() {
-    if (window.FSG_ROUTE_LOCALE) return normalize(window.FSG_ROUTE_LOCALE);
+    // A deliberate EN/ES/VI selection on the current page must override its
+    // original locale prefix; otherwise the selector snaps back to that prefix.
+    const manual = window.__FSG_MANUAL_LANGUAGE_OVERRIDE;
+    if (manual && ["en", "es", "vi"].includes(normalize(manual))) return normalize(manual);
+    // Without a manual in-page selection, an explicit locale URL wins.
+    const explicit = explicitRouteLocale();
+    if (explicit) return explicit;
+    // On an unprefixed page, the saved user choice outranks the selector's
+    // static HTML default and the middleware's default EN bootstrap value.
+    try {
+      const saved = window.localStorage.getItem(STORAGE);
+      if (saved) return normalize(saved);
+    } catch (_) {}
     const select = document.getElementById("language");
     if (select && select.value) return normalize(select.value);
-    const route = routeLocale();
-    if (route !== FALLBACK || /^\/en(?:\/|$)/i.test(window.location.pathname)) return route;
-    try { return normalize(window.localStorage.getItem(STORAGE) || route); } catch (_) { return route; }
+    return normalize(window.FSG_ROUTE_LOCALE || FALLBACK);
   }
+  function routeSuffix(parts, hadTrailingSlash) {
+    if (!parts.length) return "/";
+    const path = "/" + parts.join("/");
+    // Document filenames are exact. Directory URLs retain the caller's
+    // trailing-slash choice instead of being silently rewritten.
+    if (/\.(?:html?|php|aspx?)$/i.test(parts[parts.length - 1])) return path;
+    return hadTrailingSlash ? path + "/" : path;
+  }
+
   function routePath(locale) {
     const url = new URL(window.location.href);
     const parts = url.pathname.split("/").filter(Boolean);
     const supported = manifest ? manifest.languages.map(x => x.code) : ["en","vi","de","fr","es","zh-cn","zh-tw","ja","ko","it","pt","ru","ar","th","id"];
     if (parts.length && supported.includes(parts[0].toLowerCase())) parts.shift();
-    const suffix = parts.length ? "/" + parts.join("/") + "/" : "/";
+    const suffix = routeSuffix(parts, url.pathname.endsWith("/"));
     url.pathname = "/" + locale + suffix;
     return url.pathname + url.search + url.hash;
   }
@@ -45,6 +65,8 @@
     style.textContent = ".fsg-language-control{display:inline-flex;align-items:center;gap:7px;z-index:20}.fsg-language-control select{max-width:190px;min-width:120px;padding:9px 11px;border:1px solid #cbd5e1;border-radius:9px;background:#fff;color:#17243a;font:inherit}.fsg-language-fallback{margin:8px auto;padding:9px 14px;max-width:1160px;border:1px solid #e2e8f0;border-radius:9px;background:#f8fafc;color:#475569;font-size:13px;line-height:1.5}.fsg-language-fallback[dir=rtl]{text-align:right}";
     document.head.appendChild(style);
   }
+  function nativeLanguageLabel(locale) { return ({ en: "Language", es: "Idioma", vi: "Ngôn ngữ" })[normalize(locale)] || "Language"; }
+
   function ensureSelector() {
     if (!manifest) return;
     addStyles();
@@ -66,6 +88,7 @@
         document.body.appendChild(wrap);
       }
     }
+    const previous = normalize(select.value || FALLBACK);
     const selected = current();
     select.replaceChildren();
     manifest.languages.forEach(language => {
@@ -76,14 +99,32 @@
       select.appendChild(option);
     });
     select.value = selected;
+    select.setAttribute("aria-label", nativeLanguageLabel(selected));
+    select.setAttribute("data-fsg-manual-locales","en,es,vi");
+    const control=select.closest?.(".fsg-language-control");if(control){control.setAttribute("aria-label",nativeLanguageLabel(selected));control.setAttribute("data-fsg-manual-locales","en,es,vi");}
+    if (previous !== selected) window.dispatchEvent(new CustomEvent("fsg:language-changed", { detail: { language: selected } }));
     if (select.dataset.fsgLocaleBound !== "true") {
       select.dataset.fsgLocaleBound = "true";
-      select.addEventListener("change", function () {
-        if (select.dataset.fsgSkipNavigation === "true") return;
+      select.addEventListener("change", function (event) {
+        if (select.dataset.fsgSkipNavigation === "true" || (event && event.fsgLocaleSync)) return;
         const locale = normalize(select.value);
+        select.setAttribute("aria-label", nativeLanguageLabel(locale));
+        select.setAttribute("data-fsg-manual-locales","en,es,vi");
+        const control=select.closest?.(".fsg-language-control");if(control){control.setAttribute("aria-label",nativeLanguageLabel(locale));control.setAttribute("data-fsg-manual-locales","en,es,vi");}
         try { window.localStorage.setItem(STORAGE, locale); } catch (_) {}
+        // Keep the existing native EN/ES/VI homepage dictionaries active.
+        if (["en", "es", "vi"].includes(locale) && typeof window.setLanguage === "function") {
+          window.__FSG_MANUAL_LANGUAGE_OVERRIDE = locale;
+          window.FSG_ROUTE_LOCALE = locale;
+          document.documentElement.lang = locale;
+          document.documentElement.dir = "ltr";
+          if (window.FSGI18N && typeof window.FSGI18N.apply === "function") window.FSGI18N.apply(document);
+          window.dispatchEvent(new CustomEvent("fsg:language-changed", { detail: { language: locale } }));
+          return;
+        }
+        if (event && typeof event.stopImmediatePropagation === "function") event.stopImmediatePropagation();
         window.location.assign(routePath(locale));
-      });
+      }, true);
     }
     const fallback = window.FSG_LOCALE_FALLBACK === true;
     const contentLanguage = normalize(window.FSG_CONTENT_LANGUAGE || document.documentElement.lang || "en");
@@ -116,6 +157,7 @@
       select.dispatchEvent(new Event("change", { bubbles: true }));
       delete select.dataset.fsgSkipNavigation;
       if (window.FSGI18N && typeof window.FSGI18N.apply === "function") window.FSGI18N.apply(document);
+      window.dispatchEvent(new CustomEvent("fsg:language-changed", { detail: { language: locale } }));
       return true;
     }
     window.location.assign(routePath(locale));
@@ -129,14 +171,14 @@
       if (!link || link.target === "_blank" || link.hasAttribute("download") || link.dataset.fsgLocaleSkip === "true") return;
       let target;
       try { target = new URL(link.href, window.location.href); } catch (_) { return; }
-      if (target.origin !== window.location.origin || target.pathname.startsWith("/api/") || target.pathname.includes(".")) return;
+      if (target.origin !== window.location.origin || target.pathname.startsWith("/api/") || STATIC_ASSET_PATH.test(target.pathname)) return;
       const selected = current();
       const first = target.pathname.split("/").filter(Boolean)[0] || "";
       const supported = manifest.languages.map(x => x.code);
       if (supported.includes(first.toLowerCase())) return;
       event.preventDefault();
       const parts = target.pathname.split("/").filter(Boolean);
-      const suffix = parts.length ? "/" + parts.join("/") + "/" : "/";
+      const suffix = routeSuffix(parts, target.pathname.endsWith("/"));
       target.pathname = "/" + selected + suffix;
       window.location.assign(target.href);
     }, true);

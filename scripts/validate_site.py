@@ -118,21 +118,24 @@ else:
     elif not local_remove:
         errors.append("My Trips device-only removal handler could not be verified")
 
-# Global visa source discovery must remain review-gated and secret-backed.
+# Visa-source collection must remain free and limited to public official sources.
 discovery_file = ROOT / "worker/src/source-discovery.js"
 worker_index_file = ROOT / "worker/src/index.js"
 if not discovery_file.exists():
     errors.append("Global official-source discovery module is missing")
 else:
     discovery = discovery_file.read_text(encoding="utf-8")
-    for token in ("BRAVE_SEARCH_API_KEY", "X-Subscription-Token", "legal_source_discovery_candidates", "reviewLegalSourceCandidate", "six-hour discovery cooldown"):
+    for token in ("syncGlobalVisaSources", "FREE_OFFICIAL_SOURCE_CATALOGUE", "legal_source_discovery_candidates", "reviewLegalSourceCandidate", "OFFICIAL_SOURCE_CANDIDATES_NEEDS_RECHECK_NOT_FSG_VERIFIED", "batchSize"):
         if token not in discovery:
-            errors.append(f"Global source discovery is missing a required safeguard: {token}")
+            errors.append(f"Free official-source discovery is missing a required contract: {token}")
+    for forbidden in ("api.search.brave.com", "BRAVE_SEARCH_API_KEY", "X-Subscription-Token"):
+        if forbidden in discovery:
+            errors.append(f"Visa-source collection must not use paid search: {forbidden}")
 if worker_index_file.exists():
     worker_index = worker_index_file.read_text(encoding="utf-8")
-    for token in ("runGlobalSourceDiscovery(env)", "/api/admin/legal/source-candidates", "/api/admin/legal/source-candidates/review", "globalSourceDiscovery:Boolean(env.BRAVE_SEARCH_API_KEY)"):
+    for token in ("runGlobalSourceDiscovery(env,{force:true})", "/api/admin/legal/source-candidates", "/api/admin/legal/source-candidates/review", "globalSourceDiscovery:false", "paidSearchUsed:false"):
         if token not in worker_index:
-            errors.append(f"Worker global source discovery integration is missing: {token}")
+            errors.append(f"Worker free official-source integration is missing: {token}")
 
 # Keep critical EN/ES/VI feature labels localized and prevent this regression.
 safe_trip_file = ROOT / "safe-trip.js"
@@ -753,10 +756,17 @@ for token in ("SELECT id,client_id,origin,destination", "b.clientId",
 # Legal-source monitoring must run on a schedule and expose freshness/error state transparently.
 worker_config_file = ROOT / "worker/wrangler.toml"
 worker_config_text = worker_config_file.read_text(encoding="utf-8") if worker_config_file.exists() else ""
-for token in ('[triggers]', 'crons = ["*/15 * * * *", "*/5 * * * *", "7,22,37,52 * * * *"]'):
+for token in ('[triggers]', 'crons = ["*/15 * * * *", "0 */6 * * *", "30 */6 * * *"]'):
     if token not in worker_config_text:
         errors.append(f"Automatic legal-source monitoring schedule is missing: {token}")
-for token in ('async scheduled(controller,env,ctx)', 'if(controller.cron==="*/5 * * * *"){\n    // Preserve the former six-hour AI triage cadence without consuming an\n    // additional account-level Cron trigger on the Workers Free plan.', 'if(controller.cron==="*/15 * * * *"){\n    ctx.waitUntil(Promise.allSettled([runGlobalSourceDiscovery(env)', 'if(controller.cron==="7,22,37,52 * * * *"){\n    ctx.waitUntil(syncGlobalVisaSources(env)',
+for token in ('async scheduled(controller,env,ctx)',
+              'if(controller.cron==="30 */6 * * *"){',
+              'if(controller.cron==="*/15 * * * *"){',
+              'const tasks=[retryPendingFlightByteEvents(env)];',
+              'if(scheduledAt.getUTCMinutes()===15&&scheduledAt.getUTCHours()%6===0){',
+              'tasks.push(runGlobalSourceDiscovery(env),runGlobalNewsCollection(env));',
+              'if(controller.cron==="0 */6 * * *"){',
+              'ctx.waitUntil(syncGlobalVisaSources(env)',
               'ctx.waitUntil(Promise.allSettled([runLegalMonitor(env),runGlobalSourceDiscovery(env),runGlobalNewsCollection(env),runFlightPriceAlerts(env),syncTravelpayoutsFinance(env),retryPendingFlightByteEvents(env)]))',
               '/api/global-search', '/api/global-news',
               'needs_review', 'Human review is required'):
