@@ -119,3 +119,43 @@ test("My Trips exposes only its documented collection and owner-scoped item meth
   assert.ok(worker.includes('tripMatch&&method==="DELETE"'));
   assert.equal(worker.includes('if(path==="/api/trips"&&method==="DELETE")'), false);
 });
+
+
+test("legal source verification requires separate HTTPS evidence, explicit confirmation and reviewer identity", () => {
+  const start = legal.indexOf("export async function updateLegalSourceStatus");
+  const end = legal.indexOf("export async function reviewLegalChange", start);
+  assert.notEqual(start, -1);
+  assert.notEqual(end, -1);
+  const block = legal.slice(start, end);
+  assert.match(block, /verificationStatus === "verified"/);
+  assert.match(block, /normalizeHttpsUrl\(source\.url\)/);
+  assert.match(block, /normalizeHttpsUrl\(input\.verificationEvidenceUrl\)/);
+  assert.match(block, /input\.confirmed !== true/);
+  assert.match(block, /evidenceNote\.length < 20 \|\| evidenceNote\.length > 1200/);
+  assert.match(block, /typeof admin\?\.id !== "string"/);
+  assert.match(block, /verification_checked_by=\?/);
+});
+
+test("revoking a legal source atomically demotes every dependent public legal record", () => {
+  const start = legal.indexOf("export async function updateLegalSourceStatus");
+  const end = legal.indexOf("export async function reviewLegalChange", start);
+  const block = legal.slice(start, end);
+  assert.match(block, /const statements = \[/);
+  for (const table of ["legal_sources", "visa_rules", "visa_application_routes", "visa_application_offices", "legal_updates"]) {
+    assert.ok(block.includes("UPDATE " + table), "revocation batch must update " + table);
+  }
+  assert.match(block, /await env\.DB\.batch\(statements\)/);
+  assert.match(block, /dependentRecordsRevoked:true/);
+});
+
+test("publishing a legal update requires current human verification and commits publication with review state atomically", () => {
+  const start = legal.indexOf("export async function reviewLegalChange");
+  assert.notEqual(start, -1);
+  const block = legal.slice(start);
+  assert.match(block, /change\.verification_status !== "verified"/);
+  assert.match(block, /change\.verification_evidence_url/);
+  assert.match(block, /change\.verification_checked_by/);
+  assert.match(block, /const publication = await env\.DB\.batch\(\[/);
+  assert.match(block, /review_status='needs_review'/);
+  assert.match(block, /review_status='published'/);
+});
