@@ -198,3 +198,17 @@ test("partner application stores all 15 supported interface locales",async()=>{
     assert.equal(insert.params[8],language);
   }
 });
+
+
+test("partner-role accounts cannot list or review partner applications",async()=>{
+  const {env,statements}=adminEnv("partner");
+  const cookie=await sessionCookie();
+  const list=await worker.fetch(new Request("https://flysmartglobal.pages.dev/api/admin/partner-applications",{headers:{Cookie:cookie}}),env);
+  assert.equal(list.status,403);
+  const review=await worker.fetch(new Request("https://flysmartglobal.pages.dev/api/admin/partner-applications/00000000-0000-4000-8000-000000000001/review",{
+    method:"POST",headers:{Cookie:cookie,"Content-Type":"application/json"},
+    body:JSON.stringify({status:"approved",adminNotes:"Attempted partner self-approval."})
+  }),env);
+  assert.equal(review.status,403);
+  assert.equal(statements.some(x=>x.sql.includes("UPDATE partner_applications SET status=?")),false);
+});
