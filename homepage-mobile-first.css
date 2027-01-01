@@ -1,0 +1,19 @@
+/* Step 5.5.3 — integrated mobile-first homepage entry points. */
+.fsg-home-search{width:min(920px,calc(100% - 32px));margin:24px auto 0;padding:16px;border:1px solid rgba(255,255,255,.3);border-radius:18px;background:#fff;color:#17243a;box-shadow:0 18px 44px rgba(7,26,49,.25)}
+.fsg-home-search label{display:block;margin:0 0 8px;font-size:13px;font-weight:800;color:#10233f}
+.fsg-home-search__row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px}
+.fsg-home-search input{width:100%;min-width:0;min-height:48px;padding:12px 14px;border:1px solid #cbd8e8;border-radius:11px;font:inherit;color:#17243a}
+.fsg-home-search button{min-height:48px;padding:12px 20px;border:0;border-radius:11px;background:#1769e0;color:#fff;font:700 14px Arial,Helvetica,sans-serif;cursor:pointer}
+.fsg-home-search button:focus-visible,.fsg-home-search input:focus-visible{outline:3px solid #8bc7ff;outline-offset:2px}
+.fsg-home-search__hint{margin:8px 0 0;color:#637187;font-size:12px;line-height:1.5}
+.fsg-home-quick{max-width:1160px;margin:0 auto;padding:0 18px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;position:relative;z-index:2}
+.fsg-home-quick__item{min-width:0;display:flex;flex-direction:column;gap:5px;padding:16px;border:1px solid #dce5f0;border-radius:15px;background:#fff;color:#17243a;text-decoration:none;box-shadow:0 8px 22px rgba(16,35,63,.07)}
+.fsg-home-quick__item strong{font-size:15px;line-height:1.35}
+.fsg-home-quick__item span{font-size:12px;line-height:1.5;color:#637187}
+.fsg-home-quick__item em{align-self:flex-start;margin-top:3px;padding:4px 8px;border-radius:20px;background:#e8f6ee;color:#17633a;font-size:10px;font-style:normal;font-weight:800}
+.fsg-home-quick__item em.is-progress{background:#fff3d9;color:#795514}
+.fsg-home-quick__item:focus-visible{outline:3px solid #1769e0;outline-offset:2px}
+#fsg-home-quick-actions{margin-top:-30px}
+@media(max-width:760px){.fsg-home-search{width:calc(100% - 24px);margin-top:20px;padding:13px}.fsg-home-search__row{grid-template-columns:1fr}.fsg-home-search button{width:100%}.fsg-home-quick{grid-template-columns:repeat(2,minmax(0,1fr));padding:0 12px;gap:9px}.fsg-home-quick__item{padding:13px;border-radius:13px}.fsg-home-quick__item strong{font-size:14px}#fsg-home-quick-actions{margin-top:-22px}}
+@media(max-width:360px){.fsg-home-quick{gap:8px}.fsg-home-quick__item{padding:11px}.fsg-home-quick__item span{font-size:11px}}
+@media(prefers-reduced-motion:reduce){.fsg-home-quick__item{scroll-behavior:auto}}
