@@ -18,7 +18,7 @@
     "deploymentBoundary": "Integration branch and isolated Preview/Staging only until acceptance and explicit Production approval.",
     "travelerContext": {
       "status": "partial",
-      "currentBehavior": "Encrypted owner-scoped profile CRUD is implemented with separate revocable AI-sharing consent. Pre-Booking fetches the signed-in owner's profile and only fills blank intake fields after an explicit user click; no profile is auto-submitted or persisted in browser storage. /api/chat receives private profile context only for the authenticated owner with AI-sharing consent. Visa Assistant, My Trips, export and retention controls remain incomplete.",
+      "currentBehavior": "AES-256-GCM encrypted owner-scoped profile CRUD is implemented with separate revocable AI-sharing consent. Pre-Booking fetches the signed-in owner's profile and only fills blank intake fields after an explicit user click; no profile is auto-submitted or persisted in browser storage. /api/chat receives private profile context only for the authenticated owner with AI-sharing consent. Visa Assistant, My Trips, export and retention controls remain incomplete.",
       "apiEndpoints": [
         "GET /api/traveler/profile",
         "PUT /api/traveler/profile",
