@@ -50,13 +50,19 @@ async function sendVerificationEmail(env,email,code){
 }
 async function rateLimited(env,request,emailHash){
   const ip=request.headers.get("CF-Connecting-IP")||"unknown";
-  const keys=[await sha("connect-registration-ip|"+ip),await sha("connect-registration-email|"+emailHash)];
-  for(const key of keys){
-    const count=await env.DB.prepare("SELECT COUNT(*) AS n FROM auth_attempts WHERE attempt_key=? AND attempted_at>datetime('now','-15 minutes')").bind(key).first();
-    if(Number(count?.n||0)>=5)return true;
-  }
-  for(const key of keys)await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) VALUES(?,?)").bind(randomId(),key).run();
-  return false;
+  const ipKey=await sha("connect-registration-ip|"+ip);
+  const emailKey=await sha("connect-registration-email|"+emailHash);
+  // Check both counters and insert both claims in one SQLite statement. Separate
+  // SELECT/INSERT calls let concurrent requests race past the five-per-15m caps.
+  const result=await env.DB.prepare(
+    "INSERT INTO auth_attempts(id,attempt_key) "+
+    "SELECT ?,? WHERE (SELECT COUNT(*) FROM auth_attempts WHERE attempt_key=? AND attempted_at>datetime('now','-15 minutes'))<5 "+
+    "AND (SELECT COUNT(*) FROM auth_attempts WHERE attempt_key=? AND attempted_at>datetime('now','-15 minutes'))<5 "+
+    "UNION ALL "+
+    "SELECT ?,? WHERE (SELECT COUNT(*) FROM auth_attempts WHERE attempt_key=? AND attempted_at>datetime('now','-15 minutes'))<5 "+
+    "AND (SELECT COUNT(*) FROM auth_attempts WHERE attempt_key=? AND attempted_at>datetime('now','-15 minutes'))<5"
+  ).bind(randomId(),ipKey,ipKey,emailKey,randomId(),emailKey,ipKey,emailKey).run();
+  return Number(result?.meta?.changes||0)!==2;
 }
 async function startRegistration(request,env){
   const b=await request.json().catch(()=>null);
