@@ -52,6 +52,9 @@ def main():
     if "0041_travel_safe_source_license_registry.sql" not in applied:
         raise AssertionError("Travel Safe source and licence governance migration was not applied")
 
+    source_schema = db.execute("SELECT sql FROM sqlite_master WHERE type='table' AND name='travel_safe_sources'").fetchone()
+    if not source_schema or "'needs_review'" not in source_schema[0]:
+        raise AssertionError("Travel Safe source registry must accept the needs_review decision state")
     travel_sources = db.execute("SELECT source_key,source_status,verification_status,license_id FROM travel_safe_sources ORDER BY source_key").fetchall()
     if len(travel_sources) != 2 or any(row[1] != "candidate" or row[2] != "source_reported" for row in travel_sources):
         raise AssertionError("Travel Safe candidate sources must remain unapproved and source-reported")
