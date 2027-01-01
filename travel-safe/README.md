@@ -32,3 +32,13 @@ Install using `FSGTravelSafeOffline.installPack(pack)`. The client verifies the 
 - The builder requires explicit human approval for the source and exact licence, commercial use, storage, modification, redistribution, attribution and any share-alike compliance plan. It validates source hosts, coordinates, category, provenance, duplicate IDs and verification evidence.
 - SHA-256 is generated using JSON serialization compatible with the browser's `JSON.stringify` verifier.
 - Unit tests use synthetic fixtures only. No production POI data is included yet.
+
+## Admin source and licence governance (D1)
+
+- Migration `worker/migrations/0041_travel_safe_source_license_registry.sql` creates the D1 source, licence and immutable review-audit records.
+- The Admin Console's Visa & Official Sources section includes the Travel Safe governance panel (`admin-travel-safe-registry.js`).
+- Admins can inspect candidate records and request re-review/rejection. Only Super Admin can approve publication or suspend a source.
+- Licence approval requires explicit affirmative evidence for commercial use, storage, modification, redistribution and implemented attribution. If share-alike is required, the compliance implementation must also be recorded before approval.
+- A source cannot be approved unless its linked licence is approved. Every decision stores reviewer, timestamp, evidence URL and note in the audit table.
+- OSM and GeoNames are seeded as pending candidates only. OSM remains blocked until attribution/share-alike implementation is complete; GeoNames remains blocked while redistribution rights and exact licence version are unknown.
+- The D1 governance registry is currently an administrative control plane; it does not yet replace the local build registries or publish packs. Production ingestion, cryptographic signatures and pack distribution remain separate release gates.
