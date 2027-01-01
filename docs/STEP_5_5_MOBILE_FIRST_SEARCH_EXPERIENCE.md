@@ -1,6 +1,6 @@
 # Step 5.5 — Mobile-First Homepage, Global Search & Navigation
 
-Status: **In progress — 5.5.1 audit and 5.5.2 prototype validated; 5.5.3 integrated homepage entry layer implemented in Preview branch; 5.5.4/5.5.5 open. Not accepted or production-ready.**
+Status: **PARTIAL / NOT ACCEPTED — 5.5.1 audit, 5.5.2 prototype and first 5.5.3 integration slice validated on Preview; 5.5.4 hardening is being extended; visual owner review and complete 15-locale acceptance remain open.**
 
 ## Owner-approved experience
 
