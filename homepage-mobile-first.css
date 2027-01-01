@@ -13,7 +13,9 @@
 .fsg-home-quick__item em{align-self:flex-start;margin-top:3px;padding:4px 8px;border-radius:20px;background:#e8f6ee;color:#17633a;font-size:10px;font-style:normal;font-weight:800}
 .fsg-home-quick__item em.is-progress{background:#fff3d9;color:#795514}
 .fsg-home-quick__item:focus-visible{outline:3px solid #1769e0;outline-offset:2px}
-#fsg-home-quick-actions{margin-top:24px}\n.fsg-home-quick__heading{max-width:1160px;margin:0 auto 12px;padding:0 18px;color:#10233f;font-size:22px;font-weight:850;line-height:1.25}\n#fsg-readiness-launch{display:none!important}
+#fsg-home-quick-actions{margin-top:24px}
+.fsg-home-quick__heading{max-width:1160px;margin:0 auto 12px;padding:0 18px;color:#10233f;font-size:22px;font-weight:850;line-height:1.25}
+#fsg-readiness-launch{display:none!important}
 @media(max-width:760px){header nav #myTripsButton,header nav #myWorldButton{display:none!important}.fsg-home-search{width:calc(100% - 24px);margin-top:20px;padding:13px}.fsg-home-search__row{grid-template-columns:1fr}.fsg-home-search button{width:100%}.fsg-home-quick{grid-template-columns:repeat(2,minmax(0,1fr));padding:0 12px;gap:9px}.fsg-home-quick__item{padding:13px;border-radius:13px}.fsg-home-quick__item strong{font-size:14px}#fsg-home-quick-actions{margin-top:16px}.fsg-home-quick__heading{padding:0 12px;font-size:19px;margin-bottom:10px}}
 @media(max-width:360px){.fsg-home-quick{gap:8px}.fsg-home-quick__item{padding:11px}.fsg-home-quick__item span{font-size:11px}}
 @media(prefers-reduced-motion:reduce){.fsg-home-quick__item{scroll-behavior:auto}}
