@@ -2,6 +2,16 @@
 
 Status: implementation in progress; the endpoints below are present in the Step 5.0.2 branch and are not yet deployed to production.
 
+## Free-first email delivery setup
+
+The initial registration channel uses the existing Resend integration and does not add a new paid provider. Resend free-tier eligibility and quotas are controlled by Resend and can change; monitor the account quota and do not assume unlimited delivery.
+
+Configure these as Cloudflare Worker secrets/variables for the API Worker environment used by the Pages Preview and later Production deployment:
+- `RESEND_API_KEY`: Resend API key (secret).
+- `RESEND_FROM`: a sender address on the verified sending domain, for example `FLYSMART CONNECT <alerts@flysmartglobalworld.com>`, only if that sender is enabled in Resend.
+
+Never put the API key in Git, frontend JavaScript, HTML, or a chat message. Preview and Production environments must be configured separately. If either value is missing, the endpoint fails closed with HTTP 503; if Resend rejects delivery, the pending challenge and draft are removed and the API returns HTTP 502. A successful mocked test is not proof of real inbox delivery.
+
 ## Registration
 
 ### POST /api/connect/registration/start
