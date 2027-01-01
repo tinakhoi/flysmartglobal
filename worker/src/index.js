@@ -76,19 +76,38 @@ async function decryptTravelerProfile(ciphertext,iv,secret){
   const plain=await crypto.subtle.decrypt({name:"AES-GCM",iv:unb64(iv)},key,unb64(ciphertext));
   return JSON.parse(new TextDecoder().decode(plain));
 }
-function validateTravelerProfile(value){
-  const code=v=>typeof v==="string"&&/^[A-Z]{2}$/.test(v);
+export function validateTravelerProfile(value){
+  const code=v=>typeof v==="string"&&/^[A-Z]{2}$/.test(v.toUpperCase())?v.toUpperCase():null;
   const types=["ordinary","diplomatic","official","refugee","other"];
   if(!value||typeof value!=="object"||Array.isArray(value)||!code(value.passportNationality)||!types.includes(value.passportType)||!code(value.residenceCountry))return null;
-  const nationalities=Array.isArray(value.additionalNationalities)?value.additionalNationalities:[];
+  const passportExpiry=String(value.passportExpiry||"");
+  if(passportExpiry&&!validDate(passportExpiry))return null;
+  const rawNationalities=Array.isArray(value.additionalNationalities)?value.additionalNationalities:[];
   const documents=Array.isArray(value.residenceDocuments)?value.residenceDocuments:[];
-  if(nationalities.length>10||!nationalities.every(code)||new Set(nationalities).size!==nationalities.length||documents.length>10)return null;
+  if(rawNationalities.length>10||documents.length>10)return null;
+  const nationalities=[];
+  for(const item of rawNationalities){const country=code(item);if(!country)return null;if(country!==code(value.passportNationality)&&!nationalities.includes(country))nationalities.push(country);}
+  const documentTypes=["visa","residence_permit","permanent_residence","temporary_residence","work_permit","student_permit","other"];
+  const categories=["tourism","business","work","study","transit","family","immigration","other"];
+  const statuses=["unknown","valid","expired","pending","revoked","refused","suspended","lost"];
+  const entryCounts=["unknown","single","multiple"];
   const cleanDocuments=[];
   for(const doc of documents){
-    if(!doc||typeof doc!=="object"||!["permanent_residence","temporary_residence","work_permit","student_permit","other"].includes(doc.type)||!code(doc.issuingCountry)||!validDate(doc.expiryDate))return null;
-    cleanDocuments.push({type:doc.type,issuingCountry:doc.issuingCountry,expiryDate:doc.expiryDate||null});
+    if(!doc||typeof doc!=="object"||!documentTypes.includes(doc.type)||!code(doc.issuingCountry))return null;
+    const expiryDate=String(doc.expiryDate||""),issuedOn=String(doc.issuedOn||"");
+    if((expiryDate&&!validDate(expiryDate))||(!expiryDate&&!["permanent_residence","other"].includes(doc.type))||(issuedOn&&!validDate(issuedOn)))return null;
+    const visaCategory=String(doc.visaCategory||(doc.type==="permanent_residence"?"immigration":"other"));
+    const visaCategoryDetail=String(doc.visaCategoryDetail||"").trim().slice(0,100);
+    const documentStatus=String(doc.documentStatus||"unknown"),entryCount=String(doc.entryCount||"unknown");
+    const entriesAllowed=doc.entriesAllowed==null||doc.entriesAllowed===""?null:Number(doc.entriesAllowed);
+    const entriesUsed=doc.entriesUsed==null||doc.entriesUsed===""?null:Number(doc.entriesUsed);
+    if(!categories.includes(visaCategory)||!statuses.includes(documentStatus)||!entryCounts.includes(entryCount))return null;
+    if(entriesAllowed!==null&&(!Number.isInteger(entriesAllowed)||entriesAllowed<0||entriesAllowed>20))return null;
+    if(entriesUsed!==null&&(!Number.isInteger(entriesUsed)||entriesUsed<0||entriesUsed>20))return null;
+    if(entriesAllowed!==null&&entriesUsed!==null&&entriesUsed>entriesAllowed)return null;
+    cleanDocuments.push({type:doc.type,issuingCountry:code(doc.issuingCountry),expiryDate:expiryDate||null,issuedOn:issuedOn||null,visaCategory,visaCategoryDetail,documentStatus,entryCount,entriesAllowed,entriesUsed});
   }
-  return {passportNationality:value.passportNationality,passportType:value.passportType,residenceCountry:value.residenceCountry,additionalNationalities:nationalities,residenceDocuments:cleanDocuments};
+  return {passportNationality:code(value.passportNationality),passportType:value.passportType,passportExpiry:passportExpiry||null,residenceCountry:code(value.residenceCountry),additionalNationalities:nationalities,residenceDocuments:cleanDocuments};
 }
 const TRAVEL_INTELLIGENCE_MODEL="@cf/zai-org/glm-4.7-flash";
 const TRAVEL_INTELLIGENCE_FALLBACK_MODEL="@cf/google/gemma-4-26b-a4b-it";
@@ -1319,7 +1338,7 @@ async function handle(request,env,executionCtx){
     if(!env.SESSION_SECRET||env.SESSION_SECRET.length<32)return fail("Secure profile storage is unavailable.",503);
     const encrypted=await encryptTravelerProfile(profile,env.SESSION_SECRET);
     await env.DB.prepare("INSERT INTO traveler_profiles(user_id,encrypted_profile,iv,consent_at,updated_at,ai_share_consent_at) VALUES(?,?,?,strftime('%Y-%m-%dT%H:%M:%fZ','now'),strftime('%Y-%m-%dT%H:%M:%fZ','now'),CASE WHEN ?=1 THEN strftime('%Y-%m-%dT%H:%M:%fZ','now') ELSE NULL END) ON CONFLICT(user_id) DO UPDATE SET encrypted_profile=excluded.encrypted_profile,iv=excluded.iv,consent_at=excluded.consent_at,updated_at=excluded.updated_at,ai_share_consent_at=excluded.ai_share_consent_at").bind(user.id,encrypted.ciphertext,encrypted.iv,b.shareWithAI===true?1:0).run();
-    await audit(env,user.id,"traveler.profile.saved","traveler_profile",user.id,{fields:["passportNationality","passportType","residenceCountry","additionalNationalities","residenceDocuments"],encryptedAtRest:true});
+    await audit(env,user.id,"traveler.profile.saved","traveler_profile",user.id,{fields:["passportNationality","passportType","passportExpiry","residenceCountry","additionalNationalities","residenceDocumentMetadata"],encryptedAtRest:true});
     return json({ok:true,profile,shareWithAI:b.shareWithAI===true,storage:"AES-256-GCM encrypted at rest",message:"Traveler profile saved with your consent. AI sharing is separately opt-in and can be revoked at any time. Passport/document numbers and document images are not collected."},200,headers);
   }
   if(path==="/api/traveler/profile/ai-sharing"&&method==="PATCH"){

@@ -124,17 +124,29 @@ test("the checked-in Worker route inventory stays synchronized with literal sour
 });
 
 
-test("shared traveler profile storage and explicit Pre-Booking autofill are integrated while other consumers remain incomplete", async () => {
+test("encrypted Traveler Profile editor, consent-gated AI chat and Pre-Booking autofill are integrated", async () => {
   assert.equal(registry.sharedFoundation.travelerContext?.status, "partial");
   const profileRoutes = registry.modules.flatMap(module => module.workerApi).filter(path => /traveler\/profile/.test(path));
   assert.deepEqual(profileRoutes, ["/api/traveler/profile", "/api/traveler/profile/ai-sharing"]);
   assert.match(registry.sharedFoundation.travelerContext.currentBehavior, /AES-256-GCM/i);
   assert.match(registry.sharedFoundation.travelerContext.currentBehavior, /Pre-Booking.*fills blank intake fields/i);
   const prebooking = await readFile(new URL("../pre-booking-visa-check.js", import.meta.url), "utf8");
+  const profileUi = await readFile(new URL("../traveler-profile-ui.js", import.meta.url), "utf8");
+  const visaPage = await readFile(new URL("../visa-immigration/index.html", import.meta.url), "utf8");
+  assert.match(registry.sharedFoundation.travelerContext.currentBehavior, /Traveler Profile editor.*multiple additional nationalities/i);
+  assert.match(profileUi, /passportExpiry/);
+  assert.match(profileUi, /additionalNationalities/);
+  assert.match(profileUi, /residenceDocuments/);
+  assert.match(profileUi, /shareWithAI/);
+  assert.match(profileUi, /credentials:"same-origin"/);
+  assert.doesNotMatch(profileUi, /localStorage|sessionStorage/);
+  assert.match(visaPage, /traveler-profile-ui.js/);
+  assert.match(prebooking, /pv-manage-profile/);
+
   assert.match(prebooking, /fetch\("\/api\/traveler\/profile"/);
   assert.match(prebooking, /pv-use-profile/);
   assert.match(prebooking, /if\(!field\|\|field\.value\|\|value==null/);
-  assert.match(registry.sharedFoundation.travelerContext.currentBehavior, /Visa Assistant.*remain incomplete/i);
+  assert.match(registry.sharedFoundation.travelerContext.currentBehavior, /Visa Assistant.*remain open/i);
   assert.ok(registry.sharedFoundation.travelerContext.requiredControls.includes("explicit opt-in consent before persistence or cross-module sharing"));
 });
 

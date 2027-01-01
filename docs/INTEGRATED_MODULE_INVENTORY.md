@@ -79,3 +79,10 @@ Those are documented *phases*, not assumed to be identical to the owner's separa
 - UI/UX prototype: `prototypes/ai-travel-intelligence/index.html`.
 - Field redundancy audit and Phase 1 acceptance checklist: `docs/AI_TRAVEL_INTELLIGENCE_PHASE1_UX_SPEC.md`.
 - The prototype is not connected to live APIs and does not replace the existing Pre-Booking Check. Owner approval is required before replacement or Phase 2 backend implementation.
+
+
+## Traveler Profile
+- Multilingual profile editor on /visa-immigration/ supports passport expiry, multiple additional nationalities and up to 10 visa/residence documents.
+- Backend stores the profile with AES-256-GCM, owner scope and separate revocable AI-sharing consent; /api/chat receives profile context only after explicit consent.
+- Pre-Booking offers user-triggered blank-field autofill and a link to manage the saved profile. Passport/document numbers and document images are not collected.
+- Remaining: Visa Assistant context, My Trips/export integration, retention controls and full runtime acceptance.

@@ -383,3 +383,10 @@ NaN
 
 
 - Dynamic API ownership assertion now resolves the descriptive /api/trips/{id} registry entry to the actual regex handler and its user_id-scoped D1 predicates, avoiding false failure from expecting the placeholder string in source.
+
+
+## Step 5.1.2 — Traveler Profile editor and consent-aware reuse
+- Added a multilingual Traveler Profile editor to Visa & Immigration: passport nationality/type/expiry, legal residence, up to 10 additional nationalities, and up to 10 visa/residence documents with issuing country, category, expiry, status and entry metadata.
+- Profile validation is encrypted owner-scoped storage; no passport numbers or document images are collected. Storage consent is explicit and separate from the revocable AI-sharing toggle.
+- The existing /api/chat path continues to load profile context only for the authenticated owner when ai_share_consent_at is set. Pre-Booking now also exposes a Manage Profile link and fills passport expiry plus saved visa categories into blank fields only.
+- Visa Assistant context, My Trips integration, export/retention controls and full runtime cross-module acceptance remain open. Do not mark the entire Step 5.1 complete yet.

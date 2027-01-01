@@ -33,6 +33,21 @@ input,select,textarea,button{max-width:100%;min-width:0}
 .nav>*{min-width:0;max-width:100%}
 @media(max-width:380px){header{padding-left:12px;padding-right:12px}.nav{gap:8px}.nav a{font-size:12px}.nav select{max-width:100%}.hero{margin-top:28px}.hero h1{font-size:clamp(32px,10vw,38px)}.wrap{padding-left:10px;padding-right:10px}.panel{padding:15px 12px}}
 </style>
+<style>
+#traveler-profile-panel{margin:1rem 0 2rem;padding:1.1rem;border:1px solid var(--border,#d7dce3);border-radius:16px;background:var(--card,#fff)}
+#traveler-profile-panel .tp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:1rem}
+#traveler-profile-panel .tp-wide{grid-column:1/-1}
+#tp-additional-nationalities{min-height:7rem}
+.tp-doc-head,.tp-actions{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.75rem;margin:1rem 0}
+.tp-doc{border:1px solid var(--border,#d7dce3);border-radius:12px;padding:1rem;margin:.75rem 0}
+.tp-doc-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:.75rem}
+.tp-consent{display:grid;gap:.8rem;padding:1rem;margin:1rem 0;border:1px solid var(--border,#d7dce3);border-radius:12px}
+.tp-consent label{display:flex;align-items:flex-start;gap:.6rem}
+.tp-actions button,.tp-doc-head button,.tp-doc button{padding:.65rem .9rem;border:1px solid var(--border,#cbd2dc);border-radius:9px;background:var(--surface,#f7f8fa);cursor:pointer}
+.tp-actions button[type=submit]{font-weight:700}
+.tp-status-error{color:#a32323}.tp-status-ok{color:#176b3a}
+@media(max-width:560px){.tp-actions button{width:100%}}
+</style>
 </head>
 <body>
 <header>
@@ -41,9 +56,36 @@ input,select,textarea,button{max-width:100%;min-width:0}
 <a href="/">Home</a><a href="/#travel-guides-title">Traveler Guides</a><a href="/#myTripsButton">My Trips</a>
 <select id="language" aria-label="Language"><option value="en">English</option><option value="es">Español</option><option value="vi">Tiếng Việt</option></select>
 </nav>
-<div class="hero"><div class="eyebrow" id="eyebrow">KNOW BEFORE YOU GO · CHECK BEFORE YOU BOOK</div><h1 id="title">Global Visa & Immigration Intelligence</h1><p id="intro">Explore passport requirements, visa eligibility, third-country document recognition, transit checks and official consular sources — before you book.</p><div class="subnav"><a href="#passport-check" id="navCheck">Passport & visa check</a><a href="#assistant" id="navAI">AI immigration assistant</a><a href="#directory" id="navDirectory">Embassy & consular directory</a><a href="#fees" id="navFees">Fees & processing times</a><a href="#updates" id="navUpdates">Official updates</a></div></div>
+<div class="hero"><div class="eyebrow" id="eyebrow">KNOW BEFORE YOU GO · CHECK BEFORE YOU BOOK</div><h1 id="title">Global Visa & Immigration Intelligence</h1><p id="intro">Explore passport requirements, visa eligibility, third-country document recognition, transit checks and official consular sources — before you book.</p><div class="subnav"><a href="#passport-check" id="navCheck">Passport & visa check</a><a href="#traveler-profile-panel" id="navProfile">Traveler Profile</a><a href="#assistant" id="navAI">AI immigration assistant</a><a href="#directory" id="navDirectory">Embassy & consular directory</a><a href="#fees" id="navFees">Fees & processing times</a><a href="#updates" id="navUpdates">Official updates</a></div></div>
 </header>
 <main class="wrap">
+<section class="panel" id="traveler-profile-panel" aria-labelledby="tp-title">
+  <h2 id="tp-title">Traveler Profile</h2>
+  <p class="lead" id="tp-intro">Save your passport, citizenship and visa/residence documents once. Storage is encrypted; AI sharing is a separate opt-in. No passport numbers or document images are collected.</p>
+  <p id="tp-status" role="status" aria-live="polite">Sign in to load or save your profile.</p>
+  <form id="tp-form">
+    <div class="grid tp-grid">
+      <label class="field"><span id="tp-label-nationality">Passport nationality</span><select id="tp-passport-nationality" required></select></label>
+      <label class="field"><span id="tp-label-passport-type">Passport type</span><select id="tp-passport-type" required><option value="ordinary">Ordinary</option><option value="diplomatic">Diplomatic</option><option value="official">Official / Service</option><option value="refugee">Refugee travel document</option><option value="other">Other</option></select></label>
+      <label class="field"><span id="tp-label-passport-expiry">Passport expiry date</span><input id="tp-passport-expiry" type="date"></label>
+      <label class="field"><span id="tp-label-residence">Country of legal residence</span><select id="tp-residence-country" required></select></label>
+      <label class="field tp-wide"><span id="tp-label-additional">Additional nationalities (select all that apply)</span><select id="tp-additional-nationalities" multiple size="5"></select></label>
+    </div>
+    <div class="tp-doc-head"><div><h3 id="tp-doc-title">Visas and residence documents</h3><p class="muted" id="tp-doc-intro">Add Green Cards, permanent residence, permits and valid visas. You can store up to 10 documents.</p></div><button type="button" id="tp-add-document">Add document</button></div>
+    <div id="tp-documents"></div>
+    <div class="tp-consent">
+      <label><input type="checkbox" id="tp-store-consent" required> <span id="tp-store-label">I consent to encrypt and store this traveler profile in my account.</span></label>
+      <label><input type="checkbox" id="tp-share-ai"> <span id="tp-share-label">I explicitly allow FLYSMARTGLOBAL AI chat to use this saved profile for travel and visa assistance.</span></label>
+    </div>
+    <div class="tp-actions">
+      <button type="submit" id="tp-save">Save encrypted profile</button>
+      <button type="button" id="tp-use-in-check" hidden>Use saved profile in Visa Check</button>
+      <button type="button" id="tp-revoke" hidden>Revoke AI sharing</button>
+      <button type="button" id="tp-delete" hidden>Delete profile</button>
+    </div>
+  </form>
+</section>
+
 <section class="panel" id="passport-check">
 <h2 id="checkTitle">Passport Explorer & Global Visa / Transit Check</h2>
 <p class="lead" id="checkIntro">Choose the passport you will actually travel on. Add third-country visas or residence permits and each transit stop. The checker uses only human-verified rules currently in the registry.</p>
@@ -161,5 +203,5 @@ input,select,textarea,button{max-width:100%;min-width:0}
 <footer class="footer"><a href="/">FLYSMARTGLOBAL</a> · <span id="footerText">Know Before You Go. Check Before You Book.</span></footer>
 <script src="/visa-immigration.js?v=country-law-processing-sources-20261226" defer></script>
 <script src="/visa-application-guide.js?v=step-5-1-application-guide-20261226" defer></script>
-</body>
+<script src="/traveler-profile-ui.js" defer></script></body>
 </html>
