@@ -181,7 +181,8 @@
         "/api/trips",
         "/api/flight-notifications",
         "/api/visa/reports",
-        "/api/visa/alerts"
+        "/api/visa/alerts",
+        "/api/traveler/profile"
       ],
       "workerApi": [
         "/api/auth/me",
@@ -191,7 +192,8 @@
         "/api/trips",
         "/api/flight-notifications",
         "/api/visa/reports",
-        "/api/visa/alerts"
+        "/api/visa/alerts",
+        "/api/traveler/profile"
       ],
       "providers": [],
       "shared": [
@@ -201,7 +203,7 @@
         "privacy-consent"
       ],
       "status": "source_present",
-      "notes": "Cross-account isolation, lifecycle flows, profile persistence, export/deletion and all route authorization remain acceptance gates. A shared persisted traveler-profile API is not implemented; pre-booking intake is transient."
+      "notes": "Authenticated traveler profile persistence is implemented with explicit consent, AES-256-GCM encryption at rest and owner-scoped GET/PUT/DELETE. Pre-Booking and AI consumers, export/revocation UI and end-to-end cross-module context remain acceptance gates."
     },
     {
       "id": "safety-emergency",
