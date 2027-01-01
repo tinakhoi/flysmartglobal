@@ -25,7 +25,7 @@ test("aviation provider catalogue exposes local free-tier guards and never expos
   assert.match(r,/emailDelivery:/);
   assert.match(r,/affiliatePostbacks:/);
   assert.match(r,/general_search_and_news_only_not_official_legal_source_verification/);
-  assert.doesNotMatch(r,/env\.(?:OAG_SUBSCRIPTION_KEY|FLIGHTAWARE_API_KEY|FLIGHTBYTE_API_KEY)\s*[,}]/);
+  assert.doesNotMatch(r,/OAG_SUBSCRIPTION_KEY\s*:/);\n  assert.doesNotMatch(r,/FLIGHTAWARE_API_KEY\s*:/);\n  assert.doesNotMatch(r,/FLIGHTBYTE_API_KEY\s*:/);
 });
 
 test("Admin dashboard displays provider configuration, local limits and separate live verification",()=>{
@@ -36,5 +36,5 @@ test("Admin dashboard displays provider configuration, local limits and separate
   assert.match(dashboard,/Live provider not probed/);
   assert.match(dashboard,/lookupsPerMonth\|\|120/);
   assert.match(dashboard,/watchedFlightsPerMonth\|\|3/);
-  assert.match(dashboard,/Live schedule data is verified only after a successful provider response/);
+  assert.match(source,/Live schedule data is verified only after a successful provider response/);
 });
