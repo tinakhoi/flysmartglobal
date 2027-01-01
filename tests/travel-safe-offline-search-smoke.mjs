@@ -23,6 +23,10 @@ try {
   await page.route("**/travel-safe/packs/redirect-catalog.json",route=>route.redirect("https://example.com/untrusted-catalog.json"));
   const crossOriginRedirectRejected=await page.evaluate(async()=>{try{await window.FSGTravelSafePackDownloads.loadCatalog("/travel-safe/packs/redirect-catalog.json");return false;}catch{return true;}});
   assert.equal(crossOriginRedirectRejected,true,"Catalogue fetch must reject redirects instead of following an untrusted origin.");
+  const credentialedCatalogRejected=await page.evaluate(async()=>{try{await window.FSGTravelSafePackDownloads.loadCatalog("http://user:pass@"+location.host+"/travel-safe/packs/catalog.json");return false;}catch{return true;}});
+  assert.equal(credentialedCatalogRejected,true,"Catalogue URL must reject embedded credentials.");
+  const credentialedEntryRejected=await page.evaluate(()=>{try{window.FSGTravelSafePackDownloads.validateEntry({id:"credentialed",version:"1",url:"http://user:pass@"+location.host+"/travel-safe/packs/a.json",sha256:"a".repeat(64),size_bytes:10});return false;}catch{return true;}});
+  assert.equal(credentialedEntryRejected,true,"Pack URL must reject embedded credentials.");
   await page.unroute("**/travel-safe/packs/redirect-catalog.json");
   await page.evaluate(async () => {
     const checksum = async value => Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify(value)))), byte => byte.toString(16).padStart(2, "0")).join("");
