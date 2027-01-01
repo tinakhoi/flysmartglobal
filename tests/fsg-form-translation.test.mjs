@@ -19,7 +19,7 @@ function makeElement(tag,attrs={},text="",owner=null){
     (this.tagName==="INPUT"&&["submit","button","reset"].includes(String(values.get("type")||"").toLowerCase()));
   },
   closest(selector){
-   if(selector.includes("script,style"))return null;
+   if(selector.includes("script,style")&&this.tagName==="TEXTAREA"&&selector.includes(",textarea,"))return this;
    if(selector.includes("data-fsg-manual-locales"))return owner||(values.has("data-fsg-manual-locales")?this:null);
    if(selector.includes("data-no-translate"))return values.has("data-no-translate")?this:null;
    return null;
@@ -60,6 +60,17 @@ test("12 non-native locales translate form placeholders, accessible labels, imag
   assert.equal(app.calls[0].targetLanguage,locale);
   assert.equal(app.calls[0].sourceLanguage,"en");
  }
+});
+
+test("textarea placeholders are localized while user-entered multiline text remains unchanged",async()=>{
+ const textarea=makeElement("textarea",{placeholder:"Describe your travel requirements","aria-label":"Additional information"});
+ textarea.value="Keep this private text unchanged";
+ const app=runtime("de",[textarea]);
+ const result=await app.api.refresh(app.body,"de");
+ assert.equal(result.status,"TRANSLATED");
+ assert.equal(textarea.getAttribute("placeholder"),"translated:Describe your travel requirements");
+ assert.equal(textarea.getAttribute("aria-label"),"translated:Additional information");
+ assert.equal(textarea.value,"Keep this private text unchanged","Textarea values must never be translated or overwritten.");
 });
 
 test("EN/ES/VI remain on native dictionaries and are not sent to the machine translator",async()=>{
