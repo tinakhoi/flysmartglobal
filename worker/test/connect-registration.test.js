@@ -112,3 +112,42 @@ test("Connect registration increments failed attempts and rejects incorrect OTP"
     assert.equal(state.users.size,0);
   }finally{mail.restore();}
 });
+
+
+test("Connect registration expires an OTP and removes its pending draft",async()=>{
+  const state=makeEnv(),mail=setupMail();
+  try{
+    const start=await call(state.env,"/api/connect/registration/start",{email:"expired@example.com",username:"expired_user",displayName:"Expired",password:"strong-password-123"});
+    const data=await start.json();
+    const challenge=state.challenges.get(data.challengeId),draft=state.drafts.get(data.challengeId);
+    challenge.expires_at=new Date(Date.now()-1000).toISOString();draft.expires_at=challenge.expires_at;
+    const response=await call(state.env,"/api/connect/registration/verify",{challengeId:data.challengeId,code:mail.code});
+    assert.equal(response.status,410);assert.equal(state.challenges.has(data.challengeId),false);assert.equal(state.drafts.has(data.challengeId),false);
+  }finally{mail.restore();}
+});
+
+test("Connect registration locks a challenge after five incorrect codes",async()=>{
+  const state=makeEnv(),mail=setupMail();
+  try{
+    const start=await call(state.env,"/api/connect/registration/start",{email:"locked@example.com",username:"locked_user",displayName:"Locked",password:"strong-password-123"});
+    const data=await start.json();
+    for(let i=0;i<5;i++){
+      const response=await call(state.env,"/api/connect/registration/verify",{challengeId:data.challengeId,code:"000000"});
+      assert.equal(response.status,401);
+    }
+    const locked=await call(state.env,"/api/connect/registration/verify",{challengeId:data.challengeId,code:mail.code});
+    assert.equal(locked.status,429);assert.equal(state.users.size,0);
+  }finally{mail.restore();}
+});
+
+test("Connect registration rate-limits repeated email verification requests",async()=>{
+  const state=makeEnv(),mail=setupMail();
+  try{
+    for(let i=0;i<5;i++){
+      const response=await call(state.env,"/api/connect/registration/start",{email:"rate@example.com",username:"rate_user",displayName:"Rate",password:"strong-password-123"});
+      assert.equal(response.status,202);
+    }
+    const limited=await call(state.env,"/api/connect/registration/start",{email:"rate@example.com",username:"rate_user",displayName:"Rate",password:"strong-password-123"});
+    assert.equal(limited.status,429);assert.equal(mail.sent,5);
+  }finally{mail.restore();}
+});
