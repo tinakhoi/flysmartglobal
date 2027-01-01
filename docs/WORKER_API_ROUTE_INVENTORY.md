@@ -2,7 +2,7 @@
 
 Generated from `worker/src/index.js` at integration branch `build/global-integrated-platform`. This is a source-derived matcher inventory, not a security certification or live-provider verification.
 
-- Literal exact and `startsWith` route matchers: **84** (78 exact, 5 prefix).
+- Literal exact and `startsWith` route matchers: **85** (79 exact, 5 prefix).
 - Unmapped matcher owners: **0**.
 - Methods are listed only when a method comparison appears on the same source line. A missing method here does not mean the endpoint is method-agnostic; inspect its surrounding handler.
 - The broad `/api/` matcher is an authentication middleware guard, not a standalone endpoint.
@@ -71,7 +71,8 @@ Generated from `worker/src/index.js` at integration branch `build/global-integra
 | `/api/safe-trip/share/stop` | exact | POST | 1431 | safety-emergency |
 | `/api/safe-trip/shares` | exact | GET | 1437 | safety-emergency |
 | `/api/trips` | exact | GET, POST | 1443, 1446 | accounts-trips |
-| `/api/traveler/profile` | exact | GET, PUT, DELETE | 1245, 1252, 1262 | accounts-trips |
+| `/api/traveler/profile` | exact | GET, PUT, DELETE | 1245, 1252, 1272 | accounts-trips |
+| `/api/traveler/profile/ai-sharing` | exact | PATCH | 1262 | accounts-trips |
 | `/api/admin/legal/sources` | exact | GET | 1480 | admin-operations |
 | `/api/admin/legal/source-sync-failures` | exact | GET | 1484 | admin-operations |
 | `/api/admin/legal/source-sync/run` | exact | POST | 1492 | admin-operations |
