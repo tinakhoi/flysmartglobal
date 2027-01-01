@@ -321,3 +321,10 @@ NaN
 - Repository baseline and reusable code must be audited before architecture/stack changes. Existing ordered sequence remains 5.7A → 5.3 → 5.1 → 5.4 → 5.2 → 5.5 → 5.6 → 5.7B → 5.8; requirements above become acceptance criteria across the relevant steps.
 - Requirements document commit: `e8178f4c88830b736aa072e112c055c628548673`.
 - Next gate: complete the current repository/security audit and publish the architecture, technology, database/API/mobile diagrams, phased timeline and cost register for owner review. Figma/prototype/design approval precedes broad UI implementation. No feature may be marked PASS without current runtime/device evidence.
+
+
+## Step 5.3 — Provider health and quota dashboard
+- Admin Overview now includes a Provider health & free-tier limits panel backed by the read-only /api/aviation/providers and /api/aviation/schedule-provider-status endpoints.
+- It displays configuration state, locally enforced FlightByte/OAG/Travelpayouts/airport request limits, cached-only fare scope, commercial-license requirement for FlightAware, Workers AI/Resend/postback/search configuration and a separate live-verification column.
+- Credential presence is explicitly not shown as a successful provider probe; the panel says Not probed until a real provider response has been verified. No secret values are returned or rendered.
+- The provider status endpoints and dashboard are covered by aviation-provider-readiness-security.test.js. Exact-HEAD CI and Admin browser smoke are required before completion.

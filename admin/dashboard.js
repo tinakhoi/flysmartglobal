@@ -68,6 +68,32 @@ window.addEventListener("afterprint",()=>document.querySelectorAll(".view.print-
 function table(container,headers,rows){const wrap=$(container);wrap.replaceChildren();if(!rows.length){wrap.textContent="No records found.";return;}const t=document.createElement("table"),thead=document.createElement("thead"),tr=document.createElement("tr");headers.forEach(h=>{const th=document.createElement("th");th.textContent=h;tr.append(th)});thead.append(tr);t.append(thead);const tb=document.createElement("tbody");rows.forEach(row=>{const r=document.createElement("tr");row.forEach(cell=>{const td=document.createElement("td");if(cell instanceof Node)td.append(cell);else td.textContent=String(cell??"—");r.append(td)});tb.append(r)});t.append(tb);wrap.append(t);}
 function metric(id,value){$(id).textContent=Number(value||0).toLocaleString();}
 function show(view){state.activeView=view;document.querySelectorAll(".view").forEach(x=>x.hidden=true);$("#view-"+view).hidden=false;document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x.dataset.view===view));}
+async function loadProviderStatus(){
+ try{
+  const [data,schedule]=await Promise.all([api("/api/aviation/providers"),api("/api/aviation/schedule-provider-status")]);
+  state.providerStatus=data;
+  const p=data.providers||{};
+  const configured=value=>value?"Configured":"Not configured";
+  const flight=p.flightStatus||{},oag=p.scheduledArrivals||{},fa=p.secondaryScheduledArrivals||{},fares=p.cachedFares||{},airport=p.airportDirectory||{},ai=p.workersAI||{},mail=p.emailDelivery||{},postbacks=p.affiliatePostbacks||{},search=p.globalSearch||{};
+  const rows=[
+   [flight.name||"FlightByte",configured(flight.configured),((flight.localEnforcement?.lookupsPerMonth||120)+" lookups/mo; "+(flight.localEnforcement?.watchedFlightsPerMonth||3)+" watches/mo; "+(flight.localEnforcement?.lookupsPerIpPerMinute||20)+" req/min/IP"),flight.fsgWebhookIntegration?"Webhook + notification tables ready; live provider not probed":"Live provider not probed"],
+   [oag.name||"OAG Flight Info",configured(oag.configured),(oag.localEnforcement?.uncachedRequestsPerIpPerMinute||30)+" uncached req/min/IP; "+(oag.localEnforcement?.cacheTtlSeconds||300)+"s cache","Live provider not probed"],
+   [fa.name||"FlightAware AeroAPI",configured(fa.configured),"Commercial licence required","Live provider not probed"],
+   [fares.name||"Travelpayouts Aviasales",configured(fares.configured),fares.cachedOnly?"Cached fare data only; live offers require provider approval":"Provider approval required for live offers","Live provider not probed"],
+   [airport.name||"FreeAirportDB","Public; no API key required",(airport.localEnforcement?.requestsPerIpPerMinute||60)+" req/min/IP; CC0 reference data","Live lookup not probed"],
+   [ai.name||"Cloudflare Workers AI",configured(ai.configured),"Model-specific plan limits are not asserted here","Live inference not probed"],
+   [mail.name||"Resend",configured(mail.configured),mail.senderConfigured?"API key + sender configured":"Sender not configured","Live email not probed"],
+   [postbacks.name||"Affiliate postbacks",configured(postbacks.configured),"Signed provider events; idempotency required","Live partner event not probed"],
+   [search.name||"Brave Search API",configured(search.configured),"General search/news only; not legal verification","Live search not probed"]
+  ];
+  table("#providerStatusTable",["Provider","Configuration","Local limit / scope","Live verification"],rows);
+  const when=data.checkedAt?new Date(data.checkedAt).toLocaleString():"unknown time";
+  $("#providerStatusSummary").textContent="Checked "+when+". Schedule endpoint: "+(schedule.status||"unknown")+". READY means credentials are configured; it does not prove a live provider response, schedule correctness or seat availability.";
+ }catch(error){
+  $("#providerStatusSummary").textContent="Provider status unavailable: "+error.message;
+  table("#providerStatusTable",["Provider","Configuration","Local limit / scope","Live verification"],[]);
+ }
+}
 async function loadOverview(){const p=new URLSearchParams();if($("#fromDate").value)p.set("from",$("#fromDate").value);if($("#toDate").value)p.set("to",$("#toDate").value);const d=await api("/api/admin/overview"+(p.size?"?"+p:""));state.overview=d;metric("#metricUsers",d.users);metric("#metricTrips",d.trips);metric("#metricClicks",d.affiliateClicks);metric("#metricEvents",d.affiliateEvents);
 const rows=d.clicksByProvider||[],max=Math.max(1,...rows.map(x=>Number(x.clicks)||0));const chart=$("#providerChart");chart.replaceChildren();if(!rows.length)chart.textContent="No affiliate click data yet.";rows.forEach(x=>{const row=document.createElement("div");row.className="bar-row";const name=document.createElement("span");name.textContent=x.provider+" · "+x.category;const track=document.createElement("div");track.className="bar-track";const fill=document.createElement("div");fill.className="bar-fill";fill.style.width=(Number(x.clicks)/max*100)+"%";track.append(fill);const count=document.createElement("strong");count.textContent=x.clicks;row.append(name,track,count);chart.append(row)});
 table("#financeList",["Currency","Balance (minor)","Next payout (minor)","Synced"],(d.affiliateFinanceSnapshots||[]).map(x=>[x.currency,x.balance_minor,x.next_payout_minor,x.synced_at]));
@@ -130,11 +156,12 @@ async function loadAudit(){
 }
 async function loadNotifications(){const d=await api("/api/admin/notifications");state.notifications=d.notifications||[];$("#unreadCount").textContent=d.unread?" "+d.unread:"";const list=$("#notificationList");list.replaceChildren();if(!state.notifications.length){list.textContent="No activity notifications yet.";return;}state.notifications.forEach(n=>{const row=document.createElement("div");row.className="notice-item"+(n.is_read?"":" unread");const left=document.createElement("div"),title=document.createElement("strong"),meta=document.createElement("small");title.textContent=n.action;meta.textContent=(n.target_type||"")+" "+(n.target_id||"")+" · "+n.created_at;left.append(title,meta);row.append(left);if(!n.is_read){const btn=document.createElement("button");btn.className="button secondary small";btn.textContent="Mark read";btn.addEventListener("click",async()=>{try{await api("/api/admin/notifications/"+encodeURIComponent(n.id)+"/read",{method:"POST"});await loadNotifications();}catch(e){say(e.message)}});row.append(btn)}list.append(row)});}
 async function loadSettings(){const d=await api("/api/admin/settings");state.settings=d.settings||{};const theme=state.settings.theme||"system";document.documentElement.dataset.theme=theme==="system"?(window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):theme;const form=$("#settingsForm");Object.entries(state.settings).forEach(([k,v])=>{if(form.elements[k])form.elements[k].value=v});const canEdit=state.user.role==="super_admin";[...form.elements].forEach(x=>x.disabled=!canEdit);}
-async function loadAll(){say("Loading secure admin data…");try{await loadOverview();await Promise.all([loadReport(),loadUsers(),loadAudit(),loadNotifications(),loadSettings()]);say("Data refreshed from the production API.");}catch(e){say(e.message)}}
+async function loadAll(){say("Loading secure admin data…");try{await loadOverview();await Promise.all([loadProviderStatus(),loadReport(),loadUsers(),loadAudit(),loadNotifications(),loadSettings()]);say("Data refreshed from the production API.");}catch(e){say(e.message)}}
 async function enter(user){if(!user||!["admin","super_admin"].includes(user.role)){throw new Error("This account does not have administrator access.");}state.user=user;$("#adminIdentity").textContent=user.email+" · "+user.role;$("#logout").hidden=false;$("#loginPanel").hidden=true;$("#dashboard").hidden=false;await loadAll();}
 $("#loginForm").addEventListener("submit",async e=>{e.preventDefault();$("#loginStatus").textContent="Signing in…";const form=new FormData(e.currentTarget);try{const d=await api("/api/auth/login",{method:"POST",body:JSON.stringify({email:form.get("email"),password:form.get("password")})});await enter(d.user||await api("/api/auth/me").then(x=>x.user));}catch(err){$("#loginStatus").textContent=err.message;}});
 $("#logout").addEventListener("click",async()=>{try{await api("/api/auth/logout",{method:"POST"});}finally{location.reload()}});
 $("#refresh").addEventListener("click",loadAll);
+$("#refreshProviders").addEventListener("click",()=>loadProviderStatus());
 $("#loadReport").addEventListener("click",()=>loadReport().catch(e=>say(e.message)));
 $("#reportGroup").addEventListener("change",()=>loadReport().catch(e=>say(e.message)));
 $("#exportReport").addEventListener("click",()=>csv(state.report?.series||[],"flysmartglobal-operational-report.csv"));
