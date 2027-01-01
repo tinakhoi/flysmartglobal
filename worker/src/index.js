@@ -1693,7 +1693,7 @@ async function handle(request,env,executionCtx){
   }
   if(path==="/api/admin/settings"&&method==="GET"){
     if(!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
-    const rows=await env.DB.prepare("SELECT setting_key,setting_value,updated_at FROM admin_system_settings ORDER BY setting_key").all();
+    const rows=await env.DB.prepare("SELECT setting_key,setting_value,updated_at FROM admin_system_settings ORDER BY setting_key LIMIT 20").all();
     const settings={default_language:"en",theme:"system",notification_digest:"daily",report_timezone:"UTC"};
     for(const row of rows.results)settings[row.setting_key]=row.setting_value;
     return json({ok:true,settings},200,headers);
