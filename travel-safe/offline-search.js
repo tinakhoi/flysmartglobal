@@ -102,6 +102,14 @@
           !Array.isArray(manifest.attributions) || !manifest.attributions.length) {
         throw new Error("Travel Pack manifest is incomplete.");
       }
+      if (manifest.scope === "destination") {
+        if (typeof manifest.country_code !== "string" || !/^[A-Z]{2}$/.test(manifest.country_code)) {
+          throw new Error("Destination Travel Packs require a valid ISO alpha-2 country_code.");
+        }
+        if (pack.places.some(place => place.country_code !== manifest.country_code)) {
+          throw new Error("Destination Travel Pack contains a place outside its declared country.");
+        }
+      }
       if (!pack.places.every(validPlace)) throw new Error("Travel Pack contains an invalid or untraceable place record.");
       await verifyPlacesChecksum(pack);
       if (new Set(pack.places.map(place => place.id)).size !== pack.places.length) {
