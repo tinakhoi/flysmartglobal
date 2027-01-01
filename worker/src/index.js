@@ -1195,29 +1195,6 @@ async function handle(request,env,executionCtx){
   }
   if(path==="/api/auth/logout"&&method==="POST"){const user=await currentUser(request,env);if(user)await env.DB.prepare("DELETE FROM sessions WHERE id=?").bind(user.session_id).run();return json({ok:true},200,{...headers,"Set-Cookie":clearCookie()});}
   if(path==="/api/auth/me"&&method==="GET"){const u=await currentUser(request,env);return json({ok:true,user:u?{id:u.id,email:u.email,role:u.role}:null},200,headers);}
-  if(path==="/api/traveler/profile"&&method==="GET"){
-    if(!user)return fail("Authentication required.",401);
-    const row=await env.DB.prepare("SELECT encrypted_profile,iv,updated_at FROM traveler_profiles WHERE user_id=?").bind(user.id).first();
-    if(!row)return json({ok:true,profile:null,updatedAt:null},200,headers);
-    try{return json({ok:true,profile:await decryptTravelerProfile(row.encrypted_profile,row.iv,env.SESSION_SECRET),updatedAt:row.updated_at},200,headers);}
-    catch{return fail("Traveler profile could not be decrypted. Contact support; no data was modified.",503);}
-  }
-  if(path==="/api/traveler/profile"&&method==="PUT"){
-    if(!user)return fail("Authentication required.",401);
-    const b=await body(request),profile=validateTravelerProfile(b?.profile);
-    if(!profile||b?.consent!==true)return fail("A valid traveler profile and explicit storage consent are required.",400);
-    if(!env.SESSION_SECRET||env.SESSION_SECRET.length<32)return fail("Secure profile storage is unavailable.",503);
-    const encrypted=await encryptTravelerProfile(profile,env.SESSION_SECRET);
-    await env.DB.prepare("INSERT INTO traveler_profiles(user_id,encrypted_profile,iv,consent_at,updated_at) VALUES(?,?,?,strftime('%Y-%m-%dT%H:%M:%fZ','now'),strftime('%Y-%m-%dT%H:%M:%fZ','now')) ON CONFLICT(user_id) DO UPDATE SET encrypted_profile=excluded.encrypted_profile,iv=excluded.iv,consent_at=excluded.consent_at,updated_at=excluded.updated_at").bind(user.id,encrypted.ciphertext,encrypted.iv).run();
-    await audit(env,user.id,"traveler.profile.saved","traveler_profile",user.id,{fields:["passportNationality","passportType","residenceCountry","additionalNationalities","residenceDocuments"],encryptedAtRest:true});
-    return json({ok:true,profile,storage:"AES-256-GCM encrypted at rest",message:"Traveler profile saved with your consent. Passport/document numbers and document images are not collected."},200,headers);
-  }
-  if(path==="/api/traveler/profile"&&method==="DELETE"){
-    if(!user)return fail("Authentication required.",401);
-    await env.DB.prepare("DELETE FROM traveler_profiles WHERE user_id=?").bind(user.id).run();
-    await audit(env,user.id,"traveler.profile.deleted","traveler_profile",user.id,{});
-    return json({ok:true,deleted:true},200,headers);
-  }
   if(path==="/api/admin/bootstrap"&&method==="POST"){
     if(!env.ADMIN_BOOTSTRAP_SECRET||request.headers.get("X-FSG-CSRF")!==env.ADMIN_BOOTSTRAP_SECRET)return fail("Bootstrap authorization failed.",403);
     const count=await env.DB.prepare("SELECT COUNT(*) AS n FROM users WHERE role IN ('admin','super_admin')").first();
@@ -1265,6 +1242,29 @@ async function handle(request,env,executionCtx){
   }
 
   if(!adminVisaPath)user=await currentUser(request,env);
+  if(path==="/api/traveler/profile"&&method==="GET"){
+    if(!user)return fail("Authentication required.",401);
+    const row=await env.DB.prepare("SELECT encrypted_profile,iv,updated_at FROM traveler_profiles WHERE user_id=?").bind(user.id).first();
+    if(!row)return json({ok:true,profile:null,updatedAt:null},200,headers);
+    try{return json({ok:true,profile:await decryptTravelerProfile(row.encrypted_profile,row.iv,env.SESSION_SECRET),updatedAt:row.updated_at},200,headers);}
+    catch{return fail("Traveler profile could not be decrypted. Contact support; no data was modified.",503);}
+  }
+  if(path==="/api/traveler/profile"&&method==="PUT"){
+    if(!user)return fail("Authentication required.",401);
+    const b=await body(request),profile=validateTravelerProfile(b?.profile);
+    if(!profile||b?.consent!==true)return fail("A valid traveler profile and explicit storage consent are required.",400);
+    if(!env.SESSION_SECRET||env.SESSION_SECRET.length<32)return fail("Secure profile storage is unavailable.",503);
+    const encrypted=await encryptTravelerProfile(profile,env.SESSION_SECRET);
+    await env.DB.prepare("INSERT INTO traveler_profiles(user_id,encrypted_profile,iv,consent_at,updated_at) VALUES(?,?,?,strftime('%Y-%m-%dT%H:%M:%fZ','now'),strftime('%Y-%m-%dT%H:%M:%fZ','now')) ON CONFLICT(user_id) DO UPDATE SET encrypted_profile=excluded.encrypted_profile,iv=excluded.iv,consent_at=excluded.consent_at,updated_at=excluded.updated_at").bind(user.id,encrypted.ciphertext,encrypted.iv).run();
+    await audit(env,user.id,"traveler.profile.saved","traveler_profile",user.id,{fields:["passportNationality","passportType","residenceCountry","additionalNationalities","residenceDocuments"],encryptedAtRest:true});
+    return json({ok:true,profile,storage:"AES-256-GCM encrypted at rest",message:"Traveler profile saved with your consent. Passport/document numbers and document images are not collected."},200,headers);
+  }
+  if(path==="/api/traveler/profile"&&method==="DELETE"){
+    if(!user)return fail("Authentication required.",401);
+    await env.DB.prepare("DELETE FROM traveler_profiles WHERE user_id=?").bind(user.id).run();
+    await audit(env,user.id,"traveler.profile.deleted","traveler_profile",user.id,{});
+    return json({ok:true,deleted:true},200,headers);
+  }
   // Explicit opt-in: save only a minimal visa-readiness summary against an existing My Trip.
   if(path==="/api/visa/reports"&&method==="GET"){
     if(!user)return fail("Authentication required.",401);
