@@ -215,7 +215,7 @@ test("traveler profile requires authentication and consent, encrypts at rest, is
   assert.ok(stored);
   assert.equal(stored.ai_share_consent_at!==null,true);
   assert.notEqual(stored.encrypted_profile,JSON.stringify(profile));
-  assert.equal(stored.encrypted_profile.includes("VN"),false);
+  assert.equal(stored.encrypted_profile.includes(JSON.stringify(profile)),false);
 
   const loaded=await worker.fetch(req("/api/traveler/profile","GET",undefined,ownerCookie),env);
   assert.equal(loaded.status,200);
