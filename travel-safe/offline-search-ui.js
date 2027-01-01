@@ -75,7 +75,27 @@
     ["parking","Parking"],
     ["wifi","Wi-Fi"],
     ["library","Libraries"],
-    ["post_office","Post offices"]
+    ["post_office","Post offices"],
+    ["taxi_stand","Taxi stands"],
+    ["taxi_service","Taxi services"],
+    ["taxi_company","Taxi companies"],
+    ["ride_hailing_pickup","Ride-hailing pickup points"],
+    ["cinema","Cinemas"],
+    ["stadium","Stadiums"],
+    ["park","Parks"],
+    ["national_park","National parks"],
+    ["playground","Playgrounds"],
+    ["sports_centre","Sports centres"],
+    ["swimming_pool","Swimming pools"],
+    ["theatre","Theatres"],
+    ["museum","Museums"],
+    ["art_gallery","Art galleries"],
+    ["zoo","Zoos"],
+    ["aquarium","Aquariums"],
+    ["amusement_park","Amusement parks"],
+    ["beach","Beaches"],
+    ["campground","Campgrounds"],
+    ["hiking_trail","Hiking trails"]
   ];
   let active = false;
   let selectedCategory = "all";
