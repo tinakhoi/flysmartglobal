@@ -151,6 +151,8 @@ jobs:
           done
           if [ "$READY" != "true" ]; then cat /tmp/fsg-http.log; exit 1; fi
           node tests/step-5-3-admin-browser-smoke.mjs
+      - name: Travel Pack builder unit tests
+        run: python -m unittest tests/test_travel_pack_builder.py
       - name: Destination search browser smoke
         timeout-minutes: 8
         run: |
