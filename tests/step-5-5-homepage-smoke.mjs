@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { mkdir } from "node:fs/promises";
 import { chromium } from "playwright";
 
 const browser = await chromium.launch({ headless: true });
@@ -6,6 +7,7 @@ const page = await browser.newPage({ viewport: { width: 320, height: 800 }, devi
 try {
   await page.goto("http://127.0.0.1:4173/", { waitUntil: "domcontentloaded" });
   await page.locator("#fsg-home-global-search").waitFor({ state: "visible" });
+  await mkdir("artifacts/step-5-5", { recursive: true });
   await page.locator("#fsg-home-quick-actions").waitFor({ state: "visible" });
   assert.equal(await page.locator("#fsg-home-global-search").getAttribute("role"), "search");
   assert.equal(await page.locator("#fsg-home-quick-actions a").count(), 4);
@@ -45,6 +47,12 @@ try {
     if (width === 320) assert.ok(metrics.search.top < 700, "primary search must be visible near the top on a 320px viewport");
   }
 
+  await page.setViewportSize({ width: 320, height: 900 });
+  await page.screenshot({ path: "artifacts/step-5-5/home-320.png", fullPage: true });
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.screenshot({ path: "artifacts/step-5-5/home-1440.png", fullPage: true });
+
+  await page.setViewportSize({ width: 320, height: 800 });
   await page.locator("#fsg-home-search-input").fill("flights");
   await page.locator("#fsg-home-global-search button").click();
   await page.locator("#fgGlobalSearchPanel.fg-open").waitFor({ state: "visible" });
