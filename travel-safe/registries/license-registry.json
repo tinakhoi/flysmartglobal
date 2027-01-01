@@ -5,17 +5,21 @@
       "id": "odbl-1.0",
       "name": "Open Database License 1.0",
       "license_url": "https://opendatacommons.org/licenses/odbl/1-0/",
-      "commercial_use": null,
-      "storage": null,
-      "modification": null,
-      "redistribution": null,
+      "commercial_use": true,
+      "storage": true,
+      "modification": true,
+      "redistribution": true,
       "share_alike": true,
       "share_alike_compliance": null,
       "attribution": "OpenStreetMap contributors",
       "review_status": "pending_review",
       "reviewed_by": null,
       "reviewed_at": null,
-      "notes": "Candidate licence only. Rights and share-alike implementation must be reviewed before approval."
+      "notes": "Rights summary from OSMF: commercial use is permitted; attribution is mandatory; derived databases must meet ODbL share-alike requirements. Still pending internal compliance review; do not publish until share-alike delivery and attribution are implemented and approved. OSM standard map tiles are a separate service and are not granted for offline bulk reuse by this data licence.",
+      "evidence_urls": [
+        "https://osmfoundation.org/wiki/Licence/Licence_and_Legal_FAQ",
+        "https://www.openstreetmap.org/copyright"
+      ]
     },
     {
       "id": "cc-by-4.0",
@@ -31,7 +35,11 @@
       "review_status": "pending_review",
       "reviewed_by": null,
       "reviewed_at": null,
-      "notes": "Candidate licence only. Confirm the exact dataset licence and required attribution before approval."
+      "notes": "GeoNames describes the download as Creative Commons Attribution and says commercial usage is allowed. The exact licence version and rights for the specific dump must be confirmed before any approval.",
+      "evidence_urls": [
+        "https://www.geonames.org/about.html",
+        "https://www.geonames.org/export/"
+      ]
     }
   ]
 }
