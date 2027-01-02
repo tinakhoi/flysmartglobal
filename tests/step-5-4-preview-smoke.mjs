@@ -302,15 +302,31 @@ try {
   assert.equal(await page.evaluate(() => window.FSGI18N.language()), "en",
     "Shared dictionary modules must observe English after switching back.");
   
-  // Secondary pages lack the homepage dictionary handler, so primary locales
-  // must navigate to the existing localized assets instead of silently no-op.
+  // Secondary static content pages use explicit localized navigation links,
+  // not the homepage's native #language selector. Exercise the real links and
+  // verify each localized asset is served, rather than waiting on a control
+  // that these pages intentionally do not render.
   await page.goto(base + "/travel-tools/", { waitUntil: "domcontentloaded", timeout: 60000 });
-  await page.waitForSelector("#language");
-  await page.selectOption("#language", "es");
-  await page.waitForURL(url => url.pathname === "/es/travel-tools/", { timeout: 15000 });
-  await page.waitForSelector("#language");
-  await page.selectOption("#language", "vi");
-  await page.waitForURL(url => url.pathname === "/vi/travel-tools/", { timeout: 15000 });
+  const spanishTravelToolsLink = page.locator('a[href="/es/travel-tools/"]').first();
+  assert.equal(await spanishTravelToolsLink.count(), 1,
+    "English secondary page must expose a Spanish localized navigation link.");
+  await Promise.all([
+    page.waitForURL(url => url.pathname === "/es/travel-tools/", { timeout: 15000 }),
+    spanishTravelToolsLink.click()
+  ]);
+  await page.waitForLoadState("domcontentloaded");
+  assert.equal(await page.locator("html").getAttribute("lang"), "es",
+    "Spanish secondary route must serve the Spanish document.");
+  const vietnameseTravelToolsLink = page.locator('a[href="/vi/travel-tools/"]').first();
+  assert.equal(await vietnameseTravelToolsLink.count(), 1,
+    "Spanish secondary page must expose a Vietnamese localized navigation link.");
+  await Promise.all([
+    page.waitForURL(url => url.pathname === "/vi/travel-tools/", { timeout: 15000 }),
+    vietnameseTravelToolsLink.click()
+  ]);
+  await page.waitForLoadState("domcontentloaded");
+  assert.equal(await page.locator("html").getAttribute("lang"), "vi",
+    "Vietnamese secondary route must serve the Vietnamese document.");
 
   if (!translationBlocked) {
   // Isolated browser test for dynamic text and form-attribute localization.
