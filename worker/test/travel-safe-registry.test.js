@@ -188,3 +188,38 @@ test("evidence URLs reject unsafe schemes and credentials", () => {
   assert.equal(travelSafeEvidenceUrlIsValid("javascript:alert(1)"), false);
   assert.equal(travelSafeEvidenceUrlIsValid("https://user:pass@example.gov"), false);
 });
+
+
+test("licence review uses optimistic version and rights guards at write time", async () => {
+  const db = fakeDb();
+  const result = await reviewTravelSafeRegistry({ DB: db }, { id: "root-1", role: "super_admin" }, {
+    kind: "license", id: "lic-1", ...approval
+  });
+  assert.equal(result.ok, true);
+  const update = db.batches[0][0];
+  assert.match(update.sql, /version IS \?/);
+  assert.match(update.sql, /rights_json IS \?/);
+  assert.deepEqual(update.args.slice(-2), ["1.0", JSON.stringify({
+    commercial_use: true,
+    storage_allowed: true,
+    modification_allowed: true,
+    redistribution_allowed: true,
+    attribution_required: true,
+    attribution_implemented: true,
+    share_alike_required: true,
+    share_alike_implemented: true
+  })]);
+});
+
+test("source approval rechecks its linked licence inside the atomic update", async () => {
+  const db = fakeDb();
+  const result = await reviewTravelSafeRegistry({ DB: db }, { id: "root-1", role: "super_admin" }, {
+    kind: "source", id: "src-1", ...approval
+  });
+  assert.equal(result.ok, true);
+  const update = db.batches[0][0];
+  assert.match(update.sql, /license_id=\?/);
+  assert.match(update.sql, /EXISTS \(SELECT 1 FROM travel_safe_licenses/);
+  assert.match(update.sql, /review_status='approved'/);
+  assert.deepEqual(update.args.slice(-3), ["lic-1", "approved", "lic-1"]);
+});
