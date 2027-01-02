@@ -212,7 +212,7 @@ END;
 CREATE TRIGGER IF NOT EXISTS trg_order_merchant_payment_confirmation_immutable
 BEFORE UPDATE OF merchant_payment_status,merchant_payment_method,merchant_payment_reference,merchant_payment_confirmed_by,merchant_payment_confirmed_at ON orders
 WHEN OLD.merchant_payment_status='confirmed' AND (
-  NEW.merchant_payment_status IS NOT OLD.merchant_payment_status OR
+  NEW.merchant_payment_status NOT IN ('confirmed','partially_refunded','refunded','disputed') OR
   NEW.merchant_payment_method IS NOT OLD.merchant_payment_method OR
   NEW.merchant_payment_reference IS NOT OLD.merchant_payment_reference OR
   NEW.merchant_payment_confirmed_by IS NOT OLD.merchant_payment_confirmed_by OR
