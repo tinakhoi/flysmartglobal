@@ -379,17 +379,21 @@ jobs:
           }
           const syncResponse = await post("/api/admin/legal/source-sync/run", {}, { cookie, origin: "https://flysmartglobal.pages.dev" });
           const sync = await syncResponse.json().catch(() => null);
-          if (!syncResponse.ok || sync?.ok !== true || !Number.isFinite(sync.countriesProcessed) || !Number.isFinite(sync.failed)) {
+          const recentlyStarted = syncResponse.status === 429 && /already started recently|try again after ten minutes/i.test(String(sync?.error || ""));
+          if (recentlyStarted) {
+            console.warn("SKIP, NOT PASSED: a global visa source sync is already running or was started within the ten-minute guard. Do not launch a duplicate sync; continue with independent source capture and diagnostics.");
+          } else if (!syncResponse.ok || sync?.ok !== true || !Number.isFinite(sync.countriesProcessed) || !Number.isFinite(sync.failed)) {
             console.error("Authenticated global visa source retry failed:", syncResponse.status, sync?.error || sync);
             process.exit(1);
+          } else {
+            console.log("Authenticated global visa source retry passed:", JSON.stringify({
+              countriesProcessed: sync.countriesProcessed,
+              failed: sync.failed,
+              failedCountries: sync.failedCountries,
+              nextIndex: sync.nextIndex,
+              cycleFailedCount: sync.cycleFailedCount
+            }));
           }
-          console.log("Authenticated global visa source retry passed:", JSON.stringify({
-            countriesProcessed: sync.countriesProcessed,
-            failed: sync.failed,
-            failedCountries: sync.failedCountries,
-            nextIndex: sync.nextIndex,
-            cycleFailedCount: sync.cycleFailedCount
-          }));
           const captureResponse = await fetch(base + "/api/admin/legal/check", {
             method: "POST",
             headers: { accept: "application/json", "content-type": "application/json", cookie, origin: "https://flysmartglobal.pages.dev" },
