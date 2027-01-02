@@ -5,6 +5,8 @@ on:
     paths:
       - "worker/src/visa-engine.js"
       - "worker/src/source-discovery.js"
+      - "worker/src/index.js"
+      - "worker/migrations/**"
       - "worker/test/**"
       - "worker/package.json"
       - ".github/workflows/visa-engine-tests.yml"

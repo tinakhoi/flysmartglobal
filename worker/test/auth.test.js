@@ -8,6 +8,7 @@ function makeEnv() {
   const users = new Map();
   const sessions = new Map();
   const attempts = [];
+  const profiles = new Map();
   const statements = [];
   const env = {
     SITE_ORIGIN: "https://flysmartglobal.pages.dev",
@@ -21,6 +22,7 @@ function makeEnv() {
             statements.push({sql, params:this.params});
             if (sql.includes("COUNT(*) AS n FROM auth_attempts")) return {n:0};
             if (sql.includes("FROM users WHERE email=?")) return users.get(this.params[0]) || null;
+            if (sql.includes("SELECT profile_json,updated_at FROM traveler_profiles WHERE user_id=?")) { const row=profiles.get(this.params[0]); return row ? {...row} : null; }
             if (sql.includes("FROM sessions s JOIN users u")) {
               const [sid, tokenHash, expires] = this.params;
               const session = sessions.get(sid);
@@ -39,6 +41,11 @@ function makeEnv() {
             } else if (sql.includes("INSERT INTO sessions")) {
               const [id,user_id,token_hash,expires_at] = this.params;
               sessions.set(id,{id,user_id,token_hash,expires_at});
+            } else if (sql.includes("INSERT INTO traveler_profiles")) {
+              const [user_id,profile_json,updated_at] = this.params;
+              profiles.set(user_id,{profile_json,updated_at});
+            } else if (sql.includes("DELETE FROM traveler_profiles WHERE user_id=?")) {
+              profiles.delete(this.params[0]);
             } else if (sql.includes("DELETE FROM sessions")) {
               sessions.delete(this.params[0]);
             } else if (sql.includes("INSERT INTO auth_attempts")) {
@@ -51,7 +58,7 @@ function makeEnv() {
       }
     }
   };
-  return {env,users,sessions,attempts,statements};
+  return {env,users,sessions,attempts,profiles,statements};
 }
 
 function req(path, method="GET", body, cookie, origin="https://flysmartglobal.pages.dev") {
@@ -147,4 +154,38 @@ test("authentication rejects unapproved origins and unauthenticated sessions sta
   const me=await worker.fetch(req("/api/auth/me"),env);
   assert.equal(me.status,200);
   assert.equal((await json(me)).user,null);
+});
+
+
+test("Traveler Profile requires authentication and explicit save consent, is owner-scoped, and can be deleted", async () => {
+  const anonymous=makeEnv();
+  const denied=await worker.fetch(req("/api/traveler-profile","GET"),anonymous.env);
+  assert.equal(denied.status,401);
+
+  const owner=makeEnv();
+  const registration=await worker.fetch(req("/api/auth/register","POST",{email:"profile-owner@example.com",password:"correct-horse-123"}),owner.env);
+  const cookie=cookieFrom(registration);
+  const profile={passportNationality:"VN",passportType:"ordinary",residenceCountry:"MX",destinationCountry:"JP",destinationAirportCode:"NRT",purpose:"tourism",departureDate:"2027-04-10",passportExpiry:"2030-06-30",stayDays:14,documents:[{issuerCountry:"US",documentType:"residence_permit",validUntil:"2028-01-01"}],routeLegs:[{countryCode:"US",airportCode:"JFK",transitMode:"airside"}],airlineCode:"AA",flightNumber:"AA123"};
+
+  const noConsent=await worker.fetch(req("/api/traveler-profile","PUT",{consent:false,profile},cookie),owner.env);
+  assert.equal(noConsent.status,400);
+  assert.equal(owner.profiles.size,0);
+
+  const saved=await worker.fetch(req("/api/traveler-profile","PUT",{consent:true,profile:{...profile,passportNumber:"MUST_NOT_BE_STORED",documentScan:"base64-secret"}},cookie),owner.env);
+  assert.equal(saved.status,200);
+  const savedBody=await json(saved);
+  assert.equal(savedBody.profile.passportNationality,"VN");
+  assert.equal("passportNumber" in savedBody.profile,false);
+  assert.equal("documentScan" in savedBody.profile,false);
+  assert.equal(owner.profiles.size,1);
+  assert.equal(owner.profiles.get(owner.users.get("profile-owner@example.com").id).profile_json.includes("MUST_NOT_BE_STORED"),false);
+
+  const read=await worker.fetch(req("/api/traveler-profile","GET",undefined,cookie),owner.env);
+  assert.equal(read.status,200);
+  assert.equal((await json(read)).profile.destinationAirportCode,"NRT");
+
+  const deleted=await worker.fetch(req("/api/traveler-profile","DELETE",undefined,cookie),owner.env);
+  assert.equal(deleted.status,200);
+  assert.equal((await json(deleted)).deleted,true);
+  assert.equal(owner.profiles.size,0);
 });
