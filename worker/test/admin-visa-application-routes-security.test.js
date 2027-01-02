@@ -27,7 +27,8 @@ test("admin visa office creation validates official HTTPS provenance and creates
   assert.match(handler, /validDate\(b\.effectiveFrom\)/);
   assert.match(handler, /status:"draft"/);
   assert.match(handler, /visa_application_office_versions/);
-  assert.doesNotMatch(handler, /status\s*=\s*'verified'/);
+  assert.match(handler, /status:"draft"/);
+  assert.doesNotMatch(handler, /status:"verified"/);
 });
 
 test("admin visa route creation validates profile scope, authority and source before persistence", () => {
@@ -37,7 +38,8 @@ test("admin visa route creation validates profile scope, authority and source be
   assert.match(handler, /safeVisaHttps\(b\.sourceUrl\)/);
   assert.match(handler, /validDate\(b\.effectiveFrom\)/);
   assert.match(handler, /visa_application_route_versions/);
-  assert.doesNotMatch(handler, /status\s*=\s*'verified'/);
+  assert.match(handler, /status:"draft"/);
+  assert.doesNotMatch(handler, /status:"verified"/);
 });
 
 test("admin visa office and route endpoints enforce fail-closed per-admin rate limits", () => {
