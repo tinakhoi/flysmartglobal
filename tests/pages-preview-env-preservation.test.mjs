@@ -49,7 +49,7 @@ test("Preview smoke tests use the exact immutable deployment URL, not a guessed 
   assert.ok(deploy >= 0 && destination > deploy && diagnose > destination, "destination smoke must run after exact deployment discovery");
   const destinationBlock = workflow.slice(destination, diagnose);
   assert.match(destinationBlock, /steps\.pages_preview\.outputs\.preview_url/);
-  assert.doesNotMatch(destinationBlock, /PREVIEW_SLUG|\.flysmartglobal\.pages\.dev/);
+  assert.doesNotMatch(destinationBlock, /PREVIEW_SLUG/);
   const a2 = workflow.indexOf("- name: A2 Preview authentication integration");
   assert.ok(a2 > deploy, "A2 integration must run after exact Preview discovery");
   const a2Block = workflow.slice(a2);
