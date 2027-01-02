@@ -32,7 +32,11 @@ jobs:
           python-version: "3.12"
       - name: Validate acquisition tools before network access
         run: |
-          python -m unittest tests.test_fetch_geonames_extract tests.test_geonames_import tests.test_fetch_naturalearth_extract tests.test_naturalearth_import
+          set -euo pipefail
+          python tests/test_fetch_geonames_extract.py
+          python tests/test_geonames_import.py
+          python tests/test_fetch_naturalearth_extract.py
+          python tests/test_naturalearth_import.py
           python tests/test_travel_pack_builder.py
           python tests/test_osm_overpass_import.py
       - name: Prepare candidate workspace
@@ -48,7 +52,7 @@ jobs:
           if not codes or len(codes) > 10 or any(not re.fullmatch(r"[A-Z]{2}", x) for x in codes) or len(set(codes)) != len(codes):
               raise SystemExit("Provide 1–10 unique ISO alpha-2 country codes.")
           with open(os.environ["GITHUB_OUTPUT"], "a") as out:
-              out.write("codes=" + ",".join(codes) + "\\n")
+              out.write("codes=" + ",".join(codes) + "\n")
           PY
           mkdir -p artifacts/source artifacts/normalized
       - name: Acquire GeoNames country extracts and normalize populated places
@@ -82,7 +86,7 @@ jobs:
               "publication_status": "not_published",
               "review_status": "pending_human_review",
               "records": rows
-          }, indent=2) + "\\n", encoding="utf-8")
+          }, indent=2) + "\n", encoding="utf-8")
           print(json.dumps({"files": len(rows), "publication_status": "not_published"}, indent=2))
           PY
       - name: Upload candidate datasets and provenance as workflow artifact
