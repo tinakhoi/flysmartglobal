@@ -380,6 +380,7 @@ jobs:
           const syncResponse = await post("/api/admin/legal/source-sync/run", {}, { cookie, origin: "https://flysmartglobal.pages.dev" });
           const sync = await syncResponse.json().catch(() => null);
           const syncAlreadyRunning = syncResponse.status === 429 && /already started recently/i.test(String(sync?.error || ""));
+          let capture = null;
           if (syncAlreadyRunning) {
             console.warn("SKIPPED, NOT FAILED: another staging global visa source sync is already active; avoiding a duplicate sync and overlapping official-source capture.");
           } else if (!syncResponse.ok || sync?.ok !== true || !Number.isFinite(sync.countriesProcessed) || !Number.isFinite(sync.failed)) {
@@ -395,6 +396,7 @@ jobs:
             }));
           }
           if (syncAlreadyRunning) {
+            capture = { skipped: true, reason: "An existing global source sync owns the staging ingestion window." };
             console.warn("SKIPPED, NOT PASSED: source capture was not started because an existing global source sync owns the staging ingestion window.");
           } else {
             const captureResponse = await fetch(base + "/api/admin/legal/check", {
@@ -402,7 +404,7 @@ jobs:
               headers: { accept: "application/json", "content-type": "application/json", cookie, origin: "https://flysmartglobal.pages.dev" },
               body: "{}"
             });
-            const capture = await captureResponse.json().catch(() => null);
+            capture = await captureResponse.json().catch(() => null);
             if (!captureResponse.ok || capture?.ok !== true) {
               console.error("Authenticated official-source capture run failed:", captureResponse.status, capture?.error || capture);
               process.exit(1);
