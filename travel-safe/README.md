@@ -36,7 +36,7 @@ Install using `FSGTravelSafeOffline.installPack(pack)`. The client verifies the 
 - `scripts/import_geonames.py` builds the Global Basic Index of populated places, names and aliases from downloaded GeoNames TSV dumps; it does not call web services.
 
 - `scripts/import_osm_overpass.py` normalizes downloaded OSM Overpass JSON extracts into source-attributed place records; it performs no network scraping and labels records `source_reported`.
-- Natural Earth is registered as a pending public-domain candidate for generalized country boundaries and populated-place reference points; a dedicated Natural Earth importer and production pack are not implemented yet.
+- Natural Earth is registered as a pending public-domain candidate for generalized country boundaries and populated-place reference points. `scripts/fetch_naturalearth_extract.py` acquires the official 10m Populated Places archive with a SHA-256 sidecar; `scripts/import_naturalearth.py` normalizes its SHP/DBF points offline. Output remains `source_reported`; no production pack is approved or published.
 
 - `registries/source-registry.json` and `registries/license-registry.json` hold candidate source/licence records. Candidates are pending review and are not approved for distribution.
 - `scripts/build_travel_pack.py` converts normalized JSON place records into the schema-v1 manifest consumed by this runtime.
