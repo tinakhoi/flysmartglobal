@@ -23,6 +23,21 @@ jobs:
     steps:
       - name: Check out source
         uses: actions/checkout@v4
+      - name: Detect Pages-affecting pull request changes
+        id: preview_scope
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          git fetch --no-tags --depth=1 origin "$BASE_SHA"
+          CHANGED_FILES="$(git diff --name-only FETCH_HEAD HEAD)"
+          if printf '%s\n' "$CHANGED_FILES" | grep -Eq '^(index\.html|_worker\.js|_routes\.json|[^/]+\.(html|js|css|json|svg|png|webp|woff2?)$|admin/|travel-safe/|visa-immigration/|website-translation/|prototypes/|data/|config/|functions/|assets/|public/|scripts/build-pages\.mjs$|wrangler\.(toml|jsonc)$)'; then
+            echo "required=true" >> "$GITHUB_OUTPUT"
+            echo "Pages-affecting files changed; exact Cloudflare Preview acceptance is required."
+          else
+            echo "required=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Skipping Cloudflare Pages Preview deployment for this PR because it changes no Pages-served assets. Local tests and Worker-specific checks still run."
+          fi
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
@@ -245,7 +260,7 @@ jobs:
           node tests/visa-immigration-smoke.mjs
       - name: Deploy exact Git-integrated Cloudflare Pages Preview
         id: pages_preview
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' && steps.preview_scope.outputs.required == 'true'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -403,7 +418,7 @@ jobs:
           echo "preview_url=$PREVIEW_URL" >> "$GITHUB_OUTPUT"
           echo "Pages Advanced Mode worker is active at $PREVIEW_URL."
       - name: Verify destination search against the exact Cloudflare Pages deployment
-        if: success() && (github.ref == 'refs/heads/main' || github.event_name == 'pull_request')
+        if: success() && (github.ref == 'refs/heads/main' || (github.event_name == 'pull_request' && steps.preview_scope.outputs.required == 'true'))
         timeout-minutes: 8
         env:
           PREVIEW_URL: ${{ github.event_name == 'pull_request' && steps.pages_preview.outputs.preview_url || 'https://flysmartglobal.pages.dev' }}
@@ -415,7 +430,7 @@ jobs:
           echo "Testing destination search against exact deployment: $PREVIEW_URL"
           RESPONSIVE_BASE_URL="$PREVIEW_URL/" node tests/destination-search-smoke.mjs
       - name: Diagnose Pages Advanced Mode worker routing and Gemini binding
-        if: success() && github.event_name == 'pull_request'
+        if: success() && github.event_name == 'pull_request' && steps.preview_scope.outputs.required == 'true'
         run: |
           PREVIEW_URL="${{ steps.pages_preview.outputs.preview_url }}"
           if [ -z "$PREVIEW_URL" ]; then echo "::error::Immutable Pages Preview URL missing"; exit 1; fi
@@ -709,7 +724,7 @@ jobs:
         run: node tests/step-5-4-preview-smoke.mjs
       - name: A2 Preview authentication integration
         timeout-minutes: 20
-        if: github.event_name == 'pull_request' && (github.event.pull_request.head.ref == 'fix/a2-account-preview-integration' || github.event.pull_request.head.ref == 'build/global-integrated-platform')
+        if: github.event_name == 'pull_request' && steps.preview_scope.outputs.required == 'true' && (github.event.pull_request.head.ref == 'fix/a2-account-preview-integration' || github.event.pull_request.head.ref == 'build/global-integrated-platform')
         env:
           SOURCE_BRANCH: ${{ github.event.pull_request.head.ref }}
         run: |
