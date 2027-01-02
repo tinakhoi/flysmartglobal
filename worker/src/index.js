@@ -906,7 +906,7 @@ async function handle(request,env,executionCtx){
       response=await fetch(upstream.toString(),{headers:{Accept:"application/json","Subscription-Key":env.OAG_SUBSCRIPTION_KEY},signal:AbortSignal.timeout(12000)});
       payload=await response.json().catch(()=>null);
     }catch{return json({ok:false,status:"OAG_PROVIDER_UNAVAILABLE",provider:"OAG Flight Info v2",flights:[],error:"OAG could not be reached."},502,headers);}
-    if(response.status===401||response.status===403)return json({ok:false,status:"OAG_AUTHENTICATION_FAILED",provider:"OAG Flight Info v2",flights:[],error:"OAG rejected the configured subscription key or Flight Info permission."},502,headers);
+    if(response.status===401||response.status===403)return json({ok:false,status:"OAG_AUTHENTICATION_FAILED",provider:"OAG Flight Info v2",upstreamStatus:response.status,flights:[],error:"OAG rejected the configured subscription key or Flight Info permission. Verify the key belongs to an active Flight Info API subscription."},502,headers);
     if(response.status===429)return json({ok:false,status:"OAG_QUOTA_OR_RATE_LIMIT",provider:"OAG Flight Info v2",flights:[],error:"OAG quota or rate limit reached."},429,headers);
     if(!response.ok||!Array.isArray(payload?.data))return json({ok:false,status:"OAG_PROVIDER_ERROR",provider:"OAG Flight Info v2",flights:[],error:"OAG returned an unexpected response.",upstreamStatus:response.status},502,headers);
     const flights=payload.data.map(row=>normalizeOagFlightInfo(row,destination)).filter(Boolean);
