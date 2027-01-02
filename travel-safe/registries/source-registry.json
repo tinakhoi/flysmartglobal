@@ -52,7 +52,7 @@
       "review_status": "pending_review",
       "reviewed_by": null,
       "reviewed_at": null,
-      "notes": "Candidate source only; NOT approved for pack publication. Official terms state Natural Earth map data is public domain, may be used commercially and redistributed without permission or required credit. The acquisition adapter pins the official 10m Populated Places ZIP (version 5.1.2); importer emits only named city/town point records as source_reported. This generalized layer is not a complete local POI/business directory and does not provide a routable road graph. Preserve exact layer/version, download date, source URL, upstream thematic provenance and source file hashes in each import. Keep pending human review.",
+      "notes": "Candidate source only; NOT approved for pack publication. Official terms state Natural Earth map data is public domain, may be used commercially and redistributed without permission or required credit. The acquisition adapter pins the official 10m Populated Places ZIP (version 5.1.2); importer emits only named city/town point records as source_reported. This generalized layer is not a complete local POI/business directory and does not provide a routable road graph. Preserve exact layer/version, download date, source URL, upstream thematic provenance and source file hashes in each import. The importer intentionally omits POP_MAX because the Natural Earth layer page identifies those estimates as LandScan-derived; review LandScan's exact licence and attribution separately before adding them. Keep pending human review.",
       "evidence_urls": [
         "https://www.naturalearthdata.com/about/terms-of-use/",
         "https://www.naturalearthdata.com/downloads/10m-cultural-vectors/",
