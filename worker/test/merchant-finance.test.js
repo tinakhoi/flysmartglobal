@@ -217,3 +217,53 @@ test("only Super Admin can create and activate merchant commission agreements", 
   assert.equal(createdBody.status, "draft");
   assert.equal(state.agreement.status, "draft");
 });
+
+test("commission terms that exceed the eligible order base are routed to review instead of failing payment confirmation", async () => {
+  const agreement = {
+    id: AGREEMENT, business_id: BUSINESS, currency: "MXN", calculation_model: "fixed",
+    rate_bps: null, fixed_fee_minor: 250001, minimum_fee_minor: 0, maximum_fee_minor: null,
+    effective_from: "2027-01-01T00:00:00.000Z", effective_to: null, status: "active"
+  };
+  const { env, state } = makeEnv({ agreement });
+  const path = `/api/merchant/businesses/${BUSINESS}/orders/${ORDER}/payment-confirmation`;
+  const response = await handleMerchantFinanceRoutes({
+    request: request(path, "POST", { method: "cash_at_store" }),
+    env, path, method: "POST", user: merchantUser, headers: {}
+  });
+  const body = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(body.merchantPaymentStatus, "confirmed");
+  assert.equal(body.commission.status, "review_required");
+  assert.equal(state.order.merchant_payment_status, "confirmed");
+  assert.equal(state.calculation.status, "review_required");
+  assert.equal(state.calculation.commission_minor, null);
+});
+
+test("bank transfer and merchant POS confirmations require a non-sensitive transaction reference", async () => {
+  const { env, state } = makeEnv({ order: { ...makeEnv().state.order, merchant_payment_option: "bank_transfer_to_merchant" } });
+  const path = `/api/merchant/businesses/${BUSINESS}/orders/${ORDER}/payment-confirmation`;
+  const response = await handleMerchantFinanceRoutes({
+    request: request(path, "POST", { method: "bank_transfer_to_merchant", reference: "" }),
+    env, path, method: "POST", user: merchantUser, headers: {}
+  });
+  assert.equal(response.status, 400);
+  assert.equal(state.order.merchant_payment_status, "unconfirmed");
+});
+
+test("Super Admin can activate a reviewed draft commission agreement with an audit reason", async () => {
+  const agreement = {
+    id: AGREEMENT, business_id: BUSINESS, currency: "MXN", status: "draft",
+    effective_from: "2027-01-01T00:00:00.000Z", effective_to: null
+  };
+  const { env, state } = makeEnv({ agreement });
+  const path = `/api/admin/merchant/commission-agreements/${AGREEMENT}/activate`;
+  const response = await handleMerchantFinanceRoutes({
+    request: request(path, "POST", { reason: "Merchant contract and fee schedule reviewed." }),
+    env, path, method: "POST", user: superAdmin, headers: {}
+  });
+  const body = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(body.status, "active");
+  assert.equal(state.agreement.status, "active");
+  assert.equal(state.agreementEvents.length, 1);
+});
