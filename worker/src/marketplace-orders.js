@@ -21,7 +21,7 @@ async function openCart(env, userId) {
 }
 async function existingOrder(env, userId, key) {
   return env.DB.prepare(
-    "SELECT id,status,currency,subtotal_minor,total_minor,payment_status,created_at FROM orders WHERE customer_user_id=? AND idempotency_key=?"
+    "SELECT id,status,currency,subtotal_minor,total_minor,payment_status,merchant_payment_status,created_at FROM orders WHERE customer_user_id=? AND idempotency_key=?"
   ).bind(userId, key).first();
 }
 const statusTransitions = {
@@ -196,14 +196,14 @@ export async function handleMarketplaceOrderRoutes({ request, env, path, method,
       return fail("Checkout could not create the order. Refresh your cart and retry.",409,headers);
     }
     await audit(env,user,"marketplace.order.created","order",orderId,{businessId,branchId,subtotalMinor:subtotal,currency,itemCount:items.length,paymentProcessedByFsg:false});
-    return json({ok:true,order:{id:orderId,status:"pending_merchant_acceptance",currency,subtotalMinor:subtotal,totalMinor:subtotal,paymentStatus:"not_processed_by_fsg"},created:true,
+    return json({ok:true,order:{id:orderId,status:"pending_merchant_acceptance",currency,subtotalMinor:subtotal,totalMinor:subtotal,paymentStatus:"not_processed_by_fsg",merchantPaymentStatus:"unconfirmed"},created:true,
       paymentNotice:"No payment is collected, held, split or processed by FLYSMARTGLOBAL. Payment is arranged directly with the merchant."},201,headers);
   }
 
   const customerOrderMatch=path.match(/^\/api\/orders\/([0-9a-fA-F-]{36})$/);
   if(customerOrderMatch&&method==="GET"){
     const order=await env.DB.prepare(
-      "SELECT id,business_id,branch_id,currency,subtotal_minor,total_minor,delivery_method,merchant_payment_option,payment_status,status,customer_note,created_at,updated_at FROM orders WHERE id=? AND customer_user_id=?"
+      "SELECT id,business_id,branch_id,currency,subtotal_minor,total_minor,delivery_method,merchant_payment_option,payment_status,merchant_payment_status,merchant_payment_method,merchant_payment_confirmed_at,status,customer_note,created_at,updated_at FROM orders WHERE id=? AND customer_user_id=?"
     ).bind(customerOrderMatch[1],user.id).first();
     if(!order)return fail("Order not found.",404,headers);
     const [items,events]=await Promise.all([
@@ -222,7 +222,7 @@ export async function handleMarketplaceOrderRoutes({ request, env, path, method,
     const member=await membership(env,businessId,user.id);
     if(!member||member.status!=="active")return fail("Business access denied.",403,headers);
     const order=await env.DB.prepare(
-      "SELECT id,branch_id,currency,subtotal_minor,total_minor,delivery_method,merchant_payment_option,payment_status,status,customer_note,created_at,updated_at FROM orders WHERE id=? AND business_id=?"
+      "SELECT id,branch_id,currency,subtotal_minor,total_minor,delivery_method,merchant_payment_option,payment_status,merchant_payment_status,merchant_payment_method,merchant_payment_reference,merchant_payment_confirmed_at,status,customer_note,created_at,updated_at FROM orders WHERE id=? AND business_id=?"
     ).bind(orderId,businessId).first();
     if(!order)return fail("Order not found.",404,headers);
     const [items,events]=await Promise.all([
@@ -236,7 +236,7 @@ export async function handleMarketplaceOrderRoutes({ request, env, path, method,
 
   if (path === "/api/orders" && method === "GET") {
     const rows=await env.DB.prepare(
-      "SELECT id,business_id,branch_id,currency,subtotal_minor,total_minor,status,payment_status,created_at,updated_at FROM orders WHERE customer_user_id=? ORDER BY created_at DESC LIMIT 100"
+      "SELECT id,business_id,branch_id,currency,subtotal_minor,total_minor,status,payment_status,merchant_payment_status,merchant_payment_confirmed_at,created_at,updated_at FROM orders WHERE customer_user_id=? ORDER BY created_at DESC LIMIT 100"
     ).bind(user.id).all();
     return json({ok:true,orders:rows.results || []},200,headers);
   }
