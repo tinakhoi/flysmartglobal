@@ -39,6 +39,11 @@ function fixture() {
               const user = users.get(session.user_id);
               return user ? { ...user, session_id: sid } : null;
             }
+            if (sql.includes("SELECT id,role FROM users WHERE id=?")) {
+              const target = users.get(call.params[0]);
+              return target ? { id: target.id, role: target.role } : null;
+            }
+            if (sql.includes("SELECT COUNT(*) AS total FROM users")) return { total: users.size };
             if (sql.includes("SELECT COUNT(*) n FROM users")) return { n: 3 };
             if (sql.includes("SELECT COUNT(*) n FROM trips")) return { n: 4 };
             if (sql.includes("SELECT COUNT(*) n FROM affiliate_events")) return { n: 2 };
@@ -46,6 +51,9 @@ function fixture() {
             return null;
           },
           async all() {
+            if (sql.includes("SELECT id,email,role,status,created_at FROM users")) {
+              return { results: [...users.values()].map(user => ({ ...user, created_at: "2026-12-01T00:00:00Z" })) };
+            }
             if (sql.includes("FROM audit_logs a LEFT JOIN admin_notification_reads")) {
               return { results: [{ id: NOTIFICATION_ID, action: "admin.login", target_type: "user", target_id: "admin-1", created_at: "2027-01-01T00:00:00Z", is_read: 0 }] };
             }
@@ -55,7 +63,26 @@ function fixture() {
             if (sql.includes("FROM affiliate_finance_snapshots")) return { results: [{ currency: "USD", balance_minor: 1200, next_payout_minor: 500, synced_at: "2027-01-01T00:00:00Z" }] };
             return { results: [] };
           },
-          async run() { return { meta: { changes: 1 } }; }
+          async run() {
+            if (sql.startsWith("UPDATE users SET role=")) {
+              const [role, id] = call.params, target = users.get(id);
+              if (!target || target.role === "super_admin") return { meta: { changes: 0 } };
+              target.role = role;
+              return { meta: { changes: 1 } };
+            }
+            if (sql.startsWith("UPDATE users SET status=")) {
+              const [status, id] = call.params, target = users.get(id);
+              if (!target || target.role === "super_admin") return { meta: { changes: 0 } };
+              target.status = status;
+              return { meta: { changes: 1 } };
+            }
+            if (sql.startsWith("DELETE FROM sessions WHERE user_id=?")) {
+              const userId = call.params[0];
+              for (const [sid, session] of sessions) if (session.user_id === userId) sessions.delete(sid);
+              return { meta: { changes: 1 } };
+            }
+            return { meta: { changes: 1 } };
+          }
         };
       }
     }
@@ -160,4 +187,77 @@ test("admin overview rejects malformed date filters before issuing aggregate que
   const response = await worker.fetch(request("/api/admin/overview?from=2026-02-31", "GET", undefined, cookie), admin.env);
   assert.equal(response.status, 400);
   assert.equal(admin.calls.some(x => x.sql.includes("COUNT(*) n FROM users")), false);
+});
+
+
+test("admin user directory denies anonymous and regular accounts before reading user records", async () => {
+  const anonymous = fixture();
+  const noSession = await worker.fetch(request("/api/admin/users"), anonymous.env);
+  assert.equal(noSession.status, 401);
+  assert.equal(anonymous.calls.some(call => call.sql.includes("SELECT id,email,role,status,created_at FROM users")), false);
+
+  const regular = fixture(), userCookie = await cookieFor(regular.sessions, "user-1", "directory-user");
+  const denied = await worker.fetch(request("/api/admin/users", "GET", undefined, userCookie), regular.env);
+  assert.equal(denied.status, 403);
+  assert.equal(regular.calls.some(call => call.sql.includes("SELECT COUNT(*) AS total FROM users")), false);
+});
+
+test("admin user directory applies allowlisted filters, sort and bounded pagination", async () => {
+  const state = fixture(), cookie = await cookieFor(state.sessions, "admin-1", "directory-admin");
+  const response = await worker.fetch(request("/api/admin/users?q=admin&role=admin&status=active&page=2&pageSize=50&sort=email&direction=asc", "GET", undefined, cookie), state.env);
+  const payload = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(payload.total, 3);
+  assert.equal(payload.page, 2);
+  assert.equal(payload.pageSize, 50);
+  assert.equal(payload.sort, "email");
+  assert.equal(payload.direction, "asc");
+  const count = state.calls.find(call => call.sql.includes("SELECT COUNT(*) AS total FROM users"));
+  const rows = state.calls.find(call => call.sql.includes("SELECT id,email,role,status,created_at FROM users"));
+  assert.ok(count && rows);
+  assert.deepEqual(count.params, ["%admin%", "%admin%", "admin", "active"]);
+  assert.deepEqual(rows.params, ["%admin%", "%admin%", "admin", "active", 50, 50]);
+  assert.match(rows.sql, /ORDER BY email ASC LIMIT \\? OFFSET \\?/);
+});
+
+test("only Super Admin can change another user's role and all sensitive changes are audited", async () => {
+  const admin = fixture(), adminCookie = await cookieFor(admin.sessions, "admin-1", "role-admin");
+  const denied = await worker.fetch(request("/api/admin/users/role", "POST", { userId: "user-1", role: "admin" }, adminCookie), admin.env);
+  assert.equal(denied.status, 403);
+  assert.equal(admin.calls.some(call => call.sql.includes("SELECT id,role FROM users WHERE id=?")), false);
+
+  const superAdmin = fixture(), superCookie = await cookieFor(superAdmin.sessions, "super-1", "role-super");
+  const selfChange = await worker.fetch(request("/api/admin/users/role", "POST", { userId: "super-1", role: "user" }, superCookie), superAdmin.env);
+  assert.equal(selfChange.status, 400);
+  const privilegeEscalation = await worker.fetch(request("/api/admin/users/role", "POST", { userId: "user-1", role: "super_admin" }, superCookie), superAdmin.env);
+  assert.equal(privilegeEscalation.status, 400);
+  assert.equal(superAdmin.calls.some(call => call.sql.startsWith("UPDATE users SET role=")), false);
+
+  const accepted = await worker.fetch(request("/api/admin/users/role", "POST", { userId: "user-1", role: "admin" }, superCookie), superAdmin.env);
+  assert.equal(accepted.status, 200);
+  assert.equal(superAdmin.users.get("user-1").role, "admin");
+  const audit = superAdmin.calls.find(call => call.sql.includes("INSERT INTO audit_logs") && call.params.includes("user.role.change"));
+  assert.ok(audit);
+  assert.equal(audit.params[1], "super-1");
+});
+
+test("only Super Admin can suspend accounts and suspension revokes the target's sessions", async () => {
+  const admin = fixture(), adminCookie = await cookieFor(admin.sessions, "admin-1", "status-admin");
+  const denied = await worker.fetch(request("/api/admin/users/status", "POST", { userId: "user-1", status: "suspended" }, adminCookie), admin.env);
+  assert.equal(denied.status, 403);
+  assert.equal(admin.calls.some(call => call.sql.includes("UPDATE users SET status=")), false);
+
+  const superAdmin = fixture(), superCookie = await cookieFor(superAdmin.sessions, "super-1", "status-super");
+  await cookieFor(superAdmin.sessions, "user-1", "target-session");
+  const selfChange = await worker.fetch(request("/api/admin/users/status", "POST", { userId: "super-1", status: "suspended" }, superCookie), superAdmin.env);
+  assert.equal(selfChange.status, 400);
+
+  const accepted = await worker.fetch(request("/api/admin/users/status", "POST", { userId: "user-1", status: "suspended" }, superCookie), superAdmin.env);
+  assert.equal(accepted.status, 200);
+  assert.equal(superAdmin.users.get("user-1").status, "suspended");
+  assert.equal(superAdmin.sessions.has("target-session"), false);
+  assert.ok(superAdmin.calls.some(call => call.sql === "DELETE FROM sessions WHERE user_id=?"));
+  const audit = superAdmin.calls.find(call => call.sql.includes("INSERT INTO audit_logs") && call.params.includes("user.status.change"));
+  assert.ok(audit);
+  assert.equal(audit.params[1], "super-1");
 });
