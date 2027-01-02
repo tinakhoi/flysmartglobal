@@ -8,7 +8,7 @@ function block(marker, nextMarker) {
   const start = source.indexOf(marker);
   assert.notEqual(start, -1, "missing route: " + marker);
   const end = nextMarker ? source.indexOf(nextMarker, start + marker.length) : -1;
-  return source.slice(start, end < 0 ? start + 9000 : end);
+  return source.slice(start, end < 0 ? start + 20000 : end);
 }
 
 test("admin visa office and application route reads are role-gated and bounded", () => {
