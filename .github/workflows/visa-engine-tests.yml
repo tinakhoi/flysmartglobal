@@ -1,4 +1,5 @@
 name: Step 5.1 visa engine tests
+# This suite also verifies the complete Worker regression suite and traveler profile sharing-consent controls.
 
 on:
   pull_request:
