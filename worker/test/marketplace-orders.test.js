@@ -16,7 +16,7 @@ function makeEnv({cart={id:"cart-1"},existingOrder=null,product=null,variant=nul
       async first(){
         statements.push({kind:"first",sql,params:this.params});
         if(sql.includes("SELECT id FROM carts WHERE user_id=? AND status='open'"))return cart;
-        if(sql.includes("SELECT id,status,currency,subtotal_minor,total_minor,payment_status,created_at FROM orders WHERE customer_user_id=?"))return existingOrder;
+        if(sql.includes("SELECT id,status,currency,subtotal_minor,total_minor,payment_status,merchant_payment_status,created_at FROM orders WHERE customer_user_id=?"))return existingOrder;
         if(sql.includes("SELECT b.lifecycle_status,sp.publication_status,sp.payment_options_json"))return store;
         if(sql.includes("WHERE id=? AND customer_user_id=?"))return order;
         if(sql.includes("WHERE id=? AND business_id=?"))return order;
