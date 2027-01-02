@@ -535,3 +535,11 @@ This is the latest exact-head evidence snapshot; it supersedes older route count
 - Step 5.7A remains **PARTIAL**: structural route ownership is now synchronized for 89 matchers, but full credentialed role/owner isolation Preview matrix, remote D1 migration parity, live provider/redistribution evidence and backup/restore/rollback drill remain open. The D1 daily quota is the named blocker for remote reads; continue independent architecture/security work without bypassing it.
 
 No merge to `main`, Production D1 migration, Production deployment, paid-provider activation, paid-plan upgrade, destructive operation or real-money movement was performed or authorized.
+
+
+### Step 5.7A.6 — Environment and binding inventory (source-level evidence)
+- Production Worker config `worker/wrangler.toml`: D1 binding `DB` → `flysmartglobal`; Workers AI binding `AI`; production cron schedules `*/15 * * * *`, `0 */6 * * *`, `30 */6 * * *`.
+- Staging Worker config `worker/wrangler.staging.toml`: isolated D1 binding `DB` → `flysmartglobal-staging`; Workers AI binding `AI`; no cron schedules (intentionally disabled to avoid quota-consuming ingestion during staging tests).
+- Pages Advanced Mode `_worker.js` requires the built-in `ASSETS` binding, proxies production hostnames to the production Worker and Preview hosts to the staging Worker. The exact Pages Preview deployment passed API bridge, routing, health and AI handler checks in Site Validation `53260091756`.
+- No R2 bucket binding, KV namespace binding or Queues producer/consumer binding is declared in either Worker config. Therefore R2/KV/Queues are **NOT CONFIGURED / NOT VERIFIED**, not implicitly available. Travel Pack catalogue is static and empty; no R2-hosted pack distribution is claimed. Any later R2/KV/Queues adoption requires a free-tier/cost/limit review and explicit owner approval if it could incur charges.
+- Backup/restore/rollback runbook exists at `docs/OPERATIONS_BACKUP_RESTORE_ROLLBACK.md`, but its status remains **DOCUMENTED / NOT DRILL-VERIFIED**. Remote D1 quota blocks the remaining safe staging restore/migration parity work; no Production backup export or restore was attempted.
