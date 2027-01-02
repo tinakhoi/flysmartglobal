@@ -289,6 +289,23 @@ test("AI chat receives traveler profile only for the authenticated owner with se
 });
 
 
+test("Travel Safe registry is administrator-only and rejects ordinary user review attempts", async () => {
+  const {env,users}=makeEnv();
+  const registration=await worker.fetch(req("/api/auth/register","POST",{email:"travel-safe-user@example.com",password:"a-strong-password-123"}),env);
+  const cookie=cookieFrom(registration);
+  const deniedRead=await worker.fetch(req("/api/admin/travel-safe/registry","GET",undefined,cookie),env);
+  assert.equal(deniedRead.status,403);
+  const deniedReview=await worker.fetch(req("/api/admin/travel-safe/registry/review","POST",{kind:"license",id:"lic-1",decision:"approve",evidenceUrl:"https://example.gov/terms",note:"Reviewed terms and rights."},cookie),env);
+  assert.equal(deniedReview.status,403);
+
+  users.get("travel-safe-user@example.com").role="admin";
+  const allowedRead=await worker.fetch(req("/api/admin/travel-safe/registry","GET",undefined,cookie),env);
+  assert.equal(allowedRead.status,200);
+  assert.equal((await json(allowedRead)).ok,true);
+  const deniedApproval=await worker.fetch(req("/api/admin/travel-safe/registry/review","POST",{kind:"license",id:"lic-1",decision:"approve",evidenceUrl:"https://example.gov/terms",note:"Reviewed terms and rights."},cookie),env);
+  assert.equal(deniedApproval.status,403,"only Super Admin may approve source or licence publication");
+});
+
 test("admin bootstrap uses an atomic first-admin insert when requests race", async () => {
   const {env,users,sessions,statements}=makeEnv();
   const makeBootstrapRequest=(email)=>new Request("https://flysmartglobal.pages.dev/api/admin/bootstrap",{
