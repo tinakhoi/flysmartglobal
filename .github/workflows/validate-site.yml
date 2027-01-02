@@ -245,6 +245,7 @@ jobs:
           node tests/visa-immigration-smoke.mjs
       - name: Verify destination search against the matching Cloudflare deployment
         if: github.ref == 'refs/heads/main' || github.event_name == 'pull_request'
+        timeout-minutes: 10
         run: |
           SOURCE_BRANCH="${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}"
           if [ "$SOURCE_BRANCH" = "main" ]; then
@@ -257,21 +258,21 @@ jobs:
           echo "Testing deployed destination search at $PREVIEW_URL"
           READY=false
           if [ "$SOURCE_BRANCH" = "main" ]; then
-            MAX_ATTEMPTS=180
+            MAX_ATTEMPTS=48
             RETRY_DELAY=5
           else
-            MAX_ATTEMPTS=60
+            MAX_ATTEMPTS=48
             RETRY_DELAY=2
           fi
           for attempt in $(seq 1 "$MAX_ATTEMPTS"); do
-            if curl --silent --fail "$PREVIEW_URL/destination-picker.js" | grep -q 'fsg:destination-picked'; then
+            if curl --connect-timeout 3 --max-time 5 --silent --fail "$PREVIEW_URL/destination-picker.js" | grep -q 'fsg:destination-picked'; then
               READY=true
               break
             fi
             sleep "$RETRY_DELAY"
           done
           if [ "$READY" != "true" ]; then
-            echo "::error::Cloudflare preview did not serve the expected destination-picker.js at $PREVIEW_URL after 120 seconds."
+            echo "::error::Cloudflare preview did not serve the expected destination-picker.js at $PREVIEW_URL within the bounded retry window."
             curl --silent --show-error --location --output /dev/null --write-out 'Final HTTP status: %{http_code}\n' "$PREVIEW_URL/destination-picker.js" || true
             exit 1
           fi
