@@ -111,6 +111,36 @@ test("Chinese locale variants use the supported M2M100 Chinese model code",async
   assert.equal(data.translations[0].text,"簡體中文","zh-TW must convert model Chinese output to Traditional Chinese with phrase-aware OpenCC.");
 });
 
+test("Traditional Chinese bypasses stale v1 simplified edge-cache entries",async()=>{
+  const bindings=env();
+  bindings.AI={async run(model,input){bindings.__aiCalls.push({model,input});return {translated_text:"需要护照。"};}};
+  const entries=new Map();
+  const oldSource="The traveler must present a valid passport.";
+  const oldDigest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(
+    "fsg-public-ui-translation-v1\\\\0en\\\\0zh-tw\\\\0"+oldSource
+  ));
+  const oldHash=Array.from(new Uint8Array(oldDigest),value=>value.toString(16).padStart(2,"0")).join("");
+  entries.set(new URL("/__fsg-translation-cache/"+oldHash,ORIGIN).toString(),JSON.stringify({text:"需要护照。"}));
+  const previous=Object.getOwnPropertyDescriptor(globalThis,"caches");
+  Object.defineProperty(globalThis,"caches",{configurable:true,writable:true,value:{default:{
+    async match(key){const value=entries.get(key.url);return value?new Response(value):undefined;},
+    async put(key,response){entries.set(key.url,await response.text());}
+  }}});
+  try{
+    const response=await worker.fetch(request("/api/translate","POST",{
+      texts:[oldSource],sourceLanguage:"en",targetLanguage:"zh-tw",cacheScope:"public-ui"
+    }),bindings);
+    const data=await response.json();
+    assert.equal(response.status,200);
+    assert.equal(data.translations[0].text,"需要護照。");
+    assert.equal(data.translations[0].cacheHit,false,"legacy v1 Simplified Chinese cache must not be reused");
+    assert.equal(bindings.__aiCalls.length,1,"a stale v1 cache entry must be bypassed and refreshed");
+  }finally{
+    if(previous)Object.defineProperty(globalThis,"caches",previous);
+    else delete globalThis.caches;
+  }
+});
+
 test("BCP-47 regional and Chinese script tags normalize without guessing unsupported languages",()=>{
   assert.equal(normalizeLanguageCode("es-MX"),"es");
   assert.equal(normalizeLanguageCode("pt_BR"),"pt");
