@@ -72,3 +72,35 @@ test("external visa datasets remain advisory, bounded, attributed and separate f
   assert.match(references, /PORTAL_LINK_CANDIDATE_NOT_FSG_VERIFIED/);
   assert.match(references, /A missing passport assessment is not evidence of visa-free entry/);
 });
+
+
+test("public visa reference GET-only routes reject all write methods before D1 or provider access", async () => {
+  const originalFetch = globalThis.fetch;
+  let providerCalls = 0;
+  globalThis.fetch = async () => { providerCalls++; throw new Error("write method must not call provider"); };
+  const paths = [
+    "/api/visa/crosscheck?destination=GB&passport=MX",
+    "/api/visa/intelligence?destination=GB&passport=MX",
+    "/api/visa/document-types?issuer=MX",
+    "/api/visa/reference-data?country=MX",
+    "/api/visa/official-portals?country=MX"
+  ];
+  try {
+    for (const path of paths) {
+      for (const method of ["POST", "PUT", "PATCH", "DELETE"]) {
+        const response = await worker.fetch(new Request("https://flysmartglobal.pages.dev" + path, {
+          method,
+          headers: { accept: "application/json", "content-type": "application/json" },
+          body: "{}"
+        }), env);
+        assert.ok([401, 404].includes(response.status),
+          method + " " + path + " must be rejected before dispatching a GET-only handler");
+        const body = await response.json();
+        assert.equal(body.ok, false, method + " " + path + " must not return a successful reference response");
+      }
+    }
+    assert.equal(providerCalls, 0, "unsupported methods must not contact external providers");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
