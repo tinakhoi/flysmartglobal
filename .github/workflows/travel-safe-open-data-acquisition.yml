@@ -1,0 +1,105 @@
+name: Step 5.0 — Open geodata acquisition (candidate only)
+
+on:
+  workflow_dispatch:
+    inputs:
+      country_codes:
+        description: "Comma-separated ISO-3166-1 alpha-2 GeoNames country extracts (maximum 10 per run)"
+        required: true
+        default: "MX,US,CA,GB,FR,DE,ES,JP,TH,VN"
+        type: string
+  schedule:
+    - cron: "23 4 * * 1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: travel-safe-open-data-acquisition
+  cancel-in-progress: false
+
+jobs:
+  acquire:
+    name: Acquire and normalize open geodata candidates
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout audited Step 5.0 source
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validate acquisition tools before network access
+        run: |
+          set -euo pipefail
+          python tests/test_fetch_geonames_extract.py
+          python tests/test_geonames_import.py
+          python tests/test_fetch_naturalearth_extract.py
+          python tests/test_naturalearth_import.py
+          python tests/test_fetch_ourairports_extract.py
+          python tests/test_import_ourairports.py
+          python tests/test_travel_pack_builder.py
+          python tests/test_osm_overpass_import.py
+      - name: Prepare candidate workspace
+        id: prepare
+        env:
+          INPUT_CODES: ${{ github.event.inputs.country_codes || 'MX,US,CA,GB,FR,DE,ES,JP,TH,VN' }}
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import os, re
+          raw = os.environ["INPUT_CODES"]
+          codes = [x.strip().upper() for x in raw.split(",") if x.strip()]
+          if not codes or len(codes) > 10 or any(not re.fullmatch(r"[A-Z]{2}", x) for x in codes) or len(set(codes)) != len(codes):
+              raise SystemExit("Provide 1–10 unique ISO alpha-2 country codes.")
+          with open(os.environ["GITHUB_OUTPUT"], "a") as out:
+              out.write("codes=" + ",".join(codes) + chr(10))
+          PY
+          mkdir -p artifacts/source artifacts/normalized
+      - name: Acquire GeoNames country extracts and normalize populated places
+        env:
+          COUNTRY_CODES: ${{ steps.prepare.outputs.codes }}
+        run: |
+          set -euo pipefail
+          IFS=',' read -ra CODES <<< "$COUNTRY_CODES"
+          for code in "${CODES[@]}"; do
+            echo "Acquiring official GeoNames extract: $code"
+            python scripts/fetch_geonames_extract.py --country-code "$code" --output "artifacts/source/geonames-$code.zip"
+            python scripts/import_geonames.py --input "artifacts/source/geonames-$code.zip" --output "artifacts/normalized/geonames-$code.json" --country-code "$code" --max-records 100000
+          done
+      - name: Acquire Natural Earth global populated places
+        run: |
+          set -euo pipefail
+          python scripts/fetch_naturalearth_extract.py --output artifacts/source/natural-earth-populated-places.zip
+          python scripts/import_naturalearth.py --input artifacts/source/natural-earth-populated-places.zip --output artifacts/normalized/natural-earth-populated-places.json
+      - name: Acquire and normalize OurAirports global airport reference data
+        run: |
+          set -euo pipefail
+          python scripts/fetch_ourairports_extract.py --output artifacts/source/ourairports-airports.csv
+          python scripts/import_ourairports.py --input artifacts/source/ourairports-airports.csv --output artifacts/normalized/ourairports-airports.json --max-records 250000
+      - name: Generate acquisition inventory and checksums
+        run: |
+          python - <<'PY'
+          import hashlib, json
+          from pathlib import Path
+          rows = []
+          for path in sorted(Path("artifacts").rglob("*")):
+              if path.is_file():
+                  digest = hashlib.sha256(path.read_bytes()).hexdigest()
+                  rows.append({"path": str(path), "bytes": path.stat().st_size, "sha256": digest})
+          Path("artifacts/acquisition-inventory.json").write_text(json.dumps({
+              "schema_version": 1,
+              "publication_status": "not_published",
+              "review_status": "pending_human_review",
+              "records": rows
+          }, indent=2) + chr(10), encoding="utf-8")
+          print(json.dumps({"files": len(rows), "publication_status": "not_published"}, indent=2))
+          PY
+      - name: Upload candidate datasets and provenance as workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: travel-safe-open-data-candidates-${{ github.run_id }}
+          path: artifacts/
+          if-no-files-found: error
+          retention-days: 30

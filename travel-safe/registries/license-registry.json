@@ -4,6 +4,7 @@
     {
       "id": "odbl-1.0",
       "name": "Open Database License 1.0",
+      "version": "1.0",
       "license_url": "https://opendatacommons.org/licenses/odbl/1-0/",
       "commercial_use": true,
       "storage": true,
@@ -15,12 +16,8 @@
       "review_status": "pending_review",
       "reviewed_by": null,
       "reviewed_at": null,
-      "notes": "Rights summary from OSMF: commercial use is permitted; attribution is mandatory; derived databases must meet ODbL share-alike requirements. Still pending internal compliance review; do not publish until share-alike delivery and attribution are implemented and approved. OSM standard map tiles are a separate service and are not granted for offline bulk reuse by this data licence.",
-      "evidence_urls": [
-        "https://osmfoundation.org/wiki/Licence/Licence_and_Legal_FAQ",
-        "https://www.openstreetmap.org/copyright"
-      ],
-      "version": "1.0"
+      "notes": "Attribution and share-alike obligations not yet implemented/approved for publication.",
+      "evidence_urls": ["https://osmfoundation.org/wiki/Licence/Licence_and_Legal_FAQ", "https://www.openstreetmap.org/copyright"]
     },
     {
       "id": "cc-by-4.0",
@@ -32,18 +29,13 @@
       "modification": true,
       "redistribution": true,
       "share_alike": false,
-      "share_alike_compliance": "Not required by CC BY 4.0; attribution and indication of changes remain required.",
+      "share_alike_compliance": "Attribution and indication of changes required.",
       "attribution": "GeoNames (https://www.geonames.org/)",
       "review_status": "pending_review",
       "reviewed_by": null,
       "reviewed_at": null,
-      "notes": "Rights summary is based on GeoNames' current public statement that its downloadable gazetteer is under CC BY 4.0 and that commercial use is allowed. The licence grants copying, redistribution and adaptation, including commercially, subject to attribution, licence notice, indication of changes and no additional restrictions. This registry entry remains pending human review; GeoNames aggregates third-party sources, so source-level provenance and upstream restrictions must be screened for the exact extract and records before publication.",
-      "evidence_urls": [
-        "https://www.geonames.org/",
-        "https://www.geonames.org/about.html",
-        "https://www.geonames.org/export/",
-        "https://creativecommons.org/licenses/by/4.0/"
-      ]
+      "notes": "Screen upstream source provenance and exact extract before publication.",
+      "evidence_urls": ["https://www.geonames.org/export/", "https://creativecommons.org/licenses/by/4.0/"]
     },
     {
       "id": "natural-earth-public-domain",
@@ -54,19 +46,30 @@
       "modification": true,
       "redistribution": true,
       "share_alike": false,
-      "share_alike_compliance": "Not applicable under Natural Earth's public-domain terms.",
+      "share_alike_compliance": "Not applicable under stated public-domain terms.",
       "attribution": "Not required; optional courtesy credit: Made with Natural Earth.",
       "review_status": "pending_review",
       "reviewed_by": null,
       "reviewed_at": null,
-      "notes": "Natural Earth states all versions of its raster and vector map data are public domain and may be modified, electronically distributed and used commercially without permission or required credit. Natural Earth does not publish a numbered licence version; this identifier records the exact Terms of Use page snapshot date to be archived during human review. Keep this entry pending until the exact downloaded layers, versions and upstream thematic provenance are recorded and the terms snapshot is preserved. This source is suitable for generalized map boundaries and populated-place reference points; it is not a complete POI/business directory or routable road graph.",
-      "evidence_urls": [
-        "https://www.naturalearthdata.com/about/terms-of-use/",
-        "https://www.naturalearthdata.com/downloads/10m-cultural-vectors/",
-        "https://www.naturalearthdata.com/downloads/10m-cultural-vectors/10m-admin-0-countries/",
-        "https://www.naturalearthdata.com/downloads/10m-cultural-vectors/10m-populated-places/"
-      ],
-      "version": "terms-snapshot-2027-01-02"
+      "notes": "Exact layers, versions and upstream thematic provenance still require review.",
+      "evidence_urls": ["https://www.naturalearthdata.com/about/terms-of-use/"]
+    },
+    {
+      "id": "ourairports-public-domain",
+      "name": "OurAirports Public Domain Data Terms",
+      "license_url": "https://ourairports.com/data/",
+      "commercial_use": true,
+      "storage": true,
+      "modification": true,
+      "redistribution": true,
+      "share_alike": false,
+      "share_alike_compliance": "Not applicable under the publisher's stated public-domain terms.",
+      "attribution": "Not required; credit appreciated.",
+      "review_status": "pending_review",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "notes": "Publisher explicitly states downloads are public domain, with no accuracy/fitness warranty. Human review of terms snapshot and dataset provenance remains mandatory.",
+      "evidence_urls": ["https://ourairports.com/data/"]
     }
   ]
 }
