@@ -53,6 +53,8 @@ def main():
     # Step 5.0 registry candidates must remain pending human review.
     if not any(name.startswith("0047_travel_safe_source_license_registry") for name in applied):
         raise AssertionError("Step 5.0 Travel Safe registry migration 0047 was not applied")
+    if "0048_travel_safe_natural_earth_candidate.sql" not in applied:
+        raise AssertionError("Step 5.0 Natural Earth source/licence candidate migration 0048 was not applied")
     for table, index_name in (
         ("travel_safe_licenses", "idx_travel_safe_licenses_status"),
         ("travel_safe_sources", "idx_travel_safe_sources_status"),
