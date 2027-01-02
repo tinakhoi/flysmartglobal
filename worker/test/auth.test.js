@@ -402,7 +402,7 @@ test("anonymous callers are denied across the complete protected admin route inv
       "anonymous " + method + " " + path + " must be denied"
     );
     const protectedAccess = state.statements.filter(statement =>
-      /(?:FROM|INTO|UPDATE|DELETE FROM)\\s+(?:visa_|legal_|partner_|affiliate_|audit_logs|admin_system_settings)/i.test(statement.sql)
+      /(?:FROM|INTO|UPDATE|DELETE FROM)\s+(?:visa_|legal_|partner_|affiliate_|audit_logs|admin_system_settings)/i.test(statement.sql)
     );
     assert.deepEqual(
       protectedAccess,
