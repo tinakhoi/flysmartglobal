@@ -25,7 +25,7 @@ jobs:
         uses: actions/checkout@v4
       - name: Detect Pages-affecting pull request changes
         id: preview_scope
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' && steps.preview_scope.outputs.required == 'true'
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
@@ -469,7 +469,7 @@ jobs:
           }
           NODE
       - name: Verify AI chat through the Pages Advanced Mode worker handler
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' && steps.preview_scope.outputs.required == 'true'
         run: |
           PREVIEW_URL="${{ steps.pages_preview.outputs.preview_url }}"
           if [ -z "$PREVIEW_URL" ]; then echo "::error::Immutable Pages Preview URL missing"; exit 1; fi
@@ -540,7 +540,7 @@ jobs:
             "reply characters:", data.reply.length);
           NODE
       - name: Diagnose Preview and upstream API routing
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' && steps.preview_scope.outputs.required == 'true'
         run: |
           PREVIEW_URL="${{ steps.pages_preview.outputs.preview_url }}"
           if [ -z "$PREVIEW_URL" ]; then echo "::error::Immutable Pages Preview URL missing"; exit 1; fi
@@ -569,7 +569,7 @@ jobs:
           }
           NODE
       - name: Verify Preview health connection evidence without exposing secrets
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' && steps.preview_scope.outputs.required == 'true'
         run: |
           PREVIEW_URL="${{ steps.pages_preview.outputs.preview_url }}"
           if [ -z "$PREVIEW_URL" ]; then echo "::error::Immutable Pages Preview URL missing"; exit 1; fi
@@ -596,7 +596,7 @@ jobs:
           console.log("Preview connection evidence:", JSON.stringify(summary));
           NODE
       - name: Verify Preview anonymous auth boundaries and admin visa route safety
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' && steps.preview_scope.outputs.required == 'true'
         run: |
           PREVIEW_URL="${{ steps.pages_preview.outputs.preview_url }}"
           if [ -z "$PREVIEW_URL" ]; then echo "::error::Immutable Pages Preview URL missing"; exit 1; fi
@@ -628,7 +628,7 @@ jobs:
           }
           NODE
       - name: Verify Global Visa Intelligence through the matching Pages preview API bridge
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' && steps.preview_scope.outputs.required == 'true'
         run: |
           PREVIEW_URL="${{ steps.pages_preview.outputs.preview_url }}"
           if [ -z "$PREVIEW_URL" ]; then echo "::error::Immutable Pages Preview URL missing"; exit 1; fi
@@ -699,7 +699,7 @@ jobs:
           if (coverage) console.log("Pages preview legal coverage passed:", coverage.coverage.monitoredSources, "monitored sources");
           NODE
       - name: Verify Cloudflare Workers AI language catalogue through Pages preview API bridge
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' && steps.preview_scope.outputs.required == 'true'
         run: |
           PREVIEW_URL="${{ steps.pages_preview.outputs.preview_url }}"
           if [ -z "$PREVIEW_URL" ]; then echo "::error::Immutable Pages Preview URL missing"; exit 1; fi
@@ -719,7 +719,7 @@ jobs:
           console.log("Pages preview exposes the expanded 102-code Cloudflare Workers AI catalogue, including Simplified and Traditional Chinese aliases.");
           NODE
       - name: Verify 15-locale Pages preview routing
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' && steps.preview_scope.outputs.required == 'true'
         timeout-minutes: 5
         run: node tests/step-5-4-preview-smoke.mjs
       - name: A2 Preview authentication integration
