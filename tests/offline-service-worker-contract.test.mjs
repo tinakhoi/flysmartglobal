@@ -24,7 +24,7 @@ test("pre-caches the pinned MapLibre and PMTiles runtime assets without making t
 });
 
 test("serves cached map vendor assets when the device is offline", () => {
-  assert.match(worker, /const cached = await cache\.match\(request\);\s*if \(cached\) return cached;/);
+  assert.match(worker, /const cached\s*=\s*await cache\.match\(request\);\s*if\s*\(cached\)\s*return cached;/);
   assert.match(worker, /Offline map renderer is not cached on this device yet/);
 });
 
