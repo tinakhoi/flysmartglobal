@@ -5,8 +5,8 @@ const validHttps = (value) => {
 };
 export async function getTravelSafeRegistry(env) {
   const [sources, licenses, summary] = await Promise.all([
-    env.DB.prepare("SELECT s.*, l.license_key, l.license_name, l.version AS license_version, l.review_status AS license_review_status FROM travel_safe_sources s LEFT JOIN travel_safe_licenses l ON l.id=s.license_id ORDER BY s.source_status,s.name").all(),
-    env.DB.prepare("SELECT id,license_key,license_name,version,terms_url,rights_json,review_status,reviewed_by,reviewed_at,review_note,updated_at FROM travel_safe_licenses ORDER BY review_status,license_name").all(),
+    env.DB.prepare("SELECT s.*, l.license_key, l.license_name, l.version AS license_version, l.review_status AS license_review_status FROM travel_safe_sources s LEFT JOIN travel_safe_licenses l ON l.id=s.license_id ORDER BY s.source_status,s.name LIMIT 500").all(),
+    env.DB.prepare("SELECT id,license_key,license_name,version,terms_url,rights_json,review_status,reviewed_by,reviewed_at,review_note,updated_at FROM travel_safe_licenses ORDER BY review_status,license_name LIMIT 500").all(),
     env.DB.prepare("SELECT (SELECT COUNT(*) FROM travel_safe_sources) AS sources_total,(SELECT COUNT(*) FROM travel_safe_sources WHERE source_status='approved') AS sources_approved,(SELECT COUNT(*) FROM travel_safe_licenses) AS licenses_total,(SELECT COUNT(*) FROM travel_safe_licenses WHERE review_status='approved') AS licenses_approved").first()
   ]);
   return {ok:true,sources:sources.results||[],licenses:licenses.results||[],summary:summary||{}};
