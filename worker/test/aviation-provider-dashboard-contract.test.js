@@ -38,5 +38,5 @@ test("Admin dashboard displays provider configuration, local limits and separate
   assert.match(dashboard,/Live provider not probed/);
   assert.match(dashboard,/lookupsPerMonth\|\|120/);
   assert.match(dashboard,/watchedFlightsPerMonth\|\|3/);
-  assert.match(source,/Live schedule data is verified only after a successful provider response/);
+  assert.match(source,/A configured OAG credential is not public redistribution permission/);
 });
