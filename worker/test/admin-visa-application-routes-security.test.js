@@ -60,6 +60,12 @@ test("admin visa office and route endpoints enforce fail-closed per-admin rate l
     assert.match(handler, new RegExp('adminVisaRateLimitResponse\\(env,user,"' + scope + '",' + limit + ',headers\\)'), scope + ' must be rate limited');
     assert.match(handler, /if\(rateLimitResponse\)return rateLimitResponse/);
   }
+  const routeReview = source.slice(source.indexOf('if(/^[0-9a-fA-F-]{36}$/.test(visaAppRouteId)&&method==="POST"){'), source.indexOf('const visaAppOfficeId='));
+  const officeReview = source.slice(source.indexOf('if(/^[0-9a-fA-F-]{36}$/.test(visaAppOfficeId)&&method==="POST"){'));
+  assert.match(routeReview, /adminVisaRateLimitResponse\(env,user,"route-review",10,headers\)/);
+  assert.match(officeReview, /adminVisaRateLimitResponse\(env,user,"office-review",10,headers\)/);
+  assert.equal((routeReview.match(/const rateLimitResponse=/g)||[]).length, 1, "route review must declare one rate-limit response");
+  assert.equal((officeReview.match(/const rateLimitResponse=/g)||[]).length, 1, "office review must declare one rate-limit response");
 });
 
 test("admin visa office and application route review mutations enforce fail-closed rate limits", () => {
