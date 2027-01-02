@@ -28,3 +28,13 @@ test("all staging secret, deploy and runtime steps are gated after a quota skip"
       "post-migration step must be skipped when remote migration is quota-blocked: " + step[1]);
   }
 });
+
+test("OAG authentication blockers remain visible but do not stop independent staging smoke checks", () => {
+  const start = workflow.indexOf("- name: Verify live OAG Flight Info v2 schedule through authenticated Admin staging route");
+  const end = workflow.indexOf("- name: Smoke test staging API", start);
+  assert.ok(start >= 0 && end > start, "authenticated OAG staging smoke must exist");
+  const block = workflow.slice(start, end);
+  assert.match(block, /continue-on-error: true/);
+  assert.match(block, /BLOCKED, NOT PASSED/);
+  assert.match(block, /OAG_AUTHENTICATION_FAILED/);
+});
