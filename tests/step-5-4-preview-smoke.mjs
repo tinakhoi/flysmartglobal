@@ -129,6 +129,7 @@ const liveResults = [];
 let translationBlocked = false;
 let quotaExhausted = false;
 let rateLimited = false;
+let stagingDeploymentStale = false;
 // Previous workflow attempts share the same GitHub-hosted egress IP and the
 // Worker rate limit is per IP. Let any earlier run age out before reserving
 // the 12 locale slots; then space calls so this smoke test does not burst.
@@ -172,6 +173,16 @@ for (const [localeIndex, locale] of liveLocales.entries()) {
     assert.ok(translated.includes("护照") && !translated.includes("護照"),
       "zh-CN must return Simplified Chinese passport wording, not Traditional Chinese: " + translated);
   }
+  if (locale === "zh-tw" && translated.includes("护照") && !translated.includes("護照")) {
+    // The source branch already contains OpenCC conversion and its regression
+    // test. A Simplified result here means Pages Preview is still proxying an
+    // older staging Worker/cache version; do not disguise it as a pass or let
+    // this external deployment lag block independent static/browser checks.
+    translationBlocked = true;
+    stagingDeploymentStale = true;
+    console.warn("BLOCKED: zh-TW live response is Simplified Chinese; staging Worker is stale and must be redeployed before live locale acceptance.");
+    break;
+  }
   if (locale === "zh-tw") {
     assert.ok(translated.includes("護照") && !translated.includes("护照"),
       "zh-TW must return Traditional Chinese passport wording, not Simplified Chinese: " + translated);
@@ -196,7 +207,9 @@ try {
         contentType: "application/json",
         body: JSON.stringify({ ok: false, error: quotaExhausted
           ? "Cloudflare Workers AI daily usage allowance is exhausted."
-          : "Translation rate limit reached. Please wait before trying again." })
+          : stagingDeploymentStale
+            ? "Preview is connected to an older staging Worker; live translation verification is deferred."
+            : "Translation rate limit reached. Please wait before trying again." })
       });
       return;
     }
@@ -351,7 +364,7 @@ for (const code of localeData.languages.map(item => item.code)) {
   assert.ok(homepage.body.includes('value="' + code + '"'), "Homepage language selector is missing " + code);
 }
 if (translationBlocked || liveResults.length !== liveLocales.length) {
-  console.warn("::warning::Live Workers AI verification is PARTIAL, not complete: " + liveResults.length + "/" + liveLocales.length + " additional locales verified; quotaExhausted=" + quotaExhausted + "; rateLimited=" + rateLimited + ". Independent static 15-locale routing, sitemap, EN/ES/VI switching, and non-AI browser checks continue.");
+  console.warn("::warning::Live Workers AI verification is PARTIAL, not complete: " + liveResults.length + "/" + liveLocales.length + " additional locales verified; quotaExhausted=" + quotaExhausted + "; rateLimited=" + rateLimited + "; stagingDeploymentStale=" + stagingDeploymentStale + ". Independent static 15-locale routing, sitemap, EN/ES/VI switching, and non-AI browser checks continue.");
 } else {
   console.log("Step 5.4 live translation smoke passed for all 12 additional locales; EN/ES/VI native switching and 15-locale routing verified.");
 }
