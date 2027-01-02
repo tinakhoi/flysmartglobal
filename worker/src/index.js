@@ -35,7 +35,7 @@ async function adminOperationsRateLimitResponse(env,user,scope,limit,headers){
   const rateKey=await sign("admin-visa|"+scope+"|"+user.id,env.SESSION_SECRET);
   try{
     const claim=await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) SELECT ?,? WHERE (SELECT COUNT(*) FROM auth_attempts WHERE attempt_key=? AND attempted_at>datetime('now','-1 minute'))<?").bind(randomId(),rateKey,rateKey,limit).run();
-    if(Number(claim?.meta?.changes||0)!==1)return fail("Administrator visa endpoint rate limit reached. Please wait before trying again.",429);
+    if(Number(claim?.meta?.changes||0)!==1)return fail("Administrator endpoint rate limit reached. Please wait before trying again.",429);
     return null;
   }catch(error){
     console.error("Admin visa rate limit unavailable:",String(error?.message||error).slice(0,180));
