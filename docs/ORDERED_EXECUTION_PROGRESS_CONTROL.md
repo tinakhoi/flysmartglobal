@@ -501,3 +501,20 @@ The 10-day timeline is the delivery target, not a promise that quota/provider/se
 - Immutable Preview `https://f5d2441b.flysmartglobal.pages.dev`: Pages Advanced Mode worker active; `/api/health` 200; Gemini chat POST generated the expected smoke reply; anonymous auth boundaries passed (admin overview 401; visa office/routes 403); Workers AI catalogue 102 codes; Step 5.4 Preview smoke passed 15 locales with explicit fallbacks and existing ES/VI pages.
 - D1 remains BLOCKED, NOT PASSED: legal coverage returned 503 `D1_DAILY_ROW_READ_LIMIT`; visa assistant returned 503 and made no eligibility decision; A2 credentialed Preview integration was skipped because staging D1 quota was exhausted. No paid quota or bypass was enabled.
 - Step 5.5 screenshots from artifact `18396852000` were visually inspected at 320px and 1440px. AI launcher no longer overlays the Quick Booking cards in those views; Quick Booking heading now starts below the hero boundary. Owner visual acceptance remains pending.
+
+
+## 4. Execution update — 2027-01-02, exact candidate `a2747b70c34ed8ee6b3871a3732669ed4149617c`
+
+This addendum supersedes earlier workflow-state statements above where they conflict.
+
+- Step 5.0 registry migration collision: **FIXED IN CODE**. The integrated branch already owns migration numbers 0041–0046; the Travel Safe source/licence registry is now migration 0047. The seed records for OpenStreetMap and GeoNames remain `candidate` / `pending`, never auto-approved. Licence/version, rights metadata, reviewer and audit tables are present.
+- Exact-HEAD Worker/migration workflow `53258269140`: **SUCCESS**. The isolated full D1 migration chain applied and the Worker regression suite passed, including new assertions for 0047 schema/indexes, HTTPS terms links, rights JSON, linked candidate records and non-approved review status.
+- Exact-HEAD Android workflow `53258269144`: **SUCCESS**. Android application compilation and unit tests passed. This is not physical-device, offline or APK installation acceptance.
+- Exact-HEAD site workflow `53258269139`: **IN PROGRESS** at last inspection. 14/31 steps completed; no failed step observed. Browser smoke had advanced to `Flight price alerts browser smoke`. Do not call it PASS until the entire workflow finishes successfully. Reinspect this exact run/job if it fails; if it is cancelled, inspect the cancellation reason before rerunning.
+- Latest staging API deployment workflow for the same candidate `53258264290`: **SUCCESS**. Staging deployment success does not prove live provider or remote D1 parity.
+- The prior migration collision is not a current CI failure. No failed step was present in the inspected exact-HEAD Worker or Android workflows. Site workflow remains in progress.
+- Step 5.0 remains **PARTIAL / NOT ACCEPTED**: no approved real regional POI/map/routing dataset pack, configured Ed25519 trust anchor, signed pack installation and real-device airplane-mode test. A licence registry and candidate seeds are governance foundations, not a published data pack.
+- Step 5.7A may continue only on independent API inventory, route security source/test review, environment/binding inventory, observability and backup/restore documentation while Step 5.0 data/signing/offline acceptance remains blocked. Do not claim route security certification: direct Preview evidence, complete credentialed role/owner matrix and remote D1 parity are still open.
+- D1 daily row-read quota (Cloudflare code 7500) remains **BLOCKED** for remote quota-dependent verification. Do not repeat costly remote reads, bypass the limit, or upgrade a paid plan. Continue offline/local tests and unrelated work; retry quota-dependent checks only when the provider quota resets or an authorized alternative becomes available.
+
+No Production merge, Production deployment, paid-provider activation, destructive D1 operation or real-money action is authorized by this update.
