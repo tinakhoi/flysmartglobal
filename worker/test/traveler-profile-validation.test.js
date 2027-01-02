@@ -76,6 +76,10 @@ test("Traveler Profile reads, writes, consent changes and deletion are scoped on
   const putRoute=worker.slice(putStart,shareStart);
   const shareRoute=worker.slice(shareStart,deleteStart);
   const deleteRoute=worker.slice(deleteStart,reportStart);
+  assert.match(getRoute,/userOperationsRateLimitResponse\(env,user,"traveler-profile-read",30,headers\)/);
+  assert.match(putRoute,/userOperationsRateLimitResponse\(env,user,"traveler-profile-write",10,headers\)/);
+  assert.match(shareRoute,/userOperationsRateLimitResponse\(env,user,"traveler-profile-ai-sharing",10,headers\)/);
+  assert.match(deleteRoute,/userOperationsRateLimitResponse\(env,user,"traveler-profile-delete",10,headers\)/);
   assert.match(getRoute,/FROM traveler_profiles WHERE user_id=\?\"\)\.bind\(user\.id\)/);
   assert.match(putRoute,/VALUES\(\?,\?,\?,/);
   assert.match(putRoute,/\.bind\(user\.id,encrypted\.ciphertext,encrypted\.iv/);
