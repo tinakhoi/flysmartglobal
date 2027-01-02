@@ -19,6 +19,7 @@ import { translateWebsitePage } from "./website-translation.js";
 import { handleMerchantRoutes } from "./merchant-marketplace.js";
 import { handleMarketplaceOrderRoutes } from "./marketplace-orders.js";
 import { handleMerchantFinanceRoutes } from "./merchant-finance.js";
+import { handleMerchantStatementRoutes } from "./merchant-statements.js";
 import { LANGUAGES, LANGUAGE_CODES, modelLanguageCode } from "./translation-languages.js";
 import { dateKeyInZone, zonedDateStartUtc, reportPeriodBuckets } from "./report-timezone.js";
 const SESSION_SECONDS = 60 *  60 * 24 * 14;
@@ -1175,6 +1176,8 @@ async function handle(request,env,executionCtx){
   if (marketplaceOrderResponse) return marketplaceOrderResponse;
   const merchantFinanceResponse = await handleMerchantFinanceRoutes({ request, env, path, method, user, headers });
   if (merchantFinanceResponse) return merchantFinanceResponse;
+  const merchantStatementResponse = await handleMerchantStatementRoutes({ request, env, path, method, user, headers });
+  if (merchantStatementResponse) return merchantStatementResponse;
 
   const withCors = (response) => new Response(response.body, { status: response.status, statusText: response.statusText, headers: { ...Object.fromEntries(response.headers.entries()), ...headers } });
   if(path==="/api/flight-notifications"&&method==="GET")return withCors(await listFlightNotifications(env,user));
