@@ -15,6 +15,7 @@ function block(start, end) {
 test("admin metric details route is role-gated, allowlisted and safely paginated", () => {
   const route = block('if(path==="/api/admin/metric-details"&&method==="GET")', 'if(path==="/api/admin/reports"&&method==="GET")');
   assert.match(route, /\["admin","super_admin"\]\.includes\(user\.role\)/);
+  assert.match(route, /adminOperationsRateLimitResponse\(env,user,"admin-metric-details-read",30,headers\)/);
   assert.match(route, /configs\[metric\]/);
   assert.match(route, /Choose users, trips, affiliateClicks or affiliateEvents/);
   assert.match(route, /pageSize=Math\.max\(10,Math\.min\(100,/);
@@ -28,6 +29,7 @@ test("admin metric details route is role-gated, allowlisted and safely paginated
 test("admin reports validate grouping, timezone, date range and bounded bucket counts", () => {
   const route = block('if(path==="/api/admin/reports"&&method==="GET")', 'if(path==="/api/admin/overview"&&method==="GET")');
   assert.match(route, /\["admin","super_admin"\]\.includes\(user\.role\)/);
+  assert.match(route, /adminOperationsRateLimitResponse\(env,user,"admin-reports-read",20,headers\)/);
   assert.match(route, /\["daily","weekly","monthly","yearly"\]\.includes\(groupBy\)/);
   assert.match(route, /allowedTimezones=\["UTC","America\/Mexico_City","America\/New_York","Europe\/London","Asia\/Tokyo"\]/);
   assert.match(route, /validDate\(to\)/);
@@ -39,6 +41,7 @@ test("admin reports validate grouping, timezone, date range and bounded bucket c
 test("admin overview is role-gated and parameterizes date filters and finance queries", () => {
   const route = block('if(path==="/api/admin/overview"&&method==="GET")', 'if(path==="/api/admin/users"&&method==="GET")');
   assert.match(route, /\["admin","super_admin"\]\.includes\(user\.role\)/);
+  assert.match(route, /adminOperationsRateLimitResponse\(env,user,"admin-overview-read",20,headers\)/);
   assert.match(route, /valid calendar dates in YYYY-MM-DD format/);
   assert.match(route, /\.bind\(\.\.\.u\.values\)/);
   assert.match(route, /\.bind\(\.\.\.e\.values\)/);
