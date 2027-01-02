@@ -12,43 +12,30 @@ async function get(path) {
 }
 
 async function post(path, payload) {
-  let response, data;
-  for (let attempt = 1; attempt <= 2; attempt++) {
-    try {
-      response = await fetch(base + path, {
-        method: "POST",
-        headers: { "content-type": "application/json", "cache-control": "no-cache", origin: base },
-        body: JSON.stringify(payload),
-        // A stalled Pages → Worker → Workers AI request must not hold the
-        // staging concurrency group until the entire job-level timeout.
-        signal: AbortSignal.timeout(25000)
-      });
-    } catch (error) {
-      if (error?.name === "TimeoutError" || error?.name === "AbortError") {
-        throw new Error("Live Workers AI translation request timed out after 25 seconds for " +
-          (payload.targetLanguage || "unknown locale") + "; the endpoint is unavailable, not a successful translation.");
-      }
-      throw error;
+  let response;
+  try {
+    response = await fetch(base + path, {
+      method: "POST",
+      headers: { "content-type": "application/json", "cache-control": "no-cache", origin: base },
+      body: JSON.stringify(payload),
+      // One bounded attempt: shared quota/rate limits must never stall CI with long retry sleeps.
+      signal: AbortSignal.timeout(15000)
+    });
+  } catch (error) {
+    if (error?.name === "TimeoutError" || error?.name === "AbortError") {
+      throw new Error("Live Workers AI translation request timed out after 15 seconds for " +
+        (payload.targetLanguage || "unknown locale") + "; the endpoint is unavailable, not a successful translation.");
     }
-    const rawBody = await response.text();
-    try { data = JSON.parse(rawBody); } catch { data = null; }
-    // Cloudflare Error 1027 may arrive as an HTML edge error page rather than
-    // Worker JSON. Detect the raw response and stop immediately: no retry.
-    const dailyQuotaError = response.status === 1027 ||
-      data?.error_code === 1027 || data?.error_name === "workers_daily_limit" ||
-      /error\s*1027|daily request limit|workers daily limit/i.test(rawBody);
-    if (dailyQuotaError) return { response, data, rawBody, dailyQuotaError: true };
-    // A 429 is also not retried here: the browser test should record an explicit
-    // unavailable state, not amplify a shared API rate limit.
-    if (response.status === 429) break;
-    const retryable = response.status === 503 && /rate limit/i.test(data?.error || "");
-    if (!retryable || attempt === 2) break;
-    console.log("Transient translation rate limit; waiting 65 seconds before one retry", attempt);
-    await new Promise(resolve => setTimeout(resolve, 65000));
+    throw error;
   }
-  return { response, data };
+  const rawBody = await response.text();
+  let data;
+  try { data = JSON.parse(rawBody); } catch { data = null; }
+  const dailyQuotaError = response.status === 1027 ||
+    data?.error_code === 1027 || data?.error_name === "workers_daily_limit" ||
+    /error\\s*1027|daily request limit|workers daily limit/i.test(rawBody);
+  return { response, data, rawBody, dailyQuotaError };
 }
-
 async function postThroughVerifiedPagesBridge(path, payload) {
   let last;
   for (let attempt = 1; attempt <= 3; attempt++) {
@@ -145,10 +132,9 @@ let rateLimited = false;
 // Previous workflow attempts share the same GitHub-hosted egress IP and the
 // Worker rate limit is per IP. Let any earlier run age out before reserving
 // the 12 locale slots; then space calls so this smoke test does not burst.
-console.log("Waiting 65 seconds for the shared per-IP translation window to clear.");
-await new Promise(resolve => setTimeout(resolve, 65000));
+console.log("Starting bounded live translation checks without quota-reset sleeps.");
 for (const [localeIndex, locale] of liveLocales.entries()) {
-  if (localeIndex > 0) await new Promise(resolve => setTimeout(resolve, 5200));
+  if (localeIndex > 0) await new Promise(resolve => setTimeout(resolve, 1500));
   console.log("Testing live Pages-to-staging Workers AI translation:", locale);
   const result = await postThroughVerifiedPagesBridge("/api/translate", {
     texts: ["A passport is required."],
