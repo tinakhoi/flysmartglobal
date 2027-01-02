@@ -691,6 +691,7 @@ async function handle(request,env,executionCtx){
     await env.DB.prepare("INSERT INTO visa_application_offices(id,destination_country,office_name,office_type,address,city,host_country,phone,email,website_url,appointment_url,jurisdiction_description,accepted_residence_countries_json,third_country_applicants,submission_modes_json,source_url,effective_from) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)").bind(id,b.destinationCountry,b.officeName.trim(),b.officeType,String(b.address||"").slice(0,400)||null,String(b.city||"").slice(0,120)||null,code(b.hostCountry)?b.hostCountry:null,String(b.phone||"").slice(0,80)||null,String(b.email||"").slice(0,180)||null,safeVisaHttps(b.websiteUrl),safeVisaHttps(b.appointmentUrl),b.jurisdictionDescription.trim().slice(0,1000),JSON.stringify(b.acceptedResidenceCountries),["yes","no","conditional","unknown"].includes(b.thirdCountryApplicants)?b.thirdCountryApplicants:"unknown",JSON.stringify(b.submissionModes),b.sourceUrl,b.effectiveFrom).run();
     const row=await env.DB.prepare("SELECT * FROM visa_application_offices WHERE id=?").bind(id).first();
     await env.DB.prepare("INSERT INTO visa_application_office_versions(id,office_id,office_version,snapshot_json,changed_by,change_reason) VALUES(?,?,?,?,?,?)").bind(randomId(),id,1,JSON.stringify(row),user.id,"Draft created").run();
+    await audit(env,user.id,"visa.application_office.created","visa_application_office",id,{destinationCountry:b.destinationCountry,officeType:b.officeType,hostCountry:code(b.hostCountry)?b.hostCountry:null,sourceUrl:b.sourceUrl});
     return json({ok:true,id,status:"draft"},201,headers);
   }
   if(path==="/api/admin/visa/application-routes"&&method==="POST"){
@@ -1864,7 +1865,7 @@ async function handle(request,env,executionCtx){
     const rateLimitResponse=await adminOperationsRateLimitResponse(env,user,"affiliate-finance-sync",1,headers);
     if(rateLimitResponse)return rateLimitResponse;
     const result=await syncTravelpayoutsFinance(env);
-    await audit(env,user.id,"affiliate.finance.sync","affiliate_finance",null,{actionsSynced:Number(result.actionsSynced||0),payoutsSynced:Number(result.payoutsSynced||0),snapshotsSynced:Number(result.snapshotsSynced||0),failed:Number(result.failed||0),skipped:result.skipped||null});
+    await audit(env,user.id,"affiliate.finance.sync","affiliate_finance",null,{status:result.skipped?"skipped":Number(result.failed||0)>0?"partial":"success",actionsSynced:Number(result.actionsSynced||0),payoutsSynced:Number(result.payoutsSynced||0),snapshotsSynced:Number(result.snapshotsSynced||0),failed:Number(result.failed||0),skipped:result.skipped||null});
     return json({ok:true,result},200,headers);
   }
   if(path==="/api/admin/audit-logs"&&method==="GET"){
