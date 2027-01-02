@@ -46,6 +46,15 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.x"
+      - name: Travel Safe dataset and pack pipeline tests
+        run: |
+          python tests/test_travel_pack_builder.py
+          python tests/test_geonames_import.py
+          python tests/test_fetch_geonames_extract.py
+          python tests/test_osm_overpass_import.py
+          python tests/test_offline_route_graph_builder.py
+          python tests/test_naturalearth_import.py
+          python tests/test_fetch_naturalearth_extract.py
       - name: Validate JavaScript, HTML references, sitemap and Emergency Assistance
         run: |
           python scripts/validate_site.py
@@ -99,6 +108,17 @@ jobs:
           node --check worker/src/price-alerts.js
           node --check worker/src/legal-monitor.js
           node --check admin-source-manager.js
+          node --check admin-travel-safe-registry.js
+          node --check travel-safe/offline-map-packs.js
+          node --check travel-safe/offline-map-ui.js
+          node --check travel-safe/offline-search.js
+          node --check travel-safe/offline-routing.js
+          node --check travel-safe/pack-download.js
+          node --test tests/offline-search-provenance.test.mjs
+          node --test tests/offline-map-pack-contract.test.mjs
+          node --test tests/offline-service-worker-contract.test.mjs
+          node --test tests/offline-routing-contract.test.mjs
+          python worker/test/migration-smoke.py
           node --check admin-visa-rules.js
           node --check admin-visa-applications.js
           node --check worker/src/visa-engine.js
@@ -193,6 +213,7 @@ jobs:
           done
           if [ "$READY" != "true" ]; then cat /tmp/fsg-http.log; exit 1; fi
           node tests/step-5-3-admin-browser-smoke.mjs
+          node tests/travel-safe-offline-search-smoke.mjs
       - name: Destination search browser smoke
         timeout-minutes: 8
         run: |
