@@ -5,8 +5,11 @@
 */
 (function () {
   "use strict";
-  if (window.__FSG_TRAVEL_READINESS__) return;
-  window.__FSG_TRAVEL_READINESS__ = true;
+  if (window.__FSG_TRAVEL_READINESS__ && typeof window.__FSG_OPEN_READINESS__ === "function") return;
+  // Recover from a stale/partial initialization instead of leaving the feature unavailable.
+  window.__FSG_TRAVEL_READINESS__ = false;
+  document.getElementById("fsg-readiness-launch")?.remove();
+  document.getElementById("fsg-readiness-panel")?.remove();
 
   const STORAGE_KEY = "fsg_travel_readiness_v1";
   const copy = {
@@ -155,6 +158,7 @@
   `;
   document.head.appendChild(style);
 
+  let readinessReturnFocus = null;
   const launch = document.createElement("button");
   launch.id = "fsg-readiness-launch";
   launch.type = "button";
@@ -222,8 +226,18 @@
       if (button.dataset.action === "print") window.print();
     }));
   }
-  function open() { render(); panel.classList.add("is-open"); document.body.style.overflow = "hidden"; panel.querySelector('[data-action="close"]')?.focus(); }
-  function close() { panel.classList.remove("is-open"); document.body.style.overflow = ""; launch.focus(); }
+  function open(eventOrTrigger) {
+    readinessReturnFocus = eventOrTrigger?.detail?.trigger || (typeof eventOrTrigger?.focus === "function" ? eventOrTrigger : eventOrTrigger?.currentTarget || document.activeElement);
+    render(); panel.classList.add("is-open"); document.body.style.overflow = "hidden"; panel.querySelector('[data-action="close"]')?.focus();
+  }
+  // Expose the action before marking initialization complete; quick actions may call it immediately.
+  window.__FSG_OPEN_READINESS__ = trigger => open(trigger || document.activeElement);
+  window.__FSG_TRAVEL_READINESS__ = true;
+  function close() {
+    panel.classList.remove("is-open"); document.body.style.overflow = "";
+    const target = readinessReturnFocus; readinessReturnFocus = null;
+    if (target?.isConnected) target.focus(); else launch.focus();
+  }
   document.addEventListener("keydown", event => { if (event.key === "Escape" && panel.classList.contains("is-open")) close(); });
   window.addEventListener("fsg:language-changed", () => { if (panel.classList.contains("is-open")) render(); else launch.textContent = copy[lang()].button; });
   if (window.FSGI18N?.subscribe) window.FSGI18N.subscribe(() => { if (panel.classList.contains("is-open")) render(); else launch.textContent = copy[lang()].button; });
