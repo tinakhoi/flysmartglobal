@@ -78,6 +78,12 @@ def main():
             raise AssertionError(f"Source must remain an unapproved, licence-linked candidate: {key}")
     if db.execute("SELECT COUNT(*) FROM travel_safe_sources WHERE source_status='approved'").fetchone()[0]:
         raise AssertionError("Seed source candidates must not be auto-approved")
+    natural_earth_license = db.execute("SELECT version,terms_url,rights_json,review_status FROM travel_safe_licenses WHERE license_key='natural-earth-public-domain'").fetchone()
+    if not natural_earth_license or natural_earth_license[0] != "terms-snapshot-2027-01-02" or not natural_earth_license[1].startswith("https://") or natural_earth_license[3] != "pending":
+        raise AssertionError("Natural Earth must be seeded as a pending, versioned terms-snapshot candidate")
+    natural_earth_source = db.execute("SELECT source_status,verification_status,license_id FROM travel_safe_sources WHERE source_key='naturalearth'").fetchone()
+    if not natural_earth_source or natural_earth_source[0] != "candidate" or natural_earth_source[1] != "source_reported" or natural_earth_source[2] != "tsl-natural-earth-public-domain":
+        raise AssertionError("Natural Earth source must remain linked to its pending licence candidate")
 
     registry_indexes = {row[1] for row in db.execute("PRAGMA index_list(legal_sources)").fetchall()}
     if "idx_legal_sources_public_registry" not in registry_indexes:
