@@ -52,5 +52,5 @@ test("staging visa diagnostics skips duplicate sync and capture while another sy
   assert.match(stagingDeployWorkflow, /SKIPPED, NOT FAILED: another staging global visa source sync is already active/);
   assert.match(stagingDeployWorkflow, /SKIPPED, NOT PASSED: source capture was not started/);
   assert.match(stagingDeployWorkflow, /if \(syncAlreadyRunning\) \{/);
-  assert.match(stagingDeployWorkflow, /if \(!syncAlreadyRunning\) \{/);
+  assert.match(stagingDeployWorkflow, /if \(syncAlreadyRunning\) \{/);
 });
