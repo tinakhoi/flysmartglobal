@@ -626,7 +626,8 @@
         "/api/merchant/businesses/{businessId}/branches",
         "/api/merchant/businesses/{businessId}/submit",
         "/api/admin/merchant-applications",
-        "/api/admin/merchant-applications/{applicationId}/review"
+        "/api/admin/merchant-applications/{applicationId}/review",
+        "/api/merchant/"
       ],
       "providers": [],
       "shared": [
