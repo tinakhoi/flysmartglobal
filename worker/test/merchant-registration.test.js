@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { handleMerchantRegistrationRoutes } from "../src/merchant-registration.js";
 
 const APP_ID = "00000000-0000-4000-8000-000000000001";
@@ -74,4 +75,16 @@ test("merchant submission also compares the draft status before recording submis
   const batch=env.statements.find(item=>item.kind==="batch");
   assert.match(batch.items[0].sql,/WHERE id=\? AND status=\?/);
   assert.equal(env.statements.some(item=>item.kind==="run"&&/INSERT INTO (business_application_events|audit_logs)/.test(item.sql)),false);
+});
+
+
+test("Worker merchant registration dispatch is behind authentication and fail-closed rate limits", async () => {
+  const source = await readFile(new URL("../src/index.js", import.meta.url), "utf8");
+  const authGate = source.indexOf('if(path.startsWith("/api/")&&!user&&!publicVisaReferenceRead');
+  const userLimit = source.indexOf('userOperationsRateLimitResponse(env,user,"merchant-registration-write",20,headers)');
+  const adminLimit = source.indexOf('adminOperationsRateLimitResponse(env,user,scope,method==="GET"?30:10,headers)');
+  const dispatch = source.indexOf("const merchantRegistrationResponse = await handleMerchantRegistrationRoutes");
+  assert.ok(authGate >= 0 && userLimit > authGate && adminLimit > authGate && dispatch > userLimit && dispatch > adminLimit);
+  assert.ok(source.slice(source.indexOf('if(path.startsWith("/api/admin/merchant-applications")'), dispatch).includes('!["admin","super_admin"].includes(user.role)'));
+  assert.ok(source.includes('import { handleMerchantRegistrationRoutes } from "./merchant-registration.js"'));
 });
