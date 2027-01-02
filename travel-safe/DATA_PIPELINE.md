@@ -83,6 +83,19 @@ Official evidence:
 
 **Important release gate:** the GeoNames source and licence registry entries intentionally remain pending_review. GeoNames aggregates third-party source material; this platform must retain record-level provenance and screen the exact extract and upstream contributions before a human reviewer approves redistribution. The registry clarification is not a publication approval. Regression tests assert both the exact rights metadata and the builder's refusal to ship while human review is pending.
 
+### Natural Earth 10m populated-places acquisition and import
+
+Natural Earth is registered as a public-domain candidate, but the exact layer and upstream thematic provenance remain subject to human review. The acquisition script is pinned to the official 10m Populated Places ZIP (version 5.1.2), enforces a 16 MiB download ceiling and official-host redirects, validates the archive members/CRC, refuses overwrite and records the exact archive SHA-256, retrieval timestamp, layer and version in a sidecar.
+
+```bash
+python scripts/fetch_naturalearth_extract.py --output data/source/ne_10m_populated_places.zip
+python scripts/import_naturalearth.py --input data/source/ne_10m_populated_places.zip --output data/normalized/naturalearth-populated-places.json --max-records 100000
+```
+
+The importer requires the matching provenance sidecar, checks the archive SHA-256, parses the Point SHP and DBF records without third-party packages, rejects malformed geometry/record-count mismatches and emits stable Natural Earth IDs, names, ISO-2 codes where present and population metadata where supplied. Every output is categorized as `locality` and `source_reported`; this is a generalized city/town layer, not a full POI directory, current business listing or routable road network. The Travel Pack builder still refuses publication until the source and licence registry are explicitly approved by a named human reviewer.
+
+Official layer description: [Natural Earth 10m Populated Places](https://www.naturalearthdata.com/downloads/10m-cultural-vectors/10m-populated-places/). The dataset page describes city/town points, not exhaustive settlement or POI coverage.
+
 
 ### GeoNames country-extract import
 
