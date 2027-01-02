@@ -37,6 +37,7 @@ jobs:
           python tests/test_geonames_import.py
           python tests/test_fetch_naturalearth_extract.py
           python tests/test_naturalearth_import.py
+          python tests/test_fetch_ourairports_extract.py
           python tests/test_travel_pack_builder.py
           python tests/test_osm_overpass_import.py
       - name: Prepare candidate workspace
@@ -52,7 +53,7 @@ jobs:
           if not codes or len(codes) > 10 or any(not re.fullmatch(r"[A-Z]{2}", x) for x in codes) or len(set(codes)) != len(codes):
               raise SystemExit("Provide 1–10 unique ISO alpha-2 country codes.")
           with open(os.environ["GITHUB_OUTPUT"], "a") as out:
-              out.write("codes=" + ",".join(codes) + "\n")
+              out.write("codes=" + ",".join(codes) + "\\n")
           PY
           mkdir -p artifacts/source artifacts/normalized
       - name: Acquire GeoNames country extracts and normalize populated places
@@ -71,6 +72,11 @@ jobs:
           set -euo pipefail
           python scripts/fetch_naturalearth_extract.py --output artifacts/source/natural-earth-populated-places.zip
           python scripts/import_naturalearth.py --input artifacts/source/natural-earth-populated-places.zip --output artifacts/normalized/natural-earth-populated-places.json
+      - name: Acquire OurAirports global airport reference data
+        run: |
+          set -euo pipefail
+          python scripts/fetch_ourairports_extract.py --output artifacts/source/ourairports-airports.csv
+          cp artifacts/source/ourairports-airports.csv.provenance.json artifacts/source/ourairports-airports.provenance.json
       - name: Generate acquisition inventory and checksums
         run: |
           python - <<'PY'
@@ -86,7 +92,7 @@ jobs:
               "publication_status": "not_published",
               "review_status": "pending_human_review",
               "records": rows
-          }, indent=2) + "\n", encoding="utf-8")
+          }, indent=2) + "\\n", encoding="utf-8")
           print(json.dumps({"files": len(rows), "publication_status": "not_published"}, indent=2))
           PY
       - name: Upload candidate datasets and provenance as workflow artifact
