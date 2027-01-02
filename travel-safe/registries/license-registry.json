@@ -44,6 +44,29 @@
         "https://www.geonames.org/export/",
         "https://creativecommons.org/licenses/by/4.0/"
       ]
+    },
+    {
+      "id": "natural-earth-public-domain",
+      "name": "Natural Earth Public Domain Terms",
+      "license_url": "https://www.naturalearthdata.com/about/terms-of-use/",
+      "commercial_use": true,
+      "storage": true,
+      "modification": true,
+      "redistribution": true,
+      "share_alike": false,
+      "share_alike_compliance": "Not applicable under Natural Earth's public-domain terms.",
+      "attribution": "Not required; optional courtesy credit: Made with Natural Earth.",
+      "review_status": "pending_review",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "notes": "Natural Earth states all versions of its raster and vector map data are public domain and may be modified, electronically distributed and used commercially without permission or required credit. Keep this registry entry pending internal review until the exact downloaded layers, versions and upstream thematic provenance are recorded. This source is suitable for generalized map boundaries and populated-place reference points; it is not a complete POI/business directory or routable road graph.",
+      "evidence_urls": [
+        "https://www.naturalearthdata.com/about/terms-of-use/",
+        "https://www.naturalearthdata.com/downloads/10m-cultural-vectors/",
+        "https://www.naturalearthdata.com/downloads/10m-cultural-vectors/10m-admin-0-countries/",
+        "https://www.naturalearthdata.com/downloads/10m-cultural-vectors/10m-populated-places/"
+      ],
+      "version": "5.1.x"
     }
   ]
 }
