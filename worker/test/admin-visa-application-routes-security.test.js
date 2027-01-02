@@ -43,7 +43,7 @@ test("admin visa route creation validates profile scope, authority and source be
 test("admin visa office and route endpoints enforce fail-closed per-admin rate limits", () => {
   assert.match(source, /async function adminVisaRateLimitResponse\(env,user,scope,limit,headers\)/);
   assert.match(source, /admin-visa\|"\+scope\+"\|"\+user\.id/);
-  assert.match(source, /attempted_at>datetime\\('now','-1 minute'\\)\\)<\\d+/);
+  assert.match(source, /attempted_at>datetime\('now','-1 minute'\)\)<\d+/);
   assert.match(source, /temporarily unavailable\. No data was read or changed\./);
   const cases = [
     ['application-offices"&&method==="GET"', 'offices-read', 30],
