@@ -105,7 +105,7 @@ class NaturalEarthImportTests(unittest.TestCase):
         self.assertIn("Mexico City", records[0]["names"])
         self.assertEqual(records[0]["verification_status"], "source_reported")
         self.assertEqual(records[0]["license_id"], module.LICENSE_ID)
-        self.assertEqual(records[0]["population"], 9209944)
+        self.assertNotIn("population", records[0])
 
     def test_import_requires_matching_acquisition_manifest_and_sha256(self):
         with tempfile.TemporaryDirectory() as directory:
