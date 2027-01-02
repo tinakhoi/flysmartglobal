@@ -217,7 +217,7 @@ test("admin user directory applies allowlisted filters, sort and bounded paginat
   assert.ok(count && rows);
   assert.deepEqual(count.params, ["%admin%", "%admin%", "admin", "active"]);
   assert.deepEqual(rows.params, ["%admin%", "%admin%", "admin", "active", 50, 50]);
-  assert.match(rows.sql, /ORDER BY email ASC LIMIT \\? OFFSET \\?/);
+  assert.match(rows.sql, /ORDER BY email ASC LIMIT \? OFFSET \?/);
 });
 
 test("only Super Admin can change another user's role and all sensitive changes are audited", async () => {
