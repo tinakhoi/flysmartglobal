@@ -17,7 +17,7 @@ The pack builder turns **already normalized** place records into the schema-v1 J
 
 ## Candidate source registry
 
-\`registries/source-registry.json\` lists OpenStreetMap and GeoNames as **pending-review candidates only**. \`registries/license-registry.json\` records candidate ODbL 1.0 and CC BY 4.0 rights summaries (including commercial use, storage, modification and redistribution where permitted), but both licence records remain `review_status: pending_review` with no reviewer identity or approval timestamp. Rights-summary booleans are not approval. This is deliberate: a source's general licence does not automatically settle every extracted dataset, attribution, share-alike or redistribution question.
+\`registries/source-registry.json\` lists OpenStreetMap, GeoNames and Natural Earth as **pending-review candidates only**. \`registries/license-registry.json\` records candidate ODbL 1.0, CC BY 4.0 and Natural Earth public-domain terms (including commercial use, storage, modification and redistribution where permitted), but all three licence records remain `review_status: pending_review` with no reviewer identity or approval timestamp. Rights-summary booleans are not approval. This is deliberate: a source's general licence does not automatically settle every extracted dataset, attribution, share-alike or redistribution question.
 
 No source or licence is approved by this starter registry. Therefore the builder correctly refuses to ship records referencing these candidates until a human reviewer updates the exact rights and approval evidence.
 
