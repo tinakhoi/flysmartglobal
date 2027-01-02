@@ -356,3 +356,41 @@ test("admin analytics, audit, directory and notification operations fail closed 
     assert.equal(state.calls.some(call => protectedQuery.test(call.sql)), false, path + " must not read protected records after rate-limit storage failure");
   }
 });
+
+
+test("traveler profile read, write, AI-sharing and delete operations use per-user atomic rate limits", async () => {
+  const profile = { passportNationality: "MX", passportType: "ordinary", residenceCountry: "MX", additionalNationalities: [], residenceDocuments: [] };
+  const cases = [
+    ["/api/traveler/profile", "GET", undefined, "traveler-profile-read", 30],
+    ["/api/traveler/profile", "PUT", { profile, consent: true }, "traveler-profile-write", 10],
+    ["/api/traveler/profile/ai-sharing", "PATCH", { enabled: false }, "traveler-profile-ai-sharing", 10],
+    ["/api/traveler/profile", "DELETE", undefined, "traveler-profile-delete", 10]
+  ];
+  for (const [path, method, body, scope, limit] of cases) {
+    const state = fixture();
+    const cookie = await cookieFor(state.sessions, "user-1", "session-" + scope);
+    const response = await worker.fetch(request(path, method, body, cookie), state.env);
+    assert.equal(response.status, 200, scope + " should allow an in-limit owner request");
+    const claim = state.calls.find(call => call.sql.startsWith("INSERT INTO auth_attempts"));
+    assert.ok(claim, scope + " must claim a per-user rate-limit bucket");
+    assert.equal(claim.params[3], limit, scope + " must use the documented per-minute limit");
+  }
+});
+
+test("traveler profile operations fail closed before profile data access when user rate-limit storage is unavailable", async () => {
+  const profile = { passportNationality: "MX", passportType: "ordinary", residenceCountry: "MX", additionalNationalities: [], residenceDocuments: [] };
+  const cases = [
+    ["/api/traveler/profile", "GET", undefined],
+    ["/api/traveler/profile", "PUT", { profile, consent: true }],
+    ["/api/traveler/profile/ai-sharing", "PATCH", { enabled: false }],
+    ["/api/traveler/profile", "DELETE", undefined]
+  ];
+  const protectedQuery = /FROM traveler_profiles|INSERT INTO traveler_profiles|UPDATE traveler_profiles|DELETE FROM traveler_profiles/i;
+  for (const [path, method, body] of cases) {
+    const state = fixture({ failRateLimit: true });
+    const cookie = await cookieFor(state.sessions, "user-1", "session-profile-fail-" + method + path);
+    const response = await worker.fetch(request(path, method, body, cookie), state.env);
+    assert.equal(response.status, 503, path + " must fail closed when limiter storage is unavailable");
+    assert.equal(state.calls.some(call => protectedQuery.test(call.sql)), false, path + " must not access profile records after limiter failure");
+  }
+});
