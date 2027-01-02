@@ -59,3 +59,16 @@ test("admin visa office and route endpoints enforce fail-closed per-admin rate l
     assert.match(handler, /if\(rateLimitResponse\)return rateLimitResponse/);
   }
 });
+
+test("admin visa office and application route review mutations enforce fail-closed rate limits", () => {
+  const routeReview = block("const visaAppRouteId=", "const visaAppOfficeId=");
+  const officeReview = block("const visaAppOfficeId=");
+  for (const [name, handler, scope] of [
+    ["route review", routeReview, "routes-review"],
+    ["office review", officeReview, "offices-review"],
+  ]) {
+    assert.match(handler, /!user\\|\\|!\\["admin","super_admin"\\]\\.includes\\(user\\.role\\)/, name + " must require admin role");
+    assert.match(handler, new RegExp('adminVisaRateLimitResponse\\\\(env,user,"' + scope + '",10,headers\\\\)'), name + " must be limited to 10/min per admin");
+    assert.match(handler, /if\\(rateLimitResponse\\)return rateLimitResponse/, name + " must fail closed when the limiter is unavailable");
+  }
+});
