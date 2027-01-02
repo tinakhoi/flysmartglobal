@@ -45,8 +45,8 @@ export async function reviewTravelSafeRegistry(env, actor, input) {
   const now = new Date().toISOString();
   const status = decision === "approve" ? "approved" : decision === "reject" ? "rejected" : decision === "suspend" ? "suspended" : "needs_review";
   const update = kind === "source"
-    ? env.DB.prepare("UPDATE travel_safe_sources SET source_status=?,reviewed_by=?,reviewed_at=?,review_note=?,updated_at=? WHERE id=?").bind(status,actor.id,now,note,now,id)
-    : env.DB.prepare("UPDATE travel_safe_licenses SET review_status=?,reviewed_by=?,reviewed_at=?,review_note=?,updated_at=? WHERE id=?").bind(status,actor.id,now,note,now,id);
+    ? env.DB.prepare("UPDATE travel_safe_sources SET source_status=?,reviewed_by=?,reviewed_at=?,review_note=?,updated_at=? WHERE id=? AND license_id=? AND (?<>'approved' OR EXISTS (SELECT 1 FROM travel_safe_licenses WHERE id=? AND review_status='approved'))").bind(status,actor.id,now,note,now,id,record.license_id||null,status,record.license_id||null)
+    : env.DB.prepare("UPDATE travel_safe_licenses SET review_status=?,reviewed_by=?,reviewed_at=?,review_note=?,updated_at=? WHERE id=? AND version IS ? AND rights_json IS ?").bind(status,actor.id,now,note,now,id,record.version??null,record.rights_json??"{}");
   const audit = env.DB.prepare("INSERT INTO travel_safe_registry_audit(id,actor_user_id,entity_type,entity_id,action,evidence_url,note,created_at) SELECT ?,?,?,?,?,?,?,? WHERE changes()=1").bind(crypto.randomUUID(),actor.id,kind,id,decision,evidenceUrl||null,note,now);
   let results;
   try {
