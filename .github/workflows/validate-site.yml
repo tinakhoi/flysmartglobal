@@ -252,7 +252,7 @@ jobs:
             # The production branch is served at the project root, not main.<project>.pages.dev.
             PREVIEW_URL="https://flysmartglobal.pages.dev"
           else
-            PREVIEW_SLUG="$(printf '%s' "$SOURCE_BRANCH" | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z0-9-]/-/g; s/--*/-/g; s/^-//; s/-$//' | cut -c1-28 | sed 's/-$//')"
+            PREVIEW_SLUG="$(printf '%s' "$SOURCE_BRANCH" | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z0-9-]/-/g; s/--*/-/g; s/^-//; s/-$//')"
             PREVIEW_URL="https://$PREVIEW_SLUG.flysmartglobal.pages.dev"
           fi
           echo "Testing deployed destination search at $PREVIEW_URL"
@@ -352,7 +352,7 @@ jobs:
           IMMUTABLE_URL="$(printf '%s' "$DEPLOYMENT" | jq -r '.url // empty')"
           ALIAS_URL="$(printf '%s' "$DEPLOYMENT" | jq -r '.aliases[0] // empty')"
           if [ -z "$ALIAS_URL" ]; then
-            PREVIEW_SLUG="$(printf '%s' "$SOURCE_BRANCH" | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z0-9-]/-/g; s/--*/-/g; s/^-//; s/-$//' | cut -c1-28 | sed 's/-$//')"
+            PREVIEW_SLUG="$(printf '%s' "$SOURCE_BRANCH" | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z0-9-]/-/g; s/--*/-/g; s/^-//; s/-$//')"
             ALIAS_URL="https://$PREVIEW_SLUG.flysmartglobal.pages.dev"
           fi
           if [ -z "$IMMUTABLE_URL" ]; then
@@ -735,7 +735,7 @@ jobs:
         env:
           SOURCE_BRANCH: ${{ github.event.pull_request.head.ref }}
         run: |
-          PREVIEW_SLUG="$(printf '%s' "$SOURCE_BRANCH" | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z0-9-]/-/g; s/--*/-/g; s/^-//; s/-$//' | cut -c1-28 | sed 's/-$//')"
+          PREVIEW_SLUG="$(printf '%s' "$SOURCE_BRANCH" | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z0-9-]/-/g; s/--*/-/g; s/^-//; s/-$//')"
           PREVIEW_URL="https://$PREVIEW_SLUG.flysmartglobal.pages.dev"
           echo "Running A2 account integration against matching Preview: $PREVIEW_URL"
           PREVIEW_URL="$PREVIEW_URL" node worker/test/preview-auth.integration.mjs
