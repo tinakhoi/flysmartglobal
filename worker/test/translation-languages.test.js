@@ -111,6 +111,18 @@ test("Chinese locale variants use the supported M2M100 Chinese model code",async
   assert.equal(data.translations[0].text,"簡體中文","zh-TW must convert model Chinese output to Traditional Chinese with phrase-aware OpenCC.");
 });
 
+test("zh-TW converts the live simplified passport phrase to Traditional Chinese",async()=>{
+  const bindings=env();
+  bindings.AI={async run(model,input){bindings.__aiCalls.push({model,input});return {translated_text:"需要护照。"};}};
+  const response=await worker.fetch(request("/api/translate","POST",{
+    texts:["A passport is required."],sourceLanguage:"en",targetLanguage:"zh-tw"
+  }),bindings);
+  const data=await response.json();
+  assert.equal(response.status,200);
+  assert.equal(data.translations[0].text,"需要護照。");
+  assert.ok(!data.translations[0].text.includes("护照"));
+});
+
 test("Traditional Chinese bypasses stale v1 simplified edge-cache entries",async()=>{
   const bindings=env();
   bindings.AI={async run(model,input){bindings.__aiCalls.push({model,input});return {translated_text:"需要护照。"};}};
