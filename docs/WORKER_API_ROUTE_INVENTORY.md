@@ -94,8 +94,8 @@ Generated from `worker/src/index.js` plus the delegated `worker/src/merchant-reg
 | `/api/admin/overview` | exact | GET | 1697 | admin-operations |
 | `/api/admin/users` | exact | GET | 1715 | admin-operations |
 | `/api/admin/users/role` | exact | POST | 1727 | admin-operations |
-| `/api/admin/travel-safe/registry` | exact | GET | 1774 | travel-safe-registry |
-| `/api/admin/travel-safe/registry/review` | exact | POST | 1778 | travel-safe-registry |
+| `/api/admin/travel-safe/registry` | exact | GET | 1775 | travel-safe-registry |
+| `/api/admin/travel-safe/registry/review` | exact | POST | 1779 | travel-safe-registry |
 
 | `/api/safe-trip/` | prefix | Authentication required before Safe Trip handlers | 1529 | safety-emergency |
 | `/api/trips/{id}` | regex | PUT/DELETE on authenticated owner trip | 1601 | accounts-trips |
