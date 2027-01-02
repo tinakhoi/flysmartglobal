@@ -137,7 +137,7 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: npx wrangler deploy --config wrangler.staging.toml
-      - name: Verify live OAG schedule connection in staging
+      - name: Verify public schedule endpoint keeps restricted OAG data private
         if: ${{ steps.staging_migrations.outputs.status != 'quota_skipped' }}
         env:
           STAGING_API_URL: https://flysmartglobal-api-staging.tinakhoi0303.workers.dev
@@ -146,20 +146,24 @@ jobs:
           const base = process.env.STAGING_API_URL;
           const statusResponse = await fetch(base + "/api/aviation/schedule-provider-status", { headers: { accept: "application/json", "cache-control": "no-cache" } });
           const status = await statusResponse.json().catch(() => null);
-          if (!statusResponse.ok || status?.ok !== true || status?.primaryConfigured !== true) {
-            throw new Error("Staging OAG primary provider is not configured: " + JSON.stringify(status));
+          if (!statusResponse.ok || status?.ok !== true || typeof status?.publicRedistributionApproved !== "boolean") {
+            throw new Error("Staging schedule rights status is unavailable or malformed: " + JSON.stringify(status));
           }
-          const date = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
-          const url = new URL(base + "/api/aviation/airport-arrivals");
-          url.searchParams.set("airport", "JFK");
-          url.searchParams.set("airline", "AA");
-          url.searchParams.set("date", date);
-          const response = await fetch(url, { headers: { accept: "application/json", "cache-control": "no-cache" } });
-          const body = await response.json().catch(() => null);
-          if (!response.ok || body?.ok !== true || body?.provider !== "OAG Flight Info API" || !["LIVE_SCHEDULE_RESULTS", "NO_SCHEDULED_ARRIVALS"].includes(body?.status)) {
-            throw new Error("Live OAG schedule lookup failed: HTTP " + response.status + " " + JSON.stringify(body));
+          if (status.publicRedistributionApproved !== true) {
+            const date = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
+            const url = new URL(base + "/api/aviation/airport-arrivals");
+            url.searchParams.set("airport", "JFK");
+            url.searchParams.set("airline", "AA");
+            url.searchParams.set("date", date);
+            const response = await fetch(url, { headers: { accept: "application/json", "cache-control": "no-cache" } });
+            const body = await response.json().catch(() => null);
+            if (!response.ok || body?.status !== "SCHEDULE_PROVIDER_NOT_CONFIGURED" || !Array.isArray(body?.flights) || body.flights.length !== 0) {
+              throw new Error("Public schedule endpoint did not fail closed without redistribution approval: HTTP " + response.status + " " + JSON.stringify(body));
+            }
+            console.log("Public schedule safety gate passed: OAG credentials are not exposed to travelers without redistribution approval.");
+          } else {
+            console.log("Public OAG redistribution approval is explicitly configured; live provider verification is handled by the authenticated Admin smoke.");
           }
-          console.log("Live OAG staging schedule connection passed:", JSON.stringify({ provider: body.provider, status: body.status, airport: body.airport, airline: body.airline, date: body.date, returned: body.totalReturned }));
           NODE
       - name: Smoke test partner application validation without D1
         if: ${{ steps.staging_migrations.outputs.status != 'quota_skipped' }}
@@ -489,19 +493,46 @@ jobs:
           }));
           NODE
 
-      - name: Verify live OAG Flight Info v2 schedule through staging Worker
+      - name: Verify live OAG Flight Info v2 schedule through authenticated Admin staging route
         if: ${{ steps.staging_migrations.outputs.status != 'quota_skipped' && (github.ref_name == 'fix/d1-quota-safe-deploy-and-partner-validation' || github.ref_name == 'build/global-integrated-platform') }}
         env:
           STAGING_API_URL: https://flysmartglobal-api-staging.tinakhoi0303.workers.dev
+          ADMIN_BOOTSTRAP_SECRET: ${{ secrets.ADMIN_BOOTSTRAP_SECRET }}
         run: |
           node --input-type=module <<'NODE'
+          import { createHash } from "node:crypto";
           const base = process.env.STAGING_API_URL;
+          const secret = process.env.ADMIN_BOOTSTRAP_SECRET || "";
+          if (secret.length < 16) {
+            console.warn("SKIPPED, NOT PASSED: ADMIN_BOOTSTRAP_SECRET is unavailable; authenticated OAG verification requires the staging Admin test account.");
+            process.exit(0);
+          }
+          const email = "fsg-staging-diagnostics@flysmartglobal.invalid";
+          const password = "FSG-Staging-Diagnostics-" + createHash("sha256").update(secret).digest("hex").slice(0, 40);
+          async function post(path, body, extra = {}) {
+            return fetch(base + path, {
+              method: "POST",
+              headers: { accept: "application/json", "content-type": "application/json", origin: "https://flysmartglobal.pages.dev", ...extra },
+              body: JSON.stringify(body)
+            });
+          }
+          let auth = await post("/api/admin/bootstrap", { email, password }, { "X-FSG-CSRF": secret });
+          if (auth.status === 409) auth = await post("/api/auth/login", { email, password });
+          const authBody = await auth.json().catch(() => null);
+          const cookie = (auth.headers.get("set-cookie") || "").split(";")[0];
+          if (!auth.ok || authBody?.ok !== true || !cookie.startsWith("__Host-fsg_session=") || authBody?.user?.role !== "super_admin") {
+            throw new Error("Staging Admin test account could not authenticate for OAG verification: " + (authBody?.error || auth.status));
+          }
           const date = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
           const url = new URL(base + "/api/aviation/oag-flights");
           url.searchParams.set("date", date);
           url.searchParams.set("origin", "JFK");
-          const response = await fetch(url, { headers: { accept: "application/json", "cache-control": "no-cache", origin: "https://flysmartglobal.pages.dev" }, signal: AbortSignal.timeout(20000) });
+          const response = await fetch(url, { headers: { accept: "application/json", "cache-control": "no-cache", cookie, origin: "https://flysmartglobal.pages.dev" }, signal: AbortSignal.timeout(20000) });
           const body = await response.json().catch(() => null);
+          if (body?.status === "OAG_RATE_LIMIT_UNAVAILABLE" || body?.status === "OAG_QUOTA_OR_RATE_LIMIT" || body?.status === "OAG_RATE_LIMITED") {
+            console.warn("BLOCKED, NOT PASSED: OAG/D1 request quota is exhausted; no repeated provider probes will be sent.");
+            process.exit(0);
+          }
           const valid = response.ok && body?.ok === true &&
             body?.provider === "OAG Flight Info v2" && body?.source === "OAG" &&
             ["OAG_SCHEDULE_RESULTS", "OAG_NO_MATCHING_FLIGHTS"].includes(body?.status) &&
@@ -510,7 +541,7 @@ jobs:
             console.error("Live OAG Flight Info v2 staging smoke failed:", response.status, JSON.stringify(body));
             process.exit(1);
           }
-          console.log("Live OAG provider response verified (not a mock):", JSON.stringify({
+          console.log("Authenticated live OAG provider response verified (not a mock):", JSON.stringify({
             provider: body.provider, source: body.source, status: body.status,
             date: body.date, origin: body.origin, returnedFlights: body.flights.length,
             nextPageAvailable: body.nextPageAvailable
