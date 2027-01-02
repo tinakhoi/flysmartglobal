@@ -4,6 +4,7 @@ import { reviewTravelSafeRegistry, travelSafeEvidenceUrlIsValid } from "../src/t
 
 function fakeDb(options = {}) {
   const calls = [];
+  const batches = [];
   const recordExists = options.recordExists !== false;
   const rights = options.rights || {
     commercial_use: true,
@@ -18,6 +19,12 @@ function fakeDb(options = {}) {
   const licenseStatus = options.licenseStatus || "approved";
   const db = {
     calls,
+    batches,
+    async batch(statements) {
+      const entries = statements.map(statement => ({sql:statement.sql,args:statement.args}));
+      batches.push(entries);
+      return entries.map(() => ({success:true,meta:{changes:1}}));
+    },
     prepare(sql) {
       const statement = {
         args: [],
@@ -107,9 +114,24 @@ test("approved licence is updated and audited with evidence", async () => {
   });
   assert.equal(result.ok, true);
   assert.equal(result.status, "approved");
-  assert.equal(db.calls.length, 2);
-  assert.match(db.calls[0].sql, /UPDATE travel_safe_licenses/);
-  assert.match(db.calls[1].sql, /travel_safe_registry_audit/);
+  assert.equal(db.batches.length, 1, "registry update and audit must share one D1 transaction");
+  assert.equal(db.batches[0].length, 2);
+  assert.match(db.batches[0][0].sql, /UPDATE travel_safe_licenses/);
+  assert.match(db.batches[0][1].sql, /travel_safe_registry_audit/);
+  assert.match(db.batches[0][1].sql, /WHERE changes\(\)=1/);
+});
+
+test("review rejects a stale registry update when the atomic batch reports no updated row", async () => {
+  const db = fakeDb();
+  db.batch = async statements => {
+    db.batches.push(statements.map(statement => ({sql:statement.sql,args:statement.args})));
+    return [{success:true,meta:{changes:0}},{success:true,meta:{changes:0}}];
+  };
+  const result = await reviewTravelSafeRegistry({DB:db},{id:"root-1",role:"super_admin"},{kind:"license",id:"lic-1",...approval});
+  assert.equal(result.ok,false);
+  assert.equal(result.status,409);
+  assert.match(result.error,/changed during review/);
+  assert.equal(db.batches.length,1);
 });
 
 test("source approval requires a linked approved licence", async () => {
@@ -128,8 +150,9 @@ test("source with an approved licence can be approved and audited", async () => 
   });
   assert.equal(result.ok, true);
   assert.equal(result.status, "approved");
-  assert.equal(db.calls.length, 2);
-  assert.match(db.calls[0].sql, /UPDATE travel_safe_sources/);
+  assert.equal(db.batches.length, 1, "source status and audit must be atomic");
+  assert.match(db.batches[0][0].sql, /UPDATE travel_safe_sources/);
+  assert.match(db.batches[0][1].sql, /travel_safe_registry_audit/);
 });
 
 test("unknown records are rejected and non-super-admin cannot suspend", async () => {
