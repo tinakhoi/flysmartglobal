@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { reviewTravelSafeRegistry, travelSafeEvidenceUrlIsValid } from "../src/travel-safe-registry.js";
 
 function fakeDb(options = {}) {
@@ -147,4 +148,20 @@ test("evidence URLs reject unsafe schemes and credentials", () => {
   assert.equal(travelSafeEvidenceUrlIsValid("https://example.gov/terms"), true);
   assert.equal(travelSafeEvidenceUrlIsValid("javascript:alert(1)"), false);
   assert.equal(travelSafeEvidenceUrlIsValid("https://user:pass@example.gov"), false);
+});
+
+
+test("Worker Travel Safe registry routes are admin-gated and rate-limited before D1 registry operations", async () => {
+  const source = await readFile(new URL("../src/index.js", import.meta.url), "utf8");
+  const readStart = source.indexOf('if(path==="/api/admin/travel-safe/registry"&&method==="GET"){');
+  const reviewStart = source.indexOf('if(path==="/api/admin/travel-safe/registry/review"&&method==="POST"){');
+  const readBlock = source.slice(readStart, reviewStart);
+  const reviewEnd = source.indexOf('if(path==="/api/admin/legal/source-candidates"&&method==="GET"){', reviewStart);
+  const reviewBlock = source.slice(reviewStart, reviewEnd);
+  assert.ok(readStart >= 0 && reviewStart > readStart && reviewEnd > reviewStart);
+  assert.ok(readBlock.includes('!["admin","super_admin"].includes(user.role)'));
+  assert.ok(readBlock.includes('adminOperationsRateLimitResponse(env,user,"travel-safe-registry-read",30,headers)'));
+  assert.ok(reviewBlock.includes('adminOperationsRateLimitResponse(env,user,"travel-safe-registry-review",10,headers)'));
+  assert.ok(reviewBlock.includes("reviewTravelSafeRegistry(env,user"));
+  assert.ok(reviewBlock.includes('audit(env,user.id,"travel_safe.registry.review"'));
 });
