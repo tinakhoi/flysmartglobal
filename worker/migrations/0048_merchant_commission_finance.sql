@@ -106,13 +106,14 @@ CREATE TABLE IF NOT EXISTS commission_calculations (
   currency TEXT NOT NULL CHECK(currency GLOB '[A-Z][A-Z][A-Z]'),
   eligible_base_minor INTEGER NOT NULL CHECK(eligible_base_minor>=0),
   commission_minor INTEGER CHECK(commission_minor IS NULL OR commission_minor>=0),
-  status TEXT NOT NULL CHECK(status IN ('awaiting_agreement','calculated','reversed')),
+  status TEXT NOT NULL CHECK(status IN ('awaiting_agreement','review_required','calculated','reversed')),
   calculation_snapshot_json TEXT NOT NULL DEFAULT '{}' CHECK(json_valid(calculation_snapshot_json)),
   created_by TEXT REFERENCES users(id) ON DELETE RESTRICT,
   calculated_at TEXT,
   created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
   updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
   CHECK((status='awaiting_agreement' AND agreement_id IS NULL AND commission_minor IS NULL AND calculated_at IS NULL) OR
+        (status='review_required' AND agreement_id IS NOT NULL AND commission_minor IS NULL AND calculated_at IS NULL) OR
         (status='calculated' AND agreement_id IS NOT NULL AND commission_minor IS NOT NULL AND calculated_at IS NOT NULL) OR
         status='reversed')
 );
