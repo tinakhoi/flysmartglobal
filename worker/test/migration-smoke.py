@@ -39,6 +39,16 @@ def main():
         "travel_safe_licenses": {"license_key", "rights_json", "review_status", "reviewed_by", "reviewed_at"},
         "travel_safe_sources": {"source_key", "license_id", "source_status", "verification_status", "reviewed_by", "reviewed_at"},
         "travel_safe_registry_audit": {"entity_type", "entity_id", "actor_user_id", "evidence_url", "note"},
+        "user_profiles": {"user_id", "username", "display_name", "profile_visibility", "discoverable_by_username"},
+        "authentication_methods": {"user_id", "method_type", "identifier_normalized", "provider_subject", "credential_hash", "credential_algorithm"},
+        "verification_challenges": {"purpose", "channel", "destination_hash", "challenge_hash", "expires_at", "failed_attempts", "max_attempts", "consumed_at"},
+        "user_devices": {"user_id", "platform", "trusted_at", "last_seen_at", "revoked_at"},
+        "user_sessions": {"user_id", "device_id", "refresh_token_hash", "token_family_id", "expires_at", "revoked_at"},
+        "security_events": {"user_id", "device_id", "event_type", "severity", "source_ip_hash", "user_agent_hash"},
+        "connect_identifiers": {"user_id", "identifier_type", "identifier_value", "discoverable", "revoked_at"},
+        "device_key_bundles": {"device_id", "identity_public_key", "signed_prekey_public", "signed_prekey_signature", "key_fingerprint"},
+        "device_prekeys": {"device_id", "prekey_id", "public_key", "consumed_at"},
+        "registration_drafts": {"email", "username", "display_name", "password_hash", "password_salt", "password_iterations", "expires_at"},
     }
     for table, required_columns in expected.items():
         rows = db.execute(f"PRAGMA table_info({table})").fetchall()
@@ -51,6 +61,22 @@ def main():
         raise AssertionError("Migration 0033 legal-source evidence migration was not applied")
     if "0041_travel_safe_source_license_registry.sql" not in applied:
         raise AssertionError("Travel Safe source and licence governance migration was not applied")
+
+    if "0043_connect_registration_drafts.sql" not in applied:
+        raise AssertionError("Connect verified registration drafts migration was not applied")
+
+    if "0042_flysmart_connect_identity_foundation.sql" not in applied:
+        raise AssertionError("FLYSMART CONNECT identity foundation migration was not applied")
+
+    auth_methods = db.execute("SELECT sql FROM sqlite_master WHERE type='table' AND name='authentication_methods'").fetchone()
+    if not auth_methods or not all(value in auth_methods[0] for value in ("google", "apple", "passkey")):
+        raise AssertionError("Authentication methods must support Google, Apple, and passkeys")
+    key_schema = db.execute("SELECT sql FROM sqlite_master WHERE type='table' AND name='device_key_bundles'").fetchone()
+    if not key_schema or "identity_public_key" not in key_schema[0] or "private_key" in key_schema[0].lower():
+        raise AssertionError("Server key-bundle schema must expose public key material only")
+    challenge_schema = db.execute("SELECT sql FROM sqlite_master WHERE type='table' AND name='verification_challenges'").fetchone()
+    if not challenge_schema or "max_attempts BETWEEN 1 AND 10" not in challenge_schema[0]:
+        raise AssertionError("Verification challenges must enforce a bounded attempt limit")
 
     source_schema = db.execute("SELECT sql FROM sqlite_master WHERE type='table' AND name='travel_safe_sources'").fetchone()
     if not source_schema or "'needs_review'" not in source_schema[0]:

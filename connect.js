@@ -1,0 +1,8 @@
+(()=>{"use strict";
+const form=document.getElementById("registration-form"),verify=document.getElementById("verification-form"),status=document.getElementById("status");
+let challengeId="";
+const say=(s,t="")=>{status.textContent=s;status.className="status "+t;};
+async function send(path,data){const r=await fetch(path,{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)});const d=await r.json().catch(()=>({}));if(!r.ok||!d.ok)throw Error(d.error||"Request failed.");return d;}
+form.addEventListener("submit",async e=>{e.preventDefault();const b=form.querySelector("button");b.disabled=true;say("Sending verification email…");const f=new FormData(form);try{const d=await send("/api/connect/registration/start",{email:f.get("email"),username:f.get("username"),displayName:f.get("displayName"),password:f.get("password")});challengeId=d.challengeId;form.classList.add("hidden");verify.classList.remove("hidden");document.getElementById("otp").focus();say("Code sent. It expires in 10 minutes.","success");}catch(x){say(x.message,"error");b.disabled=false;}});
+verify.addEventListener("submit",async e=>{e.preventDefault();const b=verify.querySelector("button");b.disabled=true;say("Verifying email…");try{const d=await send("/api/connect/registration/verify",{challengeId,code:document.getElementById("otp").value.trim()});verify.classList.add("hidden");document.querySelector("h1").textContent="Welcome to FLYSMART CONNECT";say("Account created. Public Connect ID: "+d.user.publicConnectId+" · Chat ID: "+d.user.chatId,"success");}catch(x){say(x.message,"error");b.disabled=false;}});
+})();

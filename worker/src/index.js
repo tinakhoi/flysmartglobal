@@ -19,6 +19,7 @@ import { translateWebsitePage } from "./website-translation.js";
 import { LANGUAGES, LANGUAGE_CODES, modelLanguageCode } from "./translation-languages.js";
 import { dateKeyInZone, zonedDateStartUtc, reportPeriodBuckets } from "./report-timezone.js";
 import { getTravelSafeRegistry, reviewTravelSafeRegistry } from "./travel-safe-registry.js";
+import { handleConnectRegistration } from "./connect-registration.js";
 const SESSION_SECONDS = 60 *  60 * 24 * 14;
 const COOKIE = "__Host-fsg_session";
 const JSON_HEADERS = {"content-type":"application/json; charset=utf-8","cache-control":"no-store"};
@@ -202,6 +203,8 @@ async function handle(request,env,executionCtx){
   if(method==="OPTIONS")return new Response(null,{status:204,headers:cors(request,env)});
   if(!originAllowed(request,env))return fail("Origin not allowed",403);
   const headers=cors(request,env);
+  const connectRegistrationResponse=await handleConnectRegistration(request,env,headers,path,method);
+  if(connectRegistrationResponse)return connectRegistrationResponse;
   if(path==="/api/health"&&method==="GET"){
     let partnerApplications=false,visaRuleEngine=false,visaReadinessReports=false,visaApplicationIntelligence=false,visaApplicationEvidence=false,flightByteWebhookReceiver=false,flightByteTripWatchNotifications=false;
     try{await env.DB.prepare("SELECT COUNT(*) AS n FROM partner_applications").first();partnerApplications=true;}catch{}
@@ -1039,15 +1042,7 @@ async function handle(request,env,executionCtx){
     return json({ok:true,source:"Travelpayouts Aviasales Data API",cachedData:true,prices},200,{...headers,"Cache-Control":"public, max-age=900"});
   }
   if(path==="/api/auth/register"&&method==="POST"){
-    await env.DB.prepare("DELETE FROM auth_attempts WHERE attempted_at<datetime('now','-1 day')").run();
-    const registrationKey=await sha("register|"+(request.headers.get("CF-Connecting-IP")||"unknown"));
-    const registrationAttempts=await env.DB.prepare("SELECT COUNT(*) AS n FROM auth_attempts WHERE attempt_key=? AND attempted_at>datetime('now','-15 minutes')").bind(registrationKey).first();
-    if(registrationAttempts.n>=5)return fail("Too many registration attempts. Try again later.",429);
-    await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) VALUES(?,?)").bind(randomId(),registrationKey).run();
-    const b=await body(request);if(!b||typeof b.email!=="string"||!validEmail(b.email.trim())||typeof b.password!=="string"||b.password.length<12||b.password.length>128)return fail("Enter a valid email and a password of 12–128 characters.");
-    const email=b.email.trim().toLowerCase();const salt=b64(crypto.getRandomValues(new Uint8Array(16)));const passwordIterations=100000;const hash=await derive(b.password,salt,passwordIterations);const id=randomId();
-    try{await env.DB.prepare("INSERT INTO users(id,email,password_hash,password_salt,password_iterations) VALUES(?,?,?,?,?)").bind(id,email,hash,salt,passwordIterations).run();}catch{return fail("An account with this email may already exist.",409);}
-    return createSession(id,email,"user",env,headers);
+    return fail("Email verification is now required. Use /api/connect/registration/start and /api/connect/registration/verify.",410);
   }
   if(path==="/api/auth/login"&&method==="POST"){
     const b=await body(request);if(!b||!validEmail(b.email)||typeof b.password!=="string")return fail("Invalid email or password.",400);
