@@ -43,12 +43,21 @@ export async function reviewTravelSafeRegistry(env, actor, input) {
   }
   const now = new Date().toISOString();
   const status = decision === "approve" ? "approved" : decision === "reject" ? "rejected" : decision === "suspend" ? "suspended" : "needs_review";
-  if (kind === "source") {
-    await env.DB.prepare("UPDATE travel_safe_sources SET source_status=?,reviewed_by=?,reviewed_at=?,review_note=?,updated_at=? WHERE id=?").bind(status,actor.id,now,note,now,id).run();
-  } else {
-    await env.DB.prepare("UPDATE travel_safe_licenses SET review_status=?,reviewed_by=?,reviewed_at=?,review_note=?,updated_at=? WHERE id=?").bind(status,actor.id,now,note,now,id).run();
+  const update = kind === "source"
+    ? env.DB.prepare("UPDATE travel_safe_sources SET source_status=?,reviewed_by=?,reviewed_at=?,review_note=?,updated_at=? WHERE id=?").bind(status,actor.id,now,note,now,id)
+    : env.DB.prepare("UPDATE travel_safe_licenses SET review_status=?,reviewed_by=?,reviewed_at=?,review_note=?,updated_at=? WHERE id=?").bind(status,actor.id,now,note,now,id);
+  const audit = env.DB.prepare("INSERT INTO travel_safe_registry_audit(id,actor_user_id,entity_type,entity_id,action,evidence_url,note,created_at) SELECT ?,?,?,?,?,?,?,? WHERE changes()=1").bind(crypto.randomUUID(),actor.id,kind,id,decision,evidenceUrl||null,note,now);
+  let results;
+  try {
+    // D1 batch is transactional: a failed audit insert rolls back the registry decision.
+    results = await env.DB.batch([update,audit]);
+  } catch (error) {
+    console.error("Travel Safe review transaction failed:",String(error?.message||error).slice(0,180));
+    return {ok:false,status:503,error:"The review could not be committed atomically. No approval was recorded."};
   }
-  await env.DB.prepare("INSERT INTO travel_safe_registry_audit(id,actor_user_id,entity_type,entity_id,action,evidence_url,note,created_at) VALUES(?,?,?,?,?,?,?,?)").bind(crypto.randomUUID(),actor.id,kind, id, decision, evidenceUrl||null,note,now).run();
+  if (!Array.isArray(results) || Number(results[0]?.meta?.changes||0)!==1 || Number(results[1]?.meta?.changes||0)!==1) {
+    return {ok:false,status:409,error:"The registry record changed during review. Refresh and retry; no approval was recorded."};
+  }
   return {ok:true,kind,id,decision,status};
 }
 export function travelSafeEvidenceUrlIsValid(value) { return validHttps(value); }
