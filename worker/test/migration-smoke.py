@@ -83,6 +83,8 @@ def main():
     worker_sources = [
         ROOT / "src" / "index.js",
         ROOT / "src" / "visa-engine.js",
+        ROOT / "src" / "merchant-finance.js",
+        ROOT / "src" / "marketplace-orders.js",
     ]
     review_tables = (
         "legal_sources",
@@ -95,7 +97,7 @@ def main():
         "audit_logs",
     )
     checked_sql = 0
-    sql_pattern = re.compile(r'env\.DB\.prepare\("((?:[^"\\]|\\.)*)"\)')
+    sql_pattern = re.compile(r'env\.DB\.prepare\(\s*"((?:[^"\\]|\\.)*)"\s*\)', re.S)
     for source_path in worker_sources:
         worker_source = source_path.read_text(encoding="utf-8")
         for match in sql_pattern.finditer(worker_source):
@@ -110,6 +112,30 @@ def main():
             checked_sql += 1
     if checked_sql < 10:
         raise AssertionError(f"Expected at least 10 visa review SQL statements, checked {checked_sql}")
+
+    finance_tables = (
+        "businesses", "business_members", "orders", "order_items", "order_events",
+        "products", "product_variants", "branch_inventory", "store_profiles", "branches",
+        "commission_agreements", "commission_agreement_events", "commission_calculations",
+        "commission_calculation_events", "commission_adjustments", "merchant_payment_events",
+        "audit_logs",
+    )
+    checked_finance_sql = 0
+    for source_path in (ROOT / "src" / "merchant-finance.js", ROOT / "src" / "marketplace-orders.js"):
+        worker_source = source_path.read_text(encoding="utf-8")
+        for match in sql_pattern.finditer(worker_source):
+            sql = match.group(1)
+            if not any(re.search(r"\b(?:UPDATE|INSERT INTO|FROM|JOIN)\s+" + re.escape(table) + r"\b", sql, re.I) for table in finance_tables):
+                continue
+            placeholders = sql.count("?")
+            try:
+                db.execute("EXPLAIN " + sql, [None] * placeholders)
+            except sqlite3.Error as exc:
+                raise AssertionError(f"Worker merchant-finance SQL failed schema validation in {source_path.name}: {sql}: {exc}") from exc
+            checked_finance_sql += 1
+    if checked_finance_sql < 10:
+        raise AssertionError(f"Expected to validate at least 10 merchant SQL statements, found {checked_finance_sql}")
+
 
     # Step 5.6.1 merchant schema: required domains, category seeds and publication guard.
     marketplace_tables = {
