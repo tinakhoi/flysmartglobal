@@ -2,7 +2,7 @@
 
 Generated from `worker/src/index.js` at integration branch `build/global-integrated-platform`. This is a source-derived matcher inventory, not a security certification or live-provider verification.
 
-- Literal exact, `startsWith` and regex route matchers: **87** (80 exact, 6 prefix, 1 regex).
+- Literal exact, `startsWith` and regex route matchers: **89** (82 exact, 6 prefix, 1 regex).
 - Unmapped matcher owners: **0**.
 - Methods are listed only when a method comparison appears on the same source line. A missing method here does not mean the endpoint is method-agnostic; inspect its surrounding handler.
 - The broad `/api/` matcher is an authentication middleware guard, not a standalone endpoint.
@@ -94,6 +94,8 @@ Generated from `worker/src/index.js` at integration branch `build/global-integra
 | `/api/admin/overview` | exact | GET | 1697 | admin-operations |
 | `/api/admin/users` | exact | GET | 1715 | admin-operations |
 | `/api/admin/users/role` | exact | POST | 1727 | admin-operations |
+| `/api/admin/travel-safe/registry` | exact | GET | 1769 | travel-safe-governance |
+| `/api/admin/travel-safe/registry/review` | exact | POST | 1775 | travel-safe-governance |
 
 | `/api/safe-trip/` | prefix | Authentication required before Safe Trip handlers | 1529 | safety-emergency |
 | `/api/trips/{id}` | regex | PUT/DELETE on authenticated owner trip | 1601 | accounts-trips |
