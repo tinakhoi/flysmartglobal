@@ -357,3 +357,58 @@ test("normal users are denied across the complete protected admin route inventor
     );
   }
 });
+
+test("anonymous callers are denied across the complete protected admin route inventory before protected D1 access", async () => {
+  const routes = [
+    ["GET", "/api/admin/visa/application-offices"],
+    ["GET", "/api/admin/visa/application-routes"],
+    ["POST", "/api/admin/visa/application-offices"],
+    ["POST", "/api/admin/visa/application-routes"],
+    ["POST", "/api/admin/visa/application-routes/00000000-0000-4000-8000-000000000001/review"],
+    ["POST", "/api/admin/visa/application-offices/00000000-0000-4000-8000-000000000002/review"],
+    ["GET", "/api/admin/visa/rules"],
+    ["POST", "/api/admin/visa/rules"],
+    ["GET", "/api/admin/legal/sources"],
+    ["GET", "/api/admin/legal/source-sync-failures"],
+    ["POST", "/api/admin/legal/source-sync/run"],
+    ["GET", "/api/admin/legal/source-candidates"],
+    ["POST", "/api/admin/legal/source-candidates/review"],
+    ["POST", "/api/admin/legal/discover"],
+    ["GET", "/api/admin/legal/changes"],
+    ["POST", "/api/admin/legal/changes/review"],
+    ["POST", "/api/admin/legal/check"],
+    ["GET", "/api/admin/partner-applications"],
+    ["POST", "/api/admin/affiliate/sync"],
+    ["GET", "/api/admin/audit-logs"],
+    ["GET", "/api/admin/notifications"],
+    ["GET", "/api/admin/settings"],
+    ["PUT", "/api/admin/settings"],
+    ["POST", "/api/admin/users/status"],
+    ["GET", "/api/admin/metric-details"],
+    ["GET", "/api/admin/reports"],
+    ["GET", "/api/admin/overview"],
+    ["GET", "/api/admin/users"],
+    ["POST", "/api/admin/users/role"]
+  ];
+
+  for (const [method, path] of routes) {
+    const state = makeEnv();
+    const response = await worker.fetch(
+      req(path, method, method === "GET" ? undefined : {}),
+      state.env
+    );
+    assert.ok(
+      [401, 403].includes(response.status),
+      "anonymous " + method + " " + path + " must be denied"
+    );
+    const protectedAccess = state.statements.filter(statement =>
+      /(?:FROM|INTO|UPDATE|DELETE FROM)\\s+(?:visa_|legal_|partner_|affiliate_|audit_logs|admin_system_settings)/i.test(statement.sql)
+    );
+    assert.deepEqual(
+      protectedAccess,
+      [],
+      "anonymous " + method + " " + path + " must be denied before protected D1 access"
+    );
+  }
+});
+
