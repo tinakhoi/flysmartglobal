@@ -690,12 +690,16 @@ jobs:
             throw new Error(path + " failed through Pages preview: HTTP " + lastStatus + " " + JSON.stringify(lastBody));
           }
           let coverage = null;
+          let d1QuotaBlocked = false;
           try {
             coverage = await get("/api/legal/coverage");
             if (!Number.isFinite(coverage.coverage?.monitoredSources)) throw new Error("Pages preview did not return Global Visa Intelligence coverage.");
           } catch (error) {
             if (!/D1_DAILY_ROW_READ_LIMIT|exhausted staging D1 daily row-read quota/i.test(String(error?.message || error))) throw error;
+            d1QuotaBlocked = true;
             console.warn("BLOCKED, NOT PASSED: Pages Preview legal coverage cannot be verified until staging D1 daily read quota resets.");
+            await import("node:fs/promises").then(fs => fs.appendFile(process.env.GITHUB_STEP_SUMMARY || "/dev/null",
+              "### Visa Preview D1 checks: BLOCKED, NOT PASSED\n\nCloudflare returned D1_DAILY_ROW_READ_LIMIT. D1-backed coverage, portal/reference catalogue and visa assistant assertions were skipped immediately. Independent Worker, locale, translation and browser checks continue in later workflow steps. Recheck after quota reset.\n"));
           }
           const syncDiagnostics = await fetch(base + "/api/admin/legal/source-sync-failures", { headers: { accept: "application/json", "cache-control": "no-cache" } });
           const syncDiagnosticsBody = await syncDiagnostics.json().catch(() => null);
@@ -703,20 +707,24 @@ jobs:
             throw new Error("Admin-only visa sync diagnostics must reject unauthenticated Preview requests with JSON 401; got " + syncDiagnostics.status + " " + JSON.stringify(syncDiagnosticsBody));
           }
           console.log("Admin-only visa sync diagnostics route correctly rejects unauthenticated requests.");
-          const portals = await get("/api/visa/official-portals?country=MX");
-          if (portals.classification !== "PORTAL_LINK_CANDIDATE_NOT_FSG_VERIFIED" || !portals.destination?.programmes?.length) throw new Error("Pages preview portal catalogue response is invalid.");
-          const reference = await get("/api/visa/reference-data?destination=MX");
-          if (reference.classification !== "EXTERNAL_REFERENCE_NOT_FSG_VERIFIED" || reference.license !== "CC-BY-4.0") throw new Error("Pages preview reference dataset response is invalid.");
-          const assistantResponse = await fetch(base + "/api/visa/assistant", { method: "POST", headers: { accept: "application/json", "content-type": "application/json" }, body: JSON.stringify({ question: "Can I enter the United Kingdom as a visitor?", countryCode: "GB", nationality: "VN", residenceCountry: "MX", purpose: "tourism", departureDate: "2027-02-01", stayDays: 7 }) });
-          const assistant = await assistantResponse.json().catch(() => null);
-          if (assistantResponse.status === 429 && assistant?.ok === false && /rate limit/i.test(assistant.error || "")) {
-            console.log("Pages preview AI assistant is correctly rate-limited; the isolated staging Worker smoke test independently verifies NO_VERIFIED_EVIDENCE.");
-          } else if (assistantResponse.status === 503 && assistant?.code === "D1_DAILY_ROW_READ_LIMIT") {
-            console.warn("BLOCKED, NOT PASSED: Visa assistant cannot access reviewed evidence while D1 daily reads are exhausted; endpoint correctly returns 503 and makes no entry decision.");
-          } else if (!assistantResponse.ok || assistant?.status !== "NO_VERIFIED_EVIDENCE" || assistant.sources?.length !== 0) {
-            throw new Error("Pages preview AI assistant must fail closed: HTTP " + assistantResponse.status + " " + JSON.stringify(assistant));
+          if (d1QuotaBlocked) {
+            console.warn("SKIPPED, NOT PASSED: remaining D1-backed portal, reference and visa-assistant Preview assertions; independent workflow steps remain enabled.");
+          } else {
+            const portals = await get("/api/visa/official-portals?country=MX");
+            if (portals.classification !== "PORTAL_LINK_CANDIDATE_NOT_FSG_VERIFIED" || !portals.destination?.programmes?.length) throw new Error("Pages preview portal catalogue response is invalid.");
+            const reference = await get("/api/visa/reference-data?destination=MX");
+            if (reference.classification !== "EXTERNAL_REFERENCE_NOT_FSG_VERIFIED" || reference.license !== "CC-BY-4.0") throw new Error("Pages preview reference dataset response is invalid.");
+            const assistantResponse = await fetch(base + "/api/visa/assistant", { method: "POST", headers: { accept: "application/json", "content-type": "application/json" }, body: JSON.stringify({ question: "Can I enter the United Kingdom as a visitor?", countryCode: "GB", nationality: "VN", residenceCountry: "MX", purpose: "tourism", departureDate: "2027-02-01", stayDays: 7 }) });
+            const assistant = await assistantResponse.json().catch(() => null);
+            if (assistantResponse.status === 429 && assistant?.ok === false && /rate limit/i.test(assistant.error || "")) {
+              console.log("Pages preview AI assistant is correctly rate-limited; the isolated staging Worker smoke test independently verifies NO_VERIFIED_EVIDENCE.");
+            } else if (assistantResponse.status === 503 && assistant?.code === "D1_DAILY_ROW_READ_LIMIT") {
+              console.warn("BLOCKED, NOT PASSED: Visa assistant cannot access reviewed evidence while D1 daily reads are exhausted; endpoint correctly returns 503 and makes no entry decision.");
+            } else if (!assistantResponse.ok || assistant?.status !== "NO_VERIFIED_EVIDENCE" || assistant.sources?.length !== 0) {
+              throw new Error("Pages preview AI assistant must fail closed: HTTP " + assistantResponse.status + " " + JSON.stringify(assistant));
+            }
+            console.log("Pages preview non-D1 visa APIs passed; AI fail-closed.");
           }
-          console.log("Pages preview non-D1 visa APIs passed; AI fail-closed.");
           if (coverage) console.log("Pages preview legal coverage passed:", coverage.coverage.monitoredSources, "monitored sources");
           NODE
       - name: Verify Cloudflare Workers AI language catalogue through Pages preview API bridge
