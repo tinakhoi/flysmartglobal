@@ -518,3 +518,20 @@ This addendum supersedes earlier workflow-state statements above where they conf
 - D1 daily row-read quota (Cloudflare code 7500) remains **BLOCKED** for remote quota-dependent verification. Do not repeat costly remote reads, bypass the limit, or upgrade a paid plan. Continue offline/local tests and unrelated work; retry quota-dependent checks only when the provider quota resets or an authorized alternative becomes available.
 
 No Production merge, Production deployment, paid-provider activation, destructive D1 operation or real-money action is authorized by this update.
+
+
+## 5. Execution update — 2027-01-02, Travel Safe integration candidate `dc3c0d2b3960945457223df23d9d2941961ae871`
+
+This is the latest exact-head evidence snapshot; it supersedes older route counts and workflow-state notes above where they differ.
+
+### Step 5.0 — Travel Safe integration slice
+- Ported the previously standalone Travel Safe work into the unified `build/global-integrated-platform` branch: free/open data import/build pipeline (OpenStreetMap Overpass, GeoNames, Natural Earth), offline POI search, MapLibre/PMTiles client, offline routing graph loader, signed-pack download/verification, catalogues, source/licence registries, Admin governance panel and Worker review endpoints.
+- Preserved the integrated migration sequence 0041–0046; Travel Safe registry is migration 0047 and Natural Earth's versioned terms candidate is migration 0048. All source/licence records remain pending human review; no candidate is automatically approved.
+- Registry approval writes status and its dedicated audit record in one D1 batch transaction. Admin registry routes are bounded and rate-limited; only Super Admin may approve/suspend. The route ownership registry and Worker route inventory now include both Travel Safe endpoints: **89 route matcher rows (82 exact, 6 prefix, 1 regex)**.
+- Exact-head workflows: Site Validation `53260091756` **SUCCESS** (33/33 job steps); Step 5.1 Worker/Visa + isolated full D1 migration smoke `53260091720` **SUCCESS**; Android translator compile/unit tests `53260091739` **SUCCESS**.
+- Exact Preview `https://7e99e540.flysmartglobal.pages.dev`: responsive 320px-to-desktop, translation handoff, translator, Admin, destination search including Travel Safe offline search, My Trips, flight alerts, Pre-Booking, Visa & Immigration, Preview deployment, destination search against Preview, Pages Advanced Mode routing, AI chat handler, upstream routing, health evidence, anonymous auth/admin visa route safety, non-D1 visa APIs, Workers AI language catalogue and 15-locale routing all passed the workflow's corresponding checks.
+- **Quota-blocked, not passed:** Preview legal coverage returned HTTP 503 `D1_DAILY_ROW_READ_LIMIT` (Cloudflare code 7500). Visa Assistant correctly returned fail-closed behavior; no legal eligibility decision was fabricated. A2 Preview authentication integration explicitly reported SKIPPED because staging `/api/health` surfaced the same D1 daily read quota. No paid quota was enabled and no remote D1 migration was forced.
+- Step 5.0 remains **PARTIAL / NOT ACCEPTED**: public map/POI/routing catalogues are intentionally empty; no real regional pack has passed licence/provenance review, no owner-controlled Ed25519 trust anchor has been configured, no real signed pack has been installed, and real-device airplane-mode map/search/routing acceptance is outstanding. Python import/build tests, offline contract tests and Travel Safe browser smoke passing do not replace those data/signing/device gates.
+- Step 5.7A remains **PARTIAL**: structural route ownership is now synchronized for 89 matchers, but full credentialed role/owner isolation Preview matrix, remote D1 migration parity, live provider/redistribution evidence and backup/restore/rollback drill remain open. The D1 daily quota is the named blocker for remote reads; continue independent architecture/security work without bypassing it.
+
+No merge to `main`, Production D1 migration, Production deployment, paid-provider activation, paid-plan upgrade, destructive operation or real-money movement was performed or authorized.
