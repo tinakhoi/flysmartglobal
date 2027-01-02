@@ -59,14 +59,14 @@
       "review_status": "pending_review",
       "reviewed_by": null,
       "reviewed_at": null,
-      "notes": "Natural Earth states all versions of its raster and vector map data are public domain and may be modified, electronically distributed and used commercially without permission or required credit. Keep this registry entry pending internal review until the exact downloaded layers, versions and upstream thematic provenance are recorded. This source is suitable for generalized map boundaries and populated-place reference points; it is not a complete POI/business directory or routable road graph.",
+      "notes": "Natural Earth states all versions of its raster and vector map data are public domain and may be modified, electronically distributed and used commercially without permission or required credit. Natural Earth does not publish a numbered licence version; this identifier records the exact Terms of Use page snapshot date to be archived during human review. Keep this entry pending until the exact downloaded layers, versions and upstream thematic provenance are recorded and the terms snapshot is preserved. This source is suitable for generalized map boundaries and populated-place reference points; it is not a complete POI/business directory or routable road graph.",
       "evidence_urls": [
         "https://www.naturalearthdata.com/about/terms-of-use/",
         "https://www.naturalearthdata.com/downloads/10m-cultural-vectors/",
         "https://www.naturalearthdata.com/downloads/10m-cultural-vectors/10m-admin-0-countries/",
         "https://www.naturalearthdata.com/downloads/10m-cultural-vectors/10m-populated-places/"
       ],
-      "version": "5.1.x"
+      "version": "terms-snapshot-2027-01-02"
     }
   ]
 }
