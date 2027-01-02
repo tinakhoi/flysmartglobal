@@ -219,8 +219,9 @@ test("traveler profile requires authentication and consent, encrypts at rest, is
 
   const loaded=await worker.fetch(req("/api/traveler/profile","GET",undefined,ownerCookie),env);
   assert.equal(loaded.status,200);
-  assert.deepEqual((await json(loaded)).profile,profile);
-  assert.equal((await json(loaded)).shareWithAI,true);
+  const loadedData=await json(loaded);
+  assert.deepEqual(loadedData.profile,profile);
+  assert.equal(loadedData.shareWithAI,true);
   const revoked=await worker.fetch(req("/api/traveler/profile/ai-sharing","PATCH",{enabled:false},ownerCookie),env);
   assert.equal(revoked.status,200);
   assert.equal((await json(revoked)).shareWithAI,false);
