@@ -1849,6 +1849,7 @@ async function handle(request,env,executionCtx){
   }
   if(path==="/api/admin/audit-logs"&&method==="GET"){
     if(!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
+    const rateLimitResponse=await adminOperationsRateLimitResponse(env,user,"admin-audit-logs-read",30,headers);if(rateLimitResponse)return rateLimitResponse;
     const url=new URL(request.url),page=Math.max(1,Math.min(100000,Number(url.searchParams.get("page"))||1)),limit=Math.max(10,Math.min(100,Number(url.searchParams.get("pageSize")||url.searchParams.get("limit"))||50));
     const from=url.searchParams.get("from")||"",to=url.searchParams.get("to")||"",action=url.searchParams.get("action")||"",q=(url.searchParams.get("q")||"").trim().slice(0,100),sort=url.searchParams.get("sort")==="action"?"a.action":"a.created_at",direction=url.searchParams.get("direction")==="asc"?"ASC":"DESC";
     if((from&&!/^\d{4}-\d{2}-\d{2}$/.test(from))||(to&&!/^\d{4}-\d{2}-\d{2}$/.test(to)))return fail("Use valid YYYY-MM-DD date filters.");
@@ -1864,17 +1865,20 @@ async function handle(request,env,executionCtx){
   }
   if(path==="/api/admin/notifications"&&method==="GET"){
     if(!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
+    const rateLimitResponse=await adminOperationsRateLimitResponse(env,user,"admin-notifications-read",30,headers);if(rateLimitResponse)return rateLimitResponse;
     const rows=await env.DB.prepare("SELECT a.id,a.action,a.target_type,a.target_id,a.created_at,CASE WHEN r.audit_log_id IS NULL THEN 0 ELSE 1 END AS is_read FROM audit_logs a LEFT JOIN admin_notification_reads r ON r.audit_log_id=a.id AND r.user_id=? ORDER BY a.created_at DESC LIMIT 40").bind(user.id).all();
     return json({ok:true,notifications:rows.results,unread:rows.results.filter(x=>!x.is_read).length},200,headers);
   }
   const adminNotificationRead=path.startsWith("/api/admin/notifications/")&&path.endsWith("/read")?path.split("/")[4]:"";
   if(adminNotificationRead&&/^[0-9a-fA-F-]{36}$/.test(adminNotificationRead)&&method==="POST"){
     if(!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
+    const rateLimitResponse=await adminOperationsRateLimitResponse(env,user,"admin-notification-read",30,headers);if(rateLimitResponse)return rateLimitResponse;
     await env.DB.prepare("INSERT OR IGNORE INTO admin_notification_reads(user_id,audit_log_id) SELECT ?,id FROM audit_logs WHERE id=?").bind(user.id,adminNotificationRead).run();
     return json({ok:true},200,headers);
   }
   if(path==="/api/admin/settings"&&method==="GET"){
     if(!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
+    const rateLimitResponse=await adminOperationsRateLimitResponse(env,user,"admin-settings-read",30,headers);if(rateLimitResponse)return rateLimitResponse;
     const rows=await env.DB.prepare("SELECT setting_key,setting_value,updated_at FROM admin_system_settings ORDER BY setting_key LIMIT 20").all();
     const settings={default_language:"en",theme:"system",notification_digest:"daily",report_timezone:"UTC"};
     for(const row of rows.results)settings[row.setting_key]=row.setting_value;
@@ -1903,6 +1907,7 @@ async function handle(request,env,executionCtx){
   }
     if(path==="/api/admin/metric-details"&&method==="GET"){
     if(!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
+    const rateLimitResponse=await adminOperationsRateLimitResponse(env,user,"admin-metric-details-read",30,headers);if(rateLimitResponse)return rateLimitResponse;
     const params=new URL(request.url),metric=params.searchParams.get("metric")||"";
     const configs={
       users:{from:"users",select:"id,email,role,status,created_at,updated_at",date:"created_at",search:"(email LIKE ? OR role LIKE ? OR status LIKE ?)",searchFields:3,filter:"status",filterColumn:"status",filterValues:["active","suspended"],sorts:{created_at:"created_at",email:"email",role:"role",status:"status"},defaultSort:"created_at",columns:["id","email","role","status","created_at","updated_at"]},
@@ -1929,6 +1934,7 @@ async function handle(request,env,executionCtx){
 
   if(path==="/api/admin/reports"&&method==="GET"){
     if(!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
+    const rateLimitResponse=await adminOperationsRateLimitResponse(env,user,"admin-reports-read",20,headers);if(rateLimitResponse)return rateLimitResponse;
     const params=new URL(request.url),groupBy=params.searchParams.get("groupBy")||"daily";
     if(!["daily","weekly","monthly","yearly"].includes(groupBy))return fail("Choose daily, weekly, monthly or yearly reporting.",400);
     const setting=await env.DB.prepare("SELECT setting_value FROM admin_system_settings WHERE setting_key='report_timezone'").first();
@@ -1957,6 +1963,7 @@ async function handle(request,env,executionCtx){
   }
   if(path==="/api/admin/overview"&&method==="GET"){
     if(!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
+    const rateLimitResponse=await adminOperationsRateLimitResponse(env,user,"admin-overview-read",20,headers);if(rateLimitResponse)return rateLimitResponse;
     const range=new URL(request.url),from=range.searchParams.get("from")||"",to=range.searchParams.get("to")||"";
     if((from&&!validDate(from))||(to&&!validDate(to)))return fail("Use valid calendar dates in YYYY-MM-DD format.");
     const between=(column)=>({sql:(from?" AND date("+column+")>=date(?)":"")+(to?" AND date("+column+")<=date(?)":""),values:[...(from?[from]:[]),...(to?[to]:[])]});
@@ -1975,6 +1982,7 @@ async function handle(request,env,executionCtx){
   }
   if(path==="/api/admin/users"&&method==="GET"){
     if(!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
+    const rateLimitResponse=await adminOperationsRateLimitResponse(env,user,"admin-users-read",30,headers);if(rateLimitResponse)return rateLimitResponse;
     const url=new URL(request.url),page=Math.max(1,Math.min(100000,Number(url.searchParams.get("page"))||1)),pageSize=Math.max(10,Math.min(100,Number(url.searchParams.get("pageSize"))||25));
     const q=(url.searchParams.get("q")||"").trim().slice(0,100),role=url.searchParams.get("role")||"",status=url.searchParams.get("status")||"";
     const sort=["created_at","email","role","status"].includes(url.searchParams.get("sort"))?url.searchParams.get("sort"):"created_at",direction=url.searchParams.get("direction")==="asc"?"ASC":"DESC";
