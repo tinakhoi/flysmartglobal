@@ -27,7 +27,7 @@ def main():
     # Keep prefixes unique and ordered, and explicitly guard against regressions.
     versions = [path.name[:4] for path in files]
     validate_migration_versions(versions)
-    assert validate_migration_versions(["0001", "0002", "0045", "0046", "0047"]) is True
+    assert validate_migration_versions(["0001", "0002", "0045", "0046", "0047", "0048"]) is True
     for invalid in (["0001", "0001"], ["0002", "0001"]):
         try:
             validate_migration_versions(invalid)
@@ -64,7 +64,7 @@ def main():
         "service_areas": {"business_id", "branch_id", "area_type", "country_code", "area_data_json", "is_active"},
         "carts": {"user_id", "status"},
         "cart_items": {"cart_id", "business_id", "branch_id", "product_id", "variant_id", "quantity"},
-        "orders": {"customer_user_id", "business_id", "branch_id", "idempotency_key", "currency", "subtotal_minor", "total_minor", "payment_status", "status"},
+        "orders": {"customer_user_id", "business_id", "branch_id", "idempotency_key", "currency", "subtotal_minor", "total_minor", "payment_status", "status", "merchant_payment_status", "merchant_payment_method", "merchant_payment_reference", "merchant_payment_confirmed_by", "merchant_payment_confirmed_at"},
         "order_items": {"order_id", "product_id", "product_name_snapshot", "quantity", "unit_price_minor", "line_total_minor", "currency"},
         "order_events": {"order_id", "actor_user_id", "event_type", "previous_status", "new_status"},
     }
@@ -118,6 +118,8 @@ def main():
         "business_application_events", "store_profiles", "products",
         "product_variants", "branch_inventory", "store_hours", "service_areas",
         "carts", "cart_items", "orders", "order_items", "order_events",
+        "commission_agreements", "commission_agreement_events", "commission_calculations",
+        "commission_calculation_events", "commission_adjustments", "merchant_payment_events",
     }
     existing_tables = {row[0] for row in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
     missing_tables = marketplace_tables - existing_tables
@@ -382,6 +384,124 @@ def main():
         pass
     else:
         raise AssertionError("Order schema allowed FLYSMARTGLOBAL to claim payment was processed")
+
+    # Step 5.6.6: direct merchant payment confirmation and immutable commission finance.
+    db.execute(
+        """UPDATE orders SET status='completed',merchant_payment_status='confirmed',
+           merchant_payment_method='cash_at_store',merchant_payment_reference='',
+           merchant_payment_confirmed_by='marketplace-test-owner',
+           merchant_payment_confirmed_at='2027-01-01T12:00:00.000Z'
+           WHERE id='marketplace-test-order'"""
+    )
+    confirmed = db.execute(
+        "SELECT merchant_payment_status,payment_status FROM orders WHERE id='marketplace-test-order'"
+    ).fetchone()
+    if confirmed != ("confirmed", "not_processed_by_fsg"):
+        raise AssertionError("Merchant confirmation must remain separate from FLYSMARTGLOBAL payment processing")
+    db.execute(
+        """INSERT INTO merchant_payment_events(id,order_id,business_id,actor_user_id,event_type,payment_method,reference)
+           VALUES(?,?,?,?,?,?,?)""",
+        ("merchant-payment-event-1", "marketplace-test-order", "marketplace-test-business",
+         "marketplace-test-owner", "confirmed", "cash_at_store", ""),
+    )
+    try:
+        db.execute("UPDATE merchant_payment_events SET reference='tampered' WHERE id='merchant-payment-event-1'")
+    except sqlite3.IntegrityError as exc:
+        if "append-only" not in str(exc):
+            raise
+    else:
+        raise AssertionError("Merchant payment events were mutable")
+
+    db.execute(
+        """INSERT INTO commission_agreements(id,business_id,currency,calculation_model,rate_bps,
+           fixed_fee_minor,minimum_fee_minor,maximum_fee_minor,effective_from,status,created_by)
+           VALUES(?,?,?,?,?,?,?,?,?,'draft',?)""",
+        ("commission-agreement-1", "marketplace-test-business", "MXN", "percentage", 500,
+         0, 0, None, "2027-01-01T00:00:00.000Z", "marketplace-test-owner"),
+    )
+    db.execute(
+        """UPDATE commission_agreements SET status='active',approved_by=?,approved_at=?
+           WHERE id=?""",
+        ("marketplace-test-owner", "2027-01-01T12:00:00.000Z", "commission-agreement-1"),
+    )
+    try:
+        db.execute("UPDATE commission_agreements SET rate_bps=600 WHERE id='commission-agreement-1'")
+    except sqlite3.IntegrityError as exc:
+        if "immutable" not in str(exc):
+            raise
+    else:
+        raise AssertionError("Approved commission agreement terms were mutable")
+    try:
+        db.execute(
+            """INSERT INTO commission_agreements(id,business_id,currency,calculation_model,rate_bps,
+               fixed_fee_minor,minimum_fee_minor,maximum_fee_minor,effective_from,status,created_by,approved_by,approved_at)
+               VALUES(?,?,?,?,?,?,?,?,?,'active',?,?,?)""",
+            ("commission-agreement-overlap", "marketplace-test-business", "MXN", "percentage", 600,
+             0, 0, None, "2027-01-02T00:00:00.000Z", "marketplace-test-owner",
+             "marketplace-test-owner", "2027-01-02T00:00:00.000Z"),
+        )
+    except sqlite3.IntegrityError as exc:
+        if "overlap" not in str(exc):
+            raise
+    else:
+        raise AssertionError("Overlapping active merchant commission agreements were accepted")
+
+    db.execute(
+        """INSERT INTO commission_calculations(id,order_id,business_id,agreement_id,currency,
+           eligible_base_minor,commission_minor,status,calculation_snapshot_json,created_by,calculated_at)
+           VALUES(?,?,?,?,?,?,?,'calculated',?,?,?)""",
+        ("commission-calculation-1", "marketplace-test-order", "marketplace-test-business",
+         "commission-agreement-1", "MXN", 125000, 6250, '{"rateBps":500}',
+         "marketplace-test-owner", "2027-01-01T12:01:00.000Z"),
+    )
+    try:
+        db.execute("UPDATE commission_calculations SET commission_minor=1 WHERE id='commission-calculation-1'")
+    except sqlite3.IntegrityError as exc:
+        if "immutable" not in str(exc):
+            raise
+    else:
+        raise AssertionError("Posted commission calculations were mutable")
+    try:
+        db.execute("DELETE FROM commission_calculations WHERE id='commission-calculation-1'")
+    except sqlite3.IntegrityError as exc:
+        if "cannot be deleted" not in str(exc):
+            raise
+    else:
+        raise AssertionError("Commission calculations were deletable")
+
+    db.execute(
+        """INSERT INTO commission_adjustments(id,calculation_id,order_id,business_id,adjustment_type,
+           direction,amount_minor,currency,reason,status,created_by,approved_by,approved_at)
+           VALUES(?,?,?,?,?,?,?,?,?,'approved',?,?,?)""",
+        ("commission-adjustment-1", "commission-calculation-1", "marketplace-test-order",
+         "marketplace-test-business", "refund", "credit", 1000, "MXN", "Verified partial refund",
+         "marketplace-test-owner", "marketplace-test-owner", "2027-01-02T12:00:00.000Z"),
+    )
+    try:
+        db.execute("DELETE FROM commission_adjustments WHERE id='commission-adjustment-1'")
+    except sqlite3.IntegrityError as exc:
+        if "cannot be deleted" not in str(exc):
+            raise
+    else:
+        raise AssertionError("Approved commission adjustments were deletable")
+
+    try:
+        db.execute(
+            """INSERT INTO orders(id,customer_user_id,business_id,branch_id,idempotency_key,currency,
+               subtotal_minor,delivery_fee_minor,total_minor,merchant_payment_option)
+               VALUES(?,?,?,?,?,?,?,?,?,?)""",
+            ("marketplace-test-order-invalid-confirmation", "marketplace-test-owner",
+             "marketplace-test-business", "marketplace-test-branch", "checkout-invalid-confirmation",
+             "MXN", 1000, 0, 1000, "cash_at_store"),
+        )
+        db.execute(
+            "UPDATE orders SET merchant_payment_status='confirmed' WHERE id='marketplace-test-order-invalid-confirmation'"
+        )
+    except sqlite3.IntegrityError as exc:
+        if "requires method, actor and timestamp" not in str(exc):
+            raise
+    else:
+        raise AssertionError("Merchant payment confirmation was accepted without evidence fields")
 
     print(f"SQLite D1 migration smoke passed: {len(applied)} migrations applied.")
     print(f"Latest migration: {applied[-1]}")
