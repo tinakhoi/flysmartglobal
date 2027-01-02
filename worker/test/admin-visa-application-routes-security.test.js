@@ -39,3 +39,21 @@ test("admin visa route creation validates profile scope, authority and source be
   assert.match(handler, /visa_application_route_versions/);
   assert.doesNotMatch(handler, /status\s*=\s*'verified'/);
 });
+
+test("admin visa office and route endpoints enforce fail-closed per-admin rate limits", () => {
+  assert.match(source, /async function adminVisaRateLimitResponse\(env,user,scope,limit,headers\)/);
+  assert.match(source, /admin-visa\|"\+scope\+"\|"\+user\.id/);
+  assert.match(source, /attempted_at>datetime\('now','-1 minute'\)\)<\?/);
+  assert.match(source, /temporarily unavailable\. No data was read or changed\./);
+  const cases = [
+    ['application-offices"&&method==="GET"', 'offices-read', 30],
+    ['application-routes"&&method==="GET"', 'routes-read', 30],
+    ['application-offices"&&method==="POST"', 'offices-write', 10],
+    ['application-routes"&&method==="POST"', 'routes-write', 10],
+  ];
+  for (const [marker, scope, limit] of cases) {
+    const handler = block('if(path==="/api/admin/visa/' + marker + ')');
+    assert.match(handler, new RegExp('adminVisaRateLimitResponse\\(env,user,"' + scope + '",' + limit + ',headers\\)'), scope + ' must be rate limited');
+    assert.match(handler, /if\(rateLimitResponse\)return rateLimitResponse/);
+  }
+});
