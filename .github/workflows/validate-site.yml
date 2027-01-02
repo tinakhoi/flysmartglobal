@@ -25,7 +25,7 @@ jobs:
         uses: actions/checkout@v4
       - name: Detect Pages-affecting pull request changes
         id: preview_scope
-        if: github.event_name == 'pull_request' && steps.preview_scope.outputs.required == 'true'
+        if: github.event_name == 'pull_request'
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
