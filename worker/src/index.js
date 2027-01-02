@@ -31,6 +31,17 @@ const isUniqueConstraintError = error => /unique constraint failed|constraint fa
 const b64 = bytes => btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
 const unb64 = value => Uint8Array.from(atob(value.replace(/-/g,"+").replace(/_/g,"/")+"===".slice((value.length+3)%4)),c=>c.charCodeAt(0));
 const randomId = () => crypto.randomUUID();
+async function userOperationsRateLimitResponse(env,user,scope,limit,headers){
+  const rateKey=await sign("user-operation|"+scope+"|"+user.id,env.SESSION_SECRET);
+  try{
+    const claim=await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) SELECT ?,? WHERE (SELECT COUNT(*) FROM auth_attempts WHERE attempt_key=? AND attempted_at>datetime('now','-1 minute'))<?").bind(randomId(),rateKey,rateKey,limit).run();
+    if(Number(claim?.meta?.changes||0)!==1)return fail("Request rate limit reached. Please wait before trying again.",429);
+    return null;
+  }catch(error){
+    console.error("User operation rate limit unavailable:",String(error?.message||error).slice(0,180));
+    return json({ok:false,error:"Request rate limiting is temporarily unavailable. No data was read or changed."},503,headers);
+  }
+}
 async function adminOperationsRateLimitResponse(env,user,scope,limit,headers){
   const rateKey=await sign("admin-visa|"+scope+"|"+user.id,env.SESSION_SECRET);
   try{
@@ -1339,6 +1350,7 @@ async function handle(request,env,executionCtx){
   if(!adminVisaPath)user=await currentUser(request,env);
   if(path==="/api/traveler/profile"&&method==="GET"){
     if(!user)return fail("Authentication required.",401);
+    const rateLimitResponse=await userOperationsRateLimitResponse(env,user,"traveler-profile-read",30,headers);if(rateLimitResponse)return rateLimitResponse;
     const row=await env.DB.prepare("SELECT encrypted_profile,iv,updated_at FROM traveler_profiles WHERE user_id=?").bind(user.id).first();
     if(!row)return json({ok:true,profile:null,updatedAt:null,shareWithAI:false},200,headers);
     try{return json({ok:true,profile:await decryptTravelerProfile(row.encrypted_profile,row.iv,env.SESSION_SECRET),updatedAt:row.updated_at,shareWithAI:Boolean(row.ai_share_consent_at)},200,headers);}
@@ -1346,6 +1358,7 @@ async function handle(request,env,executionCtx){
   }
   if(path==="/api/traveler/profile"&&method==="PUT"){
     if(!user)return fail("Authentication required.",401);
+    const rateLimitResponse=await userOperationsRateLimitResponse(env,user,"traveler-profile-write",10,headers);if(rateLimitResponse)return rateLimitResponse;
     const b=await body(request),profile=validateTravelerProfile(b?.profile);
     if(!profile||b?.consent!==true)return fail("A valid traveler profile and explicit storage consent are required.",400);
     if(!env.SESSION_SECRET||env.SESSION_SECRET.length<32)return fail("Secure profile storage is unavailable.",503);
@@ -1356,6 +1369,7 @@ async function handle(request,env,executionCtx){
   }
   if(path==="/api/traveler/profile/ai-sharing"&&method==="PATCH"){
     if(!user)return fail("Authentication required.",401);
+    const rateLimitResponse=await userOperationsRateLimitResponse(env,user,"traveler-profile-ai-sharing",10,headers);if(rateLimitResponse)return rateLimitResponse;
     const b=await body(request);
     if(!b||typeof b.enabled!=="boolean")return fail("Set enabled to true or false.",400);
     const result=await env.DB.prepare("UPDATE traveler_profiles SET ai_share_consent_at=CASE WHEN ?=1 THEN strftime('%Y-%m-%dT%H:%M:%fZ','now') ELSE NULL END WHERE user_id=?").bind(b.enabled?1:0,user.id).run();
@@ -1365,6 +1379,7 @@ async function handle(request,env,executionCtx){
   }
   if(path==="/api/traveler/profile"&&method==="DELETE"){
     if(!user)return fail("Authentication required.",401);
+    const rateLimitResponse=await userOperationsRateLimitResponse(env,user,"traveler-profile-delete",10,headers);if(rateLimitResponse)return rateLimitResponse;
     await env.DB.prepare("DELETE FROM traveler_profiles WHERE user_id=?").bind(user.id).run();
     await audit(env,user.id,"traveler.profile.deleted","traveler_profile",user.id,{});
     return json({ok:true,deleted:true},200,headers);
