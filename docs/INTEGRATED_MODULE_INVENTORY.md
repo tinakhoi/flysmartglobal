@@ -86,3 +86,13 @@ Those are documented *phases*, not assumed to be identical to the owner's separa
 - Backend stores the profile with AES-256-GCM, owner scope and separate revocable AI-sharing consent; /api/chat receives profile context only after explicit consent.
 - Pre-Booking offers user-triggered blank-field autofill and a link to manage the saved profile. Passport/document numbers and document images are not collected.
 - Remaining: Visa Assistant context, My Trips/export integration, retention controls and full runtime acceptance.
+
+
+## 2027-01-02 integration update
+
+- Added module `travel-safe-governance` to `config/platform-module-registry.json` (13 registered modules), with the offline client, Admin governance panel, Worker registry service and two admin API contracts.
+- Added Travel Safe migrations 0047 and 0048 after the existing 0041–0046 integrated sequence. The source/licence seeds for OpenStreetMap, GeoNames and Natural Earth remain pending candidates.
+- Worker route inventory now records 89 literal route matchers (82 exact, 6 prefix, 1 regex), including the two Travel Safe admin routes.
+- Exact candidate `dc3c0d2b3960945457223df23d9d2941961ae871`: Site Validation, Worker/isolated D1 migration tests and Android translator build all succeeded. Pages Preview browser checks passed for responsive layout, translation, translator, Admin, destination/Travel Safe offline search, My Trips, flight alerts, Pre-Booking, Visa & Immigration, Preview API bridge, AI chat and locale routing.
+- Live visa coverage and A2 auth verification remain BLOCKED/SKIPPED by Cloudflare D1 daily row-read quota code 7500. This is not a code pass and must be retried after reset.
+- Travel Safe remains partial until a real licensed regional pack, owner-controlled signing trust anchor and real-device airplane-mode acceptance are completed. No Production release is included.
