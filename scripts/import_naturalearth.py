@@ -174,9 +174,7 @@ def normalize(shp_data: bytes, dbf_data: bytes, encoding: str = "utf-8", max_rec
                 break
         if aliases:
             record["names"] = aliases
-        population = fields.get("POP_MAX")
-        if isinstance(population, (int, float)) and math.isfinite(population) and population >= 0:
-            record["population"] = int(population)
+        # POP_MAX is LandScan-derived; omit until that upstream dataset's exact licence and attribution are separately approved.
         feature = fields.get("FEATURECLA")
         if isinstance(feature, str) and feature:
             record["naturalearth_feature_class"] = feature
