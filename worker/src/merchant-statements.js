@@ -100,7 +100,7 @@ export async function handleMerchantStatementRoutes({ request, env, path, method
     const business = await env.DB.prepare("SELECT id,lifecycle_status FROM businesses WHERE id=?").bind(businessId).first();
     if (!business || business.lifecycle_status !== "approved") return fail("Statements can only be generated for an approved merchant.", 409, headers);
     const existing = await env.DB.prepare(
-      "SELECT id,status FROM merchant_statements WHERE business_id=? AND currency=? AND period_start=? AND period_end=?"
+      "SELECT id,status FROM merchant_statements WHERE business_id=? AND currency=? AND period_start=? AND period_end=? AND status IN ('draft','finalized')"
     ).bind(businessId, currency, periodStart, periodEnd).first();
     if (existing) return fail("A statement already exists for this merchant, currency and period.", 409, headers, "STATEMENT_PERIOD_EXISTS");
 
@@ -134,6 +134,24 @@ export async function handleMerchantStatementRoutes({ request, env, path, method
     });
     await audit(env, user, "marketplace.statement.generated", statementId, { businessId, currency, periodStart, periodEnd, ...totals });
     return json({ ok: true, statementId, status: "draft", ...totals, lineCount: commissionRows.length + adjustmentRows.length, taxInvoiceIssuanceEnabled: false }, 201, headers);
+  }
+
+  const voidStatement = path.match(/^\/api\/admin\/merchant\/statements\/([0-9a-fA-F-]{36})\/void$/);
+  if (voidStatement && method === "POST") {
+    if (user.role !== "super_admin") return fail("Super Admin authorization is required to void a draft statement.", 403, headers);
+    const statement = await env.DB.prepare("SELECT id,status FROM merchant_statements WHERE id=?").bind(voidStatement[1]).first();
+    if (!statement) return fail("Merchant statement not found.", 404, headers);
+    if (statement.status !== "draft") return fail("Only a draft statement can be voided; finalized statements require a separately approved adjustment.", 409, headers);
+    const body = await request.json().catch(() => ({})), reason = text(body?.reason, 1000);
+    if (!reason) return fail("A void reason is required.", 400, headers);
+    const results = await env.DB.batch([
+      env.DB.prepare("DELETE FROM merchant_statement_lines WHERE statement_id=?").bind(statement.id),
+      env.DB.prepare("UPDATE merchant_statements SET status='voided',updated_at=? WHERE id=? AND status='draft'").bind(new Date().toISOString(), statement.id)
+    ]);
+    if (Number(results?.[1]?.meta?.changes || 0) !== 1) return fail("Statement changed during voiding. Reload before retrying.", 409, headers);
+    await event(env, "merchant_statement_events", id(), statement.id, user, "voided", reason, { linesReleased: Number(results?.[0]?.meta?.changes || 0) });
+    await audit(env, user, "marketplace.statement.voided", statement.id, { reason, linesReleased: Number(results?.[0]?.meta?.changes || 0) });
+    return json({ ok: true, statementId: statement.id, status: "voided", linesReleased: Number(results?.[0]?.meta?.changes || 0) }, 200, headers);
   }
 
   const finalizeStatement = path.match(/^\/api\/admin\/merchant\/statements\/([0-9a-fA-F-]{36})\/finalize$/);
@@ -182,7 +200,7 @@ export async function handleMerchantStatementRoutes({ request, env, path, method
     if (!statement) return fail("Merchant statement not found.", 404, headers);
     if (statement.status !== "finalized") return fail("Finalize the statement before creating a pro-forma document.", 409, headers);
     if (Number(statement.amount_due_minor) <= 0) return fail("A credit-balance statement does not require an invoice.", 409, headers);
-    const existing = await env.DB.prepare("SELECT id,proforma_number,status,tax_status FROM merchant_invoices WHERE statement_id=?").bind(statement.id).first();
+    const existing = await env.DB.prepare("SELECT id,proforma_number,status,tax_status FROM merchant_invoices WHERE statement_id=? AND status='pro_forma' ORDER BY created_at DESC LIMIT 1").bind(statement.id).first();
     if (existing) return json({ ok: true, created: false, invoice: existing, taxInvoiceIssuanceEnabled: false }, 200, headers);
     const invoiceId = id(), proformaNumber = "FSG-PRO-" + new Date().getUTCFullYear() + "-" + crypto.randomUUID().replace(/-/g, "").slice(0, 10).toUpperCase();
     await env.DB.prepare(
@@ -191,6 +209,21 @@ export async function handleMerchantStatementRoutes({ request, env, path, method
     await event(env, "merchant_invoice_events", id(), invoiceId, user, "pro_forma_created", "Tax configuration is not yet approved.", { statementId: statement.id, proformaNumber, subtotalMinor: Number(statement.amount_due_minor), taxInvoice: false });
     await audit(env, user, "marketplace.proforma.created", invoiceId, { statementId: statement.id, businessId: statement.business_id, proformaNumber });
     return json({ ok: true, created: true, invoiceId, proformaNumber, status: "pro_forma", taxStatus: "not_configured", taxInvoice: false, totalMinor: null, notice: "This is a pro-forma statement, not a tax invoice. No tax is calculated or collected." }, 201, headers);
+  }
+
+  const voidInvoice = path.match(/^\/api\/admin\/merchant\/invoices\/([0-9a-fA-F-]{36})\/void$/);
+  if (voidInvoice && method === "POST") {
+    if (user.role !== "super_admin") return fail("Super Admin authorization is required to void a pro-forma document.", 403, headers);
+    const invoice = await env.DB.prepare("SELECT id,status,proforma_number FROM merchant_invoices WHERE id=?").bind(voidInvoice[1]).first();
+    if (!invoice) return fail("Merchant pro-forma document not found.", 404, headers);
+    if (invoice.status !== "pro_forma" && invoice.status !== "draft") return fail("Only a draft or pro-forma document can be voided.", 409, headers);
+    const body = await request.json().catch(() => ({})), reason = text(body?.reason, 1000);
+    if (!reason) return fail("A void reason is required.", 400, headers);
+    const result = await env.DB.prepare("UPDATE merchant_invoices SET status='voided',updated_at=? WHERE id=? AND status IN ('draft','pro_forma')").bind(new Date().toISOString(), invoice.id).run();
+    if (Number(result?.meta?.changes || 0) !== 1) return fail("Invoice changed during voiding. Reload before retrying.", 409, headers);
+    await event(env, "merchant_invoice_events", id(), invoice.id, user, "voided", reason, { proformaNumber: invoice.proforma_number });
+    await audit(env, user, "marketplace.proforma.voided", invoice.id, { reason, proformaNumber: invoice.proforma_number });
+    return json({ ok: true, invoiceId: invoice.id, status: "voided" }, 200, headers);
   }
 
   return null;
