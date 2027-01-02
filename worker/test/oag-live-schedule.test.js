@@ -51,7 +51,7 @@ test("OAG schedule endpoint denies anonymous and ordinary users before provider 
   const originalFetch=globalThis.fetch;let called=false,rateLimitWrites=0;
   globalThis.fetch=async()=>{called=true;return Response.json({data:[]});};
   try{
-    const anonymous=await worker.fetch(request({date:"2026-12-31",origin:"JFK"},await adminCookie()),{
+    const anonymous=await worker.fetch(request({date:"2026-12-31",origin:"JFK"}),{
       SITE_ORIGIN:base,DB:dbWithGate(1,null,"admin",sql=>{if(sql.startsWith("INSERT INTO auth_attempts"))rateLimitWrites++;}),
       SESSION_SECRET:sessionSecret,OAG_SUBSCRIPTION_KEY:secret
     });
@@ -144,6 +144,7 @@ test("OAG search atomically rate-limits uncached provider calls before contactin
       return {
         bind() {
           return {
+            async first() { return {id:"oag-test-user",email:"oag-test@example.test",role:"admin",status:"active",session_id:"oag-admin-session"}; },
             async run() { return { meta: { changes: 0 } }; }
           };
         }
