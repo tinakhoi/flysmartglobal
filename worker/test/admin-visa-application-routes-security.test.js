@@ -52,8 +52,6 @@ test("admin visa office and route endpoints enforce fail-closed per-admin rate l
     ['application-routes"&&method==="GET"', 'routes-read', 30],
     ['application-offices"&&method==="POST"', 'offices-write', 10],
     ['application-routes"&&method==="POST"', 'routes-write', 10],
-    ['if(/^[0-9a-fA-F-]{36}$/.test(visaAppRouteId)&&method==="POST"){', 'route-review', 10],
-    ['if(/^[0-9a-fA-F-]{36}$/.test(visaAppOfficeId)&&method==="POST"){', 'office-review', 10],
   ];
   for (const [marker, scope, limit] of cases) {
     const handler = block('if(path==="/api/admin/visa/' + marker + ')');
@@ -62,10 +60,10 @@ test("admin visa office and route endpoints enforce fail-closed per-admin rate l
   }
   const routeReview = source.slice(source.indexOf('if(/^[0-9a-fA-F-]{36}$/.test(visaAppRouteId)&&method==="POST"){'), source.indexOf('const visaAppOfficeId='));
   const officeReviewStart = source.indexOf('if(/^[0-9a-fA-F-]{36}$/.test(visaAppOfficeId)&&method==="POST"){');
-  const officeReviewEnd = source.indexOf('\\n  if(', officeReviewStart + 1);
+  const officeReviewEnd = source.indexOf('\n  if(', officeReviewStart + 1);
   const officeReview = source.slice(officeReviewStart, officeReviewEnd < 0 ? officeReviewStart + 9000 : officeReviewEnd);
-  assert.match(routeReview, /adminVisaRateLimitResponse\(env,user,"route-review",10,headers\)/);
-  assert.match(officeReview, /adminVisaRateLimitResponse\(env,user,"office-review",10,headers\)/);
+  assert.match(routeReview, /adminVisaRateLimitResponse\(env,user,"routes-review",10,headers\)/);
+  assert.match(officeReview, /adminVisaRateLimitResponse\(env,user,"offices-review",10,headers\)/);
   assert.equal((routeReview.match(/const rateLimitResponse=/g)||[]).length, 1, "route review must declare one rate-limit response");
   assert.equal((officeReview.match(/const rateLimitResponse=/g)||[]).length, 1, "office review must declare one rate-limit response");
 });
