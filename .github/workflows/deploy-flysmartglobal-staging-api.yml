@@ -149,6 +149,14 @@ jobs:
           if (!statusResponse.ok || status?.ok !== true || typeof status?.publicRedistributionApproved !== "boolean") {
             throw new Error("Staging schedule rights status is unavailable or malformed: " + JSON.stringify(status));
           }
+          const adminOnlyUrl = new URL(base + "/api/aviation/oag-flights");
+          adminOnlyUrl.searchParams.set("date", new Date(Date.now() + 86400000).toISOString().slice(0, 10));
+          adminOnlyUrl.searchParams.set("origin", "JFK");
+          const anonymousAdminRoute = await fetch(adminOnlyUrl, { headers: { accept: "application/json", "cache-control": "no-cache" } });
+          const anonymousAdminBody = await anonymousAdminRoute.json().catch(() => null);
+          if (anonymousAdminRoute.status !== 403 || anonymousAdminBody?.ok !== false) {
+            throw new Error("Admin-only OAG endpoint must reject anonymous travelers with HTTP 403: " + anonymousAdminRoute.status + " " + JSON.stringify(anonymousAdminBody));
+          }
           if (status.publicRedistributionApproved !== true) {
             const date = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
             const url = new URL(base + "/api/aviation/airport-arrivals");
