@@ -26,3 +26,18 @@ test("homepage chat fallback routes Preview hosts to staging and only production
   assert.match(homepage, /flysmartglobal-api-staging\.tinakhoi0303\.workers\.dev/);
   assert.match(homepage, /flysmartglobal-api\.tinakhoi0303\.workers\.dev/);
 });
+
+test("Cloudflare Pages preview alias uses the full normalized branch name without legacy truncation", () => {
+  const aliasLines = workflow.split("\n").filter(line => line.includes("PREVIEW_SLUG="));
+  assert.equal(aliasLines.length, 3, "all preview URL construction paths must use the same branch alias rule");
+  for (const line of aliasLines) {
+    assert.match(line, /tr '\[:upper:\]' '\[:lower:\]'/);
+    assert.match(line, /sed 's\/\[\^a-z0-9-\]\/\-\/g/);
+    assert.match(line, /s\/--\*\/\-/);
+    assert.doesNotMatch(line, /cut -c1-28/, "do not truncate Pages aliases to the legacy 28-character limit");
+  }
+  const branch = "docs/step-5-6-marketplace-roadmap";
+  const alias = branch.toLowerCase().replace(/[^a-z0-9-]/g, "-").replace(/-+/g, "-").replace(/^-|-$/g, "");
+  assert.equal(alias, "docs-step-5-6-marketplace-roadmap");
+  assert.ok(alias.length > 28, "regression fixture must cover a branch alias longer than 28 characters");
+});
