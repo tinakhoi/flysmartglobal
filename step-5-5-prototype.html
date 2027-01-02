@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="description" content="FLYSMARTGLOBAL Step 5.5 mobile-first homepage prototype.">
+  <meta name="robots" content="noindex,nofollow">
+  <title>FLYSMARTGLOBAL — Step 5.5 Homepage Prototype</title>
+  <style>
+    :root{--navy:#09264a;--blue:#1268e8;--sky:#eaf3ff;--gold:#d9ad58;--ink:#17283e;--muted:#63758b;--line:#e3eaf2;--surface:#fff;--bg:#f4f7fb;--green:#16734a;--shadow:0 14px 36px rgba(10,38,74,.09)}
+    *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+    a{color:inherit;text-decoration:none}button,input,select{font:inherit}.shell{max-width:1200px;margin:auto;padding:0 18px}
+    .topbar{background:#071d38;color:#fff}.topbar-inner{min-height:70px;display:flex;align-items:center;justify-content:space-between;gap:18px}.brand{display:flex;align-items:center;gap:10px;font-weight:900;letter-spacing:.04em}.brand-mark{width:38px;height:38px;border:2px solid #78b9ff;border-radius:50%;display:grid;place-items:center;color:#8cc8ff;font-size:21px}.brand span:last-child{color:#8cc8ff}.desktop-nav{display:flex;gap:22px;align-items:center;font-size:13px;color:#e4eefb}.top-actions{display:flex;gap:8px;align-items:center}.pill{border:1px solid #526a87;border-radius:999px;padding:7px 12px;background:transparent;color:white;font-size:12px}
+    .hero{background:linear-gradient(120deg,#09264a 0%,#0d4b88 58%,#1a78c7 100%);color:white;overflow:hidden;position:relative}.hero:after{content:"";position:absolute;width:440px;height:440px;border-radius:50%;right:-100px;top:-170px;background:radial-gradient(circle,rgba(255,255,255,.2),transparent 68%)}.hero-inner{position:relative;z-index:1;padding:48px 0 82px;display:grid;grid-template-columns:1.05fr .95fr;gap:32px;align-items:center}.eyebrow{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#c5ddf7;font-weight:800}.hero h1{font-size:clamp(34px,5vw,58px);line-height:1.02;letter-spacing:-.045em;margin:12px 0 16px;max-width:660px}.hero h1 em{font-style:normal;color:#a8d8ff}.hero p{max-width:580px;color:#e1edfb;font-size:16px}.hero-art{min-height:270px;border-radius:26px;overflow:hidden;background:linear-gradient(140deg,rgba(255,255,255,.15),rgba(255,255,255,.03)),url("https://images.unsplash.com/photo-1767285610734-f0858d5248fe?auto=format&fit=crop&fm=jpg&q=80&w=1400") center/cover;box-shadow:0 22px 50px #03172b66;border:1px solid #ffffff40}
+    .search-wrap{position:relative;z-index:2;margin-top:-48px}.search-card{background:white;border:1px solid var(--line);border-radius:22px;padding:22px;box-shadow:var(--shadow)}.search-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px}.search-head h2{font-size:20px;margin:0;color:var(--navy)}.powered{font-size:11px;color:var(--muted)}.search-grid{display:grid;grid-template-columns:1.1fr 1.1fr 1fr 1fr .8fr auto;gap:9px}.field{min-width:0;border:1px solid #dbe5f0;border-radius:13px;padding:10px 12px;background:#fbfdff}.field label{display:block;font-size:11px;color:var(--muted);margin-bottom:3px}.field input,.field select{width:100%;border:0;outline:0;background:transparent;color:var(--ink);font-weight:650;min-width:0}.primary{border:0;border-radius:13px;background:var(--blue);color:white;padding:0 22px;font-weight:800;cursor:pointer}.search-note{font-size:11px;color:var(--muted);margin:12px 0 0}
+    .section{padding:34px 0 4px}.section-head{display:flex;justify-content:space-between;align-items:end;gap:12px;margin-bottom:16px}.section-head h2{margin:0;color:var(--navy);font-size:25px;letter-spacing:-.025em}.section-head p{margin:4px 0 0;color:var(--muted);font-size:13px}.see-all{font-size:12px;font-weight:800;color:var(--blue)}
+    .feature-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.feature{background:#fff;border:1px solid var(--line);border-radius:19px;overflow:hidden;box-shadow:0 8px 24px #09264a0a}.feature-photo{height:190px;background-size:cover;background-position:center}.feature-body{padding:17px}.feature-top{display:flex;justify-content:space-between;align-items:center;gap:10px}.feature h3{margin:0;font-size:18px;color:var(--navy)}.tag{font-size:10px;font-weight:800;letter-spacing:.06em;padding:5px 8px;border-radius:999px;background:#eaf3ff;color:#1555a0}.feature p{margin:8px 0 14px;color:var(--muted);font-size:13px}.text-link{font-size:12px;font-weight:800;color:var(--blue)}
+    .services{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.service{background:white;border:1px solid var(--line);border-radius:16px;padding:16px;min-height:135px;box-shadow:0 6px 18px #09264a08}.service-icon{width:38px;height:38px;display:grid;place-items:center;border-radius:12px;background:#edf5ff;color:#135db6;font-size:20px;margin-bottom:10px}.service h3{font-size:14px;margin:0 0 4px;color:var(--navy)}.service p{font-size:11px;color:var(--muted);margin:0}.service-status{display:inline-block;margin-top:9px;font-size:9px;font-weight:800;color:#64758a}
+    .destinations{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.destination{height:190px;border-radius:18px;overflow:hidden;position:relative;background:#0d355b}.destination img{width:100%;height:100%;object-fit:cover;display:block;filter:brightness(.82)}.destination strong{position:absolute;left:16px;bottom:14px;color:#fff;font-size:19px;text-shadow:0 2px 12px #0008}
+    .trust-strip{margin:32px 0 100px;background:#eaf3ff;border:1px solid #d6e7fa;border-radius:18px;padding:18px;display:flex;justify-content:space-between;gap:16px;align-items:center}.trust-strip strong{color:var(--navy)}.trust-strip p{margin:4px 0 0;color:var(--muted);font-size:12px}
+    .ai-fab{position:fixed;right:22px;bottom:26px;z-index:10;border:0;border-radius:999px;background:var(--navy);color:#fff;padding:13px 18px;box-shadow:0 12px 28px #071d3850;font-weight:800;cursor:pointer}.bottom-nav{display:none}
+    .prototype-banner{background:#fff8e8;border-bottom:1px solid #f0dfb9;color:#73551a;text-align:center;padding:7px 12px;font-size:11px;font-weight:700}
+    @media(max-width:900px){.desktop-nav{display:none}.hero-inner{grid-template-columns:1fr;padding:36px 0 72px}.hero-art{min-height:210px}.search-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.primary{min-height:46px}.services{grid-template-columns:repeat(3,minmax(0,1fr))}}
+    @media(max-width:600px){.shell{padding:0 14px}.topbar-inner{min-height:58px}.brand{font-size:14px}.brand-mark{width:32px;height:32px}.top-actions .pill:nth-child(2){display:none}.hero-inner{padding:28px 0 66px;gap:18px}.hero h1{font-size:35px}.hero p{font-size:13px;margin-bottom:0}.hero-art{min-height:145px;border-radius:18px}.search-wrap{margin-top:-38px}.search-card{padding:15px;border-radius:18px}.search-head h2{font-size:17px}.powered{display:none}.search-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.field{padding:9px}.field input,.field select{font-size:12px}.primary{grid-column:1/-1;min-height:46px}.section{padding-top:27px}.section-head h2{font-size:21px}.section-head p{font-size:11px}.feature-grid{grid-template-columns:1fr;gap:12px}.feature-photo{height:185px}.feature-body{padding:14px}.services{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.service{padding:13px;min-height:126px}.destinations{grid-template-columns:1fr 1fr;gap:9px}.destination{height:135px}.destination:last-child{display:none}.trust-strip{margin:25px 0 112px;display:block;padding:15px}.ai-fab{right:14px;bottom:82px;padding:11px 14px;font-size:12px}.bottom-nav{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;z-index:9;padding:8px 5px calc(8px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid var(--line);box-shadow:0 -8px 24px #09264a12}.bottom-nav a{text-align:center;color:#65758a;font-size:9px;font-weight:750}.bottom-nav b{display:block;font-size:18px;line-height:1.2;margin-bottom:2px;color:#174d87}.bottom-nav a[aria-current=page]{color:var(--blue)}}
+  </style>
+</head>
+<body>
+  <div class="prototype-banner">STEP 5.5 · HOMEPAGE PROTOTYPE — preview only, not Production</div>
+  <div class="topbar"><div class="shell topbar-inner">
+    <a class="brand" href="#"><span class="brand-mark">✈</span><span>FLYSMART<span>GLOBAL</span></span></a>
+    <nav class="desktop-nav" aria-label="Primary"><a href="#flights">Flights</a><a href="#stays">Hotels</a><a href="#explore">Explore</a><a href="#rides">Transportation</a><a href="#support">Travel Safety</a></nav>
+    <div class="top-actions"><button class="pill" type="button">EN ▾</button><button class="pill" type="button">USD ▾</button></div>
+  </div></div>
+  <header class="hero"><div class="shell hero-inner">
+    <div><div class="eyebrow">One platform · Every journey</div><h1>Your world.<br><em>Your journey.</em></h1><p>Discover, compare and organize the travel services you need — with clearer choices before you book.</p></div>
+    <div class="hero-art" role="img" aria-label="Premium travel and aviation photograph"></div>
+  </div></header>
+  <main class="shell">
+    <section class="search-wrap" id="flights" aria-label="Flight search preview"><div class="search-card">
+      <div class="search-head"><h2>Search flights worldwide</h2><span class="powered">Flight comparison · Partner-powered</span></div>
+      <div class="search-grid">
+        <div class="field"><label for="origin">From</label><input id="origin" value="MEX · Mexico City"></div>
+        <div class="field"><label for="destination">To</label><input id="destination" placeholder="Choose destination"></div>
+        <div class="field"><label for="depart">Departure</label><input id="depart" type="date"></div>
+        <div class="field"><label for="return">Return</label><input id="return" type="date"></div>
+        <div class="field"><label for="passengers">Travelers</label><select id="passengers"><option>1 adult</option><option>2 adults</option><option>3 adults</option><option>4 adults</option></select></div>
+        <button class="primary" type="button" onclick="document.getElementById('search-note').textContent='Prototype only — live Aviasales search remains in the existing production module.'">Search flights</button>
+      </div>
+      <p class="search-note" id="search-note">Preview only. The live flight partner integration is preserved and is not replaced by this prototype.</p>
+    </div></section>
+    <section class="section" id="stays"><div class="section-head"><div><h2>Start with the essentials</h2><p>High-priority services, easy to reach on mobile.</p></div><a class="see-all" href="#explore">Explore all →</a></div>
+      <div class="feature-grid">
+        <article class="feature"><div class="feature-photo" style="background-image:url('https://images.unsplash.com/photo-1615764812975-751f90d0b867?auto=format&fit=crop&fm=jpg&q=80&w=1200')"></div><div class="feature-body"><div class="feature-top"><h3>Airport transfers</h3><span class="tag">PRE-BOOK</span></div><p>Compare airport pickup and private transfer providers. Confirm the vehicle, route, waiting time and cancellation terms with the provider.</p><a class="text-link" href="/airport-transfers/">Compare transfer services →</a></div></article>
+        <article class="feature"><div class="feature-photo" style="background-image:url('https://images.unsplash.com/photo-1780296269675-169390638617?auto=format&fit=crop&fm=jpg&q=80&w=1200')"></div><div class="feature-body"><div class="feature-top"><h3>Uber & ride services</h3><span class="tag">CITY-DEPENDENT</span></div><p>Find ride options where supported. Uber availability, fares and booking remain in the official provider app; FLYSMARTGLOBAL does not claim a live Uber integration.</p><a class="text-link" href="#rides">View ride information →</a></div></article>
+      </div>
+    </section>
+    <section class="section" id="explore"><div class="section-head"><div><h2>Explore travel services</h2><p>One clear directory instead of crowded navigation.</p></div></div>
+      <div class="services">
+        <a class="service" href="#flights"><span class="service-icon">✈</span><h3>Flights</h3><p>Compare flight options worldwide.</p><span class="service-status">PARTNER SEARCH</span></a>
+        <a class="service" href="#stays"><span class="service-icon">⌂</span><h3>Hotels & stays</h3><p>Discover places to stay.</p><span class="service-status">PARTNER INTEGRATION</span></a>
+        <a class="service" href="/#cars"><span class="service-icon">🚘</span><h3>Car rental</h3><p>Compare rental cars.</p><span class="service-status">PARTNER LINK</span></a>
+        <a class="service" href="/airport-transfers/"><span class="service-icon">🚖</span><h3>Airport transfers</h3><p>Pre-book airport pickup.</p><span class="service-status">PROVIDER BOOKING</span></a>
+        <a class="service" href="#rides"><span class="service-icon">📍</span><h3>City rides</h3><p>Check local ride options.</p><span class="service-status">CITY-DEPENDENT</span></a>
+        <a class="service" href="/tours-tickets/"><span class="service-icon">🎟</span><h3>Tours & tickets</h3><p>Discover local experiences.</p><span class="service-status">PARTNER LINKS</span></a>
+        <a class="service" href="/esim/"><span class="service-icon">▣</span><h3>eSIM & data</h3><p>Stay connected abroad.</p><span class="service-status">PARTNER LINK</span></a>
+        <a class="service" href="/travel-safety/"><span class="service-icon">✚</span><h3>Travel safety</h3><p>Prepare before departure.</p><span class="service-status">TRAVEL GUIDANCE</span></a>
+      </div>
+    </section>
+    <section class="section" id="rides"><div class="section-head"><div><h2>Discover your next destination</h2><p>Destination cards are editorial discovery links, not live price claims.</p></div></div>
+      <div class="destinations">
+        <a class="destination" href="/travel-tools/"><img loading="lazy" src="https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=900&q=75" alt="Coastal travel destination"><strong>Coastal escapes</strong></a>
+        <a class="destination" href="/travel-tools/"><img loading="lazy" src="https://images.unsplash.com/photo-1516483638261-f4dbaf036963?auto=format&fit=crop&w=900&q=75" alt="Italian coastal town"><strong>City & culture</strong></a>
+        <a class="destination" href="/travel-tools/"><img loading="lazy" src="https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=900&q=75" alt="Mountain landscape"><strong>Nature journeys</strong></a>
+      </div>
+    </section>
+    <section class="trust-strip" id="support"><div><strong>Know before you go. Check before you book.</strong><p>Compare the details, verify provider terms and complete bookings with the provider.</p></div><a class="text-link" href="/visa-immigration/">Check travel readiness →</a></section>
+  </main>
+  <button class="ai-fab" type="button" onclick="alert('AI assistant entry point preview — existing AI/API integration is not modified here.')">✦ Ask Travel AI</button>
+  <nav class="bottom-nav" aria-label="Mobile navigation"><a href="#explore" aria-current="page"><b>▦</b>Explore</a><a href="#flights"><b>✈</b>Flights</a><a href="/#fsg-my-trips"><b>▤</b>My Trip</a><a href="/travel-safety/"><b>◈</b>Safety</a><a href="/#fsg-account-button"><b>●</b>Account</a></nav>
+  <script>
+    // Prototype guard: never submit test search data to a provider.
+    document.querySelectorAll('form').forEach(form=>form.addEventListener('submit',event=>event.preventDefault()));
+  </script>
+</body>
+</html>
