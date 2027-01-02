@@ -159,3 +159,20 @@ test("publishing a legal update requires current human verification and commits 
   assert.match(block, /review_status='needs_review'/);
   assert.match(block, /review_status='published'/);
 });
+
+test("admin legal read and review endpoints use per-admin fail-closed rate limits", () => {
+  assert.match(worker, /async function adminOperationsRateLimitResponse\\(env,user,scope,limit,headers\\)/);
+  const cases = [
+    ['if(path==="/api/admin/legal/sources"&&method==="GET")', "legal-sources-read", 30],
+    ['if(path==="/api/admin/legal/source-sync-failures"&&method==="GET")', "legal-sync-failures-read", 30],
+    ['if(path==="/api/admin/legal/source-candidates"&&method==="GET")', "legal-source-candidates-read", 30],
+    ['if(path==="/api/admin/legal/source-candidates/review"&&method==="POST")', "legal-source-candidate-review", 10],
+    ['if(path==="/api/admin/legal/changes"&&method==="GET")', "legal-changes-read", 30],
+    ['if(path==="/api/admin/legal/changes/review"&&method==="POST")', "legal-change-review", 10],
+  ];
+  for (const [marker, scope, limit] of cases) {
+    const block = routeBlock(marker);
+    assert.ok(block.includes('adminOperationsRateLimitResponse(env,user,"' + scope + '",' + limit + ',headers)'), marker + " must be limited per admin");
+    assert.match(block, /if\\(rateLimitResponse\\)return rateLimitResponse/, marker + " must fail closed when D1 is unavailable");
+  }
+});
