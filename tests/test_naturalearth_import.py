@@ -145,7 +145,7 @@ class NaturalEarthImportTests(unittest.TestCase):
                 module.convert_file(archive, output)
             write_archive(archive, self.rows(), [(-99.1332, 19.4326), (-98.2063, 19.0414)], shape_type=3)
             write_manifest(archive, archive)
-            with self.assertRaisesRegex(ValueError, "Expected an ESRI Point"):
+            with self.assertRaisesRegex(ValueError, "Expected a complete ESRI Point"):
                 module.convert_file(archive, output)
             self.assertFalse(output.exists())
 
