@@ -130,7 +130,7 @@ async function calculateForOrder(env, order, actor) {
     const saved = await env.DB.prepare(
       "SELECT id,order_id,business_id,agreement_id,currency,eligible_base_minor,commission_minor,status,calculation_snapshot_json,calculated_at FROM commission_calculations WHERE order_id=?"
     ).bind(order.id).first();
-    if (saved?.status === "review_required") await recordCalculationEvent(env, saved.id, actor, "review_required", { agreementId: agreement.id, reason: text(error?.message || "Terms require review.", 240) });
+    if (saved?.status === "review_required" && !existing) await recordCalculationEvent(env, saved.id, actor, "review_required", { agreementId: agreement.id, reason: text(error?.message || "Terms require review.", 240) });
     return saved;
   }
   const snapshot = JSON.stringify({
@@ -157,7 +157,7 @@ async function calculateForOrder(env, order, actor) {
     },
     paymentProcessedByFsg: false
   });
-  if (existing?.status === "awaiting_agreement") {
+  if (existing && ["awaiting_agreement", "review_required"].includes(existing.status)) {
     const result = await env.DB.prepare(
       "UPDATE commission_calculations SET agreement_id=?,commission_minor=?,status='calculated',calculation_snapshot_json=?,calculated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now'),updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=? AND status='awaiting_agreement'"
     ).bind(agreement.id, commission, snapshot, existing.id).run();
