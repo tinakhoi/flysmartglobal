@@ -455,3 +455,75 @@ See `docs/FREE_API_INTEGRATIONS.md` for the live inventory, licensing, no-key ru
 - No global coverage, boarding guarantee, admission guarantee or legal-advice claim without authoritative/licensed evidence and operational review.
 
 **Sequencing:** Step 5.1 establishes the homepage entry point, intake contract, source governance and safe unverified behavior. Proceed to Step 6 / B2 after this foundation is reviewed. The full rules engine, expanded sources, route engine, visa guides and My Trips alerts are delivered incrementally in their dependent modules; this milestone does not claim those capabilities are complete.
+
+
+---
+
+## Roadmap amendment — Step 5.0.1 Smart Alert & AI Price Intelligence
+
+**Placement:** Step 5.0.1 is added immediately after the Step 5.0 foundation as an architecture/data-readiness workstream. Its implementation is staged at dependency-safe points in the existing locked delivery sequence; it does **not** reorder or bypass the security, account, visa, localization or assistant foundations.
+
+**Existing execution order remains:**  
+`5.0 → 5.7A → 5.3 → 5.1 → 5.4 → 5.2 → 5.5 → 5.6 → 5.7B`.
+
+### Step 5.0.1A — Architecture audit and provider/data readiness (start now; audit-only PR)
+
+- Audit existing accounts/auth, D1 schema, Worker routes, flight alerts, FlightByte notifications, cron jobs, provider integrations, secrets, quotas and UI.
+- Reuse existing user identity, D1, Worker and audit logs. Do not create another user/account system.
+- Preserve existing Flight Price Alert and FlightByte flight-status notifications as distinct capabilities.
+- Confirm provider rights, API semantics, coverage, freshness, rate limits, storage/history rights and costs before ingestion.
+- Hotel provider remains unconfigured until a real provider test proves room availability, total stay price including taxes/mandatory fees, room/occupancy details and cancellation conditions.
+- Deliver reviewed architecture, data contracts, threat/privacy review, cost/quota model and migration plan before feature implementation.
+
+**Gate:** audit and architecture accepted; no feature code or provider purchase is implied by this audit.
+
+### Step 5.0.1B — Shared Smart Alert foundation (after 5.7A security foundation and relevant 5.3/5.1 account/API integration)
+
+- Use the existing account/session and authorization model.
+- Introduce one shared alert lifecycle and one account-scoped Smart Alert Center.
+- Support create/list/detail/edit/pause/resume/cancel, consent, expiry, audit and per-user limits.
+- Refactor the existing flight price alert behind a compatibility adapter; do not break its current API/UI during migration.
+- Keep FlightByte status notifications as a separate event source, surfaced through the shared center without duplicating or replacing their source-of-truth tables.
+- Add a durable notification outbox, idempotency/deduplication, retry and delivery status. Reuse Resend for email where already configured. Add Web Push only after permission/subscription lifecycle and Android/iOS browser testing. SMS/WhatsApp are deferred pending provider and cost approval.
+
+**Gate:** account isolation, migration/rollback, API contract, notification dedupe/retry and end-to-end tests pass.
+
+### Step 5.0.1C — Real-data Flight Smart Alert
+
+- Expand flight criteria only where provider fields support them: origin/destination, dates, return, passengers, cabin, stops, budget, price-drop threshold and last-minute windows.
+- Capture provenance-rich, timestamped real provider observations and maintain an honest distinction between cached/search estimates and live revalidated bookable offers.
+- A last-minute alert may fire only after a provider confirms current bookability and the remaining time is sufficient for purchase/check-in. Flight schedule/status alone is not seat inventory.
+- Respect provider quotas and batch polling; never claim guaranteed availability or final price from a cached fare.
+
+**Gate:** real provider contract/rights verified, price freshness and revalidation behavior tested, false/stale alert suppression verified.
+
+### Step 5.0.1D — Hotel Smart Alert (only after a qualified hotel provider is approved)
+
+- Integrate a server-side hotel provider adapter only after exact provider, commercial rights, country coverage, costs, quotas and owner approval are recorded.
+- Support destination, check-in/out, guests, rooms, budget, category, amenities, refundability and supported last-minute windows.
+- A match must include currently available room/offer, total stay price, taxes/mandatory fees, currency, occupancy, room type, cancellation terms and quote expiry.
+- Suppress or clearly qualify alerts if any material availability/price field cannot be verified. Do not use affiliate links or scraped pages as proof of live room availability.
+
+**Gate:** successful real provider test quotes across supported markets and end-to-end revalidation, with no synthetic inventory or prices.
+
+### Step 5.0.1E — Shared FLYSMART AI Price Intelligence Engine (data-gated; after real observations accumulate)
+
+- Build one shared engine with two specialized pipelines: **Flight Pricing Model** and **Hotel Pricing Model**. Do not build two independent AI platforms.
+- Common services: observation quality/provenance, feature and cohort definitions, model registry, backtesting, confidence calibration, drift monitoring, release gates and auditability.
+- First establish deterministic price-drop matching and baseline evaluation. This is not predictive AI.
+- Do not train, publish predictions, recommend “best time to book”, or produce a predictive Deal Score until there is sufficient legally usable real price history.
+- Evaluate against time-ordered held-out real data and a documented baseline. Report MAE/WAPE or suitable metrics, calibration/interval coverage, sample size, geography, seasonality and forecast horizon separately for flight and hotel.
+- Forecasts are visible only for segments that pass predeclared quality thresholds and freshness/coverage gates. Otherwise return “insufficient data” or “forecast unavailable”; never imply certainty.
+- Deal Score bands (0–100) remain disabled until the scoring cohort, evidence window and calibration are independently testable.
+
+**Gate:** independently reproducible evaluation meets predeclared domain-specific quality thresholds; production monitoring can automatically disable degraded forecasts.
+
+### Cross-cutting release conditions
+
+- No fabricated prices, inventory, historical observations, ratings or deals.
+- No paid provider/API without presenting exact provider, cost, quota/limits, rights and rationale and receiving explicit owner approval.
+- Keep all alert and observation records scoped to the existing account; minimize personal data and provide consent/retention/deletion controls.
+- Never merge or deploy without explicit owner approval and a release evidence summary.
+- The web platform remains the shared product surface; do not create separate account or mobile-only backend systems.
+
+**Current Step 5.0.1 status:** architecture audit document is drafted in PR #253. Steps 5.0.1B–E are roadmap-only and have not been implemented. The audit PR is based on the Step 5.0 feature branch and must be reviewed with that dependency chain; it is not a production release.
