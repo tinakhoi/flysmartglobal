@@ -19,12 +19,13 @@ CREATE TABLE IF NOT EXISTS merchant_statements (
   finalized_at TEXT,
   created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
   updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
-  UNIQUE(business_id,currency,period_start,period_end),
   CHECK(period_end>period_start),
   CHECK((status='finalized' AND finalized_by IS NOT NULL AND finalized_at IS NOT NULL) OR status!='finalized')
 );
 CREATE INDEX IF NOT EXISTS idx_merchant_statements_business_period
   ON merchant_statements(business_id,currency,period_start DESC,period_end DESC,status);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_merchant_statement_active_period
+  ON merchant_statements(business_id,currency,period_start,period_end) WHERE status IN ('draft','finalized');
 
 CREATE TABLE IF NOT EXISTS merchant_statement_lines (
   id TEXT PRIMARY KEY,
@@ -96,7 +97,7 @@ BEGIN SELECT RAISE(ABORT,'finalized merchant statement totals are immutable'); E
 
 CREATE TABLE IF NOT EXISTS merchant_invoices (
   id TEXT PRIMARY KEY,
-  statement_id TEXT NOT NULL UNIQUE REFERENCES merchant_statements(id) ON DELETE RESTRICT,
+  statement_id TEXT NOT NULL REFERENCES merchant_statements(id) ON DELETE RESTRICT,
   business_id TEXT NOT NULL REFERENCES businesses(id) ON DELETE RESTRICT,
   proforma_number TEXT NOT NULL UNIQUE,
   invoice_number TEXT UNIQUE,
@@ -120,6 +121,8 @@ CREATE TABLE IF NOT EXISTS merchant_invoices (
 );
 CREATE INDEX IF NOT EXISTS idx_merchant_invoices_business_status
   ON merchant_invoices(business_id,status,created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_merchant_invoices_statement_status
+  ON merchant_invoices(statement_id,status,created_at DESC);
 
 CREATE TRIGGER IF NOT EXISTS trg_merchant_invoice_tax_gate
 BEFORE UPDATE OF status ON merchant_invoices
