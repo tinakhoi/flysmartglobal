@@ -179,12 +179,12 @@ test("admin legal read and review endpoints use per-admin fail-closed rate limit
 
 test("manual global source sync and discovery are per-admin throttled and fail closed", () => {
   const sync = routeBlock('if(path==="/api/admin/legal/source-sync/run"&&method==="POST")', "const legalSourceSnapshotsMatch=path.match");
-  assert.match(sync, /legal-global-source-sync\\|"\\+user\\.id/);
-  assert.match(sync, /attempted_at>datetime\\('now','-10 minutes'\\)/);
-  assert.match(sync, /SOURCE_SYNC_COOLDOWN/);
-  assert.match(sync, /D1_DAILY_ROW_READ_LIMIT/);
+  assert.ok(sync.includes('legal-global-source-sync|"+user.id'));
+  assert.ok(sync.includes("attempted_at>datetime('now','-10 minutes')"));
+  assert.ok(sync.includes("SOURCE_SYNC_COOLDOWN"));
+  assert.ok(sync.includes("D1_DAILY_ROW_READ_LIMIT"));
   const discovery = routeBlock('if(path==="/api/admin/legal/discover"&&method==="POST")', 'if(path==="/api/admin/legal/changes"');
-  assert.match(discovery, /legal-source-discovery\\|"\\+user\\.id/);
-  assert.match(discovery, /attempted_at>datetime\\('now','-1 minute'\\)/);
-  assert.match(discovery, /SOURCE_DISCOVERY_RATE_LIMIT_UNAVAILABLE/);
+  assert.ok(discovery.includes('legal-source-discovery|"+user.id'));
+  assert.ok(discovery.includes("attempted_at>datetime('now','-1 minute')"));
+  assert.ok(discovery.includes("SOURCE_DISCOVERY_RATE_LIMIT_UNAVAILABLE"));
 });
