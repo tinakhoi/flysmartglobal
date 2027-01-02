@@ -6,7 +6,7 @@ import { handleMerchantRegistrationRoutes } from "../src/merchant-registration.j
 const APP_ID = "00000000-0000-4000-8000-000000000001";
 const BUSINESS_ID = "00000000-0000-4000-8000-000000000002";
 
-function makeEnv({role="super_admin",appStatus="submitted",documents={registration_count:1,identity_count:1},batchChanges=[1,1]}={}) {
+function makeEnv({role="super_admin",appStatus="submitted",documents={registration_count:1,identity_count:1},batchChanges=[1,1],member={member_role:"owner",status:"active"}}={}) {
   const statements=[];
   const env={DB:{
     prepare(sql) {
@@ -16,7 +16,7 @@ function makeEnv({role="super_admin",appStatus="submitted",documents={registrati
           if(sql.includes("SELECT id,business_id,status FROM business_applications"))return {id:APP_ID,business_id:BUSINESS_ID,status:appStatus};
           if(sql.includes("SELECT id,status FROM business_applications WHERE business_id=?"))return {id:APP_ID,status:appStatus};
           if(sql.includes("COUNT(DISTINCT CASE"))return documents;
-          if(sql.includes("SELECT member_role,status FROM business_members"))return {member_role:"owner",status:"active"};
+          if(sql.includes("SELECT member_role,status FROM business_members"))return member;
           return null;
         },
         async run(){statements.push({kind:"run",sql,params:this.params});return {meta:{changes:1}};}
@@ -87,4 +87,41 @@ test("Worker merchant registration dispatch is behind authentication and fail-cl
   assert.ok(authGate >= 0 && userLimit > authGate && adminLimit > authGate && dispatch > userLimit && dispatch > adminLimit);
   assert.ok(source.slice(source.indexOf('if(path.startsWith("/api/admin/merchant-applications")'), dispatch).includes('!["admin","super_admin"].includes(user.role)'));
   assert.ok(source.includes('import { handleMerchantRegistrationRoutes } from "./merchant-registration.js"'));
+});
+
+
+test("merchant business and branch access requires active membership and an authorized role", async () => {
+  const suspended = makeEnv({ member: { member_role: "owner", status: "suspended" } });
+  const branchPath = "/api/merchant/businesses/" + BUSINESS_ID + "/branches";
+  const suspendedRead = await handleMerchantRegistrationRoutes({
+    request: request(branchPath, undefined), env: suspended.env, path: branchPath, method: "GET", user: suspended.user, headers: {}
+  });
+  assert.equal(suspendedRead.status, 403);
+  assert.ok(suspended.statements.some(item => item.sql.includes("SELECT member_role,status FROM business_members")));
+
+  const staff = makeEnv({ member: { member_role: "staff", status: "active" } });
+  const staffWrite = await handleMerchantRegistrationRoutes({
+    request: request(branchPath, {}), env: staff.env, path: branchPath, method: "POST", user: staff.user, headers: {}
+  });
+  assert.equal(staffWrite.status, 403, "staff cannot create branches");
+  assert.equal(staff.statements.some(item => item.kind === "run" || item.kind === "batch"), false);
+
+  const nonMember = makeEnv({ member: null });
+  const businessPath = "/api/merchant/businesses/" + BUSINESS_ID;
+  const hidden = await handleMerchantRegistrationRoutes({
+    request: request(businessPath, undefined), env: nonMember.env, path: businessPath, method: "GET", user: nonMember.user, headers: {}
+  });
+  assert.equal(hidden.status, 404, "a non-member cannot enumerate another merchant's business");
+  const scoped = nonMember.statements.find(item => item.kind === "first");
+  assert.ok(scoped.sql.includes("WHERE b.id=? AND m.user_id=? AND m.status='active'"));
+  assert.deepEqual(scoped.params, [BUSINESS_ID, nonMember.user.id]);
+});
+
+test("merchant source enforces owner scope, clean evidence and hidden publication until human approval", async () => {
+  const source = await readFile(new URL("../src/merchant-registration.js", import.meta.url), "utf8");
+  assert.ok(source.includes("WHERE m.user_id=? AND m.status='active'"));
+  assert.ok(source.includes("WHERE b.id=? AND m.user_id=? AND m.status='active'"));
+  assert.ok(source.includes("document_status='clean'"));
+  assert.ok(source.includes('Only the platform Owner/Super Admin can make a final verification decision.'));
+  assert.ok(source.includes('publicationStatus: "hidden"'));
 });
