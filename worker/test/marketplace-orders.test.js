@@ -69,13 +69,14 @@ test("checkout creates one merchant pickup intent with idempotency and no FSG pa
 });
 
 test("checkout returns an existing order for a repeated idempotency key",async()=>{
-  const previous={id:ORDER,status:"pending_merchant_acceptance",currency:"MXN",subtotal_minor:250000,total_minor:250000,payment_status:"not_processed_by_fsg"};
+  const previous={id:ORDER,status:"pending_merchant_acceptance",currency:"MXN",subtotal_minor:250000,total_minor:250000,payment_status:"not_processed_by_fsg",merchant_payment_status:"unconfirmed"};
   const {env,statements}=makeEnv({existingOrder:previous});
   const response=await handleMarketplaceOrderRoutes({request:req("/api/orders","POST",{businessId:BUSINESS,branchId:BRANCH,paymentOption:"cash_at_store",idempotencyKey:"checkout-key-0001"}),env,path:"/api/orders",method:"POST",user,headers:{}});
   const data=await response.json();
   assert.equal(response.status,200);
   assert.equal(data.created,false);
   assert.equal(data.order.id,ORDER);
+  assert.equal(data.order.merchant_payment_status,"unconfirmed");
   assert.equal(statements.some(item=>item.kind==="batch"),false);
 });
 
