@@ -202,8 +202,26 @@ test("FlightByte lookup uses the Worker secret and returns the provider flight s
 });
 
 
-test("OAG Flight Info v2 schedule status is ready when the server-side subscription key exists",async()=>{
-  const response=await worker.fetch(new Request("https://api.example.test/api/aviation/schedule-provider-status"),envWithDb({OAG_SUBSCRIPTION_KEY:"oag-server-side-test-subscription",OAG_PUBLIC_REDISTRIBUTION_APPROVED:"true",OAG_PUBLIC_REDISTRIBUTION_LICENSE_ID:"TEST-REDISTRIBUTION-APPROVAL"}));
+test("OAG subscription credentials alone do not make public schedules ready",async()=>{
+  const response=await worker.fetch(new Request("https://api.example.test/api/aviation/schedule-provider-status"),envWithDb({
+    OAG_SUBSCRIPTION_KEY:"oag-server-side-test-subscription"
+  }));
+  const body=await response.json();
+  assert.equal(response.status,200);
+  assert.equal(body.status,"SCHEDULE_PROVIDER_NOT_CONFIGURED");
+  assert.equal(body.configured,false);
+  assert.equal(body.provider,null);
+  assert.equal(body.credentialConfigured,true);
+  assert.equal(body.primaryConfigured,false);
+  assert.equal(body.publicRedistributionApproved,false);
+});
+
+test("OAG public schedule readiness requires explicit redistribution approval reference",async()=>{
+  const response=await worker.fetch(new Request("https://api.example.test/api/aviation/schedule-provider-status"),envWithDb({
+    OAG_SUBSCRIPTION_KEY:"oag-server-side-test-subscription",
+    OAG_PUBLIC_REDISTRIBUTION_APPROVED:"true",
+    OAG_PUBLIC_REDISTRIBUTION_LICENSE_ID:"TEST-REDISTRIBUTION-APPROVAL"
+  }));
   const body=await response.json();
   assert.equal(response.status,200);
   assert.equal(body.status,"READY");
