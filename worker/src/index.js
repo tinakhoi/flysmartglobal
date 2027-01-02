@@ -11,7 +11,7 @@ import { checkVisaReadiness, getVisaRuleCoverage, answerVisaQuestion, SUPPORTED_
 import { runFlightPriceAlerts, validateAlertInput } from "./price-alerts.js";
 import { validateAffiliateEvent } from "./affiliate-events.js";
 import { syncTravelpayoutsFinance } from "./travelpayouts-finance.js";
-import { normalizeAirport, normalizeAirline, normalizeFlightAwareSchedule, isFlightAwareCommercialScheduleEnabled, normalizeOagFlightInfo, isOagSubscriptionConfigured, validateFlightLookup } from "./aviation.js";
+import { normalizeAirport, normalizeAirline, normalizeFlightAwareSchedule, isFlightAwareCommercialScheduleEnabled, normalizeOagFlightInfo, isOagSubscriptionConfigured, isOagPublicRedistributionApproved, validateFlightLookup } from "./aviation.js";
 import { getVisaDocumentTypes, getVisaIntelligenceBundle, syncGlobalVisaSources, listGlobalVisaSyncFailures } from "./global-visa-catalogue.js";
 import { receiveFlightByteWebhook, retryPendingFlightByteEvents } from "./flightbyte-webhook.js";
 import { createFlightWatch, listFlightWatches, cancelFlightWatch, listFlightNotifications, markFlightNotificationRead } from "./flightbyte-trip-watches.js";
@@ -939,9 +939,10 @@ async function handle(request,env,executionCtx){
     const airlineIcao=String(url.searchParams.get("airlineIcao")||"").trim().toUpperCase();
     const date=String(url.searchParams.get("date")||"").trim();
     if(!/^[A-Z]{3}$/.test(airport)||(!/^[A-Z0-9]{2}$/.test(airline)&&!(/^[A-Z]{3}$/.test(airlineIcao)&&!airline))||(airline&&!/^[A-Z0-9]{2}$/.test(airline))||(airlineIcao&&!/^[A-Z]{3}$/.test(airlineIcao))||!/^\d{4}-\d{2}-\d{2}$/.test(date)||!validDate(date))return fail("Choose a valid destination airport, IATA or ICAO airline code and travel date.");
-    const oagConfigured=isOagSubscriptionConfigured(env);
+    // OAG credentials alone do not authorize public redistribution of evaluation/subscription schedule data.
+    const oagConfigured=isOagSubscriptionConfigured(env)&&isOagPublicRedistributionApproved(env);
     const flightAwareConfigured=isFlightAwareCommercialScheduleEnabled(env);
-    if(!oagConfigured&&!flightAwareConfigured)return json({ok:true,status:"SCHEDULE_PROVIDER_NOT_CONFIGURED",provider:null,flights:[],message:"Live schedules require the OAG_SUBSCRIPTION_KEY Worker secret. No flight numbers or times are guessed."},200,headers);
+    if(!oagConfigured&&!flightAwareConfigured)return json({ok:true,status:"SCHEDULE_PROVIDER_NOT_CONFIGURED",provider:null,flights:[],message:"Public live schedules are unavailable until OAG redistribution rights or a FlightAware commercial licence are explicitly confirmed. No flight numbers or times are guessed."},200,headers);
     const today=new Date().toISOString().slice(0,10);
     const operator=airlineIcao||airline;
 
