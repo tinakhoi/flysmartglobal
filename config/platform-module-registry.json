@@ -447,6 +447,45 @@
       "notes": "AI chat at /api/chat receives transient private traveler-profile context only for the authenticated owner with explicit, revocable AI-sharing consent. Anonymous users and owners without consent receive no saved-profile context. This does not mean profile context is yet wired into Visa Assistant, Trip Planner or My Trips. Preserve provider grounding, no fabricated live facts, and no self-approval of legal or booking decisions."
     },
     {
+      "id": "travel-safe-governance",
+      "name": "FLYSMART TRAVEL SAFE — Offline Maps, POI Packs & Data Governance",
+      "frontend": [
+        "travel-safe/offline-search.js",
+        "travel-safe/offline-map-packs.js",
+        "travel-safe/offline-map-ui.js",
+        "travel-safe/offline-routing.js",
+        "travel-safe/pack-download.js",
+        "travel-safe/offline-search-ui.js",
+        "admin-travel-safe-registry.js",
+        "index.html",
+        "admin/index.html"
+      ],
+      "worker": [
+        "worker/src/index.js",
+        "worker/src/travel-safe-registry.js"
+      ],
+      "clientApi": [
+        "/api/admin/travel-safe/registry",
+        "/api/admin/travel-safe/registry/review"
+      ],
+      "workerApi": [
+        "/api/admin/travel-safe/registry",
+        "/api/admin/travel-safe/registry/review"
+      ],
+      "providers": [
+        "OpenStreetMap ODbL candidate",
+        "GeoNames CC BY candidate",
+        "Natural Earth public-domain terms candidate"
+      ],
+      "shared": [
+        "admin-operations",
+        "PWA service worker",
+        "offline storage and signed pack verification"
+      ],
+      "status": "source_present",
+      "notes": "Candidate-only source/licence governance is integrated. Public map, POI and routing catalogues remain empty until real dataset rights, provenance, attribution and publisher signing are reviewed. Admin approval is Super Admin-only; registry writes and audit are atomic."
+    },
+    {
       "id": "admin-operations",
       "name": "Admin, Governance & Operations",
       "frontend": [
