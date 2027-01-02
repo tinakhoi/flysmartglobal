@@ -191,8 +191,8 @@ test("manual global source sync and discovery are per-admin throttled and fail c
 
 test("administrator-triggered affiliate finance sync is rate limited before provider work", () => {
   const block = routeBlock('if(path==="/api/admin/affiliate/sync"&&method==="POST")', 'if(path==="/api/admin/audit-logs"');
-  assert.match(block, /!\\["admin","super_admin"\\]\\.includes\\(user\\.role\\)/);
+  assert.ok(block.includes('if(!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);'));
   assert.ok(block.includes('adminOperationsRateLimitResponse(env,user,"affiliate-finance-sync",1,headers)'));
-  assert.match(block, /if\\(rateLimitResponse\\)return rateLimitResponse/);
+  assert.ok(block.includes("if(rateLimitResponse)return rateLimitResponse"));
   assert.ok(block.indexOf("rateLimitResponse") < block.indexOf("syncTravelpayoutsFinance(env)"));
 });
