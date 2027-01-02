@@ -161,14 +161,21 @@
     return 6371.0088 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
   }
 
+  function validSourceUrl(value) {
+    try {
+      const url = new URL(String(value || ""));
+      return url.protocol === "https:" && !!url.hostname && !url.username && !url.password;
+    } catch (_) { return false; }
+  }
+
   function validPlace(place) {
     return !!place && typeof place.id === "string" && place.id.length > 0 &&
       typeof place.name === "string" && place.name.trim().length > 0 &&
       CATEGORIES.includes(place.category) &&
       Number.isFinite(Number(place.latitude)) && Number.isFinite(Number(place.longitude)) &&
       Math.abs(Number(place.latitude)) <= 90 && Math.abs(Number(place.longitude)) <= 180 &&
-      typeof place.source_id === "string" && typeof place.source_url === "string" &&
-      /^https?:\/\//i.test(place.source_url) && typeof place.license_id === "string" &&
+      typeof place.source_id === "string" && validSourceUrl(place.source_url) &&
+      typeof place.license_id === "string" &&
       ["verified", "source_reported", "unverified", "outdated", "conflicting"].includes(place.verification_status) &&
       (place.verification_status !== "verified" || (!!place.verified_at && !!place.verified_by && !!place.verification_method));
   }
@@ -430,6 +437,8 @@
     categories: CATEGORIES.slice(),
     verifyPublisherSignature: verifyManifestSignature,
     normalize,
+    validPlace,
+    validSourceUrl,
     distanceKm,
     createStore,
     async search(query, options) { return createStore().search(query, options); },
