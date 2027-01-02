@@ -43,7 +43,7 @@ test("admin visa route creation validates profile scope, authority and source be
 });
 
 test("admin visa office and route endpoints enforce fail-closed per-admin rate limits", () => {
-  assert.match(source, /async function adminVisaRateLimitResponse\(env,user,scope,limit,headers\)/);
+  assert.match(source, /async function adminOperationsRateLimitResponse\(env,user,scope,limit,headers\)/);
   assert.match(source, /admin-visa\|"\+scope\+"\|"\+user\.id/);
   assert.match(source, /attempted_at>datetime\('now','-1 minute'\)\)<\d+/);
   assert.match(source, /temporarily unavailable\. No data was read or changed\./);
@@ -55,15 +55,15 @@ test("admin visa office and route endpoints enforce fail-closed per-admin rate l
   ];
   for (const [marker, scope, limit] of cases) {
     const handler = block('if(path==="/api/admin/visa/' + marker + ')');
-    assert.match(handler, new RegExp('adminVisaRateLimitResponse\\(env,user,"' + scope + '",' + limit + ',headers\\)'), scope + ' must be rate limited');
+    assert.match(handler, new RegExp('adminOperationsRateLimitResponse\\(env,user,"' + scope + '",' + limit + ',headers\\)'), scope + ' must be rate limited');
     assert.match(handler, /if\(rateLimitResponse\)return rateLimitResponse/);
   }
   const routeReview = source.slice(source.indexOf('if(/^[0-9a-fA-F-]{36}$/.test(visaAppRouteId)&&method==="POST"){'), source.indexOf('const visaAppOfficeId='));
   const officeReviewStart = source.indexOf('if(/^[0-9a-fA-F-]{36}$/.test(visaAppOfficeId)&&method==="POST"){');
   const officeReviewEnd = source.indexOf('\n  if(', officeReviewStart + 1);
   const officeReview = source.slice(officeReviewStart, officeReviewEnd < 0 ? officeReviewStart + 9000 : officeReviewEnd);
-  assert.match(routeReview, /adminVisaRateLimitResponse\(env,user,"routes-review",10,headers\)/);
-  assert.match(officeReview, /adminVisaRateLimitResponse\(env,user,"offices-review",10,headers\)/);
+  assert.match(routeReview, /adminOperationsRateLimitResponse\(env,user,"routes-review",10,headers\)/);
+  assert.match(officeReview, /adminOperationsRateLimitResponse\(env,user,"offices-review",10,headers\)/);
   assert.equal((routeReview.match(/const rateLimitResponse=/g)||[]).length, 1, "route review must declare one rate-limit response");
   assert.equal((officeReview.match(/const rateLimitResponse=/g)||[]).length, 1, "office review must declare one rate-limit response");
 });
