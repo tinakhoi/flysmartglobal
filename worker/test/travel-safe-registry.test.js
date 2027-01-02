@@ -27,6 +27,7 @@ function fakeDb(options = {}) {
     },
     prepare(sql) {
       const statement = {
+        sql,
         args: [],
         bind(...args) { this.args = args; return this; },
         async first() {
