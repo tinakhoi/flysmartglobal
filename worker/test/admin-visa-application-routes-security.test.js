@@ -21,7 +21,7 @@ test("admin visa office and application route reads are role-gated and bounded",
 });
 
 test("admin visa office creation validates official HTTPS provenance and creates a draft", () => {
-  const handler = block('if(path==="/api/admin/visa/application-offices"&&method==="POST")');
+  const handler = block('if(path==="/api/admin/visa/application-offices"&&method==="POST")','if(path==="/api/admin/visa/application-routes"&&method==="POST")');
   assert.match(handler, /!user\|\|!\["admin","super_admin"\]\.includes\(user\.role\)/);
   assert.match(handler, /safeVisaHttps\(b\.sourceUrl\)/);
   assert.match(handler, /validDate\(b\.effectiveFrom\)/);
@@ -31,7 +31,7 @@ test("admin visa office creation validates official HTTPS provenance and creates
 });
 
 test("admin visa route creation validates profile scope, authority and source before persistence", () => {
-  const handler = block('if(path==="/api/admin/visa/application-routes"&&method==="POST")');
+  const handler = block('if(path==="/api/admin/visa/application-routes"&&method==="POST")','const visaAppRouteId=');
   assert.match(handler, /!user\|\|!\["admin","super_admin"\]\.includes\(user\.role\)/);
   assert.match(handler, /safeVisaHttps\(b\.authorityUrl\)/);
   assert.match(handler, /safeVisaHttps\(b\.sourceUrl\)/);
