@@ -20,7 +20,7 @@ test("pre-caches the pinned MapLibre and PMTiles runtime assets without making t
     "https://unpkg.com/pmtiles@4.5.0/dist/pmtiles.js"
   ]) assert.ok(worker.includes(asset), "missing offline renderer asset: " + asset);
   assert.match(worker, /Promise\.allSettled\(MAP_VENDOR_ASSETS\.map/);
-  assert.match(worker, /cache\.put\(request, response\)/);
+  assert.match(worker, /cache\.put\(request,\s*response\)/);
 });
 
 test("serves cached map vendor assets when the device is offline", () => {
