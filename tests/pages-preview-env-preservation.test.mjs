@@ -63,6 +63,8 @@ test("docs-only pull requests skip Pages deployment while Pages-affecting change
   assert.ok(detectStart >= 0 && deployStart > detectStart, "preview scope must be detected before Pages deployment");
   const detectEnd = workflow.indexOf("- name:", detectStart + 10);
   const detect = workflow.slice(detectStart, detectEnd);
+  assert.match(detect, /if: github.event_name == 'pull_request'/);
+  assert.doesNotMatch(detect, /steps\.preview_scope\.outputs\.required/, "scope detection must not depend on its own output");
   assert.match(detect, /git diff --name-only FETCH_HEAD HEAD/);
   assert.match(detect, /required=true/);
   assert.match(detect, /required=false/);
