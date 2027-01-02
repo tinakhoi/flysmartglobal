@@ -347,7 +347,7 @@ test("admin analytics, audit, directory and notification operations fail closed 
     ["/api/admin/overview", "GET", undefined],
     ["/api/admin/users", "GET", undefined]
   ];
-  const protectedQuery = /SELECT COUNT\(\*)(?:\s+AS\s+total|\s+n)?\s+FROM (?:users|trips|affiliate_events|affiliate_clicks|audit_logs)|FROM audit_logs a|FROM admin_system_settings|FROM trips|FROM affiliate_events|FROM affiliate_clicks|FROM affiliate_payouts|SELECT id,email,role,status,created_at FROM users/i;
+  const protectedQuery = /SELECT COUNT\(\*\)(?:\s+AS\s+total|\s+n)?\s+FROM (?:users|trips|affiliate_events|affiliate_clicks|audit_logs)|FROM audit_logs a|FROM admin_system_settings|FROM trips|FROM affiliate_events|FROM affiliate_clicks|FROM affiliate_payouts|SELECT id,email,role,status,created_at FROM users/i;
   for (const [path, method, body] of cases) {
     const state = fixture({ failRateLimit: true });
     const cookie = await cookieFor(state.sessions, "admin-1", "session-fail-" + path.replace(/[^a-z0-9]/gi, ""));
