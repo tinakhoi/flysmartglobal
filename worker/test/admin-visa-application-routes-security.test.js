@@ -52,6 +52,8 @@ test("admin visa office and route endpoints enforce fail-closed per-admin rate l
     ['application-routes"&&method==="GET"', 'routes-read', 30],
     ['application-offices"&&method==="POST"', 'offices-write', 10],
     ['application-routes"&&method==="POST"', 'routes-write', 10],
+    ['if(/^[0-9a-fA-F-]{36}$/.test(visaAppRouteId)&&method==="POST"){', 'route-review', 10],
+    ['if(/^[0-9a-fA-F-]{36}$/.test(visaAppOfficeId)&&method==="POST"){', 'office-review', 10],
   ];
   for (const [marker, scope, limit] of cases) {
     const handler = block('if(path==="/api/admin/visa/' + marker + ')');
