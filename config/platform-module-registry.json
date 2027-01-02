@@ -201,7 +201,8 @@
         "/api/flight-notifications",
         "/api/visa/reports",
         "/api/visa/alerts",
-        "/api/traveler/profile"
+        "/api/traveler/profile",
+        "/api/traveler/profile/ai-sharing"
       ],
       "providers": [],
       "shared": [
