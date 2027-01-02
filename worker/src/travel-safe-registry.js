@@ -43,12 +43,35 @@ export async function reviewTravelSafeRegistry(env, actor, input) {
   }
   const now = new Date().toISOString();
   const status = decision === "approve" ? "approved" : decision === "reject" ? "rejected" : decision === "suspend" ? "suspended" : "needs_review";
+  // The state transition and its audit record must commit atomically. A separate
+  // UPDATE followed by INSERT could publish a source/licence without provenance.
+  let update;
   if (kind === "source") {
-    await env.DB.prepare("UPDATE travel_safe_sources SET source_status=?,reviewed_by=?,reviewed_at=?,review_note=?,updated_at=? WHERE id=?").bind(status,actor.id,now,note,now,id).run();
+    update = env.DB.prepare(
+      "UPDATE travel_safe_sources SET source_status=?,reviewed_by=?,reviewed_at=?,review_note=?,updated_at=? WHERE id=? AND license_id=? AND (?<>'approved' OR EXISTS (SELECT 1 FROM travel_safe_licenses WHERE id=? AND review_status='approved'))"
+    ).bind(status,actor.id,now,note,now,id,record.license_id || null,status,record.license_id || null);
   } else {
-    await env.DB.prepare("UPDATE travel_safe_licenses SET review_status=?,reviewed_by=?,reviewed_at=?,review_note=?,updated_at=? WHERE id=?").bind(status,actor.id,now,note,now,id).run();
+    // Optimistic guards prevent approving a licence whose terms/rights changed
+    // after the reviewer inspected the record above.
+    update = env.DB.prepare(
+      "UPDATE travel_safe_licenses SET review_status=?,reviewed_by=?,reviewed_at=?,review_note=?,updated_at=? WHERE id=? AND version IS ? AND rights_json IS ?"
+    ).bind(status,actor.id,now,note,now,id,record.version ?? null,record.rights_json ?? "{}");
   }
-  await env.DB.prepare("INSERT INTO travel_safe_registry_audit(id,actor_user_id,entity_type,entity_id,action,evidence_url,note,created_at) VALUES(?,?,?,?,?,?,?,?)").bind(crypto.randomUUID(),actor.id,kind, id, decision, evidenceUrl||null,note,now).run();
+  const audit = env.DB.prepare(
+    "INSERT INTO travel_safe_registry_audit(id,actor_user_id,entity_type,entity_id,action,evidence_url,note,created_at) SELECT ?,?,?,?,?,?,?,? WHERE changes()=1"
+  ).bind(crypto.randomUUID(),actor.id,kind,id,decision,evidenceUrl||null,note,now);
+  let results;
+  try {
+    results = await env.DB.batch([update,audit]);
+  } catch {
+    // D1 batch is transactional: failure rolls back both the state change and audit.
+    return {ok:false,status:503,error:"Travel Safe review could not be committed atomically. No publication change was accepted."};
+  }
+  const changed = Number(results?.[0]?.meta?.changes || 0);
+  const audited = Number(results?.[1]?.meta?.changes || 0);
+  if (changed !== 1 || audited !== 1) {
+    return {ok:false,status:409,error:"Travel Safe record changed during review. Refresh the registry and review it again."};
+  }
   return {ok:true,kind,id,decision,status};
 }
 export function travelSafeEvidenceUrlIsValid(value) { return validHttps(value); }
