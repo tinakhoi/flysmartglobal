@@ -20,6 +20,7 @@ function fakeDb(options = {}) {
     calls,
     prepare(sql) {
       const statement = {
+        sql,
         args: [],
         bind(...args) { this.args = args; return this; },
         async first() {
@@ -34,13 +35,19 @@ function fakeDb(options = {}) {
             return { review_status: licenseStatus };
           }
           return { id: this.args[0] };
-        },
-        async run() {
-          calls.push({ sql, args: this.args });
-          return { success: true, meta: { changes: 1 } };
         }
       };
       return statement;
+    },
+    async batch(statements) {
+      calls.push(...statements.map(({sql,args}) => ({sql,args})));
+      if (options.batchError) throw new Error("simulated D1 batch failure");
+      const changed = options.noUpdate ? 0 : 1;
+      const audited = options.noAudit || changed !== 1 ? 0 : 1;
+      return [
+        { success: true, meta: { changes: changed } },
+        { success: true, meta: { changes: audited } }
+      ];
     }
   };
   return db;
@@ -147,4 +154,39 @@ test("evidence URLs reject unsafe schemes and credentials", () => {
   assert.equal(travelSafeEvidenceUrlIsValid("https://example.gov/terms"), true);
   assert.equal(travelSafeEvidenceUrlIsValid("javascript:alert(1)"), false);
   assert.equal(travelSafeEvidenceUrlIsValid("https://user:pass@example.gov"), false);
+});
+
+
+test("review transition and audit are submitted as one atomic D1 batch", async () => {
+  const db = fakeDb();
+  const result = await reviewTravelSafeRegistry({ DB: db }, { id: "root-1", role: "super_admin" }, {
+    kind: "license", id: "lic-1", ...approval
+  });
+  assert.equal(result.ok, true);
+  assert.equal(db.calls.length, 2);
+  assert.match(db.calls[0].sql, /UPDATE travel_safe_licenses/);
+  assert.match(db.calls[0].sql, /rights_json IS \?/);
+  assert.match(db.calls[1].sql, /INSERT INTO travel_safe_registry_audit/);
+  assert.match(db.calls[1].sql, /WHERE changes\(\)=1/);
+});
+
+test("review rejects stale records and never reports success without the audit row", async () => {
+  const stale = await reviewTravelSafeRegistry({ DB: fakeDb({ noUpdate: true }) }, { id: "root-1", role: "super_admin" }, {
+    kind: "license", id: "lic-1", ...approval
+  });
+  assert.equal(stale.ok, false);
+  assert.equal(stale.status, 409);
+  const missingAudit = await reviewTravelSafeRegistry({ DB: fakeDb({ noAudit: true }) }, { id: "root-1", role: "super_admin" }, {
+    kind: "license", id: "lic-1", ...approval
+  });
+  assert.equal(missingAudit.ok, false);
+  assert.equal(missingAudit.status, 409);
+});
+
+test("D1 batch failure fails closed without claiming a registry review succeeded", async () => {
+  const result = await reviewTravelSafeRegistry({ DB: fakeDb({ batchError: true }) }, { id: "root-1", role: "super_admin" }, {
+    kind: "license", id: "lic-1", ...approval
+  });
+  assert.equal(result.ok, false);
+  assert.equal(result.status, 503);
 });
