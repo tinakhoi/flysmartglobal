@@ -88,26 +88,51 @@ async function calculateForOrder(env, order, actor) {
       paymentProcessedByFsg: false
     });
     if (!existing) {
-      await env.DB.prepare(
+      const inserted = await env.DB.prepare(
         "INSERT OR IGNORE INTO commission_calculations(id,order_id,business_id,currency,eligible_base_minor,commission_minor,status,calculation_snapshot_json,created_by) VALUES(?,?,?,?,?,NULL,'awaiting_agreement',?,?)"
       ).bind(calculationId, order.id, order.business_id, order.currency, base, snapshot, actor?.id || null).run();
       const saved = await env.DB.prepare(
         "SELECT id,order_id,business_id,agreement_id,currency,eligible_base_minor,commission_minor,status,calculation_snapshot_json,calculated_at FROM commission_calculations WHERE order_id=?"
       ).bind(order.id).first();
-      if (saved) await recordCalculationEvent(env, saved.id, actor, "awaiting_agreement", { orderId: order.id });
+      if (Number(inserted?.meta?.changes || 0) === 1 && saved) await recordCalculationEvent(env, saved.id, actor, "awaiting_agreement", { orderId: order.id });
       return saved || { id: calculationId, order_id: order.id, status: "awaiting_agreement" };
     }
     return existing;
   }
 
-  const commission = calculateCommissionAmount({
-    eligibleBaseMinor: base,
-    calculationModel: agreement.calculation_model,
-    rateBps: agreement.rate_bps,
-    fixedFeeMinor: agreement.fixed_fee_minor,
-    minimumFeeMinor: agreement.minimum_fee_minor,
-    maximumFeeMinor: agreement.maximum_fee_minor
-  });
+  let commission;
+  try {
+    commission = calculateCommissionAmount({
+      eligibleBaseMinor: base,
+      calculationModel: agreement.calculation_model,
+      rateBps: agreement.rate_bps,
+      fixedFeeMinor: agreement.fixed_fee_minor,
+      minimumFeeMinor: agreement.minimum_fee_minor,
+      maximumFeeMinor: agreement.maximum_fee_minor
+    });
+  } catch (error) {
+    const snapshot = JSON.stringify({
+      status: "review_required",
+      reason: text(error?.message || "Commission terms require review.", 240),
+      orderId: order.id, businessId: order.business_id, currency: order.currency,
+      eligibleBaseMinor: base, agreementId: agreement.id, orderCompletedAt: effectiveAt,
+      paymentProcessedByFsg: false
+    });
+    if (existing) {
+      await env.DB.prepare(
+        "UPDATE commission_calculations SET agreement_id=?,status='review_required',commission_minor=NULL,calculation_snapshot_json=?,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=? AND status IN ('awaiting_agreement','review_required')"
+      ).bind(agreement.id, snapshot, existing.id).run();
+    } else {
+      await env.DB.prepare(
+        "INSERT OR IGNORE INTO commission_calculations(id,order_id,business_id,agreement_id,currency,eligible_base_minor,commission_minor,status,calculation_snapshot_json,created_by) VALUES(?,?,?,?,?,?,NULL,'review_required',?,?)"
+      ).bind(calculationId, order.id, order.business_id, agreement.id, order.currency, base, snapshot, actor?.id || null).run();
+    }
+    const saved = await env.DB.prepare(
+      "SELECT id,order_id,business_id,agreement_id,currency,eligible_base_minor,commission_minor,status,calculation_snapshot_json,calculated_at FROM commission_calculations WHERE order_id=?"
+    ).bind(order.id).first();
+    if (saved?.status === "review_required") await recordCalculationEvent(env, saved.id, actor, "review_required", { agreementId: agreement.id, reason: text(error?.message || "Terms require review.", 240) });
+    return saved;
+  }
   const snapshot = JSON.stringify({
     orderId: order.id,
     businessId: order.business_id,
@@ -140,13 +165,13 @@ async function calculateForOrder(env, order, actor) {
       await recordCalculationEvent(env, existing.id, actor, "calculated", { agreementId: agreement.id, commissionMinor: commission });
     }
   } else if (!existing) {
-    await env.DB.prepare(
+    const inserted = await env.DB.prepare(
       "INSERT OR IGNORE INTO commission_calculations(id,order_id,business_id,agreement_id,currency,eligible_base_minor,commission_minor,status,calculation_snapshot_json,created_by,calculated_at) VALUES(?,?,?,?,?,?,?,'calculated',?,?,strftime('%Y-%m-%dT%H:%M:%fZ','now'))"
     ).bind(calculationId, order.id, order.business_id, agreement.id, order.currency, base, commission, snapshot, actor?.id || null).run();
     const saved = await env.DB.prepare(
       "SELECT id,status FROM commission_calculations WHERE order_id=?"
     ).bind(order.id).first();
-    if (saved?.status === "calculated") {
+    if (Number(inserted?.meta?.changes || 0) === 1 && saved?.status === "calculated") {
       await recordCalculationEvent(env, saved.id, actor, "calculated", { agreementId: agreement.id, commissionMinor: commission });
     }
   }
@@ -174,9 +199,7 @@ export async function handleMerchantFinanceRoutes({ request, env, path, method, 
     if (!/^[A-Za-z0-9._:-]{0,120}$/.test(reference)) return fail("Payment reference contains unsupported characters.", 400, headers);
     if (order.merchant_payment_status === "confirmed") {
       if (order.merchant_payment_method === method && order.merchant_payment_reference === reference) {
-        const calculation = await env.DB.prepare(
-          "SELECT id,status,commission_minor,currency FROM commission_calculations WHERE order_id=?"
-        ).bind(orderId).first();
+        const calculation = await calculateForOrder(env, order, user);
         return json({ ok: true, created: false, merchantPaymentStatus: "confirmed", paymentProcessedByFsg: false, commission: calculation || { status: "awaiting_agreement" } }, 200, headers);
       }
       return fail("Merchant payment was already confirmed; use a separately approved refund or dispute adjustment.", 409, headers);
@@ -299,7 +322,7 @@ export async function handleMerchantFinanceRoutes({ request, env, path, method, 
       "SELECT id,order_id,status FROM commission_calculations WHERE id=?"
     ).bind(recalculate[1]).first();
     if (!calculation) return fail("Commission calculation not found.", 404, headers);
-    if (calculation.status !== "awaiting_agreement") return fail("Only calculations awaiting an agreement can be recalculated.", 409, headers);
+    if (!["awaiting_agreement", "review_required"].includes(calculation.status)) return fail("Only calculations awaiting an agreement or manual review can be recalculated.", 409, headers);
     const order = await env.DB.prepare(
       "SELECT id,business_id,status,currency,subtotal_minor,merchant_payment_status,merchant_payment_method,merchant_payment_confirmed_by,merchant_payment_confirmed_at,completed_at,updated_at FROM orders WHERE id=?"
     ).bind(calculation.order_id).first();
