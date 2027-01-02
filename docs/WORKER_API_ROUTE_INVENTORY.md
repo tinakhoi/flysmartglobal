@@ -2,7 +2,7 @@
 
 Generated from `worker/src/index.js` plus the delegated `worker/src/merchant-registration.js` module on the Step 5.6 integration branch. Delegated module paths are listed separately because the top-level Worker dispatches them through one authenticated module handler. This is a source-derived inventory, not a security certification or live-provider verification.
 
-- Top-level Worker literal exact, `startsWith` and regex route matchers: **89** (82 exact, 6 prefix, 1 regex). Delegated merchant registration module matchers: **7** (3 exact, 4 regex).
+- Top-level Worker literal exact, `startsWith` and regex route matchers: **90** (82 exact, 7 prefix, 1 regex). Delegated merchant registration module matchers: **7** (3 exact, 4 regex).
 - Unmapped matcher owners: **0**.
 - Methods are listed only when a method comparison appears on the same source line. A missing method here does not mean the endpoint is method-agnostic; inspect its surrounding handler.
 - The broad `/api/` matcher is an authentication middleware guard, not a standalone endpoint.
@@ -96,6 +96,7 @@ Generated from `worker/src/index.js` plus the delegated `worker/src/merchant-reg
 | `/api/admin/users/role` | exact | POST | 1727 | admin-operations |
 | `/api/admin/travel-safe/registry` | exact | GET | 1785 | travel-safe-registry |
 | `/api/admin/travel-safe/registry/review` | exact | POST | 1791 | travel-safe-registry |
+| `/api/merchant/` | prefix | Non-GET writes receive per-user atomic rate limit before module dispatch | 1521 | merchant-registration |
 
 | `/api/safe-trip/` | prefix | Authentication required before Safe Trip handlers | 1529 | safety-emergency |
 | `/api/trips/{id}` | regex | PUT/DELETE on authenticated owner trip | 1601 | accounts-trips |
