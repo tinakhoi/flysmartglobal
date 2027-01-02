@@ -36,6 +36,9 @@ def main():
         "visa_application_offices": {"status", "reviewer_id", "last_verified_at"},
         "legal_updates": {"review_status", "reviewed_by", "reviewed_at"},
         "traveler_profiles": {"ai_share_consent_at"},
+        "travel_safe_licenses": {"license_key", "license_name", "version", "terms_url", "rights_json", "review_status", "reviewed_by", "reviewed_at"},
+        "travel_safe_sources": {"source_key", "homepage_url", "data_type", "country_scope", "license_id", "source_status", "verification_status", "last_checked_at", "reviewed_by", "reviewed_at"},
+        "travel_safe_registry_audit": {"actor_user_id", "entity_type", "entity_id", "action", "evidence_url", "note", "created_at"},
     }
     for table, required_columns in expected.items():
         rows = db.execute(f"PRAGMA table_info({table})").fetchall()
@@ -46,6 +49,35 @@ def main():
 
     if not any(name.startswith("0033_") for name in applied):
         raise AssertionError("Migration 0033 legal-source evidence migration was not applied")
+
+    # Step 5.0 registry candidates must remain pending human review.
+    if not any(name.startswith("0047_travel_safe_source_license_registry") for name in applied):
+        raise AssertionError("Step 5.0 Travel Safe registry migration 0047 was not applied")
+    for table, index_name in (
+        ("travel_safe_licenses", "idx_travel_safe_licenses_status"),
+        ("travel_safe_sources", "idx_travel_safe_sources_status"),
+        ("travel_safe_registry_audit", "idx_travel_safe_registry_audit_entity"),
+    ):
+        indexes = {row[1] for row in db.execute(f"PRAGMA index_list({table})").fetchall()}
+        if index_name not in indexes:
+            raise AssertionError(f"{table} is missing {index_name}")
+    import json
+    licenses = db.execute("SELECT license_key,terms_url,rights_json,review_status FROM travel_safe_licenses").fetchall()
+    if len(licenses) < 2:
+        raise AssertionError("Expected OSM and GeoNames licence candidates")
+    for key, terms_url, rights_json, status in licenses:
+        if not terms_url.startswith("https://") or not isinstance(json.loads(rights_json), dict):
+            raise AssertionError(f"Invalid licence candidate metadata: {key}")
+        if status != "pending":
+            raise AssertionError(f"Licence must remain pending human review: {key}")
+    sources = db.execute("SELECT source_key,source_status,verification_status,license_id FROM travel_safe_sources").fetchall()
+    if len(sources) < 2:
+        raise AssertionError("Expected OpenStreetMap and GeoNames source candidates")
+    for key, status, verification, license_id in sources:
+        if status != "candidate" or verification not in ("source_reported", "unverified") or not license_id:
+            raise AssertionError(f"Source must remain an unapproved, licence-linked candidate: {key}")
+    if db.execute("SELECT COUNT(*) FROM travel_safe_sources WHERE source_status='approved'").fetchone()[0]:
+        raise AssertionError("Seed source candidates must not be auto-approved")
 
     registry_indexes = {row[1] for row in db.execute("PRAGMA index_list(legal_sources)").fetchall()}
     if "idx_legal_sources_public_registry" not in registry_indexes:
