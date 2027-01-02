@@ -38,6 +38,11 @@ try {
   assert.equal(await page.evaluate(() => window.__FSG_TRAVEL_READINESS__), true, "recovery must set the initialization guard only after the action is restored");
   assert.equal(await page.locator("#fsg-readiness-launch").count(), 1, "recovery must create exactly one readiness launcher");
   assert.equal(await page.locator("#fsg-readiness-panel").count(), 1, "recovery must create exactly one readiness panel");
+  await page.locator("#fsg-home-quick-actions a[href='#fsg-readiness-panel']").click();
+  await page.locator("#fsg-readiness-panel.is-open").waitFor({ state: "visible" });
+  await page.locator("#fsg-readiness-panel [data-action='close']").first().click();
+  await page.locator("#fsg-readiness-panel.is-open").waitFor({ state: "detached", timeout: 1000 }).catch(async () => assert.equal(await page.locator("#fsg-readiness-panel").evaluate(el => el.classList.contains("is-open")), false));
+
 
   await page.locator("#fsg-home-quick-actions a[href='#fsg-readiness-panel']").click();
   assert.equal(await page.evaluate(() => location.pathname), "/", "hash-only Quick Booking actions must not be rewritten to a locale-prefixed route");
