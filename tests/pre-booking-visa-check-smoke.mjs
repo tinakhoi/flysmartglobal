@@ -30,10 +30,10 @@ try {
       body: JSON.stringify({ ok: true, sources: [{ id: "sample-source" }] })
     }));
     await page.route("**/api/aviation/airlines**", route => route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,status:"LIVE_AIRLINE_RESULTS",checkedAt:"2026-12-25T00:00:00Z",totalMatches:1,license:"ODbL-1.0",airlines:[{name:"Example Air",iataCode:"AB",icaoCode:"EXA",country:"Exampleland"},{name:"No IATA Air",iataCode:null,icaoCode:"NIA",country:"Exampleland"}]})}));
+    const publicOagScheduleRequests=[];
     await page.route("**/api/aviation/oag-flights**", route => {
-      const url=new URL(route.request().url()),carrier=url.searchParams.get("carrier");
-      const flight=carrier==="NIA"?{flightNumber:"NIA123",departureAirport:"JFK",arrivalAirport:"MEX",departureTime:"10:00"}:{flightNumber:"AB123",departureAirport:"JFK",arrivalAirport:"MEX",departureTime:"09:00"};
-      return route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,status:"OAG_SCHEDULE_RESULTS",checkedAt:"2026-12-25T00:00:00Z",provider:"OAG Flight Info v2",flights:[flight]})});
+      publicOagScheduleRequests.push(route.request().url());
+      return route.fulfill({status:403,contentType:"application/json",body:JSON.stringify({ok:false,error:"Public OAG redistribution is not enabled"})});
     });
     await page.route("**/api/aviation/flight-status**",route=>{
       const url=new URL(route.request().url());
@@ -106,19 +106,13 @@ try {
     await page.locator('#fsg-pv-form select[name="transitAirport"]').selectOption("YYZ",{timeout:15000});
     await page.locator("#pv-add-transit-stop").click();
     await page.locator('#pv-transit-stops .check select').nth(1).selectOption("airside");
-    await page.locator('#fsg-pv-form input[name="departureDate"]').fill("2027-04-10");
-    await page.waitForFunction(()=>Array.from(document.querySelector('#fsg-pv-form select[name="scheduledFlightNumber"]').options).some(option=>option.value==="AB123"));
-    const icaoScheduleResponse=page.waitForResponse(response=>response.url().includes("/api/aviation/oag-flights")&&new URL(response.url()).searchParams.get("carrier")==="NIA");
-    await page.locator('#fsg-pv-form select[name="airlineCode"]').selectOption("NIA");
-    const icaoResponse=await icaoScheduleResponse;
-    assert.equal(new URL(icaoResponse.url()).searchParams.get("carrier"),"NIA","OAG CarrierCode must accept an ICAO airline code");
-    await page.waitForFunction(()=>Array.from(document.querySelector("#fsg-pv-form select[name='scheduledFlightNumber']").options).some(option=>option.value==="NIA123"));
-    const iataScheduleResponse=page.waitForResponse(response=>response.url().includes("/api/aviation/oag-flights")&&new URL(response.url()).searchParams.get("carrier")==="AB");
-    await page.locator('#fsg-pv-form select[name="airlineCode"]').selectOption("AB");
-    const iataResponse=await iataScheduleResponse;
-    assert.equal(new URL(iataResponse.url()).searchParams.get("origin"),"JFK","OAG schedule search must include the selected departure airport");
-    await page.locator('#fsg-pv-form select[name="scheduledFlightNumber"]').selectOption("AB123");
-    await page.locator("#pv-verify-flight").click();
+     await page.locator('#fsg-pv-form input[name="departureDate"]').fill("2027-04-10");
+     await page.waitForFunction(()=>document.querySelector("#pv-schedule-status")?.textContent.includes("redistribution rights"));
+     const scheduleControl=page.locator('#fsg-pv-form select[name="scheduledFlightNumber"]');
+     assert.equal(await scheduleControl.isDisabled(),true,"public OAG schedule selection must remain disabled until redistribution rights are confirmed");
+     assert.equal(await scheduleControl.locator("option").count(),1,"no restricted OAG flight numbers may be exposed to travelers");
+     await page.locator('#fsg-pv-form input[name="flightNumber"]').fill("AB123");
+     await page.locator("#pv-verify-flight").click();
     await page.waitForFunction(()=>document.querySelector("#pv-flight-status")?.textContent.includes("FlightByte"));
     assert.deepEqual(flightLookups[0],{carrier:"AB",flightNumber:"123",date:"2027-04-10"},"known-flight lookup must split the selected IATA code from the flight number and use the travel date");
     await page.locator('#fsg-pv-form select[name="documentIssuer"]').selectOption("US");
@@ -165,7 +159,8 @@ try {
     assert.equal(submittedPayload.routeLegs.find(leg=>leg.countryCode==="CA"&&leg.airportCode==="YYZ").transitMode,"airside","each transit airport must preserve its own airside/landside mode");
     assert.equal(submittedPayload.airlineCode,"AB");
     assert.equal(submittedPayload.flightNumber,"AB123");
-    assert.match(await page.locator("#pv-schedule-status").textContent(),/OAG Flight Info v2/);
+    assert.match(await page.locator("#pv-schedule-status").textContent(),/redistribution rights/,"traveler must receive the public OAG licensing restriction");
+    assert.equal(publicOagScheduleRequests.length,0,"traveler-facing UI must not request restricted OAG schedule data");
     assert.equal(await page.locator("#pv-status-grid article").count(), 5,
       "visa, transit, airline boarding, border and alternative-passport readiness must remain separate");
     assert.ok((await page.locator("#pv-status-grid").textContent()).includes("Visa required"), "verified visa-required rule must be explicit");
