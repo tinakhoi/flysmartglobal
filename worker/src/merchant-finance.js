@@ -118,19 +118,22 @@ async function calculateForOrder(env, order, actor) {
       eligibleBaseMinor: base, agreementId: agreement.id, orderCompletedAt: effectiveAt,
       paymentProcessedByFsg: false
     });
+    let changed = false;
     if (existing) {
-      await env.DB.prepare(
+      const updated = await env.DB.prepare(
         "UPDATE commission_calculations SET agreement_id=?,status='review_required',commission_minor=NULL,calculation_snapshot_json=?,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=? AND status IN ('awaiting_agreement','review_required')"
       ).bind(agreement.id, snapshot, existing.id).run();
+      changed = Number(updated?.meta?.changes || 0) === 1;
     } else {
-      await env.DB.prepare(
+      const inserted = await env.DB.prepare(
         "INSERT OR IGNORE INTO commission_calculations(id,order_id,business_id,agreement_id,currency,eligible_base_minor,commission_minor,status,calculation_snapshot_json,created_by) VALUES(?,?,?,?,?,?,NULL,'review_required',?,?)"
       ).bind(calculationId, order.id, order.business_id, agreement.id, order.currency, base, snapshot, actor?.id || null).run();
+      changed = Number(inserted?.meta?.changes || 0) === 1;
     }
     const saved = await env.DB.prepare(
       "SELECT id,order_id,business_id,agreement_id,currency,eligible_base_minor,commission_minor,status,calculation_snapshot_json,calculated_at FROM commission_calculations WHERE order_id=?"
     ).bind(order.id).first();
-    if (saved?.status === "review_required" && !existing) await recordCalculationEvent(env, saved.id, actor, "review_required", { agreementId: agreement.id, reason: text(error?.message || "Terms require review.", 240) });
+    if (changed && saved) await recordCalculationEvent(env, saved.id, actor, "review_required", { agreementId: agreement.id, reason: text(error?.message || "Terms require review.", 240) });
     return saved;
   }
   const snapshot = JSON.stringify({
@@ -159,7 +162,7 @@ async function calculateForOrder(env, order, actor) {
   });
   if (existing && ["awaiting_agreement", "review_required"].includes(existing.status)) {
     const result = await env.DB.prepare(
-      "UPDATE commission_calculations SET agreement_id=?,commission_minor=?,status='calculated',calculation_snapshot_json=?,calculated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now'),updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=? AND status='awaiting_agreement'"
+      "UPDATE commission_calculations SET agreement_id=?,commission_minor=?,status='calculated',calculation_snapshot_json=?,calculated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now'),updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=? AND status IN ('awaiting_agreement','review_required')"
     ).bind(agreement.id, commission, snapshot, existing.id).run();
     if (Number(result?.meta?.changes || 0) === 1) {
       await recordCalculationEvent(env, existing.id, actor, "calculated", { agreementId: agreement.id, commissionMinor: commission });
