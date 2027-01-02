@@ -100,6 +100,22 @@ test("licence approval is blocked unless every required right is explicitly true
   assert.equal(db.calls.length, 0);
 });
 
+test("licence requiring attribution cannot be approved until attribution is implemented", async () => {
+  const rights = {commercial_use:true,storage_allowed:true,modification_allowed:true,redistribution_allowed:true,attribution_required:true,attribution_implemented:false,share_alike_required:false,share_alike_implemented:false};
+  const db = fakeDb({rights});
+  const result = await reviewTravelSafeRegistry({DB:db},{id:"root-1",role:"super_admin"},{kind:"license",id:"lic-1",...approval});
+  assert.equal(result.status,409);
+  assert.equal(db.batches.length,0);
+});
+
+test("public-domain licence with attribution explicitly not required can pass the attribution gate", async () => {
+  const rights = {commercial_use:true,storage_allowed:true,modification_allowed:true,redistribution_allowed:true,attribution_required:false,share_alike_required:false};
+  const db = fakeDb({rights});
+  const result = await reviewTravelSafeRegistry({DB:db},{id:"root-1",role:"super_admin"},{kind:"license",id:"lic-1",...approval});
+  assert.equal(result.ok,true);
+  assert.equal(result.status,"approved");
+  assert.equal(db.batches.length,1);
+});
 test("ODbL licence approval is blocked until share-alike compliance is implemented", async () => {
   const rights = { commercial_use:true, storage_allowed:true, modification_allowed:true, redistribution_allowed:true, attribution_required:true, attribution_implemented:true, share_alike_required:true, share_alike_implemented:false };
   const db = fakeDb({ rights });
