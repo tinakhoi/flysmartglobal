@@ -702,7 +702,7 @@ async function handle(request,env,executionCtx){
   const visaAppRouteId=path.startsWith("/api/admin/visa/application-routes/")&&path.endsWith("/review")?path.split("/")[5]:"";
   if(/^[0-9a-fA-F-]{36}$/.test(visaAppRouteId)&&method==="POST"){
     if(!user||!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
-    const rateLimitResponse=await adminVisaRateLimitResponse(env,user,"route-review",10,headers);
+    const rateLimitResponse=await adminVisaRateLimitResponse(env,user,"routes-review",10,headers);
     if(rateLimitResponse)return rateLimitResponse;
     const b=await body(request),decision=b?.decision;
     if(!["verify","future_effective","conflicting","withdraw"].includes(decision))return fail("Choose a supported review decision.",400);
@@ -732,7 +732,7 @@ async function handle(request,env,executionCtx){
   const visaAppOfficeId=path.startsWith("/api/admin/visa/application-offices/")&&path.endsWith("/review")?path.split("/")[5]:"";
   if(/^[0-9a-fA-F-]{36}$/.test(visaAppOfficeId)&&method==="POST"){
     if(!user||!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
-    const rateLimitResponse=await adminVisaRateLimitResponse(env,user,"office-review",10,headers);
+    const rateLimitResponse=await adminVisaRateLimitResponse(env,user,"offices-review",10,headers);
     if(rateLimitResponse)return rateLimitResponse;
     const b=await body(request),decision=b?.decision;
     if(!["verify","future_effective","conflicting","withdraw"].includes(decision))return fail("Choose a supported review decision.",400);
