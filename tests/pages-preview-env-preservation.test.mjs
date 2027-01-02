@@ -66,7 +66,7 @@ test("docs-only pull requests skip Pages deployment while Pages-affecting change
   assert.match(detect, /git diff --name-only FETCH_HEAD HEAD/);
   assert.match(detect, /required=true/);
   assert.match(detect, /required=false/);
-  assert.match(detect, /docs\/tests\/workflow/);
+  assert.match(detect, /Skipping Cloudflare Pages Preview deployment/);
 
   const previewSteps = [
     "- name: Deploy exact Git-integrated Cloudflare Pages Preview",
