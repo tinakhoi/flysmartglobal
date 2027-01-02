@@ -36,6 +36,9 @@ test("Admin dashboard displays provider configuration, local limits and separate
   assert.match(dashboard,/api\("\/api\/aviation\/providers"\)/);
   assert.match(dashboard,/api\("\/api\/aviation\/schedule-provider-status"\)/);
   assert.match(dashboard,/Live provider not probed/);
+  assert.match(dashboard,/credentialConfigured/);
+  assert.match(dashboard,/publicRedistributionApproved/);
+  assert.match(dashboard,/Admin-only; redistribution not approved/);
   assert.match(dashboard,/lookupsPerMonth\|\|120/);
   assert.match(dashboard,/watchedFlightsPerMonth\|\|3/);
   assert.match(source,/A configured OAG credential is not public redistribution permission/);
