@@ -16,7 +16,7 @@ async function signature(value) {
   return btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
 }
 
-function fixture() {
+function fixture({ failRateLimit = false } = {}) {
   const users = new Map([
     ["user-1", { id: "user-1", email: "user@example.test", role: "user", status: "active" }],
     ["admin-1", { id: "admin-1", email: "admin@example.test", role: "admin", status: "active" }],
@@ -64,6 +64,10 @@ function fixture() {
             return { results: [] };
           },
           async run() {
+            if (sql.startsWith("INSERT INTO auth_attempts")) {
+              if (failRateLimit) throw new Error("D1 unavailable");
+              return { meta: { changes: 1 } };
+            }
             if (sql.startsWith("UPDATE users SET role=")) {
               const [role, id] = call.params, target = users.get(id);
               if (!target || target.role === "super_admin") return { meta: { changes: 0 } };
@@ -272,4 +276,39 @@ test("only Super Admin can suspend accounts and suspension revokes the target's 
   const audit = superAdmin.calls.find(call => call.sql.includes("INSERT INTO audit_logs") && call.params.includes("user.status.change"));
   assert.ok(audit);
   assert.equal(audit.params[1], "super-1");
+});
+
+
+test("Super Admin role and status mutations use separate 10-per-minute fail-closed rate limits", async () => {
+  for (const [path, body, scope] of [
+    ["/api/admin/users/role", { userId: "user-1", role: "admin" }, "user-role"],
+    ["/api/admin/users/status", { userId: "user-1", status: "suspended" }, "user-status"]
+  ]) {
+    const state = fixture(), cookie = await cookieFor(state.sessions, "super-1", "limited-" + scope);
+    const response = await worker.fetch(request(path, "POST", body, cookie), state.env);
+    assert.equal(response.status, 200);
+    const claim = state.calls.find(call => call.sql.startsWith("INSERT INTO auth_attempts"));
+    const lookup = state.calls.find(call => call.sql.includes("SELECT id,role FROM users WHERE id=?"));
+    const mutation = state.calls.find(call => call.sql.startsWith(path.endsWith("/role") ? "UPDATE users SET role=" : "UPDATE users SET status="));
+    assert.ok(claim, scope + " must atomically claim a rate-limit slot");
+    assert.equal(claim.params[3], 10, scope + " must cap at 10 operations per minute");
+    assert.ok(lookup && mutation);
+    assert.ok(state.calls.indexOf(claim) < state.calls.indexOf(lookup));
+    assert.ok(state.calls.indexOf(claim) < state.calls.indexOf(mutation));
+  }
+});
+
+test("admin user mutations fail closed before reading or changing accounts when rate-limit storage is unavailable", async () => {
+  for (const [path, body] of [
+    ["/api/admin/users/role", { userId: "user-1", role: "admin" }],
+    ["/api/admin/users/status", { userId: "user-1", status: "suspended" }]
+  ]) {
+    const state = fixture({ failRateLimit: true }), cookie = await cookieFor(state.sessions, "super-1", "rate-limit-down-" + path.split("/").pop());
+    const response = await worker.fetch(request(path, "POST", body, cookie), state.env);
+    const payload = await response.json();
+    assert.equal(response.status, 503);
+    assert.match(payload.error, /rate limiting is temporarily unavailable/i);
+    assert.equal(state.calls.some(call => call.sql.includes("SELECT id,role FROM users WHERE id=?")), false);
+    assert.equal(state.calls.some(call => call.sql.startsWith("UPDATE users SET role=") || call.sql.startsWith("UPDATE users SET status=")), false);
+  }
 });
