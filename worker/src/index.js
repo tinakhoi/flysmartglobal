@@ -704,8 +704,6 @@ async function handle(request,env,executionCtx){
     if(!user||!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
     const rateLimitResponse=await adminVisaRateLimitResponse(env,user,"route-review",10,headers);
     if(rateLimitResponse)return rateLimitResponse;
-    const rateLimitResponse=await adminVisaRateLimitResponse(env,user,"routes-review",10,headers);
-    if(rateLimitResponse)return rateLimitResponse;
     const b=await body(request),decision=b?.decision;
     if(!["verify","future_effective","conflicting","withdraw"].includes(decision))return fail("Choose a supported review decision.",400);
     if(decision==="verify"&&(b.sourceReviewed!==true||typeof b.verificationNote!=="string"||b.verificationNote.trim().length<20))return fail("Manually review the official procedure and record at least 20 characters of evidence notes.",400);
@@ -735,8 +733,6 @@ async function handle(request,env,executionCtx){
   if(/^[0-9a-fA-F-]{36}$/.test(visaAppOfficeId)&&method==="POST"){
     if(!user||!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
     const rateLimitResponse=await adminVisaRateLimitResponse(env,user,"office-review",10,headers);
-    if(rateLimitResponse)return rateLimitResponse;
-    const rateLimitResponse=await adminVisaRateLimitResponse(env,user,"offices-review",10,headers);
     if(rateLimitResponse)return rateLimitResponse;
     const b=await body(request),decision=b?.decision;
     if(!["verify","future_effective","conflicting","withdraw"].includes(decision))return fail("Choose a supported review decision.",400);
