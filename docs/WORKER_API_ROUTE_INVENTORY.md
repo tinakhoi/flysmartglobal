@@ -95,8 +95,8 @@ Generated from `worker/src/index.js` at integration branch `build/global-integra
 | `/api/admin/users` | exact | GET | 1715 | admin-operations |
 | `/api/admin/users/role` | exact | POST | 1727 | admin-operations |
 
-| `/api/safe-trip/` | prefix | Authentication required before Safe Trip handlers | 1477 | safety-emergency |
-| `/api/trips/{id}` | regex | PUT/DELETE on authenticated owner trip | 1577 | accounts-trips |
+| `/api/safe-trip/` | prefix | Authentication required before Safe Trip handlers | 1529 | safety-emergency |
+| `/api/trips/{id}` | regex | PUT/DELETE on authenticated owner trip | 1601 | accounts-trips |
 ## Remaining per-route audit gates
 
 - Confirm allowed methods and explicit 405 behavior for unsupported methods.
