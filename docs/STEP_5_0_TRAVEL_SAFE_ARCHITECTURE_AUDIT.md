@@ -359,3 +359,12 @@ No real-device test can be claimed until a physical Android device and iPhone ha
 5. Only then implement Phase 1, beginning with schema and offline storage—not a full screen collection.
 
 **Scope note:** Step 5.0 is inserted before Step 5.7 in the master roadmap. It is a cross-cutting mobile/offline foundation and must not be used to bypass the existing 5.7A → 5.3 → 5.1 → 5.4 → 5.2 → 5.5 → 5.6 → 5.7B delivery order. Parallel architecture preparation is allowed; shared production contracts and release dependencies must be reconciled before integration.
+
+
+## Integrated-branch reconciliation — 2027-01-02
+
+The standalone Step 5.0 implementation has now been ported into the unified `build/global-integrated-platform` candidate. The integrated slice includes the source/licence registry Admin panel and Worker API, migrations 0047 (OSM/GeoNames registry candidates) and 0048 (Natural Earth candidate), dataset import/build scripts, offline POI search, MapLibre/PMTiles map UI, routing graph loader, signed pack download/verification, catalogues and PWA Service Worker integration. Source and licence records remain pending human review; no dataset is auto-approved.
+
+Exact-head candidate `dc3c0d2b3960945457223df23d9d2941961ae871` passed Travel Safe Python pipeline tests, offline contract tests, browser offline-search smoke, full Worker regression and isolated D1 migration smoke, responsive/browser smokes, and Pages Preview deployment/route checks. The exact Preview was `https://7e99e540.flysmartglobal.pages.dev`. The same Preview returned HTTP 503 `D1_DAILY_ROW_READ_LIMIT` for live legal coverage; visa eligibility therefore remains unverified and the assistant fails closed. A2 Preview authentication was explicitly skipped for the same staging quota exhaustion.
+
+**Acceptance remains PARTIAL / NOT ACCEPTED.** The public map, POI and routing catalogues are intentionally empty. No real regional PMTiles/POI pack has passed source/licence/provenance review, no owner-controlled Ed25519 trust anchor is configured, no real signed pack has been installed, and no real-device airplane-mode map/search/routing test has passed. The passing CI slice proves code contracts and integration behavior only; it does not prove real data coverage or offline device acceptance. No Production deployment or paid dataset/provider activation occurred.
