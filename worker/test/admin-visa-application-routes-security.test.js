@@ -70,7 +70,7 @@ test("admin visa office and application route review mutations enforce fail-clos
     ["office review", officeReview, "offices-review"],
   ]) {
     assert.match(handler, /!user\\|\\|!\\["admin","super_admin"\\]\\.includes\\(user\\.role\\)/, name + " must require admin role");
-    assert.match(handler, new RegExp('adminVisaRateLimitResponse\\\\(env,user,"' + scope + '",10,headers\\\\)'), name + " must be limited to 10/min per admin");
+    assert.ok(handler.includes('adminVisaRateLimitResponse(env,user,"' + scope + '",10,headers)'), name + " must be limited to 10/min per admin");
     assert.match(handler, /if\\(rateLimitResponse\\)return rateLimitResponse/, name + " must fail closed when the limiter is unavailable");
   }
 });
