@@ -273,7 +273,7 @@ jobs:
           done
           if [ "$READY" != "true" ]; then
             echo "::error::Cloudflare preview did not serve the expected destination-picker.js at $PREVIEW_URL within the bounded retry window."
-            curl --silent --show-error --location --output /dev/null --write-out 'Final HTTP status: %{http_code}\n' "$PREVIEW_URL/destination-picker.js" || true
+            curl --connect-timeout 3 --max-time 5 --silent --show-error --location --output /dev/null --write-out 'Final HTTP status: %{http_code}\n' "$PREVIEW_URL/destination-picker.js" || true
             exit 1
           fi
           RESPONSIVE_BASE_URL="$PREVIEW_URL/" node tests/destination-search-smoke.mjs
