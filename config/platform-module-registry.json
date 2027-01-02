@@ -588,9 +588,7 @@
     {
       "id": "travel-safe-registry",
       "name": "Travel Safe Source & Licence Registry",
-      "frontend": [
-        "admin-travel-safe-registry.js"
-      ],
+      "frontend": [],
       "worker": [
         "worker/src/index.js",
         "worker/src/travel-safe-registry.js"
@@ -623,15 +621,7 @@
         "worker/src/index.js",
         "worker/src/merchant-registration.js"
       ],
-      "clientApi": [
-        "/api/merchant/categories",
-        "/api/merchant/businesses",
-        "/api/merchant/businesses/{businessId}",
-        "/api/merchant/businesses/{businessId}/branches",
-        "/api/merchant/businesses/{businessId}/submit",
-        "/api/admin/merchant-applications",
-        "/api/admin/merchant-applications/{applicationId}/review"
-      ],
+      "clientApi": [],
       "workerApi": [
         "/api/merchant/categories",
         "/api/merchant/businesses",
