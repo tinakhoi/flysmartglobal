@@ -32,7 +32,7 @@ async function event(env, table, eventId, targetId, user, eventType, reason, det
   ).bind(eventId, targetId, user?.id || null, eventType, reason || null, JSON.stringify(details)).run();
 }
 
-function summarizeLines(calculations, adjustments) {
+export function summarizeLines(calculations, adjustments) {
   const commissionTotal = calculations.reduce((sum, row) => sum + Number(row.commission_minor), 0);
   const adjustmentDebit = adjustments.filter(row => row.direction === "debit").reduce((sum, row) => sum + Number(row.amount_minor), 0);
   const adjustmentCredit = adjustments.filter(row => row.direction === "credit").reduce((sum, row) => sum + Number(row.amount_minor), 0);
