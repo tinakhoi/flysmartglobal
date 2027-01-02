@@ -876,7 +876,7 @@ async function handle(request,env,executionCtx){
     const cached=new Map();
     if(sharedCache){
       for(let index=0;index<normalized.length;index++){
-        const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode("fsg-public-ui-translation-v1\\0"+sourceLanguageCode+"\\0"+target+"\\0"+normalized[index]));
+        const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode("fsg-public-ui-translation-v2\\0"+sourceLanguageCode+"\\0"+target+"\\0"+normalized[index]));
         const hash=Array.from(new Uint8Array(digest),value=>value.toString(16).padStart(2,"0")).join("");
         const key=new Request(new URL("/__fsg-translation-cache/"+hash,request.url).toString());
         cacheKeys[index]=key;
