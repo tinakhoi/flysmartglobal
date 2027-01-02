@@ -30,6 +30,11 @@ jobs:
       - name: Validate JavaScript, HTML references, sitemap and Emergency Assistance
         run: |
           python scripts/validate_site.py
+          node scripts/build-pages.mjs
+          test -f dist/index.html
+          test -f dist/_worker.js
+          test -f dist/_routes.json
+          python worker/test/migration-smoke.py
           python scripts/validate_emergency.py
           node --check _worker.js
           node scripts/build-pages.mjs
@@ -92,6 +97,7 @@ jobs:
           node tests/step-5-3-admin-smoke.mjs
           node tests/step-5-1-language-smoke.mjs
           node --test tests/step-5-1-source-evidence-smoke.mjs
+          node --test tests/step-5-1-preview-quota-gate.test.mjs
           node tests/step-5-2-translator-smoke.mjs
           npm test --prefix worker
       - name: Install Playwright Chromium
@@ -566,6 +572,10 @@ jobs:
               const rawBody = await response.text();
               let body = null;
               try { body = rawBody ? JSON.parse(rawBody) : null; } catch { body = rawBody.slice(0, 500); }
+              if (body?.code === "D1_DAILY_ROW_READ_LIMIT" || /D1 daily row-read allowance is exhausted/i.test(body?.error || "")) {
+                console.log("::warning::BLOCKED: D1 daily row-read quota is exhausted. Skipping this visa-evidence Preview probe without retry; independent checks will continue.");
+                process.exit(0);
+              }
               if (response.ok && body?.ok) return body;
               lastStatus = response.status; lastBody = body;
               console.log("Waiting for Pages preview API bridge:", path, "HTTP", lastStatus, "attempt", attempt + "/30");

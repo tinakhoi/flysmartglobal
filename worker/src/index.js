@@ -16,6 +16,10 @@ import { getVisaDocumentTypes, getVisaIntelligenceBundle, syncGlobalVisaSources,
 import { receiveFlightByteWebhook, retryPendingFlightByteEvents } from "./flightbyte-webhook.js";
 import { createFlightWatch, listFlightWatches, cancelFlightWatch, listFlightNotifications, markFlightNotificationRead } from "./flightbyte-trip-watches.js";
 import { translateWebsitePage } from "./website-translation.js";
+import { handleMerchantRoutes } from "./merchant-marketplace.js";
+import { handleMarketplaceOrderRoutes } from "./marketplace-orders.js";
+import { handleMerchantFinanceRoutes } from "./merchant-finance.js";
+import { handleMerchantStatementRoutes } from "./merchant-statements.js";
 import { LANGUAGES, LANGUAGE_CODES, modelLanguageCode } from "./translation-languages.js";
 import { dateKeyInZone, zonedDateStartUtc, reportPeriodBuckets } from "./report-timezone.js";
 const SESSION_SECONDS = 60 *  60 * 24 * 14;
@@ -1233,7 +1237,17 @@ async function handle(request,env,executionCtx){
     return json({ok:true,wallet:{id:walletId,asset_code:assetCode},created:true,moneyMovementEnabled:false},201,headers);
   }
   const publicVisaReferenceRead=method==="GET"&&new Set(["/api/legal/coverage","/api/visa/global-catalogue","/api/visa/document-types","/api/visa/crosscheck","/api/visa/reference-data","/api/visa/official-portals","/api/aviation/airports","/api/aviation/airlines","/api/aviation/flight-status","/api/aviation/providers","/api/aviation/schedule-provider-status"]).has(path);
-  if(path.startsWith("/api/")&&!user&&!publicVisaReferenceRead&&!(path==="/api/partner/postback"&&method==="POST")&&!(path==="/api/partner/applications"&&method==="POST"))return fail("Authentication required.",401);
+  const publicMarketplaceRead=path==="/api/marketplace/products"&&method==="GET";
+  if(path.startsWith("/api/")&&!user&&!publicVisaReferenceRead&&!publicMarketplaceRead&&!(path==="/api/partner/postback"&&method==="POST")&&!(path==="/api/partner/applications"&&method==="POST"))return fail("Authentication required.",401);
+
+  const merchantResponse = await handleMerchantRoutes({ request, env, path, method, user, headers });
+  if (merchantResponse) return merchantResponse;
+  const marketplaceOrderResponse = await handleMarketplaceOrderRoutes({ request, env, path, method, user, headers });
+  if (marketplaceOrderResponse) return marketplaceOrderResponse;
+  const merchantFinanceResponse = await handleMerchantFinanceRoutes({ request, env, path, method, user, headers });
+  if (merchantFinanceResponse) return merchantFinanceResponse;
+  const merchantStatementResponse = await handleMerchantStatementRoutes({ request, env, path, method, user, headers });
+  if (merchantStatementResponse) return merchantStatementResponse;
 
   const withCors = (response) => new Response(response.body, { status: response.status, statusText: response.statusText, headers: { ...Object.fromEntries(response.headers.entries()), ...headers } });
   if(path==="/api/flight-notifications"&&method==="GET")return withCors(await listFlightNotifications(env,user));
