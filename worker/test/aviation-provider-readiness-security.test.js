@@ -24,12 +24,14 @@ test("aviation provider catalogue exposes readiness only and keeps credentials s
   assert.doesNotMatch(r,/env\.(?:OAG_SUBSCRIPTION_KEY|FLIGHTAWARE_API_KEY)\s*[,}]/);
 });
 
-test("schedule provider status does not claim live schedule data from configured credentials alone",()=>{
+test("schedule provider status separates OAG credentials from public redistribution approval",()=>{
   const r=route('if(path==="/api/aviation/schedule-provider-status"&&method==="GET")','// OAG Flight Info v2 is the primary schedules/status source.');
-  assert.match(r,/configured\?"READY":"SCHEDULE_PROVIDER_NOT_CONFIGURED"/);
-  assert.match(r,/primaryConfigured:oagConfigured/);
-  assert.match(r,/secondaryConfigured:flightAwareConfigured/);
-  assert.match(r,/Provider readiness reflects server-side credentials only/);
-  assert.match(r,/Live schedule data is verified only after a successful provider response/);
+  assert.match(r,/oagCredentialConfigured=isOagSubscriptionConfigured\(env\)/);
+  assert.match(r,/oagPublicConfigured=oagCredentialConfigured&&isOagPublicRedistributionApproved\(env\)/);
+  assert.match(r,/configured=oagPublicConfigured\|\|flightAwareConfigured/);
+  assert.match(r,/primaryConfigured:oagPublicConfigured/);
+  assert.match(r,/credentialConfigured:oagCredentialConfigured/);
+  assert.match(r,/publicRedistributionApproved:oagPublicConfigured/);
+  assert.match(r,/configured OAG credential is not public redistribution permission/);
   assert.doesNotMatch(r,/OAG_SUBSCRIPTION_KEY\s*:/);
 });
