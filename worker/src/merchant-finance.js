@@ -67,9 +67,7 @@ async function calculateForOrder(env, order, actor) {
 
   const effectiveAt = String(order.completed_at || order.updated_at || new Date().toISOString());
   const agreement = await env.DB.prepare(
-    "SELECT id,business_id,currency,calculation_model,rate_bps,fixed_fee_minor,minimum_fee_minor,maximum_fee_minor,effective_from,effective_to,status " +
-    "FROM commission_agreements WHERE business_id=? AND currency=? AND status='active' AND effective_from<=? " +
-    "AND (effective_to IS NULL OR effective_to>?) ORDER BY effective_from DESC LIMIT 1"
+    "SELECT id,business_id,currency,calculation_model,rate_bps,fixed_fee_minor,minimum_fee_minor,maximum_fee_minor,effective_from,effective_to,status FROM commission_agreements WHERE business_id=? AND currency=? AND status='active' AND effective_from<=? AND (effective_to IS NULL OR effective_to>?) ORDER BY effective_from DESC LIMIT 1"
   ).bind(order.business_id, order.currency, effectiveAt, effectiveAt).first();
 
   const base = Number(order.subtotal_minor);
