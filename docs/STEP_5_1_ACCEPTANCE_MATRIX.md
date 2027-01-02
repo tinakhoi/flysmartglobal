@@ -1,6 +1,6 @@
 # Step 5.1 — Acceptance matrix and remaining work
 
-Last reconciled: 2026-12-26  
+Last reconciled: 2027-01-02 (staging evidence snapshot)  
 Production: https://flysmartglobal.pages.dev/  
 Worker: https://flysmartglobal-api.tinakhoi0303.workers.dev/
 
@@ -23,15 +23,34 @@ This is the single source of truth for Step 5.1 status. A merged PR, UI control,
 
 ## Flight schedule provider gate
 
-A FlightAware AeroAPI adapter is implemented for scheduled arrivals, with carrier and destination matching, one-page limit, short caching, rate limiting and a limited date window (today/tomorrow).
+- OAG Flight Info API v2 is integrated behind the authenticated Admin endpoint `GET /api/aviation/oag-flights`. The route requires an Admin/Super Admin session, validates query parameters, rate-limits before provider calls and keeps the `OAG_SUBSCRIPTION_KEY` server-side.
+- The public `/api/aviation/airport-arrivals` route will not call OAG unless `OAG_PUBLIC_REDISTRIBUTION_APPROVED=true` and a non-empty `OAG_PUBLIC_REDISTRIBUTION_LICENSE_ID` are configured after written contract/legal approval. An API key alone is not redistribution permission.
+- Latest staging live smoke: OAG returned upstream HTTP 401 after the GitHub Actions secret was uploaded successfully. This is an external subscription/key permission blocker, not a successful live-data check. Verify that the secret belongs to an active Flight Info API v2 subscription in the OAG Developer Portal; do not substitute a key for a different OAG dataset.
+- OAG requests use the documented `Subscription-Key` header and `version=v2`. No schedule is considered live until the authenticated Admin staging smoke receives a real OAG response.
+- FlightAware AeroAPI remains a separately licensed fallback and is intentionally disabled unless both `FLIGHTAWARE_API_KEY` and `FLIGHTAWARE_COMMERCIAL_LICENSE_CONFIRMED=true` are configured after the project owner confirms the exact commercial display rights and cost. No paid fallback or automatic purchase is enabled.
+- The traveler schedule selector may accept a flight number entered from the user's ticket, but it must not invent a flight number or expose OAG data without redistribution approval.
 
-It is intentionally disabled unless both Worker secrets are set:
-- `FLIGHTAWARE_API_KEY`
-- `FLIGHTAWARE_COMMERCIAL_LICENSE_CONFIRMED=true`
 
-Only set the license confirmation after obtaining a Standard/Premium licence that expressly permits the intended FLYSMARTGLOBAL consumer-app display. Personal/free and evaluation licences are not sufficient. FlightAware's published Standard tier has a USD 100 monthly minimum plus usage fees; Premium has a USD 1,000 monthly minimum. The API has no provider-side hard monthly spend cap. Do not enable it without explicit owner approval and the applicable commercial licence.
+## Latest staging evidence snapshot — 2027-01-02 04:02 UTC
 
-The current adapter is not a complete airline-wide timetable. It returns scheduled arrivals for the selected airport, carrier and supported date. Longer-range seasonal schedules require a licensed schedules product with the appropriate rights.
+This is staging-only evidence from the authenticated staging diagnostics run, not a Production coverage claim.
+
+| Measure | Staging result |
+|---|---:|
+| Monitored legal sources | 420 |
+| Countries with monitored sources | 198 |
+| Sources with captured snapshots | 347 |
+| Captured snapshots | 369 |
+| Sources awaiting initial capture | 73 |
+| Global reference source links | 326 |
+| Countries represented in global reference links | 192 |
+| Changes awaiting human review | 21 |
+| Verified visa rules | 0 |
+| Verified application routes | 0 |
+| Verified consular offices | 0 |
+| Legal sources with recorded fetch/content errors in the diagnostic sample | 89 |
+
+The staging sync reported 199 destinations in its rotation, next index 164 and 12 cycle failures; the cycle had not completed. The staging diagnostics also showed 12 recorded sync-failure rows and 0 currently open failure rows. None of the monitored-source or reference-catalogue counts should be described as verified legal coverage.
 
 ## Not complete — must not be marked complete
 
@@ -42,7 +61,7 @@ The current adapter is not a complete airline-wide timetable. It returns schedul
 5. **Application routes:** official embassy/consulate/VAC jurisdiction, forms and versions, fees, biometrics, appointments, processing times and submission/return steps. The last database baseline check showed zero verified routes and offices; re-check live D1 before publishing any new count.
 6. **Legal change monitoring:** expand monitored official sources to 120+ countries, preserve version/history and require human approval before a rule is published.
 7. **Traveler alerts:** complete and test trip-linked alerts when a reviewed legal change affects a saved itinerary.
-8. **Source-sync operations:** the bounded 199-destination TravelRequirements source importer runs every 15 minutes (60 destinations per batch), advances past failed country records, and tracks failures across a full rotation. The same job imports provider-labelled government eVisa/eTA portal candidates from the 97-destination Passport Privilege catalogue. All imported links remain unverified candidates until human review.
+8. **Source-sync operations:** the bounded 199-destination TravelRequirements source importer runs on a separate six-hour Worker cron with a default batch of 12 destinations per invocation, advances past failed country records, and tracks failures across a full rotation. The same job imports provider-labelled government eVisa/eTA portal candidates from the 97-destination Passport Privilege catalogue. All imported links remain unverified candidates until human review.
 9. **Final acceptance:** full EN/ES/VI desktop/mobile E2E tests against real production API data, plus negative tests proving missing or unverified legal evidence returns NOT YET VERIFIED.
 
 
