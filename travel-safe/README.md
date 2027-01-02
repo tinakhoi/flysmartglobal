@@ -36,6 +36,7 @@ Install using `FSGTravelSafeOffline.installPack(pack)`. The client verifies the 
 - `scripts/import_geonames.py` builds the Global Basic Index of populated places, names and aliases from downloaded GeoNames TSV dumps; it does not call web services.
 
 - `scripts/import_osm_overpass.py` normalizes downloaded OSM Overpass JSON extracts into source-attributed place records; it performs no network scraping and labels records `source_reported`.
+- Natural Earth is registered as a pending public-domain candidate for generalized country boundaries and populated-place reference points; a dedicated Natural Earth importer and production pack are not implemented yet.
 
 - `registries/source-registry.json` and `registries/license-registry.json` hold candidate source/licence records. Candidates are pending review and are not approved for distribution.
 - `scripts/build_travel_pack.py` converts normalized JSON place records into the schema-v1 manifest consumed by this runtime.
@@ -50,7 +51,7 @@ Install using `FSGTravelSafeOffline.installPack(pack)`. The client verifies the 
 - Admins can inspect candidate records and request re-review/rejection. Only Super Admin can approve publication or suspend a source.
 - Licence approval requires explicit affirmative evidence for commercial use, storage, modification, redistribution and implemented attribution. If share-alike is required, the compliance implementation must also be recorded before approval.
 - A source cannot be approved unless its linked licence is approved. Every decision stores reviewer, timestamp, evidence URL and note in the audit table.
-- OSM and GeoNames are seeded as pending candidates only. OSM remains blocked until attribution/share-alike implementation is complete; GeoNames remains blocked while redistribution rights and exact licence version are unknown.
+- OpenStreetMap, GeoNames and Natural Earth are seeded as pending candidates only. OSM remains blocked until attribution/share-alike implementation is complete; GeoNames remains blocked pending upstream provenance and exact extract review. Natural Earth states its vector/raster map data is public domain, but its exact layers, versions and thematic provenance still require internal review; it is a generalized boundary/populated-place source, not a complete POI directory or routable road graph.
 - The D1 governance registry is currently an administrative control plane; it does not yet replace the local build registries or publish packs. Production ingestion, cryptographic signatures and pack distribution remain separate release gates.
 
 
