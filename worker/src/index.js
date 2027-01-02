@@ -31,6 +31,17 @@ const isUniqueConstraintError = error => /unique constraint failed|constraint fa
 const b64 = bytes => btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
 const unb64 = value => Uint8Array.from(atob(value.replace(/-/g,"+").replace(/_/g,"/")+"===".slice((value.length+3)%4)),c=>c.charCodeAt(0));
 const randomId = () => crypto.randomUUID();
+async function adminVisaRateLimitResponse(env,user,scope,limit,headers){
+  const rateKey=await sign("admin-visa|"+scope+"|"+user.id,env.SESSION_SECRET);
+  try{
+    const claim=await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) SELECT ?,? WHERE (SELECT COUNT(*) FROM auth_attempts WHERE attempt_key=? AND attempted_at>datetime('now','-1 minute'))<?").bind(randomId(),rateKey,rateKey,limit).run();
+    if(Number(claim?.meta?.changes||0)!==1)return fail("Administrator visa endpoint rate limit reached. Please wait before trying again.",429);
+    return null;
+  }catch(error){
+    console.error("Admin visa rate limit unavailable:",String(error?.message||error).slice(0,180));
+    return json({ok:false,error:"Administrator visa rate limiting is temporarily unavailable. No data was read or changed."},503,headers);
+  }
+}
 async function claimNominatimSlot(env){
   const gateKey=await sign("emergency-nominatim-global",env.SESSION_SECRET);
   try{
@@ -647,16 +658,22 @@ async function handle(request,env,executionCtx){
   }
   if(path==="/api/admin/visa/application-offices"&&method==="GET"){
     if(!user||!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
+    const rateLimitResponse=await adminVisaRateLimitResponse(env,user,"offices-read",30,headers);
+    if(rateLimitResponse)return rateLimitResponse;
     const rows=await env.DB.prepare("SELECT * FROM visa_application_offices ORDER BY updated_at DESC LIMIT 300").all();
     return json({ok:true,offices:rows.results},200,headers);
   }
   if(path==="/api/admin/visa/application-routes"&&method==="GET"){
     if(!user||!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
+    const rateLimitResponse=await adminVisaRateLimitResponse(env,user,"routes-read",30,headers);
+    if(rateLimitResponse)return rateLimitResponse;
     const rows=await env.DB.prepare("SELECT * FROM visa_application_routes ORDER BY updated_at DESC LIMIT 500").all();
     return json({ok:true,routes:(rows.results||[]).map(x=>({...x,requirements:(()=>{try{return JSON.parse(x.requirements_json||"[]")}catch{return []}})()}))},200,headers);
   }
   if(path==="/api/admin/visa/application-offices"&&method==="POST"){
     if(!user||!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
+    const rateLimitResponse=await adminVisaRateLimitResponse(env,user,"offices-write",10,headers);
+    if(rateLimitResponse)return rateLimitResponse;
     const b=await body(request),code=v=>typeof v==="string"&&/^[A-Z]{2}$/.test(v),modes=["online","in_person","mail","authorized_center","diplomatic_channel"];
     if(!b||!code(b.destinationCountry)||typeof b.officeName!=="string"||!b.officeName.trim()||b.officeName.length>180||!["embassy","consulate","high_commission","visa_application_centre","immigration_authority","online_portal","representing_mission","other"].includes(b.officeType)||typeof b.jurisdictionDescription!=="string"||b.jurisdictionDescription.trim().length<10||!Array.isArray(b.submissionModes)||b.submissionModes.some(x=>!modes.includes(x))||!Array.isArray(b.acceptedResidenceCountries)||b.acceptedResidenceCountries.some(x=>x!=="*"&&!code(x))||!safeVisaHttps(b.sourceUrl)||!validDate(b.effectiveFrom))return fail("Provide the official office name/type, jurisdiction, accepted residence countries, submission modes, HTTPS source and effective date.",400);
     const id=randomId();
@@ -667,6 +684,8 @@ async function handle(request,env,executionCtx){
   }
   if(path==="/api/admin/visa/application-routes"&&method==="POST"){
     if(!user||!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
+    const rateLimitResponse=await adminVisaRateLimitResponse(env,user,"routes-write",10,headers);
+    if(rateLimitResponse)return rateLimitResponse;
     const b=await body(request),code=v=>typeof v==="string"&&/^[A-Z]{2}$/.test(v);
     const methods=["visa_free","electronic_authorization","evisa","online_application","in_person","mail","authorized_center","visa_on_arrival","diplomatic_channel","unknown"];
     const requirements=Array.isArray(b?.requirements)?b.requirements:[],forms=Array.isArray(b?.forms)?b.forms:[],feeItems=Array.isArray(b?.feeItems)?b.feeItems:[],paymentMethods=Array.isArray(b?.paymentMethods)?b.paymentMethods:[],originalsCopies=Array.isArray(b?.originalsCopies)?b.originalsCopies:[],applicationSteps=Array.isArray(b?.applicationSteps)?b.applicationSteps:[];
