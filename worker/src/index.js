@@ -18,6 +18,7 @@ import { createFlightWatch, listFlightWatches, cancelFlightWatch, listFlightNoti
 import { translateWebsitePage } from "./website-translation.js";
 import { getTravelSafeRegistry, reviewTravelSafeRegistry } from "./travel-safe-registry.js";
 import { handleMerchantRegistrationRoutes } from "./merchant-registration.js";
+// Delegated Worker API contracts (handlers are in merchant-registration.js): /api/merchant/categories, /api/merchant/businesses, /api/merchant/businesses/{businessId}, /api/merchant/businesses/{businessId}/branches, /api/merchant/businesses/{businessId}/submit, /api/admin/merchant-applications, /api/admin/merchant-applications/{applicationId}/review.
 import { LANGUAGES, LANGUAGE_CODES, modelLanguageCode } from "./translation-languages.js";
 import { dateKeyInZone, zonedDateStartUtc, reportPeriodBuckets } from "./report-timezone.js";
 const SESSION_SECONDS = 60 *  60 * 24 * 14;
