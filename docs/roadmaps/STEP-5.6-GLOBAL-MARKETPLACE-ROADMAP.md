@@ -9,26 +9,34 @@
 
 Step 5.6 adds a unified, country-configurable marketplace and merchant-finance capability to FLYSMARTGLOBAL. It must reuse the platform's existing identity, authorization, API gateway, database conventions, localization, audit, notification, and deployment foundations. It must not become a parallel application or duplicate shared services.
 
-The agreed program sequence is:
+The current owner-approved program sequence is:
 
-1. **5.1 — Global Visa Intelligence:** return first to the open blockers and prove the source/evidence pipeline, API bridge, OAG entitlement where applicable, and admin authentication.
-2. **5.2 — AI Translator & Visual Travel Assistant:** complete text, voice, offline, camera/visual and real-device acceptance.
-3. **5.3 — Travel Intelligence Integration:** complete the shared travel data, search, AI and service integrations.
-4. **5.4 — Universal 15-Language System:** preserve EN/ES/VI and complete real translated content, routing, RTL and locale-aware formatting. Free providers first; no paid translation provider without explicit approval.
-5. **5.5 — Unified Homepage & User Experience:** approve and implement the mobile-first homepage, navigation, Explore directory and AI assistant.
-6. **5.6 — Global Marketplace & Merchant Financial Infrastructure:** implement the modules in this document.
+1. **5.0 — FLYSMART TRAVEL SAFE:** offline travel packs, map/search/routing foundations and approved open-data distribution.
+2. **5.7A — Shared Platform Architecture Audit:** verify the common API, identity, data, localization, observability and migration contracts.
+3. **5.3 — Admin Security & RBAC:** finish privileged-role boundaries, MFA/step-up controls, tenant isolation and audit evidence.
+4. **5.1 — Global Visa & Immigration Intelligence:** complete official-source capture, provenance, human verification, visa rules/routes and OAG entitlement checks.
+5. **5.4 — Universal 15-Language System:** preserve EN/ES/VI and complete real translated content, routing, RTL and locale-aware formatting. Free providers first; no paid translation provider without explicit approval.
+6. **5.2 — AI Translator & Visual Travel Assistant:** complete text, voice, offline, camera/visual and real-device acceptance.
+7. **5.5 — Unified Homepage & User Experience:** complete the mobile-first homepage, navigation, Explore directory and AI assistant.
+8. **5.6 — Global Marketplace & Merchant Financial Infrastructure:** implement the modules in this document.
+9. **5.7B — Final Platform Integration & Acceptance:** perform the final cross-module, security, migration, backup/restore and production-readiness checks.
 
 The sequence is a priority order, not permission to mark earlier steps complete. Each step requires its own reviewed diff, green CI, relevant staging/browser/API evidence, and explicit release approval.
 
-## 1A. Current feature-branch implementation status (2026-12-31)
+The sequence is a priority order, not permission to mark earlier steps complete. Each step requires its own reviewed diff, green CI, relevant staging/browser/API evidence, and explicit release approval.
 
-This is a branch-level status record, not a release acceptance declaration.
+## 1A. Current feature-branch implementation status (2027-01-02)
 
-- **5.6.1 registration/review foundation:** merchant business, membership, application, branch, document-metadata and store-profile schema; tenant-scoped registration/list/detail/branch APIs; application submit/review state machine; Super Admin final decisions; compare-and-set protection against concurrent submission/review. Automated Worker tests cover the server-side authorization and transition behavior.
-- **5.6.1 private document upload remains blocked:** the current Worker configuration has no R2 bucket binding, and no malware-scanning/quarantine service is provisioned. The API therefore does not accept document bytes or mark metadata as `clean`. Do not bypass this gate by inserting document metadata manually or treating an uploaded filename as evidence. Approval remains fail-closed until private R2 storage, scanning/quarantine, access logging and retention/deletion controls are provisioned and tested.
-- **5.6.3 catalog foundation:** candidate migration `0046_merchant_catalog_inventory.sql` adds products, variants, branch inventory, store hours and service areas with tenant-boundary constraints. Worker APIs cover draft product/variant management, inventory, store profile, weekly hours and service-area declarations. Public discovery is read-only and requires a Super Admin publication decision plus approved business/store/branch/product states.
-- **Not implemented by this branch yet:** AI/OCR business verification, official registry checks, public store media upload, full cart/orders/fulfilment, drivers/delivery tracking, reviews/complaints, commission calculation, statements/invoices, ledger reconciliation, payment adapters and central marketplace reporting. These remain explicit work packages below.
-- **Preview deployment is not accepted:** Cloudflare Pages has reported Build failed for this branch; the dashboard build log is not exposed through GitHub. Worker tests can pass while the Pages Preview remains blocked. Do not mark the feature branch production-ready or merge it on the strength of Worker tests alone.
+This is a branch-level implementation record, not a release acceptance declaration.
+
+- **5.6.1 registration/review foundation:** merchant business, membership, application, branch, document-metadata and store-profile schema; tenant-scoped registration/list/detail/branch APIs; application submit/review state machine; Super Admin final decisions; compare-and-set protection against concurrent submission/review. Automated Worker tests cover server-side authorization and transition behavior.
+- **5.6.1 private document upload remains blocked:** the current Worker configuration has no approved private R2 bucket binding and no malware-scanning/quarantine service is provisioned. The API does not accept document bytes or mark metadata as `clean`. Do not bypass this gate by inserting document metadata manually or treating an uploaded filename as evidence. Approval remains fail-closed until private storage, scanning/quarantine, access logging and retention/deletion controls are provisioned and tested.
+- **5.6.3 catalog/store foundation:** candidate migration `0046_merchant_catalog_inventory.sql` adds products, variants, branch inventory, store hours and service areas with tenant-boundary constraints. Worker APIs cover draft product/variant management, inventory, store profile, weekly hours and service-area declarations. Public discovery is read-only and requires approved business/store/branch/product states plus authorized publication.
+- **5.6.4 cart/order foundation:** candidate migration `0047_marketplace_orders.sql` adds customer carts, single-merchant pickup orders, item snapshots, idempotency keys and append-only order events. Merchant fulfillment transitions are server-enforced. The initial flow explicitly does not collect, hold, split, convert or transfer customer funds; customers pay merchants directly under the approved merchant arrangement.
+- **Current automated evidence:** the feature branch's Worker regression and migration tests passed in its latest recorded CI run. This does not prove secure document upload, real payment processing, live merchant operations or Production readiness.
+- **Not implemented by this branch yet:** AI/OCR business verification, official registry checks, private document byte upload/scanning, public store media upload, drivers/delivery tracking, reviews/complaints, commission calculation, statements/invoices, ledger reconciliation, payment adapters and central marketplace reporting. These remain explicit work packages below.
+- **Integration note:** this feature branch uses candidate migrations `0045`–`0047`. The current Steps 5.1–5.5 integration candidate already uses `0045` and `0046` for Traveler Profile. When the branches are integrated, merchant migrations must be renumbered and the full D1 chain re-tested; never overwrite or duplicate the Traveler Profile migrations.
+- **Release state:** this remains a draft feature branch. No production migration, paid provider, live payment, R2 upload acceptance or Production deployment is authorized by this status record.
 
 ## 2. Core business decisions and non-negotiable boundaries
 
