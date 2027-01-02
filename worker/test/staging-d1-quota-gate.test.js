@@ -29,6 +29,16 @@ test("all staging secret, deploy and runtime steps are gated after a quota skip"
   }
 });
 
+test("staging verifies the Admin-only OAG endpoint rejects anonymous traveler requests", () => {
+  const start = workflow.indexOf("- name: Verify public schedule endpoint keeps restricted OAG data private");
+  const end = workflow.indexOf("- name: Smoke test partner application validation without D1", start);
+  assert.ok(start >= 0 && end > start, "public schedule safety smoke must exist");
+  const block = workflow.slice(start, end);
+  assert.match(block, /api\/aviation\/oag-flights/);
+  assert.match(block, /anonymousAdminRoute\.status !== 403/);
+  assert.match(block, /Admin-only OAG endpoint must reject anonymous travelers/);
+});
+
 test("OAG authentication blockers remain visible but do not stop independent staging smoke checks", () => {
   const start = workflow.indexOf("- name: Verify live OAG Flight Info v2 schedule through authenticated Admin staging route");
   const end = workflow.indexOf("- name: Smoke test staging API", start);
