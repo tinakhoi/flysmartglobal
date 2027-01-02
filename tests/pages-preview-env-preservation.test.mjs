@@ -56,3 +56,36 @@ test("Preview smoke tests use the exact immutable deployment URL, not a guessed 
   assert.match(a2Block, /steps\.pages_preview\.outputs\.preview_url/);
   assert.doesNotMatch(a2Block, /PREVIEW_SLUG/);
 });
+
+test("docs-only pull requests skip Pages deployment while Pages-affecting changes require exact Preview checks", () => {
+  const detectStart = workflow.indexOf("- name: Detect Pages-affecting pull request changes");
+  const deployStart = workflow.indexOf("- name: Deploy exact Git-integrated Cloudflare Pages Preview");
+  assert.ok(detectStart >= 0 && deployStart > detectStart, "preview scope must be detected before Pages deployment");
+  const detectEnd = workflow.indexOf("- name:", detectStart + 10);
+  const detect = workflow.slice(detectStart, detectEnd);
+  assert.match(detect, /git diff --name-only FETCH_HEAD HEAD/);
+  assert.match(detect, /required=true/);
+  assert.match(detect, /required=false/);
+  assert.match(detect, /docs\/tests\/workflow/);
+
+  const previewSteps = [
+    "- name: Deploy exact Git-integrated Cloudflare Pages Preview",
+    "- name: Verify destination search against the exact Cloudflare Pages deployment",
+    "- name: Diagnose Pages Advanced Mode worker routing and Gemini binding",
+    "- name: Verify AI chat through the Pages Advanced Mode worker handler",
+    "- name: Diagnose Preview and upstream API routing",
+    "- name: Verify Preview health connection evidence without exposing secrets",
+    "- name: Verify Preview anonymous auth boundaries and admin visa route safety",
+    "- name: Verify Global Visa Intelligence through the matching Pages preview API bridge",
+    "- name: Verify Cloudflare Workers AI language catalogue through Pages preview API bridge",
+    "- name: Verify 15-locale Pages preview routing",
+    "- name: A2 Preview authentication integration"
+  ];
+  for (const name of previewSteps) {
+    const start = workflow.indexOf(name);
+    assert.ok(start >= 0, "missing preview-dependent step: " + name);
+    const end = workflow.indexOf("- name:", start + 10);
+    const block = workflow.slice(start, end < 0 ? workflow.length : end);
+    assert.match(block, /steps\.preview_scope\.outputs\.required == 'true'/, "preview-dependent step must be gated by Pages-affecting changes: " + name);
+  }
+});
