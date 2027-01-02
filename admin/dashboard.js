@@ -77,7 +77,7 @@ async function loadProviderStatus(){
   const flight=p.flightStatus||{},oag=p.scheduledArrivals||{},fa=p.secondaryScheduledArrivals||{},fares=p.cachedFares||{},airport=p.airportDirectory||{},ai=p.workersAI||{},mail=p.emailDelivery||{},postbacks=p.affiliatePostbacks||{},search=p.globalSearch||{};
   const rows=[
    [flight.name||"FlightByte",configured(flight.configured),((flight.localEnforcement?.lookupsPerMonth||120)+" lookups/mo; "+(flight.localEnforcement?.watchedFlightsPerMonth||3)+" watches/mo; "+(flight.localEnforcement?.lookupsPerIpPerMinute||20)+" req/min/IP"),flight.fsgWebhookIntegration?"Webhook + notification tables ready; live provider not probed":"Live provider not probed"],
-   [oag.name||"OAG Flight Info",configured(oag.configured),(oag.localEnforcement?.uncachedRequestsPerIpPerMinute||30)+" uncached req/min/IP; "+(oag.localEnforcement?.cacheTtlSeconds||300)+"s cache","Live provider not probed"],
+   [oag.name||"OAG Flight Info",configured(oag.credentialConfigured)+" credential · "+(oag.publicRedistributionApproved?"public redistribution approved":"Admin-only; redistribution not approved"),(oag.localEnforcement?.uncachedRequestsPerIpPerMinute||30)+" uncached req/min/IP; "+(oag.localEnforcement?.cacheTtlSeconds||300)+"s cache","Live provider not probed"],
    [fa.name||"FlightAware AeroAPI",configured(fa.configured),"Commercial licence required","Live provider not probed"],
    [fares.name||"Travelpayouts Aviasales",configured(fares.configured),fares.cachedOnly?"Cached fare data only; live offers require provider approval":"Provider approval required for live offers","Live provider not probed"],
    [airport.name||"FreeAirportDB","Public; no API key required",(airport.localEnforcement?.requestsPerIpPerMinute||60)+" req/min/IP; CC0 reference data","Live lookup not probed"],
@@ -88,7 +88,7 @@ async function loadProviderStatus(){
   ];
   table("#providerStatusTable",["Provider","Configuration","Local limit / scope","Live verification"],rows);
   const when=data.checkedAt?new Date(data.checkedAt).toLocaleString():"unknown time";
-  $("#providerStatusSummary").textContent="Checked "+when+". Schedule endpoint: "+(schedule.status||"unknown")+". READY means credentials are configured; it does not prove a live provider response, schedule correctness or seat availability.";
+  $("#providerStatusSummary").textContent="Checked "+when+". Schedule endpoint: "+(schedule.status||"unknown")+". READY means public redistribution rights and provider credentials are configured; it does not prove a live provider response, schedule correctness or seat availability.";
  }catch(error){
   $("#providerStatusSummary").textContent="Provider status unavailable: "+error.message;
   table("#providerStatusTable",["Provider","Configuration","Local limit / scope","Live verification"],[]);
