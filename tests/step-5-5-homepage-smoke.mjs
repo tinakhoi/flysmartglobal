@@ -25,6 +25,20 @@ try {
   assert.equal(await page.locator("#fsg-home-quick-actions a[href='#fsg-visa-guide']").count(), 1);
   assert.equal(await page.locator("#fsg-home-quick-actions a[href='#fsg-readiness-panel']").count(), 1);
   assert.equal(await page.evaluate(() => typeof window.__FSG_OPEN_READINESS__), "function", "readiness dialog action must be registered before Quick Booking can invoke it");
+  assert.equal(await page.evaluate(() => window.__FSG_TRAVEL_READINESS__), true, "readiness initialization guard must be set only after the public action is registered");
+  // Simulate a partially initialized prior load: the guard is true but the public action and UI nodes are missing.
+  await page.evaluate(() => {
+    window.__FSG_TRAVEL_READINESS__ = true;
+    window.__FSG_OPEN_READINESS__ = undefined;
+    document.getElementById("fsg-readiness-launch")?.remove();
+    document.getElementById("fsg-readiness-panel")?.remove();
+  });
+  await page.addScriptTag({ url: "http://127.0.0.1:4173/travel-readiness.js?recovery=1" });
+  assert.equal(await page.evaluate(() => typeof window.__FSG_OPEN_READINESS__), "function", "partial readiness initialization must recover on a subsequent script load");
+  assert.equal(await page.evaluate(() => window.__FSG_TRAVEL_READINESS__), true, "recovery must set the initialization guard only after the action is restored");
+  assert.equal(await page.locator("#fsg-readiness-launch").count(), 1, "recovery must create exactly one readiness launcher");
+  assert.equal(await page.locator("#fsg-readiness-panel").count(), 1, "recovery must create exactly one readiness panel");
+
   await page.locator("#fsg-home-quick-actions a[href='#fsg-readiness-panel']").click();
   assert.equal(await page.evaluate(() => location.pathname), "/", "hash-only Quick Booking actions must not be rewritten to a locale-prefixed route");
   await page.locator("#fsg-readiness-panel.is-open").waitFor({ state: "visible" });
