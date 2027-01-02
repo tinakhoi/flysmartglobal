@@ -102,6 +102,21 @@ test("OAG schedule rejects missing subscription configuration",async()=>{
   assert.equal(body.status,"OAG_PROVIDER_NOT_CONFIGURED");
 });
 
+test("OAG authentication failures report upstream HTTP status without leaking the subscription key",async()=>{
+  const originalFetch=globalThis.fetch;
+  globalThis.fetch=async()=>Response.json({statusCode:"401",message:"Unauthorized"},{status:401});
+  try{
+    const response=await worker.fetch(request({date:"2026-12-31",origin:"JFK"},await adminCookie()),{
+      SITE_ORIGIN:base,DB:dbWithGate(),SESSION_SECRET:sessionSecret,OAG_SUBSCRIPTION_KEY:secret
+    });
+    const body=await response.json();
+    assert.equal(response.status,502);
+    assert.equal(body.status,"OAG_AUTHENTICATION_FAILED");
+    assert.equal(body.upstreamStatus,401);
+    assert.equal(JSON.stringify(body).includes(secret),false);
+  }finally{globalThis.fetch=originalFetch;}
+});
+
 test("OAG upstream failures are surfaced as gateway errors, not empty success",async()=>{
   const originalFetch=globalThis.fetch;
   globalThis.fetch=async()=>new Response("upstream unavailable",{status:503});
