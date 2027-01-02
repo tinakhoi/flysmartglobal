@@ -9,96 +9,96 @@ Generated from `worker/src/index.js` at integration branch `build/global-integra
 
 | Route matcher | Match type | Same-line method condition | Source line(s) | Registry owner |
 |---|---|---|---:|---|
-| `/hooks/flights` | exact | Not explicit on matcher line | 202 | sharedApi |
-| `/api/health` | exact | GET | 206 | sharedApi |
-| `/api/emergency/geocode` | exact | POST | 220, 228 | safety-emergency |
-| `/api/emergency/nearby` | exact | POST | 220 | safety-emergency |
-| `/api/affiliate/click` | exact | POST | 326 | affiliate-partners |
-| `/api/travel-safety/sources` | exact | GET | 344 | safety-emergency |
-| `/api/legal/sources` | exact | GET | 352 | visa-immigration, global-content-search |
-| `/api/legal/updates` | exact | GET | 377 | visa-immigration |
-| `/api/legal/coverage` | exact | GET | 382 | visa-immigration |
-| `/api/visa/global-catalogue` | exact | GET | 425 | visa-immigration |
-| `/api/visa/crosscheck` | exact | GET | 487 | visa-immigration |
-| `/api/visa/intelligence` | exact | GET | 510 | visa-immigration |
-| `/api/visa/document-types` | exact | GET | 521 | visa-immigration |
-| `/api/visa/official-portals` | exact | GET | 526 | visa-immigration |
-| `/api/visa/reference-data` | exact | GET | 526, 532 | visa-immigration |
-| `/api/admin/visa/application-offices` | prefix | Not explicit on matcher line | 565 | admin-operations |
-| `/api/admin/visa/application-routes` | prefix | Not explicit on matcher line | 565 | admin-operations |
-| `/api/visa/applications` | exact | GET | 567 | visa-immigration |
-| `/api/visa/application-offices` | exact | GET | 581 | visa-immigration |
-| `/api/admin/visa/application-offices` | exact | GET, POST | 589, 599 | admin-operations |
-| `/api/admin/visa/application-routes` | exact | GET, POST | 594, 609 | admin-operations |
-| `/api/admin/visa/application-routes/` | prefix | Not explicit on matcher line | 624 | admin-operations |
-| `/api/admin/visa/application-offices/` | prefix | Not explicit on matcher line | 652 | admin-operations |
-| `/api/aviation/airports` | exact | GET | 677 | flight-intelligence |
-| `/api/aviation/flight-status` | exact | GET | 700 | flight-intelligence |
-| `/api/aviation/airlines` | exact | GET | 731 | flight-intelligence |
-| `/api/aviation/oag-flights` | exact | GET | 757 | flight-intelligence |
-| `/api/aviation/providers` | exact | GET | 802 | flight-intelligence |
-| `/api/aviation/schedule-provider-status` | exact | GET | 810 | flight-intelligence |
-| `/api/aviation/airport-arrivals` | exact | GET | 818 | flight-intelligence |
-| `/api/visa/coverage` | exact | GET | 911 | visa-immigration |
-| `/api/visa/check` | exact | POST | 915 | visa-immigration |
-| `/api/website-translation` | exact | GET | 925 | localization-translation |
-| `/api/translate/languages` | exact | GET | 927 | localization-translation |
-| `/api/vision/assistant` | exact | POST | 932 | ai-assistant-visual |
-| `/api/translate` | exact | POST | 963 | localization-translation |
-| `/api/global-news` | exact | GET | 1018 | global-content-search |
-| `/api/global-search` | exact | POST | 1024 | global-content-search |
-| `/api/chat` | exact | POST | 1079, 1083 | ai-assistant-visual |
-| `/api/destination/intelligence` | exact | POST | 1079 | destination-intelligence |
-| `/api/visa/assistant` | exact | POST | 1104 | visa-immigration |
-| `/api/flights/price-calendar` | exact | GET | 1126 | flight-intelligence |
-| `/api/auth/register` | exact | POST | 1144 | accounts-trips |
-| `/api/auth/login` | exact | POST | 1155 | accounts-trips |
-| `/api/auth/logout` | exact | POST | 1168 | accounts-trips |
-| `/api/auth/me` | exact | GET | 1169 | accounts-trips, admin-operations |
-| `/api/admin/bootstrap` | exact | POST | 1170 | admin-operations |
-| `/api/partner/applications` | exact | POST | 1179, 1340 | affiliate-partners |
-| `/api/visa/reports` | exact | GET, POST | 1218, 1223 | accounts-trips, visa-immigration |
-| `/api/visa/alerts` | exact | GET | 1241 | accounts-trips, visa-immigration |
-| `/api/admin/visa/rules` | exact | GET, POST | 1260, 1265 | admin-operations |
-| `/api/wallet` | exact | GET, POST | 1307, 1315 | wallet-budget |
-| `/api/partner/postback` | exact | POST | 1340, 1736 | affiliate-partners |
-| `/api/flight-notifications` | exact | GET | 1343 | accounts-trips |
-| `/api/flight-price-alerts` | exact | GET, POST | 1353, 1357 | flight-intelligence |
-| `/api/safe-trip/contacts` | exact | GET | 1382 | safety-emergency |
-| `/api/safe-trip/invite` | exact | POST | 1386 | safety-emergency |
-| `/api/safe-trip/share/start` | exact | POST | 1410 | safety-emergency |
-| `/api/safe-trip/share/location` | exact | POST | 1425 | safety-emergency |
-| `/api/safe-trip/share/stop` | exact | POST | 1431 | safety-emergency |
-| `/api/safe-trip/shares` | exact | GET | 1437 | safety-emergency |
-| `/api/trips` | exact | GET, POST | 1443, 1446 | accounts-trips |
-| `/api/traveler/profile` | exact | GET, PUT, DELETE | 1245, 1252, 1272 | accounts-trips |
-| `/api/traveler/profile/ai-sharing` | exact | PATCH | 1262 | accounts-trips |
-| `/api/admin/legal/sources` | exact | GET | 1480 | admin-operations |
-| `/api/admin/legal/source-sync-failures` | exact | GET | 1484 | admin-operations |
-| `/api/admin/legal/source-sync/run` | exact | POST | 1492 | admin-operations |
-| `/api/admin/legal/source-candidates` | exact | GET | 1523 | admin-operations |
-| `/api/admin/legal/source-candidates/review` | exact | POST | 1527 | admin-operations |
-| `/api/admin/legal/discover` | exact | POST | 1534 | admin-operations |
-| `/api/admin/legal/changes` | exact | GET | 1540 | admin-operations |
-| `/api/admin/legal/changes/review` | exact | POST | 1544 | admin-operations |
-| `/api/admin/legal/check` | exact | POST | 1551 | admin-operations |
-| `/api/admin/partner-applications` | exact | GET | 1559 | admin-operations |
-| `/api/admin/affiliate/sync` | exact | POST | 1585 | affiliate-partners, admin-operations |
-| `/api/admin/audit-logs` | exact | GET | 1590 | admin-operations |
-| `/api/admin/notifications` | exact | GET | 1605 | admin-operations |
-| `/api/admin/notifications/` | prefix | Not explicit on matcher line | 1610 | admin-operations |
-| `/api/admin/settings` | exact | GET, PUT | 1616, 1623 | admin-operations |
-| `/api/admin/users/status` | exact | POST | 1631 | admin-operations |
-| `/api/admin/metric-details` | exact | GET | 1643 | admin-operations |
-| `/api/admin/reports` | exact | GET | 1669 | admin-operations |
-| `/api/admin/overview` | exact | GET | 1697 | admin-operations |
-| `/api/admin/users` | exact | GET | 1715 | admin-operations |
-| `/api/admin/users/role` | exact | POST | 1727 | admin-operations |
+| `/hooks/flights` | exact | Not explicit on matcher line | 284 | sharedApi |
+| `/api/health` | exact | GET | 288 | sharedApi |
+| `/api/emergency/geocode` | exact | POST | 302, 309 | safety-emergency |
+| `/api/emergency/nearby` | exact | POST | 302 | safety-emergency |
+| `/api/affiliate/click` | exact | POST | 407 | affiliate-partners |
+| `/api/travel-safety/sources` | exact | GET | 424 | safety-emergency |
+| `/api/legal/sources` | exact | GET | 432 | visa-immigration, global-content-search |
+| `/api/legal/updates` | exact | GET | 457 | visa-immigration |
+| `/api/legal/coverage` | exact | GET | 462 | visa-immigration |
+| `/api/visa/global-catalogue` | exact | GET | 505 | visa-immigration |
+| `/api/visa/crosscheck` | exact | GET | 567 | visa-immigration |
+| `/api/visa/intelligence` | exact | GET | 592 | visa-immigration |
+| `/api/visa/document-types` | exact | GET | 603 | visa-immigration |
+| `/api/visa/official-portals` | exact | GET | 608 | visa-immigration |
+| `/api/visa/reference-data` | exact | GET | 608, 614 | visa-immigration |
+| `/api/admin/visa/application-offices` | prefix | Not explicit on matcher line | 647 | admin-operations |
+| `/api/admin/visa/application-routes` | prefix | Not explicit on matcher line | 647 | admin-operations |
+| `/api/visa/applications` | exact | GET | 649 | visa-immigration |
+| `/api/visa/application-offices` | exact | GET | 663 | visa-immigration |
+| `/api/admin/visa/application-offices` | exact | GET, POST | 671, 685 | admin-operations |
+| `/api/admin/visa/application-routes` | exact | GET, POST | 678, 697 | admin-operations |
+| `/api/admin/visa/application-routes/` | prefix | Not explicit on matcher line | 714 | admin-operations |
+| `/api/admin/visa/application-offices/` | prefix | Not explicit on matcher line | 744 | admin-operations |
+| `/api/aviation/airports` | exact | GET | 771 | flight-intelligence |
+| `/api/aviation/flight-status` | exact | GET | 800 | flight-intelligence |
+| `/api/aviation/airlines` | exact | GET | 839 | flight-intelligence |
+| `/api/aviation/oag-flights` | exact | GET | 865 | flight-intelligence |
+| `/api/aviation/providers` | exact | GET | 923 | flight-intelligence |
+| `/api/aviation/schedule-provider-status` | exact | GET | 931 | flight-intelligence |
+| `/api/aviation/airport-arrivals` | exact | GET | 941 | flight-intelligence |
+| `/api/visa/coverage` | exact | GET | 1029 | visa-immigration |
+| `/api/visa/check` | exact | POST | 1033 | visa-immigration |
+| `/api/website-translation` | exact | GET | 1042 | localization-translation |
+| `/api/translate/languages` | exact | GET | 1044 | localization-translation |
+| `/api/vision/assistant` | exact | POST | 1049 | ai-assistant-visual |
+| `/api/translate` | exact | POST | 1079 | localization-translation |
+| `/api/global-news` | exact | GET | 1133 | global-content-search |
+| `/api/global-search` | exact | POST | 1139 | global-content-search |
+| `/api/chat` | exact | POST | 1193, 1197, 1211 | ai-assistant-visual |
+| `/api/destination/intelligence` | exact | POST | 1193 | destination-intelligence |
+| `/api/visa/assistant` | exact | POST | 1227 | visa-immigration |
+| `/api/flights/price-calendar` | exact | GET | 1248 | flight-intelligence |
+| `/api/auth/register` | exact | POST | 1284 | accounts-trips |
+| `/api/auth/login` | exact | POST | 1294 | accounts-trips |
+| `/api/auth/logout` | exact | POST | 1304 | accounts-trips |
+| `/api/auth/me` | exact | GET | 1305 | accounts-trips, admin-operations |
+| `/api/admin/bootstrap` | exact | POST | 1306 | admin-operations |
+| `/api/partner/applications` | exact | POST | 1319, 1516 | affiliate-partners |
+| `/api/visa/reports` | exact | GET, POST | 1394, 1399 | accounts-trips, visa-immigration |
+| `/api/visa/alerts` | exact | GET | 1417 | accounts-trips, visa-immigration |
+| `/api/admin/visa/rules` | exact | GET, POST | 1436, 1441 | admin-operations |
+| `/api/wallet` | exact | GET, POST | 1483, 1491 | wallet-budget |
+| `/api/partner/postback` | exact | POST | 1516, 2042 | affiliate-partners |
+| `/api/flight-notifications` | exact | GET | 1519 | accounts-trips |
+| `/api/flight-price-alerts` | exact | GET, POST | 1529, 1533 | flight-intelligence |
+| `/api/safe-trip/contacts` | exact | GET | 1574 | safety-emergency |
+| `/api/safe-trip/invite` | exact | POST | 1578 | safety-emergency |
+| `/api/safe-trip/share/start` | exact | POST | 1608 | safety-emergency |
+| `/api/safe-trip/share/location` | exact | POST | 1623 | safety-emergency |
+| `/api/safe-trip/share/stop` | exact | POST | 1633 | safety-emergency |
+| `/api/safe-trip/shares` | exact | GET | 1639 | safety-emergency |
+| `/api/trips` | exact | GET, POST | 1646, 1659, 1662 | accounts-trips |
+| `/api/traveler/profile` | exact | GET, PUT, DELETE | 1357, 1365, 1386 | accounts-trips |
+| `/api/traveler/profile/ai-sharing` | exact | PATCH | 1376 | accounts-trips |
+| `/api/admin/legal/sources` | exact | GET | 1696 | admin-operations |
+| `/api/admin/legal/source-sync-failures` | exact | GET | 1702 | admin-operations |
+| `/api/admin/legal/source-sync/run` | exact | POST | 1712 | admin-operations |
+| `/api/admin/legal/source-candidates` | exact | GET | 1784 | admin-operations |
+| `/api/admin/legal/source-candidates/review` | exact | POST | 1790 | admin-operations |
+| `/api/admin/legal/discover` | exact | POST | 1799 | admin-operations |
+| `/api/admin/legal/changes` | exact | GET | 1817 | admin-operations |
+| `/api/admin/legal/changes/review` | exact | POST | 1823 | admin-operations |
+| `/api/admin/legal/check` | exact | POST | 1832 | admin-operations |
+| `/api/admin/partner-applications` | exact | GET | 1852 | admin-operations |
+| `/api/admin/affiliate/sync` | exact | POST | 1878 | affiliate-partners, admin-operations |
+| `/api/admin/audit-logs` | exact | GET | 1886 | admin-operations |
+| `/api/admin/notifications` | exact | GET | 1902 | admin-operations |
+| `/api/admin/notifications/` | prefix | Not explicit on matcher line | 1908 | admin-operations |
+| `/api/admin/settings` | exact | GET, PUT | 1915, 1923 | admin-operations |
+| `/api/admin/users/status` | exact | POST | 1931 | admin-operations |
+| `/api/admin/metric-details` | exact | GET | 1944 | admin-operations |
+| `/api/admin/reports` | exact | GET | 1971 | admin-operations |
+| `/api/admin/overview` | exact | GET | 2000 | admin-operations |
+| `/api/admin/users` | exact | GET | 2019 | admin-operations |
+| `/api/admin/users/role` | exact | POST | 2032 | admin-operations |
 | `/api/admin/travel-safe/registry` | exact | GET | 1769 | travel-safe-governance |
 | `/api/admin/travel-safe/registry/review` | exact | POST | 1775 | travel-safe-governance |
 
-| `/api/safe-trip/` | prefix | Authentication required before Safe Trip handlers | 1529 | safety-emergency |
-| `/api/trips/{id}` | regex | PUT/DELETE on authenticated owner trip | 1601 | accounts-trips |
+| `/api/safe-trip/` | prefix | Authentication required before Safe Trip handlers | 1573 | safety-emergency |
+| `/api/trips/{id}` | regex | PUT/DELETE on authenticated owner trip | 1645 | accounts-trips |
 ## Remaining per-route audit gates
 
 - Confirm allowed methods and explicit 405 behavior for unsupported methods.
