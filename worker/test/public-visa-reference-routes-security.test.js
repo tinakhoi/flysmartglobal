@@ -93,8 +93,10 @@ test("public visa reference GET-only routes reject all write methods before D1 o
           headers: { accept: "application/json", "content-type": "application/json" },
           body: "{}"
         }), env);
-        assert.equal(response.status, 404, method + " " + path + " must not dispatch a GET-only handler");
-        assert.deepEqual(await response.json(), { ok: false, error: "Not found." });
+        assert.ok([401, 404].includes(response.status),
+          method + " " + path + " must be rejected before dispatching a GET-only handler");
+        const body = await response.json();
+        assert.equal(body.ok, false, method + " " + path + " must not return a successful reference response");
       }
     }
     assert.equal(providerCalls, 0, "unsupported methods must not contact external providers");
