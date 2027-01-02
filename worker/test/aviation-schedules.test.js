@@ -216,6 +216,18 @@ test("OAG subscription credentials alone do not make public schedules ready",asy
   assert.equal(body.publicRedistributionApproved,false);
 });
 
+test("OAG public approval flag without a licence reference remains disabled",async()=>{
+  const response=await worker.fetch(new Request("https://api.example.test/api/aviation/schedule-provider-status"),envWithDb({
+    OAG_SUBSCRIPTION_KEY:"oag-server-side-test-subscription",
+    OAG_PUBLIC_REDISTRIBUTION_APPROVED:"true"
+  }));
+  const body=await response.json();
+  assert.equal(response.status,200);
+  assert.equal(body.status,"SCHEDULE_PROVIDER_NOT_CONFIGURED");
+  assert.equal(body.configured,false);
+  assert.equal(body.publicRedistributionApproved,false);
+});
+
 test("OAG public schedule readiness requires explicit redistribution approval reference",async()=>{
   const response=await worker.fetch(new Request("https://api.example.test/api/aviation/schedule-provider-status"),envWithDb({
     OAG_SUBSCRIPTION_KEY:"oag-server-side-test-subscription",
