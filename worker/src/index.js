@@ -1888,6 +1888,7 @@ async function handle(request,env,executionCtx){
   }
   if(path==="/api/admin/users/status"&&method==="POST"){
     if(user.role!=="super_admin")return fail("Super Admin access required.",403);
+    const rateLimitResponse=await adminOperationsRateLimitResponse(env,user,"user-status",10,headers);if(rateLimitResponse)return rateLimitResponse;
     const b=await body(request);
     if(!b||typeof b.userId!=="string"||!["active","suspended"].includes(b.status)||b.userId===user.id)return fail("Invalid account status change.");
     const target=await env.DB.prepare("SELECT id,role FROM users WHERE id=?").bind(b.userId).first();
@@ -1984,6 +1985,7 @@ async function handle(request,env,executionCtx){
   }
   if(path==="/api/admin/users/role"&&method==="POST"){
     if(user.role!=="super_admin")return fail("Super Admin access required.",403);
+    const rateLimitResponse=await adminOperationsRateLimitResponse(env,user,"user-role",10,headers);if(rateLimitResponse)return rateLimitResponse;
     const b=await body(request);if(!b||typeof b.userId!=="string"||b.userId===user.id||!["user","admin"].includes(b.role))return fail("Invalid role change.");
     const target=await env.DB.prepare("SELECT id,role FROM users WHERE id=?").bind(b.userId).first();
     if(!target||target.role==="super_admin")return fail("This account cannot be changed.");
