@@ -112,7 +112,10 @@
     render();
     loadVisaPanel();
     loadFlightNotifications();
-    setTimeout(() => el("fsg-trip-destination")?.focus(), 0);
+    // Avoid forcing the mobile keyboard open when My Trips opens; it can cover lower panels such as Smart Alerts. Keep the desktop keyboard shortcut.
+    if (window.matchMedia("(min-width: 768px)").matches) {
+      setTimeout(() => el("fsg-trip-destination")?.focus(), 0);
+    }
   }
 
   function closeModal() {
