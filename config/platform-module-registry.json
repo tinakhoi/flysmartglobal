@@ -593,10 +593,7 @@
         "worker/src/index.js",
         "worker/src/travel-safe-registry.js"
       ],
-      "clientApi": [
-        "/api/admin/travel-safe/registry",
-        "/api/admin/travel-safe/registry/review"
-      ],
+      "clientApi": [],
       "workerApi": [
         "/api/admin/travel-safe/registry",
         "/api/admin/travel-safe/registry/review"
