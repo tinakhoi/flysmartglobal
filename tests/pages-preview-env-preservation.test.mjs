@@ -29,7 +29,7 @@ test("homepage chat fallback routes Preview hosts to staging and only production
 
 test("Cloudflare Pages preview alias uses the full normalized branch name without legacy truncation", () => {
   const aliasLines = workflow.split("\n").filter(line => line.includes("PREVIEW_SLUG="));
-  assert.equal(aliasLines.length, 3, "all preview URL construction paths must use the same branch alias rule");
+  assert.equal(aliasLines.length, 1, "only the Cloudflare alias metadata fallback may derive a branch slug; smoke tests must use immutable deployment URLs");
   for (const line of aliasLines) {
     assert.match(line, /tr '\[:upper:\]' '\[:lower:\]'/);
     assert.match(line, /sed 's\/\[\^a-z0-9-\]\/\-\/g/);
@@ -40,4 +40,19 @@ test("Cloudflare Pages preview alias uses the full normalized branch name withou
   const alias = branch.toLowerCase().replace(/[^a-z0-9-]/g, "-").replace(/-+/g, "-").replace(/^-|-$/g, "");
   assert.equal(alias, "docs-step-5-6-marketplace-roadmap");
   assert.ok(alias.length > 28, "regression fixture must cover a branch alias longer than 28 characters");
+});
+
+test("Preview smoke tests use the exact immutable deployment URL, not a guessed branch alias", () => {
+  const deploy = workflow.indexOf("- name: Deploy exact Git-integrated Cloudflare Pages Preview");
+  const destination = workflow.indexOf("- name: Verify destination search against the exact Cloudflare Pages deployment");
+  const diagnose = workflow.indexOf("- name: Diagnose Pages Advanced Mode worker routing and Gemini binding");
+  assert.ok(deploy >= 0 && destination > deploy && diagnose > destination, "destination smoke must run after exact deployment discovery");
+  const destinationBlock = workflow.slice(destination, diagnose);
+  assert.match(destinationBlock, /steps\.pages_preview\.outputs\.preview_url/);
+  assert.doesNotMatch(destinationBlock, /PREVIEW_SLUG|\.flysmartglobal\.pages\.dev/);
+  const a2 = workflow.indexOf("- name: A2 Preview authentication integration");
+  assert.ok(a2 > deploy, "A2 integration must run after exact Preview discovery");
+  const a2Block = workflow.slice(a2);
+  assert.match(a2Block, /steps\.pages_preview\.outputs\.preview_url/);
+  assert.doesNotMatch(a2Block, /PREVIEW_SLUG/);
 });
