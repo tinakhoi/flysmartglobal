@@ -1518,6 +1518,16 @@ async function handle(request,env,executionCtx){
   const publicVisaReferenceRead=method==="GET"&&new Set(["/api/legal/coverage","/api/visa/global-catalogue","/api/visa/document-types","/api/visa/crosscheck","/api/visa/reference-data","/api/visa/official-portals","/api/aviation/airports","/api/aviation/airlines","/api/aviation/flight-status","/api/aviation/providers","/api/aviation/schedule-provider-status"]).has(path);
   if(path.startsWith("/api/")&&!user&&!publicVisaReferenceRead&&!(path==="/api/partner/postback"&&method==="POST")&&!(path==="/api/partner/applications"&&method==="POST"))return fail("Authentication required.",401);
 
+  if(path.startsWith("/api/merchant/")&&method!=="GET"){
+    const rateLimitResponse=await userOperationsRateLimitResponse(env,user,"merchant-registration-write",20,headers);
+    if(rateLimitResponse)return rateLimitResponse;
+  }
+  if(path.startsWith("/api/admin/merchant-applications")){
+    if(!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
+    const scope=method==="GET"?"merchant-applications-read":"merchant-applications-review";
+    const rateLimitResponse=await adminOperationsRateLimitResponse(env,user,scope,method==="GET"?30:10,headers);
+    if(rateLimitResponse)return rateLimitResponse;
+  }
   const merchantRegistrationResponse = await handleMerchantRegistrationRoutes({ request, env, path, method, user, headers });
   if (merchantRegistrationResponse) return merchantRegistrationResponse;
 
@@ -1774,10 +1784,14 @@ async function handle(request,env,executionCtx){
   }
   if(path==="/api/admin/travel-safe/registry"&&method==="GET"){
     if(!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
+    const rateLimitResponse=await adminOperationsRateLimitResponse(env,user,"travel-safe-registry-read",30,headers);
+    if(rateLimitResponse)return rateLimitResponse;
     return json(await getTravelSafeRegistry(env),200,headers);
   }
   if(path==="/api/admin/travel-safe/registry/review"&&method==="POST"){
     if(!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
+    const rateLimitResponse=await adminOperationsRateLimitResponse(env,user,"travel-safe-registry-review",10,headers);
+    if(rateLimitResponse)return rateLimitResponse;
     const result=await reviewTravelSafeRegistry(env,user,await body(request));
     if(!result.ok)return fail(result.error,result.status||400);
     await audit(env,user.id,"travel_safe.registry.review",result.kind,result.id,{decision:result.decision});
