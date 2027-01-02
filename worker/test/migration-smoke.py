@@ -134,6 +134,7 @@ def main():
     worker_sources = [
         ROOT / "src" / "index.js",
         ROOT / "src" / "visa-engine.js",
+        ROOT / "src" / "travel-safe-registry.js",
     ]
     review_tables = (
         "legal_sources",
@@ -144,6 +145,9 @@ def main():
         "visa_application_route_versions",
         "visa_application_office_versions",
         "audit_logs",
+        "travel_safe_licenses",
+        "travel_safe_sources",
+        "travel_safe_registry_audit",
     )
     checked_sql = 0
     sql_pattern = re.compile(r'env\.DB\.prepare\("((?:[^"\\]|\\.)*)"\)')
