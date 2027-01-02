@@ -1,8 +1,8 @@
 # Worker API route inventory (regenerated from current source)
 
-Generated from `worker/src/index.js` at integration branch `build/global-integrated-platform`. This is a source-derived matcher inventory, not a security certification or live-provider verification.
+Generated from `worker/src/index.js` plus the delegated `worker/src/merchant-registration.js` module on the Step 5.6 integration branch. Delegated module paths are listed separately because the top-level Worker dispatches them through one authenticated module handler. This is a source-derived inventory, not a security certification or live-provider verification.
 
-- Literal exact, `startsWith` and regex route matchers: **87** (80 exact, 6 prefix, 1 regex).
+- Top-level Worker literal exact, `startsWith` and regex route matchers: **89** (82 exact, 6 prefix, 1 regex). Delegated merchant registration module matchers: **7** (3 exact, 4 regex).
 - Unmapped matcher owners: **0**.
 - Methods are listed only when a method comparison appears on the same source line. A missing method here does not mean the endpoint is method-agnostic; inspect its surrounding handler.
 - The broad `/api/` matcher is an authentication middleware guard, not a standalone endpoint.
@@ -94,9 +94,25 @@ Generated from `worker/src/index.js` at integration branch `build/global-integra
 | `/api/admin/overview` | exact | GET | 1697 | admin-operations |
 | `/api/admin/users` | exact | GET | 1715 | admin-operations |
 | `/api/admin/users/role` | exact | POST | 1727 | admin-operations |
+| `/api/admin/travel-safe/registry` | exact | GET | 1774 | travel-safe-registry |
+| `/api/admin/travel-safe/registry/review` | exact | POST | 1778 | travel-safe-registry |
 
 | `/api/safe-trip/` | prefix | Authentication required before Safe Trip handlers | 1529 | safety-emergency |
 | `/api/trips/{id}` | regex | PUT/DELETE on authenticated owner trip | 1601 | accounts-trips |
+## Delegated merchant registration module routes
+
+These route matchers are defined in `worker/src/merchant-registration.js` and dispatched only after the shared Worker authentication gate. Business records and branches are owner-scoped through active `business_members` membership; application review is Admin/Super Admin-only, with explicit human review events.
+
+| Route matcher | Match type | Method | Source line(s) | Registry owner |
+|---|---|---|---:|---|
+| `/api/merchant/categories` | exact | GET | 34 | merchant-registration |
+| `/api/merchant/businesses` | exact | GET, POST | 43, 51 | merchant-registration |
+| `/api/merchant/businesses/{businessId}` | regex | GET | 108 | merchant-registration |
+| `/api/merchant/businesses/{businessId}/branches` | regex | GET, POST | 124 | merchant-registration |
+| `/api/merchant/businesses/{businessId}/submit` | regex | POST | 158 | merchant-registration |
+| `/api/admin/merchant-applications` | exact | GET | 190 | merchant-registration |
+| `/api/admin/merchant-applications/{applicationId}/review` | regex | POST | 206 | merchant-registration |
+
 ## Remaining per-route audit gates
 
 - Confirm allowed methods and explicit 405 behavior for unsupported methods.
