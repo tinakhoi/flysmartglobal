@@ -1274,6 +1274,60 @@ destination_test = ROOT / "tests" / "destination-search-smoke.mjs"
 if not destination_test.exists():
     errors.append("A4 destination and Global Search browser regression test is missing")
 
+# Step 5.0 — Travel Safe source governance, offline client and signed pack pipeline.
+travel_safe_required = [
+    "admin-travel-safe-registry.js",
+    "scripts/build_travel_pack.py",
+    "scripts/build_offline_route_graph.py",
+    "scripts/import_osm_overpass.py",
+    "scripts/import_geonames.py",
+    "scripts/import_naturalearth.py",
+    "travel-safe/offline-search.js",
+    "travel-safe/offline-map-packs.js",
+    "travel-safe/offline-routing.js",
+    "travel-safe/pack-download.js",
+    "travel-safe/registries/source-registry.json",
+    "travel-safe/registries/license-registry.json",
+    "worker/src/travel-safe-registry.js",
+    "worker/test/travel-safe-registry.test.js",
+]
+for relative in travel_safe_required:
+    if not (ROOT / relative).is_file():
+        errors.append(f"Step 5.0 required file is missing: {relative}")
+for token in ("/travel-safe/offline-search.js", "/travel-safe/offline-map-packs.js",
+              "/travel-safe/offline-routing.js", "/travel-safe/pack-download.js",
+              "/travel-safe/offline-search-ui.js", "serviceWorker.register"):
+    if token not in index_text:
+        errors.append(f"Homepage is missing Travel Safe offline integration: {token}")
+admin_travel_safe_text = (ROOT / "admin" / "index.html").read_text(encoding="utf-8")
+for token in ('/admin-travel-safe-registry.js', 'id="fsg-admin-travel-safe-registry"'):
+    if token not in admin_travel_safe_text:
+        errors.append(f"Admin console is missing Travel Safe governance integration: {token}")
+worker_travel_safe_text = (ROOT / "worker" / "src" / "index.js").read_text(encoding="utf-8")
+for token in ("getTravelSafeRegistry", "reviewTravelSafeRegistry",
+              "/api/admin/travel-safe/registry", "/api/admin/travel-safe/registry/review"):
+    if token not in worker_travel_safe_text:
+        errors.append(f"Worker is missing Travel Safe registry route: {token}")
+try:
+    import json
+    travel_catalog = json.loads((ROOT / "travel-safe" / "packs" / "catalog.json").read_text(encoding="utf-8"))
+    if travel_catalog.get("schema_version") != 1 or travel_catalog.get("packs") != []:
+        errors.append("Travel Safe public pack catalogue must be valid and empty until approved real packs are published.")
+    source_candidates = json.loads((ROOT / "travel-safe" / "registries" / "source-registry.json").read_text(encoding="utf-8"))
+    licence_candidates = json.loads((ROOT / "travel-safe" / "registries" / "license-registry.json").read_text(encoding="utf-8"))
+    if any(item.get("review_status") == "approved" for item in source_candidates.get("sources", [])):
+        errors.append("Travel Safe source candidates must not be auto-approved.")
+    if any(item.get("review_status") == "approved" for item in licence_candidates.get("licenses", [])):
+        errors.append("Travel Safe licence candidates must not be auto-approved.")
+except (OSError, ValueError, AttributeError, TypeError) as exc:
+    errors.append(f"Travel Safe source/licence/catalogue metadata is invalid: {exc}")
+travel_safe_worker = (ROOT / "sw.js").read_text(encoding="utf-8")
+for token in ('fsg-offline-shell-v4', 'url.pathname.startsWith("/api/")',
+              'url.pathname.startsWith("/admin/")', 'caches.match("/")',
+              'caches.match(OFFLINE_URL)'):
+    if token not in travel_safe_worker:
+        errors.append(f"Travel Safe service-worker privacy/offline behavior is missing: {token}")
+
 print(f"Checked {checked_js} JavaScript files and {checked_html} HTML pages.")
 if errors:
     print("\n".join(f"ERROR: {item}" for item in errors))
