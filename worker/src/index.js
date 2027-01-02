@@ -862,6 +862,8 @@ async function handle(request,env,executionCtx){
   }
 
   if(path==="/api/aviation/oag-flights"&&method==="GET"){
+    const oagUser=await currentUser(request,env);
+    if(!oagUser||!["admin","super_admin"].includes(oagUser.role))return fail("Administrator access required.",403);
     const date=String(url.searchParams.get("date")||"").trim();
     const origin=String(url.searchParams.get("origin")||"").trim().toUpperCase();
     const destination=String(url.searchParams.get("destination")||"").trim().toUpperCase();
