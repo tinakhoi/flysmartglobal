@@ -24,6 +24,10 @@ try {
       return route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,status:"AIRPORTS_LIVE",airports:airports.slice(offset,offset+100),total:airports.length,limit:100,offset,hasMore:false,license:"CC-BY-4.0"})});
     });
     let submittedPayload=null;
+    await page.route("**/api/traveler/profile", route => route.fulfill({
+      status: 200, contentType: "application/json",
+      body: JSON.stringify({ok:true,shareWithAI:false,updatedAt:"2026-12-31T00:00:00Z",profile:{passportNationality:"VN",passportType:"ordinary",residenceCountry:"MX",additionalNationalities:["US"],residenceDocuments:[{type:"permanent_residence",issuingCountry:"US",expiryDate:"2030-12-31"}]}})
+    }));
     await page.route("**/api/legal/sources", route => route.fulfill({
       status: 200,
       contentType: "application/json",
@@ -79,6 +83,18 @@ try {
 
     await page.locator("#fsg-pv-open").click();
     await page.locator("#fsg-pv-form").waitFor();
+    await page.locator("#pv-use-profile").waitFor({state:"visible"});
+    assert.match(await page.locator("#pv-profile-status").textContent(),/saved profile is ready|perfil guardado está listo|Hồ sơ đã lưu sẵn sàng/i);
+    assert.equal(await page.locator('#fsg-pv-form select[name="documentType"]').first().inputValue(),"","document type must start unselected so defaults are not mistaken for traveler input");
+    await page.locator('#fsg-pv-form select[name="nationality"]').selectOption("MX");
+    await page.locator("#pv-use-profile").click();
+    assert.equal(await page.locator('#fsg-pv-form select[name="nationality"]').inputValue(),"MX","profile autofill must not overwrite fields the traveler already entered");
+    assert.equal(await page.locator('#fsg-pv-form select[name="residence"]').inputValue(),"MX","saved legal residence should fill an empty field");
+    assert.equal(await page.locator('#fsg-pv-form select[name="dualNationality"]').inputValue(),"US","first saved additional nationality should fill the single optional field");
+    assert.equal(await page.locator('#fsg-pv-form select[name="documentType"]').first().inputValue(),"permanent_residence","saved permanent residence must retain its document category");
+    assert.equal(await page.locator('#fsg-pv-form select[name="documentCategory"]').first().inputValue(),"immigration","saved residence document must map to immigration category");
+    assert.equal(await page.locator('#fsg-pv-form input[name="documentExpiry"]').first().inputValue(),"2030-12-31","saved residence expiry should be filled for review");
+    assert.match(await page.locator("#pv-profile-status").textContent(),/filled into blank fields|copiaron en los campos vacíos|Đã điền hồ sơ/i);
     assert.equal(await page.locator("#fsg-pv-form").evaluate(form => form.checkValidity()), false, "required profile fields must be validated");
     await page.locator('#fsg-pv-form select[name="nationality"]').selectOption("VN");
     await page.locator('#fsg-pv-form select[name="passportType"]').selectOption("ordinary");
@@ -198,6 +214,7 @@ await page.evaluate(()=>window.FSGSetLanguage("vi",{navigate:false}));
   await failurePage.route("**/api/aviation/airports**",route=>route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,status:"AIRPORT_PROVIDER_UNAVAILABLE",airports:[]})}));
   await failurePage.route("**/api/aviation/airlines**",route=>route.fulfill({status:503,body:"Unavailable"}));
   await failurePage.route("**/api/legal/sources", route => route.fulfill({ status: 503, body: "Unavailable" }));
+  await failurePage.route("**/api/traveler/profile", route => route.fulfill({status:401,contentType:"application/json",body:JSON.stringify({ok:false,error:"Authentication required."})}));
   await failurePage.route("**/api/visa/check", route => route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,stored:false,visaEligibility:{status:"NOT_YET_VERIFIED",message:"No rule.",matches:[]},transitReadiness:{status:"NOT_PROVIDED",legs:[]},airlineBoardingReadiness:{status:"NOT_CHECKED",message:"Not checked.",matches:[]},borderEntryReadiness:{status:"NOT_YET_VERIFIED",message:"No rule.",matches:[]}})}));
   await failurePage.route("**/api/visa/coverage", route => route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,verifiedRuleCount:0})}));
 

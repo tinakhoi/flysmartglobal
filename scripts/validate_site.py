@@ -118,21 +118,24 @@ else:
     elif not local_remove:
         errors.append("My Trips device-only removal handler could not be verified")
 
-# Global visa source discovery must remain review-gated and secret-backed.
+# Visa-source collection must remain free and limited to public official sources.
 discovery_file = ROOT / "worker/src/source-discovery.js"
 worker_index_file = ROOT / "worker/src/index.js"
 if not discovery_file.exists():
     errors.append("Global official-source discovery module is missing")
 else:
     discovery = discovery_file.read_text(encoding="utf-8")
-    for token in ("BRAVE_SEARCH_API_KEY", "X-Subscription-Token", "legal_source_discovery_candidates", "reviewLegalSourceCandidate", "six-hour discovery cooldown"):
+    for token in ("syncGlobalVisaSources", "FREE_OFFICIAL_SOURCE_CATALOGUE", "legal_source_discovery_candidates", "reviewLegalSourceCandidate", "OFFICIAL_SOURCE_CANDIDATES_NEEDS_RECHECK_NOT_FSG_VERIFIED", "batchSize"):
         if token not in discovery:
-            errors.append(f"Global source discovery is missing a required safeguard: {token}")
+            errors.append(f"Free official-source discovery is missing a required contract: {token}")
+    for forbidden in ("api.search.brave.com", "BRAVE_SEARCH_API_KEY", "X-Subscription-Token"):
+        if forbidden in discovery:
+            errors.append(f"Visa-source collection must not use paid search: {forbidden}")
 if worker_index_file.exists():
     worker_index = worker_index_file.read_text(encoding="utf-8")
-    for token in ("runGlobalSourceDiscovery(env)", "/api/admin/legal/source-candidates", "/api/admin/legal/source-candidates/review", "globalSourceDiscovery:Boolean(env.BRAVE_SEARCH_API_KEY)"):
+    for token in ("runGlobalSourceDiscovery(env,{force:true})", "/api/admin/legal/source-candidates", "/api/admin/legal/source-candidates/review", "globalSourceDiscovery:false", "paidSearchUsed:false"):
         if token not in worker_index:
-            errors.append(f"Worker global source discovery integration is missing: {token}")
+            errors.append(f"Worker free official-source integration is missing: {token}")
 
 # Keep critical EN/ES/VI feature labels localized and prevent this regression.
 safe_trip_file = ROOT / "safe-trip.js"
@@ -753,10 +756,17 @@ for token in ("SELECT id,client_id,origin,destination", "b.clientId",
 # Legal-source monitoring must run on a schedule and expose freshness/error state transparently.
 worker_config_file = ROOT / "worker/wrangler.toml"
 worker_config_text = worker_config_file.read_text(encoding="utf-8") if worker_config_file.exists() else ""
-for token in ('[triggers]', 'crons = ["*/15 * * * *", "*/5 * * * *", "7,22,37,52 * * * *"]'):
+for token in ('[triggers]', 'crons = ["*/15 * * * *", "0 */6 * * *", "30 */6 * * *"]'):
     if token not in worker_config_text:
         errors.append(f"Automatic legal-source monitoring schedule is missing: {token}")
-for token in ('async scheduled(controller,env,ctx)', 'if(controller.cron==="*/5 * * * *"){\n    // Preserve the former six-hour AI triage cadence without consuming an\n    // additional account-level Cron trigger on the Workers Free plan.', 'if(controller.cron==="*/15 * * * *"){\n    ctx.waitUntil(Promise.allSettled([runGlobalSourceDiscovery(env)', 'if(controller.cron==="7,22,37,52 * * * *"){\n    ctx.waitUntil(syncGlobalVisaSources(env)',
+for token in ('async scheduled(controller,env,ctx)',
+              'if(controller.cron==="30 */6 * * *"){',
+              'if(controller.cron==="*/15 * * * *"){',
+              'const tasks=[retryPendingFlightByteEvents(env)];',
+              'if(scheduledAt.getUTCMinutes()===15&&scheduledAt.getUTCHours()%6===0){',
+              'tasks.push(runGlobalSourceDiscovery(env),runGlobalNewsCollection(env));',
+              'if(controller.cron==="0 */6 * * *"){',
+              'ctx.waitUntil(syncGlobalVisaSources(env)',
               'ctx.waitUntil(Promise.allSettled([runLegalMonitor(env),runGlobalSourceDiscovery(env),runGlobalNewsCollection(env),runFlightPriceAlerts(env),syncTravelpayoutsFinance(env),retryPendingFlightByteEvents(env)]))',
               '/api/global-search', '/api/global-news',
               'needs_review', 'Human review is required'):
@@ -1182,14 +1192,14 @@ if "study_permit\",\"immigration_rules\",\"temporary_protected_status" not in gl
     errors.append("Global immigration topic filter must include study permits, immigration rules and temporary protected status")
 
 # PWA worker must recognize ordinary file extensions and never intercept private API routes.
-if 'const CACHE_NAME = "fsg-offline-shell-v2"' not in sw_js:
-    errors.append("PWA worker cache version is not updated")
+if not re.search(r'const CACHE_NAME = "fsg-offline-shell-v[3-9][0-9]*"', sw_js):
+    errors.append("PWA worker cache version must be v3 or newer")
 if r'/\.(?:css|js|svg|png|webp|ico|woff2?)$/i' not in sw_js:
     errors.append("PWA worker static-asset extension matcher is malformed")
 if r'/\.(?:css|js)$/i' not in sw_js:
     errors.append("PWA worker fresh-first CSS/JS matcher is malformed")
 for token in ('url.pathname.startsWith("/api/")', 'url.pathname.startsWith("/admin/")',
-              'url.pathname.startsWith("/account/")', 'fetch(request).catch'):
+              'url.pathname.startsWith("/account/")', 'fetch(request)', 'catch (_)'):
     if token not in sw_js:
         errors.append(f"PWA worker privacy/offline behavior is missing: {token}")
 
@@ -1263,6 +1273,60 @@ for path, tokens in (
 destination_test = ROOT / "tests" / "destination-search-smoke.mjs"
 if not destination_test.exists():
     errors.append("A4 destination and Global Search browser regression test is missing")
+
+# Step 5.0 — Travel Safe source governance, offline client and signed pack pipeline.
+travel_safe_required = [
+    "admin-travel-safe-registry.js",
+    "scripts/build_travel_pack.py",
+    "scripts/build_offline_route_graph.py",
+    "scripts/import_osm_overpass.py",
+    "scripts/import_geonames.py",
+    "scripts/import_naturalearth.py",
+    "travel-safe/offline-search.js",
+    "travel-safe/offline-map-packs.js",
+    "travel-safe/offline-routing.js",
+    "travel-safe/pack-download.js",
+    "travel-safe/registries/source-registry.json",
+    "travel-safe/registries/license-registry.json",
+    "worker/src/travel-safe-registry.js",
+    "worker/test/travel-safe-registry.test.js",
+]
+for relative in travel_safe_required:
+    if not (ROOT / relative).is_file():
+        errors.append(f"Step 5.0 required file is missing: {relative}")
+for token in ("/travel-safe/offline-search.js", "/travel-safe/offline-map-packs.js",
+              "/travel-safe/offline-routing.js", "/travel-safe/pack-download.js",
+              "/travel-safe/offline-search-ui.js", "serviceWorker.register"):
+    if token not in index_text:
+        errors.append(f"Homepage is missing Travel Safe offline integration: {token}")
+admin_travel_safe_text = (ROOT / "admin" / "index.html").read_text(encoding="utf-8")
+for token in ('/admin-travel-safe-registry.js', 'id="fsg-admin-travel-safe-registry"'):
+    if token not in admin_travel_safe_text:
+        errors.append(f"Admin console is missing Travel Safe governance integration: {token}")
+worker_travel_safe_text = (ROOT / "worker" / "src" / "index.js").read_text(encoding="utf-8")
+for token in ("getTravelSafeRegistry", "reviewTravelSafeRegistry",
+              "/api/admin/travel-safe/registry", "/api/admin/travel-safe/registry/review"):
+    if token not in worker_travel_safe_text:
+        errors.append(f"Worker is missing Travel Safe registry route: {token}")
+try:
+    import json
+    travel_catalog = json.loads((ROOT / "travel-safe" / "packs" / "catalog.json").read_text(encoding="utf-8"))
+    if travel_catalog.get("schema_version") != 1 or travel_catalog.get("packs") != []:
+        errors.append("Travel Safe public pack catalogue must be valid and empty until approved real packs are published.")
+    source_candidates = json.loads((ROOT / "travel-safe" / "registries" / "source-registry.json").read_text(encoding="utf-8"))
+    licence_candidates = json.loads((ROOT / "travel-safe" / "registries" / "license-registry.json").read_text(encoding="utf-8"))
+    if any(item.get("review_status") == "approved" for item in source_candidates.get("sources", [])):
+        errors.append("Travel Safe source candidates must not be auto-approved.")
+    if any(item.get("review_status") == "approved" for item in licence_candidates.get("licenses", [])):
+        errors.append("Travel Safe licence candidates must not be auto-approved.")
+except (OSError, ValueError, AttributeError, TypeError) as exc:
+    errors.append(f"Travel Safe source/licence/catalogue metadata is invalid: {exc}")
+travel_safe_worker = (ROOT / "sw.js").read_text(encoding="utf-8")
+for token in ('fsg-offline-shell-v4', 'url.pathname.startsWith("/api/")',
+              'url.pathname.startsWith("/admin/")', 'caches.match("/")',
+              'caches.match(OFFLINE_URL)'):
+    if token not in travel_safe_worker:
+        errors.append(f"Travel Safe service-worker privacy/offline behavior is missing: {token}")
 
 print(f"Checked {checked_js} JavaScript files and {checked_html} HTML pages.")
 if errors:

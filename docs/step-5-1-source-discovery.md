@@ -1,58 +1,49 @@
-# Step 5.1 — worldwide official-source discovery
+# Step 5.1 — zero-cost official immigration source collection
 
-## What this adds
+## Binding cost policy
 
-- Brave Search API discovery runs once per six-hour Worker schedule and rotates across Africa, the Americas, Asia-Pacific, Europe and the Middle East.
-- Each search stores at most ten HTTPS candidates. Search results and snippets are untrusted input.
-- Cloudflare Workers AI classifies at most one newly discovered candidate per run as a triage hint.
-- Discovery candidates never become legal sources automatically. An administrator must confirm the country, jurisdiction, authority, topic and a separate official government verification URL before promotion into `legal_sources`.
-- Dismissed candidates remain in the audit trail. This process does not create visa rules or legal advice.
+- FLYSMARTGLOBAL visa/immigration collection uses public government and intergovernmental websites, public government RSS/Atom feeds, public legal gazettes, official embassy/consulate pages and other explicitly free official sources.
+- No paid visa database, paid visa API, paid search API, paid crawler, or new subscription is permitted for this collection.
+- The legacy Brave-powered discovery function is disabled in code. A previously configured Brave key must not trigger requests or charges through this feature.
+- Do not use a third-party visa matrix as the legal authority. A free catalogue may be used only as a discovery index; every candidate URL must be fetched from and verified against the issuing government or intergovernmental authority.
+- Respect robots.txt, published access terms, rate limits and copyright. Do not bypass access controls, scrape prohibited systems, or copy restricted commercial datasets.
 
-## Required secret
+## Free collection pipeline
 
-Production status (25 December 2026): the Brave Search API key is configured on the Cloudflare Worker. The production health endpoint reports `globalSourceDiscovery: true`, and the deployment smoke test confirms worldwide search is configured. Do not add or paste the secret again. The six-hour scheduler is deployed; successful recurring searches and populated, reviewed source coverage must still be monitored separately.
+1. **Country inventory:** maintain ISO country/territory records and map each jurisdiction to its immigration, foreign-affairs, border, eVisa, legal-gazette and consular authorities.
+2. **Official source discovery:** use curated source links, government open-data catalogues and official RSS/Atom feeds. Third-party CC BY source directories may suggest candidate URLs, but do not establish official status.
+3. **Direct source capture:** fetch public HTML, PDF, RSS/Atom or structured government data from the official host. Store canonical URL, authority, country/jurisdiction, topic, content hash, capture time, HTTP status and source metadata.
+4. **Change detection:** compare snapshots and create review candidates when source content changes. A change notification is not itself a changed visa rule.
+5. **Human verification:** reviewer checks exact source text, applicable passport nationality, document class, purpose, stay, dates and jurisdiction; records evidence excerpt, checked time and reviewer.
+6. **Rule publication:** only approved, evidence-backed records enter the verified visa/transit/residence rule registry.
+7. **AI answers:** AI retrieves only approved evidence for definitive assessments. Unreviewed candidates are labelled unverified; missing/conflicting/stale evidence returns Further verification required.
 
-From the repository root:
+## Data coverage targets and honest reporting
 
-```sh
-cd worker
-npx wrangler secret put BRAVE_SEARCH_API_KEY
-```
+- Target: discover at least one valid official source for every country/territory where such a public source is available.
+- Coverage must be reported separately for: countries inventoried, official sources discovered, sources fetched, snapshots captured, changes awaiting review, verified rules, verified application routes and verified consular offices.
+- Never describe a country as visa-covered merely because a source URL or third-party reference record exists.
+- Do not infer visa-free status from missing data.
 
-If the key ever needs rotation, update it only through the secure Cloudflare secret interface or Wrangler prompt. Never put it in source code, `wrangler.toml`, GitHub commits or browser JavaScript.
+## Existing free infrastructure
 
-Alternatively, in Cloudflare Dashboard open Workers & Pages → `flysmartglobal-api` → Settings → Variables and Secrets → Add secret:
-- Name: `BRAVE_SEARCH_API_KEY`
-- Value: the private Brave Search API key
+- Cloudflare D1 stores source registry, snapshots, sync state and review evidence within current available quota.
+- Cloudflare Worker fetches public source URLs directly and runs bounded scheduled capture.
+- Existing Workers AI may be used only within its available quota for summarization/triage; it cannot approve legal rules. If unavailable or quota-limited, source capture and human review continue without AI.
+- Existing TravelRequirements.info and Passport Privilege CC BY 4.0 catalogues may be used as attributed discovery indexes only. Their passport/destination matrix and portal listings are not FSG-verified government rules.
+- Canada IRCC public Atom feed is an example of an official government feed.
 
-The current Brave Search API documentation lists Web Search at US$5 per 1,000 requests and includes US$5 monthly credits on each plan. At one query per six-hour schedule (about 120 requests/month), expected usage is about US$0.60/month before any additional queries or plan changes. Confirm current billing and credits in the Brave dashboard.
+## Security and legal boundaries
 
-## Admin endpoints
+- Allow HTTPS only; validate host and redirect destination; reject localhost/private-network targets and unsafe ports; cap response size and timeout; deduplicate URLs; enforce per-host fetch intervals.
+- Do not expose internal reviewer IDs, credentials, personal trip data or private source-capture diagnostics publicly.
+- Preserve source attribution and licence notices for any third-party catalogue used as a directory.
+- If a government site blocks automated access or has restrictive terms, record the limitation and use its public browser-accessible page for manual review instead of bypassing controls.
 
-- `GET /api/admin/legal/source-candidates` — inspect candidates, AI triage and discovery status.
-- `POST /api/admin/legal/discover` — manually run the next regional search.
-- `POST /api/admin/legal/source-candidates/review` — approve or dismiss a candidate. Approval requires `candidateId`, `decision: "approve"`, `confirmed: true`, `countryCode`, `jurisdiction`, `topic`, `agency`, `verificationUrl` and optional `checkIntervalHours` (6–168).
+## Operational schedule
 
-Example review body (replace all example values with a real reviewed candidate):
+The existing six-hour source snapshot and country-source rotation may continue only within current free Cloudflare quota. Monitor D1 row reads/writes and Worker subrequests. If quota is exhausted, stop or defer ingestion and report the coverage gap; do not upgrade a plan automatically.
 
-```json
-{
-  "candidateId": "candidate-id",
-  "decision": "approve",
-  "confirmed": true,
-  "countryCode": "XX",
-  "jurisdiction": "XX-NATIONAL",
-  "topic": "visa",
-  "agency": "Verified government authority",
-  "verificationUrl": "https://official-government.example/visa-page",
-  "checkIntervalHours": 24
-}
-```
+## Admin review
 
-## Important boundaries
-
-- No search engine can guarantee complete worldwide legal coverage.
-- Search snippets and AI classifications are not official evidence.
-- Some government sites block automated requests, use JavaScript/PDFs or publish changes outside feeds. A failed fetch is reported as a source-health issue, not as proof that no change occurred.
-- The six-hour schedule is periodic monitoring, not real-time notification.
-- Visa eligibility still requires a matching human-approved rule for the exact passport, residence, destination, purpose, route and travel date.
+Existing review endpoints remain admin-only. Approving a candidate requires an independent official-government verification URL and explicit human confirmation. Discovery, AI triage, source snapshots and source counts never auto-create visa rules.

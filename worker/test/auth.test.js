@@ -8,10 +8,12 @@ function makeEnv() {
   const users = new Map();
   const sessions = new Map();
   const attempts = [];
+  const profiles = new Map();
   const statements = [];
   const env = {
     SITE_ORIGIN: "https://flysmartglobal.pages.dev",
     SESSION_SECRET: SECRET,
+    ADMIN_BOOTSTRAP_SECRET: "test-bootstrap-secret",
     DB: {
       prepare(sql) {
         const statement = {
@@ -20,7 +22,9 @@ function makeEnv() {
           async first() {
             statements.push({sql, params:this.params});
             if (sql.includes("COUNT(*) AS n FROM auth_attempts")) return {n:0};
+            if (sql.includes("COUNT(*) AS n FROM users WHERE role IN")) return {n:[...users.values()].filter(item=>["admin","super_admin"].includes(item.role)).length};
             if (sql.includes("FROM users WHERE email=?")) return users.get(this.params[0]) || null;
+            if (sql.includes("FROM traveler_profiles WHERE user_id=?")) { const row=profiles.get(this.params[0]) || null; return sql.includes("ai_share_consent_at IS NOT NULL")&&!row?.ai_share_consent_at?null:row; }
             if (sql.includes("FROM sessions s JOIN users u")) {
               const [sid, tokenHash, expires] = this.params;
               const session = sessions.get(sid);
@@ -30,9 +34,16 @@ function makeEnv() {
             }
             return null;
           },
+          async all() { statements.push({sql, params:this.params}); return {results:[]}; },
           async run() {
             statements.push({sql, params:this.params});
-            if (sql.includes("INSERT INTO users")) {
+            if (sql.includes("INSERT INTO users") && sql.includes("WHERE NOT EXISTS")) {
+              const [id,email,password_hash,password_salt] = this.params;
+              if ([...users.values()].some(item=>["admin","super_admin"].includes(item.role))) return {success:true,meta:{changes:0}};
+              if (users.has(email)) throw new Error("unique email");
+              users.set(email,{id,email,password_hash,password_salt,role:"super_admin",status:"active"});
+              return {success:true,meta:{changes:1}};
+            } else if (sql.includes("INSERT INTO users")) {
               const [id,email,password_hash,password_salt,password_iterations] = this.params;
               if (users.has(email)) throw new Error("unique email");
               users.set(email,{id,email,password_hash,password_salt,password_iterations,role:"user",status:"active"});
@@ -41,6 +52,15 @@ function makeEnv() {
               sessions.set(id,{id,user_id,token_hash,expires_at});
             } else if (sql.includes("DELETE FROM sessions")) {
               sessions.delete(this.params[0]);
+            } else if (sql.includes("INSERT INTO traveler_profiles")) {
+              const [user_id,encrypted_profile,iv,shareWithAI] = this.params;
+              profiles.set(user_id,{user_id,encrypted_profile,iv,consent_at:"now",updated_at:"now",ai_share_consent_at:shareWithAI===1?"now":null});
+            } else if (sql.includes("UPDATE traveler_profiles SET ai_share_consent_at")) {
+              const [enabled,user_id]=this.params, row=profiles.get(user_id);
+              if(row)row.ai_share_consent_at=enabled===1?"now":null;
+              return {success:true,meta:{changes:row?1:0}};
+            } else if (sql.includes("DELETE FROM traveler_profiles")) {
+              profiles.delete(this.params[0]);
             } else if (sql.includes("INSERT INTO auth_attempts")) {
               attempts.push(this.params);
             }
@@ -51,7 +71,7 @@ function makeEnv() {
       }
     }
   };
-  return {env,users,sessions,attempts,statements};
+  return {env,users,sessions,attempts,statements,profiles};
 }
 
 function req(path, method="GET", body, cookie, origin="https://flysmartglobal.pages.dev") {
@@ -147,4 +167,164 @@ test("authentication rejects unapproved origins and unauthenticated sessions sta
   const me=await worker.fetch(req("/api/auth/me"),env);
   assert.equal(me.status,200);
   assert.equal((await json(me)).user,null);
+});
+
+
+test("authenticated ordinary users cannot access administrator or super-administrator routes", async () => {
+  const {env}=makeEnv();
+  const registration=await worker.fetch(req("/api/auth/register","POST",{email:"least-privilege@example.com",password:"a-strong-password-123"}),env);
+  assert.equal(registration.status,200);
+  const cookie=cookieFrom(registration);
+
+  const adminOnly=await worker.fetch(req("/api/admin/legal/sources","GET",undefined,cookie),env);
+  assert.equal(adminOnly.status,403);
+  assert.equal((await json(adminOnly)).error,"Administrator access required.");
+
+  const superAdminOnly=await worker.fetch(req("/api/admin/legal/source-sync/run","POST",{},cookie),env);
+  assert.equal(superAdminOnly.status,403);
+  assert.equal((await json(superAdminOnly)).error,"Super Admin access required.");
+});
+
+
+test("administrator and super-administrator sessions can read the administrator legal-source list", async () => {
+  for (const role of ["admin","super_admin"]) {
+    const {env,users}=makeEnv();
+    const registration=await worker.fetch(req("/api/auth/register","POST",{email:role+"-reader@example.com",password:"a-strong-password-123"}),env);
+    assert.equal(registration.status,200);
+    const cookie=cookieFrom(registration);
+    users.get(role+"-reader@example.com").role=role;
+
+    const response=await worker.fetch(req("/api/admin/legal/sources","GET",undefined,cookie),env);
+    assert.equal(response.status,200,role+" must be allowed to read the administrator legal-source list");
+    const data=await json(response);
+    assert.equal(data.ok,true);
+    assert.deepEqual(data.sources,[]);
+  }
+});
+
+
+test("traveler profile requires authentication and consent, encrypts at rest, isolates owners and supports deletion", async () => {
+  const {env,profiles}=makeEnv();
+  const anonymous=await worker.fetch(req("/api/traveler/profile"),env);
+  assert.equal(anonymous.status,401);
+
+  const registration=await worker.fetch(req("/api/auth/register","POST",{email:"profile-owner@example.com",password:"a-strong-password-123"}),env);
+  assert.equal(registration.status,200);
+  const ownerCookie=cookieFrom(registration);
+  const otherRegistration=await worker.fetch(req("/api/auth/register","POST",{email:"profile-other@example.com",password:"a-strong-password-123"}),env);
+  const otherCookie=cookieFrom(otherRegistration);
+
+  const profile={passportNationality:"VN",passportType:"ordinary",residenceCountry:"MX",additionalNationalities:["US"],residenceDocuments:[{type:"permanent_residence",issuingCountry:"MX",expiryDate:"2030-12-31"}]};
+  const noConsent=await worker.fetch(req("/api/traveler/profile","PUT",{profile,consent:false},ownerCookie),env);
+  assert.equal(noConsent.status,400);
+  const saved=await worker.fetch(req("/api/traveler/profile","PUT",{profile,consent:true,shareWithAI:true},ownerCookie),env);
+  assert.equal(saved.status,200);
+  const stored=profiles.get((await json(registration)).user.id);
+  assert.ok(stored);
+  assert.equal(stored.ai_share_consent_at!==null,true);
+  assert.notEqual(stored.encrypted_profile,JSON.stringify(profile));
+  assert.equal(stored.encrypted_profile.includes(JSON.stringify(profile)),false);
+
+  const loaded=await worker.fetch(req("/api/traveler/profile","GET",undefined,ownerCookie),env);
+  assert.equal(loaded.status,200);
+  const loadedData=await json(loaded);
+  assert.deepEqual(loadedData.profile,profile);
+  assert.equal(loadedData.shareWithAI,true);
+  const revoked=await worker.fetch(req("/api/traveler/profile/ai-sharing","PATCH",{enabled:false},ownerCookie),env);
+  assert.equal(revoked.status,200);
+  assert.equal((await json(revoked)).shareWithAI,false);
+  const afterRevoke=await worker.fetch(req("/api/traveler/profile","GET",undefined,ownerCookie),env);
+  assert.equal((await json(afterRevoke)).shareWithAI,false);
+  const other=await worker.fetch(req("/api/traveler/profile","GET",undefined,otherCookie),env);
+  assert.equal(other.status,200);
+  assert.equal((await json(other)).profile,null);
+
+  const deleted=await worker.fetch(req("/api/traveler/profile","DELETE",undefined,ownerCookie),env);
+  assert.equal(deleted.status,200);
+  const afterDelete=await worker.fetch(req("/api/traveler/profile","GET",undefined,ownerCookie),env);
+  assert.equal((await json(afterDelete)).profile,null);
+});
+
+test("traveler profile rejects invalid nationality, residence documents and oversized collections", async () => {
+  const {env}=makeEnv();
+  const registration=await worker.fetch(req("/api/auth/register","POST",{email:"profile-validation@example.com",password:"a-strong-password-123"}),env);
+  const cookie=cookieFrom(registration);
+  const invalidProfiles=[
+    {passportNationality:"VNM",passportType:"ordinary",residenceCountry:"MX"},
+    {passportNationality:"VN",passportType:"ordinary",residenceCountry:"MX",residenceDocuments:[{type:"unknown",issuingCountry:"MX"}]},
+    {passportNationality:"VN",passportType:"ordinary",residenceCountry:"MX",additionalNationalities:Array(11).fill("US")}
+  ];
+  for(const profile of invalidProfiles){
+    const response=await worker.fetch(req("/api/traveler/profile","PUT",{profile,consent:true},cookie),env);
+    assert.equal(response.status,400);
+  }
+});
+
+
+test("AI chat receives traveler profile only for the authenticated owner with separate AI-sharing consent", async () => {
+  const {env,profiles}=makeEnv();
+  const originalFetch=globalThis.fetch;
+  let prompt="";
+  env.AI={async run(model,input){prompt=input.messages?.[1]?.content||"";return {response:"Context-aware answer"};}};
+  globalThis.fetch=async()=>new Response(JSON.stringify({query:{pages:{}},results:[]}),{status:200,headers:{"Content-Type":"application/json"}});
+  try{
+    const registration=await worker.fetch(req("/api/auth/register","POST",{email:"ai-profile-owner@example.com",password:"a-strong-password-123"}),env);
+    const cookie=cookieFrom(registration);
+    const profile={passportNationality:"VN",passportType:"ordinary",residenceCountry:"MX",additionalNationalities:[],residenceDocuments:[]};
+    const save=await worker.fetch(req("/api/traveler/profile","PUT",{profile,consent:true,shareWithAI:true},cookie),env);
+    assert.equal(save.status,200);
+    const chat=await worker.fetch(req("/api/chat","POST",{message:"Plan my trip to Berlin"},cookie),env);
+    assert.equal(chat.status,200);
+    assert.match(prompt,/"passportNationality":"VN"/);
+    assert.match(prompt,/"residenceCountry":"MX"/);
+    const userId=(await json(registration)).user.id;
+    assert.ok(profiles.get(userId).ai_share_consent_at);
+    const revoke=await worker.fetch(req("/api/traveler/profile/ai-sharing","PATCH",{enabled:false},cookie),env);
+    assert.equal(revoke.status,200);
+    prompt="";
+    const secondChat=await worker.fetch(req("/api/chat","POST",{message:"Plan my trip to Berlin"},cookie),env);
+    assert.equal(secondChat.status,200);
+    assert.doesNotMatch(prompt,/"passportNationality":"VN"/);
+  }finally{globalThis.fetch=originalFetch;}
+});
+
+
+test("Travel Safe registry is administrator-only and rejects ordinary user review attempts", async () => {
+  const {env,users}=makeEnv();
+  const registration=await worker.fetch(req("/api/auth/register","POST",{email:"travel-safe-user@example.com",password:"a-strong-password-123"}),env);
+  const cookie=cookieFrom(registration);
+  const deniedRead=await worker.fetch(req("/api/admin/travel-safe/registry","GET",undefined,cookie),env);
+  assert.equal(deniedRead.status,403);
+  const deniedReview=await worker.fetch(req("/api/admin/travel-safe/registry/review","POST",{kind:"license",id:"lic-1",decision:"approve",evidenceUrl:"https://example.gov/terms",note:"Reviewed terms and rights."},cookie),env);
+  assert.equal(deniedReview.status,403);
+
+  users.get("travel-safe-user@example.com").role="admin";
+  const allowedRead=await worker.fetch(req("/api/admin/travel-safe/registry","GET",undefined,cookie),env);
+  assert.equal(allowedRead.status,200);
+  assert.equal((await json(allowedRead)).ok,true);
+  const deniedApproval=await worker.fetch(req("/api/admin/travel-safe/registry/review","POST",{kind:"license",id:"lic-1",decision:"approve",evidenceUrl:"https://example.gov/terms",note:"Reviewed terms and rights."},cookie),env);
+  assert.equal(deniedApproval.status,403,"only Super Admin may approve source or licence publication");
+});
+
+test("admin bootstrap uses an atomic first-admin insert when requests race", async () => {
+  const {env,users,sessions,statements}=makeEnv();
+  const makeBootstrapRequest=(email)=>new Request("https://flysmartglobal.pages.dev/api/admin/bootstrap",{
+    method:"POST",
+    headers:{
+      Origin:"https://flysmartglobal.pages.dev",
+      "Content-Type":"application/json",
+      "X-FSG-CSRF":"test-bootstrap-secret"
+    },
+    body:JSON.stringify({email,password:"a-very-strong-bootstrap-password"})
+  });
+  const responses=await Promise.all([
+    worker.fetch(makeBootstrapRequest("first-admin@example.com"),env),
+    worker.fetch(makeBootstrapRequest("second-admin@example.com"),env)
+  ]);
+  const statuses=responses.map(response=>response.status).sort();
+  assert.deepEqual(statuses,[200,409]);
+  assert.equal([...users.values()].filter(item=>item.role==="super_admin").length,1);
+  assert.equal(sessions.size,1);
+  const guardedInsert=statements.find(item=>item.sql.includes("INSERT INTO users")&&item.sql.includes("WHERE NOT EXISTS"));
+  assert.ok(guardedInsert,"bootstrap must enforce first-admin condition in the INSERT statement itself");
 });

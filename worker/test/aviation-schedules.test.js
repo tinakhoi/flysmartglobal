@@ -202,14 +202,60 @@ test("FlightByte lookup uses the Worker secret and returns the provider flight s
 });
 
 
-test("OAG Flight Info v2 schedule status is ready when the server-side subscription key exists",async()=>{
-  const response=await worker.fetch(new Request("https://api.example.test/api/aviation/schedule-provider-status"),envWithDb({OAG_SUBSCRIPTION_KEY:"oag-server-side-test-subscription"}));
+test("OAG subscription credentials alone do not make public schedules ready",async()=>{
+  const response=await worker.fetch(new Request("https://api.example.test/api/aviation/schedule-provider-status"),envWithDb({
+    OAG_SUBSCRIPTION_KEY:"oag-server-side-test-subscription"
+  }));
+  const body=await response.json();
+  assert.equal(response.status,200);
+  assert.equal(body.status,"SCHEDULE_PROVIDER_NOT_CONFIGURED");
+  assert.equal(body.configured,false);
+  assert.equal(body.provider,null);
+  assert.equal(body.credentialConfigured,true);
+  assert.equal(body.primaryConfigured,false);
+  assert.equal(body.publicRedistributionApproved,false);
+});
+
+test("OAG public approval flag without a licence reference remains disabled",async()=>{
+  const response=await worker.fetch(new Request("https://api.example.test/api/aviation/schedule-provider-status"),envWithDb({
+    OAG_SUBSCRIPTION_KEY:"oag-server-side-test-subscription",
+    OAG_PUBLIC_REDISTRIBUTION_APPROVED:"true"
+  }));
+  const body=await response.json();
+  assert.equal(response.status,200);
+  assert.equal(body.status,"SCHEDULE_PROVIDER_NOT_CONFIGURED");
+  assert.equal(body.configured,false);
+  assert.equal(body.publicRedistributionApproved,false);
+});
+
+test("OAG public schedule readiness requires explicit redistribution approval reference",async()=>{
+  const response=await worker.fetch(new Request("https://api.example.test/api/aviation/schedule-provider-status"),envWithDb({
+    OAG_SUBSCRIPTION_KEY:"oag-server-side-test-subscription",
+    OAG_PUBLIC_REDISTRIBUTION_APPROVED:"true",
+    OAG_PUBLIC_REDISTRIBUTION_LICENSE_ID:"TEST-REDISTRIBUTION-APPROVAL"
+  }));
   const body=await response.json();
   assert.equal(response.status,200);
   assert.equal(body.status,"READY");
   assert.equal(body.provider,"OAG Flight Info API");
   assert.equal(body.primaryConfigured,true);
   assert.equal(body.secondaryConfigured,false);
+});
+
+test("OAG subscription credentials alone never expose schedules to public traveler requests",async()=>{
+  const originalFetch=globalThis.fetch;let called=false;
+  globalThis.fetch=async()=>{called=true;return Response.json({data:[]});};
+  try{
+    const date=new Date(Date.now()+86400000).toISOString().slice(0,10);
+    const response=await worker.fetch(req("airport=JFK&airline=AM&date="+date),envWithDb({
+      OAG_SUBSCRIPTION_KEY:"oag-server-side-test-subscription"
+    }));
+    const body=await response.json();
+    assert.equal(response.status,200);
+    assert.equal(body.status,"SCHEDULE_PROVIDER_NOT_CONFIGURED");
+    assert.deepEqual(body.flights,[]);
+    assert.equal(called,false,"OAG must not be queried for public redistribution without an explicit licence approval reference");
+  }finally{globalThis.fetch=originalFetch;}
 });
 
 test("OAG Flight Info v2 returns verified scheduled arrivals and keeps its key server-side",async()=>{
@@ -225,7 +271,7 @@ test("OAG Flight Info v2 returns verified scheduled arrivals and keeps its key s
     }],paging:{limit:100,totalCount:1,totalPages:1,next:null}}),{status:200,headers:{"content-type":"application/json"}});
   };
   try{
-    const response=await worker.fetch(req("airport=JFK&airline=AM&date="+date),envWithDb({OAG_SUBSCRIPTION_KEY:"oag-server-side-test-subscription"}));
+    const response=await worker.fetch(req("airport=JFK&airline=AM&date="+date),envWithDb({OAG_SUBSCRIPTION_KEY:"oag-server-side-test-subscription",OAG_PUBLIC_REDISTRIBUTION_APPROVED:"true",OAG_PUBLIC_REDISTRIBUTION_LICENSE_ID:"TEST-REDISTRIBUTION-APPROVAL"}));
     const body=await response.json();
     const parsed=new URL(requestedUrl);
     assert.equal(response.status,200);
@@ -262,7 +308,7 @@ test("OAG 400 structured validation details are redacted before returning to cal
     errors:{ArrivalDateTime:["Invalid arrival date filter"],SubscriptionKey:["Invalid subscription-key: oag-secret-value token=private-token-value"]}
   }),{status:400,headers:{"content-type":"application/json"}});
   try{
-    const response=await worker.fetch(req("airport=JFK&airline=AM&date="+date),envWithDb({OAG_SUBSCRIPTION_KEY:"oag-server-side-test-subscription"}));
+    const response=await worker.fetch(req("airport=JFK&airline=AM&date="+date),envWithDb({OAG_SUBSCRIPTION_KEY:"oag-server-side-test-subscription",OAG_PUBLIC_REDISTRIBUTION_APPROVED:"true",OAG_PUBLIC_REDISTRIBUTION_LICENSE_ID:"TEST-REDISTRIBUTION-APPROVAL"}));
     const body=await response.json();
     assert.equal(body.status,"SCHEDULE_PROVIDER_UNAVAILABLE");
     assert.equal(body.providerHttpStatus,400);
@@ -277,11 +323,70 @@ test("OAG authentication failures are surfaced as provider errors without fabric
   const date=new Date(Date.now()+86400000).toISOString().slice(0,10);
   globalThis.fetch=async()=>new Response(JSON.stringify({message:"Unauthorized"}),{status:401,headers:{"content-type":"application/json"}});
   try{
-    const response=await worker.fetch(req("airport=JFK&airline=AM&date="+date),envWithDb({OAG_SUBSCRIPTION_KEY:"oag-server-side-test-subscription"}));
+    const response=await worker.fetch(req("airport=JFK&airline=AM&date="+date),envWithDb({OAG_SUBSCRIPTION_KEY:"oag-server-side-test-subscription",OAG_PUBLIC_REDISTRIBUTION_APPROVED:"true",OAG_PUBLIC_REDISTRIBUTION_LICENSE_ID:"TEST-REDISTRIBUTION-APPROVAL"}));
     const body=await response.json();
     assert.equal(response.status,200);
     assert.equal(body.status,"SCHEDULE_PROVIDER_ERROR");
     assert.equal(body.provider,"OAG Flight Info API");
     assert.deepEqual(body.flights,[]);
+  }finally{globalThis.fetch=originalFetch;}
+});
+
+
+test("FlightByte monthly free lookup allowance is claimed atomically before provider access",async()=>{
+  const originalFetch=globalThis.fetch;
+  let called=false,claimSql="";
+  const DB={
+    prepare(sql){
+      return {
+        bind(){
+          return {
+            async first(){return {n:0};},
+            async run(){
+              if(sql.includes("start of month")){claimSql=sql;return {meta:{changes:0}};}
+              return {meta:{changes:1}};
+            }
+          };
+        },
+        async first(){return {n:0};}
+      };
+    }
+  };
+  globalThis.fetch=async()=>{called=true;return Response.json({status:"scheduled"});};
+  try{
+    const date=new Date(Date.now()+86400000).toISOString().slice(0,10);
+    const response=await worker.fetch(statusReq("carrier=AA&flightNumber=123&date="+date),envWithDb({DB,FLIGHTBYTE_API_KEY:"test-flightbyte-key"}));
+    const data=await response.json();
+    assert.equal(response.status,200);
+    assert.equal(data.status,"FLIGHTBYTE_FREE_QUOTA_REACHED");
+    assert.match(claimSql,/attempted_at>=date\('now','start of month'\)[\s\S]*<120/);
+    assert.equal(called,false,"the provider must not receive a 121st monthly lookup");
+  }finally{globalThis.fetch=originalFetch;}
+});
+
+test("FlightByte monthly quota gate fails closed when D1 daily row-read quota is exhausted",async()=>{
+  const originalFetch=globalThis.fetch;
+  let called=false;
+  const DB={
+    prepare(sql){
+      return {
+        bind(){
+          return {
+            async first(){return {n:0};},
+            async run(){if(sql.includes("start of month"))throw new Error("D1 daily row read limit exceeded");return {meta:{changes:1}};}
+          };
+        },
+        async first(){return {n:0};}
+      };
+    }
+  };
+  globalThis.fetch=async()=>{called=true;return Response.json({status:"scheduled"});};
+  try{
+    const date=new Date(Date.now()+86400000).toISOString().slice(0,10);
+    const response=await worker.fetch(statusReq("carrier=AA&flightNumber=123&date="+date),envWithDb({DB,FLIGHTBYTE_API_KEY:"test-flightbyte-key"}));
+    const data=await response.json();
+    assert.equal(response.status,503);
+    assert.equal(data.status,"FLIGHTBYTE_LOOKUP_QUOTA_UNAVAILABLE");
+    assert.equal(called,false);
   }finally{globalThis.fetch=originalFetch;}
 });

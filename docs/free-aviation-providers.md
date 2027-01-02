@@ -24,11 +24,22 @@ This implementation uses only sources with published free/commercial-use terms a
 - Do not configure a paid plan or prepaid credits. The Worker adapter maps HTTP 402 and 429 to explicit no-paid-use states.
 - Worker endpoint: GET /api/aviation/flight-status?carrier=AA&flightNumber=123&date=2027-01-15
 
+## OAG Flight Info API v2 — restricted Admin integration
+
+- Endpoint: `https://api.oag.com/flight-instances`; requests use the documented `Subscription-Key` header and `version=v2`.
+- Worker secret: `OAG_SUBSCRIPTION_KEY`. The key is never sent to the browser or written to logs.
+- Internal endpoint: `GET /api/aviation/oag-flights`; requires an authenticated `admin` or `super_admin` session and is rate-limited before calling OAG.
+- Public endpoint: `GET /api/aviation/airport-arrivals`; OAG is not used for public responses unless both `OAG_PUBLIC_REDISTRIBUTION_APPROVED=true` and a non-empty `OAG_PUBLIC_REDISTRIBUTION_LICENSE_ID` are configured after contract/legal approval. Credentials alone do not grant redistribution rights.
+- Current staging verification: the secret was uploaded successfully, but OAG returned upstream HTTP 401. This means the configured key is rejected for Flight Info API v2 or the required product subscription/permission is not active. The Worker reports this without exposing the key. Do not mark OAG live-ready until an authenticated Admin staging smoke returns real OAG data.
+- OAG's Developer Portal documents that each request requires a valid subscription key in the `Subscription-Key` header. A trial/full subscription to the Flight Info API must be requested/activated separately; a portal account or a subscription to a different OAG dataset is not proof of Flight Info access.
+- Do not enable public redistribution, store/re-publish raw records, or purchase a paid plan until the exact OAG terms, plan limits and permitted use are reviewed and approved by the project owner.
+- References: [OAG Flight Info API v2](https://developers.oag.com/apis/flight-info-v2), [Requesting a trial](https://knowledge.oag.com/docs/flight-info-api-requesting-a-trial), [Requesting a subscription](https://knowledge.oag.com/docs/flight-info-api-requesting-a-subscription).
+
 ## Explicitly disabled
 
 - Aviationstack: paid/non-commercial free tier is not called.
-- Airport-arrivals / global future schedules: unavailable; do not invent flight numbers.
-- OAG: not connected. Its current terms allow commercial use subject to plan limits but prohibit raw-data resale/redistribution and impose storage/use restrictions. Do not expose OAG records in this consumer-facing product without a specific compliant design and confirmation of plan entitlements.
+- FlightAware public fallback: disabled unless its commercial licence is explicitly confirmed.
+- Public OAG schedules: disabled until explicit redistribution approval; traveler flows must not infer flight numbers or schedule times.
 
 ## Security and quota handling
 

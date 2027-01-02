@@ -58,6 +58,17 @@ export function isOagSubscriptionConfigured(env){
   return typeof env?.OAG_SUBSCRIPTION_KEY==="string" && env.OAG_SUBSCRIPTION_KEY.trim().length>=16;
 }
 
+/**
+ * OAG evaluation/subscription credentials do not grant public redistribution rights.
+ * Public schedule responses require an explicit rights approval reference configured
+ * by the project owner after the OAG contract permits redistribution.
+ */
+export function isOagPublicRedistributionApproved(env){
+  return env?.OAG_PUBLIC_REDISTRIBUTION_APPROVED==="true" &&
+    typeof env?.OAG_PUBLIC_REDISTRIBUTION_LICENSE_ID==="string" &&
+    env.OAG_PUBLIC_REDISTRIBUTION_LICENSE_ID.trim().length>=4;
+}
+
 function oagLocalDateTime(direction){
   const date=String(direction?.date?.local||direction?.date?.utc||"").trim();
   const time=String(direction?.time?.local||direction?.time?.utc||"").trim();

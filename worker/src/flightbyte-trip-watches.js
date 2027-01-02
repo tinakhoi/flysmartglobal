@@ -28,8 +28,20 @@ export async function createFlightWatch(env, user, tripId, input) {
   if (existing) return json({ ok: true, watch: existing, existing: true });
   const watchId = id();
   const idempotencyKey = "fsg-watch-" + watchId;
-  await env.DB.prepare("INSERT INTO flightbyte_trip_watches(id,user_id,trip_id,carrier,flight_number,flight_date,origin,destination,status,idempotency_key,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,'creating',?,strftime('%Y-%m-%dT%H:%M:%fZ','now'),strftime('%Y-%m-%dT%H:%M:%fZ','now'))")
-    .bind(watchId, user.id, tripId, carrier, flightNumber, date, origin, destination, idempotencyKey).run();
+  let created;
+  try {
+    created = await env.DB.prepare("INSERT INTO flightbyte_trip_watches(id,user_id,trip_id,carrier,flight_number,flight_date,origin,destination,status,idempotency_key,created_at,updated_at) SELECT ?,?,?,?,?,?,?,?,'creating',?,strftime('%Y-%m-%dT%H:%M:%fZ','now'),strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE (SELECT COUNT(*) FROM flightbyte_trip_watches WHERE created_at>=date('now','start of month'))<3")
+      .bind(watchId, user.id, tripId, carrier, flightNumber, date, origin, destination, idempotencyKey).run();
+  } catch (error) {
+    const reason = String(error?.message || error);
+    if (/daily row read limit|exceeded.*row read|D1.*(?:quota|limit)/i.test(reason)) {
+      return fail("FlightByte monthly watch allowance could not be checked because the D1 daily quota is exhausted. No provider subscription was created.", 503);
+    }
+    throw error;
+  }
+  if (Number(created?.meta?.changes || 0) !== 1) {
+    return fail("FlightByte free plan allows up to 3 watched flights per calendar month. The monthly limit is reached; no new provider subscription was created.", 429);
+  }
   let response, result;
   try {
     response = await fetch(API_BASE + "/subscriptions", {

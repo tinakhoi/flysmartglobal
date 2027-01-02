@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { analyzeLegalChange, runLegalMonitor, publicLegalUpdates, invalidateChangedLegalSource, reviewLegalChange, adminLegalSourceSnapshots } from "../src/legal-monitor.js";
+import { analyzeLegalChange, runLegalMonitor, publicLegalSources, publicLegalUpdates, invalidateChangedLegalSource, reviewLegalChange, adminLegalSourceSnapshots } from "../src/legal-monitor.js";
 
 const source = {
   country_code:"MX",
@@ -336,4 +336,16 @@ test("legal monitor returns actionable per-source HTTP failure details without f
     assert.deepEqual(result.failures.map(item=>item.error).sort(),["HTTP_403","HTTP_503"]);
     assert.deepEqual(result.failures.map(item=>item.id).sort(),["blocked-403","blocked-503"]);
   }finally{globalThis.fetch=originalFetch;}
+});
+
+
+test("public legal-source registry avoids per-source change-table scans",async()=>{
+  let queried="";
+  const rows=[{id:"mx-inm",country_code:"MX",monitor_status:"pending"}];
+  const DB={prepare(sql){queried=sql;return {all:async()=>({results:rows})};}};
+  const result=await publicLegalSources({DB});
+  assert.equal(result.ok,true);
+  assert.deepEqual(result.sources,rows);
+  assert.match(queried,/EXISTS\s*\(SELECT 1 FROM legal_source_changes c WHERE c.source_id=legal_sources.id AND c.review_status='needs_review'\)/);
+  assert.match(queried,/LIMIT 500$/);
 });

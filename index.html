@@ -5,6 +5,7 @@
 <meta charset="UTF-8">
 <meta name="fsg-release" content="global-travel-intelligence-20261226">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.13.0/dist/maplibre-gl.css" crossorigin="anonymous">
 <meta name="impact-site-verification" value="77bbc9a5-5e28-456b-9448-8e55a9b5dfd0">
   <meta name="google-site-verification" content="1-I5RAoYv3AjSfXOmBLVrU77So-4A-R5UN61mj075-A" />
 <meta name="description" content="Discover and compare flights, hotels, tours, travel experiences, car rentals, airport transfers, eSIMs and currency services worldwide. Explore destinations and plan your next journey with FLYSMARTGLOBAL.">
@@ -509,6 +510,7 @@ header{
 <link rel="stylesheet" href="/traveler-navigation.css?v=20261224-grouped-service-nav">
 <link rel="stylesheet" href="/module-visuals.css?v=1">
 <link rel="stylesheet" href="/responsive-hardening.css?v=a3-1">
+<link rel="stylesheet" href="/homepage-mobile-first.css?v=5.5.3">
 <link rel="stylesheet" href="/brand-experience.css?v=signature-1">
 <style>
 .fsg-top-notice{width:100%;padding:9px 16px;text-align:center;background:#071a35;color:#fff;font-size:13px;font-weight:600;letter-spacing:.01em}
@@ -1691,14 +1693,14 @@ async function loadRouteWidgets(origin){
   const map=document.querySelector("#fsg-map-widget");
   if(map)map.textContent="Loading flight price map for "+selectedFlightOrigin+"…";
   try{
-    const response=await fetch("https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q="+encodeURIComponent(selectedFlightOrigin+" airport"),{headers:{Accept:"application/json"}});
+    const response=await fetch("/api/emergency/geocode",{method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify({q:selectedFlightOrigin+" airport"})});
     if(!response.ok)throw new Error("Airport lookup unavailable");
-    const places=await response.json();
-    if(!Array.isArray(places)||!places.length)throw new Error("Airport not found");
+    const data=await response.json(),place=data.results?.[0];
+    if(!place)throw new Error("Airport not found");
     const mapUrl=new URL(widgetSources.map);
     mapUrl.searchParams.set("origin",selectedFlightOrigin);
-    mapUrl.searchParams.set("lat",places[0].lat);
-    mapUrl.searchParams.set("lng",places[0].lon);
+    mapUrl.searchParams.set("lat",place.lat);
+    mapUrl.searchParams.set("lng",place.lon);
     reloadWidget("#fsg-map-widget",mapUrl.toString(),lang,currency);
   }catch(_){
     if(map)map.textContent="The price map could not locate this departure airport. Use the flight search above to continue.";
@@ -2136,8 +2138,9 @@ if(SpeechRecognitionAPI){
 }
 
 // ===== END AI VOICE =====
- // Compact the mobile AI launcher and hide it only when it would physically cover
- // the dynamically-created Visa Requirements section. Watch late insertions too.
+ // Keep the floating AI launcher compact on mobile and never let it cover
+ // an interactive card, form control, or the dynamically-created visa section.
+ // Re-evaluate after scrolling, resizing and late module insertion.
  (function(){
    function install(){
      const button=document.getElementById('fsg-ai-button');
@@ -2151,16 +2154,19 @@ if(SpeechRecognitionAPI){
        document.head.appendChild(style);
      }
      let observed=null;
+     const overlaps=(a,b)=>a.width>0&&a.height>0&&b.width>0&&b.height>0&&a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top;
      const update=()=>{
        const section=document.getElementById('fsg-prebook-visa');
        if(section!==observed){
          observed=section;
          if(observer&&section)observer.observe(section);
        }
-       if(!section){button.style.visibility='';return;}
-       const a=button.getBoundingClientRect(),b=section.getBoundingClientRect();
-       const overlaps=a.width>0&&a.height>0&&a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top;
-       button.style.visibility=overlaps?'hidden':'';
+       const buttonRect=button.getBoundingClientRect();
+       const targets=[...(section?[section]:[]),...document.querySelectorAll('main a, main button, main input, main select, main [role="button"], .fsg-traveler-nav__mobile-dock a, .fsg-traveler-nav__mobile-dock button')];
+       const covered=targets.some(target=>target!==button&&getComputedStyle(target).visibility!=='hidden'&&overlaps(buttonRect,target.getBoundingClientRect()));
+       button.style.visibility=covered?'hidden':'';
+       button.setAttribute('aria-hidden',covered?'true':'false');
+       button.tabIndex=covered?-1:0;
      };
      const observer=('IntersectionObserver' in window)?new IntersectionObserver(update,{threshold:0}):null;
      const mutations=new MutationObserver(update);
@@ -2205,8 +2211,12 @@ if(SpeechRecognitionAPI){
     // bridge is reached. Fall back to the existing first-party API Worker.
     // Its CORS allowlist already includes the Pages and custom production domains.
     if (response.status === 405) {
-      console.warn('Pages chat route returned HTTP 405; retrying through the first-party API Worker.');
-      response = await fetch('https://flysmartglobal-api.tinakhoi0303.workers.dev/api/chat', chatRequest);
+      console.warn('Pages chat route returned HTTP 405; retrying through the environment-matched first-party API Worker.');
+      const productionApiHosts = new Set(["flysmartglobal.pages.dev", "flysmartglobalworld.com", "www.flysmartglobalworld.com"]);
+      const fallbackApiOrigin = productionApiHosts.has(location.hostname.toLowerCase())
+        ? "https://flysmartglobal-api.tinakhoi0303.workers.dev"
+        : "https://flysmartglobal-api-staging.tinakhoi0303.workers.dev";
+      response = await fetch(fallbackApiOrigin + "/api/chat", chatRequest);
     }
 
     // Do not call response.json() blindly: an empty Pages/Worker response
@@ -5015,7 +5025,8 @@ if(SpeechRecognitionAPI){
 <script src="/admin-source-manager.js?v=20261223-review-queue-v2" defer></script>
 <script src="/admin-partner-applications.js?v=20261224-1" defer></script>
 <script src="/admin-visa-rules.js?v=5.1.1" defer></script>
-<script src="/admin-visa-applications.js?v=5.1.2" defer></script>\n<script src="/visa-application-guide.js?v=20261226-step51" defer></script>
+<script src="/admin-visa-applications.js?v=5.1.2" defer></script>
+<script src="/visa-application-guide.js?v=20261226-step51" defer></script>
 <script src="/pre-booking-visa-check.js?v=20261227-step51-integration" defer></script>
 <script src="/flight-search.js?v=20261223-4" defer></script>
 <script src="/emergency-resources.js?v=20261223-1" defer></script>
@@ -5039,5 +5050,22 @@ if(SpeechRecognitionAPI){
   else openRequestedFeature();
 })();
 </script>
+<script src="/homepage-mobile-first.js?v=5.5.3" defer></script>
+  <script src="https://unpkg.com/maplibre-gl@5.13.0/dist/maplibre-gl.js" defer crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/pmtiles@4.5.0/dist/pmtiles.js" defer crossorigin="anonymous"></script>
+  <script src="/travel-safe/offline-search.js?v=step5-0-2" defer></script>
+  <script src="/travel-safe/offline-map-packs.js?v=step5-0-1" defer></script>
+  <script src="/travel-safe/offline-routing.js?v=step5-0-1" defer></script>
+  <script src="/travel-safe/offline-map-ui.js?v=step5-0-1" defer></script>
+  <script src="/travel-safe/pack-download.js?v=step5-0-1" defer></script>
+  <script src="/travel-safe/offline-search-ui.js?v=step5-0-1" defer></script>
+  <script>
+    if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+      window.addEventListener("load", function () {
+        navigator.serviceWorker.register("/sw.js", { scope: "/", updateViaCache: "none" })
+          .catch(function (error) { console.warn("FLYSMARTGLOBAL offline support could not be enabled.", error); });
+      }, { once: true });
+    }
+  </script>
 </body>
 </html>

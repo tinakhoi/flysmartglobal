@@ -1,0 +1,64 @@
+{
+  "version": "1",
+  "sources": [
+    {
+      "id": "openstreetmap",
+      "name": "OpenStreetMap",
+      "source_url": "https://www.openstreetmap.org/",
+      "data_url": "https://planet.openstreetmap.org/",
+      "allowed_hosts": [
+        "openstreetmap.org"
+      ],
+      "license_id": "odbl-1.0",
+      "review_status": "pending_review",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "notes": "Candidate source only. OSMF states ODbL permits commercial use, requires attribution and share-alike for adapted/redistributed databases. Do not use the public standard tile service as an offline/commercial tile source. Keep pending until the exact extract, derivative database obligations, attribution presentation and redistribution process are approved.",
+      "evidence_urls": [
+        "https://www.openstreetmap.org/copyright",
+        "https://osmfoundation.org/wiki/Licence/Licence_and_Legal_FAQ",
+        "https://osmfoundation.org/wiki/Licence/Attribution_Guidelines"
+      ]
+    },
+    {
+      "id": "geonames",
+      "name": "GeoNames",
+      "source_url": "https://www.geonames.org/",
+      "data_url": "https://download.geonames.org/export/dump/",
+      "allowed_hosts": [
+        "geonames.org"
+      ],
+      "license_id": "cc-by-4.0",
+      "review_status": "pending_review",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "notes": "Candidate source only; NOT approved for pack publication. GeoNames identifies the downloadable gazetteer as CC BY 4.0 and permits commercial use. This licence allows storage, modification and redistribution subject to attribution and other CC BY 4.0 conditions. GeoNames aggregates third-party sources, so each imported record/dataset must retain provenance and be screened for incompatible upstream terms; do not assume every upstream contribution is cleared solely by the database-level statement. Human review, exact dataset scope, attribution rendering and redistribution process remain mandatory.",
+      "evidence_urls": [
+        "https://www.geonames.org/",
+        "https://www.geonames.org/about.html",
+        "https://www.geonames.org/export/",
+        "https://creativecommons.org/licenses/by/4.0/"
+      ]
+    },
+    {
+      "id": "naturalearth",
+      "name": "Natural Earth",
+      "source_url": "https://www.naturalearthdata.com/",
+      "data_url": "https://www.naturalearthdata.com/http/www.naturalearthdata.com/download/10m/cultural/ne_10m_populated_places.zip",
+      "allowed_hosts": [
+        "naturalearthdata.com"
+      ],
+      "license_id": "natural-earth-public-domain",
+      "review_status": "pending_review",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "notes": "Candidate source only; NOT approved for pack publication. Official terms state Natural Earth map data is public domain, may be used commercially and redistributed without permission or required credit. The acquisition adapter pins the official 10m Populated Places ZIP (version 5.1.2); importer emits only named city/town point records as source_reported. This generalized layer is not a complete local POI/business directory and does not provide a routable road graph. Preserve exact layer/version, download date, source URL, upstream thematic provenance and source file hashes in each import. The importer intentionally omits POP_MAX because the Natural Earth layer page identifies those estimates as LandScan-derived; review LandScan's exact licence and attribution separately before adding them. Keep pending human review.",
+      "evidence_urls": [
+        "https://www.naturalearthdata.com/about/terms-of-use/",
+        "https://www.naturalearthdata.com/downloads/10m-cultural-vectors/",
+        "https://www.naturalearthdata.com/downloads/10m-cultural-vectors/10m-admin-0-countries/",
+        "https://www.naturalearthdata.com/downloads/10m-cultural-vectors/10m-populated-places/"
+      ]
+    }
+  ]
+}

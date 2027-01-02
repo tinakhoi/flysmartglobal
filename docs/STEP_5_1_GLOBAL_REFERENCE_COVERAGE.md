@@ -5,9 +5,18 @@
 - The live Worker catalogue combines TravelRequirements.info destination and passport datasets and Passport Privilege eVisa/eTA portal candidates.
 - The reference provider reports 199 destination countries, 199 passport nationalities, and 39,601 passport/destination matrix rows. These are external reference records, not 39,601 FLYSMARTGLOBAL-verified legal decisions.
 - Each destination's primary source list is exposed separately with its provider's last-verification metadata and CC BY 4.0 attribution.
-- worker/src/global-visa-catalogue.js incrementally registers only source entries typed by the upstream provider as government or intergovernmental sources. The Worker processes 30 destination records per hourly source-sync run; a full initial pass takes roughly 7 hours for 199 destinations. After a complete pass it pauses the hourly import for seven days, then performs a weekly refresh. The existing six-hour platform schedule continues to run legal monitoring, AI source discovery and other scheduled services separately.
+- worker/src/global-visa-catalogue.js incrementally registers only source entries typed by the upstream provider as government or intergovernmental sources. The dedicated Worker cron runs every six hours and processes a default batch of 12 destinations per invocation (maximum 60 when explicitly configured). A 199-destination first rotation therefore requires about 17 scheduled invocations (roughly 4.25 days) before retries and failed-country recovery. Failed countries are recorded and retried in bounded batches; the cursor advances so one unavailable government site does not stall all countries. Legal monitoring/source capture runs on its separate six-hour cron.
 - Imported source links remain needs_recheck under the legal-source schema. They are candidates for monitoring, not verified visa rules, application procedures, fees or consular jurisdiction. A human reviewer must inspect the source and record a review before any legal update or rule is published.
 - The sync cursor is stored in visa_reference_sync_state and is safe to resume between scheduled runs.
+
+
+## Latest staging evidence snapshot — 2027-01-02 04:02 UTC
+
+- 326 global reference source links represented 192 countries (264 travel-requirements links and 62 passport-privilege portal links).
+- The current source-sync rotation had 199 destinations, next index 164 and 12 recorded cycle failures; the cycle had not completed.
+- Staging legal monitoring reported 420 monitored sources across 198 countries, 347 sources with snapshots and 369 snapshots; 73 monitored sources still awaited initial capture.
+- 21 source changes awaited human review. Verified visa rules, application routes and consular offices were all still 0.
+- These are staging operational counts, not verified visa-law coverage. Imported reference links remain unverified until an authorized human reviewer confirms the official authority, jurisdiction, current source content and applicable legal rule.
 
 ## Visa / residence document selector
 

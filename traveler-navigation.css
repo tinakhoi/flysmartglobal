@@ -16,7 +16,7 @@
 .fsg-traveler-nav__menu .fsg-nav-menu-divider{height:1px;margin:5px 3px;background:#e8eef6}
 .fsg-traveler-nav__mobile-dock{display:none}
 .fsg-traveler-nav__mobile-dock .fsg-traveler-nav__item,.fsg-traveler-nav__mobile-dock .fsg-traveler-nav__more-trigger{flex:1;min-width:0;min-height:58px;flex-direction:column;gap:4px;padding:7px 3px;color:#51627a;font-size:10px}
-.fsg-traveler-nav__mobile-dock .fsg-traveler-nav__item span:last-child,.fsg-traveler-nav__mobile-dock .fsg-traveler-nav__more-trigger span:last-child{font-size:9px;line-height:1.1;text-align:center;white-space:normal}.fsg-traveler-nav__mobile-dock .fsg-traveler-nav__icon{font-size:19px}
+.fsg-traveler-nav__mobile-dock .fsg-traveler-nav__item span:last-child,.fsg-traveler-nav__mobile-dock .fsg-traveler-nav__more-trigger span:last-child{font-size:10px;line-height:1.15;text-align:center;white-space:normal}.fsg-traveler-nav__mobile-dock .fsg-traveler-nav__icon{font-size:19px}
 .fsg-traveler-nav__mobile-dock .fsg-traveler-nav__item--active{color:var(--fsg-nav-blue);background:#edf5ff;box-shadow:none}
 .fsg-traveler-nav__mobile-dock .fsg-traveler-nav__more{flex:1;min-width:0;margin:0}
 .fsg-traveler-nav__mobile-dock .fsg-traveler-nav__more-trigger{border:0;border-radius:10px;background:transparent}
@@ -39,11 +39,13 @@ body{scroll-padding-top:18px}
   #fgGlobalSearchButton{display:none!important}
   #fsg-ai-button{
     z-index:9988!important;
+    left:auto!important;
     right:12px!important;
-    bottom:calc(96px + env(safe-area-inset-bottom))!important;
-    max-width:calc(100vw - 24px);
-    padding:12px 15px!important;
-    font-size:14px!important;
+    bottom:calc(68px + env(safe-area-inset-bottom))!important;
+    width:44px!important;height:44px!important;min-width:44px!important;
+    max-width:44px!important;
+    padding:0!important;
+    font-size:0!important;
   }
   #fsg-ai-panel{
     z-index:10002!important;

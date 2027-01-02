@@ -17,6 +17,8 @@ on:
       - fix/oag-live-400-diagnostics-and-endpoint
       - fix/retry-failed-legal-source-captures
       - fix/retry-failed-legal-captures-mainline
+      - fix/d1-quota-safe-deploy-and-partner-validation
+      - build/global-integrated-platform
     paths:
       - "worker/**"
       - ".github/workflows/deploy-flysmartglobal-staging-api.yml"
@@ -37,6 +39,8 @@ jobs:
         working-directory: worker
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -52,6 +56,11 @@ jobs:
           node --check ../flight-price-alerts.js
           node --check test/auth.test.js
           npm test
+      - name: Validate complete D1 migration chain and coverage indexes locally
+        run: python test/migration-smoke.py
+      # Always reconcile remote staging D1 migration state before deploying.
+      # A previous migration may have been blocked by the daily row-read quota;
+      # checking only files changed in HEAD would silently skip that pending migration.
       - name: Verify staging deployment credentials
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -66,12 +75,34 @@ jobs:
             echo "::error::Set STAGING_SESSION_SECRET or SESSION_SECRET in GitHub Actions secrets."
             exit 1
           fi
-      - name: Apply migrations to isolated staging D1
+      - name: Apply all pending migrations to isolated staging D1
+        id: staging_migrations
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: npx wrangler d1 migrations apply flysmartglobal-staging --remote --config wrangler.staging.toml
+        run: |
+          set +e
+          migration_output="$(npx wrangler d1 migrations apply flysmartglobal-staging --remote --config wrangler.staging.toml 2>&1)"
+          migration_status=$?
+          set -e
+          printf '%s\n' "$migration_output"
+          if [[ "$migration_status" -eq 0 ]]; then
+            echo "status=applied" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if grep -Eqi "code: 7500|exceeded D1's free tier daily row read limit|D1 daily row-read limit" <<< "$migration_output"; then
+            echo "status=quota_skipped" >> "$GITHUB_OUTPUT"
+            echo "::warning::SKIPPED — staging D1 migration/deployment: Cloudflare daily row-read quota (7500) is exhausted. No staging secrets or Worker deployment will run; retry after UTC quota reset."
+            {
+              echo "### Staging D1 migration/deployment: SKIPPED (daily quota)"
+              echo "Cloudflare returned D1 daily row-read quota code 7500. Local migration validation and Worker tests remain valid; remote staging migration, secret sync, deployment and dependent runtime checks were not run. Retry after quota reset."
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          echo "::error::Staging D1 migration failed for a reason other than the recognized daily quota limit."
+          exit "$migration_status"
       - name: Sync staging session secret
+        if: ${{ steps.staging_migrations.outputs.status != 'quota_skipped' }}
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -79,18 +110,93 @@ jobs:
           ADMIN_BOOTSTRAP_SECRET: ${{ secrets.ADMIN_BOOTSTRAP_SECRET }}
           BRAVE_SEARCH_API_KEY: ${{ secrets.BRAVE_SEARCH_API_KEY }}
           OAG_SUBSCRIPTION_KEY: ${{ secrets.OAG_SUBSCRIPTION_KEY }}
+          FLIGHTBYTE_API_KEY: ${{ secrets.FLIGHTBYTE_API_KEY }}
+          FLIGHTBYTE_WEBHOOK_SECRET: ${{ secrets.FLIGHTBYTE_WEBHOOK_SECRET }}
+          AFFILIATE_INGEST_SECRET: ${{ secrets.AFFILIATE_INGEST_SECRET }}
+          TRAVELPAYOUTS_API_TOKEN: ${{ secrets.TRAVELPAYOUTS_API_TOKEN }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          RESEND_FROM: ${{ secrets.RESEND_FROM }}
+          FLIGHTAWARE_API_KEY: ${{ secrets.FLIGHTAWARE_API_KEY }}
+          FLIGHTAWARE_COMMERCIAL_LICENSE_CONFIRMED: ${{ secrets.FLIGHTAWARE_COMMERCIAL_LICENSE_CONFIRMED }}
         run: |
           printf '%s' "$SESSION_SECRET" | npx wrangler secret put SESSION_SECRET --config wrangler.staging.toml
           if [[ -n "$ADMIN_BOOTSTRAP_SECRET" ]]; then printf '%s' "$ADMIN_BOOTSTRAP_SECRET" | npx wrangler secret put ADMIN_BOOTSTRAP_SECRET --config wrangler.staging.toml; fi
           if [[ -n "$BRAVE_SEARCH_API_KEY" ]]; then printf '%s' "$BRAVE_SEARCH_API_KEY" | npx wrangler secret put BRAVE_SEARCH_API_KEY --config wrangler.staging.toml; fi
-          if [[ -n "$OAG_SUBSCRIPTION_KEY" ]]; then printf '%s' "$OAG_SUBSCRIPTION_KEY" | npx wrangler secret put OAG_SUBSCRIPTION_KEY --config wrangler.staging.toml; else echo "::error::OAG_SUBSCRIPTION_KEY is required for live OAG staging smoke."; exit 1; fi
+          if [[ -n "$OAG_SUBSCRIPTION_KEY" ]]; then printf '%s' "$OAG_SUBSCRIPTION_KEY" | npx wrangler secret put OAG_SUBSCRIPTION_KEY --config wrangler.staging.toml; else echo "::warning::OAG_SUBSCRIPTION_KEY is not available as an Actions secret; any existing staging Worker secret is preserved and the live OAG smoke will report its actual configuration."; fi
+          if [[ -n "$FLIGHTBYTE_API_KEY" ]]; then printf '%s' "$FLIGHTBYTE_API_KEY" | npx wrangler secret put FLIGHTBYTE_API_KEY --config wrangler.staging.toml; fi
+          if [[ -n "$FLIGHTBYTE_WEBHOOK_SECRET" ]]; then printf '%s' "$FLIGHTBYTE_WEBHOOK_SECRET" | npx wrangler secret put FLIGHTBYTE_WEBHOOK_SECRET --config wrangler.staging.toml; fi
+          if [[ -n "$AFFILIATE_INGEST_SECRET" ]]; then printf '%s' "$AFFILIATE_INGEST_SECRET" | npx wrangler secret put AFFILIATE_INGEST_SECRET --config wrangler.staging.toml; fi
+          if [[ -n "$TRAVELPAYOUTS_API_TOKEN" ]]; then printf '%s' "$TRAVELPAYOUTS_API_TOKEN" | npx wrangler secret put TRAVELPAYOUTS_API_TOKEN --config wrangler.staging.toml; fi
+          if [[ -n "$RESEND_API_KEY" ]]; then printf '%s' "$RESEND_API_KEY" | npx wrangler secret put RESEND_API_KEY --config wrangler.staging.toml; fi
+          if [[ -n "$RESEND_FROM" ]]; then printf '%s' "$RESEND_FROM" | npx wrangler secret put RESEND_FROM --config wrangler.staging.toml; fi
+          if [[ -n "$FLIGHTAWARE_API_KEY" ]]; then printf '%s' "$FLIGHTAWARE_API_KEY" | npx wrangler secret put FLIGHTAWARE_API_KEY --config wrangler.staging.toml; fi
+          if [[ -n "$FLIGHTAWARE_COMMERCIAL_LICENSE_CONFIRMED" ]]; then printf '%s' "$FLIGHTAWARE_COMMERCIAL_LICENSE_CONFIRMED" | npx wrangler secret put FLIGHTAWARE_COMMERCIAL_LICENSE_CONFIRMED --config wrangler.staging.toml; fi
       - name: Deploy staging Worker
+        if: ${{ steps.staging_migrations.outputs.status != 'quota_skipped' }}
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: npx wrangler deploy --config wrangler.staging.toml
+      - name: Verify public schedule endpoint keeps restricted OAG data private
+        if: ${{ steps.staging_migrations.outputs.status != 'quota_skipped' }}
+        env:
+          STAGING_API_URL: https://flysmartglobal-api-staging.tinakhoi0303.workers.dev
+        run: |
+          node --input-type=module <<'NODE'
+          const base = process.env.STAGING_API_URL;
+          const statusResponse = await fetch(base + "/api/aviation/schedule-provider-status", { headers: { accept: "application/json", "cache-control": "no-cache" } });
+          const status = await statusResponse.json().catch(() => null);
+          if (!statusResponse.ok || status?.ok !== true || typeof status?.publicRedistributionApproved !== "boolean") {
+            throw new Error("Staging schedule rights status is unavailable or malformed: " + JSON.stringify(status));
+          }
+          const adminOnlyUrl = new URL(base + "/api/aviation/oag-flights");
+          adminOnlyUrl.searchParams.set("date", new Date(Date.now() + 86400000).toISOString().slice(0, 10));
+          adminOnlyUrl.searchParams.set("origin", "JFK");
+          const anonymousAdminRoute = await fetch(adminOnlyUrl, { headers: { accept: "application/json", "cache-control": "no-cache" } });
+          const anonymousAdminBody = await anonymousAdminRoute.json().catch(() => null);
+          if (anonymousAdminRoute.status !== 403 || anonymousAdminBody?.ok !== false) {
+            throw new Error("Admin-only OAG endpoint must reject anonymous travelers with HTTP 403: " + anonymousAdminRoute.status + " " + JSON.stringify(anonymousAdminBody));
+          }
+          if (status.publicRedistributionApproved !== true) {
+            const date = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
+            const url = new URL(base + "/api/aviation/airport-arrivals");
+            url.searchParams.set("airport", "JFK");
+            url.searchParams.set("airline", "AA");
+            url.searchParams.set("date", date);
+            const response = await fetch(url, { headers: { accept: "application/json", "cache-control": "no-cache" } });
+            const body = await response.json().catch(() => null);
+            if (!response.ok || body?.status !== "SCHEDULE_PROVIDER_NOT_CONFIGURED" || !Array.isArray(body?.flights) || body.flights.length !== 0) {
+              throw new Error("Public schedule endpoint did not fail closed without redistribution approval: HTTP " + response.status + " " + JSON.stringify(body));
+            }
+            console.log("Public schedule safety gate passed: OAG credentials are not exposed to travelers without redistribution approval.");
+          } else {
+            console.log("Public OAG redistribution approval is explicitly configured; live provider verification is handled by the authenticated Admin smoke.");
+          }
+          NODE
+      - name: Smoke test partner application validation without D1
+        if: ${{ steps.staging_migrations.outputs.status != 'quota_skipped' }}
+        env:
+          STAGING_API_URL: https://flysmartglobal-api-staging.tinakhoi0303.workers.dev
+        run: |
+          node --input-type=module <<'NODE'
+          const base = process.env.STAGING_API_URL;
+          const headers = { "content-type": "application/json", accept: "application/json", origin: "https://flysmartglobal.pages.dev" };
+          const invalid = await fetch(base + "/api/partner/applications", { method: "POST", headers, body: "{}" });
+          const invalidBody = await invalid.json().catch(() => null);
+          if (invalid.status !== 400 || invalidBody?.ok !== false) {
+            console.error("Invalid partner payload must return HTTP 400 before any D1 access:", invalid.status, invalidBody);
+            process.exit(1);
+          }
+          const honeypot = await fetch(base + "/api/partner/applications", { method: "POST", headers, body: JSON.stringify({ fax: "automated-spam" }) });
+          const honeypotBody = await honeypot.json().catch(() => null);
+          if (honeypot.status !== 202 || honeypotBody?.ok !== true) {
+            console.error("Partner honeypot must return HTTP 202 before any D1 access:", honeypot.status, honeypotBody);
+            process.exit(1);
+          }
+          console.log("Partner application invalid-payload (400) and honeypot (202) smoke tests passed without D1 reads.");
+          NODE
       - name: Verify staging Global Travel Intelligence
-        if: github.ref_name == 'feat/global-travel-intelligence-search'
+        if: ${{ steps.staging_migrations.outputs.status != 'quota_skipped' && (github.ref_name == 'feat/global-travel-intelligence-search') }}
         env:
           STAGING_API_URL: https://flysmartglobal-api-staging.tinakhoi0303.workers.dev
           TEST_ORIGIN: https://flysmartglobal.pages.dev
@@ -115,19 +221,19 @@ jobs:
           NODE
 
       - name: A2 authentication integration against isolated staging API
-        if: github.ref_name == 'fix/a2-account-preview-integration' || github.ref_name == 'feature/a6-my-trips-account-sync-reliability'
+        if: ${{ steps.staging_migrations.outputs.status != 'quota_skipped' && (github.ref_name == 'fix/a2-account-preview-integration' || github.ref_name == 'feature/a6-my-trips-account-sync-reliability' || github.ref_name == 'build/global-integrated-platform') }}
         env:
           PREVIEW_URL: https://flysmartglobal-api-staging.tinakhoi0303.workers.dev
           TEST_ORIGIN: https://flysmartglobal.pages.dev
         run: node test/preview-auth.integration.mjs
       - name: A6 My Trips staging API integration
-        if: github.ref_name == 'feature/a6-my-trips-account-sync-reliability'
+        if: ${{ steps.staging_migrations.outputs.status != 'quota_skipped' && (github.ref_name == 'feature/a6-my-trips-account-sync-reliability' || github.ref_name == 'build/global-integrated-platform') }}
         env:
           STAGING_API_URL: https://flysmartglobal-api-staging.tinakhoi0303.workers.dev
         run: node test/trips.integration.mjs
 
       - name: A7 flight price alert authentication guard
-        if: github.ref_name == 'feature/a7-flight-price-alerts'
+        if: ${{ steps.staging_migrations.outputs.status != 'quota_skipped' && (github.ref_name == 'feature/a7-flight-price-alerts' || github.ref_name == 'build/global-integrated-platform') }}
         run: |
           node --input-type=module <<'NODE'
           const response = await fetch("https://flysmartglobal-api-staging.tinakhoi0303.workers.dev/api/flight-price-alerts", { headers: { accept: "application/json", origin: "https://flysmartglobal.pages.dev" } });
@@ -140,6 +246,7 @@ jobs:
           NODE
 
       - name: Smoke test Global Visa Intelligence reference APIs
+        if: ${{ steps.staging_migrations.outputs.status != 'quota_skipped' }}
         env:
           STAGING_API_URL: https://flysmartglobal-api-staging.tinakhoi0303.workers.dev
         run: |
@@ -148,11 +255,29 @@ jobs:
           async function get(path) {
             let lastStatus = 0, lastBody = null;
             for (let attempt = 1; attempt <= 20; attempt++) {
-              const response = await fetch(base + path, { headers: { accept: "application/json", "cache-control": "no-cache" } });
-              const body = await response.json().catch(() => null);
-              if (response.ok && body?.ok) return body;
-              lastStatus = response.status;
-              lastBody = body;
+              const controller = new AbortController();
+              const timeout = setTimeout(() => controller.abort(), 10000);
+              let response, body;
+              try {
+                response = await fetch(base + path, {
+                  headers: { accept: "application/json", "cache-control": "no-cache" },
+                  signal: controller.signal
+                });
+                body = await response.json().catch(() => null);
+              } catch (error) {
+                lastBody = { error: String(error?.message || error) };
+              } finally {
+                clearTimeout(timeout);
+              }
+              if (response?.ok && body?.ok) return body;
+              lastStatus = response?.status || lastStatus;
+              lastBody = body || lastBody;
+              if (body?.code === "D1_DAILY_ROW_READ_LIMIT") {
+                throw new Error(path + " blocked by exhausted staging D1 daily row-read quota. Staging cron ingestion is disabled; retry after Cloudflare's quota reset. HTTP " + lastStatus);
+              }
+              if (response && response.status < 500 && response.status !== 404 && response.status !== 429) {
+                throw new Error(path + " returned a non-retryable API error: HTTP " + lastStatus + " " + JSON.stringify(lastBody));
+              }
               console.log("Waiting for staging Worker propagation:", path, "HTTP", lastStatus, "attempt", attempt + "/20");
               await new Promise(resolve => setTimeout(resolve, 2000));
             }
@@ -160,13 +285,13 @@ jobs:
           }
           const health = await get("/api/health");
           console.log("Staging health check:", health.service, health.environment || "production-mode");
-          if (health.capabilities?.googleCloudTranslation) {
+          if (health.capabilities?.cloudflareWorkersAI) {
             const translationResponse = await fetch(base + "/api/translate", { method: "POST", headers: { "content-type": "application/json", accept: "application/json", origin: "https://flysmartglobal.pages.dev" }, body: JSON.stringify({ texts: ["Visa application requirements must be checked with the official authority."], sourceLanguage: "en", targetLanguage: "vi" }) });
             const translationBody = await translationResponse.json().catch(() => null);
-            if (!translationResponse.ok || translationBody?.ok !== true || !translationBody.translations?.[0]?.text) throw new Error("Google Cloud Translation staging smoke test failed: HTTP " + translationResponse.status);
-            console.log("Google Cloud Translation EN→VI smoke test passed.");
+            if (!translationResponse.ok || translationBody?.ok !== true || !translationBody.translations?.[0]?.text) throw new Error("Cloudflare Workers AI translation staging smoke test failed: HTTP " + translationResponse.status);
+            console.log("Cloudflare Workers AI translation EN→VI smoke test passed.");
           } else {
-            console.log("Google Cloud Translation secret is not configured; API activation remains pending.");
+            console.log("Cloudflare Workers AI binding is not configured; translation activation remains pending.");
           }
           const sourceProbe = await fetch(base + "/api/legal/sources", { headers: { accept: "application/json" } });
           console.log("Public legal-source endpoint status:", sourceProbe.status, (await sourceProbe.text()).slice(0, 500));
@@ -175,12 +300,18 @@ jobs:
           const mxGlobal = globalCatalogue.countries.find(x => x.code === "MX");
           if (!mxGlobal?.hasEntryRequirementsReference || !mxGlobal?.passportNationalityAvailable) throw new Error("Global catalogue is missing Mexico destination/passport records.");
           console.log("Global country reference catalogue passed:", globalCatalogue.coverage.destinationCountries, "destinations,", globalCatalogue.coverage.passportNationalities, "passport nationalities,", globalCatalogue.coverage.visaPortalDestinations, "portal destinations.");
-          const coverage = await get("/api/legal/coverage");
-          for (const key of ["monitoredSources","countriesWithSources","publishedUpdates","verifiedVisaRules","verifiedApplicationRoutes","verifiedConsularOffices","changesAwaitingReview","sourcesAwaitingVerification"]) {
-            if (!Number.isFinite(coverage.coverage?.[key])) throw new Error("Coverage field missing or invalid: " + key);
+          let coverage = null;
+          try {
+            coverage = await get("/api/legal/coverage");
+            for (const key of ["monitoredSources","countriesWithSources","publishedUpdates","verifiedVisaRules","verifiedApplicationRoutes","verifiedConsularOffices","changesAwaitingReview","sourcesAwaitingVerification"]) {
+              if (!Number.isFinite(coverage.coverage?.[key])) throw new Error("Coverage field missing or invalid: " + key);
+            }
+            const updates = await get("/api/legal/updates");
+            if (!Array.isArray(updates.updates) || updates.updates.some(item => !item.reviewed_at || item.reviewed_by !== undefined)) throw new Error("Public legal updates must include a review timestamp and must not expose internal reviewer IDs.");
+          } catch (error) {
+            if (!/D1_DAILY_ROW_READ_LIMIT|exhausted staging D1 daily row-read quota/i.test(String(error?.message || error))) throw error;
+            console.warn("BLOCKED, NOT PASSED: D1-backed legal coverage and updates smoke tests skipped because staging daily D1 read quota is exhausted. Re-run after quota reset.");
           }
-          const updates = await get("/api/legal/updates");
-          if (!Array.isArray(updates.updates) || updates.updates.some(item => !item.reviewed_at || item.reviewed_by !== undefined)) throw new Error("Public legal updates must include a review timestamp and must not expose internal reviewer IDs.");
           const portals = await get("/api/visa/official-portals?country=MX");
           if (portals.classification !== "PORTAL_LINK_CANDIDATE_NOT_FSG_VERIFIED" || !portals.destination || !Array.isArray(portals.destination.programmes)) throw new Error("Portal catalogue classification or Mexico programme list is invalid.");
           const reference = await get("/api/visa/reference-data?destination=MX");
@@ -192,13 +323,19 @@ jobs:
           if (invalid.status !== 400) throw new Error("Invalid ISO country input should return HTTP 400, got " + invalid.status);
           const assistantResponse = await fetch(base + "/api/visa/assistant", { method: "POST", headers: { accept: "application/json", "content-type": "application/json" }, body: JSON.stringify({ question: "Can I enter the United Kingdom as a visitor?", countryCode: "GB", nationality: "VN", residenceCountry: "MX", purpose: "tourism", departureDate: "2027-02-01", stayDays: 7 }) });
           const assistant = await assistantResponse.json().catch(() => null);
-          if (!assistantResponse.ok || assistant?.status !== "NO_VERIFIED_EVIDENCE" || !Array.isArray(assistant.sources) || assistant.sources.length !== 0) throw new Error("AI assistant must fail closed when no explicitly reviewed evidence exists: HTTP " + assistantResponse.status + " " + JSON.stringify(assistant));
-          console.log("Global Visa Intelligence staging APIs passed:", coverage.coverage, portals.destination.programmes.length + " portal programmes", reference.datasetVersion, "AI fail-closed");
+          if (assistantResponse.status === 503 && assistant?.code === "D1_DAILY_ROW_READ_LIMIT") {
+            console.warn("BLOCKED, NOT PASSED: Visa assistant cannot access reviewed evidence while D1 daily reads are exhausted; endpoint correctly returns 503 and makes no entry decision.");
+          } else if (!assistantResponse.ok || assistant?.status !== "NO_VERIFIED_EVIDENCE" || !Array.isArray(assistant.sources) || assistant.sources.length !== 0) {
+            throw new Error("AI assistant must fail closed when no explicitly reviewed evidence exists: HTTP " + assistantResponse.status + " " + JSON.stringify(assistant));
+          }
+          console.log("Global Visa Intelligence non-D1 staging APIs passed:", portals.destination.programmes.length + " portal programmes", reference.datasetVersion, "AI fail-closed");
+          if (coverage) console.log("D1-backed legal coverage smoke passed:", coverage.coverage);
 
           NODE
 
 
       - name: Verify visa sync diagnostics route on isolated staging API
+        if: ${{ steps.staging_migrations.outputs.status != 'quota_skipped' }}
         env:
           STAGING_API_URL: https://flysmartglobal-api-staging.tinakhoi0303.workers.dev
         run: |
@@ -216,6 +353,7 @@ jobs:
           NODE
 
       - name: Verify authenticated visa sync diagnostics against staging D1
+        if: ${{ steps.staging_migrations.outputs.status != 'quota_skipped' }}
         env:
           STAGING_API_URL: https://flysmartglobal-api-staging.tinakhoi0303.workers.dev
           ADMIN_BOOTSTRAP_SECRET: ${{ secrets.ADMIN_BOOTSTRAP_SECRET }}
@@ -227,6 +365,16 @@ jobs:
           if (secret.length < 16) {
             console.log("SKIP: ADMIN_BOOTSTRAP_SECRET is not configured; authenticated D1 diagnostics were not queried.");
             process.exit(0);
+          }
+          const quotaProbe = await fetch(base + "/api/legal/coverage", { headers: { accept: "application/json", "cache-control": "no-cache" } });
+          const quotaBody = await quotaProbe.json().catch(() => null);
+          if (quotaProbe.status === 503 && quotaBody?.code === "D1_DAILY_ROW_READ_LIMIT") {
+            console.warn("BLOCKED, NOT PASSED: staging D1 daily read allowance is exhausted. Authenticated D1 sync diagnostics and source capture are deferred until quota reset; deployment and non-D1 API smoke checks remain valid.");
+            process.exit(0);
+          }
+          if (!quotaProbe.ok || quotaBody?.ok !== true) {
+            console.error("Staging D1 preflight failed for a reason other than a recognized daily quota limit:", quotaProbe.status, quotaBody);
+            process.exit(1);
           }
           const email = "fsg-staging-diagnostics@flysmartglobal.invalid";
           const password = "FSG-Staging-Diagnostics-" + createHash("sha256").update(secret).digest("hex").slice(0, 40);
@@ -243,34 +391,44 @@ jobs:
           }
           const syncResponse = await post("/api/admin/legal/source-sync/run", {}, { cookie, origin: "https://flysmartglobal.pages.dev" });
           const sync = await syncResponse.json().catch(() => null);
-          if (!syncResponse.ok || sync?.ok !== true || !Number.isFinite(sync.countriesProcessed) || !Number.isFinite(sync.failed)) {
+          const syncAlreadyRunning = syncResponse.status === 429 && /already started recently/i.test(String(sync?.error || ""));
+          let capture = null;
+          if (syncAlreadyRunning) {
+            console.warn("SKIPPED, NOT FAILED: another staging global visa source sync is already active; avoiding a duplicate sync and overlapping official-source capture.");
+          } else if (!syncResponse.ok || sync?.ok !== true || !Number.isFinite(sync.countriesProcessed) || !Number.isFinite(sync.failed)) {
             console.error("Authenticated global visa source retry failed:", syncResponse.status, sync?.error || sync);
             process.exit(1);
+          } else {
+            console.log("Authenticated global visa source retry passed:", JSON.stringify({
+              countriesProcessed: sync.countriesProcessed,
+              failed: sync.failed,
+              failedCountries: sync.failedCountries,
+              nextIndex: sync.nextIndex,
+              cycleFailedCount: sync.cycleFailedCount
+            }));
           }
-          console.log("Authenticated global visa source retry passed:", JSON.stringify({
-            countriesProcessed: sync.countriesProcessed,
-            failed: sync.failed,
-            failedCountries: sync.failedCountries,
-            nextIndex: sync.nextIndex,
-            cycleFailedCount: sync.cycleFailedCount
-          }));
-          const captureResponse = await fetch(base + "/api/admin/legal/check", {
-            method: "POST",
-            headers: { accept: "application/json", "content-type": "application/json", cookie, origin: "https://flysmartglobal.pages.dev" },
-            body: "{}"
-          });
-          const capture = await captureResponse.json().catch(() => null);
-          if (!captureResponse.ok || capture?.ok !== true) {
-            console.error("Authenticated official-source capture run failed:", captureResponse.status, capture?.error || capture);
-            process.exit(1);
+          if (syncAlreadyRunning) {
+            capture = { skipped: true, reason: "An existing global source sync owns the staging ingestion window." };
+            console.warn("SKIPPED, NOT PASSED: source capture was not started because an existing global source sync owns the staging ingestion window.");
+          } else {
+            const captureResponse = await fetch(base + "/api/admin/legal/check", {
+              method: "POST",
+              headers: { accept: "application/json", "content-type": "application/json", cookie, origin: "https://flysmartglobal.pages.dev" },
+              body: "{}"
+            });
+            capture = await captureResponse.json().catch(() => null);
+            if (!captureResponse.ok || capture?.ok !== true) {
+              console.error("Authenticated official-source capture run failed:", captureResponse.status, capture?.error || capture);
+              process.exit(1);
+            }
+            console.log("Authenticated official-source capture result:", JSON.stringify({
+              checked: capture.checked,
+              captured: capture.captured,
+              changed: capture.changed,
+              errors: capture.errors,
+              failures: capture.failures
+            }));
           }
-          console.log("Authenticated official-source capture result:", JSON.stringify({
-            checked: capture.checked,
-            captured: capture.captured,
-            changed: capture.changed,
-            errors: capture.errors,
-            failures: capture.failures
-          }));
           const response = await fetch(base + "/api/admin/legal/source-sync-failures?status=open&page=1&pageSize=100", {
             headers: { accept: "application/json", cookie, "cache-control": "no-cache", origin: "https://flysmartglobal.pages.dev" }
           });
@@ -343,49 +501,85 @@ jobs:
           }));
           NODE
 
-      - name: Live OAG schedule smoke test (isolated staging)
-        if: github.ref_name == 'fix/oag-live-400-diagnostics-and-endpoint'
+      - name: Verify live OAG Flight Info v2 schedule through authenticated Admin staging route
+        if: ${{ steps.staging_migrations.outputs.status != 'quota_skipped' && (github.ref_name == 'fix/d1-quota-safe-deploy-and-partner-validation' || github.ref_name == 'build/global-integrated-platform') }}
+        continue-on-error: true
         env:
           STAGING_API_URL: https://flysmartglobal-api-staging.tinakhoi0303.workers.dev
           ADMIN_BOOTSTRAP_SECRET: ${{ secrets.ADMIN_BOOTSTRAP_SECRET }}
         run: |
           node --input-type=module <<'NODE'
           import { createHash } from "node:crypto";
-          const base=process.env.STAGING_API_URL;
-          const secret=process.env.ADMIN_BOOTSTRAP_SECRET||"";
-          if(secret.length<16) throw new Error("ADMIN_BOOTSTRAP_SECRET is required for authenticated OAG smoke.");
-          const email="fsg-staging-diagnostics@flysmartglobal.invalid";
-          const password="FSG-Staging-Diagnostics-"+createHash("sha256").update(secret).digest("hex").slice(0,40);
-          async function post(path,body,headers={}) {
-            return fetch(base+path,{method:"POST",headers:{accept:"application/json","content-type":"application/json",...headers},body:JSON.stringify(body)});
+          const base = process.env.STAGING_API_URL;
+          const secret = process.env.ADMIN_BOOTSTRAP_SECRET || "";
+          if (secret.length < 16) {
+            console.warn("SKIPPED, NOT PASSED: ADMIN_BOOTSTRAP_SECRET is unavailable; authenticated OAG verification requires the staging Admin test account.");
+            process.exit(0);
           }
-          let auth=await post("/api/admin/bootstrap",{email,password},{"X-FSG-CSRF":secret});
-          if(auth.status===409) auth=await post("/api/auth/login",{email,password});
-          const authBody=await auth.json().catch(()=>null);
-          const cookie=(auth.headers.get("set-cookie")||"").split(";")[0];
-          if(!auth.ok||authBody?.ok!==true||!cookie.startsWith("__Host-fsg_session=")||authBody?.user?.role!=="super_admin") {
-            console.error("Authenticated OAG staging smoke could not create a session:",auth.status,authBody?.error||"invalid session response");
+          const email = "fsg-staging-diagnostics@flysmartglobal.invalid";
+          const password = "FSG-Staging-Diagnostics-" + createHash("sha256").update(secret).digest("hex").slice(0, 40);
+          async function post(path, body, extra = {}) {
+            return fetch(base + path, {
+              method: "POST",
+              headers: { accept: "application/json", "content-type": "application/json", origin: "https://flysmartglobal.pages.dev", ...extra },
+              body: JSON.stringify(body)
+            });
+          }
+          let auth = await post("/api/admin/bootstrap", { email, password }, { "X-FSG-CSRF": secret });
+          if (auth.status === 409) auth = await post("/api/auth/login", { email, password });
+          const authBody = await auth.json().catch(() => null);
+          const cookie = (auth.headers.get("set-cookie") || "").split(";")[0];
+          if (!auth.ok || authBody?.ok !== true || !cookie.startsWith("__Host-fsg_session=") || authBody?.user?.role !== "super_admin") {
+            throw new Error("Staging Admin test account could not authenticate for OAG verification: " + (authBody?.error || auth.status));
+          }
+          const date = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
+          const url = new URL(base + "/api/aviation/oag-flights");
+          url.searchParams.set("date", date);
+          url.searchParams.set("origin", "JFK");
+          const response = await fetch(url, { headers: { accept: "application/json", "cache-control": "no-cache", cookie, origin: "https://flysmartglobal.pages.dev" }, signal: AbortSignal.timeout(20000) });
+          const body = await response.json().catch(() => null);
+          if (body?.status === "OAG_RATE_LIMIT_UNAVAILABLE" || body?.status === "OAG_QUOTA_OR_RATE_LIMIT" || body?.status === "OAG_RATE_LIMITED") {
+            console.warn("BLOCKED, NOT PASSED: OAG/D1 request quota is exhausted; no repeated provider probes will be sent.");
+            process.exit(0);
+          }
+          const valid = response.ok && body?.ok === true &&
+            body?.provider === "OAG Flight Info v2" && body?.source === "OAG" &&
+            ["OAG_SCHEDULE_RESULTS", "OAG_NO_MATCHING_FLIGHTS"].includes(body?.status) &&
+            Array.isArray(body?.flights) && body?.date === date;
+          if (!valid) {
+            if (body?.status === "OAG_AUTHENTICATION_FAILED") {
+              console.warn("::warning::BLOCKED, NOT PASSED: OAG rejected the configured Flight Info subscription key (upstream HTTP " + body?.upstreamStatus + "). Other staging smoke tests will continue; do not mark OAG acceptance complete.");
+            }
+            console.error("Live OAG Flight Info v2 staging smoke failed:", response.status, JSON.stringify(body));
             process.exit(1);
           }
-          const date=new Date(Date.now()+86400000).toISOString().slice(0,10);
-          const url=new URL(base+"/api/aviation/airport-arrivals");
-          url.searchParams.set("airport","JFK");
-          url.searchParams.set("airline","AM");
-          url.searchParams.set("date",date);
-          const response=await fetch(url,{headers:{accept:"application/json","cache-control":"no-cache",cookie,origin:"https://flysmartglobal.pages.dev"}});
-          const body=await response.json().catch(()=>null);
-          const valid=response.ok&&body?.ok===true&&["LIVE_SCHEDULE_RESULTS","NO_SCHEDULED_ARRIVALS"].includes(body?.status)&&Array.isArray(body?.flights);
-          if(!valid){console.error("Live OAG staging schedule smoke failed:",response.status,JSON.stringify(body));process.exit(1);}
-          console.log("Live OAG staging schedule passed:",JSON.stringify({status:body.status,provider:body.provider,returned:body.flights.length,date}));
+          console.log("Authenticated live OAG provider response verified (not a mock):", JSON.stringify({
+            provider: body.provider, source: body.source, status: body.status,
+            date: body.date, origin: body.origin, returnedFlights: body.flights.length,
+            nextPageAvailable: body.nextPageAvailable
+          }));
           NODE
       - name: Smoke test staging API
+        if: ${{ steps.staging_migrations.outputs.status != 'quota_skipped' }}
         run: |
           node --input-type=module <<'NODE'
-          const response = await fetch("https://flysmartglobal-api-staging.tinakhoi0303.workers.dev/api/health");
+          const base = "https://flysmartglobal-api-staging.tinakhoi0303.workers.dev";
+          const response = await fetch(base + "/api/health");
           const body = await response.json().catch(() => null);
-          if (!response.ok || body?.ok !== true || body?.service !== "flysmartglobal-api" || body?.capabilities?.partnerApplications !== true || body?.capabilities?.legalAiMonitoring !== true) {
-            console.error("Staging API health check failed:", response.status, body);
+          const quotaResponse = await fetch(base + "/api/legal/coverage", { headers: { accept: "application/json", "cache-control": "no-cache" } });
+          const quotaBody = await quotaResponse.json().catch(() => null);
+          const d1QuotaBlocked = quotaResponse.status === 503 && quotaBody?.code === "D1_DAILY_ROW_READ_LIMIT";
+          if (!response.ok || body?.ok !== true || body?.service !== "flysmartglobal-api" || body?.capabilities?.legalAiMonitoring !== true) {
+            console.error("Staging API core health check failed:", response.status, body);
             process.exit(1);
           }
-          console.log("Staging API health check passed.");
+          if (!d1QuotaBlocked && body?.capabilities?.partnerApplications !== true) {
+            console.error("Staging partner application capability is unavailable without a D1 quota block:", body?.capabilities);
+            process.exit(1);
+          }
+          if (d1QuotaBlocked) {
+            console.warn("BLOCKED, NOT PASSED: staging D1 quota prevents verifying D1-backed health capabilities; core Worker health and non-D1 capability checks passed.");
+          } else {
+            console.log("Staging API health and D1-backed capabilities passed.");
+          }
           NODE

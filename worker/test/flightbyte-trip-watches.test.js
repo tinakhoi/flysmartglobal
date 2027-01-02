@@ -110,3 +110,60 @@ test("ignores out-of-order FlightByte events so an old snapshot cannot roll back
   assert.deepEqual(result, { matched: true, notified: false, stale: true });
   assert.equal(writes, 0);
 });
+
+
+test("lists only the authenticated user's bounded flight notifications", async () => {
+  let sqlText = "", bound = [];
+  const db = {
+    prepare(sql) {
+      sqlText = sql;
+      return { bind(...values) { bound = values; return { async all() { return { results: [{ id: "notice_1", user_id: "user_1", payload_json: JSON.stringify({ status: "delayed" }) }] }; } }; } };
+    }
+  };
+  const { listFlightNotifications } = await import("../src/flightbyte-trip-watches.js");
+  const response = await listFlightNotifications({ DB: db }, { id: "user_1" });
+  const data = await response.json();
+  assert.equal(response.status, 200);
+  assert.deepEqual(bound, ["user_1"]);
+  assert.match(sqlText, /WHERE user_id=\?/);
+  assert.match(sqlText, /ORDER BY created_at DESC LIMIT 100/);
+  assert.deepEqual(data.notifications[0].payload, { status: "delayed" });
+});
+
+
+test("enforces the FlightByte free-plan three-watch monthly cap atomically before provider subscription", async () => {
+  const originalFetch = globalThis.fetch;
+  let providerCalls = 0, insertSql = "";
+  const db = {
+    prepare(sql) {
+      return {
+        bind(...values) {
+          return {
+            async first() {
+              if (sql.includes("SELECT id FROM trips")) return { id: "trip_1" };
+              if (sql.includes("SELECT id,subscription_id,status")) return null;
+              return null;
+            },
+            async run() {
+              if (sql.includes("INSERT INTO flightbyte_trip_watches")) { insertSql = sql; return { meta: { changes: 0 } }; }
+              return { meta: { changes: 1 } };
+            }
+          };
+        }
+      };
+    }
+  };
+  globalThis.fetch = async () => { providerCalls++; return new Response(JSON.stringify({ id: "sub_should_not_exist" }), { status: 201 }); };
+  try {
+    const date = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
+    const response = await createFlightWatch({
+      DB: db, FLIGHTBYTE_API_KEY: "test_api_key", FLIGHTBYTE_WEBHOOK_SECRET: "test_shared_secret"
+    }, { id: "user_1" }, "trip_1", { carrier: "AM", flightNumber: "123", date });
+    assert.equal(response.status, 429);
+    assert.match(await response.text(), /3 watched flights per calendar month/);
+    assert.match(insertSql, /SELECT[\s\S]*COUNT\(\*\)[\s\S]*created_at>=date\('now','start of month'\)[\s\S]*<3/);
+    assert.equal(providerCalls, 0, "the provider must not receive a fourth monthly watch request");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
