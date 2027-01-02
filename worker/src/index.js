@@ -1768,10 +1768,14 @@ async function handle(request,env,executionCtx){
   }
   if(path==="/api/admin/travel-safe/registry"&&method==="GET"){
     if(!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
+    const rateLimitResponse=await adminOperationsRateLimitResponse(env,user,"travel-safe-registry-read",30,headers);
+    if(rateLimitResponse)return rateLimitResponse;
     return json(await getTravelSafeRegistry(env),200,headers);
   }
   if(path==="/api/admin/travel-safe/registry/review"&&method==="POST"){
     if(!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
+    const rateLimitResponse=await adminOperationsRateLimitResponse(env,user,"travel-safe-registry-review",10,headers);
+    if(rateLimitResponse)return rateLimitResponse;
     const result=await reviewTravelSafeRegistry(env,user,await body(request));
     if(!result.ok)return fail(result.error,result.status||400);
     await audit(env,user.id,"travel_safe.registry.review",result.kind,result.id,{decision:result.decision});
