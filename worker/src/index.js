@@ -31,7 +31,7 @@ const isUniqueConstraintError = error => /unique constraint failed|constraint fa
 const b64 = bytes => btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
 const unb64 = value => Uint8Array.from(atob(value.replace(/-/g,"+").replace(/_/g,"/")+"===".slice((value.length+3)%4)),c=>c.charCodeAt(0));
 const randomId = () => crypto.randomUUID();
-async function adminVisaRateLimitResponse(env,user,scope,limit,headers){
+async function adminOperationsRateLimitResponse(env,user,scope,limit,headers){
   const rateKey=await sign("admin-visa|"+scope+"|"+user.id,env.SESSION_SECRET);
   try{
     const claim=await env.DB.prepare("INSERT INTO auth_attempts(id,attempt_key) SELECT ?,? WHERE (SELECT COUNT(*) FROM auth_attempts WHERE attempt_key=? AND attempted_at>datetime('now','-1 minute'))<?").bind(randomId(),rateKey,rateKey,limit).run();
@@ -658,21 +658,21 @@ async function handle(request,env,executionCtx){
   }
   if(path==="/api/admin/visa/application-offices"&&method==="GET"){
     if(!user||!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
-    const rateLimitResponse=await adminVisaRateLimitResponse(env,user,"offices-read",30,headers);
+    const rateLimitResponse=await adminOperationsRateLimitResponse(env,user,"offices-read",30,headers);
     if(rateLimitResponse)return rateLimitResponse;
     const rows=await env.DB.prepare("SELECT * FROM visa_application_offices ORDER BY updated_at DESC LIMIT 300").all();
     return json({ok:true,offices:rows.results},200,headers);
   }
   if(path==="/api/admin/visa/application-routes"&&method==="GET"){
     if(!user||!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
-    const rateLimitResponse=await adminVisaRateLimitResponse(env,user,"routes-read",30,headers);
+    const rateLimitResponse=await adminOperationsRateLimitResponse(env,user,"routes-read",30,headers);
     if(rateLimitResponse)return rateLimitResponse;
     const rows=await env.DB.prepare("SELECT * FROM visa_application_routes ORDER BY updated_at DESC LIMIT 500").all();
     return json({ok:true,routes:(rows.results||[]).map(x=>({...x,requirements:(()=>{try{return JSON.parse(x.requirements_json||"[]")}catch{return []}})()}))},200,headers);
   }
   if(path==="/api/admin/visa/application-offices"&&method==="POST"){
     if(!user||!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
-    const rateLimitResponse=await adminVisaRateLimitResponse(env,user,"offices-write",10,headers);
+    const rateLimitResponse=await adminOperationsRateLimitResponse(env,user,"offices-write",10,headers);
     if(rateLimitResponse)return rateLimitResponse;
     const b=await body(request),code=v=>typeof v==="string"&&/^[A-Z]{2}$/.test(v),modes=["online","in_person","mail","authorized_center","diplomatic_channel"];
     if(!b||!code(b.destinationCountry)||typeof b.officeName!=="string"||!b.officeName.trim()||b.officeName.length>180||!["embassy","consulate","high_commission","visa_application_centre","immigration_authority","online_portal","representing_mission","other"].includes(b.officeType)||typeof b.jurisdictionDescription!=="string"||b.jurisdictionDescription.trim().length<10||!Array.isArray(b.submissionModes)||b.submissionModes.some(x=>!modes.includes(x))||!Array.isArray(b.acceptedResidenceCountries)||b.acceptedResidenceCountries.some(x=>x!=="*"&&!code(x))||!safeVisaHttps(b.sourceUrl)||!validDate(b.effectiveFrom))return fail("Provide the official office name/type, jurisdiction, accepted residence countries, submission modes, HTTPS source and effective date.",400);
@@ -684,7 +684,7 @@ async function handle(request,env,executionCtx){
   }
   if(path==="/api/admin/visa/application-routes"&&method==="POST"){
     if(!user||!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
-    const rateLimitResponse=await adminVisaRateLimitResponse(env,user,"routes-write",10,headers);
+    const rateLimitResponse=await adminOperationsRateLimitResponse(env,user,"routes-write",10,headers);
     if(rateLimitResponse)return rateLimitResponse;
     const b=await body(request),code=v=>typeof v==="string"&&/^[A-Z]{2}$/.test(v);
     const methods=["visa_free","electronic_authorization","evisa","online_application","in_person","mail","authorized_center","visa_on_arrival","diplomatic_channel","unknown"];
@@ -702,7 +702,7 @@ async function handle(request,env,executionCtx){
   const visaAppRouteId=path.startsWith("/api/admin/visa/application-routes/")&&path.endsWith("/review")?path.split("/")[5]:"";
   if(/^[0-9a-fA-F-]{36}$/.test(visaAppRouteId)&&method==="POST"){
     if(!user||!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
-    const rateLimitResponse=await adminVisaRateLimitResponse(env,user,"routes-review",10,headers);
+    const rateLimitResponse=await adminOperationsRateLimitResponse(env,user,"routes-review",10,headers);
     if(rateLimitResponse)return rateLimitResponse;
     const b=await body(request),decision=b?.decision;
     if(!["verify","future_effective","conflicting","withdraw"].includes(decision))return fail("Choose a supported review decision.",400);
@@ -732,7 +732,7 @@ async function handle(request,env,executionCtx){
   const visaAppOfficeId=path.startsWith("/api/admin/visa/application-offices/")&&path.endsWith("/review")?path.split("/")[5]:"";
   if(/^[0-9a-fA-F-]{36}$/.test(visaAppOfficeId)&&method==="POST"){
     if(!user||!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
-    const rateLimitResponse=await adminVisaRateLimitResponse(env,user,"offices-review",10,headers);
+    const rateLimitResponse=await adminOperationsRateLimitResponse(env,user,"offices-review",10,headers);
     if(rateLimitResponse)return rateLimitResponse;
     const b=await body(request),decision=b?.decision;
     if(!["verify","future_effective","conflicting","withdraw"].includes(decision))return fail("Choose a supported review decision.",400);
@@ -1674,10 +1674,14 @@ async function handle(request,env,executionCtx){
   if(tripMatch&&method==="DELETE"){const r=await env.DB.prepare("DELETE FROM trips WHERE id=? AND user_id=?").bind(tripMatch[1],user.id).run();return json({ok:true,changed:!!r.meta.changes},200,headers);}
   if(path==="/api/admin/legal/sources"&&method==="GET"){
     if(!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
+    const rateLimitResponse=await adminOperationsRateLimitResponse(env,user,"legal-sources-read",30,headers);
+    if(rateLimitResponse)return rateLimitResponse;
     return json(await adminLegalSources(env),200,headers);
   }
   if(path==="/api/admin/legal/source-sync-failures"&&method==="GET"){
     if(!user||!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
+    const rateLimitResponse=await adminOperationsRateLimitResponse(env,user,"legal-sync-failures-read",30,headers);
+    if(rateLimitResponse)return rateLimitResponse;
     const params=new URL(request.url),status=params.searchParams.get("status")||"open",countryCode=(params.searchParams.get("countryCode")||"").toUpperCase();
     if(!["open","resolved","all"].includes(status))return fail("Choose open, resolved or all sync failures.",400);
     if(countryCode&&!/^[A-Z]{2}$/.test(countryCode))return fail("Use a two-letter ISO country code.",400);
@@ -1743,10 +1747,14 @@ async function handle(request,env,executionCtx){
   }
   if(path==="/api/admin/legal/source-candidates"&&method==="GET"){
     if(!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
+    const rateLimitResponse=await adminOperationsRateLimitResponse(env,user,"legal-source-candidates-read",30,headers);
+    if(rateLimitResponse)return rateLimitResponse;
     return json(await adminLegalSourceCandidates(env),200,headers);
   }
   if(path==="/api/admin/legal/source-candidates/review"&&method==="POST"){
     if(!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
+    const rateLimitResponse=await adminOperationsRateLimitResponse(env,user,"legal-source-candidate-review",10,headers);
+    if(rateLimitResponse)return rateLimitResponse;
     const result=await reviewLegalSourceCandidate(env,user,await body(request));
     if(!result.ok)return fail(result.error,result.status||400);
     await audit(env,user.id,"legal.source_candidate.review","legal_source_discovery_candidate",result.sourceId||null,{decision:result.decision});
@@ -1772,10 +1780,14 @@ async function handle(request,env,executionCtx){
   }
   if(path==="/api/admin/legal/changes"&&method==="GET"){
     if(!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
+    const rateLimitResponse=await adminOperationsRateLimitResponse(env,user,"legal-changes-read",30,headers);
+    if(rateLimitResponse)return rateLimitResponse;
     return json(await adminLegalChanges(env),200,headers);
   }
   if(path==="/api/admin/legal/changes/review"&&method==="POST"){
     if(!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
+    const rateLimitResponse=await adminOperationsRateLimitResponse(env,user,"legal-change-review",10,headers);
+    if(rateLimitResponse)return rateLimitResponse;
     const result=await reviewLegalChange(env,user,await body(request));
     if(!result.ok)return fail(result.error,result.status||400);
     await audit(env,user.id,"legal.source_change.review","legal_source_change",null,{decision:"reviewed"});
