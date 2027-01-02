@@ -117,7 +117,7 @@ test("Traditional Chinese bypasses stale v1 simplified edge-cache entries",async
   const entries=new Map();
   const oldSource="The traveler must present a valid passport.";
   const oldDigest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(
-    "fsg-public-ui-translation-v1\\\\0en\\\\0zh-tw\\\\0"+oldSource
+    "fsg-public-ui-translation-v1\\0en\\0zh-tw\\0"+oldSource
   ));
   const oldHash=Array.from(new Uint8Array(oldDigest),value=>value.toString(16).padStart(2,"0")).join("");
   entries.set(new URL("/__fsg-translation-cache/"+oldHash,ORIGIN).toString(),JSON.stringify({text:"需要护照。"}));
