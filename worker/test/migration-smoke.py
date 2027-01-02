@@ -36,6 +36,14 @@ def main():
         "visa_application_offices": {"status", "reviewer_id", "last_verified_at"},
         "legal_updates": {"review_status", "reviewed_by", "reviewed_at"},
         "traveler_profiles": {"ai_share_consent_at"},
+        "travel_safe_licenses": {"license_key", "version", "rights_json", "review_status", "reviewed_by", "reviewed_at"},
+        "travel_safe_sources": {"source_key", "homepage_url", "license_id", "source_status", "verification_status", "reviewed_by", "reviewed_at"},
+        "businesses": {"legal_name", "display_name", "country_code", "lifecycle_status", "verification_status"},
+        "business_members": {"business_id", "user_id", "member_role", "status"},
+        "business_applications": {"business_id", "status", "submitted_at", "reviewed_by"},
+        "business_branches": {"business_id", "branch_name", "status", "verification_status"},
+        "business_documents": {"business_id", "application_id", "document_type", "storage_key", "document_status"},
+        "business_application_events": {"application_id", "event_type", "actor_user_id"},
     }
     for table, required_columns in expected.items():
         rows = db.execute(f"PRAGMA table_info({table})").fetchall()
@@ -102,6 +110,8 @@ def main():
     worker_sources = [
         ROOT / "src" / "index.js",
         ROOT / "src" / "visa-engine.js",
+        ROOT / "src" / "travel-safe-registry.js",
+        ROOT / "src" / "merchant-registration.js",
     ]
     review_tables = (
         "legal_sources",
@@ -112,6 +122,17 @@ def main():
         "visa_application_route_versions",
         "visa_application_office_versions",
         "audit_logs",
+        "travel_safe_licenses",
+        "travel_safe_sources",
+        "travel_safe_registry_audit",
+        "business_categories",
+        "businesses",
+        "business_members",
+        "business_applications",
+        "business_branches",
+        "business_documents",
+        "business_application_events",
+        "store_profiles",
     )
     checked_sql = 0
     sql_pattern = re.compile(r'env\.DB\.prepare\("((?:[^"\\]|\\.)*)"\)')

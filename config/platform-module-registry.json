@@ -584,6 +584,61 @@
       ],
       "status": "source_present",
       "notes": "General global search/news may use its separately configured provider; the visa-source collection path does not call paid search. News and third-party references are never promoted to verified legal rules."
+    },
+    {
+      "id": "travel-safe-registry",
+      "name": "Travel Safe Source & Licence Registry",
+      "frontend": [],
+      "worker": [
+        "worker/src/index.js",
+        "worker/src/travel-safe-registry.js"
+      ],
+      "clientApi": [],
+      "workerApi": [
+        "/api/admin/travel-safe/registry",
+        "/api/admin/travel-safe/registry/review"
+      ],
+      "providers": [
+        "OpenStreetMap",
+        "GeoNames"
+      ],
+      "shared": [
+        "admin-review",
+        "audit-logs",
+        "data-provenance"
+      ],
+      "status": "source_present",
+      "notes": "Source and licence records remain pending human review until exact licence version, evidence, attribution and share-alike obligations are confirmed. Registry approval is Super Admin-only; no Travel Pack is published by discovery alone."
+    },
+    {
+      "id": "merchant-registration",
+      "name": "Merchant Registration & Human Review",
+      "frontend": [],
+      "worker": [
+        "worker/src/index.js",
+        "worker/src/merchant-registration.js"
+      ],
+      "clientApi": [],
+      "workerApi": [
+        "/api/merchant/categories",
+        "/api/merchant/businesses",
+        "/api/merchant/businesses/{businessId}",
+        "/api/merchant/businesses/{businessId}/branches",
+        "/api/merchant/businesses/{businessId}/submit",
+        "/api/admin/merchant-applications",
+        "/api/admin/merchant-applications/{applicationId}/review",
+        "/api/merchant/"
+      ],
+      "providers": [],
+      "shared": [
+        "identity",
+        "owner-isolation",
+        "private-object-storage-metadata",
+        "admin-review",
+        "audit-logs"
+      ],
+      "status": "source_present",
+      "notes": "Registration, branch and document metadata only. Private document bytes are not stored in D1. AI/OCR is advisory only; human approval is required before publication. No payment or money movement is included."
     }
   ],
   "globalAcceptanceGates": [

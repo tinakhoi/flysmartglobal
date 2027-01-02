@@ -16,6 +16,9 @@ import { getVisaDocumentTypes, getVisaIntelligenceBundle, syncGlobalVisaSources,
 import { receiveFlightByteWebhook, retryPendingFlightByteEvents } from "./flightbyte-webhook.js";
 import { createFlightWatch, listFlightWatches, cancelFlightWatch, listFlightNotifications, markFlightNotificationRead } from "./flightbyte-trip-watches.js";
 import { translateWebsitePage } from "./website-translation.js";
+import { getTravelSafeRegistry, reviewTravelSafeRegistry } from "./travel-safe-registry.js";
+import { handleMerchantRegistrationRoutes } from "./merchant-registration.js";
+// Delegated Worker API contracts (handlers are in merchant-registration.js): /api/merchant/categories, /api/merchant/businesses, /api/merchant/businesses/{businessId}, /api/merchant/businesses/{businessId}/branches, /api/merchant/businesses/{businessId}/submit, /api/admin/merchant-applications, /api/admin/merchant-applications/{applicationId}/review.
 import { LANGUAGES, LANGUAGE_CODES, modelLanguageCode } from "./translation-languages.js";
 import { dateKeyInZone, zonedDateStartUtc, reportPeriodBuckets } from "./report-timezone.js";
 const SESSION_SECONDS = 60 *  60 * 24 * 14;
@@ -1515,6 +1518,19 @@ async function handle(request,env,executionCtx){
   const publicVisaReferenceRead=method==="GET"&&new Set(["/api/legal/coverage","/api/visa/global-catalogue","/api/visa/document-types","/api/visa/crosscheck","/api/visa/reference-data","/api/visa/official-portals","/api/aviation/airports","/api/aviation/airlines","/api/aviation/flight-status","/api/aviation/providers","/api/aviation/schedule-provider-status"]).has(path);
   if(path.startsWith("/api/")&&!user&&!publicVisaReferenceRead&&!(path==="/api/partner/postback"&&method==="POST")&&!(path==="/api/partner/applications"&&method==="POST"))return fail("Authentication required.",401);
 
+  if(path.startsWith("/api/merchant/")&&method!=="GET"){
+    const rateLimitResponse=await userOperationsRateLimitResponse(env,user,"merchant-registration-write",20,headers);
+    if(rateLimitResponse)return rateLimitResponse;
+  }
+  if(path.startsWith("/api/admin/merchant-applications")){
+    if(!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
+    const scope=method==="GET"?"merchant-applications-read":"merchant-applications-review";
+    const rateLimitResponse=await adminOperationsRateLimitResponse(env,user,scope,method==="GET"?30:10,headers);
+    if(rateLimitResponse)return rateLimitResponse;
+  }
+  const merchantRegistrationResponse = await handleMerchantRegistrationRoutes({ request, env, path, method, user, headers });
+  if (merchantRegistrationResponse) return merchantRegistrationResponse;
+
   const withCors = (response) => new Response(response.body, { status: response.status, statusText: response.statusText, headers: { ...Object.fromEntries(response.headers.entries()), ...headers } });
   if(path==="/api/flight-notifications"&&method==="GET")return withCors(await listFlightNotifications(env,user));
   const notificationReadMatch=path.match(/^\/api\/flight-notifications\/([\w-]+)\/read$/);
@@ -1766,7 +1782,22 @@ async function handle(request,env,executionCtx){
     await audit(env,user.id,"legal.source_status.update","legal_source",result.id,{verification_status:result.verificationStatus,topic:result.topic});
     return json(result,200,headers);
   }
-  if(path==="/api/admin/legal/source-candidates"&&method==="GET"){
+  if(path==="/api/admin/travel-safe/registry"&&method==="GET"){
+    if(!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
+    const rateLimitResponse=await adminOperationsRateLimitResponse(env,user,"travel-safe-registry-read",30,headers);
+    if(rateLimitResponse)return rateLimitResponse;
+    return json(await getTravelSafeRegistry(env),200,headers);
+  }
+  if(path==="/api/admin/travel-safe/registry/review"&&method==="POST"){
+    if(!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
+    const rateLimitResponse=await adminOperationsRateLimitResponse(env,user,"travel-safe-registry-review",10,headers);
+    if(rateLimitResponse)return rateLimitResponse;
+    const result=await reviewTravelSafeRegistry(env,user,await body(request));
+    if(!result.ok)return fail(result.error,result.status||400);
+    await audit(env,user.id,"travel_safe.registry.review",result.kind,result.id,{decision:result.decision});
+    return json(result,200,headers);
+  }
+    if(path==="/api/admin/legal/source-candidates"&&method==="GET"){
     if(!["admin","super_admin"].includes(user.role))return fail("Administrator access required.",403);
     const rateLimitResponse=await adminOperationsRateLimitResponse(env,user,"legal-source-candidates-read",30,headers);
     if(rateLimitResponse)return rateLimitResponse;
