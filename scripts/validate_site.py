@@ -3,6 +3,7 @@
 """Dependency-free static checks for the FLYSMARTGLOBAL Pages site."""
 from html.parser import HTMLParser
 from pathlib import Path
+import json
 import subprocess
 import re
 import sqlite3
@@ -1182,16 +1183,85 @@ if "study_permit\",\"immigration_rules\",\"temporary_protected_status" not in gl
     errors.append("Global immigration topic filter must include study permits, immigration rules and temporary protected status")
 
 # PWA worker must recognize ordinary file extensions and never intercept private API routes.
-if 'const CACHE_NAME = "fsg-offline-shell-v2"' not in sw_js:
-    errors.append("PWA worker cache version is not updated")
+if not re.search(r'const CACHE_NAME = "fsg-offline-shell-v[3-9][0-9]*"', sw_js):
+    errors.append("PWA worker cache version must be v3 or newer")
 if r'/\.(?:css|js|svg|png|webp|ico|woff2?)$/i' not in sw_js:
     errors.append("PWA worker static-asset extension matcher is malformed")
 if r'/\.(?:css|js)$/i' not in sw_js:
     errors.append("PWA worker fresh-first CSS/JS matcher is malformed")
 for token in ('url.pathname.startsWith("/api/")', 'url.pathname.startsWith("/admin/")',
-              'url.pathname.startsWith("/account/")', 'fetch(request).catch'):
+              'url.pathname.startsWith("/account/")', 'fetch(request)', 'catch (_)'):
     if token not in sw_js:
         errors.append(f"PWA worker privacy/offline behavior is missing: {token}")
+if 'caches.match("/")' not in sw_js or 'caches.match(OFFLINE_URL)' not in sw_js:
+    errors.append("PWA worker must serve the cached app shell or offline fallback when navigation is offline")
+
+
+# Step 5.0 Travel Pack builder and review-gated source/licence registries.
+pack_builder = ROOT / "scripts" / "build_travel_pack.py"
+source_registry = ROOT / "travel-safe" / "registries" / "source-registry.json"
+license_registry = ROOT / "travel-safe" / "registries" / "license-registry.json"
+pack_pipeline_test = ROOT / "tests" / "test_travel_pack_builder.py"
+osm_importer = ROOT / "scripts" / "import_osm_overpass.py"
+osm_import_test = ROOT / "tests" / "test_osm_overpass_import.py"
+geonames_importer = ROOT / "scripts" / "import_geonames.py"
+geonames_import_test = ROOT / "tests" / "test_geonames_import.py"
+pack_download = ROOT / "travel-safe" / "pack-download.js"
+pack_catalog = ROOT / "travel-safe" / "packs" / "catalog.json"
+offline_ui = ROOT / "travel-safe" / "offline-search-ui.js"
+travel_safe_registry_api = ROOT / "worker" / "src" / "travel-safe-registry.js"
+travel_safe_registry_test = ROOT / "worker" / "test" / "travel-safe-registry.test.js"
+travel_safe_registry_migration = ROOT / "worker" / "migrations" / "0041_travel_safe_source_license_registry.sql"
+travel_safe_admin_ui = ROOT / "admin-travel-safe-registry.js"
+admin_page_text = (ROOT / "admin" / "index.html").read_text(encoding="utf-8")
+worker_api_text = (ROOT / "worker" / "src" / "index.js").read_text(encoding="utf-8")
+homepage_text = (ROOT / "index.html").read_text(encoding="utf-8")
+for required in (pack_builder, source_registry, license_registry, pack_pipeline_test, pack_download, pack_catalog, offline_ui, osm_importer, osm_import_test, geonames_importer, geonames_import_test, travel_safe_registry_api, travel_safe_registry_test, travel_safe_registry_migration, travel_safe_admin_ui):
+    if not required.exists():
+        errors.append(f"Step 5.0 data pipeline file is missing: {required.relative_to(ROOT)}")
+if pack_builder.exists():
+    builder_text = pack_builder.read_text(encoding="utf-8")
+    for token in ("commercial_use", "storage", "modification", "redistribution",
+                  "review_status", "allowed_hosts", "places_sha256", "verification_status"):
+        if token not in builder_text:
+            errors.append(f"Step 5.0 Travel Pack builder is missing licence/provenance gate: {token}")
+
+if pack_download.exists():
+    download_text = pack_download.read_text(encoding="utf-8")
+    for token in ("Range", "If-Range", "AbortController", "SHA-256", "FSGTravelSafeOffline.installPack", "downloaded_bytes"):
+        if token not in download_text:
+            errors.append(f"Step 5.0 pack download manager is missing required behavior: {token}")
+for token in ('/travel-safe/offline-search.js', '/travel-safe/pack-download.js', '/travel-safe/offline-search-ui.js'):
+    if token not in homepage_text:
+        errors.append(f"Homepage does not load required Step 5.0 module: {token}")
+for token in ('getTravelSafeRegistry', 'reviewTravelSafeRegistry', '/api/admin/travel-safe/registry', '/api/admin/travel-safe/registry/review'):
+    if token not in worker_api_text:
+        errors.append(f"Step 5.0 D1 registry API integration is missing: {token}")
+if travel_safe_admin_ui.exists():
+    admin_ui_text = travel_safe_admin_ui.read_text(encoding="utf-8")
+    for token in ('/api/admin/travel-safe/registry', 'data-review-kind', 'evidenceUrl', 'super_admin'):
+        if token not in admin_ui_text:
+            errors.append(f"Step 5.0 admin governance UI is missing: {token}")
+if '/admin-travel-safe-registry.js' not in admin_page_text or 'id="fsg-admin-travel-safe-registry"' not in admin_page_text:
+    errors.append("Admin console does not load the Travel Safe source/licence governance panel.")
+if pack_catalog.exists():
+    try:
+        catalog = json.loads(pack_catalog.read_text(encoding="utf-8"))
+        if catalog.get("schema_version") != 1 or not isinstance(catalog.get("packs"), list):
+            errors.append("Step 5.0 Travel Pack catalogue schema is invalid.")
+    except (json.JSONDecodeError, AttributeError, TypeError) as exc:
+        errors.append(f"Step 5.0 Travel Pack catalogue JSON is invalid: {exc}")
+
+if source_registry.exists() and license_registry.exists():
+    try:
+        sources = json.loads(source_registry.read_text(encoding="utf-8"))
+        licenses = json.loads(license_registry.read_text(encoding="utf-8"))
+        if any(item.get("review_status") == "approved" for item in sources.get("sources", [])):
+            errors.append("Step 5.0 candidate sources must not be auto-approved without recorded human review.")
+        if any(item.get("review_status") == "approved" for item in licenses.get("licenses", [])):
+            errors.append("Step 5.0 candidate licences must not be auto-approved without recorded human review.")
+    except (json.JSONDecodeError, AttributeError, TypeError) as exc:
+        errors.append(f"Step 5.0 source/licence registry JSON is invalid: {exc}")
 
 # Backend migrations are an ordered setup requirement. Accept either the documented
 # setup placeholder or a real canonical UUID configured for this repository.
