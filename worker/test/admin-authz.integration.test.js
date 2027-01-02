@@ -231,6 +231,12 @@ test("only Super Admin can change another user's role and all sensitive changes 
   assert.equal(selfChange.status, 400);
   const privilegeEscalation = await worker.fetch(request("/api/admin/users/role", "POST", { userId: "user-1", role: "super_admin" }, superCookie), superAdmin.env);
   assert.equal(privilegeEscalation.status, 400);
+  const protectedTarget = fixture();
+  protectedTarget.users.set("super-2", { id: "super-2", email: "protected@example.test", role: "super_admin", status: "active" });
+  const protectedCookie = await cookieFor(protectedTarget.sessions, "super-1", "role-super-protected");
+  const protectedRole = await worker.fetch(request("/api/admin/users/role", "POST", { userId: "super-2", role: "admin" }, protectedCookie), protectedTarget.env);
+  assert.equal(protectedRole.status, 400);
+  assert.equal(protectedTarget.calls.some(call => call.sql.startsWith("UPDATE users SET role=")), false);
   assert.equal(superAdmin.calls.some(call => call.sql.startsWith("UPDATE users SET role=")), false);
 
   const accepted = await worker.fetch(request("/api/admin/users/role", "POST", { userId: "user-1", role: "admin" }, superCookie), superAdmin.env);
@@ -251,6 +257,12 @@ test("only Super Admin can suspend accounts and suspension revokes the target's 
   await cookieFor(superAdmin.sessions, "user-1", "target-session");
   const selfChange = await worker.fetch(request("/api/admin/users/status", "POST", { userId: "super-1", status: "suspended" }, superCookie), superAdmin.env);
   assert.equal(selfChange.status, 400);
+  const protectedTarget = fixture();
+  protectedTarget.users.set("super-2", { id: "super-2", email: "protected@example.test", role: "super_admin", status: "active" });
+  const protectedCookie = await cookieFor(protectedTarget.sessions, "super-1", "status-super-protected");
+  const protectedStatus = await worker.fetch(request("/api/admin/users/status", "POST", { userId: "super-2", status: "suspended" }, protectedCookie), protectedTarget.env);
+  assert.equal(protectedStatus.status, 400);
+  assert.equal(protectedTarget.calls.some(call => call.sql.startsWith("UPDATE users SET status=")), false);
 
   const accepted = await worker.fetch(request("/api/admin/users/status", "POST", { userId: "user-1", status: "suspended" }, superCookie), superAdmin.env);
   assert.equal(accepted.status, 200);
