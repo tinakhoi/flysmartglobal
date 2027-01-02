@@ -5,6 +5,7 @@ import { readFile } from "node:fs/promises";
 const workflow = await readFile(new URL("../.github/workflows/d1-recovery.yml", import.meta.url), "utf8");
 
 const productionDeployWorkflow = await readFile(new URL("../.github/workflows/deploy-flysmartglobal-api.yml", import.meta.url), "utf8");
+const stagingDeployWorkflow = await readFile(new URL("../.github/workflows/deploy-flysmartglobal-staging-api.yml", import.meta.url), "utf8");
 
 test("every production Worker deployment reconciles pending D1 migrations before deploy", () => {
   assert.match(productionDeployWorkflow, /name: Reconcile Production D1 migrations before Worker deployment/);
@@ -45,3 +46,11 @@ test("restore performs post-restore data and Worker health checks", () => {
   assert.match(workflow, /api\/health\?restore-smoke=/);
 });
 console.log("D1 recovery workflow safety checks passed.");
+
+test("staging visa diagnostics skips duplicate sync and capture while another sync is active", () => {
+  assert.match(stagingDeployWorkflow, /const syncAlreadyRunning = syncResponse\.status === 429 && \/already started recently\/i\.test\(String\(sync\?\.error \|\| ""\)\)/);
+  assert.match(stagingDeployWorkflow, /SKIPPED, NOT FAILED: another staging global visa source sync is already active/);
+  assert.match(stagingDeployWorkflow, /SKIPPED, NOT PASSED: source capture was not started/);
+  assert.match(stagingDeployWorkflow, /if \(syncAlreadyRunning\) \{/);
+  assert.match(stagingDeployWorkflow, /if \(!syncAlreadyRunning\) \{/);
+});
