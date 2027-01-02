@@ -15,8 +15,10 @@ test("visa rule, application route and consular office review writes are atomic"
   assert.doesNotMatch(ruleHandler, /await env\.DB\.prepare\("INSERT INTO visa_rule_versions[^"]*VALUES/);
 
   const routeStart = source.indexOf('const visaAppRouteId=');
-  const routeEnd = source.indexOf("// FreeAirportDB:", routeStart);
-  assert.ok(routeStart >= 0 && routeEnd > routeStart, "application-route and office review handlers must exist");
+  const userDeclaration = source.indexOf("let user=null;");
+  const userResolution = source.indexOf("if(adminVisaPath)user=await currentUser(request,env);", userDeclaration);
+  const routeEnd = source.indexOf("// Explicit opt-in: save only a minimal visa-readiness summary", routeStart);
+  assert.ok(userDeclaration >= 0 && userResolution > userDeclaration && routeStart > userResolution && routeEnd > routeStart, "admin filing handlers must run only after the route-family session lookup");
   const filingHandler = source.slice(routeStart, routeEnd);
   for (const [table, resultName] of [
     ["visa_application_route_versions", "routeReviewResults"],
