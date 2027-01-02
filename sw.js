@@ -1,13 +1,14 @@
 "use strict";
 
-const CACHE_NAME = "fsg-offline-shell-v2";
+const CACHE_NAME = "fsg-offline-shell-v4";
 const OFFLINE_URL = "/offline.html";
-const SHELL_ASSETS = [OFFLINE_URL, "/icons/fsg-app-icon.svg"];
+const SHELL_ASSETS = [OFFLINE_URL, "/icons/fsg-app-icon.svg", "/"];
+const MAP_VENDOR_ASSETS = ["https://unpkg.com/maplibre-gl@5.13.0/dist/maplibre-gl.js","https://unpkg.com/maplibre-gl@5.13.0/dist/maplibre-gl.css","https://unpkg.com/pmtiles@4.5.0/dist/pmtiles.js"];
 
 self.addEventListener("install", event => {
   event.waitUntil(
     caches.open(CACHE_NAME)
-      .then(cache => cache.addAll(SHELL_ASSETS))
+      .then(async cache => { await cache.addAll(SHELL_ASSETS); await Promise.allSettled(MAP_VENDOR_ASSETS.map(async assetUrl => { const request = new Request(assetUrl,{mode:"cors",credentials:"omit"}); const response=await fetch(request); if(response&&response.ok) await cache.put(request,response); })); })
       .then(() => self.skipWaiting())
   );
 });
@@ -28,21 +29,30 @@ self.addEventListener("fetch", event => {
   if (request.method !== "GET") return;
 
   const url = new URL(request.url);
-  if (url.origin !== self.location.origin) return;
+  if (url.origin !== self.location.origin) { if (!MAP_VENDOR_ASSETS.includes(url.href)) return; event.respondWith((async()=>{ const cache=await caches.open(CACHE_NAME); const cached=await cache.match(request); if(cached)return cached; try { const response=await fetch(request); if(response&&(response.ok||response.type==="opaque")) await cache.put(request,response.clone()); return response; } catch (_) { return new Response("Offline map renderer is not cached on this device yet.",{status:503,headers:{"Content-Type":"text/plain; charset=utf-8"}}); } })()); return; }
 
   // Never cache account, admin, API, booking, or user-specific responses.
   if (url.pathname.startsWith("/api/") || url.pathname.startsWith("/admin/") || url.pathname.startsWith("/account/")) return;
 
   if (request.mode === "navigate") {
-    event.respondWith(
-      fetch(request).catch(async () => {
-        const cached = await caches.match(OFFLINE_URL);
-        return cached || new Response("You are offline. Please reconnect and try again.", {
-          status: 503,
-          headers: { "Content-Type": "text/plain; charset=utf-8" }
-        });
-      })
-    );
+    event.respondWith((async () => {
+      try {
+        const response = await fetch(request);
+        if (response && response.ok && response.type === "basic" && (url.pathname === "/" || url.pathname === "/index.html")) {
+          const cache = await caches.open(CACHE_NAME);
+          await cache.put("/", response.clone());
+          await cache.put("/index.html", response.clone());
+        }
+        return response;
+      } catch (_) {
+        if (url.pathname === "/" || url.pathname === "/index.html") {
+          const appShell = await caches.match("/") || await caches.match("/index.html");
+          if (appShell) return appShell;
+        }
+        const offline = await caches.match(OFFLINE_URL);
+        return offline || new Response("You are offline. Please reconnect and try again.", { status: 503, headers: { "Content-Type": "text/plain; charset=utf-8" } });
+      }
+    })());
     return;
   }
 
