@@ -54,7 +54,7 @@ async function postThroughVerifiedPagesBridge(path, payload) {
   for (let attempt = 1; attempt <= 3; attempt++) {
     last = await post(path, payload);
     const marker = last.response.headers.get("x-fsg-api-bridge");
-    if (marker === "staging-pages-function") return last;
+    if (marker === "proxied") return last;
     const diagnostic = {
       attempt,
       status: last.response.status,
@@ -65,13 +65,13 @@ async function postThroughVerifiedPagesBridge(path, payload) {
       server: last.response.headers.get("server"),
       body: JSON.stringify(last.data).slice(0, 500)
     };
-    console.warn("Pages API bridge marker missing; retrying without counting this as a translation:", JSON.stringify(diagnostic));
-    // A branch-alias edge can briefly serve a stale deployment while Pages
-    // finishes propagating. Retry only when the marker proves the request did
-    // not traverse the Pages Function; do not retry Worker 429/quota responses.
+    console.warn("Pages Advanced Mode worker proxy marker missing; retrying without counting this as a translation:", JSON.stringify(diagnostic));
+    // Advanced Mode uses the single _worker.js entrypoint (not Pages Functions).
+    // Retry only when the marker proves the request did not traverse that proxy;
+    // do not retry Worker 429/quota responses.
     if (last.dailyQuotaError || last.response.status === 429 ||
         last.data?.error_code === 1027 || last.data?.error_name === "workers_daily_limit" || attempt === 3) {
-      throw new Error("Preview API bridge was not invoked for " + payload.targetLanguage +
+      throw new Error("Preview API Advanced Mode proxy was not invoked for " + payload.targetLanguage +
         ": " + JSON.stringify(diagnostic));
     }
     await new Promise(resolve => setTimeout(resolve, 2000));
