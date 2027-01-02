@@ -10,6 +10,7 @@ test("admin audit log route enforces role gate, bounded pagination and safe sort
   assert.notEqual(start, -1);
   const handler = source.slice(start, end);
   assert.match(handler, /\["admin","super_admin"\]\.includes\(user\.role\)/);
+  assert.match(handler, /adminOperationsRateLimitResponse\(env,user,"admin-audit-logs-read",30,headers\)/);
   assert.match(handler, /Math\.min\(100,Number\(url\.searchParams\.get\("pageSize"\)/);
   assert.match(handler, /url\.searchParams\.get\("sort"\)==="action"\?"a\.action":"a\.created_at"/);
   assert.ok(handler.includes('" ORDER BY "+sort+" "+direction+" LIMIT ? OFFSET ?"' ));
@@ -22,6 +23,7 @@ test("admin notifications are role-gated, per-admin and bounded", () => {
   assert.notEqual(start, -1);
   const handler = source.slice(start, end);
   assert.match(handler, /\["admin","super_admin"\]\.includes\(user\.role\)/);
+  assert.match(handler, /adminOperationsRateLimitResponse\(env,user,"admin-notifications-read",30,headers\)/);
   assert.match(handler, /r\.user_id=\?/);
   assert.match(handler, /LIMIT 40/);
   assert.match(handler, /\.bind\(user\.id\)/);
@@ -33,6 +35,7 @@ test("admin settings reads are bounded and writes are Super Admin-only with stri
   assert.notEqual(start, -1);
   const handler = source.slice(start, end);
   assert.match(handler, /\["admin","super_admin"\]\.includes\(user\.role\)/);
+  assert.match(handler, /adminOperationsRateLimitResponse\(env,user,"admin-settings-read",30,headers\)/);
   assert.match(handler, /ORDER BY setting_key LIMIT 20/);
   assert.match(handler, /if\(user\.role!=="super_admin"\)/);
   assert.match(handler, /default_language:\["en","es","vi"\]/);
